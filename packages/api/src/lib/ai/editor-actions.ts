@@ -142,7 +142,7 @@ export const editorRewriteAiAction = defineAiAction({
     timeoutMs: 60_000,
   },
   description: "ai_actions.@vitnode/core.editor_rewrite.description",
-  icon: "wand-sparkles",
+  icon: "magic-wand",
   id: "editor.selection.rewrite",
   title: "ai_actions.@vitnode/core.editor_rewrite.title",
   inputSchema: z.object({
@@ -189,7 +189,7 @@ export const editorQuickAskAiAction = defineAiAction({
     timeoutMs: 60_000,
   },
   description: "ai_actions.@vitnode/core.editor_quick_ask.description",
-  icon: "message-square-text",
+  icon: "chat-text",
   id: "editor.quick-ask",
   title: "ai_actions.@vitnode/core.editor_quick_ask.title",
   inputSchema: z

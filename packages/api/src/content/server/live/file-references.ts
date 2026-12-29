@@ -1,58 +1,45 @@
 import * as Y from "yjs";
 
-const UPLOAD_NODE_NAMES: ReadonlySet<string> = new Set([
-  "attachment",
-  "image",
-  "video",
-]);
+import { parseContentId } from "@/content/ids";
 
-const LIVE_FRAGMENT = "default";
+import { DELETED_ATTRS, UPLOAD_NODE_TYPES } from "../file-documents";
 
-const DELETED_ATTRIBUTES: Record<string, boolean | null> = {
-  deleted: true,
-  fileId: null,
-  naturalHeight: null,
-  naturalWidth: null,
-  src: null,
-};
+const deletedAttributes = Object.entries(DELETED_ATTRS);
 
-const pointsAt = (value: unknown, fileId: number): boolean =>
-  value === fileId || value === String(fileId);
-
-const markElements = (
-  parent: Y.XmlElement | Y.XmlFragment,
-  fileId: number,
-): boolean => {
-  let changed = false;
-  for (const child of parent.toArray()) {
-    if (!(child instanceof Y.XmlElement)) continue;
-
-    if (
-      UPLOAD_NODE_NAMES.has(child.nodeName) &&
-      pointsAt(child.getAttribute("fileId"), fileId)
-    ) {
-      const element: Y.XmlElement<Record<string, boolean | null | string>> =
-        child;
-      for (const [name, value] of Object.entries(DELETED_ATTRIBUTES)) {
-        element.setAttribute(name, value);
-      }
-      changed = true;
-    }
-
-    if (markElements(child, fileId)) changed = true;
-  }
-
-  return changed;
-};
-
-export const markLiveDocumentFileDeleted = (
+/** Collect remaining references in the same pass that marks deleted uploads. */
+export const liveDocumentFiles = (
   doc: Y.Doc,
-  fileId: number,
-): boolean => {
+  deleted?: ReadonlySet<number>,
+) => {
+  const fileIds = new Set<number>();
   let changed = false;
-  doc.transact(() => {
-    changed = markElements(doc.getXmlFragment(LIVE_FRAGMENT), fileId);
-  });
+  const elements = doc
+    .getXmlFragment("default")
+    .createTreeWalker(node => node instanceof Y.XmlElement);
+  for (const child of elements) {
+    if (
+      !(child instanceof Y.XmlElement) ||
+      !UPLOAD_NODE_TYPES.has(child.nodeName)
+    )
+      continue;
 
-  return changed;
+    const id = parseContentId("serial", child.getAttribute("fileId"));
+    if (typeof id !== "number") continue;
+    if (!deleted?.has(id)) {
+      fileIds.add(id);
+      continue;
+    }
+    const element: Y.XmlElement<Record<string, boolean | null | string>> =
+      child;
+    for (const [name, replacement] of deletedAttributes)
+      element.setAttribute(name, replacement);
+    changed = true;
+  }
+  return { changed, fileIds: [...fileIds] };
+};
+
+export const markDeletedFiles = (fileIds: readonly number[]) => {
+  const deleted = new Set(fileIds);
+  return (doc: Y.Doc): boolean =>
+    doc.transact(() => liveDocumentFiles(doc, deleted).changed);
 };

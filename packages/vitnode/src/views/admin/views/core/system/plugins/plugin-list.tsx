@@ -1,21 +1,25 @@
+import {
+  CaretDownIcon,
+  PackageIcon,
+  WarningIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { ChevronDownIcon, PackageIcon, TriangleAlertIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
 import { Badge } from "@/components/ui/badge";
 import {
+  Card,
+  CardDescription,
+  CardHeader,
+  CardPanel,
+  CardTitle,
+} from "@/components/ui/card";
+import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-import {
-  Frame,
-  FrameDescription,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@/components/ui/frame";
 
 import type { PluginRow } from "./plugin-rows";
 import type { PluginTone } from "./plugin-tone";
@@ -37,7 +41,7 @@ const StatusBadge = ({ tone }: { tone: PluginTone }) => {
 
   return (
     <Badge className={cn("gap-1", className)} variant="secondary">
-      <Icon aria-hidden data-icon="inline-start" />
+      <Icon aria-hidden data-icon="inline-start" weight="duotone" />
       {t(tone)}
     </Badge>
   );
@@ -49,7 +53,7 @@ const RowIcon = ({ row }: { row: PluginRow }) =>
       aria-hidden="true"
       className="bg-muted text-muted-foreground flex size-10 shrink-0 items-center justify-center rounded-lg"
     >
-      <PackageIcon className="size-5" />
+      <PackageIcon aria-hidden className="size-5" weight="duotone" />
     </span>
   ) : (
     <PluginIcon icon={row.icon} />
@@ -136,7 +140,7 @@ const Facts = ({ className, row }: { className?: string; row: PluginRow }) => {
   return (
     <dl
       className={cn(
-        "grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3",
+        "grid grid-cols-1 gap-x-8 gap-y-4 @xl/plugin:grid-cols-2 @3xl/plugin:grid-cols-3",
         className,
       )}
     >
@@ -177,9 +181,10 @@ const Panel = ({
         <div className="flex flex-col gap-3">
           {mismatch === null ? null : (
             <p className="text-warn flex items-start gap-1.5 text-sm leading-relaxed text-pretty">
-              <TriangleAlertIcon
+              <WarningIcon
                 aria-hidden
                 className="mt-0.5 size-4 shrink-0"
+                weight="duotone"
               />
               {t("mismatch", mismatch)}
             </p>
@@ -215,12 +220,12 @@ const PluginListRow = ({
 
   return (
     <Collapsible
-      className="has-[[data-slot=collapsible-trigger]:hover]:bg-muted/40 transition-[background-color] duration-150 ease-out motion-reduce:transition-none"
+      className="has-[[data-slot=collapsible-trigger]:hover]:bg-muted/40 @container/plugin transition-[background-color] duration-150 ease-out motion-reduce:transition-none"
       defaultOpen={row.tone === "security" || row.tone === "error"}
       render={<li />}
     >
-      <CollapsibleTrigger className="group/trigger focus-visible:ring-ring/50 flex w-full cursor-pointer flex-col gap-3 p-4 text-start outline-none focus-visible:ring-3 focus-visible:ring-inset sm:flex-row sm:items-start">
-        <span className="flex min-w-0 flex-1 items-start gap-3">
+      <CollapsibleTrigger className="group/trigger focus-visible:ring-ring/50 relative flex w-full cursor-pointer flex-col gap-3 p-4 text-start outline-none focus-visible:ring-3 focus-visible:ring-inset @xl/plugin:flex-row @xl/plugin:items-start">
+        <span className="flex min-w-0 flex-1 items-start gap-3 pe-7 @xl/plugin:pe-0">
           <RowIcon row={row} />
           <span className="flex min-w-0 flex-1 flex-col gap-1.5">
             <span className="flex min-w-0 flex-col gap-0.5">
@@ -243,17 +248,17 @@ const PluginListRow = ({
             )}
           </span>
         </span>
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5 ps-13 sm:flex-col sm:flex-nowrap sm:items-end sm:gap-1.5 sm:ps-0">
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5 ps-13 @xl/plugin:flex-col @xl/plugin:flex-nowrap @xl/plugin:items-end @xl/plugin:gap-1.5 @xl/plugin:ps-0">
           <PluginVersion className="text-sm" version={row.version} />
           {row.tone === null ? null : <StatusBadge tone={row.tone} />}
         </span>
-        <ChevronDownIcon
+        <CaretDownIcon
           aria-hidden
-          className="text-muted-foreground mt-3 hidden size-4 shrink-0 transition-transform duration-200 ease-out group-data-panel-open/trigger:rotate-180 motion-reduce:transition-none sm:block"
+          className="text-muted-foreground absolute end-4 top-7 size-4 shrink-0 transition-transform duration-200 ease-out group-data-panel-open/trigger:rotate-180 motion-reduce:transition-none @xl/plugin:static @xl/plugin:mt-3"
         />
       </CollapsibleTrigger>
       <CollapsibleContent className="h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none">
-        <div className="px-4 pb-5 sm:ps-17 sm:pe-11">
+        <div className="px-4 pb-5 @xl/plugin:ps-17 @xl/plugin:pe-11">
           <Panel coreVersion={coreVersion} enabled={enabled} row={row} />
         </div>
       </CollapsibleContent>
@@ -273,18 +278,22 @@ export const PluginList = ({
   const t = useTranslations("admin.system.plugins.installed");
 
   return (
-    <Frame aria-labelledby="installed-plugins-title" render={<section />}>
-      <FrameHeader>
-        <FrameTitle id="installed-plugins-title" render={<h2 />}>
+    <Card
+      aria-labelledby="installed-plugins-title"
+      render={<section />}
+      variant="secondary"
+    >
+      <CardHeader>
+        <CardTitle id="installed-plugins-title" render={<h2 />}>
           {t("title")}
-        </FrameTitle>
-        <FrameDescription>
+        </CardTitle>
+        <CardDescription>
           {t("desc", {
             count: rows.filter(row => row.kind === "plugin").length,
           })}
-        </FrameDescription>
-      </FrameHeader>
-      <FramePanel render={<ul />}>
+        </CardDescription>
+      </CardHeader>
+      <CardPanel render={<ul />}>
         {rows.map(row => (
           <PluginListRow
             coreVersion={coreVersion}
@@ -293,7 +302,7 @@ export const PluginList = ({
             row={row}
           />
         ))}
-      </FramePanel>
-    </Frame>
+      </CardPanel>
+    </Card>
   );
 };

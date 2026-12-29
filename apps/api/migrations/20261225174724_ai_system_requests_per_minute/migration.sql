@@ -1,0 +1,1 @@
+ALTER TABLE "core_ai_settings" ADD COLUMN "systemRequestsPerMinute" integer DEFAULT 15 NOT NULL;

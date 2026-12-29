@@ -1,0 +1,257 @@
+---
+title: Performance
+description: Keep a VitNode app's JavaScript and CSS small and its first paint early, and measure the bundle with vitnode build.
+icon: Gauge
+---
+
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
+
+These practices keep a VitNode app's JavaScript and CSS small and its first paint early. Check them when you add a route, a heavy component or a stylesheet.
+
+## What lands in the client entry bundle
+
+For your app's own file routes (`createFileRoute` in `src/routes`), TanStack Router splits `component`, `errorComponent` and `notFoundComponent` into lazy chunks. The rest stays in the entry bundle:
+
+| Route Option       | Read When             | In Initial Bundle?  | Optimization                                                            |
+| :----------------- | :-------------------- | :------------------ | :---------------------------------------------------------------------- |
+| `path`, `id`       | Route tree generation | **Yes**             | Keep route paths concise                                                |
+| `head`             | Page navigation       | **Yes**             | Isolate metadata strings in leaf files                                  |
+| `loader`           | Pre-render            | **Yes (fn only)**   | `await import()` large dependencies inside fn                           |
+| `pendingComponent` | Route loading         | **Yes**             | Plain skeleton markup only - never a layout component from a UI library |
+| `component`        | Render                | **No (Lazy Chunk)** | Automatically code-split                                                |
+
+A plugin route is lighter: `routes.ts` holds only the declaration, and `load`, `head`, `breadcrumb` and the component live in the lazy page module. Only its `pendingComponent` is in the entry bundle. See [Routing](/docs/dev/routing#how-a-plugin-route-works).
+
+## Practices
+
+### 1. Isolate metadata in file routes
+
+An app file route's `head` is in the entry bundle, so its file's top-level imports ship to every visitor. Import the strings `head` needs from a small leaf module, not from the component file:
+
+```tsx title="apps/web/src/routes/_main/pricing.tsx"
+import { createFileRoute } from '@tanstack/react-router'
+import { pageHead } from '@vitnode/core/tanstack/metadata'
+
+// BAD: pulls PricingPage and everything it imports into the entry bundle
+import { PRICING_TITLE, PricingPage } from '@/site/pricing/pricing-page' // [!code --]
+
+// GOOD: the strings live in a leaf module with no UI imports
+import { PricingPage } from '@/site/pricing/pricing-page' // [!code ++]
+import { PRICING_DESCRIPTION, PRICING_TITLE } from '@/site/pricing/metadata' // [!code ++]
+
+export const Route = createFileRoute('/_main/pricing')({
+  head: () => pageHead({ title: PRICING_TITLE, description: PRICING_DESCRIPTION }),
+  component: PricingPage,
+})
+```
+
+A plugin route doesn't need this: its `head` lives in the lazy page module. See [Route module](/docs/dev/routing/route-module#head-arguments-and-result).
+
+### 2. Lazy dialogs and heavy form editors
+
+Lazy-load heavy editors, such as Tiptap, and complex dialogs with `React.lazy` and `Suspense`. Here a form downloads the AutoForm editor field only when it renders:
+
+```tsx title="plugins/blog/src/views/admin/article-editor.tsx"
+import React, { Suspense } from 'react'
+import { Spinner } from '@vitnode/core/components/ui/spinner'
+
+// [!code ++:6]
+const RichEditor = React.lazy(async () =>
+  import('@vitnode/core/components/form/fields/editor').then((mod) => ({
+    default: mod.AutoFormEditor,
+  })),
+)
+
+export const ArticleEditor = (props: React.ComponentProps<typeof RichEditor>) => (
+  <Suspense fallback={<Spinner size="xl" />}>
+    <RichEditor {...props} />
+  </Suspense>
+)
+```
+
+### 3. Dynamic imports inside loaders
+
+Import a heavy calculation or parsing library dynamically inside the loader:
+
+```tsx title="plugins/stats/src/pages/stats-page.tsx"
+import { defineRoute } from '@vitnode/core/tanstack/plugin-routes'
+
+export const route = defineRoute({
+  load: async () => {
+    // Only downloaded when visitor navigates to /stats
+    const { calculateStats } = await import('../features/stats/calculator') // [!code ++]
+    return calculateStats()
+  },
+})
+```
+
+### 4. Lazy images below the fold
+
+Give images outside the initial viewport explicit dimensions and `loading="lazy"`. Ship WebP with a `srcSet`, so a phone never downloads the desktop rendition:
+
+```tsx
+<img
+  src={photo.large}
+  srcSet={`${photo.small} 800w, ${photo.large} 1600w`}
+  sizes="(min-width: 1024px) 1024px, 100vw"
+  alt="Community event"
+  width={1600}
+  height={866}
+  loading="lazy"
+  decoding="async"
+  className="aspect-video object-cover rounded-lg"
+/>
+```
+
+The page's largest element on arrival, such as a hero screenshot, is the exception. Give it `loading="eager"` and `fetchPriority="high"`, so the browser requests it first.
+
+### 5. Skip rendering work for offscreen sections
+
+Give each section of a long page `content-visibility: auto` with a `contain-intrinsic-size` estimate. The browser then skips style, layout and animation work for sections far from the viewport:
+
+```css title="apps/web/src/site/marketing/marketing.css"
+.mk-section-anchor {
+  scroll-margin-top: 5rem;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 48rem;
+}
+```
+
+Pages still scroll and deep-link normally.
+
+### 6. Keep the plugin factory light
+
+`vitnode.config.ts` is bundled with the document shell, so everything a plugin factory imports ships to every visitor. Spreading `admin/content` or `admin/nav` into it pulls the AdminCP editing stack (AutoForm, schemas, dialogs) into the public bundle. Keep the factory to `manifest`, `localeFiles`, `messages` and `routes`. See [Plugin frontend modules](/docs/content-engine/plugin-files).
+
+### 7. Route-scoped stylesheets
+
+Tailwind emits a utility for every class in the sources you list, so a UI kit scanned globally adds CSS to every page. Give it its own stylesheet and load it from the layout route that renders it:
+
+```css title="apps/web/src/docs/docs.css"
+@import '../styles.css';
+@import 'fumadocs-ui/css/shadcn.css';
+@import 'fumadocs-ui/css/preset.css';
+
+@source '../../node_modules/fumadocs-ui/dist/**/*.js';
+```
+
+```tsx title="apps/web/src/routes/_docs.tsx"
+import docsCss from '@/docs/docs.css?url'
+
+export const Route = createFileRoute('/_docs')({
+  loader: async () => ({ pageTree: await getDocsPageTree() }),
+  head: () => ({ links: [{ href: docsCss, rel: 'stylesheet' }] }),
+  // ...
+})
+```
+
+React never unloads a stylesheet a route puts in `head`. After someone opens the docs, both sheets stay for the rest of the visit, including back on the home page. Both are full Tailwind builds in the same layers, and the later sheet wins inside a layer.
+
+<Callout type="warn" title="The route stylesheet must scan everything the app stylesheet scans">
+  Otherwise the app stylesheet's classes lose to the route sheet's. For example,
+  a missing `sm:block` loses to a plain `hidden`, and the site logo and main
+  navigation vanish after a trip to the docs. Start the route stylesheet by
+  importing the app one, and use `vitNodeTailwindSources` in both for the
+  `@source` directives of `@vitnode/core`, `@vitnode/api` and your plugins.
+  Add anything else you add to the app sources to the route stylesheet too.
+</Callout>
+
+Plain CSS without Tailwind directives has no such risk. `marketing.css` uses only `mk-` class names, so the `_main` layout links it as-is, and admin and docs never download it:
+
+```tsx title="apps/web/src/routes/_main.tsx"
+import marketingCss from '@/site/marketing/marketing.css?url'
+
+export const Route = createFileRoute('/_main')({
+  head: () => ({ links: [{ href: marketingCss, rel: 'stylesheet' }] }),
+  // ...
+})
+```
+
+### 8. Group shared vendor modules
+
+Rolldown can produce dozens of small requests for icons shared by many routes. VitNode groups frequently used Phosphor icons and loads the picker catalog separately. If you configure chunk splitting yourself, match each SSR component and its path definitions:
+
+```ts title="apps/web/vite.config.ts"
+build: {
+  rolldownOptions: {
+    output: {
+      advancedChunks: {
+        groups: [
+          {
+            name: 'reader-icons',
+            test: /[\\/]@phosphor-icons[\\/]react[\\/]dist[\\/](?:ssr|defs)[\\/][A-Z]\w*\.es\.js$/,
+            minShareCount: 12,
+          },
+        ],
+      },
+    },
+  },
+},
+```
+
+Group only libraries whose shared surface is small. Grouping a UI primitive library used by every AdminCP screen makes one 280 KB chunk that public pages download for a tooltip.
+
+### 9. Load JavaScript after the first paint
+
+TanStack's `HeadContent` puts a `modulepreload` link for every chunk into `<head>`, ahead of the stylesheet. On a slow phone they compete with the CSS, so the first paint is late. Render the document with `DocumentHead` and `DocumentScripts` from `@vitnode/core/tanstack/layout` instead:
+
+```tsx title="src/routes/__root.tsx"
+import {
+  DocumentHead, // [!code ++]
+  DocumentScripts, // [!code ++]
+  VitNodeRootProviders,
+} from '@vitnode/core/tanstack/layout'
+
+<html lang={locale} suppressHydrationWarning>
+  <head>
+    {/* [!code --] */}
+    <HeadContent />
+    {/* [!code ++] */}
+    <DocumentHead />
+  </head>
+  <body>
+    {children}
+    {/* [!code --] */}
+    <Scripts />
+    {/* [!code ++] */}
+    <DocumentScripts />
+  </body>
+</html>
+```
+
+In a production build, HTML and CSS load first. A small inline script adds the preloads and the app entry right after the first paint, or immediately in a hidden tab, so hydration starts a frame or two later. During `vitnode dev` both components render the stock `HeadContent` and `Scripts`. New apps from `create-vitnode-app` already use them.
+
+## Library chunks VitNode splits for you
+
+In a production build, the `vitnode()` Vite plugin gives a few large libraries their own client chunk. You don't configure this.
+
+| Chunk          | Holds                                           | Why                                                                                   |
+| -------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `react`        | `react`, `react-dom`, `scheduler`               | The entry chunk changes on every deploy. React does not, so returning visitors keep it cached. |
+| `prosemirror`  | The ProseMirror packages, without tables        | Loaded when an editor first opens                                                     |
+| `tiptap`       | `@tiptap/core`, `@tiptap/pm`, `@tiptap/suggestion` | Loaded when an editor first opens                                                     |
+| `editor-emoji` | The emoji data set of `@tiptap/extension-emoji` | The largest part of the editor, fetched in parallel with the two chunks above         |
+
+The split changes how modules are grouped into files, not which page loads them. `editor-emoji` stays above the report's warning size, because one data set can't be divided.
+
+## Measure the bundle
+
+Build the app. `vitnode build` prints a bundle size report: every client file, its gzip size, warnings for oversized chunks and a comparison with your previous build.
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Build the app">
+
+```bash tab="bun"
+bun run build
+```
+
+```bash tab="pnpm"
+pnpm build
+```
+
+```bash tab="npm"
+npm run build
+```
+
+</Tabs>
+
+[Bundle size report](/docs/dev/cli/bundle-size) explains the report, its thresholds and `--analyze`. Then load a page with the browser's network panel open and check what the document shell requests: a chunk the manifest never preloads can still arrive through a static import.

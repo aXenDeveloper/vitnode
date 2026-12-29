@@ -1,5 +1,5 @@
+import { CalendarDotsIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { CalendarClockIcon } from "lucide-react";
 import React from "react";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
 
@@ -53,7 +53,7 @@ const OpensAtDate = ({ opensAt }: { opensAt: string }) => {
 };
 
 /**
- * When the site opens, as a compact row: a live countdown with rolling
+ * When the site opens, in the maintenance footer: a live countdown with rolling
  * digits and the date, or (with `showCountdown` off) the date alone. Once the
  * time has passed it shows "Opening soon". It never opens anything itself.
  */
@@ -84,7 +84,8 @@ export const SiteOpening = ({
     [locale],
   );
   const frame = cn(
-    "bg-muted/60 flex flex-col gap-1 rounded-xl px-4 py-3 text-start @sm:flex-row @sm:items-center @sm:justify-between @sm:gap-4",
+    "text-foreground flex min-h-12 flex-col items-center justify-center gap-1.5 text-center",
+    showCountdown && "min-h-20",
     className,
   );
 
@@ -107,15 +108,14 @@ export const SiteOpening = ({
 
   if (!showCountdown) {
     return (
-      <div
-        className={cn(frame, "flex-row items-center gap-3 @sm:justify-start")}
-      >
-        <CalendarClockIcon
+      <div className={cn(frame, "flex-row gap-3")}>
+        <CalendarDotsIcon
           aria-hidden="true"
           className="text-muted-foreground size-5 shrink-0"
+          weight="duotone"
         />
         <div className="flex flex-col gap-0.5">
-          <p className="text-muted-foreground text-xs font-medium">
+          <p className="text-muted-foreground text-sm font-medium">
             {t("expected_back")}
           </p>
           <p className="text-base font-semibold">
@@ -131,7 +131,7 @@ export const SiteOpening = ({
   return (
     <div className={frame}>
       <div className="flex flex-col gap-0.5">
-        <p className="text-muted-foreground text-xs font-medium">
+        <p className="text-muted-foreground text-sm font-medium">
           {t("back_in")}
         </p>
         <p
@@ -140,7 +140,7 @@ export const SiteOpening = ({
             hours: parts.hours,
             minutes: parts.minutes,
           })}
-          className="flex flex-wrap items-baseline gap-x-2 text-xl font-semibold tabular-nums"
+          className="flex flex-wrap items-baseline justify-center gap-x-2 text-xl font-semibold tabular-nums"
           role="timer"
         >
           {visible.map(unit => (
@@ -157,8 +157,12 @@ export const SiteOpening = ({
           ))}
         </p>
       </div>
-      <p className="text-muted-foreground inline-flex shrink-0 items-center gap-1.5 text-sm whitespace-nowrap">
-        <CalendarClockIcon aria-hidden="true" className="size-4" />
+      <p className="text-muted-foreground inline-flex shrink-0 items-center gap-1.5 text-sm leading-relaxed">
+        <CalendarDotsIcon
+          aria-hidden="true"
+          className="size-4"
+          weight="duotone"
+        />
         <OpensAtDate opensAt={opensAt} />
       </p>
     </div>

@@ -68,7 +68,7 @@ const StatusBody = ({
             {row.version === null ? null : (
               <span className="font-mono text-xs">{row.version}</span>
             )}{" "}
-            —{" "}
+            -{" "}
             {entry.fixed === null
               ? t("security_no_fix")
               : t("security_fixed", { version: entry.fixed })}{" "}
@@ -184,7 +184,7 @@ export const PluginsStatus = ({
           className,
         )}
       >
-        <Icon className="size-5" />
+        <Icon aria-hidden className="size-5" weight="duotone" />
       </span>
       <div className="text-muted-foreground flex min-w-0 flex-1 flex-col gap-1 text-sm leading-relaxed">
         <h2

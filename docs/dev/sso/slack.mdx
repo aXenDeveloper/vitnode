@@ -1,0 +1,134 @@
+---
+title: Slack
+description: Add Sign in with Slack to VitNode with OpenID Connect, a Slack app without a bot, and an optional limit to one workspace.
+icon: Hash
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+
+import loginButtons from './icons/login-sso-buttons.webp'
+
+Add a **Slack** button using Sign in with Slack (OpenID Connect). No bot is installed and no workspace data is read: VitNode only learns who the person is and which workspace they signed in from.
+
+## Before you begin
+
+- A running VitNode app. [SSO](/docs/dev/sso) explains [where the API config and `.env` live](/docs/dev/sso#where-the-files-live) and how accounts link.
+- An HTTPS address for development, such as a tunnel. Slack expects HTTPS redirect URLs.
+
+## Create the Slack app
+
+<Steps>
+<Step>
+
+### Create an app
+
+Open [api.slack.com/apps](https://api.slack.com/apps), create an app from scratch, name it and pick a development workspace.
+
+</Step>
+
+<Step>
+
+### Add the redirect URL
+
+Open **OAuth & Permissions**, add a URL under **Redirect URLs** and save:
+
+| Environment | Redirect URL                                                      |
+| ----------- | ----------------------------------------------------------------- |
+| Production  | `https://your-domain.com/login/sso/slack`                         |
+| Development | `https://forum-dev.example.com/login/sso/slack` (an HTTPS tunnel) |
+
+For the tunnel, set `VITNODE_WEB_URL` to its address.
+
+</Step>
+
+<Step>
+
+### Add the OpenID scopes
+
+Still on **OAuth & Permissions**, add `openid`, `profile` and `email` under **User Token Scopes**. Leave **Bot Token Scopes** empty.
+
+</Step>
+
+<Step>
+
+### Allow other workspaces
+
+To let people outside your workspace sign in, turn on **Manage Distribution → Activate Public Distribution**. Skip this to [restrict sign-in to one workspace](#restrict-sign-in-to-one-workspace).
+
+</Step>
+</Steps>
+
+## Set the environment variables
+
+| Variable              | Value                                                                    |
+| --------------------- | ------------------------------------------------------------------------ |
+| `SLACK_CLIENT_ID`     | **Client ID** from **Basic Information → App Credentials**               |
+| `SLACK_CLIENT_SECRET` | **Client Secret** from **Basic Information → App Credentials**           |
+| `SLACK_TEAM_ID`       | Optional. A workspace ID to [restrict sign-in to](#restrict-sign-in-to-one-workspace) |
+
+```bash title=".env"
+SLACK_CLIENT_ID=1234567890.1234567890123 # [!code ++]
+SLACK_CLIENT_SECRET=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx # [!code ++]
+```
+
+## Register the adapter
+
+Add `SlackSSOApiPlugin` to `authorization.ssoAdapters` in the API's `vitnode.api.config.ts`, then restart the dev server. No `authorization` block yet? Copy the one from [SSO](/docs/dev/sso#add-the-adapter-to-ssoadapters).
+
+```ts title="src/vitnode.api.config.ts (excerpt)"
+import { SlackSSOApiPlugin } from '@vitnode/api/adapters/sso/slack' // [!code ++]
+import { buildApiConfig } from '@vitnode/api/vitnode.config'
+
+export const vitNodeApiConfig = buildApiConfig({
+  // ...
+  authorization: {
+    ssoAdapters: [
+      // ...
+      // [!code ++:5]
+      SlackSSOApiPlugin({
+        clientId: process.env.SLACK_CLIENT_ID,
+        clientSecret: process.env.SLACK_CLIENT_SECRET,
+        teamId: process.env.SLACK_TEAM_ID,
+      }),
+    ],
+  },
+})
+```
+
+## Check the result
+
+Open `/login`, press **Slack** under **Continue with**, choose the workspace and allow. You return to `/login/sso/slack` signed in.
+
+<ImgDocs
+  alt="The login page with provider buttons under Continue with, next to the email and password form"
+  src={loginButtons}
+/>
+
+| Problem                                   | Cause                                                                          |
+| ----------------------------------------- | ------------------------------------------------------------------------------ |
+| `bad_redirect_uri` or a redirect mismatch | `{VITNODE_WEB_URL}/login/sso/slack` isn't under **OAuth & Permissions**        |
+| Slack asks to install a bot               | The app has **Bot Token Scopes**. Remove them                                  |
+| A `403` after signing in                  | The person signed in from a workspace other than `teamId`                      |
+| Only your workspace can sign in           | Public distribution is off                                                     |
+| The button only shows an error toast      | `SLACK_CLIENT_ID` is unset, so the adapter throws `Missing Slack client ID`    |
+
+## Restrict sign-in to one workspace
+
+Set `teamId` to the workspace ID. It starts with `T` (or `E` for an Enterprise organization) and appears in the workspace URL, such as `app.slack.com/client/T0123ABCD`. VitNode then:
+
+1. Sends `team=T0123ABCD`, so Slack preselects the workspace.
+2. Checks the `https://slack.com/team_id` claim of the validated ID token and answers `403` for any other workspace.
+
+The second check makes the restriction real: anyone can edit the authorize URL, but nobody can change the signed token.
+
+## Scopes and profile fields
+
+| Setting        | Value                                                                |
+| -------------- | -------------------------------------------------------------------- |
+| Scopes         | `openid profile email` (user scopes)                                 |
+| ID token       | RS256 signature, issuer `https://slack.com`, audience, expiry, nonce |
+| Account ID     | `{team_id}:{user_id}`, since Slack user IDs are per workspace        |
+| Email trusted  | only with `email_verified: true`                                     |
+| Profile fields | avatar (`picture`), first name (`given_name`), last name (`family_name`) |
+
+Slack documents `picture` on its UserInfo method but not in its ID token example. A token may arrive without it, and then there's no avatar to import.

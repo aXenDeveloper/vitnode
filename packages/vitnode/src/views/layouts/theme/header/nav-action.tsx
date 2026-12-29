@@ -3,10 +3,8 @@ import React from "react";
 import { useTranslations } from "use-intl";
 
 import type { NavItemAction, NavItemPanelProps } from "@/lib/nav-items";
-import type { NavigationIcon } from "@/lib/navigation";
 
 import { Button } from "@/components/ui/button";
-import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import {
   Popover,
   PopoverContent,
@@ -16,6 +14,12 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { UnreadCountBadge } from "@/views/notifications/unread-count-badge";
 
+import type { HeaderNavIcon } from "./header-nav";
+
+import {
+  MobileNavDrawer,
+  prepareMobileNavDrawer,
+} from "./mobile-nav/mobile-nav-drawer";
 import { MobileNavTabLens } from "./mobile-nav/mobile-nav-lens";
 import { MobileNavIcon } from "./mobile-nav/mobile-nav-parts";
 import { NavPreviewContext } from "./nav-preview-context";
@@ -27,7 +31,7 @@ const BADGE_CLASS_NAME =
 /** An action item as a surface renders it: its behaviour, label and icon. */
 export interface NavActionView {
   action: NavItemAction;
-  icon?: NavigationIcon;
+  icon?: HeaderNavIcon;
   /** Unique on the page; also the badge's test id prefix. */
   id: string;
   label: string;
@@ -118,7 +122,7 @@ export const NavActionHeaderButton = ({
 
       <PopoverContent
         align="end"
-        className="bg-popover ring-border w-[calc(100vw-2rem)] gap-0 overflow-hidden p-0 backdrop-blur-none sm:w-96"
+        className="bg-popover ring-border w-[calc(100vw-2rem)] gap-0 overflow-x-hidden p-0 backdrop-blur-none sm:w-96"
         // The panel itself takes focus: its first control may carry a tooltip
         // that would pop open over the trigger and swallow the first Escape.
         initialFocus={popupRef}
@@ -154,14 +158,21 @@ export const NavActionTab = ({
   const t = useTranslations("core.global.mobile_nav");
   const isPreview = React.use(NavPreviewContext);
   const status = item.action.useStatus();
-  const prepare = usePrepareOf(item.action);
-  const [open, setOpen] = React.useState(false);
+  const preparePanel = usePrepareOf(item.action);
+  const prepare = React.useCallback(() => {
+    prepareMobileNavDrawer();
+    preparePanel();
+  }, [preparePanel]);
+  const [open, setOpen] = React.useState<boolean | null>(null);
   const visible = status !== null;
 
   // A tap gives no hover warning, so prepare once the page is idle: the panel
   // then opens without suspending and can focus its input inside the tap.
   React.useEffect(() => {
-    if (isPreview || !visible) return;
+    // The bottom bar stays mounted behind sm:hidden on desktop. Its actions
+    // still prepare on focus or press if the viewport later narrows.
+    if (isPreview || !visible || !window.matchMedia("(width < 40rem)").matches)
+      return;
     if (typeof window.requestIdleCallback !== "function") {
       const timer = window.setTimeout(prepare, IDLE_FALLBACK_MS);
 
@@ -180,7 +191,7 @@ export const NavActionTab = ({
   return (
     <li className="flex min-w-0 flex-1">
       <button
-        aria-expanded={open}
+        aria-expanded={!!open}
         aria-haspopup="dialog"
         className={className}
         data-nav-id={item.id}
@@ -191,7 +202,7 @@ export const NavActionTab = ({
         onPointerDown={isPreview ? undefined : prepare}
         type="button"
       >
-        <MobileNavTabLens id={item.id} open={open} />
+        <MobileNavTabLens id={item.id} open={!!open} />
         <span className="relative flex">
           <RingingIcon count={count}>
             <MobileNavIcon
@@ -212,23 +223,19 @@ export const NavActionTab = ({
         ) : null}
       </button>
 
-      {isPreview ? null : (
-        <Drawer onOpenChange={setOpen} open={open}>
-          <DrawerContent
-            aria-describedby={undefined}
-            // The sheet takes the panel's frame color; its handle stays visible on it.
-            className="bg-muted *:data-[slot=drawer-handle]:bg-foreground/20 max-h-[90dvh]"
-          >
+      {!isPreview && open !== null && (
+        <MobileNavDrawer onOpenChange={setOpen} open={open}>
+          {Title => (
             <ActionPanel
               action={item.action}
               close={() => {
                 setOpen(false);
               }}
               surface="drawer"
-              Title={DrawerTitle}
+              Title={Title}
             />
-          </DrawerContent>
-        </Drawer>
+          )}
+        </MobileNavDrawer>
       )}
     </li>
   );

@@ -1,15 +1,15 @@
 import type { ContentId } from "@vitnode/api/content/ids";
 
-import { useQueryClient } from "@tanstack/react-query";
 import {
-  ChevronDownIcon,
-  CircleDotIcon,
+  CaretDownIcon,
   EyeIcon,
-  FileClockIcon,
-  FolderInputIcon,
-  SendIcon,
-  Trash2Icon,
-} from "lucide-react";
+  FileIcon,
+  FolderOpenIcon,
+  PaperPlaneTiltIcon,
+  RadioButtonIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
+import { useQueryClient } from "@tanstack/react-query";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -35,6 +35,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { ContentMoveDialog } from "@/views/admin/views/content/actions/move-dialog";
 import { CONTENT_VISIBILITY_ICONS } from "@/views/admin/views/content/actions/visibility-dialog";
+import { contentNounArgs } from "@/views/admin/views/content/content-labels";
 import {
   CONTENT_BULK_GROUPS,
   contentBulkActionApplies,
@@ -54,15 +55,15 @@ const TITLES_IN_TOAST = 3;
 
 const ACTION_ICONS: Record<ContentBulkAction, React.ReactNode> = {
   ...CONTENT_VISIBILITY_ICONS,
-  delete: <Trash2Icon />,
-  move: <FolderInputIcon />,
-  publish: <SendIcon />,
-  unpublish: <FileClockIcon />,
+  delete: <TrashIcon aria-hidden weight="duotone" />,
+  move: <FolderOpenIcon aria-hidden weight="duotone" />,
+  publish: <PaperPlaneTiltIcon aria-hidden weight="duotone" />,
+  unpublish: <FileIcon aria-hidden weight="duotone" />,
 };
 
 const GROUP_ICONS: Record<ContentBulkGroupId, React.ReactNode> = {
-  status: <CircleDotIcon />,
-  visibility: <EyeIcon />,
+  status: <RadioButtonIcon aria-hidden weight="duotone" />,
+  visibility: <EyeIcon aria-hidden weight="duotone" />,
 };
 
 const CONFIRMS_WITHOUT_LOSS = new Set<ContentBulkAction>(["publish", "unhide"]);
@@ -97,8 +98,10 @@ export const ContentBulkActions = ({
   }>(null);
 
   const rowsById = new Map(rows.map(row => [row.id, row]));
-  const nameFor = (count: number) =>
-    count === 1 ? labels.singular : labels.plural;
+  const nounsFor = (count: number) => ({
+    count,
+    ...contentNounArgs(count === 1 ? labels.singular : labels.plural),
+  });
   const target = contentApiTarget(definition, pluginId);
   const groups = CONTENT_BULK_GROUPS.map(group => ({
     ...group,
@@ -157,13 +160,9 @@ export const ContentBulkActions = ({
     { conflicted, failed, succeeded }: ContentBulkResult,
   ) => {
     if (succeeded.length > 0) {
-      toast.success(
-        t(`${action}.success`, {
-          count: succeeded.length,
-          name: nameFor(succeeded.length),
-        }),
-        { description: titlesOf(succeeded) },
-      );
+      toast.success(t(`${action}.success`, nounsFor(succeeded.length)), {
+        description: titlesOf(succeeded),
+      });
     }
 
     if (conflicted > 0) {
@@ -244,7 +243,7 @@ export const ContentBulkActions = ({
             <span className="max-sm:sr-only">
               {tContent(`${group.id}.label`)}
             </span>
-            <ChevronDownIcon className="text-muted-foreground" />
+            <CaretDownIcon aria-hidden className="text-muted-foreground" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="center" className="w-56" side="top">
             {group.actions.map(action => {
@@ -310,8 +309,7 @@ export const ContentBulkActions = ({
         <ContentMoveDialog
           definition={definition}
           description={t("move.desc", {
-            count: pendingCount,
-            field: moveFieldLabel,
+            field: contentNounArgs(moveFieldLabel).noun,
           })}
           fieldLabel={moveFieldLabel}
           finalFocus={returnFocusRef}
@@ -322,10 +320,7 @@ export const ContentBulkActions = ({
           }}
           open={open}
           target={target}
-          title={t("move.title", {
-            count: pendingCount,
-            name: nameFor(pendingCount),
-          })}
+          title={t("move.title", nounsFor(pendingCount))}
         />
       ) : pending ? (
         <ConfirmActionAlertDialog
@@ -350,11 +345,8 @@ export const ContentBulkActions = ({
           submitVariant={
             CONFIRMS_WITHOUT_LOSS.has(pending) ? "default" : "destructive"
           }
-          textSubmit={t(`${pending}.confirm`)}
-          title={t(`${pending}.title`, {
-            count: pendingCount,
-            name: nameFor(pendingCount),
-          })}
+          textSubmit={t(`${pending}.confirm`, nounsFor(pendingCount))}
+          title={t(`${pending}.title`, nounsFor(pendingCount))}
         />
       ) : null}
     </>

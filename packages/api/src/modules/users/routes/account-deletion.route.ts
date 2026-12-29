@@ -12,10 +12,11 @@ import {
   scheduleAccountDeletion,
 } from "@/lib/account-deletion/requests";
 import { isStaff } from "@/lib/check-staff-permission";
-import { PasswordModel } from "@/models/password";
 import { SessionModel } from "@/models/session";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { USER_PASSWORD_MAX_LENGTH } from "../lib/credential-limits";
+import { checkCurrentPassword } from "../mfa/lib/identity";
 
 /** How recent a sign-in must be to delete an account that has no password. */
 export const ACCOUNT_DELETION_RECENT_AUTH_MS = 15 * 60_000;
@@ -35,6 +36,7 @@ const zodError = z.object({
     "password_required",
     "reauthentication_required",
     "staff_account",
+    "too_many_attempts",
   ]),
 });
 
@@ -45,27 +47,24 @@ const requireUser = (user: null | { id: number; roleId: number }) => {
 };
 
 export const accountDeletionStatusRoute = buildRoute({
+  termsAcceptance: "exempt",
   route: {
     method: "get",
     description:
       "The signed-in member's pending account deletion, and what deleting the account requires.",
     path: "/me/account-deletion",
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              /** `false` when one of the member's roles turns self-deletion off. */
-              allowed: z.boolean(),
-              graceDays: z.number().int(),
-              hasPassword: z.boolean(),
-              pending: zodPendingDeletion,
-              staff: z.boolean(),
-            }),
-          },
-        },
-        description: "Account deletion status",
-      },
+      200: json(
+        z.object({
+          /** `false` when one of the member's roles turns self-deletion off. */
+          allowed: z.boolean(),
+          graceDays: z.number().int(),
+          hasPassword: z.boolean(),
+          pending: zodPendingDeletion,
+          staff: z.boolean(),
+        }),
+        "Account deletion status",
+      ),
       401: { description: "Unauthorized" },
     },
   },
@@ -104,46 +103,35 @@ export const accountDeletionStatusRoute = buildRoute({
 });
 
 export const requestAccountDeletionRoute = buildRoute({
+  confirmIdentity: true,
+  termsAcceptance: "exempt",
   route: {
     method: "post",
     description:
       "Schedules the signed-in member's account for deletion after the grace period (`users.accountDeletion.graceDays`). Requires the password, or a sign-in in the last 15 minutes for an account without one. Signs the account out everywhere and emails how to cancel. Refused for AdminCP staff and for members of a role without `allowDeleteAccount`.",
     path: "/me/account-deletion",
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: z.object({
-              password: z
-                .string()
-                .max(USER_PASSWORD_MAX_LENGTH)
-                .optional()
-                .openapi({ example: "Test123!" }),
-            }),
-          },
-        },
-      },
+      body: jsonBody(
+        z.object({
+          password: z
+            .string()
+            .max(USER_PASSWORD_MAX_LENGTH)
+            .optional()
+            .openapi({ example: "Test123!" }),
+        }),
+      ),
     },
     responses: {
-      201: {
-        content: {
-          "application/json": {
-            schema: z.object({ scheduledAt: z.date() }),
-          },
-        },
-        description: "Deletion scheduled",
-      },
-      400: {
-        content: { "application/json": { schema: zodError } },
-        description: "Wrong or missing password",
-      },
+      201: json(z.object({ scheduledAt: z.date() }), "Deletion scheduled"),
+      400: json(
+        zodError,
+        "Wrong or missing password, or too many wrong ones (`too_many_attempts`): wait up to about a minute",
+      ),
       401: { description: "Unauthorized" },
-      403: {
-        content: { "application/json": { schema: zodError } },
-        description:
-          "The account has no password and the sign-in is not recent, it belongs to AdminCP staff, or a role does not allow deleting the account",
-      },
+      403: json(
+        zodError,
+        "The account has no password and the sign-in is not recent, it belongs to AdminCP staff, or a role does not allow deleting the account",
+      ),
     },
   },
   handler: async c => {
@@ -164,16 +152,18 @@ export const requestAccountDeletionRoute = buildRoute({
       .where(eq(core_users.id, user.id))
       .limit(1);
 
-    const passwords = new PasswordModel();
     if (row?.password) {
       if (!password) {
         return c.json({ error: "password_required" as const }, 400);
       }
-      if (!(await passwords.verifyPassword(password, row.password))) {
-        return c.json({ error: "invalid_password" as const }, 400);
-      }
+      const error = await checkCurrentPassword(c, {
+        password,
+        passwordHash: row.password,
+        userId: user.id,
+      });
+      if (error) return c.json({ error }, 400);
     } else {
-      const signedInAt = await new SessionModel(c).getSessionCreatedAt();
+      const signedInAt = await new SessionModel(c).getLastAuthenticatedAt();
       if (
         signedInAt === null ||
         Date.now() - signedInAt.getTime() > ACCOUNT_DELETION_RECENT_AUTH_MS
@@ -193,6 +183,7 @@ export const requestAccountDeletionRoute = buildRoute({
 });
 
 export const cancelAccountDeletionRoute = buildRoute({
+  termsAcceptance: "exempt",
   route: {
     method: "delete",
     description:
@@ -201,18 +192,21 @@ export const cancelAccountDeletionRoute = buildRoute({
     responses: {
       200: { description: "Deletion cancelled" },
       401: { description: "Unauthorized" },
-      404: {
-        content: {
-          "application/json": { schema: z.object({ error: z.string() }) },
-        },
-        description: "No deletion is pending",
-      },
+      404: json(z.object({ error: z.string() }), "No deletion is pending"),
+      409: json(
+        z.object({ error: z.string() }),
+        "The account is being erased right now",
+      ),
     },
   },
   handler: async c => {
     const user = requireUser(c.get("user"));
 
-    if (!(await cancelAccountDeletion(c, user.id))) {
+    if (!(await cancelAccountDeletion(c, user.id, { byMember: true }))) {
+      if (await findOpenAccountDeletion(c, user.id)) {
+        return c.json({ error: "The account is being erased" }, 409);
+      }
+
       return c.json({ error: "No deletion is pending" }, 404);
     }
 

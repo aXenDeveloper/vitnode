@@ -4,13 +4,13 @@ import { buildRoute } from "@/builders";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { PasswordModel } from "@/models/password";
 import { UserModel } from "@/models/user";
+import { json, jsonBody } from "@/modules/openapi";
 import {
   USER_EMAIL_MAX_LENGTH,
   USER_NAME_MAX_LENGTH,
-  USER_PASSWORD_MAX_LENGTH,
+  USER_NAME_PATTERN,
 } from "@/modules/users/lib/credential-limits";
-
-const nameRegex = /^(?!.* {2})[\p{L}\p{N}._@ -]*$/u;
+import { zodNewPassword } from "@/modules/users/lib/new-password";
 
 export const zodCreateUserAdminSchema = z.object({
   email: z.email().max(USER_EMAIL_MAX_LENGTH).toLowerCase().openapi({
@@ -21,12 +21,10 @@ export const zodCreateUserAdminSchema = z.object({
     .openapi({ example: "test" })
     .min(3)
     .max(USER_NAME_MAX_LENGTH)
-    .refine(val => nameRegex.test(val), {
+    .refine(val => USER_NAME_PATTERN.test(val), {
       message: "Invalid name",
     }),
-  password: z.string().min(8).max(USER_PASSWORD_MAX_LENGTH).openapi({
-    example: "Test123!",
-  }),
+  password: zodNewPassword,
 });
 
 export const createUserAdminRoute = buildRoute({
@@ -36,28 +34,17 @@ export const createUserAdminRoute = buildRoute({
     description: "Create a new user (Admin only)",
     path: "/create",
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: zodCreateUserAdminSchema,
-          },
-        },
-      },
+      body: jsonBody(zodCreateUserAdminSchema),
     },
     responses: {
-      201: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              id: z.number(),
-              name: z.string(),
-              email: z.email(),
-            }),
-          },
-        },
-        description: "User created",
-      },
+      201: json(
+        z.object({
+          id: z.number(),
+          name: z.string(),
+          email: z.email(),
+        }),
+        "User created",
+      ),
       403: {
         description: "Access Denied",
       },

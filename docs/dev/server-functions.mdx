@@ -1,0 +1,93 @@
+---
+title: Server functions
+description: When to use the universal fetcher, the server fetcher or a TanStack Start server function in a VitNode app.
+icon: HardDrives
+---
+
+Business logic lives in Hono API routes, and the frontend calls them with the universal `fetcher`. Use a TanStack Start server function only when the host app must write the response itself, such as setting cookies.
+
+| Goal                           | Use                                             | Why                                                                                           |
+| :----------------------------- | :---------------------------------------------- | :-------------------------------------------------------------------------------------------- |
+| **Route data fetching**        | `fetcher` from `@vitnode/core/tanstack/fetcher` | One call site. SSR forwards the request; the browser calls `/api/*` directly.                 |
+| **API endpoints & mutations**  | Hono API routes                                 | Enforces staff permissions, validation schemas and database transactions.                     |
+| **Cookie minting on the host** | `createServerFn` + the server fetcher           | Only code inside the host request can set response headers directly.                          |
+| **Plugin server code**         | Hono API modules                                | **Plugins must never declare `createServerFn`** (uncompiled handlers resolve to `undefined`). |
+
+<Callout type="warn" title="No createServerFn in plugins">
+  A plugin package may declare `createIsomorphicFn`, but never `createServerFn`.
+  Server functions belong to the host app.
+</Callout>
+
+## Fetch route data
+
+The universal `fetcher` runs on the server for the first paint and in the browser for later navigations, so write the fetch once. Don't wrap it in `createIsomorphicFn().server().client()`:
+
+```ts title="plugins/devices/src/lib/fetch-devices.ts"
+import { fetcher } from '@vitnode/core/tanstack/fetcher'
+
+export const fetchDevices = async () => {
+  const response = await fetcher({
+    plugin: '@vitnode/core',
+    method: 'get',
+    module: 'users',
+    path: '/devices',
+  })
+
+  return await response.json()
+}
+```
+
+Load it through `context.queryClient`, so a hover preload and the click share one request (see [Preloading](/docs/dev/routing/preloading)):
+
+```tsx title="plugins/devices/src/pages/devices-page.tsx"
+import { defineRoute } from '@vitnode/core/tanstack/plugin-routes'
+
+import { fetchDevices } from '../lib/fetch-devices'
+
+export const route = defineRoute({
+  load: async ({ context }) =>
+    await context.queryClient.query({
+      queryKey: ['devices', 'list'],
+      queryFn: fetchDevices,
+      staleTime: 'static',
+    }),
+})
+```
+
+The first render forwards the visitor's cookie, user agent and IP. Later navigations are a direct same-origin `fetch` to Hono. See [Fetcher](/docs/dev/fetcher) for the full contract.
+
+Use `createIsomorphicFn` only when the two implementations differ, such as reading a cookie from the request on the server and from `document.cookie` in the browser.
+
+## Set cookies from the host app
+
+Use `createServerFn` in the host app when it must touch the response, which in practice means cookies. Call the API with the server fetcher:
+
+```ts title="apps/web/src/lib/auth.server.ts"
+import { createServerFn } from '@tanstack/react-start'
+import { fetcher } from '@vitnode/core/tanstack/fetcher/server'
+
+export const signIn = createServerFn({ method: 'POST' })
+  .validator((body: { email: string; password: string }) => body)
+  .handler(async ({ data }) => {
+    const response = await fetcher({
+      plugin: '@vitnode/core',
+      allowSaveCookies: true, // [!code ++]
+      args: { body: data },
+      method: 'post',
+      module: 'users',
+      path: '/sign_in',
+    })
+
+    return { ok: response.ok }
+  })
+```
+
+The server fetcher takes the same typed `plugin`, `module`, `path`, `method` and `args`, plus options a browser can't use:
+
+| Option              | What it does                                                 |
+| :------------------ | :----------------------------------------------------------- |
+| `allowSaveCookies`  | Relays the API's `Set-Cookie` headers onto the host response |
+| `additionalHeaders` | Adds headers a browser may not forge, `Cookie` included      |
+| `origin`            | Calls a different API origin than the configured one         |
+
+A server function adds a hop (browser → server function → API), so don't use it for reads. Keep code that imports `@vitnode/core/tanstack/fetcher/server` in a `*.server.ts` file or a server function handler. The universal fetcher rejects these three options at compile time.

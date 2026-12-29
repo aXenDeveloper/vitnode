@@ -1,6 +1,6 @@
 import type { PluginRouteTranslator } from "@/routing";
 
-import { navigationIntlQueryOptions } from "@/tanstack/layout/header";
+import { navigationIntlQueryOptions } from "@/tanstack/layout/navigation-messages";
 import { adminSiteNavigationQueryOptions } from "@/views/admin/views/core/system/navigation/navigation-query";
 import { getVitNodeConfig } from "@/vitnode.config";
 
@@ -9,11 +9,7 @@ import type { AdminScreenContext } from "../screen";
 import { requireAdminPermission } from "../screen";
 
 /** Messages of AdminCP → System → Navigation. */
-export const ADMIN_NAVIGATION_NAMESPACES = [
-  "admin.system.navigation",
-  "admin.system.counter",
-  "core.global",
-] as const;
+export { ADMIN_NAVIGATION_NAMESPACES } from "../namespaces";
 
 export interface AdminNavigationRouteData {
   description: string;

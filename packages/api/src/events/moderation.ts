@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { SANCTION_TYPES } from "@/lib/moderation/warnings";
 import { manifest } from "@/manifest";
 
 import { defineEvent } from "../lib/event-definition";
@@ -87,6 +88,16 @@ export const moderationReportReopenedEvent = defineEvent({
   payload: z.object({ reportId: z.number().int() }),
 });
 
+export const moderationReportReorderedEvent = defineEvent({
+  pluginId,
+  name: "moderation.report.reordered",
+  payload: z.object({
+    anchorId: z.number().int(),
+    reportId: z.number().int(),
+    side: z.enum(["above", "below"]),
+  }),
+});
+
 export const moderationReportResolvedEvent = defineEvent({
   pluginId,
   name: "moderation.report.resolved",
@@ -129,7 +140,7 @@ export const moderationSanctionAppliedEvent = defineEvent({
     sanctionId: z.number().int(),
     source: z.enum(["manual", "threshold"]),
     thresholdId: z.number().int().nullable(),
-    type: z.literal("suspension"),
+    type: z.enum(SANCTION_TYPES),
     userId: z.number().int(),
     warningId: z.number().int().nullable(),
   }),
@@ -141,6 +152,8 @@ export const moderationSanctionRevokedEvent = defineEvent({
   payload: z.object({
     revokedById: z.number().int(),
     sanctionId: z.number().int(),
+    /** Left out by versions that only had suspensions. */
+    type: z.enum(SANCTION_TYPES).optional(),
     userId: z.number().int(),
   }),
 });
@@ -211,6 +224,7 @@ export const moderationEventDefinitions = [
   moderationReportNoteDeletedEvent,
   moderationReportNoteUpdatedEvent,
   moderationReportReopenedEvent,
+  moderationReportReorderedEvent,
   moderationReportResolvedEvent,
   moderationReportReasonCreatedEvent,
   moderationReportReasonDeletedEvent,

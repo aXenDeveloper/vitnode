@@ -9,6 +9,8 @@ import { PgAsyncDatabase } from "drizzle-orm/pg-core/async/db";
 import { PgDialect } from "drizzle-orm/pg-core/dialect";
 import { drizzle as drizzlePostgresJs } from "drizzle-orm/postgres-js";
 
+import { queryTiming } from "./query-timing";
+
 /** The driver {@link postgresDatabase} opens connections with. */
 export type PostgresDriver = "bun-sql" | "postgres-js";
 
@@ -153,6 +155,7 @@ export const postgresDatabase = <
   options: PostgresDatabaseOptions<TRelations>,
 ): PostgresDatabase<TRelations> => {
   const driver = resolvePostgresDriver(options.driver);
+  const logger = options.logger ?? queryTiming?.logger;
 
   if (driver === "bun-sql") {
     const SQL = bunSqlConstructor();
@@ -162,10 +165,10 @@ export const postgresDatabase = <
       );
     }
 
-    return bunSqlDatabase(SQL, options);
+    return bunSqlDatabase(SQL, { ...options, logger });
   }
 
-  const { idleTimeout, logger, max, prepare, relations, url } = options;
+  const { idleTimeout, max, prepare, relations, url } = options;
 
   return drizzlePostgresJs<TRelations>({
     connection: {

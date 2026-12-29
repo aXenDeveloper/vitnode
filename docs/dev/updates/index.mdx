@@ -1,0 +1,45 @@
+---
+title: Configure update checks
+description: Schedule manifest checks, choose a release channel and handle manual check responses.
+icon: ArrowsClockwise
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import status from './admin-plugin-updates.webp'
+
+VitNode reads the [update manifest](/docs/dev/updates/manifest) each package declares and reports newer versions and [security updates](/docs/dev/updates/security-updates). Installing them is still yours: update dependencies, rebuild and redeploy.
+
+## Set up the daily check
+
+1. Run `vitnode db migrate` after upgrading to create the update tables.
+2. Configure [cron](/docs/dev/cron). The first scheduler tick runs the initial check. Later checks run at 03:17 in the API server's time zone.
+3. Allow outbound HTTPS to the manifest hosts, including `raw.githubusercontent.com` for VitNode. The checker connects directly and ignores `HTTPS_PROXY`.
+
+Each run requests a shared manifest once, with up to four sources in parallel, a ten-second timeout and a 1 MB limit per source.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={status} alt="Installed plugins with their release channels and the results of the last check" />
+
+## Choose a channel
+
+By default, `2.1.0` follows stable and `2.1.0-canary.4` follows canary. To follow stable releases, set `updates.channel` in your existing API config. VitNode never suggests a downgrade.
+
+```ts title="src/vitnode.api.config.ts"
+import { buildApiConfig } from '@vitnode/api/vitnode.config'
+
+export const vitNodeApiConfig = buildApiConfig({
+  updates: { channel: 'stable' },
+})
+```
+
+For offline installations, use `updates: { enabled: false }`. The catalog hides stored results until you enable checks again.
+
+## Handle manual checks
+
+The [Check for updates button](/docs/dev/updates/admin) calls `POST /api/@vitnode/core/admin/plugins/updates/check`. The AdminCP session needs `plugins.can_check_updates`. Scheduled and manual runs share a [database lease](/docs/dev/updates/lease).
+
+| Response | What to do |
+| --- | --- |
+| `409 running` | Let the active check finish. |
+| `409 interrupted` | Retry after the lease expires. Completed results are kept. |
+| `409 disabled` | Check `updates.enabled`. |
+| `429` | Wait for the two-minute cooldown to end. |

@@ -1,9 +1,9 @@
 import type { PublicSiteSettings } from "@vitnode/api/lib/site-settings";
 
+import { GlobeIcon, ImageBrokenIcon, XIcon } from "@phosphor-icons/react/ssr";
 import { formatPageTitle } from "@vitnode/api/lib/metadata";
 import { normalizeXHandle } from "@vitnode/api/lib/site-settings";
 import { cn } from "cn";
-import { GlobeIcon, ImageOffIcon, XIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -145,7 +145,7 @@ const HeaderPreview = ({
             // even while the AdminCP itself is in dark mode.
             scheme === "dark"
               ? "bg-card text-card-foreground"
-              : "border-neutral-200 bg-white text-neutral-950",
+              : "border-neutral-200 bg-white text-neutral-950 [--foreground:var(--color-neutral-950)]",
           )}
         >
           <HeaderLogo
@@ -178,7 +178,11 @@ const BrowserTab = ({
     {favicon ? (
       <img alt="" className="size-4 shrink-0 object-contain" src={favicon} />
     ) : (
-      <GlobeIcon aria-hidden="true" className="size-4 shrink-0" />
+      <GlobeIcon
+        aria-hidden="true"
+        className="size-4 shrink-0"
+        weight="duotone"
+      />
     )}
     <span className="truncate" title={title}>
       {title}
@@ -243,7 +247,11 @@ const SocialCardMedia = ({
   if (image.kind === "none") {
     return (
       <div className="text-muted-foreground bg-muted flex items-center gap-2 px-4 py-3 text-xs">
-        <ImageOffIcon aria-hidden="true" className="size-4" />
+        <ImageBrokenIcon
+          aria-hidden="true"
+          className="size-4"
+          weight="duotone"
+        />
         {t("no_image")}
       </div>
     );
@@ -434,7 +442,7 @@ export const GeneralSectionPreview = ({
   return (
     <div
       aria-label={t("title")}
-      className="flex flex-col gap-14 pt-3"
+      className="flex max-w-md flex-col gap-9 pt-3"
       role="group"
     >
       {section === "identity" ? (

@@ -5,8 +5,8 @@ import crypto from "node:crypto";
 import { createTranslator } from "use-intl";
 
 import { core_users, core_users_confirm_emails } from "@/database/users";
-import VerifyEmailTemplate from "@/emails/verify-email";
 import { userEmailVerifiedEvent } from "@/events/users";
+import { isAccountHeld } from "@/lib/account-holds/auth-state";
 import { CONFIG } from "@/lib/config";
 
 import { invalidateSessionCacheForUser } from "./session-revoke";
@@ -60,6 +60,19 @@ export class EmailVerificationModel {
         sql`select pg_advisory_xact_lock(hashtext(${`verify-email:${user.id}`}))`,
       );
 
+      // Read again under the lock: an administrator may have changed or
+      // confirmed the address since the caller looked.
+      const [owner] = await tx
+        .select({
+          email: core_users.email,
+          emailVerified: core_users.emailVerified,
+        })
+        .from(core_users)
+        .where(eq(core_users.id, user.id))
+        .for("update");
+      if (owner?.email !== user.email || owner.emailVerified) return false;
+      if (await isAccountHeld(tx, user.id)) return false;
+
       if (respectCooldown) {
         const issued = await tx
           .select({ createdAt: core_users_confirm_emails.createdAt })
@@ -92,7 +105,10 @@ export class EmailVerificationModel {
       CONFIG.web.href,
     );
 
+    const { default: VerifyEmailTemplate } =
+      await import("@/emails/verify-email");
     await this.c.get("email").send({
+      sensitive: true,
       user: {
         id: user.id,
         email: user.email,
@@ -116,28 +132,43 @@ export class EmailVerificationModel {
   async verify(token: string): Promise<null | { email: string; id: number }> {
     const db = this.c.get("db");
 
-    const [spent] = await db
-      .delete(core_users_confirm_emails)
-      .where(
-        and(
-          eq(core_users_confirm_emails.token, this.hashToken(token)),
-          gt(core_users_confirm_emails.expiresAt, new Date()),
-        ),
-      )
-      .returning({ userId: core_users_confirm_emails.userId });
+    const validToken = and(
+      eq(core_users_confirm_emails.token, this.hashToken(token)),
+      gt(core_users_confirm_emails.expiresAt, new Date()),
+    );
+    const [candidate] = await db
+      .select({ userId: core_users_confirm_emails.userId })
+      .from(core_users_confirm_emails)
+      .where(validToken)
+      .limit(1);
+    if (!candidate) return null;
 
-    if (!spent) return null;
+    const user = await db.transaction(async tx => {
+      const [owner] = await tx
+        .select({ id: core_users.id })
+        .from(core_users)
+        .where(eq(core_users.id, candidate.userId))
+        .for("update");
+      if (!owner || (await isAccountHeld(tx, owner.id))) return null;
 
-    const [user] = await db
-      .update(core_users)
-      .set({ emailVerified: true })
-      .where(eq(core_users.id, spent.userId))
-      .returning({ email: core_users.email, id: core_users.id });
+      // Only the delete spends the link: two requests cannot both pass.
+      const [spent] = await tx
+        .delete(core_users_confirm_emails)
+        .where(validToken)
+        .returning({ id: core_users_confirm_emails.id });
+      if (!spent) return null;
 
-    await db
-      .delete(core_users_confirm_emails)
-      .where(eq(core_users_confirm_emails.userId, spent.userId));
+      const [verified] = await tx
+        .update(core_users)
+        .set({ emailVerified: true })
+        .where(eq(core_users.id, owner.id))
+        .returning({ email: core_users.email, id: core_users.id });
+      await tx
+        .delete(core_users_confirm_emails)
+        .where(eq(core_users_confirm_emails.userId, owner.id));
 
+      return verified ?? null;
+    });
     if (!user) return null;
 
     await invalidateSessionCacheForUser(this.c, user.id);

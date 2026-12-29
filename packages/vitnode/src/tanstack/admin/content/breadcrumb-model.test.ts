@@ -67,10 +67,7 @@ describe("a list URL", () => {
     });
   });
 
-  /**
-   * `admin.path` is arbitrary and need not spell the content type id, so the
-   * trail is split from the path rather than derived from anything else.
-   */
+  /** `admin.path` need not spell the content type id. */
   it("follows an arbitrary admin.path, however deep", () => {
     expect(
       segmentsOf(

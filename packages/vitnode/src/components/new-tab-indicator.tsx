@@ -1,4 +1,4 @@
-import { ExternalLinkIcon } from "lucide-react";
+import { ArrowSquareOutIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 export const NewTabIndicator = () => {
@@ -6,7 +6,7 @@ export const NewTabIndicator = () => {
 
   return (
     <>
-      <ExternalLinkIcon
+      <ArrowSquareOutIcon
         aria-hidden
         className="text-muted-foreground ms-auto size-3.5"
       />

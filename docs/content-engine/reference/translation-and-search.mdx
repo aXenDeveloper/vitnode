@@ -1,0 +1,52 @@
+---
+title: Translation and search
+description: The localization and search options of defineContentType, for translated fields and site search indexing.
+icon: Translate
+---
+
+These options translate a content type's fields and index its published records in site search.
+
+## `localization`
+
+Creates a `{tableName}_translations` table for fields marked `localized: true`. Guide: [Translate content](/docs/content-engine/localization).
+
+```ts title="plugins/newsroom/src/content/bulletin.ts"
+localization: {
+  defaultLocale: "en",
+  fallback: "default",
+},
+```
+
+| Name            | Type                    | Default  | Description                                                                                           |
+| --------------- | ----------------------- | -------- | ----------------------------------------------------------------------------------------------------- |
+| `defaultLocale` | `string`                |          | Required. The language every record is created in, such as `"en"` or `"pt-BR"`. At most 32 characters |
+| `fallback`      | `"none"` \| `"default"` | `"none"` | `"default"` serves the default language when a translation is missing                                 |
+
+- Only text, textarea, richText, slug, blocks and group fields can be localized.
+- A localized slug needs a localized source field, and a shared slug needs a shared one.
+
+## `search`
+
+Keeps published records in the [site search index](/docs/dev/search). Drafts never show up in public results. Guide: [Search](/docs/content-engine/search).
+
+```ts title="plugins/newsroom/src/content/story.ts"
+search: {
+  titleField: "title",
+  descriptionField: "excerpt",
+  contentFields: ["title", "excerpt"],
+  pathTemplate: "/stories/{slug}",
+  authorField: "author",
+},
+```
+
+| Name               | Type                       | Required | Description                                                                                                                                                                                                                                          |
+| ------------------ | -------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `titleField`       | field name                 | Yes      | The result heading. A text field that is not nullable, or a to-one, non-nullable relation to another searchable content type that lends its title. [Guide](/docs/content-engine/search#borrow-the-title-from-a-related-record)                       |
+| `contentFields`    | field names                | Yes      | The indexed body, at least one, no duplicates. Text, textarea, richText or slug. Repeatable leaves such as `"faq.answer"` are allowed                                                                                                                |
+| `pathTemplate`     | `string`                   | Yes      | The result URL. Starts with `/`, contains `{slug}` exactly once, at most 512 characters. Leave the language out: your [i18n settings](/docs/dev/i18n) add the locale prefix                                                                          |
+| `descriptionField` | field name                 | No       | Shown in result excerpts. Text, textarea or richText                                                                                                                                                                                                 |
+| `authorField`      | field name                 | No       | A top-level `field.user()` credited in the index. It does not have to be public                                                                                                                                                                      |
+| `imageField`       | field name                 | No       | A shared single `field.file()` shown as the result image                                                                                                                                                                                             |
+| `context`          | `{ field, pathTemplate? }` | No       | What the record belongs to, for feed sentences. A `field.container()` with a `pathTemplate`, or a to-one relation to a searchable content type. Defaults to the `titleField` relation. [Guide](/docs/content-engine/search#say-where-a-record-lives) |
+
+Every field except `authorField` must be in `publicApi.fields`, or a result snippet would leak a private value.

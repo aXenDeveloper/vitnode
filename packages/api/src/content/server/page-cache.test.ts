@@ -64,6 +64,8 @@ describe("contentPageInvalidationMode", () => {
     ["deleted", {}, "hard"],
     ["hidden", {}, "hard"],
     ["moved", {}, "hard"],
+    // It may have erased a name, so a stale page must not be served once more.
+    ["attribution_changed", { field: "author" }, "hard"],
     ["unpublished", {}, "hard"],
     ["translation_unpublished", {}, "hard"],
     ["translation_deleted", {}, "hard"],

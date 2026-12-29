@@ -8,7 +8,7 @@ import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope"
 
 import { OPERATIONAL_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
-import { AdminRequestError } from "@/views/admin/admin-request";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 
 import { adminUserQueryKey } from "./user-query";
 
@@ -22,15 +22,8 @@ export const fetchAdminUserPresence = async (
     module: "admin/users",
     path: "/{id}/presence",
   });
-  if (!response.ok) {
-    throw new AdminRequestError(
-      response.status,
-      "a user's presence",
-      `id=${userId}`,
-    );
-  }
 
-  return await response.json();
+  return await readAdminJson(response, "a user's presence", `id=${userId}`);
 };
 
 export const adminUserPresenceQueryOptions = ({

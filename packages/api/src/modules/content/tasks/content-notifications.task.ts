@@ -28,6 +28,11 @@ export const contentNotificationIntentSchema = z.discriminatedUnion("trigger", [
   // Each page publishes its event and stores the next page in one transaction.
   z.object({
     actorId: z.number().int().positive().nullable(),
+    /**
+     * For an `authorPublication` rule: which of the record's authors this
+     * page walks the followers of, by their stored order. Defaults to `0`.
+     */
+    authorIndex: z.number().int().nonnegative().optional(),
     contentTypeId: z.string().min(1),
     /** Followers with a larger user id are on this page. */
     cursor: z.number().int().nonnegative(),

@@ -1,0 +1,21 @@
+{
+  "title": "Widgets",
+  "description": "Composable, plugin-provided page sections and widgets that moderators can visually edit in place",
+  "icon": "Shapes",
+  "pages": [
+    "index",
+    "end-to-end",
+    "defining-a-block",
+    "blocks-field",
+    "rendering",
+    "content-zones",
+    "several-zones",
+    "restrict-widgets",
+    "editable-pages",
+    "custom-loader",
+    "saving-layouts",
+    "block-variants",
+    "layout-areas",
+    "custom-editor-host"
+  ]
+}

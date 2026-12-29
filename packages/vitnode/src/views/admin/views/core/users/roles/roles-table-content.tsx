@@ -1,16 +1,13 @@
-import { Link } from "@tanstack/react-router";
-import { cn } from "cn";
 import {
-  ChevronsUpDownIcon,
-  ExternalLink,
+  ArrowSquareOutIcon,
   PencilIcon,
   PlusIcon,
   ShieldIcon,
-  Trash2Icon,
-} from "lucide-react";
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
+import { Link } from "@tanstack/react-router";
 import React from "react";
 import { toast } from "sonner";
-import { useDebouncedCallback } from "use-debounce";
 import { useLocale, useTranslations } from "use-intl";
 
 import type { AdminMutationResult } from "@/views/admin/views/core/shared/admin-mutation";
@@ -27,18 +24,11 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogMedia,
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
 import {
   Dialog,
   DialogContent,
@@ -47,15 +37,11 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { Spinner } from "@/components/ui/spinner";
+import { Skeleton } from "@/components/ui/skeleton";
 import { TooltipWithContent } from "@/components/ui/tooltip";
-import { FormFieldsPendingSkeleton } from "@/tanstack/pending/shapes";
+import { isAdminConfirmationCancelled } from "@/views/admin/views/core/shared/admin-mutation";
 import { ADMIN_ROLE_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
+import { IconDialogTrigger } from "@/views/admin/views/core/shared/icon-dialog-trigger";
 
 import type {
   AdminRoleAiAccessQuery,
@@ -68,7 +54,35 @@ import type {
   AdminRolesPage,
 } from "./roles-query";
 
+import { MoveRolePicker } from "./move-role-picker";
+import {
+  RoleDeletionImpactAlert,
+  useRoleDeletionImpact,
+} from "./role-deletion-impact";
+import { roleDeletionErrorKey } from "./roles-mutations";
 import { ADMIN_ROLES_DEFAULT_ORDER } from "./roles-query";
+
+// The role editor brings its own sidebar, scroll and footer, edge to edge.
+const ROLE_DIALOG_CLASS_NAME = "gap-0 overflow-hidden p-0 sm:max-w-5xl";
+
+/** Shaped like the role editor's body and footer, so nothing moves when it loads. */
+const RoleSettingsPending = () => (
+  <div aria-busy className="@container/role-editor flex flex-col">
+    <div className="grid h-[min(42rem,calc(100dvh-min(6rem,12dvh)-9.5rem))] @xl/role-editor:grid-cols-[13rem_minmax(0,1fr)] @3xl/role-editor:grid-cols-[16rem_minmax(0,1fr)]">
+      <div className="bg-muted/50 hidden flex-col gap-2 overflow-hidden border-e p-3 @xl/role-editor:flex dark:bg-black/15">
+        <Skeleton className="h-9 w-full" />
+        {Array.from({ length: 6 }, (_, index) => (
+          <Skeleton className="h-9 w-full" key={index} />
+        ))}
+      </div>
+      <div className="flex flex-col gap-4 p-6">
+        <Skeleton className="h-7 w-40" />
+        <Skeleton className="h-48 w-full rounded-xl" />
+      </div>
+    </div>
+    <div className="bg-muted/40 h-15 border-t" />
+  </div>
+);
 
 const AdminRoleFormDialogContent = React.lazy(async () =>
   import("./role-form-content").then(module => ({
@@ -88,109 +102,6 @@ export interface RolesAdminTableProps {
   searchRoles: AdminRoleSearch;
 }
 
-const MoveRolePicker = ({
-  excludeId,
-  onSelect,
-  searchRoles,
-  value,
-}: {
-  excludeId: number;
-  onSelect: (role: AdminRoleOption) => void;
-  searchRoles: AdminRoleSearch;
-  value: AdminRoleOption | null;
-}) => {
-  const t = useTranslations("core.global");
-  const tRole = useTranslations("admin.role.delete");
-  const [open, setOpen] = React.useState(false);
-  const [options, setOptions] = React.useState<AdminRoleOption[]>([]);
-  const [isSearching, setIsSearching] = React.useState(false);
-
-  const runSearch = React.useCallback(
-    async (search: string) => {
-      setIsSearching(true);
-      try {
-        setOptions(await searchRoles(search));
-      } finally {
-        setIsSearching(false);
-      }
-    },
-    [searchRoles],
-  );
-  const debouncedSearch = useDebouncedCallback(runSearch, 400);
-
-  const visibleOptions = options.filter(option => option.id !== excludeId);
-
-  return (
-    <Popover
-      onOpenChange={next => {
-        setOpen(next);
-        if (next) {
-          setOptions([]);
-          void runSearch("");
-        }
-      }}
-      open={open}
-    >
-      <PopoverTrigger
-        render={
-          <Button
-            className="w-full justify-start font-normal"
-            variant="outline"
-          />
-        }
-      >
-        {value ? (
-          <RoleFormat className="truncate" role={value} />
-        ) : (
-          <span className="text-muted-foreground">{tRole("selectRole")}</span>
-        )}
-        <ChevronsUpDownIcon className="ms-auto opacity-50" />
-      </PopoverTrigger>
-      <PopoverContent align="start" className="w-(--anchor-width) min-w-56 p-0">
-        <Command shouldFilter={false}>
-          <CommandInput
-            onValueChange={debouncedSearch}
-            placeholder={t("search_placeholder")}
-          />
-          <CommandList>
-            {isSearching && visibleOptions.length === 0 ? (
-              <div className="flex items-center justify-center py-6">
-                <Spinner />
-              </div>
-            ) : (
-              <>
-                <CommandEmpty>{t("results_not_found")}</CommandEmpty>
-                <CommandGroup>
-                  {visibleOptions.map(role => (
-                    <CommandItem
-                      key={role.id}
-                      onSelect={() => {
-                        onSelect(role);
-                        setOpen(false);
-                      }}
-                      value={String(role.id)}
-                    >
-                      <span
-                        className={cn(
-                          "size-4 shrink-0 rounded-full border",
-                          value?.id === role.id
-                            ? "bg-primary border-primary"
-                            : "border-input",
-                        )}
-                      />
-                      <RoleFormat className="truncate" role={role} />
-                    </CommandItem>
-                  ))}
-                </CommandGroup>
-              </>
-            )}
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
-  );
-};
-
 const DeleteRoleAction = ({
   onDelete,
   onSaved,
@@ -203,7 +114,6 @@ const DeleteRoleAction = ({
   searchRoles: AdminRoleSearch;
 }) => {
   const t = useTranslations("admin.role.delete");
-  const tError = useTranslations("core.global.errors");
   const locale = useLocale();
   const [open, setOpen] = React.useState(false);
   const [target, setTarget] = React.useState<AdminRoleOption | null>(null);
@@ -211,7 +121,14 @@ const DeleteRoleAction = ({
 
   const hasUsers = role.usersCount > 0;
   const roleName = resolveRoleName(role, locale);
-  const canSubmit = !hasUsers || target != null;
+  const isReady = !hasUsers || target != null;
+  const { impact, isChecking } = useRoleDeletionImpact({
+    enabled: open && isReady,
+    moveToRoleId: hasUsers ? target?.id : undefined,
+    roleId: role.id,
+  });
+  const canSubmit =
+    isReady && !(hasUsers && isChecking) && impact?.allowed !== false;
 
   const onConfirm = () => {
     if (!canSubmit) return;
@@ -223,8 +140,10 @@ const DeleteRoleAction = ({
       });
 
       if ("error" in result) {
-        toast.error(tError("title"), {
-          description: tError("internal_server_error"),
+        if (isAdminConfirmationCancelled(result.error)) return;
+
+        toast.error(t("errors.title"), {
+          description: t(`errors.${roleDeletionErrorKey(result.error)}`),
         });
 
         return;
@@ -237,7 +156,7 @@ const DeleteRoleAction = ({
                 count: role.usersCount,
                 name: resolveRoleName(target, locale),
               })
-            : t("successDesc"),
+            : t("successDesc", { name: roleName }),
       });
       setOpen(false);
       onSaved?.();
@@ -252,44 +171,59 @@ const DeleteRoleAction = ({
             <Button aria-label={t("title")} size="icon" variant="destructive" />
           }
         >
-          <Trash2Icon />
+          <TrashIcon aria-hidden weight="duotone" />
         </AlertDialogTrigger>
       </TooltipWithContent>
 
-      <AlertDialogContent>
+      <AlertDialogContent
+        footer={
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isPending} variant="link">
+              {t("cancel")}
+            </AlertDialogCancel>
+            <Button
+              disabled={!canSubmit || isPending}
+              isLoading={isPending}
+              onClick={onConfirm}
+              type="button"
+              variant="destructive"
+            >
+              <TrashIcon aria-hidden weight="duotone" />
+              {t("confirm")}
+            </Button>
+          </AlertDialogFooter>
+        }
+        size="sm"
+      >
         <AlertDialogHeader>
-          <AlertDialogTitle>{t("title")}</AlertDialogTitle>
+          <AlertDialogMedia aria-hidden className="text-destructive">
+            <TrashIcon aria-hidden weight="duotone" />
+          </AlertDialogMedia>
+          <AlertDialogTitle>
+            {t("question", { name: roleName })}
+          </AlertDialogTitle>
           <AlertDialogDescription>
             {hasUsers
-              ? t("descWithUsers", { count: role.usersCount, name: roleName })
-              : t("desc", { name: roleName })}
+              ? t("descWithUsers", { count: role.usersCount })
+              : t("desc")}
           </AlertDialogDescription>
         </AlertDialogHeader>
 
         {hasUsers && (
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium">{t("moveToLabel")}</span>
+            <span className="text-sm font-medium" id={`move-role-${role.id}`}>
+              {t("moveToLabel")}
+            </span>
             <MoveRolePicker
               excludeId={role.id}
+              labelId={`move-role-${role.id}`}
               onSelect={setTarget}
               searchRoles={searchRoles}
               value={target}
             />
           </div>
         )}
-
-        <AlertDialogFooter>
-          <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
-          <Button
-            disabled={!canSubmit}
-            isLoading={isPending}
-            onClick={onConfirm}
-            type="button"
-            variant="destructive"
-          >
-            {t("confirm")}
-          </Button>
-        </AlertDialogFooter>
+        <RoleDeletionImpactAlert impact={impact} isChecking={isChecking} />
       </AlertDialogContent>
     </AlertDialog>
   );
@@ -307,25 +241,23 @@ const EditRoleAction = ({
   role: AdminRoleRow;
 }) => {
   const t = useTranslations("admin.role.edit");
+  const locale = useLocale();
 
   return (
     <Dialog>
-      <TooltipWithContent text={t("title")}>
-        <DialogTrigger
-          render={
-            <Button aria-label={t("title")} size="icon" variant="ghost" />
-          }
-        >
-          <PencilIcon />
-        </DialogTrigger>
-      </TooltipWithContent>
+      <IconDialogTrigger size="icon" tooltip={t("title")}>
+        <PencilIcon aria-hidden weight="duotone" />
+      </IconDialogTrigger>
 
-      <DialogContent className="sm:max-w-4xl">
-        <DialogHeader>
+      <DialogContent className={ROLE_DIALOG_CLASS_NAME}>
+        <DialogHeader className="border-b px-6 py-4 pe-14">
           <DialogTitle>{t("title")}</DialogTitle>
+          <DialogDescription className="truncate">
+            {resolveRoleName(role, locale)}
+          </DialogDescription>
         </DialogHeader>
 
-        <React.Suspense fallback={<FormFieldsPendingSkeleton withTabs />}>
+        <React.Suspense fallback={<RoleSettingsPending />}>
           <AdminRoleFormDialogContent
             aiAccessQuery={aiAccessQuery}
             data={role}
@@ -406,17 +338,17 @@ export const CreateRoleAction = ({
   return (
     <Dialog>
       <DialogTrigger render={<Button />}>
-        <PlusIcon />
+        <PlusIcon aria-hidden />
         {t("title")}
       </DialogTrigger>
 
-      <DialogContent className="sm:max-w-4xl">
-        <DialogHeader>
+      <DialogContent className={ROLE_DIALOG_CLASS_NAME}>
+        <DialogHeader className="border-b px-6 py-4 pe-14">
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{t("desc")}</DialogDescription>
         </DialogHeader>
 
-        <React.Suspense fallback={<FormFieldsPendingSkeleton withTabs />}>
+        <React.Suspense fallback={<RoleSettingsPending />}>
           <AdminRoleFormDialogContent
             aiAccessQuery={aiAccessQuery}
             onSave={onSave}
@@ -456,10 +388,13 @@ export const RolesAdminTableContent = ({
             return (
               <TooltipWithContent text={t("openUsersTooltip")}>
                 <Link
-                  className="text-primary inline-flex items-center gap-2"
+                  className="text-primary inline-flex items-center gap-2 underline-offset-4 hover:underline"
+                  data-page-transition="forward"
                   to={`/admin/core/users?roleId=${row.id}`}
                 >
-                  {row.usersCount} <ExternalLink className="size-4" />
+                  {row.usersCount}{" "}
+                  <span className="sr-only">{t("openUsersTooltip")}</span>
+                  <ArrowSquareOutIcon aria-hidden className="size-4" />
                 </Link>
               </TooltipWithContent>
             );
@@ -490,7 +425,7 @@ export const RolesAdminTableContent = ({
       ]}
       customNoResults={{
         description: t("noResults.description"),
-        icon: <ShieldIcon />,
+        icon: <ShieldIcon aria-hidden weight="duotone" />,
         title: t("noResults.title"),
       }}
       edges={data.edges}

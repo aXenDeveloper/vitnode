@@ -1,0 +1,56 @@
+---
+title: useIsMobile
+description: Check whether the viewport is narrower than 768px, for behavior that CSS breakpoints can't handle. SSR-safe, updates on resize.
+icon: DeviceMobile
+---
+
+## Preview
+
+<Preview name="hook-use-mobile" />
+
+## Usage
+
+```ts
+import { useIsMobile } from '@vitnode/core/hooks/use-mobile'
+```
+
+```tsx
+const isMobile = useIsMobile()
+
+return isMobile ? <PostActionsDrawer /> : <PostActionsDropdown />
+```
+
+It returns `true` below **768px**, where Tailwind's `md:` starts, and updates
+live on resize or rotation. The hook takes no arguments.
+
+## Prefer CSS for layout
+
+If only the look changes, use responsive classes. CSS is right on the first
+paint and needs no JavaScript:
+
+```tsx
+<div className="flex flex-col gap-4 md:flex-row">...</div>
+```
+
+Use the hook when the **behavior** changes: a
+[Drawer](/docs/ui/drawer) instead of a [Dropdown Menu](/docs/ui/dropdown-menu),
+skipping a heavy component, or loading fewer items.
+
+## Server rendering
+
+The hook returns `false` during SSR and hydration, then switches without a
+mismatch warning, so a phone may briefly see the desktop version. Components
+that mount later in the browser get the real value on their first render.
+
+## Returns
+
+import { TypeTable } from 'fumadocs-ui/components/type-table'
+
+<TypeTable
+  type={{
+    isMobile: {
+      description: 'True below 768px. Always false on the server.',
+      type: 'boolean',
+    },
+  }}
+/>

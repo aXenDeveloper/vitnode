@@ -259,9 +259,7 @@ describe("the shape of a tree", () => {
   });
 
   /**
-   * A catch-all matches every remaining segment, so a layout ending in one would
-   * match before any of its children and then match everything - the children
-   * would be unreachable rather than nested.
+   * The layout would match everything, so its children would be unreachable.
    */
   it("refuses a layout whose path ends in a catch-all", () => {
     const error = thrownBy(() =>
@@ -603,6 +601,12 @@ describe("preload", () => {
       [false, false, false, undefined],
     ],
     [
+      "inherits the preload strategy and accepts an override",
+      { preload: "assets" },
+      { preload: "partial" },
+      ["assets", "partial", "assets", undefined],
+    ],
+    [
       "lets a route inside the layout turn it back on",
       { preload: false },
       { preload: true },
@@ -625,16 +629,19 @@ describe("preload", () => {
     );
   });
 
-  it.each(["intent", 0, null])("refuses %j, which is not a boolean", value => {
-    expect(
-      thrownBy(() =>
-        flatten(
-          page(
-            "/catalog",
-            withExtra({ component: lazyPage() }, { preload: value }),
+  it.each(["intent", 0, null])(
+    "refuses an unknown preload policy %j",
+    value => {
+      expect(
+        thrownBy(() =>
+          flatten(
+            page(
+              "/catalog",
+              withExtra({ component: lazyPage() }, { preload: value }),
+            ),
           ),
-        ),
-      ).code,
-    ).toBe("invalid-preload");
-  });
+        ).code,
+      ).toBe("invalid-preload");
+    },
+  );
 });

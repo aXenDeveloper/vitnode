@@ -1,7 +1,0 @@
-{
-  "title": "Guides",
-  "description": "End-to-end walkthroughs that build a real feature on VitNode, one ordered step at a time.",
-  "icon": "BookOpenText",
-  "root": true,
-  "pages": ["index", "first-plugin", "---Plugins by VitNode---", "blog", "forum", "..."]
-}

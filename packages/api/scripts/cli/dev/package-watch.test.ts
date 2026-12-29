@@ -16,7 +16,10 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import type { RunProcessOptions } from "../project/processes";
 
-import { declarationsStagingDir } from "../builder/declarations";
+import {
+  declarationsStagingDir,
+  watchDeclarations,
+} from "../builder/declarations";
 import { runDevCommand } from "../commands/dev";
 import { ProcessGroup } from "../project/processes";
 import { createTestContext } from "../testing";
@@ -82,9 +85,17 @@ const until = async (check: () => boolean, timeout = 30_000) => {
 /** The real process group, remembering the process ids it started. */
 class RecordingGroup extends ProcessGroup {
   readonly pids: (number | undefined)[] = [];
+  sourcemaps = true;
 
   override spawn(options: RunProcessOptions): ChildProcess {
-    const child = super.spawn({ ...options, capture: true });
+    const child = super.spawn({
+      ...options,
+      capture: true,
+      env: {
+        ...(options.env ?? process.env),
+        VITNODE_DEV_SOURCEMAPS: this.sourcemaps ? "1" : "0",
+      },
+    });
     this.pids.push(child.pid);
 
     return child;
@@ -102,7 +113,67 @@ const isRunning = (pid: number | undefined) => {
   }
 };
 
+const writeLinkedPlugin = () => {
+  write("linked/package.json", '{"name":"@acme/linked"}');
+  write(
+    "linked/dist/version.d.ts",
+    'export interface Linked { version: "first" }\n',
+  );
+  write(
+    "src/index.ts",
+    'import type { Linked } from "../linked/dist/version";\nexport const current = (value: Linked) => value.version;\n',
+  );
+};
+
+const updateDependency = () =>
+  write(
+    "linked/dist/version.d.ts",
+    'export interface Linked { version: "second" }\n',
+  );
+
 describe("vitnode dev in a plugin package", () => {
+  it("observes dependency edits made as soon as declarations are published", async () => {
+    writeLinkedPlugin();
+    let first = true;
+    const watcher = watchDeclarations({
+      emit: true,
+      print: type => {
+        if (type !== "info" || !first) return;
+        first = false;
+        updateDependency();
+      },
+      root,
+    });
+    try {
+      await until(() => read("dist/src/index.d.ts").includes('"second"'));
+    } finally {
+      await watcher.close();
+    }
+  }, 60_000);
+
+  it("updates inferred types after a dependency changes with type checking and JS maps disabled", async () => {
+    const group = new RecordingGroup();
+    group.sourcemaps = false;
+    const { context, runtime } = createTestContext({ cwd: root });
+    writeLinkedPlugin();
+    const running = runDevCommand(context, { typecheck: false }, { group });
+
+    try {
+      await until(() => read("dist/src/index.d.ts").includes('"first"'));
+      expect(read("dist/src/index.js")).toContain("current");
+      expect(read("dist/src/index.js")).not.toContain("sourceMappingURL");
+      expect(existsSync(join(root, "dist/src/index.js.map"))).toBe(false);
+      updateDependency();
+      await until(() => read("dist/src/index.d.ts").includes('"second"'));
+    } finally {
+      runtime.signals.emit("SIGINT");
+      await running;
+    }
+
+    expect(group.pids).toHaveLength(1);
+    expect(group.pids.filter(isRunning)).toEqual([]);
+  }, 90_000);
+
   it("builds from an empty dist, follows every change, recovers from errors and leaves no process behind", async () => {
     const group = new RecordingGroup();
     const { context, runtime } = createTestContext({ cwd: root });

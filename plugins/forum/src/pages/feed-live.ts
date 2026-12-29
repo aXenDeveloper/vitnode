@@ -5,12 +5,13 @@ import { useContentLiveRefresh } from "@vitnode/core/tanstack/content";
 import { useOptionalVitNodeWebSocketContext } from "@vitnode/core/ws/provider";
 import React from "react";
 
-import { commentContentType } from "@/content/comment";
+import { commentRef } from "@/content/refs";
 import { forumFeedLiveChannel } from "@/live";
 
 import type { FeedTopic } from "./forum-data";
 import type { FeedPage, FeedRequest } from "./forum-queries";
 
+import { indexBy } from "./forum-data";
 import { fetchFeedLive, fetchFeedPage, forumQueryKeys } from "./forum-queries";
 
 /** A card counts as seen after this long on screen; scrolling past joins nothing. */
@@ -69,6 +70,19 @@ const useSeen = (ref: React.RefObject<HTMLElement | null>): boolean => {
 
 type LiveItem = Awaited<ReturnType<typeof fetchFeedLive>>[number];
 
+/** Keep untouched pages and topic lists by reference, including revealed cards. */
+export const mapChanged = <T>(items: T[], patch: (item: T) => T): T[] => {
+  let next = items;
+  for (let index = 0; index < items.length; index++) {
+    const item = items[index];
+    const updated = patch(item);
+    if (updated === item) continue;
+    if (next === items) next = items.slice();
+    next[index] = updated;
+  }
+  return next;
+};
+
 const patchTopic = (topic: FeedTopic, items: Map<number, LiveItem>) => {
   const item = items.get(topic.id);
 
@@ -94,7 +108,7 @@ const createLivePatcher = (queryClient: QueryClient) => {
 
     let items: Map<number, LiveItem>;
     try {
-      items = new Map((await fetchFeedLive(ids)).map(item => [item.id, item]));
+      items = indexBy(await fetchFeedLive(ids), item => item.id);
     } catch {
       // Live data is a bonus: the next signal or visit tries again.
       return;
@@ -104,14 +118,17 @@ const createLivePatcher = (queryClient: QueryClient) => {
 
     queryClient.setQueriesData<InfiniteData<FeedPage>>(
       { queryKey: forumQueryKeys.topicFeeds() },
-      old =>
-        old && {
-          ...old,
-          pages: old.pages.map(page => ({
-            ...page,
-            topics: page.topics.map(topic => patchTopic(topic, items)),
-          })),
-        },
+      old => {
+        if (!old) return;
+        const pages = mapChanged(old.pages, page => {
+          const topics = mapChanged(page.topics, topic =>
+            patchTopic(topic, items),
+          );
+          return topics === page.topics ? page : { ...page, topics };
+        });
+        // Skip the cache write entirely for feeds the update didn't touch.
+        return pages === old.pages ? undefined : { ...old, pages };
+      },
     );
     for (const listener of listeners) listener(items);
   };
@@ -169,7 +186,7 @@ export const useTopicLive = (
   useContentLiveRefresh(
     seen && visible
       ? {
-          contentTypeId: commentContentType.id,
+          contentTypeId: commentRef.id,
           kind: "thread",
           rootId: topicId,
         }
@@ -211,13 +228,20 @@ export const useLivePatches = (
 export const useNewTopics = (
   request: FeedRequest,
   shownIds: ReadonlySet<number>,
+  latestIds: readonly number[] | undefined,
 ) => {
   const socket = useOptionalVitNodeWebSocketContext();
   const visible = usePageVisible();
-  const { forumId } = request;
+  const { forumId, solution } = request;
+  // The newest topics of the same subset: a Solved feed never offers a topic
+  // nobody has answered yet.
   const scope = React.useMemo<FeedRequest>(
-    () => ({ ...(forumId === undefined ? {} : { forumId }), sort: "new" }),
-    [forumId],
+    () => ({
+      ...(forumId === undefined ? {} : { forumId }),
+      ...(solution ? { solution } : {}),
+      sort: "new",
+    }),
+    [forumId, solution],
   );
   const scopeKey = JSON.stringify(scope);
   // Tagged with the scope they were found for, so another sort or forum
@@ -235,38 +259,49 @@ export const useNewTopics = (
     shownRef.current = shownIds;
   }, [shownIds]);
 
-  const check = React.useCallback(async () => {
-    let page: FeedPage;
-    try {
-      page = await fetchFeedPage(scope, 1);
-    } catch {
-      return;
-    }
-    if (!known.current) {
-      known.current = new Set(page.topics.map(topic => topic.id));
+  const check = React.useCallback(
+    async (verify = false) => {
+      const baseline = known.current;
+      let page: FeedPage;
+      try {
+        if (verify && baseline) {
+          // Publications between SSR and the first subscription are not replayed.
+          // Fetch cards only when the server sees ids we have yet to show.
+          const { latestIds: current } = await fetchFeedPage(scope, 1, true);
+          if (
+            baseline !== known.current ||
+            current?.every(id => baseline.has(id) || shownRef.current.has(id))
+          )
+            return;
+        }
+        page = await fetchFeedPage(scope, 1);
+      } catch {
+        return;
+      }
+      if (baseline !== known.current) return;
+      if (!baseline) {
+        known.current = new Set(page.topics.map(topic => topic.id));
 
-      return;
-    }
-    const baseline = known.current;
-    setFound({
-      key: scopeKey,
-      topics: page.topics.filter(
-        topic => !baseline.has(topic.id) && !shownRef.current.has(topic.id),
-      ),
-    });
-  }, [scope, scopeKey]);
+        return;
+      }
+      setFound({
+        key: scopeKey,
+        topics: page.topics.filter(
+          topic => !baseline.has(topic.id) && !shownRef.current.has(topic.id),
+        ),
+      });
+    },
+    [scope, scopeKey],
+  );
 
-  // A fresh baseline for every scope.
+  // Capture the baseline once for each forum, including on a cached remount.
+  const baselineOf = React.useEffectEvent(() => latestIds);
   React.useEffect(() => {
-    known.current = null;
+    const baseline = baselineOf();
+    known.current = baseline ? new Set(baseline) : null;
   }, [scopeKey]);
 
   const connectionId = socket?.connectionId ?? null;
-  React.useEffect(() => {
-    if (!connectionId) return;
-    // First connection: the baseline. A reconnect: catch what was missed.
-    void check();
-  }, [check, connectionId]);
 
   const subscribe = socket?.subscribe;
   React.useEffect(() => {
@@ -289,6 +324,11 @@ export const useNewTopics = (
       unsubscribe();
     };
   }, [check, subscribe]);
+
+  // Subscribe first so a publication during reconciliation is also observed.
+  React.useEffect(() => {
+    if (connectionId && subscribe) void check(true);
+  }, [check, connectionId, subscribe]);
 
   React.useEffect(() => {
     if (!visible || !dirty.current) return;

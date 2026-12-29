@@ -24,34 +24,23 @@ import type { ContentDatabase } from "./service";
 import { core_files } from "../../database/files";
 import { core_users } from "../../database/users";
 import { MODERATION_PERMISSIONS } from "../../lib/moderation/const";
+import { withDatabase } from "../../lib/with-database";
 import { contentI18nKeys } from "../admin/labels";
 import { contentDeliveryPublicUrl } from "../delivery";
 import { contentIdKey, parseContentId } from "../ids";
 import { contentPublicHref } from "../public-url";
 import { isRichTextDocument } from "../rich-text/document";
-import { richTextToPlainText } from "../rich-text/plain-text";
+import { richTextPreview } from "../rich-text/plain-text";
 import { contentSearchUrl } from "../search";
 import { isContentHidden } from "../visibility";
 import { resolveContentActor } from "./actor";
+import { isContentHeldByAuthor } from "./content-actions-access";
 import { contentAuthorIds } from "./hidden-access";
 import { findContentLanguage } from "./language-resolver";
 import { contentLocaleRouting } from "./locale-routing";
 import { contentDefinitionOf } from "./model";
 import { editorialVisibilityMethods, visibilityMethods } from "./visibility";
 import { contentVisibilityEffects } from "./visibility-effects";
-
-const withDatabase = (c: Context, db: ContentDatabase): Context =>
-  new Proxy(c, {
-    get(target, property) {
-      if (property === "get") {
-        return (key: string) =>
-          key === "db" ? db : (target.get as (k: string) => unknown)(key);
-      }
-      const value: unknown = Reflect.get(target, property, target);
-
-      return typeof value === "function" ? value.bind(target) : value;
-    },
-  });
 
 const toIso = (value: unknown): null | string => {
   if (value instanceof Date) return value.toISOString();
@@ -96,9 +85,10 @@ const resolveFiles = async (
         .where(inArray(core_files.id, ids))
     : [];
 
+  const byId = new Map(rows.map(row => [row.id, row]));
   return values.flatMap((item): ModerationSnapshotFile[] => {
     if (typeof item === "number") {
-      const row = rows.find(file => file.id === item);
+      const row = byId.get(item);
 
       return [
         {
@@ -168,7 +158,7 @@ export const reportTitleOf = (value: unknown): null | string => {
   if (typeof value === "string") return value;
   if (!isRichTextDocument(value)) return null;
 
-  const text = richTextToPlainText(value).replace(/\s+/g, " ").trim();
+  const text = richTextPreview(value, REPORT_TITLE_EXCERPT_LENGTH + 1);
   if (text === "") return null;
 
   return text.length > REPORT_TITLE_EXCERPT_LENGTH
@@ -376,11 +366,16 @@ const captureContent = async (
   );
 };
 
+/** Offers a moderator Hide where the author hid the record themselves. */
+interface ContentTargetState extends ModerationTargetState {
+  hiddenByAuthor?: boolean;
+}
+
 const currentContent = async (
   c: Context,
   model: AnyContentModel,
   { locale, targetId }: { locale: null | string; targetId: string },
-): Promise<ModerationTargetState | null> => {
+): Promise<ContentTargetState | null> => {
   const definition = contentDefinitionOf(model);
   const itemId = parseContentId(definition.idStrategy, targetId);
   if (itemId === null) return null;
@@ -409,6 +404,12 @@ const currentContent = async (
 
   return {
     hidden: definition.visibility.enabled && isContentHidden(base),
+    hiddenByAuthor: isContentHeldByAuthor(
+      definition,
+      base,
+      "hiddenBy",
+      c.get("user")?.id,
+    ),
     url: contentUrlOf(c, definition, { locale: servedLocale, slug }),
   };
 };
@@ -442,12 +443,20 @@ const contentAuthors = async (
   };
 };
 
+/**
+ * Hide or unhide as a report action. A record its author hid can still be
+ * hidden: the hide becomes the moderator's, so the author can't undo it. That
+ * answers `changed: true` too, with nothing to announce to readers.
+ */
 export const visibilityAction = (
   model: AnyContentModel,
   pluginId: string,
   action: ContentVisibilityAction,
 ): ModerationTargetActionDefinition => ({
-  available: state => (action === "hide" ? !state.hidden : state.hidden),
+  available: (state: ContentTargetState) =>
+    action === "hide"
+      ? !state.hidden || state.hiddenByAuthor === true
+      : state.hidden,
   permission: MODERATION_PERMISSIONS.hide,
   run: async (c, { actorUserId, targetId, tx }) => {
     const definition = contentDefinitionOf(model);
@@ -484,8 +493,13 @@ export const visibilityAction = (
       };
     }
 
+    const tookOver =
+      action === "hide" &&
+      !outcome.changed &&
+      outcome.visibility?.before.hiddenBy !== outcome.row.hiddenBy;
+
     return {
-      changed: outcome.changed,
+      changed: outcome.changed || tookOver,
       effects: async () => {
         await contentVisibilityEffects(c, model, outcome, { pluginId });
       },

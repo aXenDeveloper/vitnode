@@ -16,7 +16,6 @@ const AdminUserPage = ({
 );
 
 export const route = defineAdminRoute<AdminUserRouteData>({
-  // `head` after `load`, always.
   load: async ({ context, params, t }) =>
     await loadAdminUserRoute({ ...context, id: params.id, t }),
   head: ({ loaderData }) => ({ ...loaderData }),

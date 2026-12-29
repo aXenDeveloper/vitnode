@@ -34,7 +34,9 @@ export const signInFormResult = (
 
   return {
     message:
-      result.reason === "account_deletion_pending"
+      result.reason === "account_deletion_pending" ||
+      result.reason === "account_on_hold" ||
+      result.reason === "mfa_required"
         ? "access_denied"
         : result.reason,
   };
@@ -51,12 +53,23 @@ export const ssoCallbackResult = (
   if (result.reason === "account_deletion_pending") {
     return { failure: "deletion_pending", hold: result.hold };
   }
+  if (result.reason === "mfa_required") {
+    return { failure: "mfa_required", mfa: result.challenge };
+  }
+  if (result.reason === "account_on_hold") {
+    return { failure: "account_on_hold" };
+  }
   if (result.reason === "email_required") {
     return { emailSuggestion: result.email, failure: "email_required" };
   }
-  if (result.reason === "email_unavailable") {
-    return { failure: "email_unavailable" };
+  if (
+    result.reason === "access_denied" ||
+    result.reason === "email_unavailable" ||
+    result.reason === "provider_error"
+  ) {
+    return { failure: result.reason };
   }
+  if (result.reason === "invalid_state") return { failure: "expired" };
   if (result.reason !== "email_exists") return { failure: "unknown" };
 
   return result.offer
@@ -71,7 +84,9 @@ export const ssoLinkFormResult = (
 
   if (
     result.reason === "access_denied" ||
-    result.reason === "account_deletion_pending"
+    result.reason === "account_deletion_pending" ||
+    result.reason === "account_on_hold" ||
+    result.reason === "mfa_required"
   ) {
     return { message: "access_denied" };
   }
@@ -99,6 +114,8 @@ export const signUpFormResult = (
   if (result.reason === "email_exists") return { message: "email_exists" };
   if (result.reason === "name_exists") return { message: "name_exists" };
   if (result.reason === "banned") return { message: "banned" };
+  if (result.reason === "terms_changed") return { message: "terms_changed" };
+  if (result.reason === "name_filtered") return { message: "name_filtered" };
 
   return { message: "Internal Server Error" };
 };

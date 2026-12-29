@@ -1,0 +1,212 @@
+---
+title: Scoped moderator permissions
+description: Limit VitNode moderator permissions to selected categories or forums with defineModerationScope, a model's moderationScope or container policies.
+icon: ListChecks
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import exampleScreen from './moderation-scope-dialog.webp'
+
+A scoped moderator permission applies to all resources of a **scope family**, such as categories, or only to the ones an administrator picks. This guide scopes the newsroom plugin's story reports by category.
+
+<ImgDocs className="*:max-w-full sm:max-w-sm" src={exampleScreen} alt="Category selection for a scoped report permission" />
+
+## Before you begin
+
+Scopes build on [staff permissions](/docs/dev/working-with-users/staff-permissions) and on reports. If your content type does not report yet, start with [Enable reports](/docs/dev/moderation/enable-reports).
+
+<Steps>
+
+<Step>
+
+### Register a scope family
+
+A scope family tells the AdminCP which resources exist. Create it on the server with `defineModerationScope`:
+
+```ts title="plugins/newsroom/src/api/lib/moderation.ts"
+import { defineModerationScope } from "@vitnode/api/moderation";
+import { and, asc, gt, ilike, inArray } from "drizzle-orm";
+
+import { newsroom_categories } from "@/database/categories";
+
+export const categoryModerationScope = defineModerationScope({
+  id: "newsroom.category",
+  label: "newsroom.moderation.category.label",
+  description: "newsroom.moderation.category.desc",
+  list: async (c, { cursor, limit, search }) => {
+    const rows = await c
+      .get("db")
+      .select({ id: newsroom_categories.id, name: newsroom_categories.name })
+      .from(newsroom_categories)
+      .where(
+        and(
+          cursor ? gt(newsroom_categories.id, Number(cursor)) : undefined,
+          search ? ilike(newsroom_categories.name, `%${search}%`) : undefined,
+        ),
+      )
+      .orderBy(asc(newsroom_categories.id))
+      .limit(limit + 1);
+
+    const page = rows.slice(0, limit);
+
+    return {
+      items: page.map(row => ({ id: String(row.id), label: row.name })),
+      nextCursor: rows.length > limit ? String(page.at(-1)?.id) : null,
+    };
+  },
+  find: async (c, ids) => {
+    const numeric = ids.map(Number).filter(id => Number.isSafeInteger(id));
+    if (numeric.length === 0) return [];
+
+    const rows = await c
+      .get("db")
+      .select({ id: newsroom_categories.id, name: newsroom_categories.name })
+      .from(newsroom_categories)
+      .where(inArray(newsroom_categories.id, numeric));
+
+    return rows.map(row => ({ id: String(row.id), label: row.name }));
+  },
+});
+```
+
+| Callback | Does |
+| --- | --- |
+| `list` | Feeds the picker one page at a time |
+| `find` | Labels a saved selection and lets the API refuse an id that does not exist |
+
+Return `context`, such as `["Games"]`, on a resource to show where a nested resource sits. Both callbacks read the database, so the family stays on the server.
+
+</Step>
+
+<Step>
+
+### Add it to the plugin
+
+Pass the family to `buildApiPlugin`, and translate its label:
+
+```ts title="plugins/newsroom/src/config.api.ts"
+buildApiPlugin({
+  manifest,
+  moderation: { scopes: [categoryModerationScope] }, // [!code ++]
+  modules: [/* ... */],
+});
+```
+
+```json title="plugins/newsroom/src/locales/en.json"
+{
+  "newsroom": {
+    "moderation": {
+      "category": {
+        "label": "Categories",
+        "desc": "Limit this permission to stories in some categories."
+      }
+    }
+  }
+}
+```
+
+Family ids are global. Two plugins registering the same id, or a permission naming a family nobody registers, stops the API at boot with a `ModerationRegistryError`.
+
+</Step>
+
+<Step>
+
+### Tell the content model where a record sits
+
+On the server-side model, name the base-table column that holds the resource id:
+
+```ts title="plugins/newsroom/src/database/stories.ts (excerpt)"
+export const storyContent = createContentModel(storyContentType, {
+  references: { category: () => newsroom_categories.id },
+  moderationScope: { column: "category", family: "newsroom.category" }, // [!code ++]
+});
+```
+
+The report permissions of `newsroom.story` are now scoped by `newsroom.category`. The server reads the column itself, so a client can never claim a record is in another category. The browser-safe definition in `content/story.ts` stays unchanged.
+
+</Step>
+
+</Steps>
+
+## Check the result
+
+With the dev server running, open **AdminCP → Core → Staff → Moderators**, edit a moderator and select the **Newsroom** plugin. **View reports** and **Claim, assign, annotate and resolve reports** show a scope under the checkbox, and **Change scope** opens the category picker, as in [Configure moderators](/docs/dev/moderation/configure-moderators).
+
+## Container-scoped permissions
+
+A [container collection](/docs/content-engine/containers) with [publishing policies](/docs/content-engine/container-policies) brings its own scope family, so there is nothing to define. Its id is the collection's id, such as `forum.forums`, and its label is the collection's title.
+
+Every content type filed in that collection with [public write](/docs/content-engine/public-write), through `field.container()` or `field.relation({ container: true })`, gets two moderator permissions scoped by it:
+
+| Permission    | Added when                 | Allows                                                                                   |
+| ------------- | -------------------------- | ---------------------------------------------------------------------------------------- |
+| `can_edit`    | `publicWrite.update` is on | Edit any record in the container from the public site, at any age; create where `create: "moderators"` |
+| `can_approve` | `publicWrite` is on        | See and decide [approvals](/docs/dev/moderation/review-approvals) there, and skip approval for your own posts |
+
+They merge with the report permissions when the content type also has `reports: true`. Label them in the plugin's locale file, or the editor shows the raw name. `can_edit` shares its key with the admin permission:
+
+```json title="plugins/forum/src/locales/en.json"
+{
+  "@vitnode/forum:topic:can_edit": "Edit topics",
+  "@vitnode/forum:topic:can_approve": "Approve topics",
+  "@vitnode/forum:comment:can_edit": "Edit comments",
+  "@vitnode/forum:comment:can_approve": "Approve comments"
+}
+```
+
+### Pick forums or whole subtrees
+
+A resource is either one container or one container with everything below it:
+
+| Resource    | Picker label | Covers                                                                    |
+| ----------- | ------------ | ------------------------------------------------------------------------- |
+| `"12"`      | Help         | Container 12 only, never its children                                     |
+| `"12:tree"` | Help › *     | Container 12 and every container below it, including ones created later   |
+
+The picker lists `:tree` only for a container that has children. A record in container `C` is covered by:
+
+- a grant that names `C`, `C:tree` or the `:tree` of any ancestor,
+- **All resources** or an unscoped grant,
+- a root role.
+
+The server resolves the record's container on every check and again at decision time, so a topic moved to another forum follows its new scope. The same rule picks who is [notified about pending submissions](/docs/dev/moderation/review-approvals#get-notified).
+
+A moderator entry on its own grants nothing. Staff without `can_edit` or `can_approve` for a forum can edit only their own posts there, like any member.
+
+## How grants combine
+
+A user's effective moderator permissions come from their own staff entry and the entries of every role they hold:
+
+| Rule | Example |
+| --- | --- |
+| Grants of one permission merge. **All resources** wins over a selection | "View reports in A" from a role and "in B" from the user allow viewing in A and B |
+| Different permissions never combine | "Hide in A" and "view in B" never allow hiding in B |
+| Dependencies are checked per resource | "Manage in B" needs "view in B". Saving it with only "view in A" is refused, and broken data is cut down to where "view" is held |
+| Root roles and unrestricted entries allow everything | In every scope |
+
+`isModerator` in the session only means "has a moderator entry". It grants no permission, and the ModCP shows only what the grants allow.
+
+## Unscoped grants
+
+A grant without a `scope` allows the permission everywhere. When a plugin makes an existing permission scoped, grants saved before have no scope: they keep meaning **All resources**, and the editor shows them that way. A new save always needs an explicit scope, or the API answers `400` with `missing_scope`.
+
+## Check a scope in your own code
+
+Pass the resource when you check a scoped permission:
+
+```ts
+import { checkStaffPermission } from "@vitnode/api/lib/check-staff-permission";
+
+// inside a route handler, where `c` is the Hono context
+const allowed = await checkStaffPermission(c, {
+  type: "moderator",
+  plugin: "newsroom",
+  module: "story",
+  permission: "can_view_reports",
+  resource: { family: "newsroom.category", id: "2" },
+});
+```
+
+A check without `resource` passes only for an unscoped or an **All resources** grant, so a selection never widens older code.
+
+After moving a record to another resource, call `syncModerationReportScope(c, { pluginId, targetType, targetId })` from `@vitnode/api/moderation` so its reports follow it. The ModCP also re-reads the scope every time it opens a report.

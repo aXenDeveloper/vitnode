@@ -39,9 +39,6 @@ export const runtimeOf = (deploy: DeployTarget): Runtime =>
 const viteCommand = (command: "build" | "dev", runtime: Runtime): string =>
   runtime === "bun" ? `bun --bun vitnode ${command}` : `vitnode ${command}`;
 
-/**
- * Shared blocks
- */
 const oxlintScripts = {
   lint: "oxlint --type-aware",
   "lint:fix": "oxlint --type-aware --fix",
@@ -80,8 +77,15 @@ const i18nRootScripts = (pm: string, appDir: string) =>
     ]),
   );
 
+/** Compose allows only `a-z0-9_-` in `-p`, and a letter or digit first. */
+const composeProjectOf = (appName: string): string =>
+  `${appName}-vitnode-dev`
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, "-")
+    .replace(/^[_-]+/, "");
+
 const dockerDevScript = (appName: string) =>
-  `docker compose -f ./docker-compose.yml -p ${appName}-vitnode-dev up -d`;
+  `docker compose -f ./docker-compose.yml -p ${composeProjectOf(appName)} up -d`;
 
 /**
  * The root of a generated monorepo.
@@ -174,20 +178,6 @@ export const apiScripts = (
  * directory and `vitnode.api.config.ts`, and it serves `/api/*` from its own
  * process - so it is the schema's owner as much as a standalone API app is, and
  * `vitnode dev` runs the database bootstrap before Vite starts.
- *
- * That line went missing in Stage 17 and it is the regression this file was
- * fixed for. The reasoning at the time was correct about the half it was looking
- * at: `init` also copied every installed plugin's pages into the host app, and a
- * plugin's routes are compiled into `src/plugin-routes.gen.ts` by the app's own
- * Vite plugin now - so the *plugin* half of `init` really had nothing left to
- * do. But
- * `init` had a second responsibility nobody was auditing, and dropping the whole
- * command dropped it too: apply pending migrations and seed the roles,
- * languages and permissions a VitNode installation cannot answer a request
- * without. A fresh clone then started Vite against an empty database.
- *
- * `vitnode db:prepare` is that half, under a name that says only what it does.
- * It never touches a plugin page - see `@vitnode/core/framework/vite`.
  */
 export const singleAppScripts = (
   oxlint: boolean,
@@ -223,9 +213,6 @@ export const webScripts = (oxlint: boolean, runtime: Runtime = "node") => ({
   ...withIf(oxlint, oxlintScripts),
 });
 
-/**
- * Dependency builders
- */
 const rootDevDeps = (oxlint: boolean) => ({
   "@types/node": versionsPackageJson.typesNode,
   "@vitnode/config": "",
@@ -243,7 +230,7 @@ const rootDevDeps = (oxlint: boolean) => ({
 const apiDeps = (runtime: Runtime) => ({
   ...(runtime === "bun"
     ? { "@hono/bun": versionsPackageJson.honoBun }
-    : { "@hono/node-server": "^2.0" }),
+    : { "@hono/node-server": "^2.2.0" }),
   "@hono/zod-openapi": versionsPackageJson.honoZodOpenapi,
   "@vitnode/api": "", // filled dynamically
   dotenv: versionsPackageJson.dotenv,
@@ -252,14 +239,15 @@ const apiDeps = (runtime: Runtime) => ({
   hono: versionsPackageJson.hono,
   react: versionsPackageJson.react,
   "react-dom": versionsPackageJson.reactDom,
-  "react-email": versionsPackageJson.reactEmail,
   ws: versionsPackageJson.ws,
   zod: versionsPackageJson.zod,
 });
 
 const apiDevDeps = (oxlint: boolean, runtime: Runtime) => ({
-  "@react-email/ui": versionsPackageJson.reactEmailUi,
-  ...(runtime === "bun" ? { "@types/bun": versionsPackageJson.typesBun } : {}),
+  "react-email": versionsPackageJson.reactEmail,
+  ...(runtime === "bun"
+    ? { "@types/bun": versionsPackageJson.typesBun }
+    : { "@types/ws": "^8" }),
   "@types/node": versionsPackageJson.typesNode,
   "@types/react": versionsPackageJson.typesReact,
   "@types/react-dom": versionsPackageJson.typesReactDom,
@@ -283,7 +271,7 @@ const tanstackWebDeps = {
     versionsPackageJson.tanstackRouterSsrQuery,
   "@tanstack/react-start": versionsPackageJson.tanstackReactStart,
   "@vitnode/core": "",
-  "lucide-react": versionsPackageJson.lucide,
+  "@phosphor-icons/react": versionsPackageJson.phosphor,
   nitro: versionsPackageJson.nitro,
   react: versionsPackageJson.react,
   "react-dom": versionsPackageJson.reactDom,
@@ -301,8 +289,6 @@ const singleAppDeps = {
   "drizzle-kit": versionsPackageJson.drizzleKit,
   "drizzle-orm": versionsPackageJson.drizzleOrm,
   hono: versionsPackageJson.hono,
-  "react-email": versionsPackageJson.reactEmail,
-  shadcn: versionsPackageJson.shadcn,
 };
 
 const tanstackWebDevDeps = {
@@ -320,18 +306,13 @@ const tanstackWebDevDeps = {
 
 const singleAppDevDeps = (oxlint: boolean, deploy: DeployTarget) => ({
   ...tanstackWebDevDeps,
-  "@react-email/ui": versionsPackageJson.reactEmailUi,
+  "react-email": versionsPackageJson.reactEmail,
   ...withIf(oxlint, oxcDevDeps),
   turbo: versionsPackageJson.turbo,
   ...withIf(deploy === "cloudflare", {
     wrangler: versionsPackageJson.wrangler,
   }),
 });
-
-const webDeps = {
-  ...tanstackWebDeps,
-  shadcn: versionsPackageJson.shadcn,
-};
 
 /**
  * The web workspace of a split deployment imports no API code of its own -
@@ -340,14 +321,10 @@ const webDeps = {
  */
 const webDevDeps = (oxlint: boolean) => ({
   ...tanstackWebDevDeps,
-  "@vitnode/api": "",
   "class-variance-authority": versionsPackageJson.cva,
   ...withIf(oxlint, oxcDevDeps),
 });
 
-/**
- * Main
- */
 export const createPackageJSON = async ({
   appName,
   deploy = "node",
@@ -384,7 +361,6 @@ export const createPackageJSON = async ({
   const isOnlyApi = mode === "onlyApi";
   const isSingleApp = mode === "singleApp";
 
-  // 1) Root package.json (for monorepo/apiMonorepo)
   if (isApiMonorepo) {
     const rootPkg: PackageJSON = {
       name: appName,
@@ -408,7 +384,6 @@ export const createPackageJSON = async ({
     await writeJson(join(p.root, "package.json"), rootPkg);
   }
 
-  // 2) API package.json (shared by onlyApi and apiMonorepo)
   const apiPkg: PackageJSON = {
     name: isApiMonorepo ? "api" : appName,
     version: "0.1.0",
@@ -435,7 +410,6 @@ export const createPackageJSON = async ({
     vitnode: { runtime },
   };
 
-  // 3) Single app (TanStack Start + the Hono API inside one app)
   if (isSingleApp) {
     const singlePkg: PackageJSON = {
       name: monorepo ? "web" : appName,
@@ -461,7 +435,6 @@ export const createPackageJSON = async ({
     await writeJson(join(monorepo ? p.web : p.root, "package.json"), singlePkg);
   }
 
-  // 4) apiMonorepo: write API + WEB
   if (mode === "apiMonorepo") {
     await writeJson(join(p.api, "package.json"), apiPkg);
 
@@ -473,7 +446,7 @@ export const createPackageJSON = async ({
       engines,
       scripts: webScripts(oxlint, runtime),
       dependencies: {
-        ...webDeps,
+        ...tanstackWebDeps,
         "@vitnode/api": vitnodeVersionRange,
         "@vitnode/core": vitnodeVersionRange,
         ...pluginDeps,
@@ -488,7 +461,6 @@ export const createPackageJSON = async ({
     await writeJson(join(p.web, "package.json"), webPkg);
   }
 
-  // 5) onlyApi: write API (in root or in monorepo structure if requested)
   if (isOnlyApi) {
     await writeJson(join(monorepo ? p.api : p.root, "package.json"), apiPkg);
   }

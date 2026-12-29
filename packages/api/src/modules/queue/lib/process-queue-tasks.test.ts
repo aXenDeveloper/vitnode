@@ -19,7 +19,10 @@ import {
   notificationsEmailTask,
   notificationsFanoutTask,
 } from "@/modules/notifications/tasks/notifications.task";
-import { sendEmailQueueTask } from "@/modules/queue/tasks/send-email.task";
+import {
+  sealEmail,
+  sendEmailQueueTask,
+} from "@/modules/queue/tasks/send-email.task";
 import { rebuildSearchIndexTask } from "@/modules/search/tasks/rebuild-index.task";
 import { createTestCache } from "@/tests/cache";
 import { createMemoryDb } from "@/tests/memory-db";
@@ -38,7 +41,9 @@ const setup = (tasks: AnyTask[], plugin = "@vitnode/blog") => {
     error: vi.fn().mockResolvedValue(undefined),
     warn: vi.fn().mockResolvedValue(undefined),
   };
+  const deliver = vi.fn().mockResolvedValue(undefined);
   const values: Record<string, unknown> = {
+    email: { deliver },
     cache: createTestCache(),
     core: { queue: tasks.map(task => ({ ...task, module: "test" })) },
     db: memory.db,
@@ -51,6 +56,7 @@ const setup = (tasks: AnyTask[], plugin = "@vitnode/blog") => {
 
   return {
     c,
+    deliver,
     drain: async () => {
       await processQueueTasks(c);
     },
@@ -68,7 +74,138 @@ describe("processQueueTasks", () => {
   });
 
   afterEach(() => {
+    vi.unstubAllEnvs();
     vi.useRealTimers();
+  });
+
+  it("seals the entire email, retries without leaking provider errors and clears the delivered payload", async () => {
+    vi.stubEnv("VITNODE_EMAIL_QUEUE_KEY", "12".repeat(32));
+    const { queue, drain, deliver, rows } = setup([sendEmailQueueTask]);
+    const email = {
+      to: "member@example.org",
+      subject: "Reset",
+      html: SECRET,
+      text: SECRET,
+    };
+    await queue.dispatch(sendEmailQueueTask, await sealEmail(email));
+    expect(JSON.stringify(rows())).not.toContain(SECRET);
+    expect(JSON.stringify(rows())).not.toContain(email.to);
+    deliver.mockRejectedValueOnce(new Error(SECRET));
+    await drain();
+    expect(rows()[0].status).toBe("pending");
+    expect(JSON.stringify(rows())).not.toContain(SECRET);
+    vi.setSystemTime(NOW.getTime() + 3600_000);
+    await drain();
+    expect(deliver).toHaveBeenCalledWith(email);
+    expect(rows()[0]).toMatchObject({ status: "completed", payload: {} });
+  });
+
+  it("never delivers encrypted email with the wrong key", async () => {
+    vi.stubEnv("VITNODE_EMAIL_QUEUE_KEY", "12".repeat(32));
+    const { queue, drain, deliver, rows } = setup([sendEmailQueueTask]);
+    await queue.dispatch(
+      sendEmailQueueTask,
+      await sealEmail({
+        to: "member@example.org",
+        subject: "Reset",
+        html: SECRET,
+        text: SECRET,
+      }),
+    );
+    vi.stubEnv("VITNODE_EMAIL_QUEUE_KEY", "34".repeat(32));
+    await drain();
+    expect(deliver).not.toHaveBeenCalled();
+    expect(rows()[0].status).toBe("pending");
+  });
+
+  it("recovers expired reservations beyond a page of active longer leases", async () => {
+    const task = buildQueueTask({
+      pluginId: "@vitnode/notes",
+      name: "slow",
+      leaseSeconds: 900,
+      payload: z.object({}),
+      handler: vi.fn(),
+    });
+    const { c, memory, rows } = setup([task]);
+    const reservedAt = new Date(NOW.getTime() - 700_000);
+    const active = {
+      attempts: 1,
+      maxAttempts: 3,
+      pluginId: task.pluginId,
+      name: task.name,
+      reservedAt,
+      status: "processing",
+    };
+    await memory.db.insert(core_queue).values([
+      ...Array.from({ length: 100 }, (_, index) => ({
+        ...active,
+        id: index + 1,
+      })),
+      { ...active, name: "other", id: 101 },
+      { ...active, name: "other", id: 102, attempts: 3 },
+      { ...active, name: "other", id: 103, reservedAt: NOW },
+    ]);
+    await processQueueTasks(c, { maxBatches: 0 });
+    expect(rows().filter(task => task.status === "processing")).toHaveLength(
+      101,
+    );
+    expect(rows().find(task => task.id === 101)).toMatchObject({
+      reservedAt: null,
+      status: "pending",
+    });
+    expect(rows().find(task => task.id === 102)).toMatchObject({
+      completedAt: NOW,
+      reservedAt: null,
+      status: "failed",
+    });
+  });
+
+  it("lets only the worker that holds the claim say how a task ended", async () => {
+    const finish: ((error?: Error) => void)[] = [];
+    const task = buildQueueTask({
+      pluginId: "@vitnode/notes",
+      name: "slow",
+      payload: z.object({}),
+      handler: async () => {
+        await new Promise<void>((resolve, reject) => {
+          finish.push(error => {
+            if (error) reject(error);
+            else resolve();
+          });
+        });
+      },
+    });
+    const { c, drain, queue, rows } = setup([task]);
+    await queue.dispatch(task, {});
+
+    const stalled = drain();
+    await vi.waitFor(() => {
+      expect(finish).toHaveLength(1);
+    });
+    // Its lease ends while it still runs, so another worker takes over.
+    vi.setSystemTime(NOW.getTime() + 700_000);
+    // The first one's lock has expired as well.
+    const second = processQueueTasks(c, { lockKey: "queue:second" });
+    await vi.waitFor(() => {
+      expect(finish).toHaveLength(2);
+    });
+
+    finish[0]();
+    await stalled;
+    expect(rows()[0]).toMatchObject({
+      attempts: 2,
+      completedAt: null,
+      reservedAt: expect.any(Date),
+      status: "processing",
+    });
+
+    finish[1](new Error("still down"));
+    await second;
+    expect(rows()[0]).toMatchObject({
+      attempts: 2,
+      lastError: "still down",
+      status: "pending",
+    });
   });
 
   it("hands the handler the schema's output of the stored JSON, transformed once", async () => {

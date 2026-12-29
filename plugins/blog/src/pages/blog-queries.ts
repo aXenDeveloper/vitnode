@@ -113,6 +113,23 @@ export type BlogCategories = Awaited<ReturnType<typeof fetchBlogCategories>>;
 /** One category as readers see it: its id, localized name, colour and article count. */
 export type BlogCategory = BlogCategories["items"][number];
 
+/** The index needs one locale and only the read flag. Keep the full query for redirects and other pages. */
+export const blogIndexCategories = ({ items, total }: BlogCategories) => ({
+  items: items.map(({ access, articleCount, color, id, name, slug }) => ({
+    access: { canRead: access.canRead },
+    articleCount,
+    color,
+    id,
+    name,
+    slug,
+  })),
+  total,
+});
+
+export type BlogIndexCategory = ReturnType<
+  typeof blogIndexCategories
+>["items"][number];
+
 /**
  * Every category's name in one locale, its colour and how many articles it
  * holds, plus the total - for the sidebar and article labels. One request for

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { AuthTransport } from "./transport";
 
 import { defaultAuthTransport } from "./default-transport";
+import { sessionTransport } from "./session-transport";
 import {
   authTransport,
   hasAuthTransport,
@@ -20,6 +21,8 @@ const stub: AuthTransport = {
   changePasswordFromReset: unreachable,
   completeSso: unreachable,
   finishAdminPasskeySignIn: unreachable,
+  finishMfaRotation: unreachable,
+  finishMfaSignIn: unreachable,
   finishPasskeySignIn: unreachable,
   linkSso: unreachable,
   readSession: unreachable,
@@ -54,11 +57,14 @@ describe("an application that registers its own", () => {
 
     expect(hasAuthTransport()).toBe(true);
     expect(authTransport()).toBe(stub);
+    expect(sessionTransport()).toBe(stub);
   });
 
   it("falls back to the default once the override is dropped", () => {
+    const original = sessionTransport();
     setAuthTransport(stub);
     resetAuthTransport();
+    expect(sessionTransport()).toBe(original);
 
     expect(authTransport()).toBe(defaultAuthTransport);
   });

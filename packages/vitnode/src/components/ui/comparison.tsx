@@ -1,5 +1,5 @@
+import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import {
   animate,
   type AnimationPlaybackControls,
@@ -224,7 +224,6 @@ function Comparison({
   // already set targetRef, so their echo through the prop is a no-op.
   React.useEffect(() => {
     const next = clampPosition(controlledPosition ?? targetRef.current);
-    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (next === targetRef.current) return;
 
     targetRef.current = next;
@@ -271,7 +270,7 @@ function Comparison({
           aria-valuenow={valueNow}
           aria-valuetext={`${valueNow}%`}
           className={cn(
-            "group/comparison focus-visible:ring-ring/50 relative isolate w-full touch-pan-y overflow-hidden outline-none select-none focus-visible:ring-3",
+            "group/comparison focus-visible:outline-ring relative isolate w-full touch-pan-y overflow-hidden select-none focus-visible:outline-2 focus-visible:outline-offset-2",
             mode === "drag" && !disabled && "cursor-ew-resize",
             isDragging && "cursor-grabbing",
             disabled && "opacity-60",
@@ -489,13 +488,13 @@ function ComparisonHandle({
           {children ??
             (mode === "drag" && (
               <div className="bg-background text-foreground ring-foreground/10 ease-fluid flex size-10 items-center justify-center rounded-full shadow-md ring-1 transition-[scale,box-shadow] duration-150 group-hover/comparison:scale-104 group-data-dragging/comparison:scale-108 group-data-dragging/comparison:shadow-lg motion-reduce:transition-none">
-                <ChevronLeftIcon
+                <CaretLeftIcon
+                  aria-hidden
                   className="ease-fluid size-3.5 transition-transform duration-150 group-hover/comparison:-translate-x-px group-data-dragging/comparison:-translate-x-0.5 motion-reduce:transition-none"
-                  strokeWidth={2.5}
                 />
-                <ChevronRightIcon
+                <CaretRightIcon
+                  aria-hidden
                   className="ease-fluid size-3.5 transition-transform duration-150 group-hover/comparison:translate-x-px group-data-dragging/comparison:translate-x-0.5 motion-reduce:transition-none"
-                  strokeWidth={2.5}
                 />
               </div>
             ))}

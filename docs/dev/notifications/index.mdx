@@ -1,0 +1,51 @@
+---
+title: Notifications
+description: Send stored notifications from a VitNode plugin, with an inbox under the bell, a live unread count, email and digests.
+icon: Bell
+---
+
+import { ImgDocs } from "@/components/fumadocs/img";
+import bell from "./notifications-bell.webp";
+
+Notifications give every member an inbox under the bell in the site header. A plugin calls `c.get("notifications").publish()` from an API route, and core stores, delivers, counts and emails the notification.
+
+<ImgDocs
+  src={bell}
+  alt="The notification bell open in the site header, showing three unread notifications and a Mark all as read button"
+/>
+
+## What your plugin does and what core does
+
+Your plugin decides who might care. Core decides who actually receives it, and how.
+
+| Your plugin                                               | Core                                                                                               |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Declares a notification type with `buildNotificationType` | Lists the type on every member's preferences page                                                  |
+| Passes candidate user ids as `recipients`                 | Drops the actor, deleted users and members who turned the type off                                 |
+| Answers "who may see this?" in `access`                   | Calls `access` in batches, again before email and when the inbox loads                             |
+| Returns plain text from `present`                         | Shows it as plain text (markup is never rendered), drops unsafe links and translates per recipient |
+| Sends one `idempotencyKey` per real-world event           | Ignores repeats, retries failed work and never delivers twice                                      |
+
+## Notification or toast?
+
+A notification stays until the member reads or archives it. A toast goes over the WebSocket to open tabs and is gone after a reload.
+
+| You want to                                                                     | Use                                                                                 |
+| ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Tell a member something they may look for later, such as a reply or an approval | `c.get("notifications").publish()`                                                  |
+| Give feedback about something happening right now, such as "Import started"     | A toast with `c.get("realtime").sendToUser()`, see [WebSocket](/docs/dev/websocket) |
+
+## Pick a guide
+
+| You want to                                                  | Guide                                                                |
+| ------------------------------------------------------------ | -------------------------------------------------------------------- |
+| Send your first notification from a plugin                   | [Publish notifications](/docs/dev/notifications/publishing)          |
+| Notify authors about comments, replies and moderation        | [Content Engine notifications](/docs/content-engine/notifications)   |
+| Hide notifications from members who cannot see the content   | [Limit access](/docs/dev/notifications/access)                       |
+| Send a notification by email or in a daily or weekly digest  | [Email and digests](/docs/dev/notifications/email-and-digests)       |
+| Send notifications as system notifications                   | [Web push](/docs/dev/notifications/web-push)                         |
+| Replace a plugin's toasts with stored notifications          | [From toasts](/docs/dev/notifications/migration-and-troubleshooting) |
+| Change what members get by default, or pause everything      | [Manage notifications](/docs/dev/notifications/admincp)              |
+| Fix a bell that does not update, or email that never arrives | [Troubleshooting](/docs/dev/notifications/troubleshooting)           |
+| Look up every option of `buildNotificationType`              | [Notification types](/docs/dev/notifications/notification-types)     |
+| Look up `publish()`, `remove()` and the REST endpoints       | [API reference](/docs/dev/notifications/reference)                   |

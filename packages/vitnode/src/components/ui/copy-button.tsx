@@ -1,8 +1,8 @@
 import type { VariantProps } from "class-variance-authority";
 
 import { Button as ButtonPrimitive } from "@base-ui/react/button";
+import { CopyIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { CopyIcon } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
@@ -232,7 +232,7 @@ function CopyButton({
             {isCopied ? (
               <CopiedCheck {...iconMotion.check} />
             ) : (
-              <CopyIcon aria-hidden="true" />
+              <CopyIcon aria-hidden="true" weight="duotone" />
             )}
           </m.span>
         </AnimatePresence>

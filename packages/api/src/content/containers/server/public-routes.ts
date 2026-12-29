@@ -9,11 +9,15 @@ import type {
 
 import { setPageCacheTags } from "../../../lib/page-cache";
 import { buildRoute } from "../../../lib/route";
+import { json } from "../../../modules/openapi";
 import {
   CONTENT_ACCESS_OPEN_FLAGS,
   zodContentAccessFlags,
 } from "../../access/policy";
-import { contentAccessFlagsForScopes } from "../../access/server/decide";
+import {
+  contentAccessFlagsForScopes,
+  flagsForAccessGroups,
+} from "../../access/server/decide";
 import {
   findContentAccessFamily,
   isContentAccessFamilyOpen,
@@ -113,9 +117,8 @@ export const buildContentContainerPublicRoutes = <
   definition: TDefinition,
   { pluginId }: { pluginId: P },
 ) => {
-  // Every container says what the viewer may do in it - the frontend shows
-  // "sign in to read" from this, the server still decides. Without access
-  // rules every flag is `true`.
+  // What the viewer may do in the container: the frontend shows "sign in to
+  // read" from it, the server still decides. All `true` without access rules.
   const record = definition.schemas.publicRecord.extend({
     access: zodContentAccessFlags,
   }) as unknown as z.ZodType<
@@ -153,14 +156,12 @@ export const buildContentContainerPublicRoutes = <
       };
     }
 
-    const flags = new Map<number, ContentAccessFlags>();
-    for (const item of all) {
-      const { denied: _denied, ...decided } = await contentAccessFlagsForScopes(
-        c,
-        { scopes: [{ family: family.id, scopeId: String(item.id) }] },
-      );
-      flags.set(item.id, decided);
-    }
+    const flags = await flagsForAccessGroups(
+      c,
+      new Map(
+        all.map(({ id }) => [id, [{ family: family.id, scopeId: String(id) }]]),
+      ),
+    );
 
     return {
       flags,
@@ -236,15 +237,10 @@ export const buildContentContainerPublicRoutes = <
         }),
       },
       responses: {
-        200: {
-          content: {
-            "application/json": {
-              schema: z.object({ items: z.array(record) }),
-            },
-          },
-          description:
-            "Containers, each parent followed by its subtree - nest them with `contentContainerTree`",
-        },
+        200: json(
+          z.object({ items: z.array(record) }),
+          "Containers, each parent followed by its subtree - nest them with `contentContainerTree`",
+        ),
         404: {
           description:
             "The parent does not exist, or `locale` names a language this install does not serve",
@@ -295,18 +291,14 @@ export const buildContentContainerPublicRoutes = <
           : {}),
       },
       responses: {
-        200: {
-          content: {
-            "application/json": {
-              schema: z.object({
-                ancestors: z.array(record),
-                children: z.array(record),
-                container: record,
-              }),
-            },
-          },
-          description: "The container, its breadcrumb and its children",
-        },
+        200: json(
+          z.object({
+            ancestors: z.array(record),
+            children: z.array(record),
+            container: record,
+          }),
+          "The container, its breadcrumb and its children",
+        ),
         404: { description: "Container not found" },
       },
     },

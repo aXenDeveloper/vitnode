@@ -9,6 +9,8 @@ import type {
   SearchIndexerLoadResult,
 } from "@/models/search";
 
+import { SearchDocumentsRejectedError } from "@/models/search";
+
 import { rebuildSearchIndexTask } from "./rebuild-index.task";
 
 const document = (
@@ -375,5 +377,42 @@ describe("rebuild-search-index", () => {
     await rebuildSearchIndexTask.handler(c, {});
 
     expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it("indexes the pages after a refused document, then fails", async () => {
+    const { config } = scriptedIndexer({
+      itemType: "x.y",
+      pages: [
+        { documents: [document("x.y", 1)], itemsRead: 200 },
+        { documents: [document("x.y", 201)], itemsRead: 1 },
+      ],
+      pluginId: "@vitnode/x",
+    });
+    const { c, indexed, search } = harness([config]);
+    const refused = new SearchDocumentsRejectedError("1 of 1 refused");
+    search.bulkIndex.mockRejectedValueOnce(refused);
+
+    await expect(rebuildSearchIndexTask.handler(c, {})).rejects.toBe(refused);
+
+    expect(indexed.flat().map(doc => doc.itemId)).toEqual([201]);
+  });
+
+  it("stops at once when the engine itself fails", async () => {
+    const { config, offsets } = scriptedIndexer({
+      itemType: "x.y",
+      pages: [
+        { documents: [document("x.y", 1)], itemsRead: 200 },
+        { documents: [document("x.y", 201)], itemsRead: 1 },
+      ],
+      pluginId: "@vitnode/x",
+    });
+    const { c, search } = harness([config]);
+    search.bulkIndex.mockRejectedValueOnce(new Error("no connection"));
+
+    await expect(rebuildSearchIndexTask.handler(c, {})).rejects.toThrow(
+      "no connection",
+    );
+
+    expect(offsets).toEqual([0]);
   });
 });

@@ -1,0 +1,145 @@
+---
+title: Facebook
+description: Add Facebook sign-in to VitNode with a Meta app that uses the Facebook Login use case and the Facebook SSO adapter.
+icon: ThumbsUp
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+
+import createAppDetails from './facebook/create-app-details.webp'
+import createAppUseCases from './facebook/use-cases-facebook-login.webp'
+import appSettingsBasic from './facebook/app-settings-basic.webp'
+import loginButtons from './icons/login-sso-buttons.webp'
+
+Add a **Facebook** button to `/login` and `/register`. You create a Meta app with the **Facebook Login** use case; its **App ID** and **App Secret** are the adapter's `clientId` and `clientSecret`.
+
+## Before you begin
+
+- A running VitNode app. [SSO](/docs/dev/sso) explains [where the API config and `.env` live](/docs/dev/sso#where-the-files-live) and how accounts link.
+- An [email adapter](/docs/dev/email#configuring-email-adapters). Facebook doesn't tell VitNode whether an address was confirmed, so new members [confirm an email](/docs/dev/sso/email-confirmation) on their first sign-in.
+
+## Create the Meta app
+
+<Steps>
+<Step>
+
+### Create an app
+
+Sign in to [Meta for Developers](https://developers.facebook.com/), confirming your developer details the first time. From **My Apps**, press **Create App** and enter an **App name**, which visitors see on the login dialog, and an **App contact email**.
+
+<ImgDocs
+  src={createAppDetails}
+  alt="Meta's Create an app wizard on the App details step, with App name set to VitNode Test and an App contact email filled in"
+/>
+
+</Step>
+
+<Step>
+
+### Choose the Facebook Login use case
+
+On **Use cases**, tick **Authenticate and request data from users with Facebook Login**. Only this use case gives the app an OAuth dialog. Skip connecting a business portfolio, then press **Go to dashboard**.
+
+<ImgDocs
+  src={createAppUseCases}
+  alt="The Use cases step of Meta's app wizard with Authenticate and request data from users with Facebook Login selected"
+/>
+
+</Step>
+
+<Step>
+
+### Add the OAuth redirect URI
+
+Open **Use cases → Authenticate and request data from users with Facebook Login → Customize → Settings** (on older apps, **Products → Facebook Login → Settings**). Add each URI to **Valid OAuth Redirect URIs** and save:
+
+| Environment                           | Valid OAuth Redirect URI                     |
+| ------------------------------------- | -------------------------------------------- |
+| Development (`VITNODE_WEB_URL` unset) | `http://localhost:3000/login/sso/facebook`   |
+| Production                            | `https://your-domain.com/login/sso/facebook` |
+
+Meta accepts plain `http://` only for `localhost`.
+
+{/* Image prompt: The Meta app dashboard Facebook Login Settings panel with "Valid OAuth Redirect URIs" holding one entry reading https://your-domain.com/login/sso/facebook, the "Client OAuth login" and "Web OAuth login" toggles visible above it, light theme, 1200x700. */}
+
+</Step>
+
+<Step>
+
+### Copy the App ID and App Secret
+
+Open **App settings → Basic**. The **App Secret** is behind **Show** and your password.
+
+<ImgDocs
+  src={appSettingsBasic}
+  alt="The Meta app dashboard sidebar for an app named VitNode Test, with a red arrow pointing at Basic under the expanded App settings section, and an Unpublished badge next to Publish above it"
+/>
+
+</Step>
+</Steps>
+
+## Set the environment variables
+
+| Variable                 | Value                                   |
+| ------------------------ | --------------------------------------- |
+| `FACEBOOK_CLIENT_ID`     | **App ID** from **App settings → Basic**     |
+| `FACEBOOK_CLIENT_SECRET` | **App Secret** from **App settings → Basic** |
+
+```bash title=".env"
+FACEBOOK_CLIENT_ID=1234567890123456 # [!code ++]
+FACEBOOK_CLIENT_SECRET=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx # [!code ++]
+```
+
+## Register the adapter
+
+Add `FacebookSSOApiPlugin` to `authorization.ssoAdapters` in the API's `vitnode.api.config.ts`, then restart the dev server. No `authorization` block yet? Copy the one from [SSO](/docs/dev/sso#add-the-adapter-to-ssoadapters).
+
+```ts title="src/vitnode.api.config.ts (excerpt)"
+import { FacebookSSOApiPlugin } from '@vitnode/api/adapters/sso/facebook' // [!code ++]
+import { buildApiConfig } from '@vitnode/api/vitnode.config'
+
+export const vitNodeApiConfig = buildApiConfig({
+  // ...
+  authorization: {
+    ssoAdapters: [
+      // ...
+      // [!code ++:4]
+      FacebookSSOApiPlugin({
+        clientId: process.env.FACEBOOK_CLIENT_ID,
+        clientSecret: process.env.FACEBOOK_CLIENT_SECRET,
+      }),
+    ],
+  },
+})
+```
+
+## Check the result
+
+Open `/login` in a private window and press **Facebook** under **Continue with**. After Meta's "Continue as ..." dialog you return to `/login/sso/facebook`. The first time, confirm your email with the link VitNode sends you. After that you are signed in right away.
+
+<ImgDocs
+  alt="The login page with Discord, Google and a blue Facebook button under Continue with, next to the email and password form"
+  src={loginButtons}
+/>
+
+While the app is **Unpublished**, only people with a role on it (admins, developers, testers) can sign in. Once the round trip works, open **Publish** and switch the app live. `public_profile` and `email` have standard access, so no App Review is needed.
+
+| Problem                                   | Cause                                                                                           |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Meta's dialog turns visitors away         | The app is still **Unpublished**                                                                |
+| The button only shows an error toast      | `FACEBOOK_CLIENT_ID` is unset, so the adapter throws `Missing Facebook client ID`               |
+| **We need a verified email**              | No [email adapter](/docs/dev/email#configuring-email-adapters) is set up, so VitNode can't send the confirmation link |
+
+## Scopes and profile fields
+
+| Setting        | Value                                                                                                 |
+| -------------- | ----------------------------------------------------------------------------------------------------- |
+| Authorize URL  | `https://www.facebook.com/v26.0/dialog/oauth`                                                         |
+| Token URL      | `https://graph.facebook.com/v26.0/oauth/access_token`                                                 |
+| Profile URL    | `https://graph.facebook.com/v26.0/me`                                                                 |
+| Scopes         | `public_profile,email`                                                                                |
+| Fields read    | `id`, `name`, `email`, `first_name`, `last_name`, `picture.width(512).height(512){url,is_silhouette}` |
+| Email trusted  | never; the Graph API has no verification flag. The address only pre-fills the form                    |
+| Profile fields | avatar, first name, last name                                                                         |
+
+The Graph API version is pinned to `v26.0` (`FACEBOOK_GRAPH_VERSION`), so a Meta version bump never changes requests. The default silhouette picture counts as no avatar.

@@ -16,6 +16,8 @@ const all = [manifest.id] as const;
  */
 export const blogQueryKeys = {
   all,
+  articleLink: (request: { id: number; locale: string }) =>
+    [...all, "article-link", request] as const,
   categories: (locale: string) => [...all, "categories", locale] as const,
   commentLink: (request: { locale: string; slug: string }) =>
     [...all, "comment-link", request] as const,
@@ -33,6 +35,7 @@ const fetchBlogPost = async ({
   locale: string;
   slug: string;
 }) => {
+  const encodedSlug = encodeURIComponent(slug);
   const [resolution, detail] = await Promise.all([
     fetcher({
       plugin: manifest.id,
@@ -40,7 +43,7 @@ const fetchBlogPost = async ({
       module: "content/blog",
       path: "/delivery/resolve/{slug}",
       args: {
-        params: { slug: encodeURIComponent(slug) },
+        params: { slug: encodedSlug },
         query: { locale },
       },
     }),
@@ -50,7 +53,7 @@ const fetchBlogPost = async ({
       module: "content/blog",
       path: "/{slug}",
       args: {
-        params: { slug: encodeURIComponent(slug) },
+        params: { slug: encodedSlug },
         query: { locale },
       },
     }),

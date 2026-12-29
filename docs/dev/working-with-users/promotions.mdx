@@ -1,0 +1,55 @@
+---
+title: Promotion rules
+description: Assign a role automatically when a member reaches a reputation target.
+icon: TrendUp
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import editor from './promotions-editor.webp'
+import list from './promotions-list.webp'
+
+Give **Regular** automatically to members who reach 60 reputation points. Rules skip staff and suspended members, and can't change roles with staff permissions. If a rule's role gets staff permissions later, the rule does nothing until you remove them or pick another role.
+
+You need **View roles**, **Manage promotion rules** and the [Regular role](/docs/guides/users/create-role).
+
+<Steps>
+<Step>
+
+### Choose who qualifies
+
+Open **AdminCP → Core → Members → Roles → Promotions** and choose **Create rule**, or **Edit rule** on an existing row. Under **Who**, leave **Everyone** or pick a starting role. Use **Except** to exclude roles.
+
+</Step>
+<Step>
+
+### Set a condition
+
+Under **When**, choose **Add condition → Reputation** and set **at least** to **60**. Check the matching member count.
+
+Combine up to 20 conditions. Select **and** to switch it to **or**. Use **Add group** for alternatives, such as comments on either the forum or the blog.
+
+<ImgDocs className="*:max-w-full sm:max-w-sm" src={editor} alt="An example with 60 reputation, no warning points and a group of comment conditions" />
+
+</Step>
+<Step>
+
+### Add the role
+
+Under **What**, choose **Add role → Regular** and **Forever**. Review the sentence and select **Save rule**.
+
+| Option | Does |
+| --- | --- |
+| **Days** | Grants a [temporary role](/docs/guides/users/temporary-roles). Members still qualifying after expiry can get it again |
+| **Set primary role** | Replaces the primary role. During a temporary grant it changes the role that returns later |
+| **Remove role** | Removes a permanent secondary role |
+| **Take the role back when they stop matching** | Reverses the change when the member stops qualifying |
+| **Skip the rules below** | Stops later rules from changing the same member in this run |
+
+</Step>
+</Steps>
+
+## Check the result
+
+In the rule's **⋯** menu, **Check a member** shows whether someone qualifies. Rules run hourly, top to bottom, for up to 500 members per rule; **Run rule now** applies one immediately. **View promoted members** shows the results.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={list} alt="Promotions list with enabled rules, member counts and an actions menu" />

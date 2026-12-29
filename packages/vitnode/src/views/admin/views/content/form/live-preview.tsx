@@ -2,37 +2,30 @@ import type { ContentFileDescriptor } from "@vitnode/api/content/files";
 import type { ContentId } from "@vitnode/api/content/ids";
 import type { ContentLivePreviewReferences } from "@vitnode/api/content/live-preview";
 
+import {
+  ArrowClockwiseIcon,
+  ArrowSquareOutIcon,
+  DeviceMobileIcon,
+  DeviceTabletIcon,
+  LaptopIcon,
+  MonitorIcon,
+  ScanIcon,
+  XIcon,
+} from "@phosphor-icons/react/ssr";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   CONTENT_LIVE_PREVIEW_MESSAGE,
   isContentLivePreviewReady,
 } from "@vitnode/api/content/live-preview";
 import { cn } from "cn";
-import {
-  ExternalLinkIcon,
-  LaptopIcon,
-  MonitorOffIcon,
-  RotateCwIcon,
-  ScanIcon,
-  SmartphoneIcon,
-  TabletIcon,
-  XIcon,
-} from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 
 import { useContentEditorialTransport } from "../actions/editorial-transport";
 import { useContentFormOptional } from "./context";
@@ -40,8 +33,8 @@ import { useContentFormValues } from "./values";
 
 const LIVE_PREVIEW_DEVICES = {
   responsive: { height: 0, icon: ScanIcon, width: 0 },
-  mobile: { height: 812, icon: SmartphoneIcon, width: 375 },
-  tablet: { height: 1024, icon: TabletIcon, width: 768 },
+  mobile: { height: 812, icon: DeviceMobileIcon, width: 375 },
+  tablet: { height: 1024, icon: DeviceTabletIcon, width: 768 },
   desktop: { height: 900, icon: LaptopIcon, width: 1440 },
 } as const;
 
@@ -396,7 +389,7 @@ export const ContentLivePreview = ({
             return (
               <TooltipWithContent key={id} text={t(`devices.${id}`)}>
                 <ToggleGroupItem aria-label={t(`devices.${id}`)} value={id}>
-                  <Icon aria-hidden />
+                  <Icon aria-hidden weight="duotone" />
                 </ToggleGroupItem>
               </TooltipWithContent>
             );
@@ -417,7 +410,7 @@ export const ContentLivePreview = ({
               type="button"
               variant="ghost"
             >
-              <RotateCwIcon aria-hidden />
+              <ArrowClockwiseIcon aria-hidden />
             </Button>
           </TooltipWithContent>
           <TooltipWithContent text={t("open")}>
@@ -432,7 +425,7 @@ export const ContentLivePreview = ({
               type="button"
               variant="ghost"
             >
-              <ExternalLinkIcon aria-hidden />
+              <ArrowSquareOutIcon aria-hidden />
             </Button>
           </TooltipWithContent>
           <TooltipWithContent text={t("close")}>
@@ -466,30 +459,22 @@ export const ContentLivePreview = ({
         </div>
       ) : (
         <div className="flex min-h-0 flex-1 items-center p-4">
-          <Empty role="alert">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <MonitorOffIcon aria-hidden="true" />
-              </EmptyMedia>
-              <EmptyTitle>{t("load_error.title")}</EmptyTitle>
-              <EmptyDescription>
-                {unavailable ? tPreview("unavailable") : t("load_error.desc")}
-              </EmptyDescription>
-            </EmptyHeader>
-            {unavailable ? null : (
-              <EmptyContent>
-                <Button
-                  isLoading={link.isFetching}
-                  onClick={() => void link.refetch()}
-                  type="button"
-                  variant="outline"
-                >
-                  <RotateCwIcon aria-hidden="true" />
-                  {tErrors("try_again")}
-                </Button>
-              </EmptyContent>
-            )}
-          </Empty>
+          <LoadErrorEmpty
+            description={
+              unavailable ? tPreview("unavailable") : t("load_error.desc")
+            }
+            icon={<MonitorIcon aria-hidden="true" weight="duotone" />}
+            retry={
+              unavailable
+                ? undefined
+                : {
+                    isLoading: link.isFetching,
+                    label: tErrors("try_again"),
+                    onClick: () => void link.refetch(),
+                  }
+            }
+            title={t("load_error.title")}
+          />
         </div>
       )}
     </section>

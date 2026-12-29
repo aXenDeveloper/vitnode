@@ -2,6 +2,7 @@ import { cn } from "cn";
 import React from "react";
 import { useLocale } from "use-intl";
 
+import { countFormatter } from "./sliding-number-utils";
 import { TooltipWithContent } from "./tooltip";
 
 type NumberFormatOptions = Omit<
@@ -25,16 +26,11 @@ export const formatShortNumber = (
     threshold?: number;
   },
 ): { full: string; short: string; shortened: boolean } => {
-  const full = new Intl.NumberFormat(locale, formatOptions).format(value);
+  const full = countFormatter(locale, false, formatOptions).format(value);
   if (Math.abs(value) < threshold)
     return { full, short: full, shortened: false };
 
-  const short = new Intl.NumberFormat(locale, {
-    maximumFractionDigits: 1,
-    ...formatOptions,
-    compactDisplay: "short",
-    notation: "compact",
-  }).format(value);
+  const short = countFormatter(locale, true, formatOptions).format(value);
 
   return { full, short, shortened: short !== full };
 };

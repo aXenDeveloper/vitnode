@@ -1,0 +1,171 @@
+---
+title: Database
+description: Store the site-notes plugin's notes in PostgreSQL with Drizzle ORM, migrate the database and replace the sample data with real queries.
+icon: Database
+---
+
+import { Tab, Tabs } from "fumadocs-ui/components/tabs";
+
+A plugin defines its [PostgreSQL](https://www.postgresql.org) tables in TypeScript with [Drizzle ORM](https://orm.drizzle.team), VitNode turns them into migrations, and routes query them with `c.get("db")`. In this lesson the `site-notes` endpoints stop returning sample data and read a real `site_notes` table.
+
+## Before you begin
+
+- The `site-notes` plugin from [Plugin page](/docs/dev/plugins/page), with `pnpm dev` running at the workspace root.
+
+<Steps>
+
+<Step>
+
+### Define the table
+
+Create `src/database/notes.ts`:
+
+```ts title="plugins/site-notes/src/database/notes.ts"
+import { camelCase } from "drizzle-orm/pg-core";
+
+export const site_notes = camelCase.table.withRLS("site_notes", t => ({
+  id: t.serial().primaryKey(),
+  title: t.varchar({ length: 200 }).notNull(),
+  body: t.text().notNull(),
+  createdAt: t.timestamp().notNull().defaultNow(),
+}));
+```
+
+| Rule | Why |
+| --- | --- |
+| Export every table by name from a file in `src/database/`. | The migration generator reads those exports from the plugin's build output. An unexported table never reaches the database. |
+| Prefix the table name with the plugin, as in `site_notes`. | Two plugins never claim the same table. |
+| Use `camelCase.table`. | The TypeScript and column names stay identical (`createdAt`). |
+| Use `withRLS`. | It turns on row-level security, as every core table does. |
+
+If the table holds editorial content, a [Content Engine content type](/docs/content-engine/create-a-content-type) generates the table, API and AdminCP screens from one definition instead.
+
+</Step>
+
+<Step>
+
+### Generate and apply the migration
+
+`pnpm dev` already rebuilt the plugin when you saved. From the workspace root, create the migration and apply it:
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Migrate the database">
+
+```bash tab="bun"
+bun run db:migrate
+```
+
+```bash tab="pnpm"
+pnpm db:migrate
+```
+
+```bash tab="npm"
+npm run db:migrate
+```
+
+</Tabs>
+
+`db:migrate` compares your tables with the last migration and writes a folder such as `migrations/20261024183641_little_the_phantom/`. It goes in the app that owns the database: `apps/web` in a Single App, `apps/api` in a Monorepo App. Then it applies the migration and seeds core data.
+
+**Commit that folder**, because production applies the same files. Without `pnpm dev` running, run `pnpm build:plugins` first so the generator sees the new table. To generate and apply in separate steps, see [Database commands](/docs/dev/cli/database).
+
+</Step>
+
+<Step>
+
+### Add demo notes
+
+There is no write endpoint yet, so add three notes with SQL. With the Docker database from Setup, run this from the workspace root (the `my-vitnode` folder):
+
+```bash
+docker compose -p my-vitnode-vitnode-dev exec -T database psql -U root -d vitnode -c "INSERT INTO site_notes (title, body) VALUES ('Welcome to site notes', 'Short updates for everyone on the site.'), ('Office closed on Friday', 'We are back on Monday at 9:00.'), ('New coffee machine', 'It is in the kitchen. Please descale it on Fridays.');"
+```
+
+It answers `INSERT 0 3`. `database` is the PostgreSQL service in the generated `docker-compose.yml`, and `-p` names the Compose project from the `docker:dev` script in your root `package.json`. With your own PostgreSQL, run the `INSERT` in any client connected to `POSTGRES_URL`.
+
+The notes get the ids `1`, `2` and `3`, which later lessons use. The [Permissions](/docs/dev/working-with-users/staff-permissions) lesson adds an endpoint that creates notes.
+
+</Step>
+
+<Step>
+
+### Read the table in the list route
+
+Replace the handler of `src/api/modules/notes/routes/list.route.ts`, and its imports. Select only the columns the response schema declares, or [return only allowed fields](/docs/dev/plugins/api/response-fields) from whole rows:
+
+```ts title="plugins/site-notes/src/api/modules/notes/routes/list.route.ts"
+import { z } from "@hono/zod-openapi";
+import { desc } from "drizzle-orm"; // [!code ++]
+
+import { buildRoute } from "@/api/builders";
+import { site_notes } from "@/database/notes"; // [!code ++]
+
+import { sampleNotes } from "../lib/sample-notes"; // [!code --]
+import { zodNote } from "../notes.schema";
+
+export const listNotesRoute = buildRoute({
+  route: {
+    method: "get",
+    path: "/",
+    responses: {
+      200: {
+        content: { "application/json": { schema: z.array(zodNote) } },
+        description: "Every note, newest first.",
+      },
+    },
+  },
+  handler: c => c.json(sampleNotes, 200), // [!code --]
+  // [!code ++:8]
+  handler: async c => {
+    const notes = await c
+      .get("db")
+      .select({ id: site_notes.id, title: site_notes.title, body: site_notes.body })
+      .from(site_notes)
+      .orderBy(desc(site_notes.createdAt), desc(site_notes.id));
+
+    return c.json(notes, 200);
+  },
+});
+```
+
+</Step>
+
+<Step>
+
+### Read the table in the detail route
+
+Replace the handler of `src/api/modules/notes/routes/show.route.ts` the same way. The params and responses stay as they are:
+
+```ts title="plugins/site-notes/src/api/modules/notes/routes/show.route.ts"
+import { eq } from "drizzle-orm"; // [!code ++]
+
+import { site_notes } from "@/database/notes"; // [!code ++]
+
+import { sampleNotes } from "../lib/sample-notes"; // [!code --]
+
+  // [!code ++:11]
+  handler: async c => {
+    const { id } = c.req.valid("param");
+    const [note] = await c
+      .get("db")
+      .select({ id: site_notes.id, title: site_notes.title, body: site_notes.body })
+      .from(site_notes)
+      .where(eq(site_notes.id, id));
+    if (!note) return c.body(null, 404);
+
+    return c.json(note, 200);
+  },
+```
+
+Then delete `src/api/modules/notes/lib/sample-notes.ts`; nothing imports it any more.
+
+</Step>
+
+</Steps>
+
+## Check the result
+
+```bash
+curl http://localhost:3000/api/site-notes/notes
+```
+
+The list starts with **New coffee machine**, the newest note, and `GET /api/site-notes/notes/2` returns **Office closed on Friday**. Reload `http://localhost:3000/site-notes/notes`: the page shows all three notes with no change to its code. Insert another note and it appears on the next reload.

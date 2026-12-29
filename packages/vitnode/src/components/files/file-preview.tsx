@@ -1,4 +1,4 @@
-import { FileIcon } from "lucide-react";
+import { FileIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 
 export const FilePreview = ({
@@ -16,7 +16,7 @@ export const FilePreview = ({
   if (!isImage) {
     return (
       <div className="bg-muted text-muted-foreground flex size-10 items-center justify-center rounded-md">
-        <FileIcon className="size-4" />
+        <FileIcon aria-hidden className="size-4" weight="duotone" />
       </div>
     );
   }

@@ -45,9 +45,7 @@ const translations = () => {
     create: vi.fn(),
     delete: vi.fn(),
     exists: vi.fn(),
-    // Stage 8 reads the base row's publication state to decide whether a
-    // translation's address is publicly reachable. Resolved as "published" so
-    // these suites keep exercising what they were written for.
+    // Published, so a translation's address counts as publicly reachable.
     findBasePublication: vi
       .fn()
       .mockResolvedValue({ publishedAt: new Date(0), status: "published" }),
@@ -147,17 +145,13 @@ describe("snapshotting a localized group", () => {
       { languageId: 2, locale: "pl" },
     );
 
-    // The flattened names are an internal mapping. A history that recorded one
-    // would be invalidated by a rename that changed nothing anybody wrote.
     expect(Object.keys(snapshot.fields)).not.toContain("seoTitle");
     expect(Object.keys(snapshot.fields)).not.toContain("seoDescription");
     expect(JSON.stringify(snapshot)).not.toContain("seoTitle");
   });
 
   it("also reads a flattened database row", () => {
-    // The base snapshotter is handed columns and the translation one is handed
-    // logical values; both have to produce the same shape, or a revision written
-    // by one path would restore differently from one written by the other.
+    // The base snapshotter gets columns, the translation one logical values.
     const snapshot = contentTranslationRevisionSnapshot(
       definition,
       {
@@ -241,8 +235,6 @@ describe("projecting a localized group for restore", () => {
   });
 
   it("ignores a leaf the group no longer declares", () => {
-    // The past is allowed to mention things that no longer exist. Left in, the
-    // strict object schema would turn every old revision into a permanent 422.
     expect(
       projectTranslationRevisionSnapshot(
         definition,
@@ -308,8 +300,6 @@ describe("restoring a localized group", () => {
     });
 
     expect(outcome?.changed).toBe(true);
-    // The group is written whole - the projected snapshot is its complete
-    // historical value, and writing one leaf of it would restore half a state.
     expect(model.update.mock.calls[0][2]).toStrictEqual({
       seo: { description: "Historical description", title: "Historical" },
     });
@@ -391,8 +381,6 @@ describe("restoring a localized group", () => {
       expectedVersion: 1,
     });
 
-    // A scalar diff would compare the two `seo` objects by identity and report a
-    // change here, writing a revision that restored nothing.
     expect(outcome?.changed).toBe(false);
     expect(outcome?.changedFields).toStrictEqual([]);
     expect(model.update).not.toHaveBeenCalled();
@@ -429,8 +417,6 @@ describe("restoring a localized group", () => {
       expectedVersion: 1,
     });
 
-    // One locale, by construction: the update is addressed to `"pl"` and the
-    // payload carries localized fields only - never `featured`, never `faq`.
     expect(model.update.mock.calls[0][1]).toBe("pl");
     const payload = model.update.mock.calls[0][2] as Record<string, unknown>;
     expect(Object.keys(payload)).toStrictEqual(["seo"]);
@@ -490,8 +476,7 @@ describe("restoring a localized group", () => {
     storeRevision({
       contentTypeId: definition.id,
       createdAt: "2026-01-01T00:00:00.000Z",
-      // `seo.title` is `maxLength: 200`. A snapshot taken before the limit was
-      // tightened cannot be restored into today's schema.
+      // `seo.title` is `maxLength: 200`.
       fields: { seo: { description: null, title: "x".repeat(201) } },
       itemId: 7,
       languageId: 2,

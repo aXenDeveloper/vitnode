@@ -15,6 +15,7 @@ import {
   renamePasskeyInBrowser,
 } from "@/views/auth/settings/passkeys/passkeys-mutations";
 import { passkeysQueryKey } from "@/views/auth/settings/passkeys/passkeys-query";
+import { withoutOwnNotificationToast } from "@/views/notifications/own-action-notifications";
 
 export const invalidatePasskeys = async (
   queryClient: QueryClient,
@@ -33,7 +34,10 @@ export const createPasskeyActions = (
   userId: number,
 ): PasskeyActions => ({
   onAdd: async () => {
-    const result = await addPasskeyInBrowser();
+    const result = await withoutOwnNotificationToast(
+      "core.passkey_added",
+      addPasskeyInBrowser,
+    );
     if (result.ok || result.failure === "already_registered") {
       await invalidatePasskeys(queryClient, userId);
     }
@@ -41,7 +45,10 @@ export const createPasskeyActions = (
     return result;
   },
   onDelete: async args => {
-    const result = await deletePasskeyInBrowser(args);
+    const result = await withoutOwnNotificationToast(
+      "core.passkey_removed",
+      async () => await deletePasskeyInBrowser(args),
+    );
     if (result.ok || result.failure === "not_found") {
       await invalidatePasskeys(queryClient, userId);
     }

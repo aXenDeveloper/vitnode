@@ -1,0 +1,99 @@
+---
+title: Options
+description: Every defineContentType option in the VitNode Content Engine, with its type, default, validation rules and the options it depends on.
+icon: BookOpen
+---
+
+`defineContentType` from `@vitnode/core/content` takes one object that describes a content type and returns the definition with every default filled in. Look up an option here, or follow [Create your first content type](/docs/content-engine/create-a-content-type) for a guided first build.
+
+```ts title="plugins/newsroom/src/content/story.ts"
+import { defineContentType, field } from '@vitnode/core/content'
+
+export const storyContentType = defineContentType({
+  id: 'newsroom.story',
+  tableName: 'newsroom_stories',
+  fields: {
+    title: field.text({ required: true, minLength: 3, maxLength: 200 }),
+    slug: field.slug({ source: 'title' }),
+    excerpt: field.textarea({ maxLength: 500, nullable: true }),
+  },
+  publication: true,
+  publicApi: {
+    path: 'stories',
+    fields: ['title', 'slug', 'excerpt', 'publishedAt'],
+  },
+  admin: {
+    path: 'newsroom/stories',
+    titleField: 'title',
+  },
+})
+```
+
+A wrong option stops the app from starting with a `[Content Engine] <id>:` error. [Validation](/docs/content-engine/reference/validation) lists every rule and its message.
+
+## Top-level options
+
+| Name           | Type                                                                     | Required | Default    | Description                                                                 |
+| -------------- | ------------------------------------------------------------------------ | -------- | ---------- | --------------------------------------------------------------------------- |
+| `id`           | `string`                                                                 | Yes      |            | `plugin.entity`, such as `newsroom.story`. See [Names](#names)              |
+| `tableName`    | `string`                                                                 | Yes      |            | Postgres table name, such as `newsroom_stories`                             |
+| `fields`       | `Record<string, field>`                                                  | Yes      |            | At least one field built with a [`field.*` helper](/docs/content-engine/fields) |
+| `idStrategy`   | `"serial"` \| `"uuid"` \| `"bigint"`                                     | No       | `"serial"` | Type of the primary key. See [`idStrategy`](/docs/content-engine/reference/database#idstrategy) |
+| `admin`        | [`admin`](/docs/content-engine/reference/admin#admin)                    | No       | `{}`       | AdminCP path, list, form and title                                          |
+| `publication`  | `boolean`                                                                | No       | off        | [Draft and published states](/docs/content-engine/reference/public#publication) |
+| `publicApi`    | [`publicApi`](/docs/content-engine/reference/public#publicapi)           | No       | off        | Read-only public routes                                                     |
+| `publicWrite`  | [`publicWrite`](/docs/content-engine/reference/public#publicwrite)       | No       | off        | Create and edit routes for signed-in users. Needs `publicApi`               |
+| `delivery`     | `true` \| [`delivery`](/docs/content-engine/reference/public#delivery)   | No       | off        | Public page URLs, SEO metadata, redirects and sitemap                       |
+| `editorial`    | `true` \| [`editorial`](/docs/content-engine/reference/editorial#editorial) | No    | off        | Revisions, preview links and scheduling                                     |
+| `liveEditing`  | `boolean`                                                                | No       | `false`    | [Live editing](/docs/content-engine/reference/editorial#liveediting) in the AdminCP. Needs `editorial` |
+| `localization` | [`localization`](/docs/content-engine/reference/translation-and-search#localization) | No | off | A translation table for `localized: true` fields                        |
+| `autoTranslate` | object \| `false`                                                       | No       | off        | [Machine translation](/docs/content-engine/auto-translate) of text and rich text fields for readers. Needs `publicApi` and `publication` |
+| `search`       | [`search`](/docs/content-engine/reference/translation-and-search#search) | No       | off        | Site search indexing                                                        |
+| `visibility`   | `boolean`                                                                | No       | off        | [Hide and unhide](/docs/content-engine/reference/moderation#visibility) records. Needs `publication` |
+| `access`       | `{ scope }` \| `{ from }` \| `false`                                    | No       | off        | [Role-based access rules](/docs/content-engine/access): make each record a scope, or file records under the scopes a relation points at |
+| `duplication`  | `true` \| [`duplication`](/docs/content-engine/reference/admin#duplication) | No    | off        | A **Duplicate** action that copies a record into a new draft                |
+| `move`         | [`move`](/docs/content-engine/reference/admin#move)                      | No       | off        | A **Move** action that files a record under another container or category   |
+| `reports`      | `true` \| [`reports`](/docs/content-engine/reference/moderation#reports) | No       | off        | Readers can report published records to moderators. Needs `publicApi`       |
+| `thread`       | [`thread`](/docs/content-engine/reference/moderation#thread)             | No       | off        | Replies that answer each other under one root record. Needs `publicApi`     |
+| `close`        | `boolean`                                                                | No       | `false`    | [Close a record](/docs/content-engine/close) to new comments and replies. Needs `publicApi` |
+| `follow`       | `boolean`                                                                | No       | `false`    | Members [follow a record](/docs/content-engine/follows) to hear about new comments and replies. Needs `publicApi` |
+| `reactions`    | `boolean` \| object                                                      | No       | off        | Members [react to records](/docs/content-engine/reactions). Needs `publicApi` |
+| `views`        | `boolean`                                                                | No       | `false`    | [Count how often records are opened](/docs/content-engine/views), guests included. Needs `publicApi` |
+| `indexes`      | [`indexes`](/docs/content-engine/reference/database#indexes)             | No       | `[]`       | Extra database indexes                                                      |
+| `audit`        | object \| `false`                                                       | No       | on         | Records every write in the [activity log](/docs/content-engine/activity-logs). `false` turns it off, `excludeFields` keeps noisy fields out |
+
+A feature block is on when it is present. Leave it out, or set it to `false`, to keep it off. `audit` is the exception: it is on unless you set `false`.
+
+Write `true` or the object directly, not a `boolean` variable. The generated types read the literal to decide which columns and routes exist.
+
+AI suggestions are not a `defineContentType` option. Set them per field with the `ai` option of `field.text()` and `field.textarea()`, see [Fields](/docs/content-engine/fields) and [AI actions](/docs/dev/ai/actions).
+
+## Names
+
+| Name                        | Rule                                                                                                                                                                           |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `id`                        | Matches `/^[a-z0-9]+(?:\.[a-z0-9-]+)+$/`: lowercase, at least two dot-separated segments, dashes allowed after the first. At most 100 characters with `editorial` or `search`  |
+| `tableName`                 | snake_case, starts with a letter, at most 63 characters                                                                                                                        |
+| Field names                 | camelCase, start with a lowercase letter                                                                                                                                       |
+| Reserved fields             | `id`, `createdAt` and `updatedAt` always. `status` and `publishedAt` with `publication`. `version` with `editorial`. `hiddenAt`, `hiddenBy` and `visibility` with `visibility` |
+| Reserved for the list route | `cursor`, `first`, `last`, `order`, `orderBy` and `search`, because they are query parameters of the generated list route. Checked at plugin registration                      |
+| Localized fields            | Cannot be named `itemId`, `languageId`, `version`, `createdAt` or `updatedAt` (translation table columns). A localized type cannot expose a public field called `locale`       |
+
+The engine derives two names from the id:
+
+| Derived name      | Rule                                                                                | `newsroom.story`                 | Used for                                                  |
+| ----------------- | ----------------------------------------------------------------------------------- | -------------------------------- | --------------------------------------------------------- |
+| Entity key        | The id without its first segment, further dots turned into `_`                      | `story`                          | Strings under `{pluginId}.content.{entityKey}`            |
+| Permission module | The entity key with anything outside `a-z0-9` turned into `_` (`breaking-story` → `breaking_story`) | `story` | Permission names such as `newsroom:story:can_view`. Override with `admin.permissionModule` |
+
+## Permissions
+
+| Permission                                           | Added by                |
+| ---------------------------------------------------- | ----------------------- |
+| `can_view`, `can_create`, `can_edit`, `can_delete`   | Every content type      |
+| `can_publish`                                        | `publication`           |
+| `can_restore`                                        | `editorial`             |
+| `can_hide`                                           | `visibility`            |
+| `can_move`                                           | `move`                  |
+
+`duplication` adds no permission. Duplicating needs `can_create` and `can_view`.

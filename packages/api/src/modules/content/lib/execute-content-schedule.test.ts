@@ -9,10 +9,27 @@ import type { ContentActor } from "@/content/revisions";
 import type { ContentDatabase } from "@/content/server/service";
 
 import { recordContentAudit } from "@/content/server/audit";
-import { core_content_schedules } from "@/database/content";
+import { core_audit_logs } from "@/database/audit";
+import {
+  core_content_revisions,
+  core_content_schedules,
+} from "@/database/content";
+import { core_content_submissions } from "@/database/content-submissions";
+import { core_queue } from "@/database/queue";
+import { core_users } from "@/database/users";
+import { core_moderation_sanctions } from "@/database/warnings";
+import { QueueModel } from "@/models/queue";
 import { createAuditRecorder } from "@/tests/audit-recorder";
 import { testEditorialPostContentType } from "@/tests/content-fixtures";
+import {
+  POLICY_PLUGIN_ID,
+  policyTopicRow,
+  policyTopics,
+} from "@/tests/content-policies";
+import { probeDb } from "@/tests/db-probe";
+import { createMemoryDb } from "@/tests/memory-db";
 
+import { contentScheduleEffectsQueueTask } from "../tasks/content-schedule-effects.task";
 import { executeContentSchedule } from "./execute-content-schedule";
 
 const PLUGIN_ID = "@vitnode/example";
@@ -548,5 +565,201 @@ describe("executeContentSchedule", () => {
 
     expect(result.status).toBe("executed");
     expect(compile(claims[0].condition).params).toEqual([55]);
+  });
+});
+
+/**
+ * A publication a sanctioned member of staff booked, through the real service.
+ * Sanctions are looked at when it is booked - see `author-standing.test.ts` -
+ * and only a submission that needs another person is looked at when it runs.
+ */
+describe("a schedule and what sanctions leave of it", () => {
+  const BOOKED_BY = 1;
+  const RECORD = 7;
+
+  type Submission = Partial<typeof core_content_submissions.$inferInsert>;
+
+  const world = ({
+    action = "publish",
+    createdBy = BOOKED_BY,
+    submission,
+  }: {
+    action?: "publish" | "unpublish";
+    createdBy?: null | number;
+    submission?: Submission;
+  } = {}) => {
+    const memory = createMemoryDb([
+      [core_users, [{ id: BOOKED_BY, roleId: 2 }]],
+      [
+        core_moderation_sanctions,
+        [
+          {
+            endsAt: null,
+            id: 1,
+            revokedAt: null,
+            startsAt: new Date(0),
+            type: "posting_restriction",
+            userId: BOOKED_BY,
+          },
+        ],
+      ],
+      [
+        policyTopics.table,
+        [
+          policyTopicRow(RECORD, 1, {
+            author: BOOKED_BY,
+            ...(action === "publish"
+              ? { publishedAt: null, status: "draft" }
+              : {}),
+          }),
+        ],
+      ],
+      [
+        core_content_schedules,
+        [
+          {
+            ...pending,
+            action,
+            contentTypeId: policyTopics.definition.id,
+            createdBy,
+            itemId: String(RECORD),
+            pluginId: POLICY_PLUGIN_ID,
+          },
+        ],
+      ],
+      [
+        core_content_submissions,
+        submission
+          ? [
+              {
+                authorId: BOOKED_BY,
+                contentTypeId: policyTopics.definition.id,
+                id: 1,
+                itemId: String(RECORD),
+                kind: "create",
+                pluginId: POLICY_PLUGIN_ID,
+                requirement: "author_sanction",
+                status: "pending",
+                ...submission,
+              },
+            ]
+          : [],
+      ],
+      [core_content_revisions, []],
+      [core_queue, []],
+      [core_audit_logs, []],
+    ]);
+    const probe = probeDb(memory.db);
+    const values: Record<string, unknown> = {
+      core: {
+        contentModels: [{ model: policyTopics, pluginId: POLICY_PLUGIN_ID }],
+        queue: [{ ...contentScheduleEffectsQueueTask, module: "content" }],
+      },
+      db: probe.db,
+    };
+    const c = {
+      get: (key: string) => values[key],
+      set: (key: string, value: unknown) => {
+        values[key] = value;
+      },
+    } as unknown as Context;
+    values.queue = new QueueModel(c);
+
+    return {
+      memory,
+      probe,
+      run: async () =>
+        await executeContentSchedule(c, { generation: 1, scheduleId: 55 }),
+      status: () => memory.rows(policyTopics.table)[0]?.status,
+      written: () =>
+        [core_content_revisions, core_queue, core_audit_logs].map(
+          table => memory.rows(table).length,
+        ),
+    };
+  };
+
+  it("cancels one for a record that waits for another person", async () => {
+    const h = world({ submission: {} });
+
+    expect(await h.run()).toEqual({
+      reason: "waits for approval",
+      status: "skipped",
+    });
+
+    expect(h.status()).toBe("draft");
+    expect(h.memory.rows(core_content_schedules)).toEqual([
+      expect.objectContaining({
+        lastError: expect.stringContaining("another person"),
+        status: "cancelled",
+      }),
+    ]);
+    expect(h.memory.rows(core_content_submissions)).toEqual([
+      expect.objectContaining({ status: "pending" }),
+    ]);
+    // No revision, nothing to announce, nothing audited as published.
+    expect(h.written()).toEqual([0, 0, 0]);
+    // A second delivery of the task finds it settled.
+    expect(await h.run()).toMatchObject({ status: "skipped" });
+    expect(h.status()).toBe("draft");
+  });
+
+  it.each<[string, Parameters<typeof world>[0]]>([
+    ["a sanction the booker got since", {}],
+    [
+      "a submission no sanction asked for",
+      { submission: { requirement: null } },
+    ],
+    ["a pending edit", { submission: { kind: "edit" } }],
+    ["a submission decided already", { submission: { status: "approved" } }],
+    ["somebody else's submission", { submission: { authorId: 2 } }],
+    ["a booker whose account is gone", { createdBy: null, submission: {} }],
+  ])("still publishes despite %s", async (_, seed) => {
+    const h = world(seed);
+
+    expect(await h.run()).toEqual({ status: "executed" });
+
+    expect(h.status()).toBe("published");
+    expect(h.memory.rows(core_content_schedules)).toEqual([
+      expect.objectContaining({ lastError: null, status: "completed" }),
+    ]);
+    expect(h.written()).toEqual([1, 1, 1]);
+  });
+
+  it("still takes a record off the site", async () => {
+    const h = world({ action: "unpublish", submission: {} });
+
+    expect(await h.run()).toEqual({ status: "executed" });
+    expect(h.status()).toBe("draft");
+  });
+
+  it("counts a submission that opened before its transaction began", async () => {
+    const h = world();
+    const gate = h.probe.hold();
+    const run = h.run();
+    await gate.reached;
+
+    await h.memory.db.insert(core_content_submissions).values({
+      authorId: BOOKED_BY,
+      contentTypeId: policyTopics.definition.id,
+      itemId: String(RECORD),
+      kind: "create",
+      pluginId: POLICY_PLUGIN_ID,
+      requirement: "author_sanction",
+    });
+    gate.release();
+
+    expect(await run).toMatchObject({ reason: "waits for approval" });
+    expect(h.status()).toBe("draft");
+  });
+
+  it("locks its own row before the record, as booking one does", async () => {
+    const h = world();
+
+    await h.run();
+
+    expect(h.probe.locks.slice(0, 2)).toEqual([
+      ["core_content_schedules", "update"],
+      ["test_policy_topics", "update"],
+    ]);
   });
 });

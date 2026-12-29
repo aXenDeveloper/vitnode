@@ -1,8 +1,9 @@
 import { defineContentType, field } from "@vitnode/api/content";
 
 import { blogPostContentType } from "./post";
+import { BLOG_COMMENT_MAX_DEPTH, blogCommentRef } from "./refs";
 
-export const BLOG_COMMENT_MAX_DEPTH = 6;
+export { BLOG_COMMENT_MAX_DEPTH } from "./refs";
 
 /**
  * A reader's comment on a blog article (`blog.comment`, table
@@ -26,7 +27,7 @@ export const BLOG_COMMENT_MAX_DEPTH = 6;
  * `@vitnode/blog/database/comments`.
  */
 export const blogCommentContentType = defineContentType({
-  id: "blog.comment",
+  id: blogCommentRef.id,
   tableName: "blog_comments",
 
   fields: {

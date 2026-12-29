@@ -1,0 +1,141 @@
+---
+title: Cloudflare
+description: How VitNode serves /api/ws on Cloudflare Workers from a Durable Object hub, with push from background jobs, hibernation and sharding.
+icon: Cloud
+---
+
+import { ImgDocs } from "@/components/fumadocs/img";
+import bell from "../notifications/notifications-bell.webp";
+
+On Cloudflare Workers, VitNode serves `/api/ws` from one Durable Object per installation, the **realtime hub**, so push, rooms, notifications and live editing work as on Node. To deploy with the hub's binding, follow [Cloudflare Workers](/docs/dev/deployments/cloud/cloudflare).
+
+When a plugin sends a [notification](/docs/dev/notifications), the hub updates the recipient's unread count without a page reload.
+
+<ImgDocs
+  width={768}
+  height={566}
+  src={bell}
+  alt="The notification bell showing three unread notifications in the app header"
+/>
+
+## Why a hub
+
+A Worker request cannot reach sockets that belong to another request, so VitNode keeps every socket in one named Durable Object that any request can address:
+
+1. The browser upgrades `/api/ws`. The Worker hands the upgrade to the hub.
+2. The hub runs the handshake through your embedded API (Origin check, rate limiter, session cookie), then accepts the socket.
+3. An HTTP request that calls `c.get("realtime")` sends the push to the hub over Durable Object RPC, and the hub delivers it to its sockets.
+
+Plugin code stays the same: `c.get("realtime")`, `wsRegistry` inside socket handlers, `buildWebSocket` and `useVitNodeWebSocket` work as on Node. Realtime doesn't use Redis here, since the hub owns every socket.
+
+## The hub configuration
+
+The deploy guide's `wrangler.jsonc` declares the hub:
+
+| Setting | Purpose |
+| --- | --- |
+| `VITNODE_REALTIME` binding | The Worker finds the hub through it. The name is fixed |
+| `VITNODE_INSTALLATION_ID` var | Names the hub, such as `vitnode:default` for `"default"`. Read from the Worker's configuration, never the request, so a visitor cannot pick another hub. Give each installation sharing one script its own value |
+| `new_sqlite_classes` migration | Stores room memberships so they survive [hibernation](#hibernation-and-costs). Without it the hub works but never hibernates |
+
+The handshake route is the one from [Setup](/docs/dev/websocket/setup). The hub runs it for each handshake, so a refused Origin gets `403` and a rate-limited visitor `429` before any socket exists. A handshake that changed the session sends its `Set-Cookie` on the `101` response.
+
+## Push from HTTP and background work
+
+Route handlers push exactly as on Node:
+
+```ts title="plugins/blog/src/api/modules/posts/routes/publish.route.ts (excerpt)"
+import { notificationsChannel } from "@vitnode/api/ws/notifications"
+
+handler: async c => {
+  // ...publish the post in the database first
+  c.get("realtime").sendToUser(authorId, notificationsChannel, {
+    title: "Your post is live",
+    type: "success",
+  })
+
+  return c.json({ ok: true })
+},
+```
+
+All five `c.get("realtime")` methods go through the hub. A push is fire-and-forget: the request's `waitUntil` keeps it alive, and a failure is logged, not thrown or retried.
+
+Code outside a request or socket event, such as a `scheduled` handler or a queue consumer, needs a scope. Open one with `runWithVitNodeCloudflare`:
+
+```ts title="src/worker-jobs.ts"
+import { runWithVitNodeCloudflare } from '@vitnode/api/cloudflare/edge'
+import type {
+  CloudflareEnv,
+  CloudflareExecutionContext,
+} from '@vitnode/api/cloudflare/types'
+
+export const runDigest = async (
+  env: CloudflareEnv,
+  ctx: CloudflareExecutionContext,
+) =>
+  await runWithVitNodeCloudflare(env, ctx, async () => {
+    await sendDailyDigest() // may call realtime and the database
+  })
+```
+
+Without it, a push logs `Realtime was used outside a VitNode execution scope` and is not delivered, and `scopedDatabase` throws a matching error for the database.
+
+## Check the result
+
+1. Build the app and run it with `npx wrangler dev`, as in [Cloudflare Workers](/docs/dev/deployments/cloud/cloudflare#preview-it-locally), then open the site in two browsers, one signed in as an admin and one as a member.
+2. In both, the network panel shows `/api/ws` with `101 Switching Protocols`, then `vitnode_ping` and `vitnode_pong` frames.
+3. As the admin, react to one of the member's posts. The member's notification bell updates without a reload; the admin's does not.
+4. Sign the member out in another tab of the same browser. Its socket closes with code `1008` (`Session revoked`) and reconnects as a guest.
+5. Sign the member in again, leave every tab idle for two minutes so the hub hibernates, then react to another of their posts. The bell still updates.
+
+The VitNode repository's `scripts/cloudflare-smoke/` runs these checks and more against a generated app, with one hub or several shards.
+
+## Hibernation and costs
+
+Cloudflare bills a Durable Object for its active time. By default the hub uses the WebSocket Hibernation API: after a few idle seconds the runtime evicts the hub from memory, its sockets stay open, and billing stops until the next event.
+
+While the hub sleeps:
+
+| Event | What happens |
+| --- | --- |
+| Heartbeat | The runtime answers `vitnode_ping` without waking the hub |
+| Push | Wakes the hub. Each socket's user, device and rooms are stored, so `sendToUser`, `toRoom` and revocation reach the right sockets |
+| A socket's first message after a wake | Reruns the handshake with the socket's session, device and admin cookies, so handlers get a fresh `c`. If the session ended or changed owner, the hub closes the socket with `1008` and the client reconnects |
+
+What keeps the hub awake:
+
+| Cause | How long |
+| --- | --- |
+| Content Engine live editing or live refresh in use | Until about 15 to 20 seconds after the last member leaves |
+| A recent handshake | About a minute, until the rate limiter's in-memory counters expire |
+
+Per-socket state your handlers keep in memory, such as a `Map` keyed by `ws`, is gone after a wake. Rooms joined with `wsRegistry.join` are restored; rebuild anything else from the database. If a plugin cannot do that, set `"VITNODE_REALTIME_HIBERNATION": "false"` in `vars` and pay for duration while any socket is open.
+
+A deploy restarts the hub and closes every socket. Clients reconnect and reload, as in [Reconnects](/docs/dev/websocket/reconnects). Rich text being edited is saved to the database a couple of seconds after each change.
+
+## Sharding
+
+One hub is one Durable Object on one thread. When it cannot keep up, spread sockets across several hubs:
+
+```jsonc title="wrangler.jsonc (excerpt)"
+"vars": {
+  "VITNODE_INSTALLATION_ID": "default",
+  "VITNODE_REALTIME_SHARDS": "4"
+}
+```
+
+Each upgrade lands on a random shard (`vitnode:default:0` to `vitnode:default:3`). A push from an HTTP request goes to every shard. Shards relay their handlers' pushes, presence and live-editing changes to each other, so two editors on different shards still see each other.
+
+Each push then costs one RPC per shard, and each shard is billed as its own Durable Object. Add shards only when the hub's CPU is the limit; VitNode has no measured socket count per hub, so load-test your peak. Changing the shard count moves sockets to new hubs, and clients reconnect.
+
+## Troubleshooting
+
+| Symptom                                                                            | Cause and fix                                                                                                                                                                                                                    |
+| ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/ws` answers `503` and the log says the `VITNODE_REALTIME` binding is missing | Add the `durable_objects` binding and the `new_sqlite_classes` migration to `wrangler.jsonc`, rebuild, deploy. HTTP keeps working meanwhile; each push logs the same error.                                                      |
+| Wrangler warns that no `VitNodeRealtimeHub` class is exported                      | The build did not use `webSocket: { transport: "cloudflare" }`, or you set your own Nitro `serverEntry`, which replaces VitNode's.                                                                                               |
+| Every handshake answers `403`                                                      | The page's origin is neither `VITNODE_WEB_URL` nor the Worker's own origin. Set `VITNODE_WEB_URL` to the site's URL.                                                                                                             |
+| Handshakes answer `429`                                                            | The visitor's IP spent the read budget of the [rate limiter](/docs/dev/advanced/rate-limiter). The Worker passes `CF-Connecting-IP` to the hub; a client cannot set it.                                                          |
+| `Realtime was used outside a VitNode execution scope`                              | Background code pushed or queried without `runWithVitNodeCloudflare`.                                                                                                                                                            |
+| The hub never hibernates                                                           | Something keeps it busy: an open database connection created outside `scopedDatabase`, a timer in a plugin, an active live-editing or live-refresh member. The log says "cannot hibernate" when the class has no SQLite storage. |
+| Sockets close with `1008` after a quiet period                                     | Their session ended while the hub slept; the client reconnects with its current session. Expected.                                                                                                                               |

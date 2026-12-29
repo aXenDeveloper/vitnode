@@ -1,6 +1,6 @@
+import { ArrowClockwiseIcon, WarningIcon } from "@phosphor-icons/react/ssr";
 import { isRichTextDocument } from "@vitnode/api/content/rich-text/document";
 import { richTextToPlainText } from "@vitnode/api/content/rich-text/plain-text";
-import { TriangleAlertIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -105,11 +105,8 @@ export const ConflictNotice = ({
     >
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogMedia className="bg-amber-500/10">
-            <TriangleAlertIcon
-              aria-hidden
-              className="text-amber-700 dark:text-amber-300"
-            />
+          <AlertDialogMedia className="bg-warn/10">
+            <WarningIcon aria-hidden className="text-warn" weight="duotone" />
           </AlertDialogMedia>
           <AlertDialogTitle>{t("title")}</AlertDialogTitle>
           <AlertDialogDescription>
@@ -137,6 +134,7 @@ export const ConflictNotice = ({
               type="button"
               variant="outline"
             >
+              <ArrowClockwiseIcon aria-hidden />
               {t("reload")}
             </Button>
           )}

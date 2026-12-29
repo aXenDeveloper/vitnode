@@ -1,4 +1,4 @@
-import { isLucideIconName } from "./emoji-icon";
+import { isPhosphorIconName } from "./emoji-icon";
 import { updateSourceUrlProblem } from "./updates/source-url";
 
 /**
@@ -14,7 +14,7 @@ import { updateSourceUrlProblem } from "./updates/source-url";
  * ```
  */
 export interface PluginInfo {
-  /** A Lucide icon name in kebab case, e.g. `newspaper`, shown in the AdminCP. */
+  /** A Phosphor icon name in kebab case, e.g. `newspaper`, shown in the AdminCP. */
   icon?: string;
   /** The plugin's display name. Defaults to the package name. */
   title?: string;
@@ -44,7 +44,7 @@ export interface PluginUpdateSource {
 export interface PluginManifest<Id extends string = string> {
   author: null | PluginAuthor;
   description: null | string;
-  /** A Lucide icon name, or `null` for the default icon. */
+  /** A Phosphor icon name, or `null` for the default icon. */
   icon: null | string;
   /** The package name, e.g. `@vitnode/blog`. */
   id: Id;
@@ -61,7 +61,7 @@ export const PLUGIN_MANIFEST_ERROR_PREFIX = "[VitNode plugin manifest]";
  * Checks a manifest passed to a plugin factory; `where` names the factory in
  * the error. A missing manifest passes.
  *
- * @throws When the manifest's `id` is not `pluginId`, its icon is not a Lucide
+ * @throws When the manifest's `id` is not `pluginId`, its icon is not a Phosphor
  * icon name, or its update source URL is not a valid public `https://` URL.
  */
 export const assertPluginManifest = (
@@ -77,9 +77,9 @@ export const assertPluginManifest = (
     );
   }
 
-  if (manifest.icon !== null && !isLucideIconName(manifest.icon)) {
+  if (manifest.icon !== null && !isPhosphorIconName(manifest.icon)) {
     throw new Error(
-      `${PLUGIN_MANIFEST_ERROR_PREFIX} ${where} gives the plugin "${pluginId}" the icon ${JSON.stringify(manifest.icon)}. An icon is a Lucide icon name such as "newspaper" - set it in the plugin's \`src/plugin-info.ts\`.`,
+      `${PLUGIN_MANIFEST_ERROR_PREFIX} ${where} gives the plugin "${pluginId}" the icon ${JSON.stringify(manifest.icon)}. An icon is a Phosphor icon name such as "newspaper" - set it in the plugin's \`src/plugin-info.ts\`.`,
     );
   }
 

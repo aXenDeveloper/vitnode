@@ -1,0 +1,105 @@
+---
+title: Errors and 404
+description: Answer 404 from a route loader with notFound(), and configure the app's localized 404 and 500 pages and their buttons.
+icon: Warning
+---
+
+VitNode's localized 404 and 500 screens render inside your app's layout, keeping the header and navigation. Plugins signal the problem from their loaders; the app decides how it looks.
+
+## Answer 404 from a loader
+
+When the record a URL asks for does not exist, throw `notFound()` from `@tanstack/react-router` in `load`:
+
+```tsx title="plugins/site-notes/src/pages/note-page.tsx"
+import { notFound } from '@tanstack/react-router'
+
+const loadNote = async (queryClient: QueryClient, idParam: string) => {
+  // ... read the note through the query cache, as in Add a route
+  if (!note) throw notFound() // [!code ++]
+
+  return note
+}
+```
+
+The page renders the not-found screen and the server answers `404`, so search engines drop the URL. [Add a route](/docs/dev/routing/first-route) builds this page in full.
+
+To replace the app's 404 page for one route, give its page module a `notFound` component:
+
+```tsx title="plugins/site-notes/src/pages/note-page.tsx"
+const NoteNotFound = () => (
+  <p className="container mx-auto p-4 leading-relaxed">This note does not exist.</p>
+)
+
+export const route = defineRoute({
+  load: async ({ context, params }) =>
+    await loadNote(context.queryClient, params.id),
+  notFound: NoteNotFound, // [!code ++]
+})
+```
+
+`notFound` loads with the page module, so it costs unvisited routes nothing. Without it, the route uses the router's `defaultNotFoundComponent`. A URL that matches no route gets the same default page, inside the main layout.
+
+{/* Image prompt: The VitNode 404 page inside the main site layout, with the header, a 404 heading, a localized description and the Go back and Back to home buttons. Dark theme, 1440x900. */}
+
+## Configure the app's error pages
+
+The app sets both screens in `getRouter` in `src/router.tsx`. A new app already contains this:
+
+```tsx title="apps/web/src/router.tsx"
+import { createRouter as createTanStackRouter } from '@tanstack/react-router'
+import {
+  ErrorActions,
+  NotFound,
+  RouteErrorPage,
+} from '@vitnode/core/tanstack/layout'
+
+export function getRouter() {
+  const router = createTanStackRouter({
+    // ...
+    defaultNotFoundComponent: () => <NotFound actions={<ErrorActions />} />,
+    defaultErrorComponent: ({ error }) => (
+      <RouteErrorPage actions={<ErrorActions />} error={error} />
+    ),
+  })
+
+  return router
+}
+```
+
+| Component        | Import                          | Shows                                                                                       |
+| :--------------- | :------------------------------ | :------------------------------------------------------------------------------------------ |
+| `NotFound`       | `@vitnode/core/tanstack/layout` | The localized 404 page                                                                      |
+| `RouteErrorPage` | `@vitnode/core/tanstack/layout` | `Error500Page`, plus an overlay with the error's details in development only                |
+| `Error500Page`   | `@vitnode/core/tanstack/layout` | The localized 500 page alone, with the strings from `core.global.errors.500`                |
+| `ErrorActions`   | `@vitnode/core/tanstack/layout` | A **Go back** button and a **Back to home** link                                            |
+
+Keep `RouteErrorPage` as the error component. `Error500Page` alone works but loses the development overlay.
+
+{/* Image prompt: The VitNode 500 page with the status code, a friendly title and description, and the recovery buttons. Dark theme, 1440x900. */}
+
+## Change the action buttons
+
+`actions` takes any elements. To add a link beside the default buttons, render both:
+
+```tsx title="apps/web/src/router.tsx"
+import { buttonVariants } from '@vitnode/core/components/ui/button'
+import { ErrorActions, NotFound } from '@vitnode/core/tanstack/layout'
+import { HrefLink } from '@vitnode/core/tanstack/link'
+
+// in createTanStackRouter({ ... })
+defaultNotFoundComponent: () => (
+  <NotFound
+    actions={
+      <>
+        <ErrorActions />
+        {/* [!code ++:3] */}
+        <HrefLink className={buttonVariants({ size: 'lg', variant: 'outline' })} href="/site-notes/notes">
+          Browse notes
+        </HrefLink>
+      </>
+    }
+  />
+),
+```
+
+Keep these screens in the app, not in plugins, so every plugin's errors look the same.

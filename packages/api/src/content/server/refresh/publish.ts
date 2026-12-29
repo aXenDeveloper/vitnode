@@ -17,6 +17,7 @@ import {
   contentRefreshChannel,
   contentRefreshRoom,
 } from "@/content/live/refresh";
+import { describeError } from "@/lib/error-details";
 import { isWebSocketEnabled, realtime } from "@/ws/registry";
 import { currentRealtimeRuntime } from "@/ws/runtime";
 
@@ -101,6 +102,33 @@ const hasListeners = (scope: ContentRefreshScope): boolean => {
     !runtime.registry ||
     runtime.registry.membersOf(contentRefreshRoom(scope)).length > 0
   );
+};
+
+/**
+ * Tells the readers of one public thread that something a plugin shows beside
+ * it changed - a `{ kind: "extension", key }` signal in the thread's live
+ * refresh room, which only members allowed to read the thread can join. Call
+ * it after the commit. It carries no data: receivers read it again over HTTP
+ * with their own access. Best effort; does nothing without listeners or
+ * without a WebSocket. Server-only.
+ *
+ * @example
+ * ```ts
+ * signalContentThreadExtension(
+ *   { contentTypeId: "forum.comment", rootId: topicId },
+ *   "forum.poll",
+ * );
+ * ```
+ */
+export const signalContentThreadExtension = (
+  { contentTypeId, rootId }: { contentTypeId: string; rootId: ContentId },
+  key: string,
+): void => {
+  if (!isWebSocketEnabled()) return;
+  const scope = { contentTypeId, kind: "thread" as const, rootId };
+  if (!hasListeners(scope)) return;
+
+  send(scope, { key, kind: "extension" });
 };
 
 const publicStateOf = ({
@@ -253,7 +281,7 @@ export const publishContentRefresh = async (
       await c
         .get("log")
         .error(
-          `[content-refresh] ${change.definition.id}: live signal failed: ${error instanceof Error ? error.message : String(error)}`,
+          `[content-refresh] ${change.definition.id}: live signal failed: ${describeError(error)}`,
         );
     } catch {
       // oxlint-disable-next-line no-console

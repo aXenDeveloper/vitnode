@@ -1,6 +1,8 @@
 import { manifest } from "@vitnode/api/manifest";
 
 import { fetcherClient } from "@/lib/fetcher-client";
+import { isIdentityConfirmationCancelled } from "@/lib/fetcher/identity-confirmation";
+import { errorCodeOf } from "@/views/auth/sso/error-code-of";
 
 import type { PasskeyCeremonyFailure } from "../../passkeys/webauthn";
 import type { Passkey } from "./passkeys-query";
@@ -32,7 +34,12 @@ export type RenamePasskey = (args: {
 
 export type DeletePasskeyResult =
   | {
-      failure: "last_recovery_method" | "not_found" | "server_error";
+      /** `cancelled`: they closed the "Confirm it's you" prompt. */
+      failure:
+        | "cancelled"
+        | "last_recovery_method"
+        | "not_found"
+        | "server_error";
       ok: false;
     }
   | { ok: true };
@@ -47,16 +54,10 @@ const failed = <Failure>(failure: Failure) => ({ failure, ok: false as const });
 
 const forbiddenReason = async (
   response: Response,
-): Promise<"admin_session_required" | "reauthentication_required"> => {
-  const body: unknown = await response.json().catch(() => null);
-
-  return body !== null &&
-    typeof body === "object" &&
-    "error" in body &&
-    body.error === "reauthentication_required"
+): Promise<"admin_session_required" | "reauthentication_required"> =>
+  (await errorCodeOf(response)) === "reauthentication_required"
     ? "reauthentication_required"
     : "admin_session_required";
-};
 
 export const addPasskeyInBrowser: AddPasskey = async () => {
   try {
@@ -68,6 +69,9 @@ export const addPasskeyInBrowser: AddPasskey = async () => {
       path: "/register/options",
     });
 
+    if (isIdentityConfirmationCancelled(optionsResponse)) {
+      return failed("cancelled");
+    }
     if (optionsResponse.status === 404) return failed("unavailable");
     if (optionsResponse.status === 403) {
       return failed(await forbiddenReason(optionsResponse));
@@ -139,6 +143,7 @@ export const deletePasskeyInBrowser: DeletePasskey = async ({ id }) => {
     if (response.status === 200) return { ok: true };
     if (response.status === 404) return failed("not_found");
     if (response.status === 409) return failed("last_recovery_method");
+    if (isIdentityConfirmationCancelled(response)) return failed("cancelled");
 
     return failed("server_error");
   } catch {

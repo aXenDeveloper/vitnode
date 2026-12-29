@@ -1,24 +1,26 @@
-import { UnlinkIcon } from "lucide-react";
+import { LinkBreakIcon } from "@phosphor-icons/react/ssr";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { Button } from "@/components/ui/button";
 
+import type { SSOProvider } from "../../sso/providers";
 import type { DisconnectSsoConnection } from "./sso-connections-mutations";
 import type { SsoSignInHint } from "./sso-last-method-hint";
+
+import { SsoProviderMark } from "./sso-provider-badge";
 
 export const DisconnectSsoButton = ({
   hints,
   onDisconnect,
-  providerId,
-  providerName,
+  provider,
 }: {
   hints: SsoSignInHint[];
   onDisconnect: DisconnectSsoConnection;
-  providerId: string;
-  providerName: string;
+  provider: SSOProvider;
 }) => {
+  const { id: providerId, name: providerName } = provider;
   const t = useTranslations("core.auth.settings.sso");
   const tErrors = useTranslations("core.global.errors");
 
@@ -32,7 +34,7 @@ export const DisconnectSsoButton = ({
           </span>
         </span>
       }
-      icon={<UnlinkIcon />}
+      icon={<SsoProviderMark heading provider={provider} />}
       onSubmit={async ({ onClose }) => {
         const result = await onDisconnect({ providerId });
 
@@ -46,6 +48,8 @@ export const DisconnectSsoButton = ({
 
           return;
         }
+
+        if (result.failure === "cancelled") return;
 
         if (result.failure === "last_sign_in_method") {
           toast.error(t("errors.last_sign_in_method.title"), {
@@ -75,11 +79,11 @@ export const DisconnectSsoButton = ({
         });
       }}
       submitVariant="destructive"
-      textSubmit={t("disconnect.confirm")}
+      textSubmit={t("disconnect.confirm", { provider: providerName })}
       title={t("disconnect.title", { provider: providerName })}
     >
       <Button size="sm" variant="destructive">
-        <UnlinkIcon aria-hidden="true" />
+        <LinkBreakIcon aria-hidden="true" />
         {t("disconnect.action")}
       </Button>
     </ConfirmActionAlertDialog>

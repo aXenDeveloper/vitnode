@@ -8,6 +8,7 @@ import {
   loadPublicSiteNavigation,
   siteNavigationEtag,
 } from "@/lib/site-navigation.server";
+import { json } from "@/modules/openapi";
 
 export const siteNavigationRoute = buildRoute({
   route: {
@@ -16,10 +17,7 @@ export const siteNavigationRoute = buildRoute({
       "The published header and mobile bottom bar (AdminCP → System → Navigation), or `inherit` while the app's configured menus apply. The same for every visitor and language; labels carry all their translations. Served from the cache, with an `ETag` that changes with every save and reset.",
     path: "/navigation",
     responses: {
-      200: {
-        content: { "application/json": { schema: zodPublicSiteNavigation } },
-        description: "Published navigation",
-      },
+      200: json(zodPublicSiteNavigation, "Published navigation"),
       304: { description: "Unchanged since the `If-None-Match` ETag" },
     },
   },

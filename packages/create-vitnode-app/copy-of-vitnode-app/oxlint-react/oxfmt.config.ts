@@ -3,5 +3,5 @@ import { defineConfig } from "oxfmt";
 
 export default defineConfig({
   ...vitnode,
-  ignorePatterns: [".nitro", ".output", ".tanstack", "dist", "src/*.gen.ts"],
+  ignorePatterns: [".nitro", ".output", ".tanstack", "dist", "src/**/*.gen.ts"],
 });

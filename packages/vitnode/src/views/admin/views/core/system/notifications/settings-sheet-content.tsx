@@ -1,24 +1,28 @@
-import { cn } from "cn";
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
+
 import {
-  CheckCheckIcon,
-  ChevronRightIcon,
-  type LucideIcon,
-  MailXIcon,
+  CaretRightIcon,
+  ChecksIcon,
+  EnvelopeSimpleIcon,
   PauseIcon,
   PlayIcon,
-  Trash2Icon,
-} from "lucide-react";
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
+import { cn } from "cn";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { Badge } from "@/components/ui/badge";
+import { lineIcon } from "@/lib/line-icon";
 
 import type { NotificationsAdminActions } from "./notifications-mutations";
 import type { AdminNotificationsOverview } from "./notifications-query";
 
 import { DeleteAllDialog } from "./delete-all-dialog";
+
+const ChecksLineIcon = lineIcon(ChecksIcon);
 
 export interface NotificationsSettingsSheetBodyProps {
   actions: NotificationsAdminActions;
@@ -97,7 +101,7 @@ const DangerRow = ({
 }: {
   confirm: (trigger: React.ReactElement) => React.ReactNode;
   description: string;
-  Icon: LucideIcon;
+  Icon: PhosphorIcon;
   title: string;
   tone?: "danger" | "safe";
   trailing?: React.ReactNode;
@@ -116,7 +120,7 @@ const DangerRow = ({
               : "bg-muted text-foreground",
           )}
         >
-          <Icon aria-hidden className="size-4" />
+          <Icon aria-hidden className="size-4" weight="duotone" />
         </span>
         <RowText
           description={description}
@@ -124,7 +128,7 @@ const DangerRow = ({
           tone={tone === "danger" ? "danger" : undefined}
         />
         {trailing}
-        <ChevronRightIcon
+        <CaretRightIcon
           aria-hidden
           className="text-muted-foreground size-4 shrink-0"
         />
@@ -160,7 +164,7 @@ export const NotificationsSettingsSheetBody = ({
             confirm={trigger => (
               <ConfirmActionAlertDialog
                 description={tDanger("resume.confirm_desc")}
-                icon={<PlayIcon aria-hidden />}
+                icon={<PlayIcon aria-hidden weight="duotone" />}
                 onSubmit={async ({ onClose }) => {
                   const mutation = await actions.resume();
                   if (mutation.error !== undefined) {
@@ -177,7 +181,7 @@ export const NotificationsSettingsSheetBody = ({
                 }}
                 submitVariant="default"
                 textSubmit={tDanger("resume.submit")}
-                title={`${tDanger("resume.title")}?`}
+                title={tDanger("resume.confirm_title")}
               >
                 {trigger}
               </ConfirmActionAlertDialog>
@@ -195,7 +199,7 @@ export const NotificationsSettingsSheetBody = ({
             confirm={trigger => (
               <ConfirmActionAlertDialog
                 description={tDanger("pause.confirm_desc")}
-                icon={<PauseIcon aria-hidden />}
+                icon={<PauseIcon aria-hidden weight="duotone" />}
                 onSubmit={async ({ onClose }) => {
                   const mutation = await actions.pause();
                   if (mutation.error !== undefined) {
@@ -209,7 +213,7 @@ export const NotificationsSettingsSheetBody = ({
                   });
                 }}
                 textSubmit={tDanger("pause.submit")}
-                title={`${tDanger("pause.title")}?`}
+                title={tDanger("pause.confirm_title")}
               >
                 {trigger}
               </ConfirmActionAlertDialog>
@@ -225,7 +229,7 @@ export const NotificationsSettingsSheetBody = ({
               description={tDanger("cancel_emails.confirm_desc", {
                 count: counts.queuedEmails,
               })}
-              icon={<MailXIcon aria-hidden />}
+              icon={<EnvelopeSimpleIcon aria-hidden weight="duotone" />}
               onSubmit={async ({ onClose }) => {
                 const mutation = await actions.cancelQueuedEmails();
                 if (mutation.error !== undefined) {
@@ -241,13 +245,13 @@ export const NotificationsSettingsSheetBody = ({
                 });
               }}
               textSubmit={tDanger("cancel_emails.submit")}
-              title={`${tDanger("cancel_emails.title")}?`}
+              title={tDanger("cancel_emails.confirm_title")}
             >
               {trigger}
             </ConfirmActionAlertDialog>
           )}
           description={tDanger("cancel_emails.desc")}
-          Icon={MailXIcon}
+          Icon={EnvelopeSimpleIcon}
           title={tDanger("cancel_emails.title")}
         />
         <DangerRow
@@ -256,7 +260,7 @@ export const NotificationsSettingsSheetBody = ({
               description={tDanger("read_all.confirm_desc", {
                 count: counts.unreadItems,
               })}
-              icon={<CheckCheckIcon aria-hidden />}
+              icon={<ChecksIcon aria-hidden />}
               onSubmit={async ({ onClose }) => {
                 const mutation = await actions.markEverythingRead();
                 if (mutation.error !== undefined) {
@@ -272,13 +276,13 @@ export const NotificationsSettingsSheetBody = ({
                 });
               }}
               textSubmit={tDanger("read_all.submit")}
-              title={`${tDanger("read_all.title")}?`}
+              title={tDanger("read_all.confirm_title")}
             >
               {trigger}
             </ConfirmActionAlertDialog>
           )}
           description={tDanger("read_all.desc")}
-          Icon={CheckCheckIcon}
+          Icon={ChecksLineIcon}
           title={tDanger("read_all.title")}
         />
         <DangerRow
@@ -290,7 +294,7 @@ export const NotificationsSettingsSheetBody = ({
             />
           )}
           description={tDanger("delete_all.desc")}
-          Icon={Trash2Icon}
+          Icon={TrashIcon}
           title={tDanger("delete_all.title")}
         />
       </Group>

@@ -53,9 +53,8 @@ const createDbMock = (
     };
 
     const builder = {
-      // Always the builder, which is itself thenable: `await select().from()`
-      // (how the language registry is read) resolves through `then` below, and a
-      // longer chain keeps building.
+      // The builder is itself thenable: `await select().from()` resolves
+      // through `then` below, and a longer chain keeps building.
       from: (value: unknown) => record("from", value),
       limit: (value: unknown) => record("limit", value),
       onConflictDoNothing: (value: unknown) =>
@@ -82,9 +81,8 @@ const createDbMock = (
 
   const start = (op: string) => (arg: unknown) => {
     calls.push({ arg, op });
-    // The language registry is the one `select` whose projection names `code`
-    // and `isDefault`, so it is answered from `languages` rather than from the
-    // queue - which keeps every test queueing only the rows it cares about.
+    // Only the language registry's projection names `code` and `isDefault`, so
+    // it is answered from `languages` and never uses up the queue.
     const isLanguageSelect =
       op === "select" &&
       typeof arg === "object" &&
@@ -168,9 +166,6 @@ describe("localized create", () => {
       locale: "en",
       version: 1,
     });
-    // Two inserts, one transaction. A record whose default translation lands in
-    // a second request would be addressable and empty in every language until it
-    // arrived - or forever, if the second request never came.
     expect(opsOf(calls, "insert")).toHaveLength(2);
   });
 
@@ -191,8 +186,6 @@ describe("localized create", () => {
       unknown
     >[];
 
-    // The base insert never sees a localized value, and the translation insert
-    // never sees a shared one.
     expect(base).toEqual({ featured: true, views: 0 });
     expect(translation).toEqual({
       itemId: 7,
@@ -231,8 +224,6 @@ describe("localized create", () => {
   it("refuses to create a record straight into another locale", async () => {
     const { c, state } = createDbMock([[baseRow]]);
 
-    // Creating in Polish would leave the default translation missing - the one
-    // thing the invariant promises is always there.
     await expect(
       localizedService(c).create(
         { shared: {}, translation: { title: "Witaj" } },
@@ -257,8 +248,7 @@ describe("localized create", () => {
   });
 
   it("rolls back when a localized slug is taken", async () => {
-    // The second insert - the translation - hits the unique
-    // `(languageId, slug)` index.
+    // The translation insert hits the unique `(languageId, slug)` index.
     const { c, state } = createDbMock([[baseRow], [{ id: 7 }]], {
       failInsert: 2,
     });
@@ -298,8 +288,6 @@ describe("localized create", () => {
         translation: { title: "Hello" },
       }),
     ).rejects.toBeInstanceOf(ContentLanguageError);
-    // Resolved inside the transaction and *before* the base insert, so there is
-    // no orphan row to clean up.
     expect(opsOf(calls, "insert")).toEqual([]);
     expect(state.committed).toBe(false);
   });

@@ -1,5 +1,6 @@
 import type {
   SITE_OG_IMAGE_LAYOUTS,
+  SiteOgImageTheme,
   VitNodeMetadata,
 } from "@vitnode/api/lib/metadata";
 
@@ -11,7 +12,7 @@ import {
   SITE_OG_IMAGE_DESCRIPTION_MAX,
   SITE_OG_IMAGE_TITLE_MAX,
 } from "@vitnode/api/lib/metadata";
-import { xHandleMeta } from "@vitnode/api/lib/site-settings";
+import { xHandleMeta } from "@vitnode/api/lib/site-identity";
 
 import { getVitNodeConfig } from "@/vitnode.config";
 
@@ -84,6 +85,8 @@ export interface RouteOpenGraph {
    * signed with the title.
    */
   imageLayout?: RouteOpenGraphImageLayout;
+  /** Colour preset for the generated site card. Omit to use the site's configured theme. */
+  imageTheme?: SiteOgImageTheme;
   /** The `<meta property="og:title">`, used as is - no site-name suffix. Defaults to the page's `title`. */
   title?: string;
   /** `article` for a document, `profile` for a member, `website` (the default) for anything else. */
@@ -168,6 +171,7 @@ interface SiteImagePage {
    * card a new URL and caches keyed by URL drop the old picture.
    */
   revision?: string;
+  theme?: SiteOgImageTheme;
   title: string;
 }
 
@@ -199,6 +203,7 @@ const generatedSiteImageUrl = (page: SiteImagePage): string => {
     }
   }
   if (page.layout) imageUrl.searchParams.set("layout", page.layout);
+  if (page.theme) imageUrl.searchParams.set("theme", page.theme);
   if (page.locale) imageUrl.searchParams.set("locale", page.locale);
   if (page.revision) imageUrl.searchParams.set("rev", page.revision);
 
@@ -249,10 +254,10 @@ const ogLocale = (locale: string): string => {
 };
 
 const ogLocaleAlternates = (
-  locale: string | undefined,
+  current: string | undefined,
   alternateLocales: readonly string[],
 ): RouteHeadMeta[] => {
-  const current = locale === undefined ? undefined : ogLocale(locale);
+  if (!alternateLocales.length) return [];
 
   return [...new Set(alternateLocales.map(ogLocale))]
     .filter(alternate => alternate !== current)
@@ -295,6 +300,7 @@ const socialMeta = (
   const ogTitle = nonEmpty(openGraph?.title) ?? nonEmpty(title);
   if (ogTitle === undefined) return [];
 
+  const current = locale === undefined ? undefined : ogLocale(locale);
   const ogDescription = openGraph?.description ?? description;
   const image =
     openGraph?.image === undefined
@@ -304,6 +310,7 @@ const socialMeta = (
           layout: openGraph?.imageLayout,
           locale,
           revision,
+          theme: openGraph?.imageTheme,
           title: ogTitle,
         })
       : pageImage(openGraph.image);
@@ -314,11 +321,8 @@ const socialMeta = (
     ...property("og:type", openGraph?.type ?? "website"),
     ...property("og:site_name", metadata.title),
     ...property("og:url", url),
-    ...property(
-      "og:locale",
-      locale === undefined ? undefined : ogLocale(locale),
-    ),
-    ...ogLocaleAlternates(locale, alternateLocales),
+    ...property("og:locale", current),
+    ...ogLocaleAlternates(current, alternateLocales),
     ...(image === undefined
       ? []
       : [
@@ -381,11 +385,9 @@ const routeMeta = (
     : []),
   ...(description ? [{ content: description, name: "description" }] : []),
   /*
-   * Open Graph is `property`, not `name`, and that is not cosmetic: it is what
-   * the specification uses and what every crawler looks for. TanStack Router
-   * dedupes a meta tag by `name ?? property` and prefers the deepest matched
-   * route, so a child overriding one of these works exactly as it does for
-   * `robots` - see `buildTagsFromMatches` in `@tanstack/react-router`.
+   * Open Graph uses `property`, not `name`: crawlers look for that. TanStack
+   * Router dedupes a meta tag by `name ?? property` and prefers the deepest
+   * matched route, so a child can override one of these.
    */
   ...socialMeta(metadata, {
     alternateLocales,
@@ -426,7 +428,10 @@ export const routeHead = (
   }
 
   const alternateLocales = links.flatMap(({ hrefLang, rel }) =>
-    rel === "alternate" && hrefLang && hrefLang !== X_DEFAULT_HREFLANG
+    rel === "alternate" &&
+    hrefLang &&
+    hrefLang !== locale &&
+    hrefLang !== X_DEFAULT_HREFLANG
       ? [hrefLang]
       : [],
   );

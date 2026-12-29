@@ -44,9 +44,7 @@ const translations = () => {
     create: vi.fn(),
     delete: vi.fn(),
     exists: vi.fn(),
-    // Stage 8 reads the base row's publication state to decide whether a
-    // translation's address is publicly reachable. Resolved as "published" so
-    // these suites keep exercising what they were written for.
+    // Published, so a translation's address counts as publicly reachable.
     findBasePublication: vi
       .fn()
       .mockResolvedValue({ publishedAt: new Date(0), status: "published" }),
@@ -123,9 +121,7 @@ describe("create", () => {
   });
 
   it("resumes a recreated locale after its last recorded version", async () => {
-    // The Polish translation was created, edited and deleted: the delete revision
-    // holds version 3. Recreating it at 1 would collide with the `create`
-    // revision from its first life, because the history was never removed.
+    // The delete revision of the translation's first life holds version 3.
     revisions.seed({ languageId: 2, version: 3 });
 
     const model = translations();
@@ -148,8 +144,7 @@ describe("create", () => {
   });
 
   it("reads the history of the locale being created, not of another", async () => {
-    // English reached version 9; Polish has never existed. A shared counter would
-    // start the Polish translation at 10 and leave a hole nothing explains.
+    // English reached version 9; Polish has never existed.
     revisions.seed({ languageId: 1, version: 9 });
 
     const model = translations();
@@ -167,9 +162,6 @@ describe("create", () => {
 
     await service(model).create(7, "PL", { title: "Witaj" }, { actor: ACTOR });
 
-    // Resolved once, here, and inside the transaction: the history read and the
-    // insert have to be talking about the same language id, and the read has to
-    // see what the transaction will.
     expect(model.resolveLanguage).toHaveBeenCalledWith("PL", {
       requireEnabled: true,
       tx: expect.anything(),
@@ -189,8 +181,6 @@ describe("create", () => {
       },
     );
 
-    // `featured` is shared. A translation snapshot that carried it would let a
-    // restore of one language rewrite it.
     expect(Object.keys(revisions.written[0].snapshot.fields)).toEqual([
       "title",
       "slug",
@@ -290,8 +280,6 @@ describe("delete", () => {
       expectedVersion: 4,
     });
 
-    // 5, not 4: the row is gone, so nothing holds version 4 any more - and the
-    // partial unique index would reject a second revision claiming it.
     expect(outcome?.version).toBe(5);
     expect(revisions.written[0]).toMatchObject({
       operation: "delete",
@@ -409,8 +397,7 @@ describe("restore", () => {
 
   it("refuses a revision belonging to another locale", async () => {
     const model = translations();
-    // The stored revision belongs to language 1; the request is for `pl`, which
-    // resolves to 2 - so the scoped read finds nothing.
+    // The stored revision belongs to language 1; `pl` resolves to 2.
     revisions.seed({
       languageId: 1,
       snapshot: snapshot({ title: "Old title" }),
@@ -428,8 +415,7 @@ describe("restore", () => {
 
   it("never restores shared fields", async () => {
     const model = translations();
-    // A snapshot that somehow carries a shared field - a hand-edited row, or one
-    // written before the partition existed.
+    // A hand-edited row, or one from before the partition existed.
     revisions.seed({
       languageId: 1,
       snapshot: snapshot({ featured: true, title: "Old title" }),
@@ -461,8 +447,7 @@ describe("restore", () => {
 
   it("rejects a snapshot missing a now-required localized field", async () => {
     const model = translations();
-    // `title` is required, and an empty patch fails the "at least one field"
-    // refinement - so the restore is refused before anything is written.
+    // `title` is required.
     revisions.seed({ languageId: 1, snapshot: snapshot({}), version: 1 });
     model.findByLanguageId.mockResolvedValue(
       row({ languageId: 1, locale: "en" }),
@@ -551,8 +536,6 @@ describe("history reads", () => {
 
     await service(model).listRevisions(7, "de");
 
-    // Reading the history of a switched-off language is exactly what somebody
-    // auditing it would want to do.
     expect(model.resolveLanguage).toHaveBeenCalledWith("de", {
       requireEnabled: false,
       tx: undefined,

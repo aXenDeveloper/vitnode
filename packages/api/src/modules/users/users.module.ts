@@ -1,7 +1,23 @@
 import { buildModule } from "@/builders";
 
+import { userBlocksModule } from "./blocks/blocks.module";
 import { userFilesModule } from "./files/files.module";
+import {
+  readMemberFollowRoute,
+  saveMemberFollowRoute,
+  unfollowMemberRoute,
+} from "./follows/follow.routes";
+import {
+  memberFollowersRoute,
+  memberFollowingRoute,
+  ownMemberFollowsRoute,
+} from "./follows/lists.routes";
+import {
+  memberFollowSettingsRoute,
+  updateMemberFollowSettingsRoute,
+} from "./follows/settings.routes";
 import { userImagesModule } from "./images/images.module";
+import { mfaUserModule } from "./mfa/mfa.module";
 import { passkeysUserModule } from "./passkeys/passkeys.module";
 import {
   accountDeletionStatusRoute,
@@ -19,11 +35,18 @@ import { personalDataExportRoute } from "./routes/personal-data.route";
 import { presenceBatchRoute } from "./routes/presence-batch.route";
 import { presenceHeartbeatRoute } from "./routes/presence-heartbeat.route";
 import { presenceRoute } from "./routes/presence.route";
+import {
+  myProfileFieldsRoute,
+  publicProfileFieldsRoute,
+  viewerProfileFieldsRoute,
+} from "./routes/profile-fields.route";
 import { profileRoute } from "./routes/profile.route";
 import { resendVerificationRoute } from "./routes/resend-verification.route";
 import { resetPasswordRoute } from "./routes/reset-password.route";
 import { revokeDeviceRoute } from "./routes/revoke-device.route";
 import { sessionRoute } from "./routes/session.route";
+import { signInMfaRotationRoute } from "./routes/sign-in-mfa-rotation.route";
+import { signInMfaRoute } from "./routes/sign-in-mfa.route";
 import { signInRoute } from "./routes/sign-in.route";
 import { signOutRoute } from "./routes/sign-out.route";
 import { signUpRoute } from "./routes/sign-up.route";
@@ -40,6 +63,8 @@ export const usersModule = buildModule({
     sessionRoute,
     signInRoute,
     cancelDeletionSignInRoute,
+    signInMfaRoute,
+    signInMfaRotationRoute,
     signOutRoute,
     signUpRoute,
     resetPasswordRoute,
@@ -51,6 +76,9 @@ export const usersModule = buildModule({
     revokeDeviceRoute,
     profileRoute,
     mePolicyRoute,
+    myProfileFieldsRoute,
+    publicProfileFieldsRoute,
+    viewerProfileFieldsRoute,
     updateMeRoute,
     updateMyTimeZoneRoute,
     updateMyPrivacyRoute,
@@ -64,11 +92,22 @@ export const usersModule = buildModule({
     userTimelineRoute,
     mentionSuggestionsRoute,
     mentionedUsersRoute,
+    // After every fixed path: `/{userId}/...` matches any first segment.
+    ownMemberFollowsRoute,
+    memberFollowSettingsRoute,
+    updateMemberFollowSettingsRoute,
+    readMemberFollowRoute,
+    saveMemberFollowRoute,
+    unfollowMemberRoute,
+    memberFollowersRoute,
+    memberFollowingRoute,
   ],
   modules: [
     ssoUserModule,
     passkeysUserModule,
+    mfaUserModule,
     userFilesModule,
     userImagesModule,
+    userBlocksModule,
   ],
 });

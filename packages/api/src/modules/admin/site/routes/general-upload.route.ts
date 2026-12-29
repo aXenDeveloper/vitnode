@@ -1,4 +1,3 @@
-import { z } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
 
 import { buildRoute } from "@/builders";
@@ -9,6 +8,7 @@ import {
   SITE_SETTINGS_UPLOAD_LIMITS,
   SITE_SETTINGS_UPLOAD_MIME_TYPES,
 } from "@/lib/site-settings";
+import { fileBody, json } from "@/modules/openapi";
 
 import {
   zodSiteSettingsAdminImage,
@@ -24,28 +24,11 @@ export const uploadSiteSettingsImageAdminRoute = buildRoute({
       "Upload a branding image (logo, favicon or social image) to the file library as a public file, stored exactly as uploaded. Publishing it takes a save of the General settings (Admin only).",
     path: "/general/images",
     request: {
-      body: {
-        required: true,
-        content: {
-          "multipart/form-data": {
-            schema: z.object({
-              file: z
-                .instanceof(File)
-                .openapi({ format: "binary", type: "string" }),
-            }),
-          },
-        },
-      },
+      body: fileBody,
     },
     responses: {
-      200: {
-        content: { "application/json": { schema: zodSiteSettingsAdminImage } },
-        description: "Stored image",
-      },
-      400: {
-        content: { "application/json": { schema: zodSiteSettingsError } },
-        description: "Not an accepted image, or too big",
-      },
+      200: json(zodSiteSettingsAdminImage, "Stored image"),
+      400: json(zodSiteSettingsError, "Not an accepted image, or too big"),
     },
   },
   handler: async c => {

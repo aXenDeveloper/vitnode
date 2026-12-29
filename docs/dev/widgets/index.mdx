@@ -1,0 +1,34 @@
+---
+title: Widgets
+description: Define a widget in a plugin, store its fields and render it on a page.
+icon: Shapes
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import exampleScreen from './visual-editor-edit-mode.webp'
+
+A widget is a configurable page section: fields plus a React component, declared with `defineWidget`. Moderators place widgets and edit their fields in the [visual editor](/docs/dev/widgets/visual-editor).
+
+<ImgDocs withoutBackground className="*:max-w-full" src={exampleScreen} alt="A Callout widget and its editable fields beside a Sidebar zone" />
+
+## How the pieces fit
+
+1. [Define the fields and component](/docs/dev/widgets/defining-a-block) and register the plugin's `blocks` with `buildApiPlugin`.
+2. Store instances in a [blocks field](/docs/dev/widgets/blocks-field) or an [editable page layout](/docs/dev/widgets/editable-pages). Reordering updates the stored layout.
+3. Render a [content zone](/docs/dev/widgets/content-zones) on the page. VitNode validates widget data on every write and [checks its shape](/docs/dev/widgets/rendering#validation) before rendering.
+
+## What a widget is made of
+
+| Part          | What it is                                                                                                          |
+| :------------ | :------------------------------------------------------------------------------------------------------------------ |
+| **Id**        | `hero`, written without a namespace. The registry adds the plugin's own, so it is stored as `core:hero`.            |
+| **Fields**    | Content Engine field builders, such as `field.text()` and `field.enum()`. [Some kinds](/docs/dev/widgets/defining-a-block#which-fields-a-widget-may-hold) aren't supported. |
+| **Component** | One React component. It receives the instance's stored data and renders during SSR. |
+
+## Widgets that ship with core
+
+| Id          | What it renders                                                                          |
+| :---------- | :--------------------------------------------------------------------------------------- |
+| `core:hero` | A page heading with an optional eyebrow, lead paragraph and one link.                    |
+| `core:text` | Plain paragraphs of prose. Blank lines separate paragraphs; nothing is parsed as markup. |
+| `core:cta`  | A short call to action with one link.                                                    |

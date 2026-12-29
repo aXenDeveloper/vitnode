@@ -4,9 +4,10 @@ import { createRouter as createTanStackRouter } from "@tanstack/react-router";
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
 import { createVitNodeQueryClient } from "@vitnode/core/lib/query-client";
 import { createLocaleRewrite } from "@vitnode/core/tanstack/i18n";
-import { setupLucideIconSsr } from "@vitnode/core/tanstack/icons";
+import { setupPhosphorIconSsr } from "@vitnode/core/tanstack/icons";
 import {
   ErrorActions,
+  getDocumentNonce,
   NotFound,
   RouteErrorPage,
 } from "@vitnode/core/tanstack/layout";
@@ -21,14 +22,14 @@ import { navigationViewTransition } from "@vitnode/core/tanstack/view-transition
 // Imported for its side effect: this module calls `configureIntl`, which is
 // what registers the locale rules every route's redirects are rewritten by.
 import "./lib/i18n";
-import { pluginRouteSources } from "./plugin-routes.gen";
+import { pluginRouteSources } from "./generated/plugin-routes.gen";
 import { Route as adminShellRoute } from "./routes/_admin";
 import { Route as mainShellRoute } from "./routes/_main";
 import { routeTree as fileRouteTree } from "./routeTree.gen";
 import { vitNodeConfig } from "./vitnode.config";
 
 configureContentRegistry(
-  async () => (await import("./content-registry.gen")).contentRegistry,
+  async () => (await import("./generated/content-registry.gen")).contentRegistry,
 );
 
 const routeTree = withVitNodeRoutes(
@@ -50,13 +51,14 @@ export function getRouter() {
 
   const router = createTanStackRouter({
     context: { queryClient },
+    ssr: vitNodeConfig.documentSecurity?.strictCsp ? { nonce: getDocumentNonce() } : undefined,
     // The suspense fallback of a route without its own `pendingComponent`.
     defaultPendingComponent: RoutePendingSpinner,
     // Client navigations keep the current page on screen; `NavigationProgress`
     // (mounted by `VitNodeRootProviders`) is their loading feedback.
     defaultPendingMs: Infinity,
     defaultPreload: "intent",
-    defaultPreloadDelay: 75,
+    defaultPreloadDelay: 250,
     defaultPreloadStaleTime: 0,
     defaultViewTransition: navigationViewTransition(
       vitNodeConfig.viewTransitions,
@@ -73,7 +75,7 @@ export function getRouter() {
 
   holder.current = router;
 
-  setupLucideIconSsr({ router });
+  setupPhosphorIconSsr({ router });
   setupRouterSsrQueryIntegration({ queryClient, router });
 
   return router;

@@ -2,6 +2,7 @@ import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
 import { findOpenAccountDeletion } from "@/lib/account-deletion/requests";
+import { isAccountHeld } from "@/lib/account-holds/auth-state";
 import { checkStaffPermission, isStaff } from "@/lib/check-staff-permission";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { listBansMatchingUser } from "@/lib/moderation/ban-list.server";
@@ -10,6 +11,9 @@ import { resolveUserRoles, userRoleSchema } from "@/lib/resolve-user-roles";
 import { staffPermissionArgs } from "@/lib/staff-permissions";
 import { resolveUserImagePolicy, zodUserImagePolicy } from "@/lib/user-images";
 import { UserModel } from "@/models/user";
+import { json } from "@/modules/openapi";
+
+import { userNotFoundResponse } from "../lib/target-user";
 
 export const showUserAdminRoute = buildRoute({
   adminStaffPermission: coreStaffPermissions.admin.users.canView,
@@ -23,76 +27,65 @@ export const showUserAdminRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
+      200: json(
+        z.object({
+          id: z.number(),
+          name: z.string(),
+          email: z.string(),
+          nameCode: z.string(),
+          firstName: z.string().nullable(),
+          lastName: z.string().nullable(),
+          phone: z.string().nullable(),
+          headline: z.string().nullable(),
+          showRealName: z.boolean(),
+          createdAt: z.date(),
+          newsletter: z.boolean(),
+          avatarColor: z.string(),
+          avatarUrl: z.string().nullable(),
+          coverUrl: z.string().nullable(),
+          emailVerified: z.boolean(),
+          roleId: z.number(),
+          role: userRoleSchema,
+          secondaryRoles: z.array(userRoleSchema),
+          birthday: z.date().nullable(),
+          language: z.string(),
+          timeZone: z.string().nullable(),
+          /** An account hold keeps the user from signing in. */
+          isHeld: z.boolean(),
+          /**
+           * Active ban entries matching the member's email or registration
+           * IP; `null` without the `bans` `can_view` permission.
+           */
+          bans: z
+            .array(
+              z.object({
+                id: z.number(),
+                kind: z.enum(BAN_KINDS),
+                scope: z.enum(BAN_SCOPES),
+                value: z.string(),
+              }),
+            )
+            .nullable(),
+          isStaff: z.boolean(),
+          imagePolicy: zodUserImagePolicy,
+          /** The open deletion request: pending, or failed and waiting for a retry. */
+          pendingDeletion: z
+            .object({
+              attempts: z.number(),
               id: z.number(),
-              name: z.string(),
-              email: z.string(),
-              nameCode: z.string(),
-              firstName: z.string().nullable(),
-              lastName: z.string().nullable(),
-              phone: z.string().nullable(),
-              headline: z.string().nullable(),
-              showRealName: z.boolean(),
-              createdAt: z.date(),
-              newsletter: z.boolean(),
-              avatarColor: z.string(),
-              avatarUrl: z.string().nullable(),
-              coverUrl: z.string().nullable(),
-              emailVerified: z.boolean(),
-              roleId: z.number(),
-              role: userRoleSchema,
-              secondaryRoles: z.array(userRoleSchema),
-              birthday: z.date().nullable(),
-              language: z.string(),
-              timeZone: z.string().nullable(),
-              isStaff: z.boolean(),
-              imagePolicy: zodUserImagePolicy,
-              /** The open deletion request: pending, or failed and waiting for a retry. */
-              pendingDeletion: z
-                .object({
-                  attempts: z.number(),
-                  id: z.number(),
-                  lastError: z.string().nullable(),
-                  scheduledAt: z.date(),
-                  source: z.enum(["user", "admin"]),
-                  status: z.enum(["pending", "failed"]),
-                })
-                .nullable(),
-              /**
-               * Active ban entries matching the member's email or registration
-               * IP; `null` without the `bans` `can_view` permission.
-               */
-              bans: z
-                .array(
-                  z.object({
-                    id: z.number(),
-                    kind: z.enum(BAN_KINDS),
-                    scope: z.enum(BAN_SCOPES),
-                    value: z.string(),
-                  }),
-                )
-                .nullable(),
-            }),
-          },
-        },
-        description: "User found",
-      },
+              lastError: z.string().nullable(),
+              scheduledAt: z.date(),
+              source: z.enum(["user", "admin"]),
+              status: z.enum(["pending", "failed"]),
+            })
+            .nullable(),
+        }),
+        "User found",
+      ),
       403: {
         description: "Access Denied",
       },
-      404: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              error: z.string(),
-            }),
-          },
-        },
-        description: "User not found",
-      },
+      404: userNotFoundResponse,
     },
   },
   handler: async c => {
@@ -117,6 +110,7 @@ export const showUserAdminRoute = buildRoute({
       moderatorStaff,
       imagePolicy,
       pendingDeletion,
+      isHeld,
       canViewBans,
     ] = await Promise.all([
       resolveUserRoles(c, user),
@@ -124,6 +118,7 @@ export const showUserAdminRoute = buildRoute({
       isStaff(c, { type: "moderator", userId: user.id }),
       resolveUserImagePolicy(c, user, { ignoreAllow: true }),
       findOpenAccountDeletion(c, user.id),
+      isAccountHeld(c.get("db"), user.id),
       checkStaffPermission(c, {
         ...staffPermissionArgs(coreStaffPermissions.admin.bans.canView),
         type: "admin",
@@ -135,6 +130,7 @@ export const showUserAdminRoute = buildRoute({
       {
         ...user,
         imagePolicy,
+        isHeld,
         isStaff: adminStaff || moderatorStaff,
         pendingDeletion: pendingDeletion
           ? {

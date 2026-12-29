@@ -46,7 +46,7 @@ describe("changing a user's roles", () => {
     );
   });
 
-  /** The finding. A role moves permissions, so the permission set is stale. */
+  /** A role moves permissions, so the permission set is stale. */
   it("invalidates the admin session", async () => {
     const { invalidated, queryClient } = recorder();
 
@@ -65,12 +65,12 @@ describe("changing a user's roles", () => {
     expect(removed).toHaveLength(0);
   });
 
-  it("names two prefixes and no more", async () => {
+  it("names three prefixes and no more: users, session and temporary roles", async () => {
     const { invalidated, queryClient } = recorder();
 
     await invalidateAfterAdminUserRolesChange(queryClient, ADMIN);
 
-    expect(invalidated).toHaveLength(2);
+    expect(invalidated).toHaveLength(3);
     invalidated.forEach(key => {
       expect(key.length, JSON.stringify(key)).toBeGreaterThan(1);
       expect(JSON.stringify(key)).not.toBe(JSON.stringify(["vitnode"]));
@@ -108,14 +108,11 @@ describe("the other user writes stay on the users family", () => {
     await invalidateAdminUsers(plain.queryClient, ADMIN);
     await invalidateAfterAdminUserRolesChange(roles.queryClient, ADMIN);
 
-    // The wider call is the narrower one plus the session, rather than a second
-    // spelling of the same prefix that could drift from it.
     expect(serialised(roles.invalidated)).toEqual(
       expect.arrayContaining(serialised(plain.invalidated)),
     );
   });
 
-  /** One administrator's invalidation never reaches another's entries. */
   it("stays inside the reading administrator's partition", async () => {
     const { invalidated, queryClient } = recorder();
 

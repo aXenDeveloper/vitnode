@@ -1,0 +1,24 @@
+{
+  "title": "Notifications",
+  "description": "Persistent inbox, unread counts, realtime updates, email and digests for every plugin",
+  "icon": "Bell",
+  "pages": [
+    "index",
+    "---Build---",
+    "publishing",
+    "access",
+    "email-and-digests",
+    "web-push",
+    "migration-and-troubleshooting",
+    "---How it works---",
+    "inbox-and-realtime",
+    "preferences",
+    "security-alerts",
+    "queue-and-scale",
+    "---Operate---",
+    "troubleshooting",
+    "---Reference---",
+    "notification-types",
+    "reference"
+  ]
+}

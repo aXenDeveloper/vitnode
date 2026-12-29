@@ -1,5 +1,7 @@
 import type { DeleteFileResult } from "@vitnode/api/lib/files/in-use";
 
+import { runWithConcurrency } from "@vitnode/api/lib/run-with-concurrency";
+
 export interface BulkDeleteFilesResult {
   /** Live content points at these, which `force` does not get past. */
   blockedByContent: number;
@@ -22,38 +24,30 @@ export const runBulkFileDelete = async (
     failed: 0,
     heldByRevisions: [],
   };
-  const queue = [...ids];
+  await runWithConcurrency([...ids], CONCURRENCY, async id => {
+    // A throw here is one id's problem, not the run's: the rest still get
+    // their turn, and this one is reported as the server error it is.
+    const outcome: DeleteFileResult = await deleteOne(id).catch(() => ({
+      error: { status: 500 },
+    }));
 
-  const worker = async () => {
-    for (let id = queue.shift(); id !== undefined; id = queue.shift()) {
-      // A throw here is one id's problem, not the run's: the rest still get
-      // their turn, and this one is reported as the server error it is.
-      const outcome: DeleteFileResult = await deleteOne(id).catch(() => ({
-        error: { status: 500 },
-      }));
-
-      if (!outcome.error) {
-        result.deleted += 1;
-        continue;
-      }
-
-      const { inUse } = outcome.error;
-
-      // Only history holds this one, so it is offerable: collect the id rather
-      // than counting it, so the force pass can name it.
-      if (inUse && !inUse.content && inUse.revisions > 0) {
-        result.heldByRevisions.push(id);
-      } else if (inUse) {
-        result.blockedByContent += 1;
-      } else {
-        result.failed += 1;
-      }
+    if (!outcome.error) {
+      result.deleted += 1;
+      return;
     }
-  };
 
-  await Promise.all(
-    Array.from({ length: Math.min(CONCURRENCY, ids.length) }, worker),
-  );
+    const { inUse } = outcome.error;
+
+    // Only history holds this one, so it is offerable: collect the id rather
+    // than counting it, so the force pass can name it.
+    if (inUse && !inUse.content && inUse.revisions > 0) {
+      result.heldByRevisions.push(id);
+    } else if (inUse) {
+      result.blockedByContent += 1;
+    } else {
+      result.failed += 1;
+    }
+  });
 
   return result;
 };

@@ -75,6 +75,15 @@ if (staticStorage) {
 // requests can't use a wildcard origin, and CSRF must trust it too.
 const webOrigin = process.env.VITNODE_WEB_URL ?? "http://localhost:3000";
 
+// A compiled API cannot resolve plugin exports from node_modules at startup.
+// Bundle the public definitions for the same URL checks as the source server.
+if (Bun.isStandaloneExecutable) {
+  vitNodeApiConfig.contentModules ??= {
+    "@vitnode/blog": await import("@vitnode/blog/content"),
+    "@vitnode/forum": await import("@vitnode/forum/content"),
+  };
+}
+
 VitNodeAPI({
   app,
   vitNodeApiConfig,
@@ -101,5 +110,7 @@ export default {
   // which would cut an AI route's stream while the model is still thinking.
   idleTimeout: 120,
   port: Number(process.env.PORT ?? 8000),
-  websocket,
+  // Bun buffers a frame before anyone can check it, 16 MB by default. Live
+  // editing sends the largest ones, just under 3 MB.
+  websocket: { ...websocket, maxPayloadLength: 4 * 1024 * 1024 },
 };

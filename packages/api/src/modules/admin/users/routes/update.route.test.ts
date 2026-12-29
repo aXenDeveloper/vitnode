@@ -70,7 +70,14 @@ const harness = async ({
     [
       core_users,
       [
-        EDITOR,
+        { ...EDITOR, name: "Editor", nameCode: "editor" },
+        {
+          id: 21,
+          email: "member@gmail.com",
+          name: "Member",
+          nameCode: "member",
+          roleId: MEMBER_ROLE,
+        },
         {
           email: "target@example.com",
           id: TARGET_ID,
@@ -164,6 +171,23 @@ const harness = async ({
 };
 
 const NEW_EMAIL = { email: "attacker@example.com" };
+
+describe("user identity conflicts", () => {
+  it.each([
+    [
+      { email: "m.ember+alias@gmail.com", name: "Editor", nameCode: "member" },
+      "Email",
+    ],
+    [{ name: "Member", nameCode: "editor" }, "Name"],
+    [{ name: "Target", nameCode: "member" }, "Name code"],
+  ] as const)("preserves conflict priority for %o", async (body, field) => {
+    const h = await harness({ editor: [CAN_EDIT] });
+    const response = await h.patch(TARGET_ID, body);
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ error: `${field} already exists` });
+    expect(h.emit).not.toHaveBeenCalled();
+  });
+});
 
 describe("PATCH /admin/users/{id} - staff targets", () => {
   it.each<TargetShape>(["root via a secondary role", "moderator"])(

@@ -4,17 +4,15 @@ import type { Context } from "hono";
 import { and, inArray } from "drizzle-orm";
 
 import type { ContentId } from "../../ids";
-import type { AnyContentModel } from "../../server/model";
 import type { ContentAccessActor } from "../policy";
 import type { ContentAccessScopeRef } from "./source";
 
 import { contentIdKey, parseContentId } from "../../ids";
-import { contentDefinitionOf } from "../../server/model";
+import { contentDefinitionOf, findContentModel } from "../../server/model";
 import { resolveContentAccessActor } from "./actor";
 import {
   contentAccessAllowedScopes,
   listContentAccessFamilies,
-  loadContentAccessFamilyState,
 } from "./families";
 import {
   contentAccessCondition,
@@ -28,10 +26,17 @@ export const contentSearchAccessToken = ({
   scopeId,
 }: ContentAccessScopeRef): string => `${family}:${scopeId}`;
 
-const modelOf = (c: Context, itemType: string): AnyContentModel | undefined =>
-  ((c.get("core")?.contentModels ?? []) as { model: AnyContentModel }[]).find(
-    entry => entry.model.definition.id === itemType,
-  )?.model;
+function* scopedSearchGroups<T extends { itemType: string }>(
+  c: Context,
+  items: readonly T[],
+) {
+  const models = c.get("core")?.contentModels ?? [];
+  for (const [itemType, group] of Map.groupBy(items, item => item.itemType)) {
+    const model = findContentModel(models, itemType)?.model;
+    if (model && contentAccessSourceOf(c, model))
+      yield { group, itemType, model };
+  }
+}
 
 /**
  * Stamps each document of an access-controlled content type with the scopes
@@ -48,40 +53,23 @@ export const withContentSearchAccessScopes = async <
   c: Context,
   docs: readonly TDoc[],
 ): Promise<TDoc[]> => {
-  const byType = new Map<string, TDoc[]>();
-  for (const doc of docs) {
-    byType.set(doc.itemType, [...(byType.get(doc.itemType) ?? []), doc]);
-  }
-
-  const scopesByKey = new Map<string, string[]>();
-  for (const [itemType, group] of byType) {
-    const model = modelOf(c, itemType);
-    if (!model || !contentAccessSourceOf(c, model)) continue;
-
-    const scopes = await contentRecordAccessScopes(
-      c,
-      model,
-      group.map(doc => doc.itemId),
-    );
+  const tokens = new Map<TDoc, string[]>();
+  for (const { model, group } of scopedSearchGroups(c, docs)) {
+    const scopes = await contentRecordAccessScopes(c, model, [
+      ...new Set(group.map(doc => doc.itemId)),
+    ]);
     for (const doc of group) {
-      const refs = scopes.get(contentIdKey(doc.itemId));
-      // A record the database no longer has belongs to no scope anybody may
-      // read: the token names nothing.
-      scopesByKey.set(
-        `${itemType}|${contentIdKey(doc.itemId)}`,
-        refs
-          ? refs.map(contentSearchAccessToken)
-          : [`:missing:${contentIdKey(doc.itemId)}`],
+      const id = contentIdKey(doc.itemId);
+      // A deleted record must never look like an unscoped document.
+      tokens.set(
+        doc,
+        scopes.get(id)?.map(contentSearchAccessToken) ?? [`:missing:${id}`],
       );
     }
   }
-
   return docs.map(doc => {
-    const tokens = scopesByKey.get(
-      `${doc.itemType}|${contentIdKey(doc.itemId)}`,
-    );
-
-    return tokens ? { ...doc, accessScopes: tokens } : doc;
+    const accessScopes = tokens.get(doc);
+    return accessScopes ? { ...doc, accessScopes } : doc;
   });
 };
 
@@ -95,30 +83,27 @@ export const contentSearchAllowedScopes = async (
   c: Context,
   actor?: ContentAccessActor,
 ): Promise<null | string[]> => {
+  const families = listContentAccessFamilies(c);
+  if (!families.length) return null;
   const who = actor ?? (await resolveContentAccessActor(c));
   if (who.kind === "member" && who.system) return null;
 
-  const families = listContentAccessFamilies(c);
-  if (families.length === 0) return null;
-
-  const tokens: string[] = [];
-  let restricted = false;
+  const allowed: { all: boolean; family: string; ids: string[] }[] = [];
   for (const family of families) {
-    const allowed = await contentAccessAllowedScopes(c, {
+    const group = await contentAccessAllowedScopes(c, {
       action: "read",
       actor: who,
       family,
     });
-    if (!allowed.all) restricted = true;
-    // Every scope of a fully open family too: the filter is "all of a
-    // document's scopes are allowed", so an open family's scopes must be in it.
-    const ids = allowed.all
-      ? [...(await loadContentAccessFamilyState(c, family)).parents.keys()]
-      : allowed.ids;
-    for (const id of ids) tokens.push(`${family.id}:${id}`);
+    allowed.push({ family: family.id, ...group });
   }
-
-  return restricted ? tokens : null;
+  if (allowed.every(group => group.all)) return null;
+  // A restricted query still needs all tokens for every fully open family.
+  const tokens: string[] = [];
+  for (const { ids, family } of allowed) {
+    for (const id of ids) tokens.push(`${family}:${id}`);
+  }
+  return tokens;
 };
 
 /**
@@ -133,41 +118,33 @@ export const verifyContentSearchHits = async <
   c: Context,
   hits: readonly THit[],
 ): Promise<{ dropped: THit[]; kept: THit[] }> => {
-  const actor = await resolveContentAccessActor(c);
-  if (actor.kind === "member" && actor.system)
-    return { dropped: [], kept: [...hits] };
-
+  let actor: ContentAccessActor | undefined;
   const readable = new Map<string, Set<string>>();
-  const types = [...new Set(hits.map(hit => hit.itemType))];
-  for (const itemType of types) {
-    const model = modelOf(c, itemType);
-    if (!model || !contentAccessSourceOf(c, model)) continue;
-
+  for (const { model, itemType, group } of scopedSearchGroups(c, hits)) {
+    actor ??= await resolveContentAccessActor(c);
+    if (actor.kind === "member" && actor.system)
+      return { dropped: [], kept: [...hits] };
     const condition = await contentAccessCondition(c, model, "read", actor);
-    const ids = hits
-      .filter(hit => hit.itemType === itemType)
-      .flatMap(hit => {
-        const id = parseContentId(
-          contentDefinitionOf(model).idStrategy,
-          hit.itemId,
-        );
-
-        return id === null ? [] : [id];
-      });
+    const ids = new Set<ContentId>();
+    const { idStrategy } = contentDefinitionOf(model);
+    for (const hit of group) {
+      const id = parseContentId(idStrategy, hit.itemId);
+      if (id !== null) ids.add(id);
+    }
     if (!condition) {
-      readable.set(itemType, new Set(ids.map(id => contentIdKey(id))));
+      readable.set(itemType, new Set([...ids].map(contentIdKey)));
       continue;
     }
     const columns = model.columns as Record<string, PgColumn>;
     const table: PgTable = model.table;
     const rows =
-      ids.length === 0
+      ids.size === 0
         ? []
         : await c
             .get("db")
             .select({ id: columns.id })
             .from(table)
-            .where(and(inArray(columns.id, ids), condition));
+            .where(and(inArray(columns.id, [...ids]), condition));
     readable.set(
       itemType,
       new Set(rows.map(row => contentIdKey(row.id as ContentId))),

@@ -3,7 +3,7 @@ import { useTranslations } from "use-intl";
 import { ErrorContent } from "@/views/error/error-content";
 
 import { RouteMessages } from "../i18n/route-messages";
-import { PROFILE_NAMESPACES } from "./route";
+import { PROFILE_NAMESPACES } from "./route-search";
 
 const ProfileNotFoundContent = ({ actions }: { actions?: React.ReactNode }) => {
   const t = useTranslations("core.profile.notFound");

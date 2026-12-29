@@ -1,5 +1,9 @@
+import {
+  ArrowDownIcon,
+  CaretRightIcon,
+  ClockCounterClockwiseIcon,
+} from "@phosphor-icons/react/ssr";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { ChevronRightIcon, HistoryIcon, RotateCwIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -11,19 +15,13 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 
 import {
   activityChangedFields,
   activityChangeRows,
   ActivityChanges,
+  ActivityFieldBadges,
 } from "./activity-changes";
 import { ActivityHistoryPending } from "./activity-history-pending";
 import {
@@ -77,37 +75,27 @@ export const ActivityHistory = ({
   );
 
   if (query.isPending) return <ActivityHistoryPending label={t("loading")} />;
-  if (query.isError) {
+  if (query.isLoadingError) {
     return (
-      <Empty className="border" role="alert">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <HistoryIcon aria-hidden="true" />
-          </EmptyMedia>
-          <EmptyTitle>{t("error_title")}</EmptyTitle>
-          <EmptyDescription>{t("error_desc")}</EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
-          <Button
-            isLoading={query.isFetching}
-            onClick={() => {
-              void query.refetch();
-            }}
-            size="sm"
-            variant="outline"
-          >
-            <RotateCwIcon aria-hidden="true" />
-            {tError("try_again")}
-          </Button>
-        </EmptyContent>
-      </Empty>
+      <LoadErrorEmpty
+        className="border"
+        description={t("error_desc")}
+        icon={<ClockCounterClockwiseIcon aria-hidden="true" />}
+        retry={{
+          isLoading: query.isFetching,
+          label: tError("try_again"),
+          onClick: () => void query.refetch(),
+          size: "sm",
+        }}
+        title={t("error_title")}
+      />
     );
   }
   if (entries.length === 0) {
     return (
       <div className="flex flex-col items-center gap-3 py-8 text-center">
         <span className="bg-muted text-muted-foreground flex size-10 items-center justify-center rounded-full">
-          <HistoryIcon aria-hidden className="size-5" />
+          <ClockCounterClockwiseIcon aria-hidden className="size-5" />
         </span>
         <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
           {t("history.empty")}
@@ -120,9 +108,8 @@ export const ActivityHistory = ({
     <div className="flex flex-col gap-4">
       <ol className="flex flex-col gap-5">
         {entries.map(entry => {
-          const rows = activityChangeRows(entry.changes, name =>
-            labels.field(entry, name),
-          );
+          const field = (name: string) => labels.field(entry, name);
+          const rows = activityChangeRows(entry.changes, field);
           const changedFields = activityChangedFields(entry.metadata);
           const locale =
             typeof entry.metadata.locale === "string"
@@ -135,7 +122,7 @@ export const ActivityHistory = ({
                 aria-hidden
                 className="bg-primary/10 text-primary mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full"
               >
-                <HistoryIcon className="size-4" />
+                <ClockCounterClockwiseIcon aria-hidden className="size-4" />
               </span>
               <div className="flex min-w-0 flex-1 flex-col gap-2">
                 <div className="flex flex-wrap items-center gap-2">
@@ -152,8 +139,8 @@ export const ActivityHistory = ({
                 </div>
                 {rows.length > 0 ? (
                   <Collapsible>
-                    <CollapsibleTrigger className="group/changes text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 -mx-1 inline-flex items-center gap-1 rounded-sm px-1 py-0.5 text-xs transition-colors duration-150 outline-none focus-visible:ring-3">
-                      <ChevronRightIcon
+                    <CollapsibleTrigger className="group/changes text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 -mx-1 inline-flex items-center gap-1 rounded-sm px-1 py-0.5 text-xs transition-colors duration-150 outline-none focus-visible:ring-3 pointer-coarse:min-h-11">
+                      <CaretRightIcon
                         aria-hidden="true"
                         className="ease-fluid size-3.5 transition-transform duration-200 group-data-panel-open/changes:rotate-90 motion-reduce:transition-none"
                       />
@@ -170,21 +157,25 @@ export const ActivityHistory = ({
                   </Collapsible>
                 ) : null}
                 {rows.length === 0 && changedFields.length > 0 ? (
-                  <ul className="flex flex-wrap gap-1">
-                    {changedFields.map(name => (
-                      <li key={name}>
-                        <Badge variant="secondary">
-                          {labels.field(entry, name)}
-                        </Badge>
-                      </li>
-                    ))}
-                  </ul>
+                  <ActivityFieldBadges
+                    className="flex flex-wrap gap-1"
+                    label={field}
+                    names={changedFields}
+                  />
                 ) : null}
               </div>
             </li>
           );
         })}
       </ol>
+      {query.isFetchNextPageError ? (
+        <p
+          className="text-destructive text-center text-sm leading-relaxed text-pretty"
+          role="alert"
+        >
+          {t("error_desc")}
+        </p>
+      ) : null}
       {query.hasNextPage ? (
         <Button
           className="self-center"
@@ -194,6 +185,7 @@ export const ActivityHistory = ({
           }}
           variant="outline"
         >
+          <ArrowDownIcon aria-hidden="true" />
           {t("history.load_more")}
         </Button>
       ) : null}

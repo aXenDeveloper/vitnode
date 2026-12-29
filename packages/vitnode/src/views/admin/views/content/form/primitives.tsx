@@ -1,16 +1,21 @@
+import {
+  EyeSlashIcon,
+  FloppyDiskIcon,
+  PaperPlaneTiltIcon,
+} from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import { contentPublicationTransition } from "@vitnode/api/content/publication";
 import { cn } from "cn";
-import { EyeOffIcon, SaveIcon, SendIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
-import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { AutoFormSubmitButton } from "@/components/form/auto-form";
 import { ActionSwapIcon, ActionSwapText } from "@/components/ui/action-swap";
 import { Button } from "@/components/ui/button";
 
+import { contentNounArgs } from "../content-labels";
 import { useContentForm } from "./context";
+import { ContentPublicationDialog } from "./publication-dialog";
 import { ContentFormPublication } from "./publication-status";
 import {
   ContentFormButtonSkeleton,
@@ -19,7 +24,6 @@ import {
 import {
   ContentFormHiddenNotice,
   ContentFormVisibilityToggle,
-  useContentFormHidden,
 } from "./visibility";
 
 /** "Save as draft", plus "Publish" for an admin who may publish. */
@@ -38,14 +42,14 @@ const ContentFormCreateButtons = ({
         intent="draft"
         variant={canPublish ? "outline" : "default"}
       >
-        <SaveIcon />
+        <FloppyDiskIcon aria-hidden weight="duotone" />
         <span className={compact && canPublish ? "max-sm:sr-only" : undefined}>
           {tContent("create.save_draft")}
         </span>
       </AutoFormSubmitButton>
       {canPublish ? (
         <AutoFormSubmitButton intent="publish">
-          <SendIcon />
+          <PaperPlaneTiltIcon aria-hidden weight="duotone" />
           {tContent("create.publish")}
         </AutoFormSubmitButton>
       ) : null}
@@ -69,7 +73,7 @@ export const ContentFormSubmit = ({
   withVisibilityToggle?: boolean;
 }) => {
   const tContent = useTranslations("core.content");
-  const { mode, publication, skeleton } = useContentForm();
+  const { mode, publication, singular, skeleton } = useContentForm();
 
   if (skeleton) {
     return (
@@ -98,8 +102,12 @@ export const ContentFormSubmit = ({
         <ContentFormPublicationToggle />
       ) : null}
       <AutoFormSubmitButton>
-        <SaveIcon />
-        {label ?? tContent(mode === "create" ? "create.submit" : "edit.submit")}
+        <FloppyDiskIcon aria-hidden weight="duotone" />
+        {label ??
+          tContent(
+            mode === "create" ? "create.submit" : "edit.submit",
+            contentNounArgs(singular),
+          )}
       </AutoFormSubmitButton>
     </>
   );
@@ -107,49 +115,29 @@ export const ContentFormSubmit = ({
 
 const ContentFormPublicationToggle = () => {
   const tContent = useTranslations("core.content");
-  const { publication, singular, title } = useContentForm();
-  const hidden = useContentFormHidden();
+  const { publication } = useContentForm();
   const { canPublish, enabled, status, transition } = publication;
 
   if (!enabled || !canPublish || !transition) return null;
 
   const { action, destructive: published } =
     contentPublicationTransition(status);
-  const Icon = published ? EyeOffIcon : SendIcon;
-  const description = tContent.rich(`${action}.desc`, {
-    title: () => (
-      <span className="text-foreground font-bold">{title ?? singular}</span>
-    ),
-  });
+  const Icon = published ? EyeSlashIcon : PaperPlaneTiltIcon;
 
   return (
-    <ConfirmActionAlertDialog
-      description={
-        hidden && action === "publish" ? (
-          <>
-            {description} {tContent("visibility.publish_note")}
-          </>
-        ) : (
-          description
-        )
-      }
-      icon={<Icon />}
-      onSubmit={async ({ onClose }) => {
-        if (await transition(action)) onClose();
-      }}
-      submitVariant={published ? "destructive" : "default"}
-      textSubmit={tContent(`${action}.confirm`)}
-      title={tContent(`${action}.title`, { name: singular })}
+    <ContentPublicationDialog
+      action={action}
+      icon={<Icon aria-hidden weight="duotone" />}
     >
       <Button type="button" variant="outline">
         <ActionSwapIcon value={action}>
-          <Icon />
+          <Icon aria-hidden weight="duotone" />
         </ActionSwapIcon>
         <ActionSwapText value={action}>
           {tContent(published ? "edit.unpublish" : "edit.publish")}
         </ActionSwapText>
       </Button>
-    </ConfirmActionAlertDialog>
+    </ContentPublicationDialog>
   );
 };
 
@@ -238,7 +226,7 @@ export const ContentFormActions = ({
       {cancelHref ? (
         <Button
           nativeButton={false}
-          render={<Link to={cancelHref} />}
+          render={<Link data-page-transition="back" to={cancelHref} />}
           variant="ghost"
         >
           {t("cancel")}

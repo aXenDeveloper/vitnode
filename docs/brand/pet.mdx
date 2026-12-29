@@ -1,0 +1,81 @@
+---
+title: Pet
+description: Tabby, the VitNode pet, an animated SVG mascot with 14 states for welcome screens, loading, empty states and error pages.
+icon: Cat
+---
+
+import { TypeTable } from 'fumadocs-ui/components/type-table'
+
+Tabby is VitNode's pet: a blue paper cat, folded from flat facets like the logo, shipped as one React component with 14 states. Use it in an [empty state](/docs/ui/empty), a loading screen or an error page.
+
+<Preview name="pet" />
+
+## Use the pet
+
+Import `Pet` from core and pick a `state`. The pet scales to its box, so size it with Tailwind classes at roughly a 7:8 width-to-height ratio.
+
+```tsx title="welcome.tsx"
+import { Pet } from '@vitnode/core/components/pet/pet'
+
+export const Welcome = () => <Pet className="h-44 w-40" state="hello" />
+```
+
+## States
+
+<Preview name="pet-states" className="*:max-w-full" />
+
+Every card has three buttons:
+
+| Button | Gives you |
+| --- | --- |
+| **Copy** | The SVG markup on your clipboard, for code or a design tool |
+| **SVG** | An animated file with its styles inside, so Tabby keeps moving wherever you open it |
+| **PNG** | A still 1024 px wide image with a transparent background |
+
+| State       | Use it for                     |
+| ----------- | ------------------------------ |
+| `idle`      | Default pose                   |
+| `hello`     | Onboarding and welcome screens |
+| `coding`    | Docs and developer pages       |
+| `coffee`    | Breaks and quiet days          |
+| `love`      | Thank-you screens              |
+| `music`     | Media and playlists            |
+| `sleeping`  | Idle or maintenance mode       |
+| `thinking`  | Loading states                 |
+| `celebrate` | Success and first publish      |
+| `searching` | Empty search results           |
+| `offline`   | Lost connections               |
+| `oops`      | 404 pages                      |
+| `dizzy`     | 500 errors                     |
+| `building`  | Maintenance and coming soon    |
+
+## Error pages
+
+`ErrorContent` draws the status code in large digits, with Tabby as the middle one: `oops` between the 4s of a 404, `dizzy` between the 5 and 0 of a 500. The built-in pages need no extra code. Other codes, such as 403, keep all three digits and skip the pet. Screen readers hear the code and title together, not the decorative digits.
+
+## Props
+
+<TypeTable
+  type={{
+    state: {
+      description: 'Which pose and animation to show.',
+      type: 'PetState',
+      default: "'idle'",
+    },
+    label: {
+      description:
+        'Accessible name. Without it, the pet is decorative and hidden from screen readers.',
+      type: 'string',
+    },
+    className: {
+      description: 'Classes for the SVG, usually its size.',
+      type: 'string',
+    },
+  }}
+/>
+
+## Accessibility
+
+- The pet is decorative by default (`aria-hidden`). When it is the only thing that explains the screen, pass a `label` and it becomes an image with that name.
+- Only parts move, following the [motion rules](/docs/ui/motion): tail, ears, head, blinks, paws and props. The body never floats.
+- All animation stops when the visitor turns on reduced motion. See [Accessibility](/docs/ui/accessibility).

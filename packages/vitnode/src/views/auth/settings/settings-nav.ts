@@ -6,6 +6,7 @@ export const SETTINGS_ROOT_HREF = "/settings";
 export type SettingsNavKey =
   | "ai"
   | "devices"
+  | "memberships"
   | "notifications"
   | "overview"
   | "privacy"
@@ -38,6 +39,7 @@ export const SETTINGS_NAV_ITEMS: readonly SettingsNavItem[] = [
     key: "notifications",
   },
   { group: "account", href: "/settings/devices", key: "devices" },
+  { group: "account", href: "/settings/memberships", key: "memberships" },
   { group: "account", href: "/settings/security", key: "security" },
   { group: "account", href: "/settings/sso", key: "sso" },
   { group: "preferences", href: "/settings/ai", key: "ai" },
@@ -57,18 +59,17 @@ export const groupSettingsNavItems = (
 export const visibleSettingsNavItems = ({
   ai,
   aiFeatures = true,
-  passkeys,
+  integrations = false,
   sso = [],
 }: {
   ai?: { models: readonly unknown[] };
   aiFeatures?: boolean;
-  passkeys: boolean;
+  integrations?: boolean;
   sso?: readonly unknown[];
 }): readonly SettingsNavItem[] =>
   SETTINGS_NAV_ITEMS.filter(
     item =>
-      (item.key !== "security" || passkeys) &&
-      (item.key !== "sso" || sso.length > 0) &&
+      (item.key !== "sso" || integrations || sso.length > 0) &&
       (item.key !== "ai" || ((ai?.models.length ?? 0) > 0 && aiFeatures)),
   );
 

@@ -1,9 +1,9 @@
 import type { InputParams } from "@vitnode/api/lib/helpers/auto-form";
 
+import { PlusIcon, TrashIcon } from "@phosphor-icons/react/ssr";
 import { getBy, useSelector } from "@tanstack/react-form";
 import { getNestedParam } from "@vitnode/api/lib/helpers/auto-form";
 import { cn } from "cn";
-import { PlusIcon, Trash2Icon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -26,6 +26,11 @@ import {
   useFormField,
 } from "../../ui/form";
 import { AutoFormFieldSlot } from "../auto-form";
+import { AutoFormDesc } from "../common/desc";
+import {
+  AutoFormFieldLayoutProvider,
+  useAutoFormFieldLayout,
+} from "../common/field-layout";
 import { htmlPatternOrUndefined } from "../common/html-pattern";
 import { AutoFormTip, hasTipContent } from "../common/tip";
 
@@ -54,7 +59,7 @@ export interface AutoFormArrayField {
 }
 
 export interface AutoFormArrayProps extends ItemAutoFormComponentProps {
-  /** Defaults to "Add Item" (not translated - pass your own). */
+  /** Defaults to "Add item", translated. */
   addButtonLabel?: string;
   className?: string;
   /** The inputs of each row, one per key of the array's item object. */
@@ -78,7 +83,7 @@ export const AutoFormArray = ({
   field: parentField,
   description,
   fields: fieldDefinitions,
-  addButtonLabel = "Add Item",
+  addButtonLabel,
   maxItems: maxItemsProp,
   minItems: minItemsProp,
   showRemoveButton = true,
@@ -90,6 +95,7 @@ export const AutoFormArray = ({
   const { form } = useFormApi();
   const legendId = React.useId();
   const withTip = !!label && hasTipContent(tip);
+  const isSplit = useAutoFormFieldLayout() === "split";
   const { errors } = useFormField();
   const t = useTranslations("core.global");
   const id = parentField.name;
@@ -118,13 +124,15 @@ export const AutoFormArray = ({
   const canRemove = length > minItems;
   const canAdd = !maxItems || length < maxItems;
 
-  return (
+  const fieldSet = (
     <FieldSet
       // The legend also holds the help button; name the group by its text only.
-      aria-labelledby={withTip ? legendId : undefined}
+      // In the split layout the name sits outside, in the row's left column.
+      aria-labelledby={withTip || (isSplit && label) ? legendId : undefined}
       className={cn("gap-4", className)}
     >
-      {!!label &&
+      {!isSplit &&
+        !!label &&
         (withTip ? (
           <FieldLegend className="flex items-center gap-2" variant="label">
             <span id={legendId}>{label}</span>
@@ -133,7 +141,9 @@ export const AutoFormArray = ({
         ) : (
           <FieldLegend variant="label">{label}</FieldLegend>
         ))}
-      {!!description && <FieldDescription>{description}</FieldDescription>}
+      {!isSplit && !!description && (
+        <FieldDescription>{description}</FieldDescription>
+      )}
 
       <FieldGroup className="gap-4">
         {rowKeys.map((rowKey, index) => (
@@ -143,15 +153,14 @@ export const AutoFormArray = ({
             orientation="responsive"
           >
             {fieldDefinitions.map(fieldDef => {
-              const fullFieldName = `${id}[${index}].${fieldDef.id}`;
               const fieldParams = itemParams
                 ? getNestedParam(itemParams, fieldDef.id)
                 : undefined;
 
               return (
                 <FormField
-                  key={fullFieldName}
-                  name={fullFieldName}
+                  key={fieldDef.id}
+                  name={`${id}[${index}].${fieldDef.id}`}
                   render={({ field, fieldState }) => (
                     <Field
                       className={fieldDef.className}
@@ -160,56 +169,33 @@ export const AutoFormArray = ({
                       <AutoFormFieldSlot
                         component={fieldDef.component}
                         description={
-                          typeof fieldParams === "object" &&
-                          fieldParams &&
-                          "description" in fieldParams &&
-                          typeof fieldParams.description === "string"
+                          typeof fieldParams?.description === "string"
                             ? fieldParams.description
                             : undefined
                         }
                         field={field}
                         itemParams={
-                          fieldParams &&
-                          typeof fieldParams === "object" &&
-                          "itemParams" in fieldParams
+                          fieldParams && "itemParams" in fieldParams
                             ? (fieldParams.itemParams as InputParams)
                             : undefined
                         }
                         otherProps={{
                           isOptional: false,
                           ["aria-invalid"]: fieldState.invalid,
-                          enum:
-                            fieldParams &&
-                            typeof fieldParams === "object" &&
-                            "enum" in fieldParams &&
-                            Array.isArray(fieldParams.enum)
-                              ? fieldParams.enum
-                              : undefined,
+                          enum: Array.isArray(fieldParams?.enum)
+                            ? fieldParams.enum
+                            : undefined,
                           maxLength:
-                            typeof fieldParams === "object" &&
-                            fieldParams &&
-                            "maxLength" in fieldParams &&
-                            typeof fieldParams.maxLength === "number"
+                            typeof fieldParams?.maxLength === "number"
                               ? fieldParams.maxLength
                               : undefined,
                           minLength:
-                            typeof fieldParams === "object" &&
-                            fieldParams &&
-                            "minLength" in fieldParams &&
-                            typeof fieldParams.minLength === "number"
+                            typeof fieldParams?.minLength === "number"
                               ? fieldParams.minLength
                               : undefined,
-                          pattern:
-                            typeof fieldParams === "object" &&
-                            fieldParams &&
-                            "pattern" in fieldParams
-                              ? htmlPatternOrUndefined(fieldParams.pattern)
-                              : undefined,
+                          pattern: htmlPatternOrUndefined(fieldParams?.pattern),
                           type:
-                            typeof fieldParams === "object" &&
-                            fieldParams &&
-                            "type" in fieldParams &&
-                            typeof fieldParams.type === "string"
+                            typeof fieldParams?.type === "string"
                               ? fieldParams.type
                               : undefined,
                         }}
@@ -234,7 +220,7 @@ export const AutoFormArray = ({
                   type="button"
                   variant="ghost"
                 >
-                  <Trash2Icon />
+                  <TrashIcon aria-hidden weight="duotone" />
                 </Button>
               </FieldLegend>
             )}
@@ -259,12 +245,37 @@ export const AutoFormArray = ({
           type="button"
           variant="outline"
         >
-          <PlusIcon />
-          {addButtonLabel}
+          <PlusIcon aria-hidden />
+          {addButtonLabel ?? t("add_item")}
         </Button>
       </FieldGroup>
 
-      {errors.length > 0 && <FieldError errors={errors} />}
+      <FieldError errors={errors} />
     </FieldSet>
+  );
+
+  // Rows hold full fields of their own; they never split.
+  const rows = (
+    <AutoFormFieldLayoutProvider value="stacked">
+      {fieldSet}
+    </AutoFormFieldLayoutProvider>
+  );
+
+  if (!isSplit) return rows;
+
+  return (
+    <>
+      {!!label && (
+        <div
+          className="flex items-center gap-2 text-sm leading-snug font-medium"
+          data-slot="auto-form-label-row"
+        >
+          <span id={legendId}>{label}</span>
+          <AutoFormTip labelId={legendId}>{tip}</AutoFormTip>
+        </div>
+      )}
+      {!!description && <AutoFormDesc>{description}</AutoFormDesc>}
+      {rows}
+    </>
   );
 };

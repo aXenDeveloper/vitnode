@@ -1,29 +1,12 @@
 import type { QueryClient } from "@tanstack/react-query";
-import type { AbstractIntlMessages } from "use-intl";
 
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { cn } from "cn";
-import React from "react";
-import { createTranslator, useTranslations } from "use-intl";
+import { useTranslations } from "use-intl";
 
 import type { HeaderVariant } from "@/views/layouts/theme/header/header-content";
-import type {
-  HeaderNavTranslate,
-  MobileNavBarItem,
-} from "@/views/layouts/theme/header/header-nav";
 
 import { useLogo } from "@/components/logo-context";
-import {
-  navigationMessageNamespace,
-  navigationMessageNamespaces,
-} from "@/lib/navigation";
-import { fitNamespaceList } from "@/routing/namespaces";
+import { loadUserBlockIds } from "@/views/blocks/blocks-query";
 import { HeaderLayoutContent } from "@/views/layouts/theme/header/header-content";
-import { isHeaderNavAction } from "@/views/layouts/theme/header/header-nav";
-import { MobileNavBar } from "@/views/layouts/theme/header/mobile-nav/mobile-nav-bar";
-import { navigationOutsideBottomBar } from "@/views/layouts/theme/header/mobile-nav/mobile-nav-model";
-import { NavActionHeaderButton } from "@/views/layouts/theme/header/nav-action";
-import { getVitNodeConfig } from "@/vitnode.config";
 
 import {
   DEFERRED_MIDDLEWARE_CONFIG,
@@ -31,113 +14,28 @@ import {
 } from "../auth/middleware-config";
 import { loadSession } from "../auth/session-query";
 import { loadCommentSort } from "../comments/sort-ssr";
-import { useLocale } from "../i18n/locale";
-import { GLOBAL_NAMESPACE, intlQueryOptions } from "../i18n/query";
+import { redirectPendingTerms } from "../legal/terms-gate";
 import { redirectSuspendedSession } from "../moderation/suspension-gate";
 import { isPrerenderRequest, isSharedRenderRequest } from "../prerender";
-import { HeaderSearch } from "../search/header-search";
-import { SearchFirstSourceContext, searchNavItem } from "../search/nav-item";
-import {
-  useDeferredSiteNavigation,
-  useSiteNavigationSnapshot,
-} from "../site-navigation/hooks";
-import {
-  findRegisteredNavItem,
-  navItemMessageKeys,
-  registeredHeaderActions,
-} from "../site-navigation/items";
-import { siteNavigationModel } from "../site-navigation/resolve";
+import { prepareHeaderSearch } from "../search/header-search-messages";
+import { SearchFirstSourceContext } from "../search/nav-item";
 import { loadSiteStatusGate } from "../site-status/load";
+import {
+  MainShell,
+  MainShellChrome,
+  useMainShell,
+  useOptionalMainShell,
+} from "./main-shell";
 import { MobileUserMenu } from "./mobile-user-menu";
+import { navigationIntlQueryOptions } from "./navigation-messages";
+import { SiteActions, SiteSearch } from "./site-parts";
 
-const NO_MESSAGES: AbstractIntlMessages = {};
+export {
+  headerNavTranslator,
+  navigationIntlQueryOptions,
+} from "./navigation-messages";
 
-/**
- * The messages of the configured menus' keys and of every plugin navigation
- * item's title and description in `locale`: one request for every namespace
- * they use, widened to fit one request (or the global one when there are none).
- */
-export const navigationIntlQueryOptions = (locale: string) => {
-  const config = getVitNodeConfig();
-  const namespaces = fitNamespaceList([
-    ...navigationMessageNamespaces(config.navigation),
-    ...navItemMessageKeys(config.plugins).flatMap(
-      key => navigationMessageNamespace(key) ?? [],
-    ),
-  ]);
-
-  return intlQueryOptions({
-    locale,
-    namespaces: namespaces.length > 0 ? namespaces : [GLOBAL_NAMESPACE],
-  });
-};
-
-/** The actions the bottom bar shows, to hide their header copies on phones. */
-const barActionsOf = (bottomBar: readonly MobileNavBarItem[]) =>
-  new Set(
-    bottomBar.flatMap(item => (isHeaderNavAction(item) ? [item.action] : [])),
-  );
-
-/** The header's plugin actions, each hidden on phones while it is in the bottom bar. */
-const HeaderActions = ({
-  bottomBar,
-  translate,
-}: {
-  bottomBar: readonly MobileNavBarItem[];
-  translate: HeaderNavTranslate;
-}) => {
-  const { plugins } = getVitNodeConfig();
-  const inBar = barActionsOf(bottomBar);
-
-  return registeredHeaderActions(plugins).map(({ item, key }) => (
-    <NavActionHeaderButton
-      className={inBar.has(item.action) ? "max-sm:hidden" : undefined}
-      item={{
-        action: item.action,
-        icon: item.icon,
-        id: item.id,
-        label: translate(item.title) ?? item.title,
-      }}
-      key={key}
-    />
-  ));
-};
-
-/** Translates configured menu keys from `messages`; `undefined` for a missing key. */
-export const headerNavTranslator = (
-  locale: string,
-  messages: AbstractIntlMessages,
-): HeaderNavTranslate => {
-  const translators = new Map<string, ReturnType<typeof createTranslator>>();
-
-  return key => {
-    const namespace = navigationMessageNamespace(key);
-    if (namespace === null) return undefined;
-
-    const translator =
-      translators.get(namespace) ??
-      createTranslator({ locale, messages, namespace });
-    translators.set(namespace, translator);
-    const name = key.slice(namespace.length + 1);
-
-    return translator.has(name) ? translator(name) : undefined;
-  };
-};
-
-/**
- * The site header: logo, the site's menus, search, the plugins' header actions
- * (`navigation.headerActions` in `buildPlugin`, core's first) and the mobile
- * bottom bar. The menus are the ones published in AdminCP → System →
- * Navigation when there are any, otherwise the configured `navigation`. A
- * prerendered page renders the configured menus and switches to the published
- * ones after hydration. Most apps render `MainHeader`, which adds the user menu.
- */
-export const Header = ({
-  firstSearchSourceId,
-  leading,
-  user,
-  variant,
-}: {
+export interface HeaderProps {
   /** The search source whose results the dialog lists first. */
   firstSearchSourceId?: string;
   /** Rendered before the logo, e.g. a sidebar toggle. */
@@ -145,103 +43,93 @@ export const Header = ({
   /** The signed-in user's menu slot. */
   user?: React.ReactNode;
   variant?: HeaderVariant;
-}) => {
+}
+
+/** The default top bar, built from the shell's parts. */
+const HeaderBar = ({
+  firstSearchSourceId,
+  leading,
+  user,
+  variant,
+}: HeaderProps) => {
   const logo = useLogo();
-  const locale = useLocale();
   const t = useTranslations("core.global");
-  const { i18n, navigation: config, plugins } = getVitNodeConfig();
-  const snapshot = useSiteNavigationSnapshot();
-  const { data } = useQuery({
-    ...navigationIntlQueryOptions(locale),
-    placeholderData: keepPreviousData,
-  });
-  const messages = data?.messages ?? NO_MESSAGES;
-  const translate = React.useMemo(
-    () => headerNavTranslator(locale, messages),
-    [locale, messages],
-  );
-  const resolved = React.useMemo(
-    () =>
-      siteNavigationModel({
-        config,
-        items: {
-          find: ref => findRegisteredNavItem(plugins, ref)?.item,
-          translate,
-        },
-        language: { defaultLocale: i18n.defaultLocale, locale },
-        navigation: snapshot?.navigation,
-        translate,
-      }),
-    [
-      config,
-      i18n.defaultLocale,
-      locale,
-      plugins,
-      snapshot?.navigation,
-      translate,
-    ],
-  );
-  const { bottomBar, header: navigation } = useDeferredSiteNavigation(resolved);
-  const menuNavigation = React.useMemo(
-    () => navigationOutsideBottomBar(navigation, bottomBar),
-    [bottomBar, navigation],
-  );
+  const { bottomBar, navigation } = useMainShell();
+  const search = <SiteSearch />;
 
   return (
-    // The bottom bar's search drawer lists the same source first.
-    <SearchFirstSourceContext value={firstSearchSourceId}>
-      <HeaderLayoutContent
-        actions={<HeaderActions bottomBar={bottomBar} translate={translate} />}
-        leading={leading}
-        logo={logo}
-        mobileUser={
-          <MobileUserMenu
-            hasNavigation={bottomBar.length === 0}
-            navigation={navigation}
-          />
-        }
-        moreNavigationLabel={t("more_navigation")}
-        navigation={navigation}
-        search={
-          // The bar's Search tab opens the same search on phones.
-          <div
-            className={cn(
-              "contents",
-              barActionsOf(bottomBar).has(searchNavItem.action) &&
-                "max-sm:hidden",
-            )}
-          >
-            <HeaderSearch firstSourceId={firstSearchSourceId} />
-          </div>
-        }
-        user={user}
-        variant={variant}
-      />
-      <MobileNavBar items={bottomBar} menuNavigation={menuNavigation} />
-    </SearchFirstSourceContext>
+    <HeaderLayoutContent
+      actions={<SiteActions />}
+      leading={leading}
+      logo={logo}
+      mobileUser={
+        <MobileUserMenu
+          hasNavigation={bottomBar.length === 0}
+          navigation={navigation}
+        />
+      }
+      moreNavigationLabel={t("more_navigation")}
+      navigation={navigation}
+      search={
+        firstSearchSourceId === undefined ? (
+          search
+        ) : (
+          <SearchFirstSourceContext value={firstSearchSourceId}>
+            {search}
+          </SearchFirstSourceContext>
+        )
+      }
+      user={user}
+      variant={variant}
+    />
   );
 };
 
-const loadNavigationMessages = async ({
+/**
+ * The site header: logo, the site's menus, search, the plugins' header actions
+ * (`navigation.headerActions` in `buildPlugin`, core's first) and, outside a
+ * `MainShell`, the mobile bottom bar. The menus are the ones published in
+ * AdminCP → System → Navigation when there are any, otherwise the configured
+ * `navigation`. Most apps render `MainHeader`, which adds the user menu; to
+ * arrange the parts differently, wrap the layout in `MainShell` and place
+ * `SiteLogo`, `SiteNav`, `SiteSearch`, `SiteActions` and `SiteUserBar`
+ * yourself.
+ */
+export const Header = (props: HeaderProps) => {
+  if (useOptionalMainShell()) return <HeaderBar {...props} />;
+
+  return (
+    <MainShell firstSearchSourceId={props.firstSearchSourceId}>
+      <HeaderBar {...props} />
+      <MainShellChrome gates={false} />
+    </MainShell>
+  );
+};
+
+const loadHeaderMessages = async ({
   locale,
   queryClient,
 }: {
   locale: string;
   queryClient: QueryClient;
 }): Promise<void> => {
-  await queryClient.query({
-    ...navigationIntlQueryOptions(locale),
-    staleTime: "static",
-  });
+  await Promise.all([
+    queryClient.query({
+      ...navigationIntlQueryOptions(locale),
+      staleTime: "static",
+    }),
+    // Hydrate labels without importing the dialog or requesting suggestions.
+    typeof window === "undefined"
+      ? prepareHeaderSearch({ locale, queryClient })
+      : undefined,
+  ]);
 };
 
 /**
- * The main layout route's loader: warms the header's navigation messages, the
- * deployment configuration, the session and the reader's saved comment sort so
- * the shell renders without waterfalls. During a shared (prerendered or
- * page-cached) render it loads only the navigation messages: it skips the
- * session and the comment sort and puts a deferred placeholder
- * in place of the deployment configuration. Pass `location` to send a
+ * The main layout route's loader warms navigation messages and, on the
+ * server, search labels. Shared renders (prerendered or page-cached) skip
+ * the visitor's session and comment sort and use a deferred placeholder
+ * for the deployment configuration. Pass `location` to send a
  * suspended session to the home page from any other page; `MainHeader` does
  * the same for prerendered pages, in the browser. With `location` it also
  * loads the site status and answers `503` when the visitor gets the offline
@@ -268,9 +156,10 @@ export const loadMainShell = async (
     isPrerendering?: () => boolean;
     /**
      * The route's location. With it, a suspended session is redirected to the
-     * home page from anywhere else.
+     * home page from anywhere else, and a member with outstanding Terms or a
+     * required two-factor setup to that screen.
      */
-    location?: { pathname: string };
+    location?: { hash?: string; pathname: string; searchStr?: string };
   } = {},
 ): Promise<void> => {
   if (isPrerendering()) {
@@ -279,7 +168,7 @@ export const loadMainShell = async (
       DEFERRED_MIDDLEWARE_CONFIG,
     );
     await Promise.all([
-      loadNavigationMessages(context),
+      loadHeaderMessages(context),
       isPrerenderRequest() || !location
         ? undefined
         : loadSiteStatusGate(context, location.pathname),
@@ -290,15 +179,19 @@ export const loadMainShell = async (
 
   loadCommentSort(context.queryClient);
   await Promise.all([
-    loadNavigationMessages(context),
+    loadHeaderMessages(context),
     context.queryClient.query({
       ...middlewareConfigQueryOptions(),
       staleTime: "static",
     }),
     loadSession(context.queryClient),
   ]);
+  // With the session known: who the member ignores or blocks, so their
+  // content renders collapsed and labelled in the HTML.
+  await loadUserBlockIds(context.queryClient);
   if (location) {
     redirectSuspendedSession(context.queryClient, location.pathname);
+    redirectPendingTerms(context.queryClient, location);
     await loadSiteStatusGate(context, location.pathname);
   }
 };

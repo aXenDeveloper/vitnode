@@ -14,28 +14,16 @@ import { EXIT_CODE } from "./cli/errors.js";
 import { requireConfirmation } from "./cli/ui/prompts.js";
 import { getConfig } from "./get-config.js";
 import {
+  APP_MESSAGES_FILE,
   findI18nSourceFile,
   listAppLocaleFiles,
+  matchingBracket,
   noConfigError,
   resolveField,
 } from "./i18n-shared.js";
 
 const escapeRegExp = (value: string) =>
   value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-/** Index of the `]` that closes the array whose `[` sits at `openIndex`. */
-const matchingBracket = (source: string, openIndex: number): number => {
-  let depth = 0;
-  for (let i = openIndex; i < source.length; i += 1) {
-    if (source[i] === "[") depth += 1;
-    else if (source[i] === "]") {
-      depth -= 1;
-      if (depth === 0) return i;
-    }
-  }
-
-  return -1;
-};
 
 export const removeLocaleFromConfig = (
   source: string,
@@ -65,7 +53,7 @@ export const removeMessagesFromConfig = (
 ): string => {
   const key = escapeRegExp(code);
   const re = new RegExp(
-    `[^\\S\\n]*["']?${key}["']?\\s*:\\s*\\{[^{}]*\\}[^\\S\\n]*,?\\n?`,
+    `[^\\S\\n]*(?<![\\w$-])["']?${key}["']?\\s*:\\s*\\{[^{}]*\\}[^\\S\\n]*,?\\n?`,
   );
 
   return source.replace(re, "");
@@ -136,13 +124,24 @@ export const i18nDelete = async ({
     validate: validateCode,
   });
 
+  // An import left behind for a deleted file fails the next build.
+  const appMessagesPath = join(appDir, APP_MESSAGES_FILE);
+  const appMessages = existsSync(appMessagesPath)
+    ? readFileSync(appMessagesPath, "utf-8")
+    : "";
+  const updatedAppMessages = removeMessagesFromConfig(appMessages, code);
+
   // Show exactly what goes before anything does - deleting is not easily
   // undone.
+  const selectedFiles = appFiles.filter(file => file.locale === code);
   ui.section(`About to remove ${headingFor(code)}`);
-  for (const file of appFiles.filter(f => f.locale === code)) {
+  for (const file of selectedFiles) {
     ui.note(`delete  ${relative(appDir, file.path)}`);
   }
   if (sourceFile) ui.note(`update  ${relative(appDir, sourceFile)}`);
+  if (appMessages !== updatedAppMessages) {
+    ui.note(`update  ${APP_MESSAGES_FILE}`);
+  }
   ui.line();
 
   const confirmed = await requireConfirmation({
@@ -159,7 +158,6 @@ export const i18nDelete = async ({
     return EXIT_CODE.ok;
   }
 
-  // 1. Delete the override files, then any directory they leave empty.
   const localesRoot = join(appDir, "src", "locales");
   const pruneEmptyDirs = (fromDir: string) => {
     let dir = fromDir;
@@ -172,13 +170,12 @@ export const i18nDelete = async ({
       }
     }
   };
-  for (const file of appFiles.filter(f => f.locale === code)) {
+  for (const file of selectedFiles) {
     unlinkSync(file.path);
     ui.line(colors.success(`  deleted  ${relative(appDir, file.path)}`));
     pruneEmptyDirs(dirname(file.path));
   }
 
-  // 2. Unwire the locale from the i18n config.
   if (sourceFile) {
     const original = readFileSync(sourceFile, "utf-8");
     const updated = removeMessagesFromConfig(
@@ -189,6 +186,10 @@ export const i18nDelete = async ({
       writeFileSync(sourceFile, updated);
       ui.line(colors.success(`  updated  ${relative(appDir, sourceFile)}`));
     }
+  }
+  if (appMessages !== updatedAppMessages) {
+    writeFileSync(appMessagesPath, updatedAppMessages);
+    ui.line(colors.success(`  updated  ${APP_MESSAGES_FILE}`));
   }
 
   ui.line();

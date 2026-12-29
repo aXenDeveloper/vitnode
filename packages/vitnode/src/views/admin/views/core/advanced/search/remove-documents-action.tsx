@@ -1,4 +1,4 @@
-import { Trash2Icon } from "lucide-react";
+import { TrashIcon } from "@phosphor-icons/react/ssr";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
@@ -21,12 +21,14 @@ export const RemoveCollectionDocumentsAction = ({
   return (
     <ConfirmActionAlertDialog
       description={t("removeConfirmDescription")}
-      icon={<Trash2Icon />}
+      icon={<TrashIcon aria-hidden weight="duotone" />}
       onSubmit={async ({ onClose }) => {
         const result = await onClear(itemType);
 
         if (result.error) {
-          toast.error(t("removeError"), { description: label });
+          toast.error(t("removeError"), {
+            description: t("removeErrorDesc", { collection: label }),
+          });
 
           return;
         }
@@ -36,12 +38,11 @@ export const RemoveCollectionDocumentsAction = ({
         });
         onClose();
       }}
-      submitVariant="destructive"
       textSubmit={t("removeDocuments")}
       title={t("removeConfirmTitle", { collection: label })}
     >
       <Button size="sm" variant="ghost">
-        <Trash2Icon />
+        <TrashIcon aria-hidden weight="duotone" />
         {t("removeDocuments")}
       </Button>
     </ConfirmActionAlertDialog>

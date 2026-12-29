@@ -1,6 +1,6 @@
+import { MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { SearchIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -14,7 +14,7 @@ const importContent = async () => await import("./header-search-content");
 
 type HeaderSearchModule = Awaited<ReturnType<typeof importContent>>;
 
-// One preparation per language: the search messages and popular searches.
+// One preparation per language: the search module and its labels.
 const preparing = new Map<string, Promise<HeaderSearchModule>>();
 // Read synchronously once ready: `React.use` suspends once even on a settled
 // promise it hasn't seen, and that delay is enough to lose the tap.
@@ -108,7 +108,7 @@ export const searchNavItem = defineNavItem({
     useStatus: () => SHOWN,
   },
   description: "core.global.nav_items.search_desc",
-  icon: SearchIcon,
+  icon: MagnifyingGlassIcon,
   id: "search",
   title: "core.global.nav_items.search",
 });

@@ -5,6 +5,7 @@ export type { AuthLoaderContext } from "./login-route";
 export { loadLoginRoute, LOGIN_NAMESPACES } from "./login-route";
 export type { LoginRouteProps } from "./login-screen";
 export { LoginRouteContent } from "./login-screen";
+export * from "./mfa-contract";
 export * from "./middleware-config";
 export { internalDestination } from "./navigation";
 export { removeUserIdentityQueries } from "./queries";

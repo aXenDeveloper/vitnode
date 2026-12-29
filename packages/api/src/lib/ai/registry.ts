@@ -19,6 +19,21 @@ export interface RegisteredAiAction {
   pluginId: string;
 }
 
+/** Shared permission keys use the first matching action's default. */
+export const actionPermissions = (actions: RegisteredAiAction[]) => {
+  const seen = new Set<string>();
+  const permissions: { defaultGranted: boolean; permissionKey: string }[] = [];
+  for (const { definition, permissionKey } of actions) {
+    if (seen.has(permissionKey)) continue;
+    seen.add(permissionKey);
+    permissions.push({
+      defaultGranted: definition.permission.defaultGranted,
+      permissionKey,
+    });
+  }
+  return permissions;
+};
+
 export interface AiActionPublicMetadata {
   actors: AiActorType[];
   defaults: AiActionDefaults;

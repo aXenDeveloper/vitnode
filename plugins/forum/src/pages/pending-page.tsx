@@ -1,5 +1,11 @@
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
+import {
+  ArrowLeftIcon,
+  CaretLeftIcon,
+  CaretRightIcon,
+  TrayIcon,
+} from "@phosphor-icons/react/ssr";
 import { queryOptions } from "@tanstack/react-query";
 import { Badge } from "@vitnode/core/components/ui/badge";
 import { buttonVariants } from "@vitnode/core/components/ui/button";
@@ -18,12 +24,10 @@ import {
   type AuthenticatedRouteLoadContext,
   defineAuthenticatedRoute,
 } from "@vitnode/core/tanstack/plugin-routes";
-import { InboxIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
 
-import { commentContentType } from "@/content/comment";
-import { topicContentType } from "@/content/topic";
+import { commentRef, topicRef } from "@/content/refs";
 import { manifest } from "@/manifest.gen";
 
 import type { PendingSearch } from "./forum-links";
@@ -52,6 +56,8 @@ const zodSubmission = z.object({
   status: z.string(),
   title: z.string().nullable(),
 });
+
+const zodSubmissions = z.array(zodSubmission);
 
 type Submission = z.infer<typeof zodSubmission>;
 
@@ -82,7 +88,7 @@ const pendingQueryOptions = ({
       return {
         // The queue is every plugin's; the route cuts this page from the
         // forum's corner of it, so pages and the total are the forum's own.
-        items: z.array(zodSubmission).parse(data.items),
+        items: zodSubmissions.parse(data.items),
         page: data.page,
         pageCount: Math.max(1, Math.ceil(data.total / data.pageSize)),
       };
@@ -128,8 +134,8 @@ const isKnownStatus = (status: string): status is keyof typeof STATUS_VARIANT =>
 
 const SubmissionRow = ({ item }: { item: Submission }) => {
   const t = useTranslations("@vitnode/forum.pending");
-  const isTopic = item.contentTypeId === topicContentType.id;
-  const isComment = item.contentTypeId === commentContentType.id;
+  const isTopic = item.contentTypeId === topicRef.id;
+  const isComment = item.contentTypeId === commentRef.id;
   const status = isKnownStatus(item.status) ? item.status : "pending";
   const title =
     item.title ?? (isComment ? t("untitled_comment") : t("untitled_topic"));
@@ -146,7 +152,7 @@ const SubmissionRow = ({ item }: { item: Submission }) => {
 
       {isTopic ? (
         <HrefLink
-          className="text-foreground font-medium text-balance hover:underline"
+          className="text-foreground font-medium text-balance underline-offset-4 hover:underline"
           href={topicEditHref(item.itemId)}
         >
           {title}
@@ -165,7 +171,7 @@ const SubmissionRow = ({ item }: { item: Submission }) => {
           <>
             <span aria-hidden="true">·</span>
             <HrefLink
-              className="hover:underline"
+              className="underline-offset-4 hover:underline"
               href={forumHref(item.container.slug)}
             >
               {item.container.name}
@@ -194,7 +200,7 @@ const PendingPage = ({
         <Empty className="border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <InboxIcon aria-hidden="true" />
+              <TrayIcon aria-hidden="true" weight="duotone" />
             </EmptyMedia>
             <EmptyTitle render={<h2 />}>{t("empty.title")}</EmptyTitle>
             <EmptyDescription>{t("empty.desc")}</EmptyDescription>
@@ -204,6 +210,7 @@ const PendingPage = ({
               className={buttonVariants({ variant: "outline" })}
               href={FORUM_HREF}
             >
+              <ArrowLeftIcon aria-hidden="true" />
               {t("empty.action")}
             </HrefLink>
           </EmptyContent>
@@ -226,6 +233,7 @@ const PendingPage = ({
               className={buttonVariants({ variant: "outline" })}
               href={pendingHref(page - 1)}
             >
+              <CaretLeftIcon aria-hidden="true" className="rtl:rotate-180" />
               {t("newer")}
             </HrefLink>
           ) : null}
@@ -235,6 +243,7 @@ const PendingPage = ({
               href={pendingHref(page + 1)}
             >
               {t("older")}
+              <CaretRightIcon aria-hidden="true" className="rtl:rotate-180" />
             </HrefLink>
           ) : null}
         </nav>

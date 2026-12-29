@@ -19,18 +19,14 @@ import {
   isUncountedViewRequest,
 } from "@/content/server/view-tracking";
 import {
-  incrementContentViews,
   readContentViewCounts,
+  recordContentView,
 } from "@/content/server/views";
 import { cacheStore } from "@/lib/cache";
+import { json, jsonBody } from "@/modules/openapi";
 
 /** The most records one `GET /views` answers. */
 export const CONTENT_VIEWS_MAX_IDS = 100;
-
-const json = <T extends z.ZodType>(schema: T, description: string) => ({
-  content: { "application/json": { schema } },
-  description,
-});
 
 /** The registered model of a content type with `views`, or `undefined`. */
 const viewsModelOf = (c: Context, contentTypeId: string) => {
@@ -49,26 +45,22 @@ const zodContentTypeId = z.string().trim().min(1).max(100);
 const zodLocale = z.string().min(1).max(CONTENT_LOCALE_MAX_LENGTH).optional();
 
 export const contentViewRecordRoute = buildRoute({
+  termsAcceptance: "exempt",
   route: {
     method: "post",
     path: "/views",
     description: `Counts one view of a record of a content type with \`views\`, guests included, and answers its count. Repeats from the same reader within ${CONTENT_VIEW_REPEAT_WINDOW_SECONDS / 60} minutes, bots, prefetches and records the reader may not read are not counted`,
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: z.object({
-              contentTypeId: zodContentTypeId,
-              itemId: z.union([
-                z.string().trim().min(1).max(CONTENT_ID_KEY_LENGTH),
-                z.number().int().positive(),
-              ]),
-              locale: zodLocale,
-            }),
-          },
-        },
-      },
+      body: jsonBody(
+        z.object({
+          contentTypeId: zodContentTypeId,
+          itemId: z.union([
+            z.string().trim().min(1).max(CONTENT_ID_KEY_LENGTH),
+            z.number().int().positive(),
+          ]),
+          locale: zodLocale,
+        }),
+      ),
     },
     responses: {
       200: json(
@@ -127,7 +119,7 @@ export const contentViewRecordRoute = buildRoute({
       );
     }
 
-    const viewCount = await incrementContentViews(c.get("db"), record);
+    const viewCount = await recordContentView(c.get("db"), record);
     // The same view ranks the record in search, so a page sends one beacon.
     if (definition.search.enabled) {
       const search = c.get("search");

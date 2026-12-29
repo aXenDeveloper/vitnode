@@ -9,6 +9,10 @@ import type {
   HeldSignIn,
 } from "@/views/auth/sign-in/deletion-hold/schema";
 import type { SignInSubmit } from "@/views/auth/sign-in/form/sign-in-form-content";
+import type {
+  MfaChallenge,
+  MfaCodeSubmit,
+} from "@/views/auth/sign-in/mfa/schema";
 import type { PasskeySignInSubmit } from "@/views/auth/sign-in/passkey/passkey-sign-in-button";
 import type { SignUpSubmit } from "@/views/auth/sign-up/form/sign-up-form-content";
 import type { SSOSelectProvider } from "@/views/auth/sso/buttons/sso-buttons-content";
@@ -33,12 +37,14 @@ import {
 } from "@/views/auth/sso/email/sso-email-mutations";
 
 import type { SsoCallbackInput } from "./contract";
+import type { MfaRotatedSignIn, MfaRotationResult } from "./mfa-contract";
 
 import { removeAdminIdentityQueries } from "../admin/queries";
+import { markAdminTabAlive } from "../admin/tab-presence";
+import { termsAwareDestination } from "../legal/terms-gate";
 import { internalDestination } from "./navigation";
-import { removeUserIdentityQueries } from "./queries";
+import { refreshIdentity } from "./queries";
 import {
-  anonymousSession,
   changePasswordFormResult,
   confirmEmailResult,
   passwordResetFormResult,
@@ -49,28 +55,55 @@ import {
   ssoLinkFormResult,
   ssoStartFeedback,
 } from "./screens";
-import {
-  invalidateSession,
-  sessionQueryOptions,
-  setSessionData,
-} from "./session-query";
 import { shouldRefreshSessionAfterSignUp } from "./sign-up-session";
 import { authTransport } from "./transport";
 
+export { useSignOutAction } from "./sign-out";
+
 export type OnDeletionHold = (hold: HeldSignIn) => void;
 
-export const useSignInAction = ({
-  destination,
-  onDeletionHold,
-}: {
+/** Called when a sign-in step needs a second factor before any session. */
+export type OnMfaRequired = (challenge: MfaChallenge) => void;
+
+interface SignInOptions {
   destination: () => string;
+  /** Called when the visitor proved the account is theirs and it is on hold. */
+  onAccountHold?: () => void;
   onDeletionHold?: OnDeletionHold;
-}): SignInSubmit => {
+  onMfaRequired?: OnMfaRequired;
+}
+
+const useFinishSignIn = (destination: SignInOptions["destination"]) => {
   const queryClient = useQueryClient();
   const router = useRouter();
 
+  return async (method: SignInMethod) => {
+    rememberSignInMethod(method);
+    await refreshIdentity(queryClient);
+    await router.navigate(
+      internalDestination(
+        await termsAwareDestination(queryClient, destination()),
+      ),
+    );
+  };
+};
+
+export const useSignInAction = ({
+  destination,
+  onAccountHold,
+  onDeletionHold,
+  onMfaRequired,
+}: SignInOptions): SignInSubmit => {
+  const finish = useFinishSignIn(destination);
+
   return async values => {
     const result = await authTransport().signIn(values);
+
+    if (!result.ok && result.reason === "mfa_required" && onMfaRequired) {
+      onMfaRequired({ ...result.challenge, method: "password" });
+
+      return undefined;
+    }
 
     if (
       !result.ok &&
@@ -82,20 +115,15 @@ export const useSignInAction = ({
       return undefined;
     }
 
+    if (!result.ok && result.reason === "account_on_hold" && onAccountHold) {
+      onAccountHold();
+
+      return undefined;
+    }
+
     if (!result.ok) return signInFormResult(result);
 
-    rememberSignInMethod("password");
-    // Somebody has just identified themselves, and it may not be whoever this
-    // browser held data for. Dropping it costs nothing when there is none -
-    // which is the usual case on the public login page - and forces every
-    // private answer to be re-derived from the cookie when there is. Both
-    // halves: the AdminCP's privileged entries, and this visitor's own files
-    // and devices. See the long note on `useSignOutAction`.
-    removeAdminIdentityQueries(queryClient);
-    removeUserIdentityQueries(queryClient);
-
-    await invalidateSession(queryClient);
-    await router.navigate(internalDestination(destination()));
+    await finish("password");
 
     return undefined;
   };
@@ -103,13 +131,11 @@ export const useSignInAction = ({
 
 export const usePasskeySignInAction = ({
   destination,
+  onAccountHold,
   onDeletionHold,
-}: {
-  destination: () => string;
-  onDeletionHold?: OnDeletionHold;
-}): PasskeySignInSubmit => {
-  const queryClient = useQueryClient();
-  const router = useRouter();
+  onMfaRequired,
+}: SignInOptions): PasskeySignInSubmit => {
+  const finish = useFinishSignIn(destination);
 
   return async () => {
     const start = await authTransport().startPasskeySignIn();
@@ -126,6 +152,14 @@ export const usePasskeySignInAction = ({
       response: ceremony.response,
     });
 
+    if (!result.ok && result.reason === "mfa_required") {
+      if (!onMfaRequired) return "rejected";
+
+      onMfaRequired({ ...result.challenge, method: "passkey" });
+
+      return undefined;
+    }
+
     if (!result.ok && result.reason === "account_deletion_pending") {
       if (!onDeletionHold) return "rejected";
 
@@ -134,17 +168,19 @@ export const usePasskeySignInAction = ({
       return undefined;
     }
 
+    if (!result.ok && result.reason === "account_on_hold") {
+      if (!onAccountHold) return "rejected";
+
+      onAccountHold();
+
+      return undefined;
+    }
+
     if (!result.ok) {
       return result.reason === "access_denied" ? "rejected" : result.reason;
     }
 
-    rememberSignInMethod("passkey");
-
-    removeAdminIdentityQueries(queryClient);
-    removeUserIdentityQueries(queryClient);
-
-    await invalidateSession(queryClient);
-    await router.navigate(internalDestination(destination()));
+    await finish("passkey");
 
     return undefined;
   };
@@ -170,14 +206,7 @@ export const useCompleteSsoAction = (params: null | SsoCallbackInput) => {
 
     if (result.ok) {
       rememberSignInMethod(ssoSignInMethod(params.providerId));
-      // The same identity boundary the password sign-in above crosses, reached
-      // by a different door: a provider has just told this application who the
-      // visitor is. Whatever the tab was holding - the AdminCP's privileged
-      // entries, and the previous visitor's own files and devices - belonged to
-      // whoever was here before them.
-      removeAdminIdentityQueries(queryClient);
-      removeUserIdentityQueries(queryClient);
-      await invalidateSession(queryClient);
+      await refreshIdentity(queryClient);
     }
 
     return ssoCallbackResult(result);
@@ -185,11 +214,15 @@ export const useCompleteSsoAction = (params: null | SsoCallbackInput) => {
 };
 
 export const useLinkSsoAction = ({
+  onAccountHold,
   onDeletionHold,
+  onMfaRequired,
   onSignedIn,
   providerId,
 }: {
+  onAccountHold?: () => void;
   onDeletionHold?: OnDeletionHold;
+  onMfaRequired?: OnMfaRequired;
   onSignedIn: () => void;
   providerId: string;
 }): SSOLinkSubmit => {
@@ -202,6 +235,15 @@ export const useLinkSsoAction = ({
       token,
     });
 
+    if (!result.ok && result.reason === "mfa_required" && onMfaRequired) {
+      onMfaRequired({
+        ...result.challenge,
+        method: ssoSignInMethod(providerId),
+      });
+
+      return undefined;
+    }
+
     if (
       !result.ok &&
       result.reason === "account_deletion_pending" &&
@@ -212,13 +254,17 @@ export const useLinkSsoAction = ({
       return undefined;
     }
 
+    if (!result.ok && result.reason === "account_on_hold" && onAccountHold) {
+      onAccountHold();
+
+      return undefined;
+    }
+
     if (!result.ok) return ssoLinkFormResult(result);
 
     rememberSignInMethod(ssoSignInMethod(providerId));
 
-    removeAdminIdentityQueries(queryClient);
-    removeUserIdentityQueries(queryClient);
-    await invalidateSession(queryClient);
+    await refreshIdentity(queryClient);
     onSignedIn();
 
     return undefined;
@@ -246,13 +292,111 @@ export const useConfirmSsoEmailAction = (providerId: string) => {
   return async (token: string): Promise<SSOConfirmEmailResult> => {
     const result = await confirmSsoEmailInBrowser({ providerId, token });
 
-    if (result.ok) {
-      removeAdminIdentityQueries(queryClient);
-      removeUserIdentityQueries(queryClient);
-      await invalidateSession(queryClient);
-    }
+    if (result.ok) await refreshIdentity(queryClient);
 
     return result;
+  };
+};
+
+interface SecondFactorOptions {
+  admin?: boolean;
+  onDeletionHold?: OnDeletionHold;
+  onSignedIn: () => Promise<void> | void;
+}
+
+/** What follows the session a second factor started. */
+const useSecondFactorSignedIn = ({
+  admin = false,
+  onSignedIn,
+}: SecondFactorOptions) => {
+  const queryClient = useQueryClient();
+
+  return async (method: SignInMethod) => {
+    if (admin) {
+      removeAdminIdentityQueries(queryClient);
+      markAdminTabAlive();
+    } else {
+      rememberSignInMethod(method);
+      await refreshIdentity(queryClient);
+    }
+    await onSignedIn();
+  };
+};
+
+/**
+ * Finishes a sign-in that needed a second factor. A public sign-in crosses the
+ * same identity boundary as any other; an AdminCP one (`admin`) only drops the
+ * AdminCP's entries, as the AdminCP password sign-in does.
+ */
+export const useMfaSignInAction = (
+  options: SecondFactorOptions,
+): MfaCodeSubmit => {
+  const { onDeletionHold } = options;
+  const signedIn = useSecondFactorSignedIn(options);
+
+  return async (challenge, code) => {
+    const result = await authTransport().finishMfaSignIn({
+      challengeToken: challenge.challengeToken,
+      code,
+    });
+
+    if (!result.ok && result.reason === "account_deletion_pending") {
+      if (!onDeletionHold) return { failure: "server_error" };
+      onDeletionHold({ ...result.hold, method: challenge.method });
+
+      return { recoveryCodesLeft: null };
+    }
+    if (!result.ok && result.reason === "rotation_required") {
+      return { rotation: result.rotation };
+    }
+    if (!result.ok) {
+      return result.reason === "locked"
+        ? { failure: "locked", retryAt: result.retryAt }
+        : { failure: result.reason };
+    }
+
+    await signedIn(challenge.method);
+
+    return { recoveryCodesLeft: result.recoveryCodesLeft };
+  };
+};
+
+export interface MfaRotationActions {
+  /**
+   * Goes on with the sign-in, once the member saved the recovery codes.
+   * `false` when no session was started and they have to sign in again.
+   */
+  finish: (signIn: MfaRotatedSignIn) => Promise<boolean>;
+  /** Replaces the imported authenticator with the first code of the new one. */
+  rotate: (rotationToken: string, code: string) => Promise<MfaRotationResult>;
+}
+
+/**
+ * The step after {@link useMfaSignInAction} answered `rotation`. The session
+ * cookie is set by `rotate`, but the page learns about it in `finish`, so
+ * nothing takes the member away from their recovery codes.
+ */
+export const useMfaRotationAction = ({
+  method,
+  ...options
+}: SecondFactorOptions & { method: SignInMethod }): MfaRotationActions => {
+  const { onDeletionHold } = options;
+  const signedIn = useSecondFactorSignedIn(options);
+
+  return {
+    finish: async signIn => {
+      if (signIn.status === "deletion_hold" && onDeletionHold) {
+        onDeletionHold({ ...signIn.hold, method });
+
+        return true;
+      }
+      if (signIn.status !== "signed_in") return false;
+      await signedIn(method);
+
+      return true;
+    },
+    rotate: async (rotationToken, code) =>
+      await authTransport().finishMfaRotation({ code, rotationToken }),
   };
 };
 
@@ -269,34 +413,10 @@ export const useCancelDeletionSignInAction = ({
     if (!result.ok) return result.reason;
 
     rememberSignInMethod(method);
-    removeAdminIdentityQueries(queryClient);
-    removeUserIdentityQueries(queryClient);
-    await invalidateSession(queryClient);
+    await refreshIdentity(queryClient);
     await onSignedIn();
 
     return undefined;
-  };
-};
-
-export const useSignOutAction = () => {
-  const queryClient = useQueryClient();
-  const router = useRouter();
-
-  return async ({ isAdmin = false }: { isAdmin?: boolean } = {}) => {
-    const result = await authTransport().signOut({ isAdmin });
-
-    if (!result.ok) return result;
-
-    const current = queryClient.getQueryData(sessionQueryOptions().queryKey);
-    if (current) setSessionData(queryClient, anonymousSession(current));
-
-    removeAdminIdentityQueries(queryClient);
-    removeUserIdentityQueries(queryClient);
-
-    await invalidateSession(queryClient);
-    await router.invalidate();
-
-    return result;
   };
 };
 
@@ -314,14 +434,8 @@ export const useSignUpAction = ({
     const result = await authTransport().signUp({ ...values, language });
 
     if (shouldRefreshSessionAfterSignUp(result)) {
-      // A verified sign-up mints a session, so somebody new is now the visitor
-      // this tab belongs to - the same identity boundary the login form crosses,
-      // and the same response, in both halves. The unverified path deliberately
-      // does not reach here: no session was minted, so nothing about who this
-      // browser holds data for has changed.
-      removeAdminIdentityQueries(queryClient);
-      removeUserIdentityQueries(queryClient);
-      await invalidateSession(queryClient);
+      // An unverified sign-up does not change the current visitor.
+      await refreshIdentity(queryClient);
       await router.navigate(internalDestination(destination()));
     }
 

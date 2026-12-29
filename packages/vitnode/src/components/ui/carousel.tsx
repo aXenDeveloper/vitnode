@@ -1,13 +1,13 @@
+import {
+  CaretDownIcon,
+  CaretLeftIcon,
+  CaretRightIcon,
+  CaretUpIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import useEmblaCarousel, {
   type UseEmblaCarouselType,
 } from "embla-carousel-react";
-import {
-  ChevronDownIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  ChevronUpIcon,
-} from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import React from "react";
 import { useTranslations } from "use-intl";
@@ -139,9 +139,7 @@ function Carousel({
   };
 
   React.useEffect(() => {
-    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (!api || !setApi) return;
-    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-pass-data-to-parent
     setApi(api);
   }, [api, setApi]);
 
@@ -239,15 +237,16 @@ function CarouselPrevious({
       )}
       data-slot="carousel-previous"
       disabled={!canScrollPrev}
+      focusableWhenDisabled
       onClick={scrollPrev}
       size={size}
       variant={variant}
       {...props}
     >
       {orientation === "horizontal" ? (
-        <ChevronLeftIcon className="rtl:rotate-180" />
+        <CaretLeftIcon aria-hidden className="rtl:rotate-180" />
       ) : (
-        <ChevronUpIcon />
+        <CaretUpIcon aria-hidden />
       )}
     </Button>
   );
@@ -278,15 +277,16 @@ function CarouselNext({
       )}
       data-slot="carousel-next"
       disabled={!canScrollNext}
+      focusableWhenDisabled
       onClick={scrollNext}
       size={size}
       variant={variant}
       {...props}
     >
       {orientation === "horizontal" ? (
-        <ChevronRightIcon className="rtl:rotate-180" />
+        <CaretRightIcon aria-hidden className="rtl:rotate-180" />
       ) : (
-        <ChevronDownIcon />
+        <CaretDownIcon aria-hidden />
       )}
     </Button>
   );

@@ -1,7 +1,12 @@
 import type { ContentTarget } from "@vitnode/api/content/target";
 
-import { useInfiniteQuery } from "@tanstack/react-query";
-import { RotateCwIcon, SmileIcon } from "lucide-react";
+import {
+  ArrowClockwiseIcon,
+  CaretDownIcon,
+  SmileyIcon,
+} from "@phosphor-icons/react/ssr";
+import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
+import { cn } from "cn";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -59,9 +64,10 @@ const WhoReactedSheet = ({
   const t = useTranslations("core.reactions");
   const locale = useLocale();
   const [filter, setFilter] = React.useState<string>(initialFilter ?? ALL);
-  const query = useInfiniteQuery(
-    whoReactedQueryOptions(target, filter === ALL ? null : filter),
-  );
+  const query = useInfiniteQuery({
+    ...whoReactedQueryOptions(target, filter === ALL ? null : filter),
+    placeholderData: keepPreviousData,
+  });
   const byCode = new Map(catalog.map(item => [item.code, item]));
   const edges = query.data?.pages.flatMap(page => page.edges) ?? [];
 
@@ -71,7 +77,7 @@ const WhoReactedSheet = ({
       onOpenChangeComplete={onOpenChangeComplete}
       open={open}
     >
-      <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-sm">
+      <SheetContent className="flex flex-col gap-0 p-0 data-[side=right]:w-full">
         <SheetHeader className="border-b p-4">
           <SheetTitle>{t("who.title")}</SheetTitle>
           <SheetDescription>{t("who.desc", { count: total })}</SheetDescription>
@@ -119,7 +125,7 @@ const WhoReactedSheet = ({
           className="flex min-h-0 flex-1 flex-col overflow-y-auto p-2"
         >
           {query.isPending ? (
-            <ul aria-hidden="true" className="flex flex-col gap-1 p-2">
+            <ul aria-hidden="true" className="flex flex-col gap-1 px-2">
               {Array.from({ length: 5 }, (_, index) => (
                 <li className="flex items-center gap-3 py-1.5" key={index}>
                   <Skeleton className="size-8 rounded-full" />
@@ -127,11 +133,11 @@ const WhoReactedSheet = ({
                 </li>
               ))}
             </ul>
-          ) : query.isError ? (
+          ) : query.isError && !query.data ? (
             <Empty role="alert">
               <EmptyHeader>
                 <EmptyMedia variant="icon">
-                  <SmileIcon aria-hidden="true" />
+                  <SmileyIcon aria-hidden="true" weight="duotone" />
                 </EmptyMedia>
                 <EmptyTitle>{t("who.load_error.title")}</EmptyTitle>
                 <EmptyDescription>{t("who.load_error.desc")}</EmptyDescription>
@@ -142,7 +148,7 @@ const WhoReactedSheet = ({
                   onClick={() => void query.refetch()}
                   variant="outline"
                 >
-                  <RotateCwIcon aria-hidden="true" />
+                  <ArrowClockwiseIcon aria-hidden="true" />
                   {t("retry")}
                 </Button>
               </EmptyContent>
@@ -151,7 +157,7 @@ const WhoReactedSheet = ({
             <Empty>
               <EmptyHeader>
                 <EmptyMedia variant="icon">
-                  <SmileIcon aria-hidden="true" />
+                  <SmileyIcon aria-hidden="true" weight="duotone" />
                 </EmptyMedia>
                 <EmptyTitle>{t("who.empty_title")}</EmptyTitle>
                 <EmptyDescription>{t("who.empty_desc")}</EmptyDescription>
@@ -160,7 +166,12 @@ const WhoReactedSheet = ({
           ) : (
             <>
               <UserPreviewProvider>
-                <ul className="flex flex-col">
+                <ul
+                  className={cn(
+                    "flex flex-col",
+                    query.isPlaceholderData && "opacity-60",
+                  )}
+                >
                   {edges.map(edge => {
                     const item = byCode.get(edge.reaction);
 
@@ -209,6 +220,14 @@ const WhoReactedSheet = ({
                   })}
                 </ul>
               </UserPreviewProvider>
+              {query.isFetchNextPageError ? (
+                <p
+                  className="text-muted-foreground px-2 pt-2 text-sm"
+                  role="alert"
+                >
+                  {t("who.load_error.title")}
+                </p>
+              ) : null}
               {query.hasNextPage ? (
                 <Button
                   className="m-2"
@@ -216,6 +235,7 @@ const WhoReactedSheet = ({
                   onClick={() => void query.fetchNextPage()}
                   variant="outline"
                 >
+                  <CaretDownIcon aria-hidden="true" />
                   {t("who.load_more")}
                 </Button>
               ) : null}

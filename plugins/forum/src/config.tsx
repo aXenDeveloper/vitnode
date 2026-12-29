@@ -3,6 +3,7 @@ import { buildPlugin } from "@vitnode/core/lib/plugin";
 import messages from "./locales";
 import { manifest } from "./manifest.gen";
 import { forumsNavItem } from "./navigation";
+import { forumSection } from "./profile";
 import { routes } from "./routes";
 
 export const forumPlugin = () =>
@@ -13,5 +14,6 @@ export const forumPlugin = () =>
     },
     messages,
     navigation: { items: [forumsNavItem] },
+    profile: { sidebar: [forumSection] },
     routes,
   });

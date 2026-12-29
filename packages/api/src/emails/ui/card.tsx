@@ -1,5 +1,6 @@
 import { cn } from "cn";
-import { Section, Text } from "react-email";
+
+import { Section, Text } from "@/emails/components";
 
 /**
  * A bordered, rounded card for an email's message, with header, title,
@@ -36,7 +37,7 @@ export const EmailCardTitle = ({
 }: React.ComponentProps<typeof Text>) => {
   return (
     <Text
-      className={cn("text-xl leading-[0] font-semibold", className)}
+      className={cn("m-0 mb-1.5 text-xl leading-snug font-semibold", className)}
       {...props}
     />
   );

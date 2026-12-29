@@ -52,7 +52,7 @@ export const ThemeSegmentedControl = ({
           }}
           type="button"
         >
-          <Icon aria-hidden />
+          <Icon aria-hidden weight="duotone" />
           <span className="w-full truncate text-center">{t(value)}</span>
         </button>
       ))}

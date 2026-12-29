@@ -1,7 +1,7 @@
 import type { ReactElement } from "react";
 
 import { createAreaInstance } from "@vitnode/api/blocks/area";
-import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -14,13 +14,14 @@ import type {
   EditorInsertRequest,
   EditorInsertTarget,
   EditorPanelMode,
+  EditorPreviewDevice,
   VisualEditorContextValue,
   VisualEditorSaveStatus,
 } from "./context";
 import type { EditorContainerRef, VisualEditorSnapshot } from "./state/types";
 
 import { useEditWidgets } from "../blocks/edit-widgets-context";
-import { getDefaultBlockRegistry, isBlockAllowed } from "../blocks/registry";
+import { isBlockAllowed } from "../blocks/registry";
 import { isSaveConflict, saveRefusalOf } from "./adapter/refusal";
 import { buildInvalidSnapshot, buildSaveInput } from "./adapter/save-input";
 import { EditorDndProvider } from "./dnd/provider";
@@ -29,16 +30,17 @@ import { VisualEditorProvider } from "./provider";
 import { EditorMessages } from "./runtime/editor-messages";
 import { LeaveConfirmDialog } from "./runtime/leave-confirm-dialog";
 import { UnsavedChangesGuard } from "./runtime/unsaved-guard";
+import { useEditorHistory } from "./runtime/use-editor-history";
+import { useScreenDevice } from "./runtime/use-screen-device";
 import { EditorSidebar } from "./sidebar/sidebar";
 import { refusesRootNode } from "./state/bounds";
+import { zoneRegistry } from "./state/capabilities";
 import {
   containerAcceptsBlock,
   containerNodes,
   findNode,
-  initialVisualEditorState,
   isVisualEditorDirty,
   unsafeZoneIds,
-  visualEditorReducer,
 } from "./state/reducer";
 import { EditableZone } from "./zones/editable-zone";
 import { revealArrivedNode } from "./zones/reveal-arrival";
@@ -62,15 +64,19 @@ const EditorShell = ({
   setPreview,
 }: EditorRootProps): ReactElement => {
   const t = useTranslations("core.editor");
-  const [state, dispatch] = useReducer(
-    visualEditorReducer,
-    initialVisualEditorState,
+  const screenDevice = useScreenDevice();
+  const [chosenDevice, setPreviewDevice] = useState<EditorPreviewDevice | null>(
+    null,
   );
+  const previewDevice = chosenDevice ?? screenDevice;
   const [insertTarget, setInsertTarget] = useState<EditorInsertTarget | null>(
     null,
   );
   const [saveStatus, setSaveStatus] = useState<VisualEditorSaveStatus>("idle");
   const [leaving, setLeaving] = useState(false);
+  const { state, dispatch, canRedo, canUndo, undo, redo } = useEditorHistory(
+    !closing && !preview && !leaving && saveStatus !== "saving",
+  );
   const [arrivingNodeId, setArrivingNodeId] = useState<null | string>(null);
 
   const arrive = useCallback((nodeId: string) => {
@@ -79,12 +85,9 @@ const EditorShell = ({
   }, []);
 
   /**
-   * The room the site gives the sidebar is asked for **here**, by the editor
-   * itself, rather than by the seam that lazily loads it. On a first open the
-   * chunk and the sidebar's messages take a moment to arrive, and a shell that
-   * started moving when edit mode was merely *requested* would slide the page
-   * over to a sidebar that is not there yet. Asking from inside the editor means
-   * the padding and the panel begin on the same frame, first time and every time.
+   * The editor asks for the sidebar's room itself, not the seam that lazily
+   * loads it: the chunk and messages take a moment on a first open, and the page
+   * must not slide over before the sidebar is there.
    */
   const setShell = useEditWidgets()?.setShell;
   const shell: ContentEditorShellMode | null = closing
@@ -124,7 +127,7 @@ const EditorShell = ({
 
   const setPanel = useCallback(() => {
     dispatch({ ref: null, type: "select" });
-  }, []);
+  }, [dispatch]);
 
   const persist = useCallback(async (): Promise<boolean> => {
     if (!adapter) {
@@ -177,7 +180,7 @@ const EditorShell = ({
     });
 
     return true;
-  }, [adapter, state, t, unsafe]);
+  }, [adapter, dispatch, state, t, unsafe]);
 
   const save = useCallback(() => {
     void persist();
@@ -186,7 +189,7 @@ const EditorShell = ({
   const discard = useCallback(() => {
     dispatch({ type: "discard" });
     setSaveStatus("idle");
-  }, []);
+  }, [dispatch]);
 
   const exit = useCallback(() => {
     if (dirty) {
@@ -206,8 +209,7 @@ const EditorShell = ({
         return false;
       }
 
-      const registry = zone.registry ?? getDefaultBlockRegistry();
-      if (!registry?.has(type)) return false;
+      if (!zoneRegistry(zone)?.has(type)) return false;
 
       return (
         zone.allowedBlocks === undefined ||
@@ -232,14 +234,10 @@ const EditorShell = ({
         zoneAccepts(candidate, request.type);
 
       const zoneId =
-        request.zoneId ??
-        insertTarget?.zoneId ??
-        state.order.find(candidate => accepts(candidate));
+        request.zoneId ?? insertTarget?.zoneId ?? state.order.find(accepts);
       if (zoneId === undefined || !accepts(zoneId)) return;
 
-      const zone = state.zones[zoneId];
-      const registry = zone.registry ?? getDefaultBlockRegistry();
-      const entry = registry?.get(request.type);
+      const entry = zoneRegistry(state.zones[zoneId])?.get(request.type);
       if (!entry) return;
 
       const pending = insertTarget?.zoneId === zoneId ? insertTarget : null;
@@ -266,7 +264,7 @@ const EditorShell = ({
       arrive(instance.id);
       setInsertTarget(null);
     },
-    [arrive, insertTarget, state, zoneAccepts],
+    [arrive, dispatch, insertTarget, state, zoneAccepts],
   );
 
   const insertArea = useCallback(
@@ -294,13 +292,19 @@ const EditorShell = ({
       arrive(area.id);
       setInsertTarget(null);
     },
-    [arrive, insertTarget, state.order, state.zones],
+    [arrive, dispatch, insertTarget, state.order, state.zones],
   );
 
   const editor = useMemo<VisualEditorContextValue>(
     () => ({
       arrivingNodeId,
       canInsertBlock,
+      canRedo,
+      canUndo,
+      redo,
+      undo,
+      previewDevice,
+      setPreviewDevice,
       dirty,
       discard,
       dispatch,
@@ -321,9 +325,16 @@ const EditorShell = ({
     [
       arrivingNodeId,
       canInsertBlock,
+      canRedo,
+      canUndo,
+      redo,
+      undo,
+      previewDevice,
+      setPreviewDevice,
       closing,
       dirty,
       discard,
+      dispatch,
       exit,
       insertArea,
       insertBlock,

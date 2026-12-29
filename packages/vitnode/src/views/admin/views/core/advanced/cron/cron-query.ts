@@ -1,27 +1,23 @@
 import { queryOptions } from "@tanstack/react-query";
 import { manifest } from "@vitnode/api/manifest";
 
+import type { CronOrderBy } from "@/views/admin/table/contracts";
 import type {
-  AdminTableContract,
   AdminTablePage,
   AdminTableParams,
 } from "@/views/admin/table/params";
 
 import { OPERATIONAL_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
-import {
-  AdminRequestError,
-  describeAdminParams,
-} from "@/views/admin/admin-request";
+import { describeAdminParams } from "@/views/admin/admin-request";
 import { adminQueryRoot } from "@/views/admin/table/query";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 
-export const CRON_ORDER_BY = ["createdAt", "lastRun", "nextRun"] as const;
-export type CronOrderBy = (typeof CRON_ORDER_BY)[number];
-
-export const CRON_TABLE_CONTRACT: AdminTableContract<CronOrderBy> = {
-  orderBy: CRON_ORDER_BY,
-  search: true,
-};
+export {
+  CRON_ORDER_BY,
+  CRON_TABLE_CONTRACT,
+  type CronOrderBy,
+} from "@/views/admin/table/contracts";
 
 export type CronParams = AdminTableParams<CronOrderBy>;
 
@@ -53,15 +49,11 @@ export const fetchCronPage: CronPageFetcher = async params => {
     path: "/",
   });
 
-  if (!response.ok) {
-    throw new AdminRequestError(
-      response.status,
-      "the cron list",
-      describeAdminParams(params),
-    );
-  }
-
-  return await response.json();
+  return await readAdminJson(
+    response,
+    "the cron list",
+    describeAdminParams(params),
+  );
 };
 
 /** The root every cached page of the cron list hangs off. */
@@ -103,11 +95,7 @@ export const fetchCronHealth = async (): Promise<CronHealth> => {
     path: "/health",
   });
 
-  if (!response.ok) {
-    throw new AdminRequestError(response.status, "the cron health");
-  }
-
-  return await response.json();
+  return await readAdminJson(response, "the cron health");
 };
 
 export const cronHealthQueryOptions = () =>

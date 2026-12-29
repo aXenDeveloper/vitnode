@@ -8,10 +8,12 @@ import {
 import {
   CONTENT_REVALIDATE_MAX_SKEW_MS,
   CONTENT_REVALIDATE_TIMESTAMP_HEADER,
+  LEGAL_REVALIDATION,
   SITE_NAVIGATION_REVALIDATION,
   SITE_SETTINGS_REVALIDATION,
 } from "@vitnode/api/content/server/revalidate-bridge";
 import { CONFIG, isCronSecretRejected } from "@vitnode/api/lib/config";
+import { LEGAL_PAGE_CACHE_TAG } from "@vitnode/api/lib/legal";
 import { SITE_NAVIGATION_PAGE_CACHE_TAG } from "@vitnode/api/lib/site-navigation";
 import { notifySiteNavigationChanged } from "@vitnode/api/lib/site-navigation-signal";
 import { SITE_SETTINGS_PAGE_CACHE_TAG } from "@vitnode/api/lib/site-settings";
@@ -174,13 +176,18 @@ export const isSiteSettingsRevalidation = (body: unknown): boolean =>
 export const isSiteNavigationRevalidation = (body: unknown): boolean =>
   isRecord(body) && body.kind === SITE_NAVIGATION_REVALIDATION.kind;
 
+/** Whether a revalidation body announces a legal document version. */
+export const isLegalRevalidation = (body: unknown): boolean =>
+  isRecord(body) && body.kind === LEGAL_REVALIDATION.kind;
+
 /**
  * Answers `POST /api/vitnode/content/revalidate` from an API that lists this
  * site in `content.revalidateOrigins`: checks the bearer `CRON_SECRET` in
  * constant time and the timestamp, then expires the affected sitemap files.
  * `immediate` is a hard invalidation - the old XML is never served again.
  * A General settings save hard-invalidates every page that rendered them,
- * and a Navigation save every page that rendered the published menus.
+ * a Navigation save every page that rendered the published menus, and an
+ * announced legal version every page that rendered a current legal document.
  */
 export const handleContentRevalidation = async (
   request: Request,
@@ -211,6 +218,14 @@ export const handleContentRevalidation = async (
       [SITE_NAVIGATION_PAGE_CACHE_TAG],
       { mode: "hard" },
     );
+
+    return answer(result.status === "failed" ? 503 : 204);
+  }
+  if (isLegalRevalidation(body)) {
+    ensureStore();
+    const result = await invalidatePageCacheTags([LEGAL_PAGE_CACHE_TAG], {
+      mode: "hard",
+    });
 
     return answer(result.status === "failed" ? 503 : 204);
   }

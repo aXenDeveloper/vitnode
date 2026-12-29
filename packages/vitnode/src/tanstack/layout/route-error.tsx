@@ -37,9 +37,10 @@ const FALLBACK_MESSAGES = {
     global: {
       back_home: "Back to home",
       errors: {
+        try_again: "Try again",
         "500": {
-          desc: "Sorry, we're experiencing technical difficulties on our server.",
-          title: "Internal Server Error",
+          desc: "The problem is on our server, not with you. Try again in a moment.",
+          title: "This page didn’t load",
         },
       },
       go_back: "Go back",

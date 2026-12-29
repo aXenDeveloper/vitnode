@@ -1,3 +1,10 @@
+import {
+  ArrowsClockwiseIcon,
+  ArrowLeftIcon,
+  FolderOpenIcon,
+  NewspaperIcon,
+  WarningIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { Button, buttonVariants } from "@vitnode/core/components/ui/button";
@@ -16,21 +23,16 @@ import {
   useContentViewCounts,
 } from "@vitnode/core/tanstack/content";
 import { HrefLink } from "@vitnode/core/tanstack/link";
-import {
-  FolderOpenIcon,
-  NewspaperIcon,
-  RefreshCwIcon,
-  TriangleAlertIcon,
-} from "lucide-react";
+import { sharedPagePart } from "@vitnode/core/tanstack/view-transitions";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
-import { blogPostContentType } from "@/content/post";
+import { blogPostRef } from "@/content/refs";
 
 import type { BlogListSearch } from "./blog-list";
 import type {
-  BlogCategories,
-  BlogCategory,
+  blogIndexCategories,
+  BlogIndexCategory,
   BlogPostCardData,
   BlogPostPage,
 } from "./blog-queries";
@@ -49,14 +51,16 @@ const BlogEmpty = ({
   action,
   description,
   icon,
+  role,
   title,
 }: {
   action?: React.ReactNode;
   description: string;
   icon: React.ReactNode;
+  role?: "alert";
   title: string;
 }) => (
-  <Empty className="border">
+  <Empty className="border" role={role}>
     <EmptyHeader>
       <EmptyMedia variant="icon">{icon}</EmptyMedia>
       <EmptyTitle render={<h2 />}>{title}</EmptyTitle>
@@ -71,7 +75,7 @@ const TopStories = ({
   posts,
   viewCounts,
 }: {
-  categories: ReadonlyMap<number, BlogCategory>;
+  categories: ReadonlyMap<number, BlogIndexCategory>;
   posts: BlogPostCardData[];
   viewCounts: Map<string, number> | undefined;
 }) => {
@@ -83,10 +87,10 @@ const TopStories = ({
       <h2 className="sr-only" id="blog-top-stories">
         {t("top_stories")}
       </h2>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:grid-rows-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:grid-rows-2">
         <BlogPostTile
           categories={categories}
-          className="lg:col-span-2 lg:row-span-2 lg:aspect-auto"
+          className="sm:col-span-2 lg:row-span-2"
           isLead
           post={lead}
           viewCount={viewCounts?.get(String(lead.id))}
@@ -100,9 +104,9 @@ const TopStories = ({
           />
         ))}
       </div>
-      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {rest.slice(2).map(post => (
-          <li key={post.id}>
+          <li className="grid grid-cols-1" key={post.id}>
             <BlogPostTile
               categories={categories}
               post={post}
@@ -123,12 +127,12 @@ const useSharedRenderViewerId = (): null | number => {
 };
 
 interface BlogIndexProps {
-  categories: BlogCategories;
+  categories: ReturnType<typeof blogIndexCategories>;
   hrefFor: (page: number) => string;
   page: number;
   posts: BlogPostPage | null;
   search: BlogListSearch;
-  selected?: BlogCategory;
+  selected?: BlogIndexCategory;
 }
 
 export const BlogIndex = ({
@@ -159,26 +163,26 @@ export const BlogIndex = ({
   const categories = isViewerRead
     ? (viewerCategories ?? renderedCategories)
     : renderedCategories;
+  const categoryById = React.useMemo(
+    () => new Map(categories.items.map(category => [category.id, category])),
+    [categories.items],
+  );
   const selected = renderedSelected
-    ? (categories.items.find(category => category.id === renderedSelected.id) ??
-      renderedSelected)
+    ? (categoryById.get(renderedSelected.id) ?? renderedSelected)
     : undefined;
   const router = useRouter();
   const [isPending, startTransition] = React.useTransition();
-  const categoryById = new Map(
-    categories.items.map(category => [category.id, category]),
-  );
   const edges = posts?.edges ?? [];
   // After hydration: the list itself renders once, shared by every reader.
   const viewCounts = useContentViewCounts({
-    contentTypeId: blogPostContentType.id,
+    contentTypeId: blogPostRef.id,
     ids: edges.map(post => post.id),
   });
   const hasTop = !selected && page === 1 && edges.length >= TOP_STORIES;
   const list = hasTop ? edges.slice(TOP_STORIES) : edges;
   const nav = {
     categories: categories.items,
-    categoryHref: (category: BlogCategory | undefined) =>
+    categoryHref: (category: BlogIndexCategory | undefined) =>
       category ? blogCategoryHref(category.slug) : BLOG_HREF,
     selected: selected?.id,
     total: categories.total,
@@ -203,12 +207,13 @@ export const BlogIndex = ({
               }}
               variant="outline"
             >
-              <RefreshCwIcon aria-hidden="true" />
+              <ArrowsClockwiseIcon aria-hidden="true" />
               {t("error.retry")}
             </Button>
           }
           description={t("error.desc")}
-          icon={<TriangleAlertIcon aria-hidden="true" />}
+          icon={<WarningIcon aria-hidden="true" weight="duotone" />}
+          role="alert"
           title={t("error.title")}
         />
       );
@@ -222,17 +227,18 @@ export const BlogIndex = ({
               className={buttonVariants({ variant: "outline" })}
               href={BLOG_HREF}
             >
+              <NewspaperIcon aria-hidden="true" weight="duotone" />
               {t("no_results.action")}
             </HrefLink>
           }
           description={t("no_results.desc")}
-          icon={<FolderOpenIcon aria-hidden="true" />}
+          icon={<FolderOpenIcon aria-hidden="true" weight="duotone" />}
           title={t("no_results.title")}
         />
       ) : (
         <BlogEmpty
           description={t("empty.desc")}
-          icon={<NewspaperIcon aria-hidden="true" />}
+          icon={<NewspaperIcon aria-hidden="true" weight="duotone" />}
           title={t("empty.title")}
         />
       );
@@ -241,7 +247,7 @@ export const BlogIndex = ({
     return (
       <>
         {list.length > 0 ? (
-          <ul aria-label={t("articles")} className="flex flex-col gap-5">
+          <ul aria-label={t("articles")} className="flex flex-col gap-4">
             {list.map(post => (
               <li key={post.id}>
                 <BlogPostCard
@@ -263,18 +269,34 @@ export const BlogIndex = ({
   };
 
   return (
-    <div className="container mx-auto flex max-w-7xl flex-col gap-8 px-4 py-8 md:py-12">
-      <header className="flex flex-col gap-3">
-        <h1 className="text-foreground flex items-center gap-3 text-3xl font-semibold tracking-tight text-balance md:gap-4 md:text-5xl">
+    <div className="container mx-auto flex max-w-7xl flex-col gap-4 px-4 py-4 sm:py-6">
+      <header className="flex min-w-0 flex-col gap-1.5">
+        {selected ? (
+          <HrefLink
+            href={BLOG_HREF}
+            data-page-transition="back"
+            className="text-muted-foreground hover:text-foreground inline-flex min-h-11 w-fit items-center gap-2 text-sm font-medium underline-offset-4 hover:underline"
+          >
+            <ArrowLeftIcon
+              aria-hidden="true"
+              className="size-4 rtl:rotate-180"
+            />
+            {t("all_articles")}
+          </HrefLink>
+        ) : null}
+        <h1 className="text-foreground flex items-center gap-2 text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
           {selected ? (
             <BlogCategorySwatch
               category={selected}
-              className="size-6 rounded-md md:size-9 md:rounded-lg"
+              className="size-5 rounded-md"
+              {...sharedPagePart("avatar")}
             />
           ) : null}
-          {selected?.name ?? t("title")}
+          <span {...sharedPagePart("title")}>
+            {selected?.name ?? t("title")}
+          </span>
         </h1>
-        <p className="text-muted-foreground max-w-2xl text-base leading-relaxed text-pretty md:text-lg">
+        <p className="text-muted-foreground max-w-2xl text-sm leading-relaxed text-pretty">
           {selected
             ? selected.access.canRead
               ? t("article_count", { count: selected.articleCount })
@@ -282,6 +304,12 @@ export const BlogIndex = ({
             : t("desc")}
         </p>
       </header>
+
+      {categories.items.length > 0 ? (
+        <div className="lg:hidden">
+          <BlogCategoryChips {...nav} />
+        </div>
+      ) : null}
 
       {hasTop ? (
         <TopStories
@@ -291,19 +319,13 @@ export const BlogIndex = ({
         />
       ) : null}
 
-      {categories.items.length > 0 ? (
-        <div className="lg:hidden">
-          <BlogCategoryChips {...nav} />
-        </div>
-      ) : null}
-
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_17rem]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <section
           aria-labelledby="blog-list-heading"
           className="flex min-w-0 flex-col gap-4"
         >
           <h2
-            className="text-foreground text-xl font-semibold tracking-tight"
+            className="text-foreground text-lg font-semibold tracking-tight text-balance"
             id="blog-list-heading"
           >
             {hasTop

@@ -14,6 +14,7 @@ import {
 } from "./server";
 
 export type { FetcherClientOptions, UniversalFetcher, UniversalRawFetcher };
+export { createPageFetcher } from "./page-data";
 export type {
   AllEndpoints,
   ApiRequest,
@@ -28,7 +29,6 @@ export type {
   ApiEndpoint,
   ApiPluginContract,
 } from "@vitnode/api/lib/fetcher/contract";
-export type { ApiPluginRegistry } from "@vitnode/api/lib/fetcher/registry";
 
 type IsomorphicFetcher = (request: never) => Promise<Response>;
 
@@ -46,14 +46,19 @@ type IsomorphicFetcher = (request: never) => Promise<Response>;
  *
  * On the server it forwards the visitor's cookie, user agent and IP to the API
  * at `VITNODE_API_URL` (or this request's origin). In the browser it sends
- * credentials and reports a `429` as a `vitnode:rate-limit` window event. For
+ * credentials, reports a `429` as a `vitnode:rate-limit` window event, and
+ * opens the "Confirm it's you" dialog when a route with `confirmIdentity` asks
+ * for it, then sends the request again. If the member cancels you get the `403`,
+ * for which `isIdentityConfirmationCancelled` is `true`: show no error. For
  * server-only options - `allowSaveCookies`, `additionalHeaders`, `origin` - use
  * the fetcher from `@vitnode/core/tanstack/fetcher/server`.
  *
  * Resolves with the `Response` for every status except `500` - check `res.ok`
  * or `res.status` before reading the body; any other `4xx` or `5xx` is also
  * logged to the console. Rejects on a `500` (with the response body in the
- * message) and on network failure.
+ * message), on network failure, and before sending anything when a path
+ * parameter is not one URL segment: pass text such as a slug through
+ * `encodeURIComponent`.
  *
  * @example
  * ```ts
@@ -86,3 +91,4 @@ export const fetcher = createIsomorphicFn()
 export const rawFetcher = createIsomorphicFn()
   .server(serverRawFetcher)
   .client(rawFetcherClient) as UniversalRawFetcher;
+export type { ApiPluginRegistry } from "@vitnode/api/lib/fetcher/registry";

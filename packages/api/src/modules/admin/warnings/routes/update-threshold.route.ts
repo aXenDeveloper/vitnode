@@ -7,7 +7,8 @@ import { moderationWarningThresholdUpdatedEvent } from "@/events/moderation";
 import { auditDiff } from "@/lib/audit/diff";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
-import { errorSchema, json } from "@/modules/moderation/moderation.schema";
+import { errorSchema } from "@/modules/moderation/moderation.schema";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { LOCK_THRESHOLDS, pointsTaken, TARGET } from "../lib/threshold-rows";
 import {
@@ -25,10 +26,7 @@ export const updateWarningThresholdAdminRoute = buildRoute({
       "Edit, enable or disable a threshold (Admin only). Changes apply to future warnings only - nobody is suspended or unsuspended because of them",
     request: {
       params: idParams,
-      body: {
-        required: true,
-        content: { "application/json": { schema: thresholdBody } },
-      },
+      body: jsonBody(thresholdBody),
     },
     responses: {
       200: json(z.object({ id: z.number() }), "Threshold updated"),

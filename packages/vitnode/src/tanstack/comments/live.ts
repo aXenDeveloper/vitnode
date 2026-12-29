@@ -62,7 +62,6 @@ const keepDrafts = <TRecord, TId extends ContentId>(
   after: ContentCommentNode<TRecord, TId>[],
   drafts: ReadonlySet<string>,
 ): ContentCommentNode<TRecord, TId>[] => {
-  if (drafts.size === 0) return after;
   const next = [...after];
 
   for (const node of before) {
@@ -108,36 +107,34 @@ export const mergeContentCommentBranches = <TRecord, TId extends ContentId>(
     skip?: (branchKey: string) => boolean;
   } = {},
 ): ContentCommentsData<TRecord, TId> => {
-  const answers = new Map(
-    result.branches
-      .filter(branch => !skip(keyOf(branch.id)))
-      .map(branch => [keyOf(branch.id), branch]),
-  );
+  const answers = new Map<string, (typeof result.branches)[number]>();
+  for (const branch of result.branches) {
+    const key = keyOf(branch.id);
+    if (!skip(key)) answers.set(key, branch);
+  }
 
   const pages = data.pages.map(page => {
-    let changed = false;
     const items: ContentCommentNode<TRecord, TId>[] = [];
-    let index = 0;
-    while (index < page.items.length) {
+    let start = 0;
+    for (let index = 0; index < page.items.length; index++) {
       const item = page.items[index];
-      const answer = item.depth === 1 ? answers.get(keyOf(item.id)) : undefined;
-      let end = index + 1;
-      while (end < page.items.length && page.items[end].depth > 1) end++;
+      if (item.depth !== 1) continue;
+      const answer = answers.get(keyOf(item.id));
+      if (!answer) continue;
 
-      if (answer) {
-        changed = true;
-        items.push(
-          ...keepDrafts(
-            page.items.slice(index, end),
-            answer.status === "ok" ? answer.items : [],
-            drafts,
-          ),
-        );
-      } else {
-        items.push(...page.items.slice(index, end));
-      }
-      index = end;
+      items.push(...page.items.slice(start, index));
+      start = index + 1;
+      while (start < page.items.length && page.items[start].depth > 1) start++;
+      const next = answer.status === "ok" ? answer.items : [];
+      items.push(
+        ...(drafts.size
+          ? keepDrafts(page.items.slice(index, start), next, drafts)
+          : next),
+      );
+      index = start - 1;
     }
+    const changed = start > 0;
+    if (changed) items.push(...page.items.slice(start));
 
     return {
       ...page,
@@ -152,14 +149,17 @@ export const mergeContentCommentBranches = <TRecord, TId extends ContentId>(
 };
 
 /** Every top-level id on the loaded pages. */
-const loadedBranches = <TRecord, TId extends ContentId>(
+const indexBranches = <TRecord, TId extends ContentId>(
   data: ContentCommentsData<TRecord, TId> | undefined,
-): Set<string> =>
-  new Set(
-    (data?.pages ?? []).flatMap(page =>
-      page.items.filter(item => item.depth === 1).map(item => keyOf(item.id)),
-    ),
-  );
+): ReadonlySet<string> => {
+  const keys = new Set<string>();
+  for (const page of data?.pages ?? []) {
+    for (const item of page.items) {
+      if (item.depth === 1) keys.add(keyOf(item.id));
+    }
+  }
+  return keys;
+};
 
 /**
  * Appends the comments that came after the last loaded one as a new page,
@@ -180,7 +180,7 @@ export const appendContentCommentsTail = <TRecord, TId extends ContentId>(
     pageInfo: { ...page.pageInfo, totalCount: tail.pageInfo.totalCount },
     replyCount: tail.replyCount,
   }));
-  const loaded = loadedBranches(data);
+  const loaded = indexBranches(data);
   const items: ContentCommentNode<TRecord, TId>[] = [];
   let skipping = false;
   for (const item of tail.items) {
@@ -200,13 +200,9 @@ export const appendContentCommentsTail = <TRecord, TId extends ContentId>(
 /** The last cursor of the loaded pages, `null` before any comment. */
 const tailCursor = <TRecord, TId extends ContentId>(
   data: ContentCommentsData<TRecord, TId>,
-): null | string => {
-  for (const page of data.pages.toReversed()) {
-    if (page.pageInfo.endCursor !== null) return page.pageInfo.endCursor;
-  }
-
-  return null;
-};
+): null | string =>
+  data.pages.findLast(page => page.pageInfo.endCursor !== null)?.pageInfo
+    .endCursor ?? null;
 
 export interface ContentCommentsLiveSnapshot {
   arrived: readonly string[];
@@ -320,6 +316,17 @@ export const createContentCommentsLive = <TRecord, TId extends ContentId>({
     queryClient.getQueryData<Data>(threadKey);
   const isFetching = (): boolean => query()?.state.fetchStatus === "fetching";
 
+  // Signals in a burst share the same immutable query snapshot. A refetch,
+  // page append or branch replacement automatically gets a fresh index.
+  const indexes = new WeakMap<Data, ReadonlySet<string>>();
+  const loadedBranches = (current = data()): ReadonlySet<string> => {
+    const cached = current && indexes.get(current);
+    if (cached) return cached;
+    const keys = indexBranches(current);
+    if (current) indexes.set(current, keys);
+    return keys;
+  };
+
   /** Resolves once the thread query is not fetching. */
   const idle = async (): Promise<void> => {
     if (!isFetching()) return;
@@ -330,24 +337,20 @@ export const createContentCommentsLive = <TRecord, TId extends ContentId>({
 
   const draftKeys = (): Set<string> => new Set(drafts.keys());
 
-  const findNode = (key: string) =>
-    data()
-      ?.pages.flatMap(page => page.items)
-      .find(item => keyOf(item.id) === key);
+  /** Index one snapshot per operation, including bulk writes across pages. */
+  const loadedNodes = () => {
+    const nodes = new Map<string, ContentCommentNode<TRecord, TId>>();
+    for (const page of data()?.pages ?? [])
+      for (const node of page.items) nodes.set(keyOf(node.id), node);
+    return nodes;
+  };
 
-  /** The top-level id a loaded comment hangs from. */
-  const branchOf = (id: ContentId): null | string => {
-    const items = new Map(
-      (data()?.pages ?? []).flatMap(page =>
-        page.items.map(item => [keyOf(item.id), item] as const),
-      ),
-    );
-    let node = items.get(keyOf(id));
+  const branchOf = (nodes: ReturnType<typeof loadedNodes>, key: string) => {
+    let node = nodes.get(key);
     for (let hop = 0; node && hop < 64; hop++) {
-      if (node.depth === 1 || node.parentId === null) return keyOf(node.id);
-      node = items.get(keyOf(node.parentId));
+      if (node.depth === 1 || node.parentId === null) return node;
+      node = nodes.get(keyOf(node.parentId));
     }
-
     return null;
   };
 
@@ -509,9 +512,11 @@ export const createContentCommentsLive = <TRecord, TId extends ContentId>({
   const pump = (): void => {
     if (disposed || isFetching()) return;
     while (active < maxRequests) {
-      const batch = [...dirty]
-        .filter(key => !inFlight.has(key))
-        .slice(0, CONTENT_THREAD_BRANCHES_MAX);
+      const batch: string[] = [];
+      for (const key of dirty) {
+        if (!inFlight.has(key)) batch.push(key);
+        if (batch.length === CONTENT_THREAD_BRANCHES_MAX) break;
+      }
       if (batch.length === 0) return;
       batch.forEach(key => dirty.delete(key));
       void request(batch);
@@ -555,7 +560,7 @@ export const createContentCommentsLive = <TRecord, TId extends ContentId>({
     }
     removals.clear();
     failed.clear();
-    const loaded = loadedBranches(data());
+    const loaded = loadedBranches();
     for (const key of newBranches) if (loaded.has(key)) newBranches.delete(key);
     setSnapshot({ refreshError: false });
   };
@@ -594,18 +599,18 @@ export const createContentCommentsLive = <TRecord, TId extends ContentId>({
     }
 
     beforeChange();
-    const loadedBefore = loadedBranches(data());
+    const loadedBefore = loadedBranches();
     queryClient.setQueryData<Data>(threadKey, old =>
       old ? appendContentCommentsTail(old, tail, tailCursor(old)) : old,
     );
     refreshPermissions(new Set(tail.items.map(item => keyOf(item.id))));
 
-    const loaded = loadedBranches(data());
+    const loaded = loadedBranches();
     const appended = tail.items
       .filter(item => item.depth === 1)
       .map(item => keyOf(item.id))
       .filter(key => loaded.has(key) && !loadedBefore.has(key));
-    const missing = [...newBranches].filter(key => !loaded.has(key));
+    const missing = [...newBranches].some(key => !loaded.has(key));
     newBranches.clear();
     setSnapshot({
       ...(appended.length > 0
@@ -614,7 +619,7 @@ export const createContentCommentsLive = <TRecord, TId extends ContentId>({
       refreshError: false,
     });
     // Published long after it was written, so it sits among loaded ones.
-    if (missing.length > 0) await reconcileNow();
+    if (missing) await reconcileNow();
 
     return true;
   };
@@ -623,6 +628,7 @@ export const createContentCommentsLive = <TRecord, TId extends ContentId>({
   let showAgain = false;
 
   const pendingAtEnd = (): boolean => {
+    if (!newBranches.size) return false;
     const current = data();
     if (!current || current.pages.at(-1)?.pageInfo.hasNextPage !== false) {
       return false;
@@ -708,18 +714,18 @@ export const createContentCommentsLive = <TRecord, TId extends ContentId>({
      * are read.
      */
     refresh: async (commentIds: ContentId[]): Promise<void> => {
-      const keys = [
-        ...new Set(
-          commentIds.flatMap(id => {
-            const branch = branchOf(id);
-            if (branch === null) return [];
-            const node = findNode(branch);
-            if (node) ids.set(branch, node.id);
-
-            return [branch];
-          }),
-        ),
-      ];
+      const branches = new Set<string>();
+      if (commentIds.length) {
+        const nodes = loadedNodes();
+        for (const id of commentIds) {
+          const top = branchOf(nodes, keyOf(id));
+          if (!top) continue;
+          const key = keyOf(top.id);
+          ids.set(key, top.id);
+          branches.add(key);
+        }
+      }
+      const keys = [...branches];
       keys.forEach(key => dirty.delete(key));
       await Promise.all(keys.map(async key => await inFlight.get(key)));
       await idle();
@@ -774,7 +780,7 @@ export const createContentCommentsLive = <TRecord, TId extends ContentId>({
         held = false;
         clearTimeout(timer);
         ownPosts--;
-        const loaded = loadedBranches(data());
+        const loaded = loadedBranches();
         for (const key of newBranches) {
           if (loaded.has(key)) newBranches.delete(key);
         }
@@ -796,7 +802,7 @@ export const createContentCommentsLive = <TRecord, TId extends ContentId>({
 
       const key = keyOf(signal.branchId);
       const current = data();
-      if (loadedBranches(current).has(key)) {
+      if (current && loadedBranches(current).has(key)) {
         if (signal.removedId !== undefined) {
           const removed = removals.get(key) ?? new Set<string>();
           removed.add(keyOf(signal.removedId));
@@ -833,12 +839,12 @@ export const createContentCommentsLive = <TRecord, TId extends ContentId>({
         return;
       }
       drafts.delete(key);
-      const node = findNode(key);
+      const nodes = loadedNodes();
+      const node = nodes.get(key);
       if (node?.removed && node.record !== null) {
-        const branch = branchOf(node.id);
-        if (branch !== null) {
-          const top = findNode(branch);
-          if (top) markDirty(top.id);
+        const top = branchOf(nodes, key);
+        if (top) {
+          markDirty(top.id);
           coalescer.flush();
         }
       }

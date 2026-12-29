@@ -1,12 +1,17 @@
+import type { QueryClient } from "@tanstack/react-query";
 import type { RichTextDocument } from "@vitnode/api/content/rich-text/document";
 import type { BanScope } from "@vitnode/api/lib/moderation/bans";
-import type { WarningMessage } from "@vitnode/api/lib/moderation/warnings";
+import type {
+  SanctionType,
+  WarningMessage,
+} from "@vitnode/api/lib/moderation/warnings";
 
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { manifest } from "@vitnode/api/manifest";
 
 import { fetcherClient } from "@/lib/fetcher-client";
 import { fetcher } from "@/tanstack/fetcher";
+import { errorCodeOf } from "@/views/auth/sso/error-code-of";
 
 import { ModcpRequestError } from "../modcp/modcp-query";
 
@@ -22,6 +27,13 @@ export const ACCOUNT_STATUS_QUERY_KEY = [
   "moderation",
   "account-status",
 ] as const;
+
+export const invalidateStanding = async (queryClient: QueryClient) =>
+  await Promise.all(
+    [WARNINGS_QUERY_ROOT, ACCOUNT_STATUS_QUERY_KEY].map(
+      async queryKey => await queryClient.invalidateQueries({ queryKey }),
+    ),
+  );
 
 const fetchWarningReasons = async () => {
   const response = await fetcher({
@@ -72,6 +84,10 @@ export type ModcpStaffWarning = ModcpMemberStanding["warnings"][number];
 
 export type ModcpSanction = NonNullable<
   ModcpMemberStanding["sanctions"]
+>[number];
+
+export type ModcpInheritedSanction = NonNullable<
+  ModcpMemberStanding["inherited"]
 >[number];
 
 export const memberStandingQueryOptions = (userId: number) =>
@@ -219,6 +235,7 @@ const WARNING_FAILURES = [
   "expiration_override_forbidden",
   "forbidden",
   "idempotency_conflict",
+  "invalid_end",
   "invalid_expiration",
   "invalid_points",
   "not_found",
@@ -247,10 +264,8 @@ export type WarningResult<T> =
   | { failure: WarningFailure; ok: false };
 
 const failureOf = async (response: Response): Promise<WarningFailure> => {
-  const body = (await response.json().catch(() => null)) as null | {
-    error?: unknown;
-  };
-  const reported = WARNING_FAILURES.find(failure => failure === body?.error);
+  const code = await errorCodeOf(response);
+  const reported = WARNING_FAILURES.find(failure => failure === code);
   if (reported) return reported;
   if (response.status === 400) return "validation";
   if (response.status === 401) return "unauthenticated";
@@ -350,6 +365,26 @@ export const revokeWarning = async ({
       }),
   );
 
+export interface ApplySanctionInput {
+  endsAt: Date | null;
+  idempotencyKey: string;
+  reason: string;
+  type: SanctionType;
+  userId: number;
+}
+
+export const applySanction = async ({ userId, ...body }: ApplySanctionInput) =>
+  await settle(
+    async () =>
+      await fetcherClient({
+        plugin: manifest.id,
+        args: { body, params: { id: userId } },
+        method: "post",
+        module: "moderation",
+        path: "/members/{id}/sanctions",
+      }),
+  );
+
 export const revokeSanction = async ({
   id,
   reason,
@@ -414,6 +449,6 @@ export const suspendMember = async ({ userId, ...body }: SuspendMemberInput) =>
         args: { body: { ...body, type: "suspension" }, params: { id: userId } },
         method: "post",
         module: "moderation",
-        path: "/members/{id}/sanctions",
+        path: "/members/{id}/suspensions",
       }),
   );

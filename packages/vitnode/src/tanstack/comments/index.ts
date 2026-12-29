@@ -1,7 +1,19 @@
-export { contentCommentAuthor, contentCommentAuthorName } from "./author";
+export type {
+  ContentCommentActivityView,
+  ContentCommentsActivityRender,
+} from "./activity";
+export { ContentCommentsActivity, placeContentActivity } from "./activity";
+export {
+  contentCommentAttribution,
+  contentCommentAuthor,
+  contentCommentAuthorName,
+} from "./author";
 export { ContentCommentsClosedNote } from "./closed-note";
 export type { ContentCommentComposerFormProps as ContentCommentComposerProps } from "./composer-form";
-export type { ContentCommentsDisplay } from "./content-comments";
+export type {
+  ContentCommentRenderState,
+  ContentCommentsDisplay,
+} from "./content-comments";
 export {
   CONTENT_COMMENT_ANCHOR_PREFIX,
   ContentCommentItem,
@@ -11,12 +23,16 @@ export {
   ContentCommentsLiveStatus,
   ContentCommentsLoadMore,
   ContentCommentsNewSeparator,
+  ContentCommentsUnreadSeparator,
 } from "./content-comments";
+export type { ContentCommentHideFormProps } from "./hide-form";
 export type { ContentCommentItemState } from "./item";
 export {
   ContentCommentActions,
   ContentCommentComposer,
+  LazyHideForm as ContentCommentHideForm,
   preloadContentCommentComposer,
+  loadHideForm as preloadContentCommentHideForm,
   useContentCommentItem,
 } from "./item";
 export { ContentCommentsRequestError } from "./live";
@@ -36,6 +52,8 @@ export type {
 } from "./thread";
 export {
   buildContentCommentTree,
+  contentCommentRecords,
+  contentCommentUnreadIds,
   contentCommentWriteOutcome,
   countContentCommentReplies,
   shareContentCommentTree,
@@ -51,6 +69,8 @@ export type {
   ContentCommentsController,
 } from "./use-content-comments";
 export {
+  contentCommentsActivityQueryOptions,
   contentCommentsQueryOptions,
+  queryContentCommentPermissions,
   useContentComments,
 } from "./use-content-comments";

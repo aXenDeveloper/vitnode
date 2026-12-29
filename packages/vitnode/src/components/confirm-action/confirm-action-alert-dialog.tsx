@@ -1,4 +1,4 @@
-import { cn } from "cn";
+import { WarningCircleIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -19,18 +19,23 @@ import { ContentConfirmAction } from "./content";
  * `onOpenChange`.
  *
  * `onSubmit` runs as a form action, with the confirm button spinning until it
- * settles; call its `onClose` to close the dialog after success. `title` and
- * `description` default to a generic "Are you sure?" text.
+ * settles; call its `onClose` to close the dialog after success.
+ *
+ * Always pass `title`, naming the action and the thing, and a `textSubmit` that
+ * repeats its verb. Without them the dialog falls back to generic text.
  *
  * @example
  * ```tsx
  * <ConfirmActionAlertDialog
+ *   description="Its comments go with it. You can’t undo this."
  *   onSubmit={async ({ onClose }) => {
- *     await deletePost(id);
+ *     await deletePost(post.id);
  *     onClose();
  *   }}
+ *   textSubmit="Delete post"
+ *   title={`Delete “${post.title}”?`}
  * >
- *   <Button variant="destructive">Delete</Button>
+ *   <Button variant="destructive">Delete post</Button>
  * </ConfirmActionAlertDialog>
  * ```
  */
@@ -49,6 +54,7 @@ export const ConfirmActionAlertDialog = ({
     children?: React.ReactElement;
     description?: React.ReactNode;
     finalFocus?: React.ComponentProps<typeof AlertDialogContent>["finalFocus"];
+    /** Decorative icon above the title. Defaults to a warning symbol. */
     icon?: React.ReactNode;
     title?: React.ReactNode;
   }) => {
@@ -60,30 +66,29 @@ export const ConfirmActionAlertDialog = ({
 
       <AlertDialogContent
         finalFocus={finalFocus}
-        size={icon ? "sm" : "default"}
+        footer={
+          <ContentConfirmAction
+            onSubmit={onSubmit}
+            submitVariant={submitVariant}
+            textSubmit={textSubmit}
+          />
+        }
+        size="sm"
       >
         <AlertDialogHeader>
-          {icon ? (
-            <AlertDialogMedia
-              className={cn(
-                submitVariant === "destructive" &&
-                  "bg-destructive/10 text-destructive dark:bg-destructive/20",
-              )}
-            >
-              {icon}
-            </AlertDialogMedia>
-          ) : null}
+          <AlertDialogMedia
+            aria-hidden
+            className={
+              submitVariant === "destructive" ? "text-destructive" : undefined
+            }
+          >
+            {icon ?? <WarningCircleIcon aria-hidden weight="duotone" />}
+          </AlertDialogMedia>
           <AlertDialogTitle>{title ?? t("title")}</AlertDialogTitle>
           <AlertDialogDescription>
             {description ?? t("desc")}
           </AlertDialogDescription>
         </AlertDialogHeader>
-
-        <ContentConfirmAction
-          onSubmit={onSubmit}
-          submitVariant={submitVariant}
-          textSubmit={textSubmit}
-        />
       </AlertDialogContent>
     </AlertDialog>
   );

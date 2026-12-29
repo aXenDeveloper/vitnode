@@ -25,7 +25,7 @@ function getJobChanges(
   existingJob: CronJobFromDb,
 ): { description?: boolean; schedule?: boolean } {
   const changes: { description?: boolean; schedule?: boolean } = {};
-  if (existingJob.description !== job.description) {
+  if (existingJob.description !== (job.description ?? null)) {
     changes.description = true;
   }
   if (existingJob.schedule !== job.schedule) {

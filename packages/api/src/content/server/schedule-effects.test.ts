@@ -198,9 +198,7 @@ describe("runContentScheduleEffects", () => {
   });
 
   it("credits the content type's plugin, not the core queue handler", async () => {
-    // Core owns `content-schedule-effects`, so `c.get("plugin")` says
-    // `@vitnode/core` while this runs. The event still belongs to whoever owns
-    // the content type, and the owner has to be passed explicitly to say so.
+    // `c.get("plugin")` says `@vitnode/core` while the queue handler runs.
     const { c, emit, search } = harness();
 
     await runContentScheduleEffects(c, payload());
@@ -220,8 +218,6 @@ describe("runContentScheduleEffects", () => {
   });
 
   it("never republishes - it only announces", async () => {
-    // The reason this is a separate task at all. Nothing here calls the
-    // editorial service, so a retry cannot move the record again.
     const { c, effectsErrors, emit } = harness();
 
     await runContentScheduleEffects(c, payload());
@@ -239,8 +235,6 @@ describe("runContentScheduleEffects", () => {
   });
 
   it("turns the payload's ISO strings back into dates", async () => {
-    // `published` carries `publishedAt: Date`, and a listener must not be able
-    // to tell a scheduled publish from a clicked one.
     const { c, emit } = harness();
 
     await runContentScheduleEffects(c, payload());
@@ -279,9 +273,7 @@ describe("runContentScheduleEffects", () => {
 
   describe("retrying", () => {
     it("throws when no web origin accepted the invalidation", async () => {
-      // The failure this task exists for: a scheduled unpublish whose cache
-      // expiry did not land must be retried, and retrying the *publish* would
-      // skip the expiry entirely.
+      // Retrying the publish instead would skip the expiry entirely.
       const { c } = harness({ origins: { [WEB]: 403 } });
 
       await expect(runContentScheduleEffects(c, payload())).rejects.toThrow(
@@ -298,8 +290,6 @@ describe("runContentScheduleEffects", () => {
     });
 
     it("still expires the cache when search failed", async () => {
-      // Two independent systems. One being down is not a reason to skip the
-      // other, and both are retried together afterwards.
       const { c, fetch } = harness({ searchError: new Error("down") });
 
       await expect(runContentScheduleEffects(c, payload())).rejects.toThrow();
@@ -320,10 +310,8 @@ describe("runContentScheduleEffects", () => {
 
   describe("multi-origin cache delivery", () => {
     it("retries when one of two origins refused it", async () => {
-      // The dangerous case, and the one that used to pass. Two web apps behind
-      // one API: if only one expired its cache after a scheduled unpublish, the
-      // other keeps serving the withdrawn page - and calling that "delivered"
-      // means it never gets another chance to.
+      // If only one of two apps expired its cache, the other keeps serving the
+      // withdrawn page.
       const { c } = harness({ origins: { [MIRROR]: 403, [WEB]: 200 } });
 
       await expect(runContentScheduleEffects(c, payload())).rejects.toThrow(
@@ -356,9 +344,6 @@ describe("runContentScheduleEffects", () => {
 
   describe("event delivery", () => {
     it("retries when a listener failed", async () => {
-      // `EventsModel.emit` reports rather than throws, so a failure is only
-      // visible in the result. Discarding it made a dead notification listener
-      // indistinguishable from a delivered one.
       const { c } = harness({ event: eventFailed });
 
       await expect(runContentScheduleEffects(c, payload())).rejects.toThrow(
@@ -386,8 +371,6 @@ describe("runContentScheduleEffects", () => {
     });
 
     it("treats an event with no listeners as delivered", async () => {
-      // Nobody subscribed is not a failure. `delivered: 0` with no failures is
-      // the ordinary shape for an event nothing listens to.
       const { c } = harness({ event: { ...eventDelivered, delivered: 0 } });
 
       await expect(
@@ -449,8 +432,6 @@ describe("runContentScheduleEffects", () => {
   });
 
   it("gives up quietly when the content type has been removed", async () => {
-    // No definition means no event to build and no document to write. Retrying
-    // would never succeed, and the record is already correctly published.
     const { c, emit, fetch, search } = harness({ registered: false });
 
     const outcome = await runContentScheduleEffects(c, payload());

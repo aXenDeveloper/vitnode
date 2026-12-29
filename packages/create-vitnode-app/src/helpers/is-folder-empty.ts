@@ -48,7 +48,7 @@ export function isFolderEmpty(root: string, name: string): boolean {
     }
 
     console.log(
-      "\nEither try using a new directory name, or remove the files listed above.\n",
+      "\nUse another directory name, or remove the files listed above.\n",
     );
 
     return false;

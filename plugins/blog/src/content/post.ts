@@ -1,6 +1,7 @@
 import { defineContentType, field } from "@vitnode/api/content";
 
 import { blogCategoryContentType } from "./category";
+import { BLOG_POST_DEFAULT_LOCALE, blogPostRef } from "./refs";
 
 /**
  * The blog article (`blog.post`, table `blog_posts`) - the blog's reference
@@ -22,11 +23,11 @@ import { blogCategoryContentType } from "./category";
  * `@vitnode/blog/database/posts`.
  */
 export const blogPostContentType = defineContentType({
-  id: "blog.post",
+  id: blogPostRef.id,
   tableName: "blog_posts",
 
   localization: {
-    defaultLocale: "en",
+    defaultLocale: BLOG_POST_DEFAULT_LOCALE,
     // A locale with no translation of its own is served the default language's.
     fallback: "default",
   },
@@ -152,7 +153,7 @@ export const blogPostContentType = defineContentType({
   },
 
   delivery: {
-    path: "/blog/article/:slug",
+    path: blogPostRef.delivery.path,
     redirects: true,
     seo: {
       titleField: "title",

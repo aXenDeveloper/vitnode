@@ -5,11 +5,10 @@ import type { AnyContentTypeDefinition } from "../types";
 import type { ContentEditorialOutcome } from "./editorial-service";
 import type { ContentModel } from "./model";
 
-import { requireContentId } from "../ids";
 import { contentEditorialEffects } from "./editorial-effects";
 import { emitContentEvent } from "./emit";
 import { contentPublicStateOf } from "./page-cache";
-import { contentSearchAdvancedValues, syncContentSearch } from "./search-sync";
+import { syncContentRecordSearch } from "./search-sync";
 
 /**
  * Events and search indexing after a committed write on a content type without
@@ -84,12 +83,7 @@ export const contentPlainWriteEffects = async <
     );
   }
 
-  await syncContentSearch(c, definition, {
-    advanced: await contentSearchAdvancedValues(
-      c,
-      model,
-      requireContentId(definition.idStrategy, id, definition.id),
-    ),
+  await syncContentRecordSearch(c, model, {
     ...(operation === "update" ? { changedFields } : {}),
     ...(operation === "publish" ? { changed: true } : {}),
     operation,

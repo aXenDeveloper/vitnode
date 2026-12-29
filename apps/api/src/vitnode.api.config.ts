@@ -8,6 +8,7 @@ import { VITNODE_LOGO_SVG } from "@vitnode/api/lib/og-image/vitnode-logo";
 import { postgresDatabase } from "@vitnode/api/lib/postgres-database";
 import { buildApiConfig } from "@vitnode/api/vitnode.config";
 import { blogApiPlugin } from "@vitnode/blog/config.api";
+import { ElasticsearchSearchAdapter } from "@vitnode/elasticsearch";
 import { forumApiPlugin } from "@vitnode/forum/config.api";
 import { NodeCronAdapter } from "@vitnode/node-cron";
 import { NodemailerEmailAdapter } from "@vitnode/nodemailer";
@@ -15,8 +16,6 @@ import { NodemailerEmailAdapter } from "@vitnode/nodemailer";
 import { StripePaymentAdapter } from "@vitnode/stripe";
 // import { SupabaseStorageAdapter } from "@vitnode/supabase-storage";
 import { config } from "dotenv";
-import { newsroomApiPlugin } from "newsroom/config.api";
-import { paymentsDemoApiPlugin } from "payments-demo/config.api";
 
 import { i18n } from "./i18n.js";
 
@@ -28,12 +27,7 @@ export const POSTGRES_URL =
   process.env.POSTGRES_URL ?? "postgresql://root:root@localhost:5432/vitnode";
 
 export const vitNodeApiConfig = buildApiConfig({
-  plugins: [
-    blogApiPlugin(),
-    forumApiPlugin(),
-    newsroomApiPlugin(),
-    paymentsDemoApiPlugin(),
-  ],
+  plugins: [blogApiPlugin(), forumApiPlugin()],
   ai: {
     models: [
       {
@@ -79,6 +73,18 @@ export const vitNodeApiConfig = buildApiConfig({
   redis: process.env.REDIS_URL
     ? { url: process.env.REDIS_URL, password: process.env.REDIS_PASSWORD }
     : undefined,
+  // Without ELASTICSEARCH_NODE, search runs on Postgres. After switching, the
+  // new index is filled by a queued rebuild once cron runs.
+  search: process.env.ELASTICSEARCH_NODE
+    ? {
+        adapter: ElasticsearchSearchAdapter({
+          node: process.env.ELASTICSEARCH_NODE,
+        }),
+      }
+    : undefined,
+  notifications: {
+    push: { enabled: true, subject: "mailto:you@example.com" },
+  },
   email: {
     adapter: NodemailerEmailAdapter({
       from: process.env.NODE_MAILER_FROM,
@@ -88,9 +94,7 @@ export const vitNodeApiConfig = buildApiConfig({
     }),
     logo: {
       text: "VitNode Email Test",
-      // Served by the web app, not by this one. Stage 17 moved the file from
-      // `apps/docs/public` (which answered on 3000) to `apps/web/public`, and
-      // `vite dev --port 3000` is where that is reachable.
+      // The demo serves this logo from apps/demo/public.
       src: "http://localhost:3000/logo_vitnode_dark.png",
     },
   },
@@ -129,6 +133,7 @@ export const vitNodeApiConfig = buildApiConfig({
   },
   authorization: {
     passkeys: true,
+    twoFactor: { requireForAdmins: false },
     ssoAdapters: [
       DiscordSSOApiPlugin({
         clientId: process.env.DISCORD_CLIENT_ID,
@@ -158,6 +163,7 @@ export const vitNodeApiConfig = buildApiConfig({
       // PayPalSSOApiPlugin({ clientId: process.env.PAYPAL_CLIENT_ID, clientSecret: process.env.PAYPAL_CLIENT_SECRET, environment: "sandbox" }),
       // RedditSSOApiPlugin({ clientId: process.env.REDDIT_CLIENT_ID, clientSecret: process.env.REDDIT_CLIENT_SECRET, userAgent: process.env.REDDIT_USER_AGENT }),
       // SlackSSOApiPlugin({ clientId: process.env.SLACK_CLIENT_ID, clientSecret: process.env.SLACK_CLIENT_SECRET, teamId: process.env.SLACK_TEAM_ID }),
+      // SteamSSOApiPlugin(),
       // TikTokSSOApiPlugin({ clientKey: process.env.TIKTOK_CLIENT_KEY, clientSecret: process.env.TIKTOK_CLIENT_SECRET }),
       // TwitchSSOApiPlugin({ clientId: process.env.TWITCH_CLIENT_ID, clientSecret: process.env.TWITCH_CLIENT_SECRET }),
       // TwitterSSOApiPlugin({ clientId: process.env.TWITTER_CLIENT_ID, clientSecret: process.env.TWITTER_CLIENT_SECRET }),

@@ -29,9 +29,13 @@ export type ContentRefreshScope =
  *   fails can still take it off screen.
  * - `thread`: the thread's root record changed in a way that can move who may
  *   read it. Read the thread again, and drop it when that is refused.
+ * - `extension`: something a plugin shows beside the thread changed, such as
+ *   the totals of a forum poll on its topic. `key` names what, so only its
+ *   reader refetches; the thread itself did not change.
  */
 export type ContentRefreshSignal =
   | { branchId: ContentId; kind: "branch"; removedId?: ContentId }
+  | { key: string; kind: "extension" }
   | { kind: "list" }
   | { kind: "thread" };
 
@@ -61,7 +65,7 @@ export type ContentRefreshServerMessage =
       room?: string;
       type: "error";
     }
-  | { clientId: string; room: string; type: "joined" }
+  | { clientId: string; revision?: string; room: string; type: "joined" }
   | { room: string; signal: ContentRefreshSignal; type: "changed" };
 
 /** Core's channel for Content Engine live refresh, on the shared WebSocket. */

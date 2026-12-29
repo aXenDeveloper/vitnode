@@ -14,9 +14,8 @@ describe("socketUserIdFromSession", () => {
   });
 
   it("reports an unread session as unknown, not as a guest", () => {
-    // No cache entry, or a failed read that `retry: false` left without data.
-    // Answering `null` here would be inventing a guest, and on a client-side
-    // read it is the first value of every page load.
+    // Answering `null` would invent a guest, and on the client this is the
+    // first value of every page load.
     expect(socketUserIdFromSession(undefined)).toBeUndefined();
   });
 });

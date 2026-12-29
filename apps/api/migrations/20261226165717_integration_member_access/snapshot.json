@@ -1,0 +1,560 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "0b79cce3-49b5-46f9-893a-1e3d8c952185",
+  "prevIds": [
+    "4e83c509-35ac-442b-8a1c-d690c3d1c486"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_oauth_attempts"
+      ],
+      "writes": [
+        "s|fk|public.core_oauth_attempts.core_oauth_attempts_actorId_core_users_id_fkey",
+        "n|fk|public.core_oauth_attempts.core_oauth_attempts_actorId_core_users_id_fkey",
+        "e|fk|public.core_oauth_attempts.core_oauth_attempts_actorId_core_users_id_fkey",
+        "n|con|public.core_oauth_attempts.core_oauth_attempts_actorId_core_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_oauth_attempts",
+        "n|sch|public",
+        "e|col|public.core_oauth_attempts.actorId"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_users_oauth_grants"
+      ],
+      "writes": [
+        "s|fk|public.core_users_oauth_grants.core_users_oauth_grants_userId_core_users_id_fkey",
+        "n|fk|public.core_users_oauth_grants.core_users_oauth_grants_userId_core_users_id_fkey",
+        "e|fk|public.core_users_oauth_grants.core_users_oauth_grants_userId_core_users_id_fkey",
+        "n|con|public.core_users_oauth_grants.core_users_oauth_grants_userId_core_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_users_oauth_grants",
+        "n|sch|public",
+        "e|col|public.core_users_oauth_grants.userId"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_oauth_logs"
+      ],
+      "writes": [
+        "s|tbl|public.core_oauth_logs",
+        "n|tbl|public.core_oauth_logs",
+        "e|tbl|public.core_oauth_logs",
+        "n|rel|public.core_oauth_logs",
+        "n|type|public.core_oauth_logs"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_oauth_policies"
+      ],
+      "writes": [
+        "s|tbl|public.core_oauth_policies",
+        "n|tbl|public.core_oauth_policies",
+        "e|tbl|public.core_oauth_policies",
+        "n|rel|public.core_oauth_policies",
+        "n|type|public.core_oauth_policies"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_oauth_attempts"
+      ],
+      "writes": [
+        "s|ck|public.core_oauth_attempts.core_oauth_attempt_owner",
+        "n|ck|public.core_oauth_attempts.core_oauth_attempt_owner",
+        "e|ck|public.core_oauth_attempts.core_oauth_attempt_owner",
+        "n|con|public.core_oauth_attempts.core_oauth_attempt_owner"
+      ],
+      "reads": [
+        "n|tbl|public.core_oauth_attempts",
+        "n|sch|public",
+        "e|col|public.core_oauth_attempts.ownerId",
+        "e|col|public.core_oauth_attempts.kind",
+        "e|col|public.core_oauth_attempts.actorId"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_users_oauth_grants"
+      ],
+      "writes": [
+        "s|ck|public.core_users_oauth_grants.core_oauth_grant_owner",
+        "n|ck|public.core_users_oauth_grants.core_oauth_grant_owner",
+        "e|ck|public.core_users_oauth_grants.core_oauth_grant_owner",
+        "n|con|public.core_users_oauth_grants.core_oauth_grant_owner"
+      ],
+      "reads": [
+        "n|tbl|public.core_users_oauth_grants",
+        "n|sch|public",
+        "e|col|public.core_users_oauth_grants.ownerId",
+        "e|col|public.core_users_oauth_grants.userId"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_users_oauth_permissions"
+      ],
+      "writes": [
+        "s|ck|public.core_users_oauth_permissions.core_oauth_permission_owner",
+        "n|ck|public.core_users_oauth_permissions.core_oauth_permission_owner",
+        "e|ck|public.core_users_oauth_permissions.core_oauth_permission_owner",
+        "n|con|public.core_users_oauth_permissions.core_oauth_permission_owner"
+      ],
+      "reads": [
+        "n|tbl|public.core_users_oauth_permissions",
+        "n|sch|public",
+        "e|col|public.core_users_oauth_permissions.ownerId",
+        "e|col|public.core_users_oauth_permissions.kind"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_users_oauth_grants",
+        "core_oauth_grant_user_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_oauth_grant_user_idx",
+        "n|idx|public.core_oauth_grant_user_idx",
+        "e|idx|public.core_oauth_grant_user_idx",
+        "n|rel|public.core_oauth_grant_user_idx"
+      ],
+      "reads": [
+        "e|tbl|public.core_users_oauth_grants",
+        "n|sch|public",
+        "e|col|public.core_users_oauth_grants.userId"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_oauth_attempts",
+        "kind"
+      ],
+      "writes": [
+        "s|col|public.core_oauth_attempts.kind",
+        "n|col|public.core_oauth_attempts.kind",
+        "e|col|public.core_oauth_attempts.kind"
+      ],
+      "reads": [
+        "n|tbl|public.core_oauth_attempts",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_oauth_attempts",
+        "plugin"
+      ],
+      "writes": [
+        "s|col|public.core_oauth_attempts.plugin",
+        "n|col|public.core_oauth_attempts.plugin",
+        "e|col|public.core_oauth_attempts.plugin"
+      ],
+      "reads": [
+        "n|tbl|public.core_oauth_attempts",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_oauth_attempts",
+        "permission"
+      ],
+      "writes": [
+        "s|col|public.core_oauth_attempts.permission",
+        "n|col|public.core_oauth_attempts.permission",
+        "e|col|public.core_oauth_attempts.permission"
+      ],
+      "reads": [
+        "n|tbl|public.core_oauth_attempts",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_oauth_attempts",
+        "fingerprint"
+      ],
+      "writes": [
+        "s|col|public.core_oauth_attempts.fingerprint",
+        "n|col|public.core_oauth_attempts.fingerprint",
+        "e|col|public.core_oauth_attempts.fingerprint"
+      ],
+      "reads": [
+        "n|tbl|public.core_oauth_attempts",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_oauth_attempts",
+        "actorId"
+      ],
+      "writes": [
+        "s|col|public.core_oauth_attempts.actorId",
+        "n|col|public.core_oauth_attempts.actorId",
+        "e|col|public.core_oauth_attempts.actorId"
+      ],
+      "reads": [
+        "n|tbl|public.core_oauth_attempts",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_users_oauth_grants",
+        "userId"
+      ],
+      "writes": [
+        "s|col|public.core_users_oauth_grants.userId",
+        "n|col|public.core_users_oauth_grants.userId",
+        "e|col|public.core_users_oauth_grants.userId"
+      ],
+      "reads": [
+        "n|tbl|public.core_users_oauth_grants",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_users_oauth_permissions",
+        "kind"
+      ],
+      "writes": [
+        "s|col|public.core_users_oauth_permissions.kind",
+        "n|col|public.core_users_oauth_permissions.kind",
+        "e|col|public.core_users_oauth_permissions.kind"
+      ],
+      "reads": [
+        "n|tbl|public.core_users_oauth_permissions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_users_oauth_permissions",
+        "core_oauth_permission_plugin_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_oauth_permission_plugin_idx",
+        "n|idx|public.core_oauth_permission_plugin_idx",
+        "e|idx|public.core_oauth_permission_plugin_idx",
+        "n|rel|public.core_oauth_permission_plugin_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_users_oauth_permissions",
+        "n|sch|public",
+        "n|col|public.core_users_oauth_permissions.plugin",
+        "n|col|public.core_users_oauth_permissions.provider",
+        "n|col|public.core_users_oauth_permissions.permission"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_oauth_attempts"
+      ],
+      "writes": [
+        "s|fk|public.core_oauth_attempts.core_oauth_attempts_ownerId_core_users_id_fkey",
+        "n|fk|public.core_oauth_attempts.core_oauth_attempts_ownerId_core_users_id_fkey",
+        "e|fk|public.core_oauth_attempts.core_oauth_attempts_ownerId_core_users_id_fkey",
+        "n|con|public.core_oauth_attempts.core_oauth_attempts_ownerId_core_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_oauth_attempts",
+        "n|sch|public",
+        "n|tbl|public.core_users",
+        "n|sch|public",
+        "n|col|public.core_oauth_attempts.ownerId",
+        "n|col|public.core_users.id",
+        "e|uniqueness|public.core_users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_users_oauth_grants"
+      ],
+      "writes": [
+        "s|fk|public.core_users_oauth_grants.core_users_oauth_grants_ownerId_core_users_id_fkey",
+        "n|fk|public.core_users_oauth_grants.core_users_oauth_grants_ownerId_core_users_id_fkey",
+        "e|fk|public.core_users_oauth_grants.core_users_oauth_grants_ownerId_core_users_id_fkey",
+        "n|con|public.core_users_oauth_grants.core_users_oauth_grants_ownerId_core_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_users_oauth_grants",
+        "n|sch|public",
+        "n|tbl|public.core_users",
+        "n|sch|public",
+        "n|col|public.core_users_oauth_grants.ownerId",
+        "n|col|public.core_users.id",
+        "e|uniqueness|public.core_users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_oauth_attempts",
+        "name": "core_oauth_attempts_ownerId_core_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "ownerId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_oauth_grants",
+        "name": "core_users_oauth_grants_ownerId_core_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "ownerId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"core_oauth_logs\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"core_oauth_policies\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"core_oauth_attempts\",\"kind\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"core_oauth_attempts\",\"plugin\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"core_oauth_attempts\",\"permission\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"core_oauth_attempts\",\"fingerprint\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"core_oauth_attempts\",\"actorId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"core_oauth_logs\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"core_oauth_logs\",\"action\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"core_oauth_logs\",\"actorId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"core_oauth_logs\",\"kind\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"core_oauth_logs\",\"provider\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"core_oauth_logs\",\"plugin\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"core_oauth_logs\",\"permission\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"core_oauth_logs\",\"createdAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"core_oauth_policies\",\"kind\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"core_oauth_policies\",\"plugin\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"core_oauth_policies\",\"provider\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"core_oauth_policies\",\"permission\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"core_oauth_policies\",\"fingerprint\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"core_users_oauth_grants\",\"userId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"core_users_oauth_permissions\",\"kind\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"core_oauth_logs_created_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"core_oauth_grant_user_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"core_oauth_attempts\",\"core_oauth_attempts_actorId_core_users_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"core_oauth_logs\",\"core_oauth_logs_actorId_core_users_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"core_users_oauth_grants\",\"core_users_oauth_grants_userId_core_users_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"core_oauth_policies\",\"core_oauth_policies_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"core_oauth_logs\",\"core_oauth_logs_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"core_oauth_attempts\",\"core_oauth_attempt_owner\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"core_users_oauth_grants\",\"core_oauth_grant_owner\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"core_users_oauth_permissions\",\"core_oauth_permission_owner\"]"
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"core_oauth_permission_plugin_idx\"]",
+      "set": {
+        "columns": [
+          {
+            "value": "plugin",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "provider",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "permission",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ]
+      }
+    }
+  ]
+}

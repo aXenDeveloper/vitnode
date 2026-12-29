@@ -1,7 +1,10 @@
+import { ArrowLeftIcon, ChatsIcon } from "@phosphor-icons/react/ssr";
 import { parseContentContainerColor } from "@vitnode/api/content/containers/color";
 import { parseContentContainerIcon } from "@vitnode/api/content/containers/icon";
+import { AuthorAttribution } from "@vitnode/core/components/author-attribution";
 import { Avatar } from "@vitnode/core/components/avatar";
-import { DateFormat } from "@vitnode/core/components/date-format";
+import { resolveRoleName } from "@vitnode/core/components/role-name";
+import { Badge } from "@vitnode/core/components/ui/badge";
 import {
   BreadcrumbItem,
   BreadcrumbLink,
@@ -21,10 +24,9 @@ import { UserFormat } from "@vitnode/core/components/user-format";
 import { UserPreview } from "@vitnode/core/components/user-preview";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { cn } from "cn";
-import { MessagesSquareIcon } from "lucide-react";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
 
-import type { ForumPerson } from "./forum-data";
+import type { ForumAttribution, ForumPerson } from "./forum-data";
 
 import { FORUM_HREF } from "./forum-links";
 
@@ -56,6 +58,24 @@ export const forumPageCrumbs = (Page: React.ComponentType) => ({
     </>
   ),
 });
+
+/** The way back above a page's title. */
+export const BackLink = ({
+  children,
+  href,
+}: {
+  children: React.ReactNode;
+  href: string;
+}) => (
+  <HrefLink
+    className="text-muted-foreground hover:text-foreground relative flex w-fit items-center gap-1.5 text-sm underline-offset-4 transition-colors duration-150 hover:underline pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-3"
+    data-page-transition="back"
+    href={href}
+  >
+    <ArrowLeftIcon aria-hidden="true" className="size-4 rtl:rotate-180" />
+    {children}
+  </HrefLink>
+);
 
 export const ForumShell = ({
   actions,
@@ -126,8 +146,8 @@ export const ForumIcon = ({
   className,
   color,
   icon,
-}: {
-  className?: string;
+  ...props
+}: Omit<React.ComponentProps<"span">, "children" | "color" | "style"> & {
   /** The forum's `color` field; the primary color when unset. */
   color?: null | string;
   icon: null | string | undefined;
@@ -144,10 +164,11 @@ export const ForumIcon = ({
         className,
       )}
       style={tint ? forumTint(tint) : undefined}
+      {...props}
     >
       <ContainerIcon
         className={isImage ? "size-full rounded-none" : "size-5 text-xl"}
-        fallback={<MessagesSquareIcon className="size-5" />}
+        fallback={<ChatsIcon aria-hidden className="size-5" weight="duotone" />}
         value={icon}
       />
     </span>
@@ -183,20 +204,35 @@ export const PersonAvatar = ({
     />
   );
 
-export const PersonName = ({ person }: { person: ForumPerson }) => {
-  const t = useTranslations("@vitnode/forum.forums");
-
-  return person ? (
+/** A member with a link to their profile, or who wrote it without an account. */
+export const PersonName = ({
+  attribution,
+  person,
+}: {
+  attribution: ForumAttribution;
+  person: ForumPerson;
+}) =>
+  person ? (
     <UserFormat format link user={person} />
   ) : (
-    <span className="text-muted-foreground font-medium">
-      {t("deleted_user")}
-    </span>
+    <AuthorAttribution attribution={attribution} />
+  );
+
+/** The member's primary role in the reader's language, in the role's color. */
+export const PersonRole = ({ person }: { person: ForumPerson }) => {
+  const locale = useLocale();
+  const name = resolveRoleName({ name: person?.role.name ?? [] }, locale);
+  if (!name) return null;
+
+  return (
+    <Badge
+      className="max-w-40 shrink"
+      style={person?.role.color ? { color: person.role.color } : undefined}
+      variant="outline"
+    >
+      <span className="truncate">{name}</span>
+    </Badge>
   );
 };
 
-export const TimeAgo = ({ date }: { date: string }) => (
-  <time dateTime={new Date(date).toISOString()}>
-    <DateFormat date={date} />
-  </time>
-);
+export { DateFormat as TimeAgo } from "@vitnode/core/components/date-format";

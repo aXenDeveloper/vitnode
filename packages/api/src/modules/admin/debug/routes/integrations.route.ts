@@ -1,127 +1,125 @@
-import { inArray, sql } from "drizzle-orm";
+import { inArray } from "drizzle-orm";
 import { z } from "zod";
 
 import { buildRoute } from "@/builders";
 import { core_queue } from "@/database/queue";
 import { getQueueStatus } from "@/lib/api/get-queue-status";
 import { cacheStore } from "@/lib/cache";
-import { INSECURE_DEFAULT_CRON_SECRET } from "@/lib/config";
+import { isCronSecretRejected } from "@/lib/config";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { loadCronHealth } from "@/modules/cron/lib/load-cron-health";
+import { json } from "@/modules/openapi";
 import { isRealtimePubSubEnabled, isWebSocketEnabled } from "@/ws/registry";
+
+import { activeQueueCounts } from "../../status-counts";
 
 export const integrationsDebugAdminRoute = buildRoute({
   adminStaffPermission: coreStaffPermissions.admin.system.canView,
   route: {
     method: "get",
     description:
-      "Report whether the core integrations (AI, WebSocket, Redis, Email, Captcha, Cron) are active on the server.",
+      "Report whether the core integrations (AI, WebSocket, Redis, Email, Push, Captcha, Cron) are active on the server.",
     path: "/integrations",
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              ai: z.object({
-                // `true` when at least one AI language model is configured
-                // (`buildApiConfig({ ai: { models } })`).
-                active: z.boolean(),
-                // Configured AI language models (id + display name). The first
-                // entry is the default. Used to populate the "Test AI" dialog.
-                models: z.array(z.object({ id: z.string(), name: z.string() })),
-              }),
-              captcha: z.object({
-                active: z.boolean(),
-                type: z
-                  .enum(["cloudflare_turnstile", "recaptcha_v3"])
-                  .nullable(),
-              }),
-              contentPreview: z.object({
-                // `true` when at least one content type has
-                // `editorial.preview.enabled`, i.e. the preview routes exist.
-                active: z.boolean(),
-                // How many content types can mint preview links.
-                contentTypes: z.number(),
-              }),
-              cron: z.object({
-                // `true` when a cron adapter is configured, i.e. an in-process
-                // scheduler is running the registered jobs automatically.
-                active: z.boolean(),
-                // Registered cron jobs. Always >= 1 since core ships a job.
-                jobs: z.number(),
-                // ISO timestamp of the most recent cron execution, or `null`
-                // when no job has run yet.
-                lastRun: z.string().nullable(),
-                overdueJobs: z.number(),
-                // `false` when `CRON_SECRET` is left at its well-known default,
-                // which leaves the cron endpoint effectively unauthenticated.
-                secure: z.boolean(),
-                stale: z.boolean(),
-              }),
-              email: z.object({
-                active: z.boolean(),
-              }),
-              queue: z.object({
-                // `true` when at least one handler is registered AND a cron
-                // adapter is configured AND its scheduler is running - the queue
-                // is drained by cron, so with cron off (or stale) tasks pile up
-                // unprocessed and the queue is reported inactive.
-                active: z.boolean(),
-                // `true` when handlers are registered but the queue is offline
-                // because the cron worker that drains it isn't running.
-                cronStale: z.boolean(),
-                // Number of pending tasks waiting to be processed.
-                pending: z.number(),
-                // Number of tasks currently being processed.
-                processing: z.number(),
-                // Registered queue task handlers across core + plugins.
-                tasks: z.number(),
-              }),
-              redis: z.object({
-                active: z.boolean(),
-                // `true` when Redis is configured but currently unreachable - a
-                // problem worth surfacing distinctly from "not set up at all".
-                configuredButDown: z.boolean(),
-              }),
-              storage: z.object({
-                // `true` when a storage adapter is configured, i.e. file
-                // uploads are enabled.
-                active: z.boolean(),
-              }),
-              webUrl: z.object({
-                configured: z.boolean(),
-              }),
-              websocket: z.object({
-                active: z.boolean(),
-                crossInstance: z.boolean(),
-              }),
-            }),
-          },
-        },
-        description: "Integration statuses",
-      },
+      200: json(
+        z.object({
+          ai: z.object({
+            // `true` when at least one AI language model is configured
+            // (`buildApiConfig({ ai: { models } })`).
+            active: z.boolean(),
+            // Configured AI language models (id + display name). The first
+            // entry is the default. Used to populate the "Test AI" dialog.
+            models: z.array(z.object({ id: z.string(), name: z.string() })),
+          }),
+          captcha: z.object({
+            active: z.boolean(),
+            type: z.enum(["cloudflare_turnstile", "recaptcha_v3"]).nullable(),
+          }),
+          contentPreview: z.object({
+            // `true` when at least one content type has
+            // `editorial.preview.enabled`, i.e. the preview routes exist.
+            active: z.boolean(),
+            // How many content types can mint preview links.
+            contentTypes: z.number(),
+          }),
+          cron: z.object({
+            // `true` when a cron adapter is configured, i.e. an in-process
+            // scheduler is running the registered jobs automatically.
+            active: z.boolean(),
+            // Registered cron jobs. Always >= 1 since core ships a job.
+            jobs: z.number(),
+            // ISO timestamp of the most recent cron execution, or `null`
+            // when no job has run yet.
+            lastRun: z.string().nullable(),
+            overdueJobs: z.number(),
+            // `false` when `CRON_SECRET` is empty or, outside development,
+            // a published default or placeholder: cron runs are refused.
+            secure: z.boolean(),
+            stale: z.boolean(),
+          }),
+          email: z.object({
+            active: z.boolean(),
+          }),
+          push: z.object({
+            // `true` when `notifications.push` is enabled in the API config.
+            active: z.boolean(),
+          }),
+          queue: z.object({
+            // `true` when at least one handler is registered AND a cron
+            // adapter is configured AND its scheduler is running - the queue
+            // is drained by cron, so with cron off (or stale) tasks pile up
+            // unprocessed and the queue is reported inactive.
+            active: z.boolean(),
+            // `true` when handlers are registered but the queue is offline
+            // because the cron worker that drains it isn't running.
+            cronStale: z.boolean(),
+            // Number of pending tasks waiting to be processed.
+            pending: z.number(),
+            // Number of tasks currently being processed.
+            processing: z.number(),
+            // Registered queue task handlers across core + plugins.
+            tasks: z.number(),
+          }),
+          redis: z.object({
+            active: z.boolean(),
+            // `true` when Redis is configured but currently unreachable - a
+            // problem worth surfacing distinctly from "not set up at all".
+            configuredButDown: z.boolean(),
+          }),
+          storage: z.object({
+            // `true` when a storage adapter is configured, i.e. file
+            // uploads are enabled.
+            active: z.boolean(),
+          }),
+          twoFactor: z.object({
+            // `authorization.twoFactor.requireForAdmins`: the AdminCP opens
+            // only for admins who use two-factor sign-in.
+            requiredForAdmins: z.boolean(),
+          }),
+          webUrl: z.object({
+            configured: z.boolean(),
+          }),
+          websocket: z.object({
+            active: z.boolean(),
+            crossInstance: z.boolean(),
+          }),
+        }),
+        "Integration statuses",
+      ),
     },
   },
   handler: async c => {
     const core = c.get("core");
     const captcha = core.captcha;
-    const redis = await cacheStore(c).status();
-
-    const queueGrouped = await c
-      .get("db")
-      .select({
-        status: core_queue.status,
-        count: sql<number>`count(*)::int`,
-      })
-      .from(core_queue)
-      .where(inArray(core_queue.status, ["pending", "processing"]))
-      .groupBy(core_queue.status);
-    const queuePending =
-      queueGrouped.find(row => row.status === "pending")?.count ?? 0;
-    const queueProcessing =
-      queueGrouped.find(row => row.status === "processing")?.count ?? 0;
-
-    const cronHealth = await loadCronHealth(c.get("db"));
+    const db = c.get("db");
+    const [redis, [counts], cronHealth] = await Promise.all([
+      cacheStore(c).status(),
+      db
+        .select(activeQueueCounts)
+        .from(core_queue)
+        .where(inArray(core_queue.status, ["pending", "processing"])),
+      loadCronHealth(db),
+    ]);
     const cronActive = core.hasCronAdapter;
     const previewContentTypes = core.contentTypes.filter(
       entry => entry.definition.editorial.preview.enabled,
@@ -154,19 +152,19 @@ export const integrationsDebugAdminRoute = buildRoute({
           jobs: core.cron.length,
           lastRun: cronHealth.lastRun?.toISOString() ?? null,
           overdueJobs: cronHealth.overdueJobs,
-          secure:
-            !!core.cronSecret &&
-            core.cronSecret !== INSECURE_DEFAULT_CRON_SECRET,
+          secure: !isCronSecretRejected(core.cronSecret),
           stale: cronHealth.stale,
         },
         email: {
           active: !!core.email?.adapter,
         },
+        push: {
+          active: !!core.notificationPush,
+        },
         queue: {
           active: queueStatus.active,
           cronStale: queueStatus.cronStale,
-          pending: queuePending,
-          processing: queueProcessing,
+          ...counts,
           tasks: core.queue.length,
         },
         redis: {
@@ -175,6 +173,9 @@ export const integrationsDebugAdminRoute = buildRoute({
         },
         storage: {
           active: !!core.storage?.adapter,
+        },
+        twoFactor: {
+          requiredForAdmins: core.authorization.twoFactor.requireForAdmins,
         },
         webUrl: {
           configured: !!process.env.VITNODE_WEB_URL?.trim(),

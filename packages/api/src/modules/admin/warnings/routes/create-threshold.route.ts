@@ -8,7 +8,7 @@ import { auditDiff } from "@/lib/audit/diff";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { WARNING_LIMITS } from "@/lib/moderation/warnings";
-import { json } from "@/modules/moderation/moderation.schema";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { LOCK_THRESHOLDS, pointsTaken, TARGET } from "../lib/threshold-rows";
 import { responses, thresholdBody } from "../warning-thresholds.schema";
@@ -21,10 +21,7 @@ export const createWarningThresholdAdminRoute = buildRoute({
     description:
       "Add a threshold (Admin only). It applies to warnings issued from now on; members already above it are not suspended",
     request: {
-      body: {
-        required: true,
-        content: { "application/json": { schema: thresholdBody } },
-      },
+      body: jsonBody(thresholdBody),
     },
     responses: {
       201: json(z.object({ id: z.number() }), "Threshold created"),

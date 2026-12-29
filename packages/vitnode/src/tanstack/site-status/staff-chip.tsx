@@ -1,6 +1,6 @@
 import type { SiteStatus } from "@vitnode/api/lib/site-status";
 
-import { ClockIcon, SettingsIcon } from "lucide-react";
+import { ClockIcon, GearSixIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -82,7 +82,11 @@ const ReopenTime = ({ opensAt }: { opensAt: string }) => {
 
   return (
     <p className="text-muted-foreground flex items-start gap-1.5 text-sm leading-relaxed tabular-nums">
-      <ClockIcon aria-hidden="true" className="mt-1 size-3.5 shrink-0" />
+      <ClockIcon
+        aria-hidden="true"
+        className="mt-1 size-3.5 shrink-0"
+        weight="duotone"
+      />
       {parts.done
         ? t("opening_soon")
         : t("label", {
@@ -131,11 +135,14 @@ export const SiteOfflineStaffChip = ({
   useOfflineDocumentTitle();
 
   return (
-    <div className="fixed start-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 sm:bottom-4">
+    <div
+      className="fixed start-4 bottom-[calc(var(--mobile-nav-offset,0px)+max(1rem,env(safe-area-inset-bottom)))] z-40"
+      data-page-chrome="offline-chip"
+    >
       <Popover>
         <PopoverTrigger
           aria-label={t("trigger_label")}
-          className="bg-card text-foreground hover:bg-muted focus-visible:ring-ring/50 aria-expanded:bg-muted flex h-10 cursor-pointer items-center gap-2 rounded-full px-3.5 text-sm font-medium shadow-md ring-1 ring-black/5 transition-[background-color,scale] duration-150 ease-out outline-none focus-visible:ring-3 active:scale-97 dark:ring-white/10"
+          className="bg-card text-foreground hover:bg-muted focus-visible:ring-ring/50 aria-expanded:bg-muted flex h-10 cursor-pointer items-center gap-2 rounded-full px-3.5 text-sm font-medium shadow-md ring-1 ring-black/5 transition-[background-color,scale] duration-150 ease-out outline-none focus-visible:ring-3 motion-safe:active:scale-97 dark:ring-white/10"
         >
           <span aria-hidden="true" className="relative flex size-2 shrink-0">
             <span className="bg-warn absolute inline-flex size-full rounded-full opacity-60 motion-safe:animate-ping" />
@@ -158,7 +165,7 @@ export const SiteOfflineStaffChip = ({
             className={buttonVariants({ variant: "outline", size: "sm" })}
             href={MANAGE_HREF}
           >
-            <SettingsIcon aria-hidden="true" />
+            <GearSixIcon aria-hidden="true" weight="duotone" />
             {t("manage")}
           </HrefLink>
         </PopoverContent>

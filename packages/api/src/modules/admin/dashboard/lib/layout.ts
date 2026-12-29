@@ -7,6 +7,7 @@ import type { AdminDashboardWidgetLayoutItem } from "@/database/dashboard";
 import type { EnvVitNode } from "@/middlewares/global.middleware";
 
 import { core_admin_dashboard } from "@/database/dashboard";
+import { DASHBOARD_WIDGETS_MAX } from "@/lib/dashboard-widgets";
 
 const widgetIdRegex = /^[@\w][\w./@-]*:[\w.-]+(#\d{1,3})?$/;
 
@@ -23,13 +24,29 @@ export const zodDashboardWidgetSettings = z
 
 const zodSize = z.union([z.literal(1), z.literal(2), z.literal(3)]);
 
+const geometry = {
+  columns: z
+    .union([
+      z.literal(3),
+      z.literal(4),
+      z.literal(6),
+      z.literal(8),
+      z.literal(9),
+      z.literal(12),
+    ])
+    .optional(),
+  locked: z.boolean().optional(),
+};
 export const zodDashboardWidgetLayoutItem = z.object({
+  ...geometry,
+  copyFrom: zodWidgetId.optional(),
   id: zodWidgetId,
   rows: zodSize.openapi({ example: 1 }),
   span: zodSize.openapi({ example: 2 }),
 });
 
 export const zodStoredDashboardWidget = z.object({
+  ...geometry,
   hidden: z.boolean().optional(),
   id: zodWidgetId,
   rows: zodSize.optional(),
@@ -37,12 +54,11 @@ export const zodStoredDashboardWidget = z.object({
   span: zodSize.optional(),
 });
 
-export const MAX_WIDGETS = 64;
-export const MAX_STORED_WIDGETS = MAX_WIDGETS * 2;
+export const MAX_STORED_WIDGETS = DASHBOARD_WIDGETS_MAX * 2;
 
 export const zodDashboardLayout = z.object({
   managed: z.array(zodWidgetId).max(MAX_STORED_WIDGETS),
-  widgets: z.array(zodDashboardWidgetLayoutItem).max(MAX_WIDGETS),
+  widgets: z.array(zodDashboardWidgetLayoutItem).max(DASHBOARD_WIDGETS_MAX),
 });
 
 const MAX_SETTINGS_BYTES = 64 * 1024;
@@ -52,15 +68,21 @@ const encoder = new TextEncoder();
 export const isSettingsTooLarge = (settings: unknown): boolean =>
   encoder.encode(JSON.stringify(settings ?? {})).length > MAX_SETTINGS_BYTES;
 
+/** A further copy of a repeatable widget: `notes#2`, not `notes`. */
+const isCopy = (id: string): boolean => id.includes("#");
+
+/**
+ * The stored layout after a save. A removed widget stays as a hidden entry, so
+ * one that is on by default doesn't return. A removed copy is forgotten: no
+ * default brings it back, and its entry would count towards
+ * {@link MAX_STORED_WIDGETS} forever.
+ */
 export const mergeLayoutForSave = ({
   incoming,
   managed,
   previous,
 }: {
-  incoming: Pick<
-    Required<AdminDashboardWidgetLayoutItem>,
-    "id" | "rows" | "span"
-  >[];
+  incoming: z.infer<typeof zodDashboardWidgetLayoutItem>[];
   managed: string[];
   previous: AdminDashboardWidgetLayoutItem[];
 }): AdminDashboardWidgetLayoutItem[] => {
@@ -73,10 +95,18 @@ export const mergeLayoutForSave = ({
     if (seen.has(widget.id)) continue;
     seen.add(widget.id);
 
-    const settings = previousById.get(widget.id)?.settings;
+    // Copies may inherit settings only from the same widget on this administrator’s board.
+    const source = widget.copyFrom;
+    const settings =
+      previousById.get(widget.id)?.settings ??
+      (source && source.split("#")[0] === widget.id.split("#")[0]
+        ? previousById.get(source)?.settings
+        : undefined);
     next.push({
       id: widget.id,
       span: widget.span,
+      ...(widget.columns ? { columns: widget.columns } : {}),
+      ...(widget.locked ? { locked: true } : {}),
       rows: widget.rows,
       ...(settings ? { settings } : {}),
     });
@@ -85,11 +115,12 @@ export const mergeLayoutForSave = ({
   for (const widget of previous) {
     if (seen.has(widget.id)) continue;
 
-    next.push(managedIds.has(widget.id) ? { ...widget, hidden: true } : widget);
+    if (!managedIds.has(widget.id)) next.push(widget);
+    else if (!isCopy(widget.id)) next.push({ ...widget, hidden: true });
   }
 
   for (const id of managed) {
-    if (seen.has(id) || previousById.has(id)) continue;
+    if (seen.has(id) || previousById.has(id) || isCopy(id)) continue;
     seen.add(id);
 
     next.push({ id, hidden: true });

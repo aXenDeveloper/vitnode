@@ -15,6 +15,7 @@ import {
 } from "@/database/notifications";
 import { core_roles } from "@/database/roles";
 import { core_users } from "@/database/users";
+import { describeError } from "@/lib/error-details";
 import { parseStoredNotificationData } from "@/lib/notifications/registry";
 import {
   plainNotificationText,
@@ -139,10 +140,10 @@ export const loadActorSummaries = async (
   const byItem = new Map<number, { actorId: number; seq: number }[]>();
   for (const row of rows) {
     if (row.notificationId === null || row.actorId === null) continue;
-    byItem.set(row.notificationId, [
-      ...(byItem.get(row.notificationId) ?? []),
-      { actorId: row.actorId, seq: row.seq },
-    ]);
+    const bucket = byItem.get(row.notificationId);
+    if (bucket) bucket.push({ actorId: row.actorId, seq: row.seq });
+    else
+      byItem.set(row.notificationId, [{ actorId: row.actorId, seq: row.seq }]);
   }
 
   const previewIds = [...byItem.values()].flatMap(list =>
@@ -263,7 +264,7 @@ export const presentNotification = (
     void c
       .get("log")
       .error(
-        `[Notifications] "${args.registered.definition.id}" failed to render: ${error instanceof Error ? error.message : String(error)}`,
+        `[Notifications] "${args.registered.definition.id}" failed to render: ${describeError(error)}`,
       );
 
     return null;

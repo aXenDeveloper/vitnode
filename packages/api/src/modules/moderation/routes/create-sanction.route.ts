@@ -34,7 +34,7 @@ const createSanctionSchema = z.object({
 export const createSanctionRoute = buildRoute({
   route: {
     method: "post",
-    path: "/members/{id}/sanctions",
+    path: "/members/{id}/suspensions",
     description:
       "Suspend a member directly, with a message they read and a staff-only note. With `ban`, also add their email and chosen IPs (from `GET /members/{id}/ips`) to the ban list in the same transaction. Needs `can_manage_sanctions`",
     request: { params: idParams, ...body(createSanctionSchema) },

@@ -2,6 +2,7 @@ import {
   contentVisibilityTransition,
   isContentHidden,
 } from "@vitnode/api/content/visibility";
+import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
 import { HiddenIcon } from "@/components/hidden-icon";
@@ -36,7 +37,7 @@ export const ContentFormHiddenIcon = ({
 
   return (
     <HiddenIcon
-      className={className}
+      className={cn("size-4", className)}
       label={t("hidden_record", { name: singular })}
     />
   );

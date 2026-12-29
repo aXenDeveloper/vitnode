@@ -1,28 +1,28 @@
+import { MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { SearchIcon } from "lucide-react";
+import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
+  InputGroup,
+  InputGroupAddon,
+} from "@/components/ui/input-group-layout";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
+import { PendingDialog } from "@/components/ui/pending-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 
-import type { HeaderSearchContent } from "./header-search-content";
+import type { HeaderSearchDialog } from "./header-search-dialog";
 
 import { useLocale } from "../i18n/locale";
 import { useSearchDialog } from "./use-search-dialog";
 
-const importHeaderSearchContent = async () =>
-  await import("./header-search-content");
+const subscribeToNothing = () => () => undefined;
+
+const importHeaderSearchDialog = async () =>
+  await import("./header-search-dialog");
 
 const HeaderSearchSkeleton = () => {
   const t = useTranslations("core.global");
@@ -30,12 +30,13 @@ const HeaderSearchSkeleton = () => {
   return (
     <div
       aria-busy
-      className="bg-muted ring-border rounded-xl p-1 shadow-2xl ring-1"
+      className="bg-muted ring-border rounded-xl p-1 shadow-xl ring-1"
     >
-      <div className="bg-popover ring-border flex h-14 items-center gap-3 rounded-lg px-4 ring-1 sm:h-16 sm:px-5">
-        <SearchIcon
+      <div className="bg-popover ring-border flex h-14 items-center gap-3 rounded-lg px-4 shadow-xs ring-1 sm:h-16 sm:px-5">
+        <MagnifyingGlassIcon
           aria-hidden
           className="text-muted-foreground size-5 shrink-0 sm:size-6"
+          weight="duotone"
         />
         <span className="text-muted-foreground flex-1 truncate text-lg sm:text-xl">
           {t("search_placeholder")}
@@ -65,14 +66,41 @@ const isOpenShortcut = (event: KeyboardEvent): boolean => {
   );
 };
 
-export const HeaderSearch = ({ firstSourceId }: { firstSourceId?: string }) => {
+/**
+ * How the search trigger looks: `auto` is an icon button on phones and a
+ * field from `md` up, `field` is always the field, `button` always the icon.
+ */
+export type HeaderSearchVariant = "auto" | "button" | "field";
+
+const BUTTON_CLASS_NAMES: Record<HeaderSearchVariant, string | undefined> = {
+  auto: "md:hidden",
+  button: undefined,
+  field: "hidden",
+};
+
+const FIELD_CLASS_NAMES: Record<HeaderSearchVariant, string> = {
+  auto: "hidden w-48 md:flex lg:w-64",
+  button: "hidden",
+  field: "flex w-full",
+};
+
+export const HeaderSearch = ({
+  className,
+  firstSourceId,
+  variant = "auto",
+}: {
+  /** Classes for the field, e.g. its width. */
+  className?: string;
+  firstSourceId?: string;
+  variant?: HeaderSearchVariant;
+}) => {
   const t = useTranslations("core.global");
   const router = useRouter();
   const queryClient = useQueryClient();
   const locale = useLocale();
   const prepareRef = React.useRef<null | Promise<void>>(null);
-  const [PreparedContent, setPreparedContent] = React.useState<
-    null | typeof HeaderSearchContent
+  const [PreparedDialog, setPreparedDialog] = React.useState<
+    null | typeof HeaderSearchDialog
   >(null);
   const pendingHrefRef = React.useRef<null | string>(null);
   // The palette has no Base UI trigger, so it is told where focus goes back.
@@ -84,18 +112,17 @@ export const HeaderSearch = ({ firstSourceId }: { firstSourceId?: string }) => {
         ? document.activeElement
         : null;
   };
-  const [isApple, setIsApple] = React.useState<boolean | undefined>(undefined);
-
-  React.useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect, react-you-might-not-need-an-effect/no-initialize-state
-    setIsApple(/Mac|iPhone|iPad|iPod/.test(navigator.userAgent));
-  }, []);
+  const isApple = React.useSyncExternalStore(
+    subscribeToNothing,
+    () => /Mac|iPhone|iPad|iPod/.test(navigator.userAgent),
+    () => undefined,
+  );
 
   const prepare = async () => {
-    prepareRef.current ??= importHeaderSearchContent()
+    prepareRef.current ??= importHeaderSearchDialog()
       .then(async module => {
         await module.prepareHeaderSearch({ locale, queryClient });
-        setPreparedContent(() => module.HeaderSearchContent);
+        setPreparedDialog(() => module.HeaderSearchDialog);
       })
       .catch(() => {
         prepareRef.current = null;
@@ -104,7 +131,7 @@ export const HeaderSearch = ({ firstSourceId }: { firstSourceId?: string }) => {
     await prepareRef.current;
   };
 
-  const { changeOpen, close, dialogProps, open, toggleFromKeyboard } =
+  const { changeOpen, close, dialogProps, mounted, open, toggleFromKeyboard } =
     useSearchDialog({ prepare });
 
   const onShortcut = React.useEffectEvent((event: KeyboardEvent) => {
@@ -144,7 +171,7 @@ export const HeaderSearch = ({ firstSourceId }: { firstSourceId?: string }) => {
         aria-haspopup="dialog"
         aria-keyshortcuts="Meta+K Control+K /"
         aria-label={t("search_dialog.open")}
-        className="md:hidden"
+        className={BUTTON_CLASS_NAMES[variant]}
         onClick={event => {
           returnFocusRef.current = event.currentTarget;
           changeOpen(true);
@@ -154,11 +181,15 @@ export const HeaderSearch = ({ firstSourceId }: { firstSourceId?: string }) => {
         size="icon"
         variant="ghost"
       >
-        <SearchIcon />
+        <MagnifyingGlassIcon aria-hidden weight="duotone" />
       </Button>
 
       <InputGroup
-        className="hidden w-48 cursor-text select-none md:flex lg:w-64"
+        className={cn(
+          "cursor-text select-none",
+          FIELD_CLASS_NAMES[variant],
+          className,
+        )}
         onClick={event => {
           returnFocusRef.current =
             event.currentTarget.querySelector<HTMLElement>("button");
@@ -178,7 +209,7 @@ export const HeaderSearch = ({ firstSourceId }: { firstSourceId?: string }) => {
           {t("search_placeholder")}
         </button>
         <InputGroupAddon>
-          <SearchIcon />
+          <MagnifyingGlassIcon aria-hidden weight="duotone" />
         </InputGroupAddon>
 
         {isApple !== undefined && (
@@ -191,33 +222,26 @@ export const HeaderSearch = ({ firstSourceId }: { firstSourceId?: string }) => {
         )}
       </InputGroup>
 
-      <Dialog
-        onOpenChange={changeOpen}
-        onOpenChangeComplete={handleOpenChangeComplete}
-        open={open}
-      >
-        <DialogContent
-          {...dialogProps}
-          finalFocus={() => returnFocusRef.current ?? true}
-          showCloseButton={false}
+      {mounted && PreparedDialog ? (
+        React.createElement(PreparedDialog, {
+          changeOpen,
+          dialogProps,
+          fallback: <HeaderSearchSkeleton />,
+          finalFocus: () => returnFocusRef.current ?? true,
+          firstSourceId,
+          onNavigate: navigateOnClose,
+          onOpenChangeComplete: handleOpenChangeComplete,
+          open,
+        })
+      ) : open ? (
+        <PendingDialog
+          className="top-4 bottom-auto w-[calc(100%-3rem)] overflow-visible bg-transparent sm:top-24 sm:max-w-2xl"
+          label={t("search_dialog.title")}
+          onDismiss={close}
         >
-          <DialogHeader className="sr-only">
-            <DialogTitle>{t("search_dialog.title")}</DialogTitle>
-            <DialogDescription>{t("search_dialog.desc")}</DialogDescription>
-          </DialogHeader>
-          <React.Suspense fallback={<HeaderSearchSkeleton />}>
-            {PreparedContent ? (
-              React.createElement(PreparedContent, {
-                firstSourceId,
-                onNavigate: navigateOnClose,
-                open,
-              })
-            ) : (
-              <HeaderSearchSkeleton />
-            )}
-          </React.Suspense>
-        </DialogContent>
-      </Dialog>
+          <HeaderSearchSkeleton />
+        </PendingDialog>
+      ) : null}
     </>
   );
 };

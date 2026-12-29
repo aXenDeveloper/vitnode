@@ -47,6 +47,11 @@ export const useReferenceOptions = ({
           ...Object.fromEntries(options.map(option => [option.value, option])),
         }));
       })
+      .catch((error: unknown) => {
+        // The chip falls back to its identifier.
+        // oxlint-disable-next-line no-console
+        console.error(error);
+      })
       // Marked asked either way, and in a `finally` rather than beside the
       // `setKnown` above: a lookup that fails has still been made, and leaving
       // these unasked would spin the same request on the next render forever.

@@ -1,0 +1,10 @@
+{
+  "title": "Search",
+  "icon": "MagnifyingGlass",
+  "pages": [
+    "../search",
+    "../search-suggestions",
+    "../search-external",
+    "../search-elasticsearch"
+  ]
+}

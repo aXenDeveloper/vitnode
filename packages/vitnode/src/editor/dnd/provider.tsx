@@ -22,18 +22,22 @@ import {
 } from "@dnd-kit/core";
 import { restrictToWindowEdges } from "@dnd-kit/modifiers";
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
+import { ColumnsIcon } from "@phosphor-icons/react/ssr";
 import { isBlockAreaInstance } from "@vitnode/api/blocks/area";
 import { parseBlockId } from "@vitnode/api/blocks/namespace";
 import { cn } from "cn";
-import { Columns2Icon } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 
+import {
+  WIDGET_OPTION_CLASS,
+  WidgetOptionBody,
+} from "@/components/widget-picker";
+
 import type {
   AnyBlockInstance,
   BlockIcon,
-  BlockRegistry,
   RegisteredBlock,
 } from "../../blocks/types";
 import type {
@@ -66,14 +70,10 @@ import { playLayoutFlip, snapshotLayout } from "../../lib/dnd/layout-flip";
 import { FinePointerSensor } from "../../lib/dnd/sensors";
 import { BlockGlyph } from "../block-picker/block-glyph";
 import { toBlockCatalogEntry } from "../block-picker/catalog";
-import {
-  BLOCK_CATALOG_CARD_CLASS,
-  BlockCatalogEntryCard,
-} from "../block-picker/entry-card";
 import { useVisualEditor } from "../context";
 import { dropCapacity } from "../state/bounds";
 import { targetCapabilities } from "../state/capabilities";
-import { containerNodes } from "../state/reducer";
+import { containerNodes, sameContainerRef } from "../state/reducer";
 import { EditableBlockBody } from "../zones/block-body";
 import { DND_REJECTION_LABELS } from "../zones/rejection-labels";
 import { zoneDisplayName } from "../zones/zone-name";
@@ -96,9 +96,6 @@ const PICK_UP_WITH_SPACE = {
   start: ["Space"],
 };
 
-const isRtl = (): boolean =>
-  typeof document !== "undefined" && document.dir === "rtl";
-
 type DragOverlayPreview =
   | { area: AreaCatalogEntry; kind: "catalog-area" }
   | { entry: BlockCatalogEntry; kind: "catalog-block" }
@@ -112,6 +109,33 @@ type DragOverlayPreview =
       namespace: null | string;
     }
   | { kind: "existing-area"; name: string };
+
+const overlayLabel = (
+  overlay: DragOverlayPreview,
+): NonNullable<EditorDndContextValue["slotLabel"]> => {
+  switch (overlay.kind) {
+    case "catalog-area":
+      return {
+        icon: <ColumnsIcon aria-hidden weight="duotone" />,
+        name: overlay.area.name,
+      };
+
+    case "catalog-block":
+      return {
+        icon: <BlockGlyph icon={overlay.entry.icon} />,
+        name: overlay.entry.name,
+      };
+
+    case "existing-area":
+      return {
+        icon: <ColumnsIcon aria-hidden weight="duotone" />,
+        name: overlay.name,
+      };
+
+    case "existing-block":
+      return { icon: <BlockGlyph icon={overlay.icon} />, name: overlay.name };
+  }
+};
 
 interface EditorDragPlan {
   container: EditorContainerRef | null;
@@ -130,9 +154,7 @@ const findRegisteredBlock = (
     if (found) return found;
   }
 
-  const fallback: BlockRegistry | undefined = getDefaultBlockRegistry();
-
-  return fallback?.get(type);
+  return getDefaultBlockRegistry()?.get(type);
 };
 
 const EDITOR_NODES: LayoutFlipTarget = {
@@ -154,8 +176,7 @@ const sameIndicator = (
     right !== null &&
     left.nodeId === right.nodeId &&
     left.edge === right.edge &&
-    left.areaId === right.areaId &&
-    left.zoneId === right.zoneId);
+    sameContainerRef(left, right));
 
 export const EditorDndProvider = ({
   children,
@@ -174,9 +195,13 @@ export const EditorDndProvider = ({
   const flipFromRef = useRef<LayoutSnapshot | null>(null);
   const dropSlot = dropSlotFor(dragging, dropIndicator);
 
-  const snapshotForSlot = (next: EditorDropIndicator | null) => {
-    if (reduceMotion || sameSlot(dropSlot, next)) return;
+  const captureLayout = useCallback(() => {
+    if (reduceMotion) return;
     flipFromRef.current ??= snapshotLayout(document.body, EDITOR_NODES);
+  }, [reduceMotion]);
+
+  const snapshotForSlot = (next: EditorDropIndicator | null) => {
+    if (!sameSlot(dropSlot, next)) captureLayout();
   };
 
   useLayoutEffect(() => {
@@ -263,36 +288,31 @@ export const EditorDndProvider = ({
     dragging !== null &&
     !isCatalogSource(dragging) &&
     dropIndicator !== null &&
-    dragging.container.zoneId === dropIndicator.zoneId &&
-    dragging.container.areaId === dropIndicator.areaId;
+    sameContainerRef(dragging.container, dropIndicator);
 
-  const slotLabel = useMemo<EditorDndContextValue["slotLabel"]>(() => {
-    if (overlay === null) return null;
-    if (overlay.kind === "catalog-area") {
-      return { icon: <Columns2Icon />, name: overlay.area.name };
-    }
-    if (overlay.kind === "catalog-block") {
-      return {
-        icon: <BlockGlyph icon={overlay.entry.icon} />,
-        name: overlay.entry.name,
-      };
-    }
-    if (overlay.kind === "existing-area") {
-      return { icon: <Columns2Icon />, name: overlay.name };
-    }
-
-    return { icon: <BlockGlyph icon={overlay.icon} />, name: overlay.name };
-  }, [overlay]);
+  const slotLabel = useMemo(
+    () => (overlay === null ? null : overlayLabel(overlay)),
+    [overlay],
+  );
 
   const dnd = useMemo<EditorDndContextValue>(
     () => ({
+      captureLayout,
       dragging,
       dragHeight,
       dropIndicator: dropSlot !== null || showsOwnSpot ? null : dropIndicator,
       dropSlot,
       slotLabel,
     }),
-    [dragging, dragHeight, dropIndicator, dropSlot, showsOwnSpot, slotLabel],
+    [
+      captureLayout,
+      dragging,
+      dragHeight,
+      dropIndicator,
+      dropSlot,
+      showsOwnSpot,
+      slotLabel,
+    ],
   );
 
   const dragName = useCallback(
@@ -346,8 +366,7 @@ export const EditorDndProvider = ({
         if (
           unplaced !== null &&
           !isCatalogSource(source) &&
-          source.container.zoneId === unplaced.container.zoneId &&
-          source.container.areaId === unplaced.container.areaId
+          sameContainerRef(source.container, unplaced.container)
         ) {
           return null;
         }
@@ -357,7 +376,7 @@ export const EditorDndProvider = ({
           pointerX: pointer.x,
           pointerY: pointer.y,
           rect: over.rect,
-          rtl: isRtl(),
+          rtl: document.dir === "rtl",
         });
       };
 
@@ -422,14 +441,15 @@ export const EditorDndProvider = ({
       });
     };
 
-    return {
-      onDragCancel: ({ active }) => {
-        const source = readDragSource(active.data.current);
+    const activeName = (active: Active): string => {
+      const source = readDragSource(active.data.current);
 
-        return t("dnd.cancelled", {
-          name: source === null ? String(active.id) : dragName(source),
-        });
-      },
+      return source === null ? String(active.id) : dragName(source);
+    };
+
+    return {
+      onDragCancel: ({ active }) =>
+        t("dnd.cancelled", { name: activeName(active) }),
       onDragEnd: ({ active, over }) => {
         const plan = planDrop(active, over);
         if (!plan) return undefined;
@@ -451,13 +471,8 @@ export const EditorDndProvider = ({
             );
       },
       onDragOver: ({ active, over }) => landing(active, over),
-      onDragStart: ({ active }) => {
-        const source = readDragSource(active.data.current);
-
-        return t("dnd.picked_up", {
-          name: source === null ? String(active.id) : dragName(source),
-        });
-      },
+      onDragStart: ({ active }) =>
+        t("dnd.picked_up", { name: activeName(active) }),
     };
   }, [dragName, planDrop, t]);
 
@@ -475,7 +490,7 @@ export const EditorDndProvider = ({
     pointerRef.current = null;
   };
 
-  const showIndicator = (active: Active, over: null | Over) => {
+  const showIndicator = ({ active, over }: DragMoveEvent | DragOverEvent) => {
     const next = planDrop(active, over)?.placement?.indicator ?? null;
     snapshotForSlot(dropSlotFor(dragging, next));
     const height = active.rect.current.initial?.height ?? 0;
@@ -490,14 +505,6 @@ export const EditorDndProvider = ({
     setDragging(readDragSource(active.data.current));
     setDragHeight(active.rect.current.initial?.height ?? 0);
     setSkipDropAnimation(false);
-  };
-
-  const onDragMove = ({ active, over }: DragMoveEvent) => {
-    showIndicator(active, over);
-  };
-
-  const onDragOver = ({ active, over }: DragOverEvent) => {
-    showIndicator(active, over);
   };
 
   const onDragEnd = ({ active, over }: DragEndEvent) => {
@@ -546,8 +553,8 @@ export const EditorDndProvider = ({
         modifiers={[restrictToWindowEdges]}
         onDragCancel={reset}
         onDragEnd={onDragEnd}
-        onDragMove={onDragMove}
-        onDragOver={onDragOver}
+        onDragMove={showIndicator}
+        onDragOver={showIndicator}
         onDragStart={onDragStart}
         sensors={sensors}
       >
@@ -564,24 +571,18 @@ export const EditorDndProvider = ({
             <DragLift>
               <div
                 className={cn(
-                  BLOCK_CATALOG_CARD_CLASS,
-                  "size-full",
+                  WIDGET_OPTION_CLASS,
+                  "ring-border size-full rounded-lg ring-1",
                   DRAG_OVERLAY_LIFT_CLASS,
                 )}
               >
-                <BlockCatalogEntryCard
+                <WidgetOptionBody
                   entry={
                     overlay.kind === "catalog-area"
                       ? overlay.area
                       : overlay.entry
                   }
-                  icon={
-                    overlay.kind === "catalog-area" ? (
-                      <Columns2Icon />
-                    ) : (
-                      <BlockGlyph icon={overlay.entry.icon} />
-                    )
-                  }
+                  icon={slotLabel?.icon}
                 />
               </div>
             </DragLift>
@@ -593,7 +594,7 @@ export const EditorDndProvider = ({
               overlay.instance !== undefined ? (
                 <div
                   className={cn(
-                    "bg-background text-foreground size-full overflow-hidden rounded-md border",
+                    "bg-card text-card-foreground size-full overflow-hidden rounded-xl border",
                     DRAG_OVERLAY_LIFT_CLASS,
                   )}
                 >
@@ -614,13 +615,9 @@ export const EditorDndProvider = ({
                 >
                   <span
                     aria-hidden="true"
-                    className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-sm [&_svg]:size-4"
+                    className="bg-muted text-foreground flex size-9 shrink-0 items-center justify-center rounded-md [&_svg]:size-5"
                   >
-                    {overlay.kind === "existing-area" ? (
-                      <Columns2Icon />
-                    ) : (
-                      <BlockGlyph icon={overlay.icon} />
-                    )}
+                    {slotLabel?.icon}
                   </span>
                   <span className="flex min-w-0 flex-col">
                     <span className="truncate text-sm leading-relaxed font-medium">

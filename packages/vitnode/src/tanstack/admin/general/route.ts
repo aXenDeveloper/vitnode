@@ -7,11 +7,7 @@ import type { AdminScreenContext } from "../screen";
 import { requireAdminPermission } from "../screen";
 
 /** Messages of AdminCP → System → General. */
-export const ADMIN_GENERAL_NAMESPACES = [
-  "admin.system.general",
-  "admin.system.counter",
-  "core.global",
-] as const;
+export { ADMIN_GENERAL_NAMESPACES } from "../namespaces";
 
 export interface AdminGeneralRouteData {
   description: string;

@@ -61,15 +61,15 @@ export const decodePageCacheTags = (
 ): string[] => {
   if (!value) return [];
 
-  return value
-    .split(",")
-    .map(part => part.trim())
-    .filter(part => part.length > 0)
-    .flatMap(part => {
-      try {
-        return [decodeURIComponent(part)];
-      } catch {
-        return [];
-      }
-    });
+  const tags: string[] = [];
+  for (const part of value.split(",")) {
+    const tag = part.trim();
+    if (!tag) continue;
+    try {
+      tags.push(decodeURIComponent(tag));
+    } catch {
+      // Ignore only this malformed tag.
+    }
+  }
+  return tags;
 };

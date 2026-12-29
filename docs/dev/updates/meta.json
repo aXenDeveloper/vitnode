@@ -1,0 +1,15 @@
+{
+  "title": "Updates",
+  "description": "Daily update checks and security updates for VitNode core and plugins, read from public JSON manifests",
+  "icon": "ArrowsClockwise",
+  "pages": [
+    "index",
+    "---Publish updates---",
+    "plugin-authors",
+    "manifest",
+    "security-updates",
+    "official-releases",
+    "---How it works---",
+    "lease"
+  ]
+}

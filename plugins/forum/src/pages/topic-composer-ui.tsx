@@ -1,19 +1,18 @@
+import { CheckIcon } from "@phosphor-icons/react/ssr";
 import {
-  Frame,
-  FrameAction,
-  FrameDescription,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@vitnode/core/components/ui/frame";
+  Card,
+  CardAction,
+  CardDescription,
+  CardHeader,
+  CardPanel,
+  CardTitle,
+} from "@vitnode/core/components/ui/card";
 import { cn } from "cn";
-import { CheckIcon } from "lucide-react";
 import React from "react";
 
 /**
- * A titled `Frame` section of the topic composer, shaped like the AdminCP
- * article editor's: icon, title, optional description and header action, with
- * the content in a padded panel.
+ * A titled topic composer card with the same header and padded panel as
+ * the AdminCP article editor.
  */
 export const ComposerFrame = ({
   action,
@@ -26,34 +25,45 @@ export const ComposerFrame = ({
   action?: React.ReactNode;
   children: React.ReactNode;
   description?: React.ReactNode;
-  icon: React.ElementType<{ "aria-hidden"?: boolean; className?: string }>;
+  icon: React.ElementType<{
+    "aria-hidden"?: boolean;
+    className?: string;
+    weight?: "duotone";
+  }>;
   panelClassName?: string;
   title: React.ReactNode;
 }) => {
   const titleId = React.useId();
 
   return (
-    <Frame aria-labelledby={titleId} className="w-full" render={<section />}>
-      <FrameHeader>
-        <FrameTitle
+    <Card
+      aria-labelledby={titleId}
+      className="w-full"
+      render={<section />}
+      variant="secondary"
+    >
+      <CardHeader>
+        <CardTitle
           className="flex items-center gap-2"
           id={titleId}
           render={<h2 />}
         >
-          <Icon aria-hidden className="text-muted-foreground size-4 shrink-0" />
+          <Icon
+            aria-hidden
+            className="text-muted-foreground size-4 shrink-0"
+            weight="duotone"
+          />
           {title}
-        </FrameTitle>
-        {description ? (
-          <FrameDescription>{description}</FrameDescription>
-        ) : null}
-        {action ? <FrameAction>{action}</FrameAction> : null}
-      </FrameHeader>
-      <FramePanel>
+        </CardTitle>
+        {description ? <CardDescription>{description}</CardDescription> : null}
+        {action ? <CardAction>{action}</CardAction> : null}
+      </CardHeader>
+      <CardPanel>
         <div className={cn("flex flex-col gap-4 p-4", panelClassName)}>
           {children}
         </div>
-      </FramePanel>
-    </Frame>
+      </CardPanel>
+    </Card>
   );
 };
 
@@ -88,13 +98,14 @@ export const CheckMark = ({ ok }: { ok: boolean }) => (
     )}
   >
     <CheckIcon
+      aria-hidden
       className={cn(
         "size-3 transition-[scale,opacity,filter] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-opacity",
         ok
           ? "scale-100 opacity-100 blur-none"
           : "scale-25 opacity-0 blur-[2px]",
       )}
-      strokeWidth={3}
+      weight="bold"
     />
   </span>
 );

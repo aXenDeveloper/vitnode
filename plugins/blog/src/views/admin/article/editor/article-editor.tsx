@@ -1,3 +1,4 @@
+import { PencilLineIcon } from "@phosphor-icons/react/ssr";
 import { AutoFormFileDisplayContext } from "@vitnode/core/components/form/fields/file-display";
 import { MultiLangLanguageContext } from "@vitnode/core/components/form/fields/multi-lang-language";
 import { Separator } from "@vitnode/core/components/ui/separator";
@@ -10,7 +11,6 @@ import {
 } from "@vitnode/core/content/admin-form";
 import { getLangValue } from "@vitnode/core/lib/helpers/multi-lang";
 import { cn } from "cn";
-import { PenLineIcon } from "lucide-react";
 import React from "react";
 
 import type { TranslatedField } from "./readiness";
@@ -129,7 +129,7 @@ export const ArticleEditor = (props: ArticleEditorProps) => {
   const { fieldLocale, t, target } = editor;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="@container/article-editor flex flex-col gap-6">
       <ContentFormHeader>
         <ContentFormPublicationLabel className="max-sm:hidden" />
         <LanguageTabs editor={editor} />
@@ -140,7 +140,7 @@ export const ArticleEditor = (props: ArticleEditorProps) => {
       <StickyHeaderBar editor={editor} />
       <ContentFormHiddenNotice />
 
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid grid-cols-1 items-start gap-6 @4xl/article-editor:grid-cols-[minmax(0,1fr)_20rem]">
         <MultiLangLanguageContext value={fieldLocale}>
           <EditorFrame
             action={editor.reviewButton}
@@ -151,7 +151,7 @@ export const ArticleEditor = (props: ArticleEditorProps) => {
                   })
                 : t("article.desc", { language: editor.sourceName })
             }
-            icon={PenLineIcon}
+            icon={PencilLineIcon}
             panelClassName="gap-6 p-4 sm:p-6"
             title={t("article.title")}
           >
@@ -190,7 +190,7 @@ export const ArticleEditor = (props: ArticleEditorProps) => {
           </EditorFrame>
         </MultiLangLanguageContext>
 
-        <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-20">
+        <aside className="flex min-w-0 flex-col gap-4 @4xl/article-editor:sticky @4xl/article-editor:top-20">
           <OrganisationFrame editor={editor} />
           <StatusFrame editor={editor} />
         </aside>

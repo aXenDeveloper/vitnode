@@ -2,8 +2,10 @@ import { z } from "zod";
 
 import { buildRoute } from "@/builders";
 import { SSOModel } from "@/models/sso";
+import { json } from "@/modules/openapi";
 
 export const createUrlRoute = buildRoute({
+  termsAcceptance: "exempt",
   allowWhenOffline: true,
   route: {
     method: "post",
@@ -15,14 +17,7 @@ export const createUrlRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({ url: z.string() }),
-          },
-        },
-        description: "URL",
-      },
+      200: json(z.object({ url: z.string() }), "URL"),
     },
   },
   handler: async c => {

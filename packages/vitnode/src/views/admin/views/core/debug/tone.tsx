@@ -1,10 +1,10 @@
-import { cn } from "cn";
 import {
-  CircleCheckIcon,
-  CircleMinusIcon,
-  OctagonAlertIcon,
-  TriangleAlertIcon,
-} from "lucide-react";
+  CheckCircleIcon,
+  MinusCircleIcon,
+  WarningIcon,
+  WarningOctagonIcon,
+} from "@phosphor-icons/react/ssr";
+import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -34,10 +34,10 @@ const TONE_DOT: Record<DebugTone, string> = {
 };
 
 const TONE_ICON = {
-  critical: OctagonAlertIcon,
-  off: CircleMinusIcon,
-  ok: CircleCheckIcon,
-  warn: TriangleAlertIcon,
+  critical: WarningOctagonIcon,
+  off: MinusCircleIcon,
+  ok: CheckCircleIcon,
+  warn: WarningIcon,
 } as const;
 
 const TONE_BADGE = {
@@ -62,6 +62,7 @@ export const ToneIcon = ({
       aria-label={t(tone)}
       className={cn("size-4 shrink-0", TONE_TEXT[tone], className)}
       role="img"
+      weight="duotone"
     />
   );
 };

@@ -2,9 +2,12 @@ import type { AnyRouter } from "@tanstack/react-router";
 
 import { describe, expect, test, vi } from "vitest";
 
-import { loadLucideIcon, readLucideIcon } from "@/components/ui/icon-registry";
+import {
+  loadPhosphorIcon,
+  readPhosphorIcon,
+} from "@/components/ui/icon-registry";
 
-import { lucideIconCollectorOf, setupLucideIconSsr } from "./ssr";
+import { phosphorIconCollectorOf, setupPhosphorIconSsr } from "./ssr";
 
 const serverRouter = () => {
   const renderFinished: (() => void)[] = [];
@@ -27,25 +30,25 @@ const serverRouter = () => {
   };
 };
 
-describe("setupLucideIconSsr on the server", () => {
+describe("setupPhosphorIconSsr on the server", () => {
   test("warms every icon before the render and ships the rendered ones after it", async () => {
     const { finishRender, router } = serverRouter();
 
-    setupLucideIconSsr({ router });
+    setupPhosphorIconSsr({ router });
 
-    const collector = lucideIconCollectorOf(router);
+    const collector = phosphorIconCollectorOf(router);
 
     if (!collector) throw new Error("the router must own a collector");
 
     const dehydrated = (await router.options.dehydrate?.()) as {
       docsPagePath: string;
-      lucideIcons: Promise<Record<string, unknown>>;
+      phosphorIcons: Promise<Record<string, unknown>>;
     };
 
     expect(dehydrated.docsPagePath).toBe("/docs");
-    expect(readLucideIcon("house")?.name).toBe("house");
+    expect(readPhosphorIcon("house")?.name).toBe("house");
 
-    const house = readLucideIcon("house");
+    const house = readPhosphorIcon("house");
 
     if (!house) throw new Error("house must be warm");
 
@@ -53,7 +56,7 @@ describe("setupLucideIconSsr on the server", () => {
     collector.collect("nope", null);
 
     let settled = false;
-    void dehydrated.lucideIcons.then(() => {
+    void dehydrated.phosphorIcons.then(() => {
       settled = true;
     });
 
@@ -62,7 +65,7 @@ describe("setupLucideIconSsr on the server", () => {
 
     finishRender();
 
-    await expect(dehydrated.lucideIcons).resolves.toStrictEqual({
+    await expect(dehydrated.phosphorIcons).resolves.toStrictEqual({
       house,
       nope: null,
     });
@@ -74,17 +77,17 @@ describe("setupLucideIconSsr on the server", () => {
       options: {},
     } as unknown as AnyRouter;
 
-    setupLucideIconSsr({ router });
+    setupPhosphorIconSsr({ router });
 
     const dehydrated = (await router.options.dehydrate?.()) as {
-      lucideIcons: Promise<Record<string, unknown>>;
+      phosphorIcons: Promise<Record<string, unknown>>;
     };
 
-    await expect(dehydrated.lucideIcons).resolves.toStrictEqual({});
+    await expect(dehydrated.phosphorIcons).resolves.toStrictEqual({});
   });
 });
 
-describe("setupLucideIconSsr in the browser", () => {
+describe("setupPhosphorIconSsr in the browser", () => {
   test("seeds the cache from the dehydrated icons before hydration continues", async () => {
     const hydrate = vi.fn();
     const router = {
@@ -92,14 +95,14 @@ describe("setupLucideIconSsr in the browser", () => {
       options: { hydrate },
     } as unknown as AnyRouter;
 
-    setupLucideIconSsr({ router });
+    setupPhosphorIconSsr({ router });
 
-    const camera = await loadLucideIcon("camera");
+    const camera = await loadPhosphorIcon("camera");
 
     if (!camera) throw new Error("camera must resolve");
 
     const payload = {
-      lucideIcons: Promise.resolve({
+      phosphorIcons: Promise.resolve({
         "client-only": { ...camera, name: "client-only" },
         missing: null,
       }),
@@ -108,9 +111,9 @@ describe("setupLucideIconSsr in the browser", () => {
     await router.options.hydrate?.(payload);
 
     expect(hydrate).toHaveBeenCalledWith(payload);
-    expect(readLucideIcon("client-only")?.name).toBe("client-only");
-    expect(readLucideIcon("missing")).toBeNull();
-    expect(lucideIconCollectorOf(router)).toBeDefined();
+    expect(readPhosphorIcon("client-only")?.name).toBe("client-only");
+    expect(readPhosphorIcon("missing")).toBeNull();
+    expect(phosphorIconCollectorOf(router)).toBeDefined();
   });
 
   test("tolerates a payload without icons", async () => {
@@ -119,7 +122,7 @@ describe("setupLucideIconSsr in the browser", () => {
       options: {},
     } as unknown as AnyRouter;
 
-    setupLucideIconSsr({ router });
+    setupPhosphorIconSsr({ router });
 
     await expect(router.options.hydrate?.(undefined)).resolves.toBeUndefined();
   });

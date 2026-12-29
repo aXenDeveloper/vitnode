@@ -1,5 +1,10 @@
+import {
+  SignInIcon,
+  SignOutIcon,
+  SlidersHorizontalIcon,
+  UserPlusIcon,
+} from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
-import { LogOutIcon, Settings2Icon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -24,7 +29,28 @@ import type { UserHeaderState, UserHeaderUser } from "./user-header-model";
 import { EditWidgetsMenuItem } from "./edit-widgets-item";
 import { USER_HEADER_HREF, userHeaderMenu } from "./user-header-model";
 
-export const UserHeaderSkeleton = () => <Skeleton className="h-9 w-32" />;
+/** Reserve the guest controls' localized widths while a shared page resolves its session. */
+export const UserHeaderSkeleton = () => {
+  const t = useTranslations("core.global");
+
+  return (
+    <>
+      <Skeleton className="size-9" />
+      {(["login", "register"] as const).map(key => (
+        <Skeleton className="pointer-events-none" key={key}>
+          <span
+            className={buttonVariants({
+              variant: "ghost",
+              className: "invisible",
+            })}
+          >
+            {t(key)}
+          </span>
+        </Skeleton>
+      ))}
+    </>
+  );
+};
 
 export type UserHeaderSignOut = () => Promise<void> | void;
 
@@ -42,7 +68,7 @@ const PreferencesMenu = ({
           <Button aria-label={t("preferences")} size="icon" variant="ghost" />
         }
       >
-        <Settings2Icon />
+        <SlidersHorizontalIcon aria-hidden weight="duotone" />
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="end" className="w-56 p-2">
@@ -68,10 +94,12 @@ const AnonymousUserHeader = ({
         className={buttonVariants({ variant: "ghost" })}
         to={USER_HEADER_HREF.signIn}
       >
+        <SignInIcon aria-hidden />
         {t("login")}
       </Link>
 
       <Link className={buttonVariants()} to={USER_HEADER_HREF.signUp}>
+        <UserPlusIcon aria-hidden weight="duotone" />
         {t("register")}
       </Link>
     </>
@@ -116,7 +144,7 @@ const AuthenticatedUserHeader = ({
                     <Link target={newTab ? "_blank" : undefined} to={href} />
                   }
                 >
-                  <Icon />
+                  <Icon aria-hidden weight="duotone" />
                   <span>{t(key)}</span>
                   {newTab && <NewTabIndicator />}
                 </DropdownMenuItem>
@@ -136,7 +164,7 @@ const AuthenticatedUserHeader = ({
 
         <DropdownMenuGroup>
           <DropdownMenuItem onClick={onSignOut} variant="destructive">
-            <LogOutIcon />
+            <SignOutIcon aria-hidden />
             <span>{t("log_out")}</span>
           </DropdownMenuItem>
         </DropdownMenuGroup>

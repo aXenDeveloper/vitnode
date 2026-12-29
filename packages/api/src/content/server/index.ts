@@ -1,5 +1,10 @@
 export { escapeLikePattern } from "../../lib/api/like-pattern";
 export {
+  contentAuthorStanding,
+  lockContentAuthorStanding,
+} from "../../lib/moderation/sanctions/load";
+export type { ContentAuthorStanding } from "../../lib/moderation/sanctions/policy";
+export {
   CONTENT_ACCESS_GUEST,
   loadContentAccessActors,
   resolveContentAccessActor,
@@ -12,6 +17,7 @@ export {
   contentRecordAccessFlags,
   createContentAccess,
   decideContentAccessForScopes,
+  flagsForAccessGroups,
 } from "../access/server/decide";
 export type { ContentAccess } from "../access/server/decide";
 export {
@@ -43,15 +49,28 @@ export type {
   ContentAccessScopeRef,
   ContentAccessSource,
 } from "../access/server/source";
+export { setContentAccessRules } from "../access/server/write";
+export type {
+  ContentAccessRulesResult,
+  ContentAccessRulesTarget,
+  ContentAccessRulesWriteOptions,
+} from "../access/server/write";
 export {
   ContentSubmissionDecisionError,
   decideContentSubmission,
 } from "../approvals/server/decide";
 export type { ContentSubmissionDecision } from "../approvals/server/decide";
+export { submitContentHistoricalDraft } from "../approvals/server/historical";
+export type {
+  ContentHistoricalSubmissionOptions,
+  ContentHistoricalSubmissionResult,
+  ContentHistoricalSubmissionTarget,
+} from "../approvals/server/historical";
 export {
   cancelContentSubmissions,
   findLatestContentSubmission,
   findPendingContentSubmission,
+  setContentSubmissionReview,
 } from "../approvals/server/submissions";
 export type { ContentSubmissionRow } from "../approvals/server/submissions";
 export {
@@ -75,10 +94,16 @@ export {
   createContentContainerService,
 } from "../containers/server/service";
 export type {
+  ContentContainerCreateInOptions,
+  ContentContainerCreateInResult,
   ContentContainerService,
   ContentContainerUsageCheck,
 } from "../containers/server/service";
+export { contentTagLimitOf } from "../tags/server/limit";
+export { readContentActivity, recordContentActivity } from "./activity";
 export { CONTENT_SYSTEM_ACTOR, resolveContentActor } from "./actor";
+export { contentHistoricalAttributionEffects } from "./attribution-effects";
+export type { ContentAttributionEffectsResult } from "./attribution-effects";
 export { bindContentPlugin } from "./bind-content-plugin";
 export {
   buildContentColumn,
@@ -183,12 +208,51 @@ export {
   resolveContentPublicRowFiles,
   withContentRowFiles,
 } from "./files";
+export { ContentFilteredError, runContentFilters } from "./filters";
+export type { ContentFilterIssue, ContentFilterOutcome } from "./filters";
 export { contentListHiddenAccess } from "./hidden-access";
 export { contentPublicListCondition } from "./hidden-list";
 export type {
   ContentPublicHiddenAccess,
   ContentPublicHiddenFlag,
 } from "./hidden-list";
+export type {
+  ContentHistoricalMaintenance,
+  ContentHistoricalOutcome,
+  ContentHistoricalWork,
+} from "./historical-effects";
+export {
+  contentHistoricalMaintenanceTasks,
+  dispatchContentHistoricalMaintenance,
+  runContentHistoricalMaintenance,
+} from "./historical-maintenance";
+export type {
+  ContentHistoricalMaintenanceCode,
+  ContentHistoricalMaintenanceDispatch,
+  ContentHistoricalMaintenanceResult,
+  ContentHistoricalMaintenanceTask,
+  ContentMaintenanceHandler,
+} from "./historical-maintenance";
+export type {
+  ContentHistoricalAction,
+  ContentHistoricalCreateOptions,
+  ContentHistoricalState,
+} from "./historical-state";
+export type {
+  ContentHistoricalCurrent,
+  ContentHistoricalUpdateOptions,
+  ContentHistoricalUpdateResult,
+} from "./historical-update";
+export {
+  ContentViewsImportError,
+  HISTORICAL_VIEWS_MAX,
+  insertHistoricalViews,
+} from "./historical-views";
+export type {
+  ContentViewsImportErrorCode,
+  HistoricalViews,
+  HistoricalViewsResult,
+} from "./historical-views";
 export {
   contentConflict,
   contentUnprocessable,
@@ -235,6 +299,8 @@ export { buildContentNotifications } from "./notifications/define";
 export type {
   ContentApprovalPendingNotificationData,
   ContentApprovalPendingPreset,
+  ContentAuthorPublicationNotificationData,
+  ContentAuthorPublicationPreset,
   ContentCustomNotificationRule,
   ContentCustomNotificationTrigger,
   ContentModerationDecision,
@@ -244,6 +310,7 @@ export type {
   ContentNotificationAccessFilter,
   ContentNotificationContext,
   ContentNotificationDefaults,
+  ContentNotificationPeopleField,
   ContentNotificationRecords,
   ContentNotificationRuleInput,
   ContentNotificationsConfig,
@@ -289,6 +356,25 @@ export type {
   ContentPreviewTokenPayload,
 } from "./preview-token";
 export {
+  bindContentAttachment,
+  resolveContentAttachmentNode,
+  setContentHistoricalAttribution,
+  unbindContentAttachment,
+} from "./provenance";
+export type {
+  ContentAttachmentBindingResult,
+  ContentAttachmentNode,
+  ContentAttachmentNodeResult,
+  ContentAttachmentRefusalCode,
+  ContentAttachmentTarget,
+  ContentAttributionResult,
+  ContentAttributionTarget,
+  ContentProvenanceWriteOptions,
+  ContentStoredAttachmentBinding,
+  ContentStoredAttribution,
+} from "./provenance";
+export type { ContentHistoricalAttribution } from "./provenance-input";
+export {
   pinContentPublicGeneration,
   rememberContentPublicRead,
 } from "./public-cache";
@@ -327,6 +413,7 @@ export type {
 export {
   buildContentPublicWriteRoutes,
   contentPublicWriteRoutes,
+  throwContentPublicWriteError,
 } from "./public-write-routes";
 export type { ContentPublicWriteRoutesOf } from "./public-write-routes";
 export {
@@ -334,7 +421,10 @@ export {
   resolveContentPublicationPolicy,
 } from "./public-write-service";
 export type {
+  ContentPublicationDecision,
   ContentPublicationPolicyInput,
+  ContentPublicCreateContribution,
+  ContentPublicCreateOptions,
   ContentPublicWriteService,
 } from "./public-write-service";
 export {
@@ -357,6 +447,7 @@ export type { ReferenceTarget } from "./references";
 export {
   onContentRefreshRootChanged,
   publishContentRefresh,
+  signalContentThreadExtension,
 } from "./refresh/publish";
 export type { ContentRefreshChange } from "./refresh/publish";
 export {
@@ -495,10 +586,13 @@ export {
   createContentTranslationTable,
 } from "./translation-table";
 export type {
+  ContentAttributionTable,
   ContentColumnBuilder,
   ContentColumnBuilders,
   ContentColumnName,
   ContentEditorialColumnBuilders,
+  ContentFileBindingTable,
+  ContentProvenanceTables,
   ContentPublicationColumnBuilders,
   ContentReferences,
   ContentSystemColumnBuilders,

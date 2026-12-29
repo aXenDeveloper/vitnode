@@ -1,14 +1,14 @@
+import {
+  ArrowSquareOutIcon,
+  ArrowUUpLeftIcon,
+  FlagIcon,
+  LockIcon,
+  ShieldSlashIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { WARNING_LIMITS } from "@vitnode/api/lib/moderation/warnings";
 import { cn } from "cn";
-import {
-  ExternalLinkIcon,
-  FlagIcon,
-  LockIcon,
-  ShieldOffIcon,
-  Undo2Icon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -36,17 +36,18 @@ import type {
 } from "./warnings-api";
 
 import { Person, PersonAvatar, PersonName } from "../modcp/report-tone";
+import { useReasonSchema } from "../use-reason-schema";
 import { ReasonFormFooter } from "./reason-form-footer";
 import { WarningNoteContent } from "./warning-message";
 import {
-  ACCOUNT_STATUS_QUERY_KEY,
+  invalidateStanding,
   revokeSanction,
   revokeWarning,
-  WARNINGS_QUERY_ROOT,
 } from "./warnings-api";
 
 const RevokeDialog = ({
   description,
+  failed,
   onClose,
   onRevoke,
   open,
@@ -56,6 +57,7 @@ const RevokeDialog = ({
   title,
 }: {
   description: string;
+  failed: string;
   onClose: () => void;
   onRevoke: (reason: string) => Promise<WarningResult<unknown>>;
   open: boolean;
@@ -67,17 +69,16 @@ const RevokeDialog = ({
   const t = useTranslations("core.moderation.warn");
   const queryClient = useQueryClient();
   const formSchema = z.object({
-    reason: z
-      .string()
-      .trim()
-      .min(WARNING_LIMITS.explanationMinLength)
-      .max(WARNING_LIMITS.noteMaxLength),
+    reason: useReasonSchema(
+      WARNING_LIMITS.explanationMinLength,
+      WARNING_LIMITS.noteMaxLength,
+    ),
   });
 
   const onSubmit: AutoFormOnSubmit<typeof formSchema> = async values => {
     const result = await onRevoke(values.reason);
     if (!result.ok) {
-      toast.error(t("errors.title"), {
+      toast.error(failed, {
         description: t(
           `errors.${result.failure === "conflict" ? "unknown" : result.failure}`,
         ),
@@ -86,10 +87,7 @@ const RevokeDialog = ({
       return;
     }
     toast.success(success, { description: successDesc });
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: WARNINGS_QUERY_ROOT }),
-      queryClient.invalidateQueries({ queryKey: ACCOUNT_STATUS_QUERY_KEY }),
-    ]);
+    await invalidateStanding(queryClient);
     onClose();
   };
 
@@ -126,7 +124,7 @@ const RevokeDialog = ({
             <>
               {fields.reason}
               <ReasonFormFooter>
-                <Undo2Icon aria-hidden="true" />
+                <ArrowUUpLeftIcon aria-hidden="true" />
                 {submitLabel}
               </ReasonFormFooter>
             </>
@@ -210,7 +208,7 @@ export const WarningFacts = ({
               href={warning.content.url}
             >
               {warning.content.title ?? t("list.untitled")}
-              <ExternalLinkIcon aria-hidden="true" className="size-3.5" />
+              <ArrowSquareOutIcon aria-hidden="true" className="size-3.5" />
             </a>
           ) : (
             (warning.content.title ?? t("list.untitled"))
@@ -223,7 +221,11 @@ export const WarningFacts = ({
             className="text-primary inline-flex items-center gap-1 underline-offset-4 hover:underline"
             to={`/modcp/reports/${warning.reportId}`}
           >
-            <FlagIcon aria-hidden="true" className="size-3.5" />
+            <FlagIcon
+              aria-hidden="true"
+              className="size-3.5"
+              weight="duotone"
+            />
             {t("list.report_link", { id: warning.reportId })}
           </Link>
         </Detail>
@@ -240,7 +242,7 @@ export const StaffNotes = ({ warning }: { warning: ModcpStaffWarning }) => {
   return (
     <div className="bg-muted/60 flex flex-col gap-3 rounded-lg p-3">
       <p className="text-muted-foreground flex items-center gap-1.5 text-xs font-medium">
-        <LockIcon aria-hidden="true" className="size-3.5" />
+        <LockIcon aria-hidden="true" className="size-3.5" weight="duotone" />
         {t("list.staff_only")}
       </p>
       {warning.staffNote ? (
@@ -290,6 +292,7 @@ export const RevokeWarningButton = ({
   warning: ModcpStaffWarning;
 }) => {
   const t = useTranslations("core.moderation.warn");
+  const tConfirm = useTranslations("core.moderation.profile_card.confirm");
   const [revoking, setRevoking] = React.useState(false);
   if (warning.status === "revoked") return null;
 
@@ -302,11 +305,12 @@ export const RevokeWarningButton = ({
         size="sm"
         variant="outline"
       >
-        <Undo2Icon aria-hidden="true" />
+        <ArrowUUpLeftIcon aria-hidden="true" />
         {t("revoke.button")}
       </Button>
       <RevokeDialog
         description={t("revoke.desc")}
+        failed={tConfirm("revoke_failed")}
         onClose={() => {
           setRevoking(false);
         }}
@@ -328,7 +332,10 @@ export const LiftSanctionButton = ({
 }: {
   sanction: ModcpSanction;
 }) => {
-  const t = useTranslations("core.moderation.warn");
+  const tLift = useTranslations(
+    `core.moderation.warn.sanctions.lift_types.${sanction.type}`,
+  );
+  const tConfirm = useTranslations("core.moderation.profile_card.confirm");
   const [lifting, setLifting] = React.useState(false);
 
   return (
@@ -340,11 +347,12 @@ export const LiftSanctionButton = ({
         size="sm"
         variant="outline"
       >
-        <ShieldOffIcon aria-hidden="true" />
-        {t("sanctions.lift")}
+        <ShieldSlashIcon aria-hidden="true" weight="duotone" />
+        {tLift("button")}
       </Button>
       <RevokeDialog
-        description={t("sanctions.lift_desc")}
+        description={tLift("desc")}
+        failed={tConfirm("lift_failed")}
         onClose={() => {
           setLifting(false);
         }}
@@ -352,10 +360,10 @@ export const LiftSanctionButton = ({
           await revokeSanction({ id: sanction.id, reason })
         }
         open={lifting}
-        submitLabel={t("sanctions.lift")}
-        success={t("sanctions.lifted_done")}
-        successDesc={t("sanctions.lifted_done_desc")}
-        title={t("sanctions.lift_title")}
+        submitLabel={tLift("button")}
+        success={tLift("done")}
+        successDesc={tLift("done_desc")}
+        title={tLift("title")}
       />
     </>
   );

@@ -8,7 +8,11 @@ const ZONE_MAX_WIDGETS = 10;
 export const FORUM_PAGE_ZONE_IDS = {
   /** Under the forum's header, above its subforums and topics. */
   header: "header",
-  /** A column beside the topics, on wide screens; absent while empty. */
+  /** Immediately above the feed controls, inside the topic column. */
+  beforeFeed: "before-feed",
+  /** Below the end of the topic feed. */
+  footer: "footer",
+  /** Under subforums, or in the centered column when there are none. */
   sidebar: "sidebar",
 } as const;
 
@@ -27,6 +31,8 @@ export const forumPage = defineEditablePage({
 
   zones: {
     [FORUM_PAGE_ZONE_IDS.header]: { max: ZONE_MAX_WIDGETS },
+    [FORUM_PAGE_ZONE_IDS.beforeFeed]: { max: ZONE_MAX_WIDGETS },
+    [FORUM_PAGE_ZONE_IDS.footer]: { max: ZONE_MAX_WIDGETS },
     [FORUM_PAGE_ZONE_IDS.sidebar]: { max: ZONE_MAX_WIDGETS },
   },
 });

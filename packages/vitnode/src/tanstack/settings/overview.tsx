@@ -1,10 +1,10 @@
+import { ArrowUpRightIcon } from "@phosphor-icons/react/ssr";
 import {
   useQuery,
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRightIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -12,13 +12,6 @@ import type { UpdatePersonalInformation } from "@/views/auth/settings/overview/p
 import type { UpdateTimeZone } from "@/views/auth/settings/overview/time-zone-update";
 
 import { Button } from "@/components/ui/button";
-import {
-  Frame,
-  FrameAction,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@/components/ui/frame";
 import {
   AiPointsBreakdown,
   AiUnlimitedPointsSummary,
@@ -32,7 +25,12 @@ import { OverviewSettingsContent } from "@/views/auth/settings/overview/overview
 import { updatePersonalInformationInBrowser } from "@/views/auth/settings/overview/personal-update";
 import { updateTimeZoneInBrowser } from "@/views/auth/settings/overview/time-zone-update";
 import { TranslationSettings } from "@/views/auth/settings/overview/translation-settings";
+import { SettingsGroup } from "@/views/auth/settings/settings-group";
 import { SSO_CONNECTIONS_IDENTITY_ROOT } from "@/views/auth/settings/sso/sso-connections-query";
+import {
+  myProfileFieldsQueryKey,
+  PROFILE_FIELDS_QUERY_ROOT,
+} from "@/views/profile-fields/profile-fields-query";
 import { userProfileQueryKey } from "@/views/profile/profile-query";
 
 import { useMiddlewareConfigQuery } from "../auth/middleware-config";
@@ -57,38 +55,35 @@ const OverviewAiPoints = ({ userId }: { userId: number }) => {
   if (!usage || !hasAiFeatures(usage)) return null;
 
   return (
-    <Frame>
-      <FrameHeader>
-        <FrameTitle render={<h2 />}>{t("title")}</FrameTitle>
-        <FrameAction>
-          <Button
-            nativeButton={false}
-            render={<Link to="/settings/ai" />}
-            size="sm"
-            variant="outline"
-          >
-            {t("details")}
-            <ArrowUpRightIcon className="rtl:-scale-x-100" />
-          </Button>
-        </FrameAction>
-      </FrameHeader>
-      <FramePanel render={<ul />}>
-        {usage.points.total === null ? (
-          <>
-            <li className="flex items-start gap-3 p-4">
-              <AiUnlimitedPointsSummary usage={usage} />
-            </li>
-            <li className="flex items-center gap-3 p-4">
-              <AiPointsBreakdown actions={usage.actions} />
-            </li>
-          </>
-        ) : (
-          <li className="flex items-center gap-3 p-4">
-            <AiPointsContent usage={usage} />
+    <SettingsGroup
+      action={
+        <Button
+          nativeButton={false}
+          render={<Link to="/settings/ai" />}
+          size="sm"
+          variant="outline"
+        >
+          {t("details")}
+          <ArrowUpRightIcon aria-hidden className="rtl:-scale-x-100" />
+        </Button>
+      }
+      title={t("title")}
+    >
+      {usage.points.total === null ? (
+        <>
+          <li className="flex items-start gap-3 py-4">
+            <AiUnlimitedPointsSummary usage={usage} />
           </li>
-        )}
-      </FramePanel>
-    </Frame>
+          <li className="flex items-center gap-3 py-4">
+            <AiPointsBreakdown actions={usage.actions} />
+          </li>
+        </>
+      ) : (
+        <li className="flex items-center gap-3 py-4">
+          <AiPointsContent usage={usage} />
+        </li>
+      )}
+    </SettingsGroup>
   );
 };
 
@@ -143,6 +138,16 @@ export const OverviewSettings = ({ nameCode }: { nameCode: string }) => {
           queryClient.invalidateQueries({
             queryKey: SSO_CONNECTIONS_IDENTITY_ROOT,
           }),
+          ...(input.profileFields
+            ? [
+                queryClient.invalidateQueries({
+                  queryKey: myProfileFieldsQueryKey(),
+                }),
+                queryClient.invalidateQueries({
+                  queryKey: PROFILE_FIELDS_QUERY_ROOT,
+                }),
+              ]
+            : []),
           refresh(),
         ]);
       }
@@ -175,6 +180,7 @@ export const OverviewSettings = ({ nameCode }: { nameCode: string }) => {
       preferences={<OverviewTranslation userId={session.user.id} />}
       user={{
         ...profile,
+        id: session.user.id,
         headline: session.user.headline,
         email: session.user.email,
         emailVerified: session.user.emailVerified,

@@ -1,5 +1,7 @@
 import type { ContentId } from "@vitnode/api/content/ids";
 
+import { contentCommentAuthor } from "./author";
+
 /** The `id` prefix of every comment element, for `#comment-...` links. */
 export const CONTENT_COMMENT_ANCHOR_PREFIX = "comment-";
 
@@ -50,6 +52,8 @@ export interface ContentCommentsThreadPage<
   };
   /** Every public comment in the thread, at any depth. */
   replyCount: number;
+  /** First-page change detector, compared with a successful live join. */
+  revision?: string;
   /** `true` when a page held more nested replies than one answer carries. */
   truncated: boolean;
 }
@@ -75,6 +79,20 @@ export interface ContentCommentsBranches<
   /** `true` when the branches held more nested replies than one answer carries. */
   truncated: boolean;
 }
+
+/** Collect the records returned to this reader in page order, skipping placeholders. */
+export const contentCommentRecords = <TRecord>(
+  pages: readonly Pick<ContentCommentsThreadPage<TRecord>, "items">[] = [],
+): TRecord[] => {
+  const records: TRecord[] = [];
+  for (const { items } of pages) {
+    for (const { record } of items) {
+      if (record !== null) records.push(record);
+    }
+  }
+
+  return records;
+};
 
 /** A thread entry with the replies loaded below it. */
 export interface ContentCommentTreeNode<
@@ -167,6 +185,46 @@ export const shareContentCommentTree = <TRecord, TId extends ContentId>(
     shared.every((node, position) => node === previous[position])
     ? previous
     : shared;
+};
+
+const publishedTime = (record: unknown): number => {
+  if (typeof record !== "object" || record === null) return Number.NaN;
+  const { createdAt, publishedAt } = record as Record<string, unknown>;
+  const date = typeof publishedAt === "string" ? publishedAt : createdAt;
+
+  return typeof date === "string" ? Date.parse(date) : Number.NaN;
+};
+
+/**
+ * The comments in `items` that are new to a reader who last read the thread
+ * at `lastReadAt`: published after it (or created, without `publishedAt`)
+ * and written by someone else. Placeholders, comments without a readable
+ * date and the ids in `exclude` are left out. Keeps the order of `items`;
+ * empty when `lastReadAt` is `null` or not a date. Pure.
+ */
+export const contentCommentUnreadIds = <TRecord, TId extends ContentId>(
+  items: readonly ContentCommentNode<TRecord, TId>[],
+  {
+    exclude = [],
+    lastReadAt,
+    viewerId,
+  }: {
+    exclude?: readonly TId[];
+    lastReadAt: null | string;
+    viewerId: null | number;
+  },
+): TId[] => {
+  const readUntil = lastReadAt === null ? Number.NaN : Date.parse(lastReadAt);
+  if (Number.isNaN(readUntil)) return [];
+  const skipped = new Set<ContentId>(exclude);
+
+  return items.flatMap(item => {
+    if (!item.record || skipped.has(item.id)) return [];
+    if (!(publishedTime(item.record) > readUntil)) return [];
+    const author = contentCommentAuthor(item.record);
+
+    return viewerId !== null && author?.id === viewerId ? [] : [item.id];
+  });
 };
 
 /** Every reply below `node`, at any depth. Pure. */

@@ -162,6 +162,104 @@ export const userSsoProfileSyncedEvent = defineEvent({
   }),
 });
 
+const memberFollowPayload = z.object({
+  /** Who follows. */
+  followerId: z.number().int(),
+  /** The member followed. */
+  followingId: z.number().int(),
+});
+
+/**
+ * A member started following another member - a first follow or a refollow
+ * after an unfollow. Delivery or visibility changes of an active follow do not
+ * emit it.
+ */
+export const userFollowedEvent = defineEvent({
+  pluginId,
+  name: "user.followed",
+  payload: memberFollowPayload,
+});
+
+/** A member stopped following another member. */
+export const userUnfollowedEvent = defineEvent({
+  pluginId,
+  name: "user.unfollowed",
+  payload: memberFollowPayload,
+});
+
+/** A member turned on two-factor sign-in (an authenticator app). */
+export const userMfaEnabledEvent = defineEvent({
+  pluginId,
+  name: "user.mfa.enabled",
+  payload: z.object({ userId: z.number().int() }),
+});
+
+/**
+ * Two-factor sign-in was turned off: by the member (`user`), or reset by staff
+ * (`admin`).
+ */
+export const userMfaDisabledEvent = defineEvent({
+  pluginId,
+  name: "user.mfa.disabled",
+  payload: z.object({
+    source: z.enum(["user", "admin"]),
+    userId: z.number().int(),
+  }),
+});
+
+/** A member replaced their recovery codes; the old ones no longer work. */
+export const userMfaRecoveryCodesRegeneratedEvent = defineEvent({
+  pluginId,
+  name: "user.mfa.recovery_codes.regenerated",
+  payload: z.object({ userId: z.number().int() }),
+});
+
+/** A recovery code was spent in place of an authenticator code. */
+export const userMfaRecoveryCodeUsedEvent = defineEvent({
+  pluginId,
+  name: "user.mfa.recovery_code.used",
+  payload: z.object({ remaining: z.number().int(), userId: z.number().int() }),
+});
+
+/** A member moved two-factor sign-in to another authenticator app. */
+export const userMfaAppChangedEvent = defineEvent({
+  pluginId,
+  name: "user.mfa.app_changed",
+  payload: z.object({ userId: z.number().int() }),
+});
+
+/**
+ * An account was put on hold: its sessions are over and it cannot sign in. The
+ * reason and the staff note are private, so they are not in the payload. A
+ * timed hold ends by the clock; no event is emitted when it does.
+ */
+export const userHoldPlacedEvent = defineEvent({
+  pluginId,
+  name: "user.hold.placed",
+  payload: z.object({
+    /** The staff member who placed it; `null` for the system. */
+    actorId: z.number().int().nullable(),
+    /** `null` until somebody releases it. */
+    expiresAt: z.string().nullable(),
+    holdId: z.number().int(),
+    placedAt: z.string(),
+    userId: z.number().int(),
+  }),
+});
+
+/** Staff released one hold. The account may still have others. */
+export const userHoldReleasedEvent = defineEvent({
+  pluginId,
+  name: "user.hold.released",
+  payload: z.object({
+    /** The staff member who released it; `null` for the system. */
+    actorId: z.number().int().nullable(),
+    holdId: z.number().int(),
+    releasedAt: z.string(),
+    userId: z.number().int(),
+  }),
+});
+
 /** Every `user.*` event core defines. */
 export const userEventDefinitions = [
   userCreatedEvent,
@@ -181,4 +279,13 @@ export const userEventDefinitions = [
   userSsoUnlinkedEvent,
   userSsoPreferencesUpdatedEvent,
   userSsoProfileSyncedEvent,
+  userFollowedEvent,
+  userUnfollowedEvent,
+  userMfaEnabledEvent,
+  userMfaDisabledEvent,
+  userMfaRecoveryCodesRegeneratedEvent,
+  userMfaRecoveryCodeUsedEvent,
+  userMfaAppChangedEvent,
+  userHoldPlacedEvent,
+  userHoldReleasedEvent,
 ];

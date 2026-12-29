@@ -88,7 +88,7 @@ export const MobileNavTabLens = ({
   return (
     <m.span
       aria-hidden
-      className="vn-mobile-nav-lens absolute inset-0 -z-10 rounded-full"
+      className="vn-mobile-nav-lens absolute inset-0 -z-10 rounded-lg"
       layoutId="mobile-nav-lens"
       transition={shouldReduceMotion ? INSTANT : LENS_SPRING}
     />

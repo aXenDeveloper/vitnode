@@ -7,7 +7,6 @@ import { queryOptions } from "@tanstack/react-query";
 import { manifest } from "@vitnode/api/manifest";
 
 import type {
-  AdminTableContract,
   AdminTablePage,
   AdminTableParams,
   RawAdminTableParams,
@@ -15,10 +14,11 @@ import type {
 import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope";
 import type { StaffCatalog } from "@/views/admin/views/core/staff/staff-model";
 
+import { describeAdminParams } from "@/views/admin/admin-request";
 import {
-  AdminRequestError,
-  describeAdminParams,
-} from "@/views/admin/admin-request";
+  ADMIN_STAFF_TABLE_CONTRACT,
+  type AdminStaffOrderBy,
+} from "@/views/admin/table/contracts";
 import { normalizeAdminTableParams } from "@/views/admin/table/params";
 import {
   ADMIN_STAFF_SCREEN,
@@ -27,20 +27,16 @@ import {
 } from "@/views/admin/views/core/shared/admin-scope";
 import { STAFF_TYPE_SEGMENT } from "@/views/admin/views/core/staff/staff-model";
 
-/** The columns both staff lists sort by - `staffListAdminQuery`'s enum. */
-export const ADMIN_STAFF_ORDER_BY = ["id", "createdAt", "updatedAt"] as const;
-export type AdminStaffOrderBy = (typeof ADMIN_STAFF_ORDER_BY)[number];
+export {
+  ADMIN_STAFF_ORDER_BY,
+  ADMIN_STAFF_TABLE_CONTRACT,
+  type AdminStaffOrderBy,
+} from "@/views/admin/table/contracts";
 
 export const ADMIN_STAFF_DEFAULT_ORDER = {
   column: "updatedAt",
   order: "desc",
 } as const;
-
-/** No search box: `staffListAdminQuery` declares no `search` parameter. */
-export const ADMIN_STAFF_TABLE_CONTRACT: AdminTableContract<AdminStaffOrderBy> =
-  {
-    orderBy: ADMIN_STAFF_ORDER_BY,
-  };
 
 export type AdminStaffParams = AdminTableParams<AdminStaffOrderBy>;
 
@@ -55,6 +51,7 @@ export {
 } from "@/views/admin/views/core/shared/admin-permissions";
 import { RECORD_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 
 /** A role reference as a staff row renders it. */
 export interface AdminStaffRole {
@@ -105,15 +102,11 @@ export const fetchAdminStaffPage: AdminStaffPageFetcher = async (
     path: type === "admin" ? "/admins" : "/moderators",
   });
 
-  if (!response.ok) {
-    throw new AdminRequestError(
-      response.status,
-      `the ${STAFF_TYPE_SEGMENT[type]} staff list`,
-      describeAdminParams(params),
-    );
-  }
-
-  return await response.json();
+  return await readAdminJson(
+    response,
+    `the ${STAFF_TYPE_SEGMENT[type]} staff list`,
+    describeAdminParams(params),
+  );
 };
 
 export const adminStaffQueryRoot = (adminUserId: AdminIdentity) =>
@@ -152,10 +145,6 @@ export const adminStaffQueryOptions = ({
     staleTime: RECORD_STALE_TIME,
   });
 
-/* -------------------------------------------------------------------------- */
-/*                            The permission catalog                          */
-/* -------------------------------------------------------------------------- */
-
 export type AdminStaffCatalogFetcher = () => Promise<StaffCatalog>;
 
 export const fetchAdminStaffCatalog: AdminStaffCatalogFetcher = async () => {
@@ -166,14 +155,7 @@ export const fetchAdminStaffCatalog: AdminStaffCatalogFetcher = async () => {
     path: "/permission-catalog",
   });
 
-  if (!response.ok) {
-    throw new AdminRequestError(
-      response.status,
-      "the staff permission catalog",
-    );
-  }
-
-  return await response.json();
+  return await readAdminJson(response, "the staff permission catalog");
 };
 
 /**
@@ -199,10 +181,6 @@ export const adminStaffCatalogQueryOptions = ({
     staleTime: RECORD_STALE_TIME,
   });
 
-/* -------------------------------------------------------------------------- */
-/*                                 One entry                                  */
-/* -------------------------------------------------------------------------- */
-
 /** A staff entry with the permissions it actually grants. */
 export interface AdminStaffEntry extends AdminStaffRow {
   permissions: PermissionsStaffArgs[];
@@ -225,15 +203,11 @@ export const fetchAdminStaffEntry: AdminStaffEntryFetcher = async (
     path: "/entry/{type}/{id}",
   });
 
-  if (!response.ok) {
-    throw new AdminRequestError(
-      response.status,
-      "a staff entry",
-      `type=${type}, id=${id}`,
-    );
-  }
-
-  return await response.json();
+  return await readAdminJson(
+    response,
+    "a staff entry",
+    `type=${type}, id=${id}`,
+  );
 };
 
 export const adminStaffEntryQueryKey = ({

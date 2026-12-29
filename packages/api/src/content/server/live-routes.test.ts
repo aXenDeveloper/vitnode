@@ -536,6 +536,35 @@ describe("lifecycle", () => {
     });
   });
 
+  it("advances past a full page of still-current drafts", async () => {
+    const core = { contentModels: [{ model: guides, pluginId: PLUGIN_ID }] };
+    const { context, memory } = await harness({ core });
+    const records = Array.from({ length: 500 }, (_, index) => ({
+      id: index + 1,
+      version: 1,
+    }));
+    await memory.db.insert(guides.table).values(records);
+    const stale = {
+      baseVersion: 1,
+      contentTypeId: testLocalizedGuideContentType.id,
+      language: "",
+      updatedAt: new Date("2025-01-01"),
+      values: {},
+    };
+    await memory.db
+      .insert(core_content_drafts)
+      .values([
+        ...records.map(({ id }) => ({ ...stale, id, itemId: String(id) })),
+        { ...stale, id: 501, itemId: "501" },
+      ]);
+    expect(await cleanupStaleContentDrafts(context)).toMatchObject({
+      drafts: 1,
+    });
+    expect(memory.rows(core_content_drafts).map(row => row.id)).toEqual(
+      records.map(row => row.id),
+    );
+  });
+
   it("sweeps expired locks and stale drafts the record moved past", async () => {
     const core = {
       contentModels: [{ model: guides, pluginId: PLUGIN_ID }],

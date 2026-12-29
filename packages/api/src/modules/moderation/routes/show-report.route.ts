@@ -3,7 +3,11 @@ import { asc, eq } from "drizzle-orm";
 
 import { buildRoute } from "@/builders";
 import { core_moderation_report_events } from "@/database/moderation";
-import { canOnReport, requireModerator } from "@/lib/moderation/access";
+import {
+  canOnReport,
+  reportAuthorIds,
+  requireModerator,
+} from "@/lib/moderation/access";
 import {
   MODERATION_PERMISSIONS,
   MODERATION_REPORT_STATUSES,
@@ -11,6 +15,7 @@ import {
 } from "@/lib/moderation/const";
 import { safeReportTargetUrl } from "@/lib/moderation/snapshot";
 import { canWarnForContent } from "@/lib/moderation/warnings/access";
+import { json } from "@/modules/openapi";
 
 import { canChangeNote } from "../lib/notes";
 import { loadReportPeople } from "../lib/people";
@@ -18,7 +23,6 @@ import { authorizeReport, relatedReports } from "../lib/reports";
 import {
   errorSchema,
   eventTypeSchema,
-  json,
   reasonSchema,
   reportIdParams,
   reportPersonSchema,
@@ -126,11 +130,7 @@ export const showReportRoute = buildRoute({
         .orderBy(asc(core_moderation_report_events.id)),
       relatedReports(c, moderator, report),
     ]);
-    const authorIds = Array.isArray(report.snapshot.authors)
-      ? report.snapshot.authors.flatMap(author =>
-          typeof author.id === "number" ? [author.id] : [],
-        )
-      : [];
+    const authorIds = reportAuthorIds(report);
     const people = await loadReportPeople(c, [
       ...authorIds,
       report.reporterId,

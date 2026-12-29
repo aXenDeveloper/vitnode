@@ -1,5 +1,5 @@
+import { EnvelopeIcon, ShareNetworkIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { MailIcon, Share2Icon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
@@ -72,7 +72,7 @@ const SHARE_NETWORKS: ShareNetwork[] = [
 ];
 
 const TILE_CLASS =
-  "focus-visible:ring-ring/50 flex aspect-square w-full items-center justify-center rounded-full outline-none transition-[scale,opacity] duration-150 ease-out hover:opacity-90 focus-visible:ring-3 active:scale-[0.96] motion-reduce:transition-none [&_svg]:size-5";
+  "focus-visible:ring-ring/50 flex aspect-square w-full items-center justify-center rounded-full outline-none transition-[scale,opacity] duration-150 ease-out hover:opacity-90 focus-visible:ring-3 motion-safe:active:scale-[0.96] motion-reduce:transition-none [&_svg]:size-5";
 
 const emailHref = ({ title, url }: { title: string; url: string }) =>
   `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(url)}`;
@@ -182,7 +182,7 @@ const ShareLinks = ({
                 href={emailHref(link)}
                 onClick={onShared}
               >
-                <MailIcon aria-hidden="true" />
+                <EnvelopeIcon aria-hidden="true" weight="duotone" />
               </a>
             </TooltipWithContent>
           </li>
@@ -197,7 +197,7 @@ const ShareLinks = ({
           }}
           variant="secondary"
         >
-          <Share2Icon aria-hidden="true" />
+          <ShareNetworkIcon aria-hidden="true" weight="duotone" />
           {t("more")}
         </Button>
       ) : null}

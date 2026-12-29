@@ -1,0 +1,126 @@
+---
+title: Google
+description: Add Google sign-in to VitNode with an OAuth client from the Google Auth Platform and the Google SSO adapter.
+icon: SealCheck
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+
+import loginButtons from './icons/login-sso-buttons.webp'
+
+Add a **Google** button to `/login` and `/register`. You create an OAuth client in the Google Auth Platform and pass its two credentials to `GoogleSSOApiPlugin`.
+
+## Before you begin
+
+- A running VitNode app. [SSO](/docs/dev/sso) explains [where the API config and `.env` live](/docs/dev/sso#where-the-files-live) and how accounts link.
+
+## Create the Google app
+
+<Steps>
+<Step>
+
+### Open the Google Auth Platform
+
+Sign in to the [Google Cloud Console](https://console.cloud.google.com/), pick or create a project, and search for **Google Auth Platform**.
+
+</Step>
+
+<Step>
+
+### Fill in the consent details
+
+Enter an **App name** and a **Support email**. Under **Audience**, choose **External** so any Google account can sign in. **Internal** limits sign-in to one Google Workspace organization.
+
+</Step>
+
+<Step>
+
+### Create a web client
+
+Open **Clients**, press **Create client** and choose **Web application**. Under **Authorized redirect URIs**, add one URI per environment:
+
+| Environment                           | Authorized redirect URI                    |
+| ------------------------------------- | ------------------------------------------ |
+| Development (`VITNODE_WEB_URL` unset) | `http://localhost:3000/login/sso/google`   |
+| Production                            | `https://your-domain.com/login/sso/google` |
+
+A URI that differs by even a trailing slash fails with Google's `redirect_uri_mismatch`. Changes can take from 5 minutes to a few hours to apply.
+
+{/* Image prompt: The Google Auth Platform "Create OAuth client" form with Application type set to "Web application" and one entry under "Authorized redirect URIs" reading http://localhost:3000/login/sso/google, light theme, 1000x700. */}
+
+</Step>
+
+<Step>
+
+### Copy the client ID and secret
+
+Google shows the full **Client secret** only once. If you lose it, add a new secret to the client and delete the old one.
+
+</Step>
+</Steps>
+
+## Set the environment variables
+
+| Variable               | Value                                  |
+| ---------------------- | -------------------------------------- |
+| `GOOGLE_CLIENT_ID`     | The client's **Client ID**             |
+| `GOOGLE_CLIENT_SECRET` | The client's **Client secret**         |
+
+```bash title=".env"
+GOOGLE_CLIENT_ID=1234567890-abc.apps.googleusercontent.com # [!code ++]
+GOOGLE_CLIENT_SECRET=GOCSPX-xxxxxxxxxxxxxxxx # [!code ++]
+```
+
+## Register the adapter
+
+Add `GoogleSSOApiPlugin` to `authorization.ssoAdapters` in the API's `vitnode.api.config.ts`, then restart the dev server. No `authorization` block yet? Copy the one from [SSO](/docs/dev/sso#add-the-adapter-to-ssoadapters).
+
+```ts title="src/vitnode.api.config.ts (excerpt)"
+import { GoogleSSOApiPlugin } from '@vitnode/api/adapters/sso/google' // [!code ++]
+import { buildApiConfig } from '@vitnode/api/vitnode.config'
+
+export const vitNodeApiConfig = buildApiConfig({
+  // ...
+  authorization: {
+    ssoAdapters: [
+      // ...
+      // [!code ++:4]
+      GoogleSSOApiPlugin({
+        clientId: process.env.GOOGLE_CLIENT_ID,
+        clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+      }),
+    ],
+  },
+})
+```
+
+## Check the result
+
+Open `/login` in a private window and press **Google** under **Continue with**. After Google's consent screen you return to `/login/sso/google` and are signed in.
+
+<ImgDocs
+  alt="The login page with Discord, Google and Facebook buttons under Continue with, next to the email and password form"
+  src={loginButtons}
+/>
+
+Once the round trip works, open **Google Auth Platform → Audience** and press **Publish app**. While the app is in **Testing**, Google normally limits sign-in to listed test users, but the adapter's `openid profile email` scopes are exempt.
+
+| Problem                                   | Cause                                                                                   |
+| ----------------------------------------- | --------------------------------------------------------------------------------------- |
+| `redirect_uri_mismatch` on Google's page  | The authorized redirect URI differs from `{VITNODE_WEB_URL}/login/sso/google`           |
+| The button only shows an error toast      | `GOOGLE_CLIENT_ID` is unset, so the adapter throws `Missing Google client ID`             |
+| A generic error after Google's screen     | The Google account's email is unverified (`verified_email: false`), so the adapter answers `400` |
+
+## Scopes and profile fields
+
+| Setting        | Value                                                                           |
+| -------------- | ------------------------------------------------------------------------------- |
+| Authorize URL  | `https://accounts.google.com/o/oauth2/auth`                                     |
+| Token URL      | `https://oauth2.googleapis.com/token`                                           |
+| Profile URL    | `https://www.googleapis.com/oauth2/v1/userinfo`                                 |
+| Scopes         | `openid profile email`                                                          |
+| Account ID     | `id`                                                                            |
+| Email trusted  | always; unverified emails are refused                                           |
+| Profile fields | avatar (`picture`), first name (`given_name`), last name (`family_name`)        |
+
+The new account's name comes from Google's `name`, without characters that can't appear in a profile URL. Google doesn't guarantee the profile fields, so [Connected accounts](/docs/dev/sso/connected-accounts) imports only the ones an account has.

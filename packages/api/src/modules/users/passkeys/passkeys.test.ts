@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { EnvVariablesVitNode } from "@/middlewares/global.middleware";
 
+import { core_user_account_holds } from "@/database/account-holds";
 import { core_admin_permissions } from "@/database/admins";
 import { core_roles } from "@/database/roles";
 import { core_users } from "@/database/users";
@@ -14,6 +15,7 @@ import {
   userPasskeyDeletedEvent,
   userPasskeyUpdatedEvent,
 } from "@/events/users";
+import { insertAccountHold } from "@/lib/account-holds/holds";
 import { PasskeyModel } from "@/models/passkey";
 import { SessionModel } from "@/models/session";
 import { SessionAdminModel } from "@/models/session-admin";
@@ -59,6 +61,7 @@ const AUTHORIZATION: Authorization = {
   },
   password: { enabled: true },
   ssoAdapters: [GITHUB],
+  twoFactor: { passkeysCount: true, requireForAdmins: false },
 };
 
 const ALICE = { email: "alice@example.com", id: 1, name: "Alice" };
@@ -106,7 +109,7 @@ const harness = ({
   const createSession = vi
     .spyOn(SessionModel.prototype, "createSessionByUserId")
     .mockResolvedValue({ token: "session-token" });
-  vi.spyOn(SessionModel.prototype, "getSessionCreatedAt").mockImplementation(
+  vi.spyOn(SessionModel.prototype, "getLastAuthenticatedAt").mockImplementation(
     async () => await Promise.resolve(new Date()),
   );
   const createAdminSession = vi
@@ -115,7 +118,11 @@ const harness = ({
   const memoryDb = createMemoryDb([
     [
       core_users,
-      [ALICE, BOB].map(user => ({ ...user, roleId: MEMBER_ROLE_ID })),
+      [ALICE, BOB].map(user => ({
+        ...user,
+        authRevision: 0,
+        roleId: MEMBER_ROLE_ID,
+      })),
     ],
     [core_roles, [{ id: MEMBER_ROLE_ID, root: false }]],
     [core_admin_permissions, []],
@@ -188,6 +195,20 @@ const harness = ({
         .update(core_users)
         .set({ emailVerified: true })
         .where(eq(core_users.id, user.id));
+    },
+    placeHold: async (user: Viewer) => {
+      await memoryDb.db.transaction(async tx =>
+        insertAccountHold(tx as Context["var"]["db"], {
+          actor: { type: "system" },
+          reason: "security",
+          userId: user.id,
+        }),
+      );
+    },
+    releaseHolds: async () => {
+      await memoryDb.db
+        .update(core_user_account_holds)
+        .set({ releasedAt: new Date() });
     },
     sendEmail: () => {
       sendsEmail = true;
@@ -536,6 +557,57 @@ describe("passkey registration challenges", () => {
   });
 });
 
+describe("passkey sign-in to an account on hold", () => {
+  const enrolled = async () => {
+    const h = harness();
+    const authenticator = newAuthenticator();
+    h.signInAs(ALICE);
+    await register(h, authenticator);
+    h.signInAs(null);
+
+    return { authenticator, h };
+  };
+
+  it("names the hold to its owner only, and keeps the passkey", async () => {
+    const { authenticator, h } = await enrolled();
+    await h.placeHold(ALICE);
+
+    const own = await signIn(h, authenticator);
+    const stranger = await signIn(h, newAuthenticator());
+
+    expect(own.status).toBe(403);
+    expect(await own.json()).toEqual({ error: "account_on_hold" });
+    expect(await stranger.json()).toEqual({ error: "verification_failed" });
+    expect(h.createSession).not.toHaveBeenCalled();
+    expect([...h.passkeys.values()]).toEqual([
+      expect.objectContaining({ lastUsedAt: null, userId: ALICE.id }),
+    ]);
+
+    await h.releaseHolds();
+    expect((await signIn(h, authenticator)).status).toBe(201);
+  });
+
+  it("refuses a ceremony that began before a hold that is over", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const { authenticator, h } = await enrolled();
+    const { challenge } = await startSignIn(h);
+    vi.setSystemTime(Date.now() + 1000);
+    await h.placeHold(ALICE);
+    vi.setSystemTime(Date.now() + 1000);
+    await h.releaseHolds();
+    vi.setSystemTime(Date.now() + 1000);
+
+    const response = await h.request(
+      "/sign-in",
+      json({ response: authenticator.getAssertion({ challenge }) }),
+    );
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ error: "verification_failed" });
+    expect(h.createSession).not.toHaveBeenCalled();
+  });
+});
+
 describe("passkey sign-in", () => {
   const registered = async (setup?: (authenticator: Authenticator) => void) => {
     const h = harness();
@@ -565,7 +637,9 @@ describe("passkey sign-in", () => {
 
     expect(response.status).toBe(201);
     expect(await response.json()).toEqual({ id: ALICE.id });
-    expect(h.createSession).toHaveBeenCalledWith(ALICE.id);
+    expect(h.createSession).toHaveBeenCalledWith(ALICE.id, {
+      identityConfirmed: true,
+    });
     expect(h.createAdminSession).not.toHaveBeenCalled();
     expect([...h.passkeys.values()][0]?.lastUsedAt).toBeInstanceOf(Date);
   });
@@ -589,7 +663,9 @@ describe("passkey sign-in", () => {
     const response = await signIn(h, authenticator);
 
     expect(response.status).toBe(201);
-    expect(h.createSession).toHaveBeenCalledWith(ALICE.id);
+    expect(h.createSession).toHaveBeenCalledWith(ALICE.id, {
+      identityConfirmed: true,
+    });
   });
 
   it("never trusts a user id supplied by the browser", async () => {
@@ -605,7 +681,9 @@ describe("passkey sign-in", () => {
     );
 
     expect(response.status).toBe(201);
-    expect(h.createSession).toHaveBeenCalledWith(ALICE.id);
+    expect(h.createSession).toHaveBeenCalledWith(ALICE.id, {
+      identityConfirmed: true,
+    });
   });
 
   it("refuses a user handle that does not belong to the credential", async () => {
@@ -964,7 +1042,9 @@ describe("AdminCP passkey sign-in", () => {
 
     expect(response.status).toBe(201);
     expect(await response.json()).toEqual({ id: ALICE.id });
-    expect(h.createAdminSession).toHaveBeenCalledExactlyOnceWith(ALICE.id);
+    expect(h.createAdminSession).toHaveBeenCalledExactlyOnceWith(ALICE.id, {
+      identityConfirmed: true,
+    });
     expect(h.createSession).not.toHaveBeenCalled();
     expect(h.cookies().has(ADMIN_CHALLENGE_COOKIE)).toBe(false);
   });
@@ -1170,7 +1250,9 @@ describe("AdminCP passkey sign-in", () => {
     const response = await signIn(h, authenticator);
 
     expect(response.status).toBe(201);
-    expect(h.createSession).toHaveBeenCalledExactlyOnceWith(ALICE.id);
+    expect(h.createSession).toHaveBeenCalledExactlyOnceWith(ALICE.id, {
+      identityConfirmed: true,
+    });
     expect(h.createAdminSession).not.toHaveBeenCalled();
   });
 

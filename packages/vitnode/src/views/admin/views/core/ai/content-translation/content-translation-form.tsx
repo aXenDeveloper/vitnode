@@ -1,4 +1,5 @@
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { FREE_TIER_REQUESTS_PER_MINUTE } from "@vitnode/api/lib/ai/ledger";
 import React from "react";
 import { toast } from "sonner";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
@@ -14,6 +15,7 @@ import { AutoFormNullableNumber } from "@/components/form/fields/nullable-number
 import { AutoFormNumber } from "@/components/form/fields/number";
 import { AutoFormSwitch } from "@/components/form/fields/switch";
 import { useAdminStaffPermission } from "@/components/staff-permission/provider";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { formatAiUsd } from "@/lib/ai/format-points";
 
 import { fromAiDecimal, toAiDecimal } from "../ai-decimal";
@@ -104,7 +106,7 @@ export const ContentTranslationForm = ({
       userHourlyLimit: values.userHourlyLimit,
     });
     if ("error" in result) {
-      toast.error(tError("title"), {
+      toast.error(t("save_error"), {
         description: tError("internal_server_error"),
       });
 
@@ -221,6 +223,14 @@ export const ContentTranslationForm = ({
                 ))}
               </dl>
             </section>
+            {data.requestsPerMinute <= FREE_TIER_REQUESTS_PER_MINUTE ? (
+              <Alert variant="warning">
+                <AlertTitle>{t("free_tier.title")}</AlertTitle>
+                <AlertDescription>
+                  {t("free_tier.desc", { count: data.requestsPerMinute })}
+                </AlertDescription>
+              </Alert>
+            ) : null}
             {Object.entries(rendered).map(([id, field]) => (
               <React.Fragment key={id}>{field}</React.Fragment>
             ))}

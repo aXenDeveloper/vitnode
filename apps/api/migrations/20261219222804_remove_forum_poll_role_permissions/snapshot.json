@@ -1,0 +1,59 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "1665032a-293d-40f6-8881-7eb9952aa5b4",
+  "prevIds": [
+    "f8a34a49-3422-4965-a15f-63a6e3c9ec68"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "forum_poll_role_permissions"
+      ],
+      "writes": [
+        "s|tbl|public.forum_poll_role_permissions",
+        "n|tbl|public.forum_poll_role_permissions",
+        "e|tbl|public.forum_poll_role_permissions",
+        "n|rel|public.forum_poll_role_permissions",
+        "n|type|public.forum_poll_role_permissions"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"forum_poll_role_permissions\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"forum_poll_role_permissions\",\"roleId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"forum_poll_role_permissions\",\"canCreate\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"forum_poll_role_permissions\",\"canVote\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"forum_poll_role_permissions\",\"updatedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"forum_poll_role_permissions\",\"forum_poll_role_permissions_roleId_core_roles_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"forum_poll_role_permissions\",\"forum_poll_role_permissions_pkey\"]"
+    }
+  ]
+}

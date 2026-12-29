@@ -2,6 +2,9 @@ import type { Ui } from "./ui/ui";
 
 import { padEnd } from "./ui/colors";
 
+export const CLI_DESCRIPTION =
+  "Build apps and plugins with your AI coding agent.";
+
 /**
  * The public commands, in the order root help lists them.
  *
@@ -52,7 +55,7 @@ export const renderRootHelp = (ui: Ui): string => {
   return [
     "",
     `  ${colors.primary(`${symbols.brand} VitNode`)}`,
-    `  ${colors.muted("Build extensible applications and communities.")}`,
+    `  ${colors.muted(CLI_DESCRIPTION)}`,
     "",
     title("Usage"),
     `  ${colors.command("vitnode <command> [options]")}`,

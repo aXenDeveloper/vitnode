@@ -1,4 +1,4 @@
-import { cn } from "cn";
+import { BellIcon } from "@phosphor-icons/react/ssr";
 import { useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
@@ -8,7 +8,7 @@ import { MotionFeatures } from "@/components/motion-features";
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 const SWING = [0, 18, -14, 10, -6, 3, 0];
 // The clapper lags the swing and knocks each side of the bell.
-const CLAPPER = [0, -2.5, 2.2, -1.4, 0.8, 0];
+const CLAPPER = ["0%", "-10%", "9%", "-6%", "3%", "0%"];
 const RING = { duration: 0.8, ease: EASE_OUT };
 const WAVE_TIMES = [0, 0.35, 1];
 const WAVES = [
@@ -95,34 +95,32 @@ export const RingingIcon = ({
  */
 export const RingingBellIcon = ({ className }: { className?: string }) => {
   const rings = React.use(RingContext);
-  const clapper = "M10.268 21a2 2 0 0 0 3.464 0";
+  if (!rings)
+    return <BellIcon aria-hidden className={className} weight="duotone" />;
 
+  // The Duotone bell and clapper share a path and meet at y=200.
   return (
-    <svg
-      aria-hidden
-      className={cn("lucide lucide-bell", className)}
-      fill="none"
-      height="24"
-      stroke="currentColor"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth={2}
-      viewBox="0 0 24 24"
-      width="24"
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      {rings > 0 ? (
-        <m.path
-          animate={{ x: CLAPPER }}
-          d={clapper}
-          initial={{ x: 0 }}
-          key={rings}
-          transition={RING}
+    <span className="relative inline-flex">
+      <BellIcon
+        aria-hidden
+        className={className}
+        style={{ clipPath: "inset(0 0 21.875% 0)" }}
+        weight="duotone"
+      />
+      <m.span
+        animate={{ x: CLAPPER }}
+        className="absolute inset-0 inline-flex"
+        initial={{ x: "0%" }}
+        key={rings}
+        transition={RING}
+      >
+        <BellIcon
+          aria-hidden
+          className={className}
+          style={{ clipPath: "inset(78.125% 0 0)" }}
+          weight="duotone"
         />
-      ) : (
-        <path d={clapper} />
-      )}
-      <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" />
-    </svg>
+      </m.span>
+    </span>
   );
 };

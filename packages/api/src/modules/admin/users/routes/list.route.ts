@@ -10,6 +10,7 @@ import { core_files } from "@/database/files";
 import { core_roles } from "@/database/roles";
 import { core_users, core_users_secondary_roles } from "@/database/users";
 import { OPEN_ACCOUNT_DELETION_STATUSES } from "@/lib/account-deletion/requests";
+import { findHeldUserIds } from "@/lib/account-holds/holds";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { resolveRoleNames } from "@/lib/resolve-role-names";
 import { storageUrlOf } from "@/lib/storage-url";
@@ -18,6 +19,9 @@ import {
   zodPaginationPageInfo,
   zodPaginationQuery,
 } from "@/lib/with-pagination";
+import { json } from "@/modules/openapi";
+
+import { roleReferenceSchema } from "../../roles/lib/role-reference";
 
 const avatarFile = alias(core_files, "user_avatar_file");
 
@@ -42,63 +46,39 @@ export const listUsersAdminRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              edges: z.array(
-                z.object({
-                  id: z.number(),
-                  name: z.string(),
-                  email: z.string(),
-                  nameCode: z.string(),
-                  createdAt: z.date(),
-                  newsletter: z.boolean(),
-                  avatarColor: z.string(),
-                  avatarUrl: z.string().nullable(),
-                  emailVerified: z.boolean(),
-                  roleId: z.number(),
-                  role: z.object({
-                    id: z.number(),
-                    color: z.string().nullable(),
-                    prefix: z.string().nullable(),
-                    name: z.array(
-                      z.object({
-                        name: z.string(),
-                        languageCode: z.string(),
-                      }),
-                    ),
-                  }),
-                  secondaryRoles: z.array(
-                    z.object({
-                      id: z.number(),
-                      color: z.string().nullable(),
-                      prefix: z.string().nullable(),
-                      name: z.array(
-                        z.object({
-                          name: z.string(),
-                          languageCode: z.string(),
-                        }),
-                      ),
-                    }),
-                  ),
-                  birthday: z.date().nullable(),
-                  language: z.string(),
-                  /** The open deletion request, if any. */
-                  deletion: z
-                    .object({
-                      scheduledAt: z.date(),
-                      status: z.enum(OPEN_ACCOUNT_DELETION_STATUSES),
-                    })
-                    .nullable(),
-                }),
-              ),
-              pageInfo: zodPaginationPageInfo,
+      200: json(
+        z.object({
+          edges: z.array(
+            z.object({
+              id: z.number(),
+              name: z.string(),
+              email: z.string(),
+              nameCode: z.string(),
+              createdAt: z.date(),
+              newsletter: z.boolean(),
+              avatarColor: z.string(),
+              avatarUrl: z.string().nullable(),
+              emailVerified: z.boolean(),
+              roleId: z.number(),
+              role: roleReferenceSchema,
+              secondaryRoles: z.array(roleReferenceSchema),
+              birthday: z.date().nullable(),
+              language: z.string(),
+              /** The open deletion request, if any. */
+              deletion: z
+                .object({
+                  scheduledAt: z.date(),
+                  status: z.enum(OPEN_ACCOUNT_DELETION_STATUSES),
+                })
+                .nullable(),
+              /** An account hold keeps the user from signing in. */
+              isHeld: z.boolean(),
             }),
-          },
-        },
-        description: "List of users",
-      },
+          ),
+          pageInfo: zodPaginationPageInfo,
+        }),
+        "List of users",
+      ),
     },
   },
   handler: async c => {
@@ -181,6 +161,7 @@ export const listUsersAdminRoute = buildRoute({
     // Secondary roles are a user<->role join, so collect every assignment for
     // the listed users in a single query (with the role color alongside).
     const userIds = data.edges.map(user => user.id);
+    const heldUserIds = await findHeldUserIds(c, userIds);
     const secondaryRoleRows = userIds.length
       ? await c
           .get("db")
@@ -197,6 +178,8 @@ export const listUsersAdminRoute = buildRoute({
           )
           .where(inArray(core_users_secondary_roles.userId, userIds))
       : [];
+
+    const secondaryByUser = Map.groupBy(secondaryRoleRows, row => row.userId);
 
     // Role names live in `core_languages_words`, so resolve the translations for
     // every role referenced by the listed users (primary and secondary) at once.
@@ -223,20 +206,19 @@ export const listUsersAdminRoute = buildRoute({
               ? { scheduledAt: deletionScheduledAt, status: deletionStatus }
               : null,
           avatarUrl: storageUrlOf(c, avatarKey),
+          isHeld: heldUserIds.has(user.id),
           role: {
             id: user.roleId,
             color: roleColor,
             prefix: rolePrefix,
             name: roleNames.get(user.roleId) ?? [],
           },
-          secondaryRoles: secondaryRoleRows
-            .filter(row => row.userId === user.id)
-            .map(row => ({
-              id: row.roleId,
-              color: row.roleColor,
-              prefix: row.rolePrefix,
-              name: roleNames.get(row.roleId) ?? [],
-            })),
+          secondaryRoles: (secondaryByUser.get(user.id) ?? []).map(row => ({
+            id: row.roleId,
+            color: row.roleColor,
+            prefix: row.rolePrefix,
+            name: roleNames.get(row.roleId) ?? [],
+          })),
         }),
       ),
     });

@@ -1,0 +1,103 @@
+---
+title: From toasts
+description: Replace realtime toasts with stored notifications from c.get("notifications").publish(), so members still see them after a reload.
+icon: ArrowsLeftRight
+---
+
+import { Tab, Tabs } from "fumadocs-ui/components/tabs";
+
+A toast sent with `c.get("realtime").sendToUser()` reaches open tabs only and is gone after a reload. This guide turns the toasts members would look for later into stored notifications.
+
+<Steps>
+
+<Step>
+
+### Apply the database migration
+
+Stored notifications use the `core_notification*` tables. Run the migrations once after upgrading `@vitnode/core`:
+
+<Tabs groupId="package-manager" persist items={['bun', 'pnpm', 'npm']} label="Run migrations">
+
+```bash tab="bun"
+bun run db:migrate
+```
+
+```bash tab="pnpm"
+pnpm db:migrate
+```
+
+```bash tab="npm"
+npm run db:migrate
+```
+
+</Tabs>
+
+In development, `vitnode dev` applies pending migrations when it starts.
+
+</Step>
+
+<Step>
+
+### Pick the toasts to move
+
+Move a reply, a mention, an approval or a finished export to the inbox, because a member may look for it later. Feedback about something happening right now, such as "Import started", can stay a toast.
+
+</Step>
+
+<Step>
+
+### Declare a type for each
+
+Declare and register one type per moved toast, as in [Publish notifications](/docs/dev/notifications/publishing):
+
+```ts title="plugins/shop/src/api/lib/notifications.ts"
+import { buildNotificationType } from "@vitnode/api/lib/notifications/registry";
+import { z } from "zod";
+
+export const exportReadyNotification = buildNotificationType({
+  id: "shop.export_ready",
+  version: 1,
+  schema: z.object({ exportId: z.number() }),
+  category: "system",
+  label: "@acme/shop.notifications.export_ready.label",
+  defaults: { inApp: true, email: "none" },
+  present: ({ data, t }) => ({
+    title: t("@acme/shop.notifications.export_ready.title"),
+    target: `/shop/exports/${data.exportId}`,
+  }),
+});
+```
+
+</Step>
+
+<Step>
+
+### Replace the toast with `publish()`
+
+```ts title="plugins/shop/src/api/modules/exports/routes/finish.route.ts"
+// [!code --:4]
+c.get("realtime").sendToUser(user.id, notificationsChannel, {
+  title: "Your export is ready",
+  type: "success",
+});
+// [!code ++:7]
+await c.get("notifications").publish({
+  type: exportReadyNotification,
+  recipients: [user.id],
+  allowSelf: true,
+  data: { exportId: job.id },
+  idempotencyKey: `export:${job.id}`,
+});
+```
+
+The bell updates over the same WebSocket, so members still see it right away. `allowSelf: true` is needed because the member who started the export is the request's actor, and the actor is skipped by default.
+
+</Step>
+
+</Steps>
+
+## Check the result
+
+1. Run the export as a member, then reload the page. The notification is still under the bell, with an unread count.
+2. Sign out and back in on another browser. The same notification is there.
+3. On `/settings/notifications`, the new type is listed and can be turned off.

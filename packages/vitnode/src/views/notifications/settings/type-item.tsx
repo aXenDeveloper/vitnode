@@ -1,27 +1,26 @@
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import type { NotificationEmailMode } from "@vitnode/api/lib/notifications/types";
 
-import { cn } from "cn";
 import {
   BellIcon,
-  ChevronDownIcon,
+  CaretDownIcon,
+  DeviceMobileIcon,
+  EnvelopeIcon,
   LockIcon,
-  type LucideIcon,
-  MailIcon,
-  SmartphoneIcon,
-} from "lucide-react";
+} from "@phosphor-icons/react/ssr";
+import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import type { NotificationPreferenceTypeView } from "@/views/notifications/notifications-query";
 
 import { RevealPanel } from "@/components/reveal-panel";
-import {
-  NativeSelect,
-  NativeSelectOption,
-} from "@/components/ui/native-select";
 import { Switch } from "@/components/ui/switch";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { SETTINGS_ROW_BLEED } from "@/views/auth/settings/settings-group";
 import { NotificationTypeIcon } from "@/views/notifications/type-icon";
+
+import { EmailModeSelect } from "./email-mode-select";
 
 export type NotificationTypePatch = Partial<
   NotificationPreferenceTypeView["value"]
@@ -34,7 +33,7 @@ const ChannelChip = ({
   on,
 }: {
   available: boolean;
-  Icon: LucideIcon;
+  Icon: PhosphorIcon;
   label: string;
   on: boolean;
 }) => {
@@ -51,7 +50,7 @@ const ChannelChip = ({
             : "text-muted-foreground/60",
       )}
     >
-      <Icon aria-hidden className="size-4" />
+      <Icon aria-hidden className="size-4" weight="duotone" />
       <span className="sr-only">
         {label}: {!available ? t("unavailable") : on ? t("on") : t("off")}
       </span>
@@ -71,7 +70,7 @@ const ChannelSwitch = ({
   children?: React.ReactNode;
   description: string;
   disabled: boolean;
-  Icon: LucideIcon;
+  Icon: PhosphorIcon;
   label: string;
   onChange: (value: boolean) => void;
   value: boolean;
@@ -87,15 +86,16 @@ const ChannelSwitch = ({
         <Icon
           aria-hidden
           className="text-muted-foreground mt-0.5 size-4 shrink-0"
+          weight="duotone"
         />
         <span className="flex flex-col gap-0.5">
           <span className="text-sm font-medium">{label}</span>
-          <span className="text-muted-foreground text-xs leading-relaxed">
+          <span className="text-muted-foreground text-sm leading-relaxed">
             {description}
           </span>
         </span>
       </label>
-      <div className="flex items-center gap-3 ps-7 sm:ps-0">
+      <div className="flex flex-wrap items-center gap-3 sm:ps-0 @sm:ps-7">
         {children}
         <Switch
           checked={value}
@@ -133,7 +133,12 @@ const NotificationTypeSummary = ({
   const t = useTranslations("core.auth.settings.notifications");
 
   return (
-    <div className="has-focus-visible:ring-ring/50 [@media(hover:hover)]:hover:bg-muted/40 relative flex items-center gap-3 px-4 py-3 has-focus-visible:ring-3 has-focus-visible:ring-inset">
+    <div
+      className={cn(
+        SETTINGS_ROW_BLEED,
+        "has-focus-visible:ring-ring/50 [@media(hover:hover)]:hover:bg-muted/40 relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-3.5 has-focus-visible:ring-3 has-focus-visible:ring-inset @md:flex",
+      )}
+    >
       <NotificationTypeIcon icon={type.icon} />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <h4 className="flex items-center gap-1.5 text-sm font-medium text-pretty">
@@ -152,6 +157,7 @@ const NotificationTypeSummary = ({
                 <LockIcon
                   aria-hidden
                   className="text-muted-foreground size-3.5 shrink-0"
+                  weight="duotone"
                 />
               </span>
             </TooltipWithContent>
@@ -159,7 +165,7 @@ const NotificationTypeSummary = ({
           <button
             aria-controls={panelId}
             aria-expanded={isOpen}
-            className="text-start outline-none after:absolute after:inset-0"
+            className="min-w-0 text-start wrap-anywhere outline-none after:absolute after:inset-0"
             onClick={onToggle}
             type="button"
           >
@@ -167,12 +173,12 @@ const NotificationTypeSummary = ({
           </button>
         </h4>
         {type.description ? (
-          <span className="text-muted-foreground truncate text-xs">
+          <span className="text-muted-foreground text-sm leading-relaxed wrap-anywhere @md:truncate">
             {type.description}
           </span>
         ) : null}
       </div>
-      <span className="flex shrink-0 items-center gap-0.5">
+      <span className="col-start-2 flex shrink-0 items-center gap-0.5">
         <ChannelChip
           available={type.inAppAvailable}
           Icon={BellIcon}
@@ -181,21 +187,21 @@ const NotificationTypeSummary = ({
         />
         <ChannelChip
           available={type.pushAvailable}
-          Icon={SmartphoneIcon}
+          Icon={DeviceMobileIcon}
           label={t("types.summary.push")}
           on={type.value.push}
         />
         <ChannelChip
           available={emailShown}
-          Icon={MailIcon}
+          Icon={EnvelopeIcon}
           label={t("types.summary.email")}
           on={emailOn}
         />
       </span>
-      <ChevronDownIcon
+      <CaretDownIcon
         aria-hidden
         className={cn(
-          "text-muted-foreground size-4 shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+          "text-muted-foreground col-start-3 row-start-1 size-4 shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
           isOpen && "rotate-180",
         )}
       />
@@ -220,22 +226,13 @@ const EmailFrequencySelect = ({
       <label className="sr-only" htmlFor={frequencyId}>
         {t("types.frequency_label", { type: type.label })}
       </label>
-      <NativeSelect
-        className="w-44 text-base pointer-fine:text-sm"
+      <EmailModeSelect
+        className="w-44"
         id={frequencyId}
-        onChange={event => {
-          const next = frequencies.find(mode => mode === event.target.value);
-          if (next) onSelect(next);
-        }}
-        size="sm"
+        modes={frequencies}
+        onSelect={onSelect}
         value={type.value.email}
-      >
-        {frequencies.map(mode => (
-          <NativeSelectOption key={mode} value={mode}>
-            {t(`email_modes.${mode}`)}
-          </NativeSelectOption>
-        ))}
-      </NativeSelect>
+      />
     </>
   );
 };
@@ -262,7 +259,7 @@ export const NotificationTypeItem = ({
   const canPickFrequency = emailOn && !type.locked && frequencies.length > 1;
 
   return (
-    <li className="border-b last:border-b-0">
+    <li>
       <NotificationTypeSummary
         emailOn={emailOn}
         emailShown={emailShown}
@@ -272,11 +269,15 @@ export const NotificationTypeItem = ({
         type={type}
       />
 
-      <RevealPanel className="overflow-y-clip" id={panelId} open={isOpen}>
-        <div className="bg-muted/30 flex flex-col divide-y border-t px-4 py-1">
+      <RevealPanel
+        className="-mx-4 overflow-y-clip sm:-mx-5"
+        id={panelId}
+        open={isOpen}
+      >
+        <div className="bg-muted/30 flex flex-col divide-y border-t px-4 py-1 sm:px-5">
           {type.locked ? (
             <p className="text-muted-foreground flex items-center gap-1.5 py-3 text-sm">
-              <LockIcon aria-hidden className="size-3.5" />
+              <LockIcon aria-hidden className="size-3.5" weight="duotone" />
               {type.mandatory ? t("types.mandatory") : t("types.locked")}
             </p>
           ) : null}
@@ -296,7 +297,7 @@ export const NotificationTypeItem = ({
             <ChannelSwitch
               description={t("types.push_desc")}
               disabled={type.locked}
-              Icon={SmartphoneIcon}
+              Icon={DeviceMobileIcon}
               label={t("types.summary.push")}
               onChange={push => {
                 onChange({ push });
@@ -308,7 +309,7 @@ export const NotificationTypeItem = ({
             <ChannelSwitch
               description={t(EMAIL_DESCRIPTION_KEY[type.value.email])}
               disabled={type.locked}
-              Icon={MailIcon}
+              Icon={EnvelopeIcon}
               label={t("types.summary.email")}
               onChange={on => {
                 if (!on && emailOn) lastFrequencyRef.current = type.value.email;

@@ -1,11 +1,11 @@
-import { cn } from "cn";
-import { RefreshCwIcon } from "lucide-react";
+import { ArrowsClockwiseIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { lineIcon } from "@/lib/line-icon";
 
 import type {
   SaveSsoPreferences,
@@ -16,9 +16,11 @@ import type {
   SsoConnectionsApi,
 } from "./sso-connections-query";
 
-import { SETTINGS_ROW, SettingsGroup } from "../settings-group";
+import { SettingsGroup, SettingsRow } from "../settings-group";
 import { sourcedFieldsOf } from "./profile-field-state";
 import { useStartFailureToast } from "./sso-start-feedback";
+
+const ArrowsClockwiseLineIcon = lineIcon(ArrowsClockwiseIcon);
 
 const SyncNowButton = ({
   onStart,
@@ -50,7 +52,7 @@ const SyncNowButton = ({
       size="sm"
       variant="outline"
     >
-      <RefreshCwIcon aria-hidden="true" />
+      <ArrowsClockwiseIcon aria-hidden="true" />
       {t("sync.sync_now")}
     </Button>
   );
@@ -65,21 +67,21 @@ const SignInSwitch = ({
 }) => {
   const t = useTranslations("core.auth.settings.sso");
   const tErrors = useTranslations("core.global.errors");
-  const [isSaving, setIsSaving] = React.useState(false);
+  const [saving, setSaving] = React.useState<boolean | null>(null);
 
   return (
     <label className="text-foreground flex cursor-pointer items-center gap-2 text-sm">
       <Switch
         aria-label={t("sync.on_sign_in", { provider: provider.name })}
-        checked={provider.connection?.syncOnSignIn ?? false}
-        disabled={isSaving}
+        checked={saving ?? provider.connection?.syncOnSignIn ?? false}
+        disabled={saving !== null}
         onCheckedChange={async checked => {
-          setIsSaving(true);
+          setSaving(checked);
           const result = await onSavePreferences({
             sources: {},
             sync: { [provider.id]: checked },
           });
-          setIsSaving(false);
+          setSaving(null);
 
           if (!result.ok) {
             toast.error(tErrors("title"), {
@@ -116,26 +118,19 @@ export const SsoSyncGroup = ({
   return (
     <SettingsGroup footer={t("sync.footer")} title={t("groups.sync")}>
       {rows.map(({ fields, provider }) => (
-        <li
-          className={cn(SETTINGS_ROW, "flex-wrap sm:flex-nowrap")}
+        <SettingsRow
+          description={fields.map(field => t(`fields.${field}`)).join(", ")}
+          icon={ArrowsClockwiseLineIcon}
           key={provider.id}
+          label={provider.name}
+          stacked
         >
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm">
-            <span className="text-foreground font-medium wrap-anywhere">
-              {provider.name}
-            </span>
-            <span className="text-muted-foreground">
-              {fields.map(field => t(`fields.${field}`)).join(", ")}
-            </span>
-          </div>
-          <div className="flex w-full items-center justify-end gap-4 sm:w-auto">
-            <SignInSwitch
-              onSavePreferences={onSavePreferences}
-              provider={provider}
-            />
-            <SyncNowButton onStart={onStart} provider={provider} />
-          </div>
-        </li>
+          <SignInSwitch
+            onSavePreferences={onSavePreferences}
+            provider={provider}
+          />
+          <SyncNowButton onStart={onStart} provider={provider} />
+        </SettingsRow>
       ))}
     </SettingsGroup>
   );

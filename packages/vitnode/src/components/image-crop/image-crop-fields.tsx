@@ -1,6 +1,10 @@
 import type { FileConstraints } from "@vitnode/api/lib/file-constraints";
 
-import { ImageIcon, ZoomInIcon, ZoomOutIcon } from "lucide-react";
+import {
+  ImageIcon,
+  MagnifyingGlassMinusIcon,
+  MagnifyingGlassPlusIcon,
+} from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -88,6 +92,7 @@ const CircleCropMask = () => (
 
 const CropStage = ({
   aspect,
+  instructionsId,
   offset,
   onOffsetChange,
   onZoomChange,
@@ -96,6 +101,7 @@ const CropStage = ({
   zoom,
 }: {
   aspect: number;
+  instructionsId: string;
   offset: Offset;
   onOffsetChange: ImageCrop["updateOffset"];
   onZoomChange: ImageCrop["updateZoom"];
@@ -150,8 +156,8 @@ const CropStage = ({
 
   return (
     <div
+      aria-describedby={instructionsId}
       aria-label={t("stage_label")}
-      aria-roledescription={t("stage_instructions")}
       className="bg-muted focus-visible:ring-ring/50 relative mx-auto w-full cursor-move touch-none overflow-hidden rounded-xl select-none focus-visible:ring-4 focus-visible:outline-hidden"
       onKeyDown={event => {
         switch (event.key) {
@@ -251,6 +257,7 @@ export const ImageCropFields = ({
   shape,
 }: ImageCropFieldsProps) => {
   const t = useTranslations("core.global.image_crop");
+  const instructionsId = React.useId();
 
   if (!crop.source) {
     return (
@@ -274,6 +281,7 @@ export const ImageCropFields = ({
     <div className="flex flex-col gap-4">
       <CropStage
         aspect={aspect}
+        instructionsId={instructionsId}
         offset={crop.offset}
         onOffsetChange={crop.updateOffset}
         onZoomChange={crop.updateZoom}
@@ -283,9 +291,10 @@ export const ImageCropFields = ({
       />
 
       <div className="flex items-center gap-3">
-        <ZoomOutIcon
+        <MagnifyingGlassMinusIcon
           aria-hidden="true"
           className="text-muted-foreground size-4 shrink-0"
+          weight="duotone"
         />
         <Slider
           aria-label={t("zoom")}
@@ -299,13 +308,17 @@ export const ImageCropFields = ({
           step={0.01}
           value={crop.zoom}
         />
-        <ZoomInIcon
+        <MagnifyingGlassPlusIcon
           aria-hidden="true"
           className="text-muted-foreground size-4 shrink-0"
+          weight="duotone"
         />
       </div>
 
-      <p className="text-muted-foreground text-sm leading-relaxed">
+      <p
+        className="text-muted-foreground text-sm leading-relaxed"
+        id={instructionsId}
+      >
         {t("stage_instructions")}
       </p>
 
@@ -318,7 +331,7 @@ export const ImageCropFields = ({
           type="button"
           variant="outline"
         >
-          <ImageIcon />
+          <ImageIcon aria-hidden weight="duotone" />
           {t("change")}
         </Button>
       </div>

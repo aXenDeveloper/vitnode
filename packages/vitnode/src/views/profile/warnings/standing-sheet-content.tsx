@@ -1,14 +1,14 @@
-import { Link } from "@tanstack/react-router";
-import { cn } from "cn";
 import {
-  ChevronRightIcon,
-  ExternalLinkIcon,
+  ArrowCounterClockwiseIcon,
+  ArrowSquareOutIcon,
+  ArrowUUpLeftIcon,
+  CaretRightIcon,
   FlagIcon,
   LockIcon,
-  RotateCcwIcon,
-  ShieldOffIcon,
-  Undo2Icon,
-} from "lucide-react";
+  ShieldSlashIcon,
+} from "@phosphor-icons/react/ssr";
+import { Link } from "@tanstack/react-router";
+import { cn } from "cn";
 import React from "react";
 import { useFormatter, useLocale, useNow, useTranslations } from "use-intl";
 
@@ -40,7 +40,9 @@ import type {
 
 import { elapsedShare } from "./standing";
 import {
+  LiftLabel,
   reasonTextOf,
+  RestrictionStatus,
   SuspensionLength,
   SuspensionNode,
   SuspensionTitle,
@@ -104,7 +106,7 @@ const LinkedCard = ({
       </span>
       <span className="text-muted-foreground text-xs">{meta}</span>
     </span>
-    <ChevronRightIcon
+    <CaretRightIcon
       aria-hidden="true"
       className="text-muted-foreground size-4 shrink-0 rtl:-scale-x-100"
     />
@@ -200,7 +202,7 @@ const WarningBody = ({
               <span className="text-pretty">
                 {warning.content.title ?? tList("untitled")}
               </span>
-              <ExternalLinkIcon
+              <ArrowSquareOutIcon
                 aria-hidden="true"
                 className="mt-1 size-3.5 shrink-0"
               />
@@ -219,7 +221,11 @@ const WarningBody = ({
             className="text-primary inline-flex items-center gap-1.5 text-sm underline-offset-4 hover:underline"
             to={`/modcp/reports/${warning.reportId}`}
           >
-            <FlagIcon aria-hidden="true" className="size-3.5" />
+            <FlagIcon
+              aria-hidden="true"
+              className="size-3.5"
+              weight="duotone"
+            />
             {tList("report_link", { id: warning.reportId })}
           </Link>
         </Section>
@@ -229,7 +235,11 @@ const WarningBody = ({
         <Section title={t("staff_note")}>
           <div className="bg-muted/60 flex flex-col gap-2 rounded-lg p-3">
             <p className="text-muted-foreground flex items-center gap-1.5 text-xs font-medium">
-              <LockIcon aria-hidden="true" className="size-3.5" />
+              <LockIcon
+                aria-hidden="true"
+                className="size-3.5"
+                weight="duotone"
+              />
               {t("staff_only")}
             </p>
             {warning.staffNote ? (
@@ -269,7 +279,7 @@ const WarningBody = ({
       {revokedAt ? (
         <Section title={t("revoked")}>
           <div className="text-foreground flex items-start gap-2 text-sm leading-relaxed text-pretty">
-            <Undo2Icon
+            <ArrowUUpLeftIcon
               aria-hidden="true"
               className="text-muted-foreground mt-0.5 size-4 shrink-0"
             />
@@ -302,7 +312,6 @@ const SuspensionBody = ({
   suspension: StandingSuspension;
 }) => {
   const t = useTranslations("core.moderation.profile_card.sheet");
-  const tCard = useTranslations("core.moderation.profile_card");
   const tSanctions = useTranslations("core.moderation.warn.sanctions");
   const tList = useTranslations("core.moderation.warn.list");
   const tStatus = useTranslations("core.moderation.account_status");
@@ -326,15 +335,15 @@ const SuspensionBody = ({
               FEEDBACK_TONE_TEXT.destructive,
             )}
           >
-            {endsAt
-              ? tCard("suspended_until", {
-                  relative: format.relativeTime(endsAt, now),
-                })
-              : tCard("suspended_indefinitely")}
+            <RestrictionStatus restriction={suspension} />
           </p>
           {served === null ? (
             <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
-              {t("no_end_desc")}
+              {t(
+                suspension.type === "suspension"
+                  ? "no_end_desc"
+                  : "no_end_other",
+              )}
             </p>
           ) : (
             <Progress
@@ -388,9 +397,13 @@ const SuspensionBody = ({
       {suspension.active ? (
         <Section title={t("blocks")}>
           <p className="text-foreground text-sm leading-relaxed text-pretty">
-            {standing.own
-              ? tStatus("suspended_restrictions")
-              : t("blocks_desc")}
+            {suspension.type === "suspension"
+              ? standing.own
+                ? tStatus("suspended_restrictions")
+                : t("blocks_desc")
+              : standing.own
+                ? tStatus(`restricted.${suspension.type}.effect`)
+                : tSanctions(`effects.${suspension.type}`)}
           </p>
         </Section>
       ) : null}
@@ -500,9 +513,14 @@ const StandingSheetContent = ({
                   relative: format.relativeTime(warning.issuedAt, now),
                 })
               : suspension
-                ? tSheet("suspension_desc", {
-                    relative: format.relativeTime(suspension.startsAt, now),
-                  })
+                ? suspension.type === "suspension"
+                  ? tSheet("suspension_desc", {
+                      relative: format.relativeTime(suspension.startsAt, now),
+                    })
+                  : tSheet("restriction_desc", {
+                      relative: format.relativeTime(suspension.startsAt, now),
+                      type: tWarn(`sanctions.types.${suspension.type}`),
+                    })
                 : null}
           </SheetDescription>
         </div>
@@ -533,7 +551,7 @@ const StandingSheetContent = ({
             }}
             variant="outline"
           >
-            <RotateCcwIcon aria-hidden="true" />
+            <ArrowCounterClockwiseIcon aria-hidden="true" />
             {t("revoke")}
           </Button>
         </SheetFooter>
@@ -546,8 +564,8 @@ const StandingSheetContent = ({
             }}
             variant="outline"
           >
-            <ShieldOffIcon aria-hidden="true" />
-            {t("lift")}
+            <ShieldSlashIcon aria-hidden="true" weight="duotone" />
+            <LiftLabel type={suspension.type} />
           </Button>
         </SheetFooter>
       ) : null}

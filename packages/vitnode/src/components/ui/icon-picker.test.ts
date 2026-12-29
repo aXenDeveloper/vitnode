@@ -1,5 +1,7 @@
+import { SITE_NAVIGATION_ICON_IDS } from "@vitnode/api/lib/site-navigation-display";
 import { describe, expect, it } from "vitest";
 
+import { loadPhosphorIconCatalog } from "./icon-catalog";
 import { nextIconIndex } from "./icon-picker";
 
 const move = (key: string, index: number, isRtl = false) =>
@@ -33,5 +35,26 @@ describe("nextIconIndex", () => {
 
   it("ignores keys that do not navigate", () => {
     expect(move("Enter", 3)).toBeNull();
+  });
+});
+
+describe("Phosphor icon catalog", () => {
+  it("preserves saved menu IDs while restricting and deduplicating options", async () => {
+    const catalog = await loadPhosphorIconCatalog();
+    expect(catalog.allowed(SITE_NAVIGATION_ICON_IDS)).toStrictEqual(
+      [...SITE_NAVIGATION_ICON_IDS].sort(),
+    );
+    expect(
+      catalog.allowed(["home", "constructor", "home", "missing-icon"]),
+    ).toStrictEqual(["home"]);
+    expect(catalog.canonicalIconName("home")).toBe("house");
+    expect(catalog.names).not.toContain("home");
+  });
+
+  it("searches by tags, canonical names and restricted IDs", async () => {
+    const catalog = await loadPhosphorIconCatalog();
+    expect(catalog.matches("bell", ["notifications", "bell"])).toBe(true);
+    expect(catalog.matches("home", ["home", "house"])).toBe(true);
+    expect(catalog.matches("bell", ["nonexistent"])).toBe(false);
   });
 });

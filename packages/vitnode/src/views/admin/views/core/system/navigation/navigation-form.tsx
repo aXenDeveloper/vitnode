@@ -1,14 +1,13 @@
 import type { AbstractIntlMessages } from "use-intl";
 
+import {
+  ArrowCounterClockwiseIcon,
+  WarningIcon,
+} from "@phosphor-icons/react/ssr";
 import { useSelector } from "@tanstack/react-form";
 import { useSuspenseQueries } from "@tanstack/react-query";
 import { useBlocker } from "@tanstack/react-router";
-import {
-  RefreshCwIcon,
-  RotateCcwIcon,
-  SaveIcon,
-  TriangleAlertIcon,
-} from "lucide-react";
+import { zodSiteNavigationPresentation } from "@vitnode/api/lib/site-navigation";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -20,9 +19,7 @@ import type {
 } from "@/components/form/auto-form";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
-import { DateFormat } from "@/components/date-format";
 import { AutoForm } from "@/components/form/auto-form";
-import { AutoFormStickyFooter } from "@/components/form/auto-form-sticky-footer";
 import { useLanguages } from "@/components/languages-provider";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -32,7 +29,7 @@ import { useBeforeUnload } from "@/hooks/use-before-unload";
 import {
   headerNavTranslator,
   navigationIntlQueryOptions,
-} from "@/tanstack/layout/header";
+} from "@/tanstack/layout/navigation-messages";
 import { adminErrorBodyOf } from "@/views/admin/views/core/shared/admin-mutation";
 import { getVitNodeConfig } from "@/vitnode.config";
 
@@ -47,6 +44,11 @@ import type {
 } from "./navigation-query";
 
 import { GeneralLanguageProvider } from "../general/preview-language";
+import {
+  RevisionAlert,
+  RevisionedFooter,
+  useRevisionedDraft,
+} from "../shared/revisioned-draft";
 import { NavigationEditor } from "./navigation-editor";
 import {
   documentOfDraft,
@@ -71,7 +73,12 @@ const draftSchema = z.object({
   header: z.array(
     link.extend({
       isDropdown: z.boolean(),
-      items: z.array(link.extend({ description: text })),
+      items: z.array(
+        link.extend({
+          description: text,
+          presentation: zodSiteNavigationPresentation.optional(),
+        }),
+      ),
     }),
   ),
   mobileBottomBar: z.array(link),
@@ -96,7 +103,7 @@ const UnsavedChangesGuard = () => {
   return (
     <ConfirmActionAlertDialog
       description={t("desc")}
-      icon={<TriangleAlertIcon aria-hidden="true" />}
+      icon={<WarningIcon aria-hidden="true" weight="duotone" />}
       onOpenChange={open => {
         if (!open) blocker.reset?.();
       }}
@@ -159,7 +166,7 @@ const ResetToDefault = ({ configDraft }: { configDraft: NavigationDraft }) => {
       type="button"
       variant="ghost"
     >
-      <RotateCcwIcon aria-hidden="true" />
+      <ArrowCounterClockwiseIcon aria-hidden="true" />
       {t("reset")}
     </Button>
   );
@@ -194,7 +201,7 @@ const NavigationWorkspace = ({
   );
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="@container/navigation flex min-w-0 flex-col gap-4">
       {draft.mode === "override" ? <CopyNotes notes={notes} /> : null}
       {submitted && issues.length > 0 ? (
         <Alert variant="destructive">
@@ -259,45 +266,6 @@ const useConfigDraft = () => {
   }, [defaultLocale, languages, messages]);
 };
 
-/** Why the draft may be out of date, with a reload. */
-const RevisionAlert = ({
-  conflict,
-  isReloading,
-  newer,
-  onReload,
-  onTakeNewer,
-}: {
-  conflict: boolean;
-  isReloading: boolean;
-  newer: boolean;
-  onReload: () => void;
-  onTakeNewer: () => void;
-}) => {
-  const t = useTranslations("admin.system.navigation");
-  if (!conflict && !newer) return null;
-
-  return (
-    <Alert variant={conflict ? "warning" : "default"}>
-      <AlertTitle>
-        {conflict ? t("conflict.title") : t("newer.title")}
-      </AlertTitle>
-      <AlertDescription className="flex flex-col items-start gap-3">
-        <span>{conflict ? t("conflict.alert") : t("newer.desc")}</span>
-        <Button
-          isLoading={isReloading}
-          onClick={conflict ? onReload : onTakeNewer}
-          size="sm"
-          type="button"
-          variant="outline"
-        >
-          <RefreshCwIcon aria-hidden="true" />
-          {t("conflict.reload")}
-        </Button>
-      </AlertDescription>
-    </Alert>
-  );
-};
-
 /**
  * AdminCP → System → Navigation: the header menu and the mobile bottom bar,
  * edited as one draft and published by one save, with a live preview. Opens
@@ -316,13 +284,9 @@ export const NavigationForm = ({
   title: string;
 }) => {
   const t = useTranslations("admin.system.navigation");
-  const tError = useTranslations("core.global.errors");
   const { defaultLocale } = getVitNodeConfig().i18n;
-  // What the draft was started from: background refetches never replace it.
-  const [base, setBase] = React.useState(data);
-  const [justSaved, setJustSaved] = React.useState(false);
-  const [conflict, setConflict] = React.useState(false);
-  const [isReloading, setIsReloading] = React.useState(false);
+  const draft = useRevisionedDraft(data, onReload);
+  const { base } = draft;
   const config = useConfigDraft();
   const initial = React.useMemo(
     () =>
@@ -356,7 +320,7 @@ export const NavigationForm = ({
         result.error.message,
       );
       if (result.error.status === 409 || body?.code === "STALE_REVISION") {
-        setConflict(true);
+        draft.markConflict();
         toast.error(t("conflict.title"), { description: t("conflict.desc") });
 
         return;
@@ -368,45 +332,25 @@ export const NavigationForm = ({
 
         return;
       }
-      toast.error(tError("title"), {
+      toast.error(t("errors.save_title"), {
         description:
           result.error.status === 403
             ? t("errors.forbidden")
-            : tError("internal_server_error"),
+            : t("errors.save_desc"),
       });
 
       return;
     }
 
     const { changed, revision } = result.data;
-    setBase(current => ({ ...current, document, revision }));
-    setConflict(false);
-    setJustSaved(true);
     formApi.reset({
       navigation: document === null ? config.draft : draftOfDocument(document),
     });
-    void onReload().then(fresh => {
-      if (fresh?.revision === revision) setBase(fresh);
-    });
+    draft.markSaved({ document, revision });
     let toastDescription = t("toast.saved.desc");
     if (!changed) toastDescription = t("toast.unchanged.desc");
     else if (document === null) toastDescription = t("toast.reset.desc");
     toast.success(t("toast.saved.title"), { description: toastDescription });
-  };
-
-  /** Drops the draft and starts over from what is saved now. */
-  const reload = async () => {
-    setIsReloading(true);
-    try {
-      const fresh = await onReload();
-      if (fresh) {
-        setBase(fresh);
-        setConflict(false);
-        setJustSaved(false);
-      }
-    } finally {
-      setIsReloading(false);
-    }
   };
 
   return (
@@ -430,40 +374,16 @@ export const NavigationForm = ({
           <div className="flex flex-col gap-6">
             <PageTitle className="mb-0" desc={description} h1={title} />
 
-            <RevisionAlert
-              conflict={conflict}
-              isReloading={isReloading}
-              newer={data.revision > base.revision}
-              onReload={() => void reload()}
-              onTakeNewer={() => {
-                setBase(data);
-                setJustSaved(false);
-              }}
-            />
+            <RevisionAlert draft={draft} namespace="admin.system.navigation" />
 
             {rendered.navigation}
 
             <UnsavedChangesGuard />
-            <AutoFormStickyFooter
-              className="-mx-4 px-4 sm:-mx-6 sm:px-6"
-              status={
-                justSaved ? (
-                  t("save_bar.saved")
-                ) : base.updatedAt ? (
-                  // One span: the note lays its children out as separate items.
-                  <span>
-                    {t("last_saved")} <DateFormat date={base.updatedAt} />
-                    {base.updatedBy
-                      ? ` · ${t("by", { name: base.updatedBy.name })}`
-                      : null}
-                  </span>
-                ) : null
-              }
+            <RevisionedFooter
+              draft={draft}
+              namespace="admin.system.navigation"
               trailing={<ResetToDefault configDraft={config.draft} />}
-            >
-              <SaveIcon aria-hidden="true" />
-              {t("save_bar.save")}
-            </AutoFormStickyFooter>
+            />
           </div>
         )}
         onSubmit={onSubmit}

@@ -1,0 +1,16 @@
+{
+  "title": "Moderation",
+  "description": "Reports, warnings, the ModCP and scoped moderator permissions",
+  "icon": "ShieldWarning",
+  "pages": [
+    "index",
+    "enable-reports",
+    "scoped-permissions",
+    "warnings",
+    "restrictions",
+    "warn-content",
+    "bans",
+    "word-filter",
+    "reference"
+  ]
+}

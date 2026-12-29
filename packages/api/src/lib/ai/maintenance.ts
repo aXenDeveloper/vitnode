@@ -28,7 +28,7 @@ import {
   parseDecimalOrNull,
 } from "./decimal";
 import { usdToPoints } from "./ledger";
-import { PostgresAiLedger, summarizeCalls } from "./postgres-ledger";
+import { PostgresAiLedger, summarizeCosts } from "./postgres-ledger";
 import { resolveProviderAdapter } from "./usage-cost";
 
 export const expireAiLeases = async (
@@ -111,10 +111,13 @@ export const applyAiCostAdjustment = async (
       .where(eq(core_ai_calls.id, callId));
 
     const calls = await tx
-      .select()
+      .select({
+        costUsd: core_ai_calls.costUsd,
+        costSource: core_ai_calls.costSource,
+      })
       .from(core_ai_calls)
       .where(eq(core_ai_calls.runId, run.id));
-    const totals = summarizeCalls(calls);
+    const totals = summarizeCosts(calls);
 
     if (run.settlement !== "settled" || totals.costUsd === null) {
       await tx

@@ -18,6 +18,7 @@ export const STAFF_TYPES = ["admin", "moderator"] as const;
 
 interface RequestStaffMemo {
   epoch?: Promise<string>;
+  pending: Map<string, Promise<ResolvedStaffPermissionSet>>;
   sets: Map<string, ResolvedStaffPermissionSet>;
 }
 
@@ -31,7 +32,7 @@ const requestMemos = new WeakMap<Context, RequestStaffMemo>();
 const memoOf = (c: Context): RequestStaffMemo => {
   let memo = requestMemos.get(c);
   if (!memo) {
-    memo = { sets: new Map() };
+    memo = { pending: new Map(), sets: new Map() };
     requestMemos.set(c, memo);
   }
 
@@ -64,6 +65,30 @@ export const rememberRequestStaffPermissions = (
   { live }: { live: boolean },
 ): void => {
   memoOf(c).sets.set(memoKey(args, live), set);
+};
+
+/** Coalesce concurrent checks on a cold cache. Live session checks stay separate. */
+export const resolveRequestStaffPermissions = async (
+  c: Context,
+  args: { type: PermissionStaffType; userId: number },
+  load: () => Promise<ResolvedStaffPermissionSet>,
+) => {
+  const memo = memoOf(c);
+  const key = memoKey(args, false);
+  const known = memo.sets.get(key);
+  if (known) return known;
+  const pending = memo.pending.get(key);
+  if (pending) return await pending;
+  const result = load();
+  memo.pending.set(key, result);
+  try {
+    const value = await result;
+    // Invalidation can replace the whole memo while the database is reading.
+    if (memo.pending.get(key) === result) memo.sets.set(key, value);
+    return value;
+  } finally {
+    if (memo.pending.get(key) === result) memo.pending.delete(key);
+  }
 };
 
 const fetchEpoch = async (c: Context): Promise<string> =>
@@ -171,9 +196,6 @@ export const readStaffPermissionsOfUser = async (
 export const invalidateAllStaffPermissions = async (
   c: Context,
 ): Promise<void> => {
-  const memo = memoOf(c);
-  memo.epoch = undefined;
-  memo.sets.clear();
-  forgetUserRoles(c);
+  forgetRequestStaffPermissions(c);
   await cacheStore(c).setSystem(EPOCH_KEY, randomUUID());
 };

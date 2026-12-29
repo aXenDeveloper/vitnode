@@ -89,7 +89,9 @@ interface PendingBatch {
   type: string;
 }
 
-const batches = new Map<string, PendingBatch>();
+// Every SSR request owns its QueryClient. Two concurrent requests must
+// never share a fetch carrying one reader's cookies or reaction permissions.
+const batchesByClient = new WeakMap<QueryClient, Map<string, PendingBatch>>();
 
 const loadChunk = async (
   { pluginId, type }: PendingBatch,
@@ -138,24 +140,32 @@ const runBatch = async (batch: PendingBatch): Promise<void> => {
 };
 
 /**
- * One target's summary. Every call in the same tick for the same plugin and
- * type joins one `GET /reactions?ids=...` per 100 targets, sent in parallel,
- * so a thread of 50 comments makes one request.
+ * One request per 100 targets of a type for one viewer. On scroll, adjacent
+ * renders share a short window. Server loaders flush in the same tick.
  */
-export const loadReactionSummary = async (
+const loadReactionSummary = async (
+  client: QueryClient,
   target: ContentTarget,
+  viewerId: null | number,
 ): Promise<ReactionSummary> =>
   await new Promise<ReactionSummary>((resolve, reject) => {
-    const key = `${target.pluginId}\u0000${target.type}`;
+    let batches = batchesByClient.get(client);
+    if (!batches) {
+      batches = new Map();
+      batchesByClient.set(client, batches);
+    }
+    const key = `${String(viewerId)}\u0000${target.pluginId}\u0000${target.type}`;
     let batch = batches.get(key);
     if (!batch) {
       batch = { ids: new Map(), pluginId: target.pluginId, type: target.type };
       batches.set(key, batch);
       const scheduled = batch;
-      queueMicrotask(() => {
+      const flush = () => {
         batches.delete(key);
         void runBatch(scheduled);
-      });
+      };
+      if (typeof window === "undefined") queueMicrotask(flush);
+      else setTimeout(flush, 32);
     }
     batch.ids.set(target.id, [
       ...(batch.ids.get(target.id) ?? []),
@@ -168,7 +178,8 @@ export const reactionSummaryQueryOptions = (
   viewerId: null | number,
 ) =>
   queryOptions({
-    queryFn: async () => await loadReactionSummary(target),
+    queryFn: async ({ client }) =>
+      await loadReactionSummary(client, target, viewerId),
     queryKey: reactionSummaryQueryKey(target, viewerId),
     staleTime: 30_000,
   });
@@ -177,10 +188,9 @@ export const reactionSummaryQueryOptions = (
  * Warms the reactions of `targets` and the catalog from a route loader, so
  * every `ReactionBar` and `ReactionPoints` for them renders on the server
  * instead of a skeleton. Summaries for one plugin and type share one request
- * per 100 targets. A normal render warms the visitor's own view; a render
- * shared by every visitor (prerender, HTML cache) warms the guest's - counts
- * only, none marked as the viewer's - which the bars show until the session
- * is known in the browser. Never throws: what fails loads in the browser.
+ * per 100 targets. Both API reads are private, even for guests. Shared
+ * renders (prerender, HTML cache) leave them to the browser once it knows
+ * the session. Never throws. Failed reads retry in the browser.
  *
  * @example
  * ```ts
@@ -196,10 +206,10 @@ export const queryReactions = async (
   queryClient: QueryClient,
   targets: readonly ContentTarget[],
 ): Promise<void> => {
-  if (targets.length === 0) return;
-  const session = isSharedRenderRequest()
-    ? null
-    : await queryClient.query(sessionQueryOptions()).catch(() => null);
+  if (targets.length === 0 || isSharedRenderRequest()) return;
+  const session = await queryClient
+    .query(sessionQueryOptions())
+    .catch(() => null);
   const viewerId = session?.user?.id ?? null;
 
   await Promise.all([

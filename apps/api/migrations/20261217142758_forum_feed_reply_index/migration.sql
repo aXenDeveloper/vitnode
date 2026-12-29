@@ -1,0 +1,1 @@
+CREATE INDEX "forum_comments_topic_published_at_id_idx" ON "forum_comments" ("topic","publishedAt","id");

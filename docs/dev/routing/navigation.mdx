@@ -1,0 +1,124 @@
+---
+title: Navigation
+description: Link between pages with the router's Link or HrefLink, let VitNode add the locale prefix, and navigate from code after a form submits.
+icon: Signpost
+---
+
+Inside the app, link with TanStack Router's `Link`, and from a plugin page with `HrefLink`. You write the logical path; the router adds the locale prefix and preloads the destination after a 250 ms hover.
+
+## Link inside the app
+
+```tsx
+import { Link } from '@tanstack/react-router'
+
+const DiscoverLink = () => <Link to="/discover">Discover</Link>
+```
+
+This renders `/discover` for an English reader and `/pl/discover` for a Polish one, or `/pl/odkrywaj` once the app [translates the path](/docs/dev/i18n/localized-urls). [Preloading](/docs/dev/routing/preloading) covers what a preload costs and how to turn it off.
+
+## One route, two URLs
+
+`/discover` and `/pl/discover` are one route. The router's `rewrite` maps between them in both directions:
+
+| Stage | Value | With `routePaths` |
+| --- | --- | --- |
+| The address bar | `/pl/discover` | `/pl/odkrywaj` |
+| What the route tree matches (`rewrite.input`) | `/discover` | `/discover` |
+| What you write | `to="/discover"` | `to="/discover"` |
+| What React renders (`rewrite.output`) | `/pl/discover` | `/pl/odkrywaj` |
+
+- Route files, route IDs and every `to` stay English. No route file mentions a locale.
+- With `i18n.domains`, the domain says the language, so on `vitnode.pl` the same link renders `/odkrywaj`.
+- `output` reads the locale from the router's location, not `window`, so SSR and hydration render the same href.
+
+Don't add the prefix yourself:
+
+- ``to={`/${locale}/discover`}`` loses your prefix: the router strips it and applies the reader's current locale, so an English reader lands on `/discover`.
+- `to="/pl/discover"` is not a path in the route tree, so the typed `to` refuses it.
+
+<Callout type="info" title="`/admin` and `/api` carry no prefix">
+  The request middleware 308-redirects `/pl/admin/core` to `/admin/core` and
+  stores `pl` in the language cookie, so the AdminCP still renders in Polish. It
+  also redirects `/en/discover` to `/discover`, because the default locale is
+  unprefixed.
+</Callout>
+
+<Callout type="warn" title="An unknown prefix is a 404">
+  Only a prefix the app itself emits is stripped, so `/xx/discover` matches
+  nothing. A fallback would serve one page at endless URLs.
+</Callout>
+
+## Link from a plugin page
+
+A plugin page cannot use the typed `to`, because the host's route tree does not know plugin URLs at compile time. Use `HrefLink` from `@vitnode/core/tanstack/link` with the href you would put on an `<a>`, query and hash included:
+
+```tsx title="plugins/catalog/src/pages/catalog-list.tsx"
+import { HrefLink } from '@vitnode/core/tanstack/link'
+
+export const CatalogItemLink = ({ slug }: { slug: string }) => (
+  <HrefLink href={`/catalog/${encodeURIComponent(slug)}?tab=reviews`}>
+    Reviews
+  </HrefLink>
+)
+```
+
+- Write the href without a locale prefix; the router adds it.
+- It navigates without a full page load and [preloads](/docs/dev/routing/preloading) after a 250 ms hover.
+- An absolute URL such as `https://example.com` renders a plain `<a>`.
+- `aria-current="page"` is set only when the href matches the current URL exactly, query and hash included.
+
+## Update the query string from a plugin page
+
+For filters, sorting and pagination on the current page, use the page's `navigate` prop:
+
+```tsx title="plugins/catalog/src/pages/catalog-page.tsx"
+import type { PluginRoutePageProps } from '@vitnode/core/routing'
+
+interface CatalogSearch {
+  page: number
+}
+
+const CatalogPage = ({
+  navigate,
+  search,
+}: PluginRoutePageProps<undefined, CatalogSearch>) => (
+  <button
+    onClick={() =>
+      void navigate({
+        resetScroll: false,
+        search: { page: search.page + 1 }, // [!code ++]
+      })
+    }
+    type="button"
+  >
+    Next page
+  </button>
+)
+
+export default CatalogPage
+```
+
+## Navigate after a save
+
+To open another page from code, such as after a form saves, use `useHrefNavigate`:
+
+```tsx title="plugins/catalog/src/pages/catalog-new-page.tsx"
+import { Button } from '@vitnode/core/components/ui/button'
+import { useHrefNavigate } from '@vitnode/core/tanstack/link'
+
+export const OpenItemButton = ({ slug }: { slug: string }) => {
+  const navigate = useHrefNavigate()
+
+  return (
+    <Button
+      onClick={() => void navigate(`/catalog/${encodeURIComponent(slug)}`)}
+      type="button"
+    >
+      Open item
+    </Button>
+  )
+}
+```
+
+- Call `navigate` from an event handler. Pass `{ replace: true }` to replace the current history entry.
+- Invalidate the queries the save changed first, so the next page's loader reads fresh data.

@@ -1,18 +1,17 @@
 import type { ContentPublicationAction } from "@vitnode/api/content/publication";
 import type { ContentVisibilityAction } from "@vitnode/api/content/visibility";
 
+import {
+  CaretDownIcon,
+  FileIcon,
+  FloppyDiskIcon,
+  PaperPlaneTiltIcon,
+} from "@phosphor-icons/react/ssr";
 import { contentPublicationTransition } from "@vitnode/api/content/publication";
 import { contentVisibilityTransition } from "@vitnode/api/content/visibility";
-import {
-  ChevronDownIcon,
-  FileClockIcon,
-  SaveIcon,
-  SendIcon,
-} from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
-import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { AutoFormSubmitButton } from "@/components/form/auto-form";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
@@ -29,72 +28,26 @@ import {
 } from "../actions/visibility-dialog";
 import { useContentForm } from "./context";
 import { ContentFormSubmit } from "./primitives";
+import { ContentPublicationDialog } from "./publication-dialog";
 import { ContentFormButtonSkeleton } from "./skeleton";
-import { useContentFormHidden } from "./visibility";
 
 type ContentFormMenuAction = ContentPublicationAction | ContentVisibilityAction;
 
 const MENU_ICONS: Record<ContentFormMenuAction, React.ReactNode> = {
   ...CONTENT_VISIBILITY_ICONS,
-  publish: <SendIcon />,
-  unpublish: <FileClockIcon />,
-};
-
-const PublicationDialog = ({
-  action,
-  onOpenChange,
-  open,
-  triggerRef,
-}: {
-  action: ContentPublicationAction;
-  onOpenChange: (open: boolean) => void;
-  open: boolean;
-  triggerRef: React.RefObject<HTMLButtonElement | null>;
-}) => {
-  const t = useTranslations("core.content");
-  const { publication, singular, title } = useContentForm();
-  const hidden = useContentFormHidden();
-  const description = t.rich(`${action}.desc`, {
-    title: () => (
-      <span className="text-foreground font-bold">{title ?? singular}</span>
-    ),
-  });
-
-  return (
-    <ConfirmActionAlertDialog
-      description={
-        hidden && action === "publish" ? (
-          <>
-            {description} {t("visibility.publish_note")}
-          </>
-        ) : (
-          description
-        )
-      }
-      finalFocus={triggerRef}
-      icon={MENU_ICONS[action]}
-      onOpenChange={onOpenChange}
-      onSubmit={async ({ onClose }) => {
-        if (await publication.transition?.(action)) onClose();
-      }}
-      open={open}
-      submitVariant={action === "unpublish" ? "destructive" : "default"}
-      textSubmit={t(`${action}.confirm`)}
-      title={t(`${action}.title`, { name: singular })}
-    />
-  );
+  publish: <PaperPlaneTiltIcon aria-hidden weight="duotone" />,
+  unpublish: <FileIcon aria-hidden weight="duotone" />,
 };
 
 /**
  * The one-row save actions: **Save changes** with a ▾ menu holding Publish or
  * Unpublish and Hide or Unhide, each behind a confirmation. When creating, the
  * plain submit buttons ("Save as draft" and "Publish" with publication).
- * Below `sm` the save button shows only its icon.
  */
 export const ContentFormSaveMenu = ({
   compact = false,
 }: {
-  /** Below `sm`, "Save as draft" shows only its icon too; "Publish" keeps its label - for a toolbar with little room. */
+  /** Below `sm`, "Save changes" and "Save as draft" show only their icon; "Publish" keeps its label - for a toolbar with little room. */
   compact?: boolean;
 } = {}) => {
   const t = useTranslations("core.content");
@@ -131,9 +84,11 @@ export const ContentFormSaveMenu = ({
   return (
     <>
       <ButtonGroup>
-        <AutoFormSubmitButton>
-          <SaveIcon />
-          <span className="max-sm:sr-only">{t("edit.submit")}</span>
+        <AutoFormSubmitButton className="grow">
+          <FloppyDiskIcon aria-hidden weight="duotone" />
+          <span className={compact ? "max-sm:sr-only" : undefined}>
+            {t("edit.submit")}
+          </span>
         </AutoFormSubmitButton>
         {menuActions.length > 0 ? (
           <DropdownMenu>
@@ -147,7 +102,7 @@ export const ContentFormSaveMenu = ({
                 />
               }
             >
-              <ChevronDownIcon />
+              <CaretDownIcon aria-hidden />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               {menuActions.map(action => (
@@ -167,11 +122,12 @@ export const ContentFormSaveMenu = ({
       </ButtonGroup>
 
       {shown === "publish" || shown === "unpublish" ? (
-        <PublicationDialog
+        <ContentPublicationDialog
           action={shown}
+          finalFocus={triggerRef}
+          icon={MENU_ICONS[shown]}
           onOpenChange={onOpenChange}
           open={open === shown}
-          triggerRef={triggerRef}
         />
       ) : visibilityTransition ? (
         <ContentVisibilityDialog

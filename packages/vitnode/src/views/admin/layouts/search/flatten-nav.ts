@@ -53,7 +53,7 @@ export const flattenAdminNav = (
           push({
             groupTitle: group.title,
             href: subItem.href,
-            icon: item.icon,
+            icon: subItem.icon ?? item.icon,
             isOpenInNewTab: subItem.isOpenInNewTab,
             parentTitle: item.title,
             title: subItem.title,

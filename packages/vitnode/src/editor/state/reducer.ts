@@ -95,6 +95,7 @@ const sameBlock = (left: AnyBlockInstance, right: AnyBlockInstance): boolean =>
   left === right ||
   (left.id === right.id &&
     left.type === right.type &&
+    Boolean(left.locked) === Boolean(right.locked) &&
     left.variant === right.variant &&
     sameValue(left.data, right.data));
 
@@ -278,11 +279,7 @@ export const changedZoneIds = (state: VisualEditorState): string[] =>
   });
 
 export const isVisualEditorDirty = (state: VisualEditorState): boolean =>
-  state.order.some(zoneId => {
-    const zone = state.zones[zoneId];
-
-    return zone !== undefined && zoneChanged(zone);
-  });
+  changedZoneIds(state).length > 0;
 
 const holdsRejectedBlock = (zone: EditorZoneState): boolean =>
   contentNodeBlocks(zone.nodes).some(block => isRepairRemoval(zone, block));
@@ -347,18 +344,28 @@ const withoutPendingIncoming = (zone: EditorZoneState): EditorZoneState => {
   return rest;
 };
 
+const withStored = (
+  zone: EditorZoneState,
+  {
+    invalid,
+    nodes,
+  }: Pick<EditorZoneState, "nodes"> & {
+    invalid: readonly EditorZoneInvalidEntry[];
+  },
+): EditorZoneState => ({
+  ...withoutPendingIncoming(zone),
+  initial: nodes,
+  initialInvalid: invalid,
+  invalid,
+  nodes,
+});
+
 const settlePendingIfClean = (zone: EditorZoneState): EditorZoneState => {
   const pending = zone.pendingIncoming;
 
-  if (pending === undefined || zoneChanged(zone)) return zone;
-
-  return {
-    ...withoutPendingIncoming(zone),
-    initial: pending.nodes,
-    initialInvalid: pending.invalid,
-    invalid: pending.invalid,
-    nodes: pending.nodes,
-  };
+  return pending === undefined || zoneChanged(zone)
+    ? zone
+    : withStored(zone, pending);
 };
 
 const withZones = (
@@ -479,11 +486,19 @@ const zoneNodeIds = (zone: EditorZoneState): Set<string> => {
   return ids;
 };
 
-const duplicateBlock = (instance: AnyBlockInstance): AnyBlockInstance => ({
-  ...instance,
-  data: cloneValue(instance.data) as BlockUnknownData,
-  id: createBlockInstanceId(),
-});
+const duplicateBlock = (instance: AnyBlockInstance): AnyBlockInstance => {
+  const { locked: _locked, ...copy } = instance;
+  return {
+    ...copy,
+    data: cloneValue(instance.data) as BlockUnknownData,
+    id: createBlockInstanceId(),
+  };
+};
+
+const isLocked = (node: ContentNode): boolean =>
+  isBlockAreaInstance(node)
+    ? node.children.some(child => child.locked)
+    : Boolean(node.locked);
 
 const duplicateNode = (node: ContentNode): ContentNode =>
   isBlockAreaInstance(node)
@@ -530,14 +545,7 @@ const relocate = (
 
   return {
     idMap,
-    node:
-      idMap.size === 0
-        ? node
-        : {
-            ...node,
-            children,
-            id,
-          },
+    node: idMap.size === 0 ? node : { ...node, children, id },
   };
 };
 
@@ -630,17 +638,11 @@ const syncMountedZone = (
         });
   }
 
-  const nodes = [...next.nodes];
-  const invalid = [...next.invalid];
-
-  return withZones(withResolvableSelection(state, next.id, nodes), {
-    [next.id]: {
-      ...withoutPendingIncoming(synced),
-      initial: nodes,
-      initialInvalid: invalid,
-      invalid,
-      nodes,
-    },
+  return withZones(withResolvableSelection(state, next.id, next.nodes), {
+    [next.id]: withStored(synced, {
+      invalid: [...next.invalid],
+      nodes: [...next.nodes],
+    }),
   });
 };
 
@@ -648,11 +650,8 @@ const mountZone = (
   state: VisualEditorState,
   next: EditorZoneMount,
 ): VisualEditorState => {
-  const zone = Object.hasOwn(state.zones, next.id)
-    ? state.zones[next.id]
-    : undefined;
-
-  if (zone !== undefined) return syncMountedZone(state, zone, next);
+  const zone = state.zones[next.id];
+  if (zone) return syncMountedZone(state, zone, next);
 
   const nodes = [...next.nodes];
   const invalid = [...next.invalid];
@@ -684,10 +683,8 @@ const unmountZone = (
   state: VisualEditorState,
   zoneId: string,
 ): VisualEditorState => {
-  const zone = Object.hasOwn(state.zones, zoneId)
-    ? state.zones[zoneId]
-    : undefined;
-  if (zone === undefined) return state;
+  const zone = state.zones[zoneId];
+  if (!zone) return state;
 
   const dropped = zoneChanged(zone) && !state.droppedZoneIds.includes(zoneId);
 
@@ -707,14 +704,7 @@ const discardedZone = (zone: EditorZoneState): EditorZoneState => {
   const pending = zone.pendingIncoming;
 
   if (pending !== undefined) {
-    return {
-      ...withoutPendingIncoming(zone),
-      initial: pending.nodes,
-      initialInvalid: pending.invalid,
-      invalid: pending.invalid,
-      nodes: pending.nodes,
-      superseded: [],
-    };
+    return { ...withStored(zone, pending), superseded: [] };
   }
 
   return zoneChanged(zone)
@@ -770,6 +760,7 @@ const moveNode = (
   if (index === -1) return state;
 
   const node = from[index];
+  if (isLocked(node)) return state;
   const kind = nodeKindOf(node);
   if (kind === "area" && action.to.areaId !== null) return state;
 
@@ -786,6 +777,15 @@ const moveNode = (
   }
 
   if (sameContainerRef(action.from, action.to)) {
+    if (
+      from
+        .slice(
+          Math.min(index, action.toIndex),
+          Math.max(index, action.toIndex) + 1,
+        )
+        .some(isLocked)
+    )
+      return state;
     const reordered = updateContainer(source, action.from, nodes =>
       insertAt(
         nodes.filter((_, at) => at !== index),
@@ -821,12 +821,7 @@ const moveNode = (
 
   const selected = movedSelection(
     state,
-    {
-      areaId: action.from.areaId,
-      kind,
-      nodeId: action.nodeId,
-      zoneId: action.from.zoneId,
-    },
+    { ...action.from, kind, nodeId: action.nodeId },
     action.to,
     idMap,
   );
@@ -877,10 +872,9 @@ export const visualEditorReducer = (
         {
           ...state,
           selected: {
-            areaId: found.container.areaId,
+            ...found.container,
             kind: action.ref.kind,
             nodeId: copy.id,
-            zoneId: zone.id,
           },
         },
         { [zone.id]: next },
@@ -916,10 +910,28 @@ export const visualEditorReducer = (
     case "move":
       return moveNode(state, action);
 
+    case "toggle-lock": {
+      const zone = state.zones[action.ref.zoneId];
+      const found = findBlock(state, action.ref);
+      if (!zone || !found) return state;
+
+      const { locked, ...unlocked } = found.instance;
+      const next = updateContainer(zone, containerOf(action.ref), nodes =>
+        nodes.map((node, at) =>
+          at === found.index
+            ? locked
+              ? unlocked
+              : { ...unlocked, locked: true }
+            : node,
+        ),
+      );
+      return next ? withZones(state, { [zone.id]: next }) : state;
+    }
+
     case "remove": {
       const zone = state.zones[action.ref.zoneId];
       const found = findNode(state, action.ref);
-      if (!zone || !found) return state;
+      if (!zone || !found || isLocked(found.node)) return state;
 
       const shrink = (nodes: readonly ContentNode[]): readonly ContentNode[] =>
         nodes.filter((_, at) => at !== found.index);
@@ -1005,7 +1017,12 @@ export const visualEditorReducer = (
     case "set-variant": {
       const zone = state.zones[action.ref.zoneId];
       const found = findBlock(state, action.ref);
-      if (!zone || !found || found.instance.variant === action.variant) {
+      if (
+        !zone ||
+        !found ||
+        found.instance.locked ||
+        found.instance.variant === action.variant
+      ) {
         return state;
       }
 
@@ -1028,7 +1045,7 @@ export const visualEditorReducer = (
     case "unwrap-area": {
       const zone = state.zones[action.ref.zoneId];
       const found = findArea(state, action.ref);
-      if (!zone || !found) return state;
+      if (!zone || !found || isLocked(found.area)) return state;
 
       const nodes = [
         ...zone.nodes.slice(0, found.index),
@@ -1040,15 +1057,7 @@ export const visualEditorReducer = (
       const selected = state.selected;
       const unwrapped =
         selected !== null && selectionInside(selected, action.ref)
-          ? {
-              ...state,
-              selected: {
-                areaId: null,
-                kind: selected.kind,
-                nodeId: selected.nodeId,
-                zoneId: selected.zoneId,
-              },
-            }
+          ? { ...state, selected: { ...selected, areaId: null } }
           : withoutSelectionOn(state, action.ref);
 
       return withZones(unwrapped, { [zone.id]: { ...zone, nodes } });
@@ -1057,7 +1066,7 @@ export const visualEditorReducer = (
     case "update": {
       const zone = state.zones[action.ref.zoneId];
       const found = findBlock(state, action.ref);
-      if (!zone || !found) return state;
+      if (!zone || !found || found.instance.locked) return state;
 
       const data: BlockUnknownData = { ...found.instance.data, ...action.data };
       for (const name of action.remove ?? []) delete data[name];

@@ -3,7 +3,13 @@ import { describe, expect, it } from "vitest";
 import { ADMIN_TABLE_MAX_PAGE_SIZE } from "@/views/admin/table/params";
 import { MY_FILES_MAX_PAGE_SIZE } from "@/views/files/my-files-query";
 
-import { asSearchValue, readFirstValue, readPageSize } from "./table-params";
+import {
+  asSearchValue,
+  offsetPagination,
+  readFirstValue,
+  readPageSize,
+  readPositiveInt,
+} from "./table-params";
 
 describe("readFirstValue", () => {
   it("takes the first of a repeated parameter", () => {
@@ -97,5 +103,25 @@ describe("readPageSize", () => {
     expect(readPageSize("500", ADMIN_TABLE_MAX_PAGE_SIZE)).toBe(
       String(ADMIN_TABLE_MAX_PAGE_SIZE),
     );
+  });
+});
+
+describe("offset pagination", () => {
+  it("omits defaults and takes the first of repeated values", () => {
+    expect(offsetPagination({ first: ["25", "10"], page: "01" }, 25)).toEqual(
+      {},
+    );
+    expect(offsetPagination({ first: 25, page: 10_000 }, 10)).toEqual({
+      first: 25,
+      page: 10_000,
+    });
+  });
+
+  it("clamps sizes but rejects out-of-range pages and identifiers", () => {
+    expect(offsetPagination({ first: "101", page: "10001" }, 20)).toEqual({
+      first: 100,
+    });
+    expect(readPositiveInt("2147483648", 2_147_483_647)).toBeUndefined();
+    expect(readPositiveInt("1e2", 100)).toBeUndefined();
   });
 });

@@ -117,10 +117,8 @@ export const runContentScheduleEffects = async (
     payload.contentTypeId,
   );
 
-  // The plugin went away between the publish and this run. There is nothing
-  // left to announce and no definition to announce it with, so this is a dead
-  // end rather than a failure - throwing would retry it until the queue gives
-  // up, and the record is already correctly published either way.
+  // The plugin went away since the publish: there is no definition left to
+  // announce with, and throwing would only retry until the queue gives up.
   if (!entry) {
     await recordContentScheduleEffectsError(
       c.get("db"),
@@ -174,21 +172,16 @@ export const runContentScheduleEffects = async (
     version: payload.version,
   };
 
-  // The same helper the interactive routes use, so a scheduled publish and a
-  // clicked one are indistinguishable to every listener and to the index.
+  // The interactive routes' helper, so listeners cannot tell the two apart.
   const { event, search, searchByLocale } = await contentEditorialEffects(
     c,
     definition,
     outcome,
     {
-      // How a localized record is enumerated into one document per published
-      // translation. The queue handler has the model because it looked the
-      // content type up to get here.
+      // Enumerates a localized record into one document per translation.
       model: entry.model,
-      // The content type's owner, not core - core only owns the queue handler
-      // that happens to be running. `entry.pluginId` is the same value the
-      // executor froze into the payload, and both are read back rather than
-      // taken from `c.get("plugin")`, which says `@vitnode/core` here.
+      // The content type's owner, frozen into the payload by the executor:
+      // `c.get("plugin")` says `@vitnode/core` in the queue handler.
       pluginId: payload.pluginId,
       scheduledBy: payload.scheduledBy,
       scheduleId: payload.scheduleId,
@@ -213,18 +206,15 @@ export const runContentScheduleEffects = async (
       : {}),
     id: itemId,
     isPublic,
-    // A scheduled transition moves the *record*, and the record's publication
-    // state gates every language - so every locale that had a page, or has one
-    // now, is expired. Absent for a content type that is not localized, which
-    // leaves the flat fields below as the whole input, exactly as before.
+    // The record's publication state gates every language, so every locale that
+    // had a page, or has one now, is expired. Absent when not localized.
     ...(definition.localization.enabled && definition.publicApi.enabled
       ? {
           locales: await scheduledLocales(c, entry.model, payload, itemId, row),
         }
       : {}),
     mode: "immediate",
-    // Both, because a transition that moved the URL has to expire the one it
-    // used to answer to as well.
+    // Both: a transition that moved the URL expires the old one too.
     slugs: [
       ...new Set(
         [payload.previousSlug, currentSlug].filter(
@@ -238,8 +228,7 @@ export const runContentScheduleEffects = async (
   const failures: string[] = [];
 
   // `EventsModel.emit` never throws, so this is the only place a dead listener
-  // or a broker outage is visible. Ignoring it would mean an announcement that
-  // nobody received counts as delivered and is never retried.
+  // or a broker outage is visible, and the only way it is retried.
   if (event && event.failures.length > 0) {
     failures.push(
       `event: ${event.failures
@@ -253,24 +242,17 @@ export const runContentScheduleEffects = async (
 
   if (search?.error) failures.push(`search: ${search.error.message}`);
 
-  // One outcome per language on a localized content type, and one failure there
-  // is enough to fail the run: a document that was not written is a record that
-  // is missing from search in that language until the next rebuild.
+  // One failed language fails the run: it would be missing from search until
+  // the next rebuild.
   for (const outcome of searchByLocale ?? []) {
     if (outcome.error) {
       failures.push(`search (${outcome.documentId}): ${outcome.error.message}`);
     }
   }
 
-  // Every configured origin has to accept it. A partial delivery is the
-  // dangerous case, not the acceptable one: with two web apps behind one API,
-  // one of them accepting an unpublish while the other does not leaves the
-  // withdrawn page cached and readable, and "at least one worked" would call
-  // that a success and never try the other again.
-  //
-  // `attempted: 0` is different - it means there was nothing to tell, because
-  // no tag needed expiring or no web origin is configured. That is a decision
-  // somebody made, not an outage.
+  // Every configured origin has to accept it: one app accepting an unpublish
+  // while another does not leaves the withdrawn page cached and readable.
+  // `attempted: 0` is no failure: no tag to expire, or no origin configured.
   if (
     revalidation.attempted > 0 &&
     revalidation.delivered < revalidation.attempted

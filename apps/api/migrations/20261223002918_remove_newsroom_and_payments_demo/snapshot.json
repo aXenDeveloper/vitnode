@@ -1,0 +1,2530 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7fea6109-daa3-46da-953b-4016459dc026",
+  "prevIds": [
+    "959bdfc7-d6e7-4e73-8d83-f107b0b86917"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_articles"
+      ],
+      "writes": [
+        "s|fk|public.newsroom_articles.newsroom_articles_category_newsroom_categories_id_fkey",
+        "n|fk|public.newsroom_articles.newsroom_articles_category_newsroom_categories_id_fkey",
+        "e|fk|public.newsroom_articles.newsroom_articles_category_newsroom_categories_id_fkey",
+        "n|con|public.newsroom_articles.newsroom_articles_category_newsroom_categories_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.newsroom_articles",
+        "n|sch|public",
+        "e|col|public.newsroom_articles.category"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_bulletins_translations"
+      ],
+      "writes": [
+        "s|fk|public.newsroom_bulletins_translations.newsroom_bulletins_translations_kgMZwrpzwwU7_fkey",
+        "n|fk|public.newsroom_bulletins_translations.newsroom_bulletins_translations_kgMZwrpzwwU7_fkey",
+        "e|fk|public.newsroom_bulletins_translations.newsroom_bulletins_translations_kgMZwrpzwwU7_fkey",
+        "n|con|public.newsroom_bulletins_translations.newsroom_bulletins_translations_kgMZwrpzwwU7_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.newsroom_bulletins_translations",
+        "n|sch|public",
+        "e|col|public.newsroom_bulletins_translations.itemId"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_comments"
+      ],
+      "writes": [
+        "s|fk|public.newsroom_comments.newsroom_comments_article_newsroom_articles_id_fkey",
+        "n|fk|public.newsroom_comments.newsroom_comments_article_newsroom_articles_id_fkey",
+        "e|fk|public.newsroom_comments.newsroom_comments_article_newsroom_articles_id_fkey",
+        "n|con|public.newsroom_comments.newsroom_comments_article_newsroom_articles_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.newsroom_comments",
+        "n|sch|public",
+        "e|col|public.newsroom_comments.article"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_events"
+      ],
+      "writes": [
+        "s|fk|public.newsroom_events.newsroom_events_primaryTag_newsroom_tags_id_fkey",
+        "n|fk|public.newsroom_events.newsroom_events_primaryTag_newsroom_tags_id_fkey",
+        "e|fk|public.newsroom_events.newsroom_events_primaryTag_newsroom_tags_id_fkey",
+        "n|con|public.newsroom_events.newsroom_events_primaryTag_newsroom_tags_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.newsroom_events",
+        "n|sch|public",
+        "e|col|public.newsroom_events.primaryTag"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_events"
+      ],
+      "writes": [
+        "s|fk|public.newsroom_events.newsroom_events_category_newsroom_categories_id_fkey",
+        "n|fk|public.newsroom_events.newsroom_events_category_newsroom_categories_id_fkey",
+        "e|fk|public.newsroom_events.newsroom_events_category_newsroom_categories_id_fkey",
+        "n|con|public.newsroom_events.newsroom_events_category_newsroom_categories_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.newsroom_events",
+        "n|sch|public",
+        "e|col|public.newsroom_events.category"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_events_gallery"
+      ],
+      "writes": [
+        "s|fk|public.newsroom_events_gallery.newsroom_events_gallery_itemId_newsroom_events_id_fkey",
+        "n|fk|public.newsroom_events_gallery.newsroom_events_gallery_itemId_newsroom_events_id_fkey",
+        "e|fk|public.newsroom_events_gallery.newsroom_events_gallery_itemId_newsroom_events_id_fkey",
+        "n|con|public.newsroom_events_gallery.newsroom_events_gallery_itemId_newsroom_events_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.newsroom_events_gallery",
+        "n|sch|public",
+        "e|col|public.newsroom_events_gallery.itemId"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_events_related_events"
+      ],
+      "writes": [
+        "s|fk|public.newsroom_events_related_events.newsroom_events_related_events_itemId_newsroom_events_id_fkey",
+        "n|fk|public.newsroom_events_related_events.newsroom_events_related_events_itemId_newsroom_events_id_fkey",
+        "e|fk|public.newsroom_events_related_events.newsroom_events_related_events_itemId_newsroom_events_id_fkey",
+        "n|con|public.newsroom_events_related_events.newsroom_events_related_events_itemId_newsroom_events_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.newsroom_events_related_events",
+        "n|sch|public",
+        "e|col|public.newsroom_events_related_events.itemId"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_events_related_events"
+      ],
+      "writes": [
+        "s|fk|public.newsroom_events_related_events.newsroom_events_related_events_0xHNSLM3JAJj_fkey",
+        "n|fk|public.newsroom_events_related_events.newsroom_events_related_events_0xHNSLM3JAJj_fkey",
+        "e|fk|public.newsroom_events_related_events.newsroom_events_related_events_0xHNSLM3JAJj_fkey",
+        "n|con|public.newsroom_events_related_events.newsroom_events_related_events_0xHNSLM3JAJj_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.newsroom_events_related_events",
+        "n|sch|public",
+        "e|col|public.newsroom_events_related_events.relatedItemId"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_events_sessions"
+      ],
+      "writes": [
+        "s|fk|public.newsroom_events_sessions.newsroom_events_sessions_itemId_newsroom_events_id_fkey",
+        "n|fk|public.newsroom_events_sessions.newsroom_events_sessions_itemId_newsroom_events_id_fkey",
+        "e|fk|public.newsroom_events_sessions.newsroom_events_sessions_itemId_newsroom_events_id_fkey",
+        "n|con|public.newsroom_events_sessions.newsroom_events_sessions_itemId_newsroom_events_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.newsroom_events_sessions",
+        "n|sch|public",
+        "e|col|public.newsroom_events_sessions.itemId"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_events_tags"
+      ],
+      "writes": [
+        "s|fk|public.newsroom_events_tags.newsroom_events_tags_itemId_newsroom_events_id_fkey",
+        "n|fk|public.newsroom_events_tags.newsroom_events_tags_itemId_newsroom_events_id_fkey",
+        "e|fk|public.newsroom_events_tags.newsroom_events_tags_itemId_newsroom_events_id_fkey",
+        "n|con|public.newsroom_events_tags.newsroom_events_tags_itemId_newsroom_events_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.newsroom_events_tags",
+        "n|sch|public",
+        "e|col|public.newsroom_events_tags.itemId"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_events_tags"
+      ],
+      "writes": [
+        "s|fk|public.newsroom_events_tags.newsroom_events_tags_relatedItemId_newsroom_tags_id_fkey",
+        "n|fk|public.newsroom_events_tags.newsroom_events_tags_relatedItemId_newsroom_tags_id_fkey",
+        "e|fk|public.newsroom_events_tags.newsroom_events_tags_relatedItemId_newsroom_tags_id_fkey",
+        "n|con|public.newsroom_events_tags.newsroom_events_tags_relatedItemId_newsroom_tags_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.newsroom_events_tags",
+        "n|sch|public",
+        "e|col|public.newsroom_events_tags.relatedItemId"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_events_translations"
+      ],
+      "writes": [
+        "s|fk|public.newsroom_events_translations.newsroom_events_translations_itemId_newsroom_events_id_fkey",
+        "n|fk|public.newsroom_events_translations.newsroom_events_translations_itemId_newsroom_events_id_fkey",
+        "e|fk|public.newsroom_events_translations.newsroom_events_translations_itemId_newsroom_events_id_fkey",
+        "n|con|public.newsroom_events_translations.newsroom_events_translations_itemId_newsroom_events_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.newsroom_events_translations",
+        "n|sch|public",
+        "e|col|public.newsroom_events_translations.itemId"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_explainers_categories"
+      ],
+      "writes": [
+        "s|fk|public.newsroom_explainers_categories.newsroom_explainers_categories_9dOmLv3k6xDX_fkey",
+        "n|fk|public.newsroom_explainers_categories.newsroom_explainers_categories_9dOmLv3k6xDX_fkey",
+        "e|fk|public.newsroom_explainers_categories.newsroom_explainers_categories_9dOmLv3k6xDX_fkey",
+        "n|con|public.newsroom_explainers_categories.newsroom_explainers_categories_9dOmLv3k6xDX_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.newsroom_explainers_categories",
+        "n|sch|public",
+        "e|col|public.newsroom_explainers_categories.itemId"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_explainers_categories"
+      ],
+      "writes": [
+        "s|fk|public.newsroom_explainers_categories.newsroom_explainers_categories_mnxKvproEUm5_fkey",
+        "n|fk|public.newsroom_explainers_categories.newsroom_explainers_categories_mnxKvproEUm5_fkey",
+        "e|fk|public.newsroom_explainers_categories.newsroom_explainers_categories_mnxKvproEUm5_fkey",
+        "n|con|public.newsroom_explainers_categories.newsroom_explainers_categories_mnxKvproEUm5_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.newsroom_explainers_categories",
+        "n|sch|public",
+        "e|col|public.newsroom_explainers_categories.relatedItemId"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_explainers_faq"
+      ],
+      "writes": [
+        "s|fk|public.newsroom_explainers_faq.newsroom_explainers_faq_itemId_newsroom_explainers_id_fkey",
+        "n|fk|public.newsroom_explainers_faq.newsroom_explainers_faq_itemId_newsroom_explainers_id_fkey",
+        "e|fk|public.newsroom_explainers_faq.newsroom_explainers_faq_itemId_newsroom_explainers_id_fkey",
+        "n|con|public.newsroom_explainers_faq.newsroom_explainers_faq_itemId_newsroom_explainers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.newsroom_explainers_faq",
+        "n|sch|public",
+        "e|col|public.newsroom_explainers_faq.itemId"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_explainers_related_explainers"
+      ],
+      "writes": [
+        "s|fk|public.newsroom_explainers_related_explainers.newsroom_explainers_related_explainers_TFvIU3TogSGy_fkey",
+        "n|fk|public.newsroom_explainers_related_explainers.newsroom_explainers_related_explainers_TFvIU3TogSGy_fkey",
+        "e|fk|public.newsroom_explainers_related_explainers.newsroom_explainers_related_explainers_TFvIU3TogSGy_fkey",
+        "n|con|public.newsroom_explainers_related_explainers.newsroom_explainers_related_explainers_TFvIU3TogSGy_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.newsroom_explainers_related_explainers",
+        "n|sch|public",
+        "e|col|public.newsroom_explainers_related_explainers.itemId"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_explainers_related_explainers"
+      ],
+      "writes": [
+        "s|fk|public.newsroom_explainers_related_explainers.newsroom_explainers_related_explainers_74JhaXF5PsDV_fkey",
+        "n|fk|public.newsroom_explainers_related_explainers.newsroom_explainers_related_explainers_74JhaXF5PsDV_fkey",
+        "e|fk|public.newsroom_explainers_related_explainers.newsroom_explainers_related_explainers_74JhaXF5PsDV_fkey",
+        "n|con|public.newsroom_explainers_related_explainers.newsroom_explainers_related_explainers_74JhaXF5PsDV_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.newsroom_explainers_related_explainers",
+        "n|sch|public",
+        "e|col|public.newsroom_explainers_related_explainers.relatedItemId"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_explainers_tags"
+      ],
+      "writes": [
+        "s|fk|public.newsroom_explainers_tags.newsroom_explainers_tags_itemId_newsroom_explainers_id_fkey",
+        "n|fk|public.newsroom_explainers_tags.newsroom_explainers_tags_itemId_newsroom_explainers_id_fkey",
+        "e|fk|public.newsroom_explainers_tags.newsroom_explainers_tags_itemId_newsroom_explainers_id_fkey",
+        "n|con|public.newsroom_explainers_tags.newsroom_explainers_tags_itemId_newsroom_explainers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.newsroom_explainers_tags",
+        "n|sch|public",
+        "e|col|public.newsroom_explainers_tags.itemId"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_explainers_tags"
+      ],
+      "writes": [
+        "s|fk|public.newsroom_explainers_tags.newsroom_explainers_tags_relatedItemId_newsroom_tags_id_fkey",
+        "n|fk|public.newsroom_explainers_tags.newsroom_explainers_tags_relatedItemId_newsroom_tags_id_fkey",
+        "e|fk|public.newsroom_explainers_tags.newsroom_explainers_tags_relatedItemId_newsroom_tags_id_fkey",
+        "n|con|public.newsroom_explainers_tags.newsroom_explainers_tags_relatedItemId_newsroom_tags_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.newsroom_explainers_tags",
+        "n|sch|public",
+        "e|col|public.newsroom_explainers_tags.relatedItemId"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_explainers_translations"
+      ],
+      "writes": [
+        "s|fk|public.newsroom_explainers_translations.newsroom_explainers_translations_hcPB0jdTm8MV_fkey",
+        "n|fk|public.newsroom_explainers_translations.newsroom_explainers_translations_hcPB0jdTm8MV_fkey",
+        "e|fk|public.newsroom_explainers_translations.newsroom_explainers_translations_hcPB0jdTm8MV_fkey",
+        "n|con|public.newsroom_explainers_translations.newsroom_explainers_translations_hcPB0jdTm8MV_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.newsroom_explainers_translations",
+        "n|sch|public",
+        "e|col|public.newsroom_explainers_translations.itemId"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_stories"
+      ],
+      "writes": [
+        "s|fk|public.newsroom_stories.newsroom_stories_category_newsroom_categories_id_fkey",
+        "n|fk|public.newsroom_stories.newsroom_stories_category_newsroom_categories_id_fkey",
+        "e|fk|public.newsroom_stories.newsroom_stories_category_newsroom_categories_id_fkey",
+        "n|con|public.newsroom_stories.newsroom_stories_category_newsroom_categories_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.newsroom_stories",
+        "n|sch|public",
+        "e|col|public.newsroom_stories.category"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_stories_gallery"
+      ],
+      "writes": [
+        "s|fk|public.newsroom_stories_gallery.newsroom_stories_gallery_itemId_newsroom_stories_id_fkey",
+        "n|fk|public.newsroom_stories_gallery.newsroom_stories_gallery_itemId_newsroom_stories_id_fkey",
+        "e|fk|public.newsroom_stories_gallery.newsroom_stories_gallery_itemId_newsroom_stories_id_fkey",
+        "n|con|public.newsroom_stories_gallery.newsroom_stories_gallery_itemId_newsroom_stories_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.newsroom_stories_gallery",
+        "n|sch|public",
+        "e|col|public.newsroom_stories_gallery.itemId"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_tags"
+      ],
+      "writes": [
+        "s|fk|public.newsroom_tags.newsroom_tags_category_newsroom_categories_id_fkey",
+        "n|fk|public.newsroom_tags.newsroom_tags_category_newsroom_categories_id_fkey",
+        "e|fk|public.newsroom_tags.newsroom_tags_category_newsroom_categories_id_fkey",
+        "n|con|public.newsroom_tags.newsroom_tags_category_newsroom_categories_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.newsroom_tags",
+        "n|sch|public",
+        "e|col|public.newsroom_tags.category"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_tags_related_tags"
+      ],
+      "writes": [
+        "s|fk|public.newsroom_tags_related_tags.newsroom_tags_related_tags_itemId_newsroom_tags_id_fkey",
+        "n|fk|public.newsroom_tags_related_tags.newsroom_tags_related_tags_itemId_newsroom_tags_id_fkey",
+        "e|fk|public.newsroom_tags_related_tags.newsroom_tags_related_tags_itemId_newsroom_tags_id_fkey",
+        "n|con|public.newsroom_tags_related_tags.newsroom_tags_related_tags_itemId_newsroom_tags_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.newsroom_tags_related_tags",
+        "n|sch|public",
+        "e|col|public.newsroom_tags_related_tags.itemId"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_tags_related_tags"
+      ],
+      "writes": [
+        "s|fk|public.newsroom_tags_related_tags.newsroom_tags_related_tags_relatedItemId_newsroom_tags_id_fkey",
+        "n|fk|public.newsroom_tags_related_tags.newsroom_tags_related_tags_relatedItemId_newsroom_tags_id_fkey",
+        "e|fk|public.newsroom_tags_related_tags.newsroom_tags_related_tags_relatedItemId_newsroom_tags_id_fkey",
+        "n|con|public.newsroom_tags_related_tags.newsroom_tags_related_tags_relatedItemId_newsroom_tags_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.newsroom_tags_related_tags",
+        "n|sch|public",
+        "e|col|public.newsroom_tags_related_tags.relatedItemId"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_tags_translations"
+      ],
+      "writes": [
+        "s|fk|public.newsroom_tags_translations.newsroom_tags_translations_itemId_newsroom_tags_id_fkey",
+        "n|fk|public.newsroom_tags_translations.newsroom_tags_translations_itemId_newsroom_tags_id_fkey",
+        "e|fk|public.newsroom_tags_translations.newsroom_tags_translations_itemId_newsroom_tags_id_fkey",
+        "n|con|public.newsroom_tags_translations.newsroom_tags_translations_itemId_newsroom_tags_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.newsroom_tags_translations",
+        "n|sch|public",
+        "e|col|public.newsroom_tags_translations.itemId"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_corrections"
+      ],
+      "writes": [
+        "s|fk|public.newsroom_corrections.newsroom_corrections_articleId_newsroom_articles_id_fkey",
+        "n|fk|public.newsroom_corrections.newsroom_corrections_articleId_newsroom_articles_id_fkey",
+        "e|fk|public.newsroom_corrections.newsroom_corrections_articleId_newsroom_articles_id_fkey",
+        "n|con|public.newsroom_corrections.newsroom_corrections_articleId_newsroom_articles_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.newsroom_corrections",
+        "n|sch|public",
+        "e|col|public.newsroom_corrections.articleId"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_articles"
+      ],
+      "writes": [
+        "s|tbl|public.newsroom_articles",
+        "n|tbl|public.newsroom_articles",
+        "e|tbl|public.newsroom_articles",
+        "n|rel|public.newsroom_articles",
+        "n|type|public.newsroom_articles"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_bulletins"
+      ],
+      "writes": [
+        "s|tbl|public.newsroom_bulletins",
+        "n|tbl|public.newsroom_bulletins",
+        "e|tbl|public.newsroom_bulletins",
+        "n|rel|public.newsroom_bulletins",
+        "n|type|public.newsroom_bulletins"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_bulletins_translations"
+      ],
+      "writes": [
+        "s|tbl|public.newsroom_bulletins_translations",
+        "n|tbl|public.newsroom_bulletins_translations",
+        "e|tbl|public.newsroom_bulletins_translations",
+        "n|rel|public.newsroom_bulletins_translations",
+        "n|type|public.newsroom_bulletins_translations"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_categories"
+      ],
+      "writes": [
+        "s|tbl|public.newsroom_categories",
+        "n|tbl|public.newsroom_categories",
+        "e|tbl|public.newsroom_categories",
+        "n|rel|public.newsroom_categories",
+        "n|type|public.newsroom_categories"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_comments"
+      ],
+      "writes": [
+        "s|tbl|public.newsroom_comments",
+        "n|tbl|public.newsroom_comments",
+        "e|tbl|public.newsroom_comments",
+        "n|rel|public.newsroom_comments",
+        "n|type|public.newsroom_comments"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_events"
+      ],
+      "writes": [
+        "s|tbl|public.newsroom_events",
+        "n|tbl|public.newsroom_events",
+        "e|tbl|public.newsroom_events",
+        "n|rel|public.newsroom_events",
+        "n|type|public.newsroom_events"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_events_gallery"
+      ],
+      "writes": [
+        "s|tbl|public.newsroom_events_gallery",
+        "n|tbl|public.newsroom_events_gallery",
+        "e|tbl|public.newsroom_events_gallery",
+        "n|rel|public.newsroom_events_gallery",
+        "n|type|public.newsroom_events_gallery"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_events_related_events"
+      ],
+      "writes": [
+        "s|tbl|public.newsroom_events_related_events",
+        "n|tbl|public.newsroom_events_related_events",
+        "e|tbl|public.newsroom_events_related_events",
+        "n|rel|public.newsroom_events_related_events",
+        "n|type|public.newsroom_events_related_events"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_events_sessions"
+      ],
+      "writes": [
+        "s|tbl|public.newsroom_events_sessions",
+        "n|tbl|public.newsroom_events_sessions",
+        "e|tbl|public.newsroom_events_sessions",
+        "n|rel|public.newsroom_events_sessions",
+        "n|type|public.newsroom_events_sessions"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_events_tags"
+      ],
+      "writes": [
+        "s|tbl|public.newsroom_events_tags",
+        "n|tbl|public.newsroom_events_tags",
+        "e|tbl|public.newsroom_events_tags",
+        "n|rel|public.newsroom_events_tags",
+        "n|type|public.newsroom_events_tags"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_events_translations"
+      ],
+      "writes": [
+        "s|tbl|public.newsroom_events_translations",
+        "n|tbl|public.newsroom_events_translations",
+        "e|tbl|public.newsroom_events_translations",
+        "n|rel|public.newsroom_events_translations",
+        "n|type|public.newsroom_events_translations"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_explainers"
+      ],
+      "writes": [
+        "s|tbl|public.newsroom_explainers",
+        "n|tbl|public.newsroom_explainers",
+        "e|tbl|public.newsroom_explainers",
+        "n|rel|public.newsroom_explainers",
+        "n|type|public.newsroom_explainers"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_explainers_categories"
+      ],
+      "writes": [
+        "s|tbl|public.newsroom_explainers_categories",
+        "n|tbl|public.newsroom_explainers_categories",
+        "e|tbl|public.newsroom_explainers_categories",
+        "n|rel|public.newsroom_explainers_categories",
+        "n|type|public.newsroom_explainers_categories"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_explainers_faq"
+      ],
+      "writes": [
+        "s|tbl|public.newsroom_explainers_faq",
+        "n|tbl|public.newsroom_explainers_faq",
+        "e|tbl|public.newsroom_explainers_faq",
+        "n|rel|public.newsroom_explainers_faq",
+        "n|type|public.newsroom_explainers_faq"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_explainers_related_explainers"
+      ],
+      "writes": [
+        "s|tbl|public.newsroom_explainers_related_explainers",
+        "n|tbl|public.newsroom_explainers_related_explainers",
+        "e|tbl|public.newsroom_explainers_related_explainers",
+        "n|rel|public.newsroom_explainers_related_explainers",
+        "n|type|public.newsroom_explainers_related_explainers"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_explainers_tags"
+      ],
+      "writes": [
+        "s|tbl|public.newsroom_explainers_tags",
+        "n|tbl|public.newsroom_explainers_tags",
+        "e|tbl|public.newsroom_explainers_tags",
+        "n|rel|public.newsroom_explainers_tags",
+        "n|type|public.newsroom_explainers_tags"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_explainers_translations"
+      ],
+      "writes": [
+        "s|tbl|public.newsroom_explainers_translations",
+        "n|tbl|public.newsroom_explainers_translations",
+        "e|tbl|public.newsroom_explainers_translations",
+        "n|rel|public.newsroom_explainers_translations",
+        "n|type|public.newsroom_explainers_translations"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_letters"
+      ],
+      "writes": [
+        "s|tbl|public.newsroom_letters",
+        "n|tbl|public.newsroom_letters",
+        "e|tbl|public.newsroom_letters",
+        "n|rel|public.newsroom_letters",
+        "n|type|public.newsroom_letters"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_pages"
+      ],
+      "writes": [
+        "s|tbl|public.newsroom_pages",
+        "n|tbl|public.newsroom_pages",
+        "e|tbl|public.newsroom_pages",
+        "n|rel|public.newsroom_pages",
+        "n|type|public.newsroom_pages"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_stories"
+      ],
+      "writes": [
+        "s|tbl|public.newsroom_stories",
+        "n|tbl|public.newsroom_stories",
+        "e|tbl|public.newsroom_stories",
+        "n|rel|public.newsroom_stories",
+        "n|type|public.newsroom_stories"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_stories_gallery"
+      ],
+      "writes": [
+        "s|tbl|public.newsroom_stories_gallery",
+        "n|tbl|public.newsroom_stories_gallery",
+        "e|tbl|public.newsroom_stories_gallery",
+        "n|rel|public.newsroom_stories_gallery",
+        "n|type|public.newsroom_stories_gallery"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_tags"
+      ],
+      "writes": [
+        "s|tbl|public.newsroom_tags",
+        "n|tbl|public.newsroom_tags",
+        "e|tbl|public.newsroom_tags",
+        "n|rel|public.newsroom_tags",
+        "n|type|public.newsroom_tags"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_tags_related_tags"
+      ],
+      "writes": [
+        "s|tbl|public.newsroom_tags_related_tags",
+        "n|tbl|public.newsroom_tags_related_tags",
+        "e|tbl|public.newsroom_tags_related_tags",
+        "n|rel|public.newsroom_tags_related_tags",
+        "n|type|public.newsroom_tags_related_tags"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_tags_translations"
+      ],
+      "writes": [
+        "s|tbl|public.newsroom_tags_translations",
+        "n|tbl|public.newsroom_tags_translations",
+        "e|tbl|public.newsroom_tags_translations",
+        "n|rel|public.newsroom_tags_translations",
+        "n|type|public.newsroom_tags_translations"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "payments_demo_purchases"
+      ],
+      "writes": [
+        "s|tbl|public.payments_demo_purchases",
+        "n|tbl|public.payments_demo_purchases",
+        "e|tbl|public.payments_demo_purchases",
+        "n|rel|public.payments_demo_purchases",
+        "n|type|public.payments_demo_purchases"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "newsroom_corrections"
+      ],
+      "writes": [
+        "s|tbl|public.newsroom_corrections",
+        "n|tbl|public.newsroom_corrections",
+        "e|tbl|public.newsroom_corrections",
+        "n|rel|public.newsroom_corrections",
+        "n|type|public.newsroom_corrections"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"newsroom_articles\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"newsroom_bulletins\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"newsroom_bulletins_translations\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"newsroom_categories\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"newsroom_comments\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"newsroom_events\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"newsroom_events_gallery\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"newsroom_events_related_events\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"newsroom_events_sessions\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"newsroom_events_tags\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"newsroom_events_translations\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"newsroom_explainers\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"newsroom_explainers_categories\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"newsroom_explainers_faq\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"newsroom_explainers_related_explainers\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"newsroom_explainers_tags\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"newsroom_explainers_translations\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"newsroom_letters\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"newsroom_pages\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"newsroom_stories\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"newsroom_stories_gallery\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"newsroom_tags\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"newsroom_tags_related_tags\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"newsroom_tags_translations\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"payments_demo_purchases\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"newsroom_corrections\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_articles\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_articles\",\"createdAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_articles\",\"updatedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_articles\",\"publishedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_articles\",\"status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_articles\",\"version\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_articles\",\"title\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_articles\",\"slug\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_articles\",\"body\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_articles\",\"author\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_articles\",\"category\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_bulletins\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_bulletins\",\"createdAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_bulletins\",\"updatedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_bulletins\",\"publishedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_bulletins\",\"status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_bulletins\",\"version\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_bulletins\",\"featured\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_bulletins_translations\",\"itemId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_bulletins_translations\",\"languageId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_bulletins_translations\",\"version\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_bulletins_translations\",\"createdAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_bulletins_translations\",\"updatedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_bulletins_translations\",\"publishedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_bulletins_translations\",\"status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_bulletins_translations\",\"title\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_bulletins_translations\",\"slug\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_bulletins_translations\",\"body\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_categories\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_categories\",\"createdAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_categories\",\"updatedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_categories\",\"name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_categories\",\"slug\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_comments\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_comments\",\"createdAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_comments\",\"updatedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_comments\",\"publishedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_comments\",\"status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_comments\",\"hiddenAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_comments\",\"hiddenBy\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_comments\",\"slug\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_comments\",\"body\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_comments\",\"author\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_comments\",\"article\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_comments\",\"parent\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_events\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_events\",\"createdAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_events\",\"updatedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_events\",\"publishedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_events\",\"status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_events\",\"version\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_events\",\"hiddenAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_events\",\"hiddenBy\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_events\",\"primaryTag\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_events\",\"category\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_events_gallery\",\"itemId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_events_gallery\",\"relatedItemId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_events_gallery\",\"position\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_events_gallery\",\"createdAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_events_related_events\",\"itemId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_events_related_events\",\"relatedItemId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_events_related_events\",\"position\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_events_related_events\",\"createdAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_events_sessions\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_events_sessions\",\"itemId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_events_sessions\",\"position\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_events_sessions\",\"createdAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_events_sessions\",\"updatedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_events_sessions\",\"title\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_events_sessions\",\"startsAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_events_tags\",\"itemId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_events_tags\",\"relatedItemId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_events_tags\",\"position\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_events_tags\",\"createdAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_events_translations\",\"itemId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_events_translations\",\"languageId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_events_translations\",\"version\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_events_translations\",\"createdAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_events_translations\",\"updatedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_events_translations\",\"publishedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_events_translations\",\"status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_events_translations\",\"title\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_events_translations\",\"slug\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_events_translations\",\"body\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_explainers\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_explainers\",\"createdAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_explainers\",\"updatedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_explainers\",\"publishedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_explainers\",\"status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_explainers\",\"version\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_explainers\",\"syndicationIndexable\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_explainers\",\"syndicationNoIndex\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_explainers\",\"syndicationPriority\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_explainers_categories\",\"itemId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_explainers_categories\",\"relatedItemId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_explainers_categories\",\"position\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_explainers_categories\",\"createdAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_explainers_faq\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_explainers_faq\",\"itemId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_explainers_faq\",\"position\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_explainers_faq\",\"createdAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_explainers_faq\",\"updatedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_explainers_faq\",\"question\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_explainers_faq\",\"answer\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_explainers_related_explainers\",\"itemId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_explainers_related_explainers\",\"relatedItemId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_explainers_related_explainers\",\"position\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_explainers_related_explainers\",\"createdAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_explainers_tags\",\"itemId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_explainers_tags\",\"relatedItemId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_explainers_tags\",\"position\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_explainers_tags\",\"createdAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_explainers_translations\",\"itemId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_explainers_translations\",\"languageId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_explainers_translations\",\"version\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_explainers_translations\",\"createdAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_explainers_translations\",\"updatedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_explainers_translations\",\"publishedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_explainers_translations\",\"status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_explainers_translations\",\"title\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_explainers_translations\",\"slug\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_explainers_translations\",\"seoTitle\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_explainers_translations\",\"seoDescription\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_letters\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_letters\",\"createdAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_letters\",\"updatedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_letters\",\"publishedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_letters\",\"status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_letters\",\"version\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_letters\",\"hiddenAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_letters\",\"hiddenBy\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_letters\",\"title\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_letters\",\"slug\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_letters\",\"body\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_letters\",\"author\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_letters\",\"desk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_pages\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_pages\",\"createdAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_pages\",\"updatedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_pages\",\"publishedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_pages\",\"status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_pages\",\"title\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_pages\",\"slug\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_pages\",\"content\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_stories\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_stories\",\"createdAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_stories\",\"updatedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_stories\",\"publishedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_stories\",\"status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_stories\",\"version\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_stories\",\"title\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_stories\",\"slug\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_stories\",\"code\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_stories\",\"excerpt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_stories\",\"views\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_stories\",\"featured\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_stories\",\"noIndex\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_stories\",\"author\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_stories\",\"animation\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_stories\",\"category\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_stories_gallery\",\"itemId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_stories_gallery\",\"relatedItemId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_stories_gallery\",\"position\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_stories_gallery\",\"createdAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_tags\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_tags\",\"createdAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_tags\",\"updatedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_tags\",\"publishedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_tags\",\"status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_tags\",\"version\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_tags\",\"hiddenAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_tags\",\"hiddenBy\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_tags\",\"category\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_tags_related_tags\",\"itemId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_tags_related_tags\",\"relatedItemId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_tags_related_tags\",\"position\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_tags_related_tags\",\"createdAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_tags_translations\",\"itemId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_tags_translations\",\"languageId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_tags_translations\",\"version\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_tags_translations\",\"createdAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_tags_translations\",\"updatedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_tags_translations\",\"publishedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_tags_translations\",\"status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_tags_translations\",\"name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_tags_translations\",\"slug\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_comments\",\"hiddenReason\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_comments\",\"deletedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_comments\",\"deletedBy\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_events\",\"hiddenReason\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_letters\",\"hiddenReason\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_tags\",\"hiddenReason\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"payments_demo_purchases\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"payments_demo_purchases\",\"userId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"payments_demo_purchases\",\"itemId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"payments_demo_purchases\",\"createdAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_corrections\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_corrections\",\"articleId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_corrections\",\"body\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_corrections\",\"createdById\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"newsroom_corrections\",\"createdAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_articles_slug_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_articles_author_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_articles_category_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_articles_created_at_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_articles_updated_at_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_articles_status_published_at_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_bulletins_created_at_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_bulletins_updated_at_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_bulletins_status_published_at_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_bulletins_translations_language_id_status_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_bulletins_translations_language_id_slug_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_categories_slug_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_categories_created_at_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_categories_updated_at_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_comments_slug_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_comments_author_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_comments_article_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_comments_parent_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_comments_created_at_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_comments_updated_at_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_comments_status_published_at_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_comments_hidden_by_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_events_primary_tag_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_events_category_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_events_created_at_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_events_updated_at_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_events_status_published_at_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_events_hidden_by_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_events_gallery_position_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_events_gallery_related_item_id_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_events_related_events_position_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_events_related_events_related_item_id_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_events_sessions_position_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_events_tags_position_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_events_tags_related_item_id_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_events_translations_language_id_status_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_events_translations_language_id_slug_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_explainers_syndication_priority_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_explainers_created_at_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_explainers_updated_at_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_explainers_status_published_at_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_explainers_categories_position_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_explainers_categories_related_item_id_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_explainers_faq_position_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_explainers_related_explainers_position_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_explainers_related_explainers_related_item_id_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_explainers_tags_position_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_explainers_tags_related_item_id_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_explainers_translations_language_id_status_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_explainers_translations_language_id_slug_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_letters_slug_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_letters_author_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_letters_desk_published_at_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_letters_created_at_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_letters_updated_at_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_letters_status_published_at_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_letters_hidden_by_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_pages_slug_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_pages_created_at_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_pages_updated_at_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_pages_status_published_at_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_stories_status_created_at_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_stories_slug_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_stories_code_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_stories_author_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_stories_animation_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_stories_category_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_stories_created_at_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_stories_updated_at_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_stories_status_published_at_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_stories_gallery_position_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_stories_gallery_related_item_id_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_tags_category_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_tags_created_at_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_tags_updated_at_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_tags_status_published_at_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_tags_hidden_by_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_tags_related_tags_position_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_tags_related_tags_related_item_id_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_tags_translations_language_id_status_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_tags_translations_language_id_slug_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_comments_deleted_by_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"payments_demo_purchases_user_item_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"newsroom_corrections_article_id_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_articles\",\"newsroom_articles_author_core_users_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_articles\",\"newsroom_articles_category_newsroom_categories_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_bulletins_translations\",\"newsroom_bulletins_translations_kgMZwrpzwwU7_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_bulletins_translations\",\"newsroom_bulletins_translations_rkkiMJQiOrEo_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_comments\",\"newsroom_comments_hiddenBy_core_users_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_comments\",\"newsroom_comments_author_core_users_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_comments\",\"newsroom_comments_article_newsroom_articles_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_comments\",\"newsroom_comments_parent_newsroom_comments_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_events\",\"newsroom_events_hiddenBy_core_users_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_events\",\"newsroom_events_primaryTag_newsroom_tags_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_events\",\"newsroom_events_category_newsroom_categories_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_events_gallery\",\"newsroom_events_gallery_itemId_newsroom_events_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_events_gallery\",\"newsroom_events_gallery_relatedItemId_core_files_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_events_related_events\",\"newsroom_events_related_events_itemId_newsroom_events_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_events_related_events\",\"newsroom_events_related_events_0xHNSLM3JAJj_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_events_sessions\",\"newsroom_events_sessions_itemId_newsroom_events_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_events_tags\",\"newsroom_events_tags_itemId_newsroom_events_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_events_tags\",\"newsroom_events_tags_relatedItemId_newsroom_tags_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_events_translations\",\"newsroom_events_translations_itemId_newsroom_events_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_events_translations\",\"newsroom_events_translations_languageId_core_languages_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_explainers_categories\",\"newsroom_explainers_categories_9dOmLv3k6xDX_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_explainers_categories\",\"newsroom_explainers_categories_mnxKvproEUm5_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_explainers_faq\",\"newsroom_explainers_faq_itemId_newsroom_explainers_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_explainers_related_explainers\",\"newsroom_explainers_related_explainers_TFvIU3TogSGy_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_explainers_related_explainers\",\"newsroom_explainers_related_explainers_74JhaXF5PsDV_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_explainers_tags\",\"newsroom_explainers_tags_itemId_newsroom_explainers_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_explainers_tags\",\"newsroom_explainers_tags_relatedItemId_newsroom_tags_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_explainers_translations\",\"newsroom_explainers_translations_hcPB0jdTm8MV_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_explainers_translations\",\"newsroom_explainers_translations_qqggtF6jhcsZ_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_letters\",\"newsroom_letters_hiddenBy_core_users_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_letters\",\"newsroom_letters_author_core_users_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_letters\",\"newsroom_letters_desk_core_content_containers_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_stories\",\"newsroom_stories_author_core_users_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_stories\",\"newsroom_stories_animation_core_files_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_stories\",\"newsroom_stories_category_newsroom_categories_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_stories_gallery\",\"newsroom_stories_gallery_itemId_newsroom_stories_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_stories_gallery\",\"newsroom_stories_gallery_relatedItemId_core_files_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_tags\",\"newsroom_tags_hiddenBy_core_users_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_tags\",\"newsroom_tags_category_newsroom_categories_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_tags_related_tags\",\"newsroom_tags_related_tags_itemId_newsroom_tags_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_tags_related_tags\",\"newsroom_tags_related_tags_relatedItemId_newsroom_tags_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_tags_translations\",\"newsroom_tags_translations_itemId_newsroom_tags_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_tags_translations\",\"newsroom_tags_translations_languageId_core_languages_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_comments\",\"newsroom_comments_deletedBy_core_users_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"payments_demo_purchases\",\"payments_demo_purchases_userId_core_users_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_corrections\",\"newsroom_corrections_articleId_newsroom_articles_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"newsroom_corrections\",\"newsroom_corrections_createdById_core_users_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"newsroom_bulletins_translations\",\"newsroom_bulletins_translations_item_id_language_id_pk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"newsroom_events_gallery\",\"newsroom_events_gallery_pk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"newsroom_events_related_events\",\"newsroom_events_related_events_pk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"newsroom_events_tags\",\"newsroom_events_tags_pk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"newsroom_events_translations\",\"newsroom_events_translations_item_id_language_id_pk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"newsroom_explainers_categories\",\"newsroom_explainers_categories_pk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"newsroom_explainers_related_explainers\",\"newsroom_explainers_related_explainers_pk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"newsroom_explainers_tags\",\"newsroom_explainers_tags_pk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"newsroom_explainers_translations\",\"newsroom_explainers_translations_item_id_language_id_pk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"newsroom_stories_gallery\",\"newsroom_stories_gallery_pk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"newsroom_tags_related_tags\",\"newsroom_tags_related_tags_pk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"newsroom_tags_translations\",\"newsroom_tags_translations_item_id_language_id_pk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"newsroom_articles\",\"newsroom_articles_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"newsroom_bulletins\",\"newsroom_bulletins_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"newsroom_categories\",\"newsroom_categories_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"newsroom_comments\",\"newsroom_comments_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"newsroom_events\",\"newsroom_events_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"newsroom_events_sessions\",\"newsroom_events_sessions_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"newsroom_explainers\",\"newsroom_explainers_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"newsroom_explainers_faq\",\"newsroom_explainers_faq_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"newsroom_letters\",\"newsroom_letters_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"newsroom_pages\",\"newsroom_pages_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"newsroom_stories\",\"newsroom_stories_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"newsroom_tags\",\"newsroom_tags_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"payments_demo_purchases\",\"payments_demo_purchases_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"newsroom_corrections\",\"newsroom_corrections_pkey\"]"
+    }
+  ]
+}

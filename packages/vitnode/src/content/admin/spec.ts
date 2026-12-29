@@ -27,7 +27,6 @@ import {
 import {
   isRichTextDocument,
   isRichTextEmpty,
-  type RichTextDocument,
 } from "@vitnode/api/content/rich-text/document";
 import {
   getLangValue,
@@ -46,13 +45,13 @@ export interface ContentFormFieldSpec {
   defaultValue?: boolean | null | number | string;
   description?: string;
   display?: "radio" | "select";
-
   fields?: ContentFormFieldSpec[];
+
   integer?: boolean;
   kind: ContentFieldKind;
   label: string;
-
   localized?: boolean;
+
   max?: number;
   /** `file` fields only: the largest upload the field accepts, in bytes. */
   maxBytes?: number;
@@ -63,8 +62,8 @@ export interface ContentFormFieldSpec {
   /** Lower bound on a repeatable's rows. */
   minItems?: number;
   minLength?: number;
-
   multiple?: boolean;
+
   name: string;
   nullable: boolean;
   /** Enum choices, already translated. */
@@ -80,8 +79,8 @@ export interface ContentFormFieldSpec {
    * can fill it in while the author types.
    */
   slugSource?: string;
-
   targetContentTypeId?: string;
+
   targetIdStrategy?: ContentIdStrategy;
   /**
    * `richText` fields only: the editor accepts image uploads, plus videos and
@@ -93,6 +92,8 @@ export interface ContentFormFieldSpec {
    * so one with access rules stores them privately.
    */
   uploadsFor?: string;
+  /** Shown only while this sibling field has this value. */
+  visibleWhen?: { equals: boolean | null | number | string; field: string };
 }
 
 export interface ContentFormSectionSpec {
@@ -171,6 +172,7 @@ export const projectFormField = (
     ...(fieldValue.description === undefined
       ? {}
       : { description: fieldValue.description }),
+    ...(fieldValue.visibleWhen ? { visibleWhen: fieldValue.visibleWhen } : {}),
   };
 
   switch (fieldValue.kind) {
@@ -200,11 +202,8 @@ export const projectFormField = (
         maxBytes: fieldValue.maxBytes,
         multiple: fieldValue.multiple,
         ordered: fieldValue.ordered,
-        // `minItems` / `maxItems` are the same two keys a repeatable uses, so the
-        // form schema has one rule for "how many of these are allowed" rather
-        // than a third spelling of it. Only for a collection: one file has no
-        // count, and `resolveContentAdvanced` refuses `min`/`max` without
-        // `multiple: true`.
+        // Only for a collection: one file has no count, and
+        // `resolveContentAdvanced` refuses `min`/`max` without `multiple: true`.
         ...(fieldValue.multiple
           ? {
               maxItems: contentFileCollectionMax(fieldValue),
@@ -222,9 +221,8 @@ export const projectFormField = (
               leaf,
               leafValue,
               labelEnum,
-              // A leaf's label is looked up under its canonical path, so an
-              // override for `seo.title` is possible without one for every
-              // group that happens to have a `title`.
+              // Looked up under the canonical path, so `seo.title` can have a
+              // label of its own.
               (leafName, descriptor) =>
                 labelField(contentFieldPath(name, leafName), descriptor),
             ),
@@ -244,22 +242,15 @@ export const projectFormField = (
         max: fieldValue.max,
         min: fieldValue.min,
       };
-    // Both reference kinds carry the same two flags, because the form makes the
-    // same two decisions from them: one picker or a list of them, and whether
-    // that list has reorder controls.
     case "relation":
     case "user":
       return {
         ...base,
-        // `minItems` is the same key a repeatable uses, so the form schema has
-        // one rule for "how few of these are allowed" rather than two.
         ...(fieldValue.min === undefined ? {} : { minItems: fieldValue.min }),
         multiple: fieldValue.multiple,
         ordered: fieldValue.ordered,
-        // The thunk is resolved here rather than carried: a spec crosses into a
-        // client component, and a function cannot. Calling it is what
-        // `resolveReferenceTargets` already does per request, so a circular
-        // reference is as safe here as it is there.
+        // Resolved here because a spec crosses into a client component, and a
+        // thunk cannot.
         ...(fieldValue.kind === "relation"
           ? {
               targetContentTypeId: fieldValue.target().id,
@@ -282,8 +273,7 @@ export const projectFormField = (
           }
         : base;
     case "slug":
-      // No default and no minimum: an empty slug input means "derive it",
-      // and the server is what decides whether that is possible.
+      // No default and no minimum: an empty slug asks the server to derive it.
       return {
         ...base,
         maxLength: fieldValue.maxLength,
@@ -344,9 +334,6 @@ export const buildContentFormSpec = ({
     permissionModule: definition.permissionModule,
     pluginId,
     titleField: definition.admin.titleField,
-    // One form, shared and localized fields alike, in the order they were
-    // declared. Where a value is *stored* is settled by `spec.localized` on the
-    // way back out - it is not a reason to split the screen in two.
     fields: formFieldNames.map(name => {
       const projected = projectFormField(
         name,
@@ -363,8 +350,6 @@ export const buildContentFormSpec = ({
       const sectionFields = section.fields.filter(name => rendered.has(name));
       if (sectionFields.length === 0) return [];
 
-      // Humanised from the name when nothing translates it, which is the same
-      // fallback a field label gets - a form is readable before it is localized.
       const labels = labelSection?.(section.name) ?? {
         title: humanizeFieldName(section.name),
       };
@@ -486,7 +471,7 @@ const richTextFormSchema = (spec: ContentFormFieldSpec): z.ZodType => {
           type: "doc" as const,
         }))
         .refine(value => isRichTextDocument(value) && !isRichTextEmpty(value), {
-          message: `${spec.label} is empty.`,
+          error: `${spec.label} is empty.`,
         })
     : doc;
 };
@@ -537,11 +522,8 @@ const baseFieldSchema = (spec: ContentFormFieldSpec): z.ZodType => {
         ? z.enum(values as [string, ...string[]])
         : z.string();
     }
-    // What the form holds for a file is the `core_files.id` the API takes, which
-    // is also what the mutation sends: the upload happens through its own
-    // multipart route and hands the identifier back, so nothing binary is ever
-    // part of this schema or of the JSON body built from it. A gallery holds the
-    // list of them, in the order the editor arranged.
+    // A file is its `core_files.id`: the upload runs through its own multipart
+    // route. A gallery holds a list of them, in the order the editor arranged.
     case "file":
       if (spec.multiple) {
         return z
@@ -562,12 +544,11 @@ const baseFieldSchema = (spec: ContentFormFieldSpec): z.ZodType => {
 
       return schema;
     }
+    // A to-many reference holds identifiers. `AutoFormCombobox` holds the whole
+    // option, which `contentFormValuesToPayload` turns back into an identifier.
     case "relation":
-      // A to-many relation holds identifiers, not combobox options: the picker
-      // renders the labels it fetched and stores what the API takes.
-      if (spec.multiple) return referenceSetSchema(spec);
-
-      return referenceOptionSchema;
+    case "user":
+      return spec.multiple ? referenceSetSchema(spec) : referenceOptionSchema;
     case "repeatable": {
       // `id` marks a child that already exists; a row without one is new. The
       // client id the editor uses for its React keys never crosses the wire.
@@ -580,16 +561,6 @@ const baseFieldSchema = (spec: ContentFormFieldSpec): z.ZodType => {
     }
     case "richText":
       return richTextFormSchema(spec);
-    case "user":
-      // A to-many people field holds identifiers, exactly as a to-many relation
-      // does: the set picker renders the names it fetched and stores what the
-      // API takes.
-      if (spec.multiple) return referenceSetSchema(spec);
-
-      // `AutoFormCombobox` holds the whole option, not the id - the same shape
-      // the blog plugin models by hand. `contentFormValuesToPayload` turns it
-      // back into an identifier on submit.
-      return referenceOptionSchema;
     default: {
       let schema = z.string();
       if (spec.minLength !== undefined) schema = schema.min(spec.minLength);
@@ -614,11 +585,8 @@ const toInitialValue = (
   current: unknown,
   labels: Record<string, null | string>,
 ): unknown => {
-  if (!isReferenceKind(fieldSpec.kind)) return current;
-  // A to-many reference already holds what the API takes and what the set
-  // picker renders - a list of identifiers - and the names behind them are
-  // resolved by the picker itself rather than carried on the row.
-  if (fieldSpec.multiple === true) return current;
+  // A to-many reference is a list of identifiers; its picker resolves the names.
+  if (!isReferenceKind(fieldSpec.kind) || fieldSpec.multiple) return current;
   if (current === null || current === undefined) return undefined;
 
   const id =
@@ -650,33 +618,28 @@ export const contentTitleFromValues = (
 export const contentFormValuesToPayload = (
   spec: ContentFormSpec,
   values: Record<string, unknown>,
-): Record<string, unknown> =>
-  Object.fromEntries(
+): Record<string, unknown> => {
+  const fields = new Map<string, ContentFormFieldSpec>();
+  for (const field of spec.fields) {
+    if (field.localized || !fields.has(field.name))
+      fields.set(field.name, field);
+  }
+
+  return Object.fromEntries(
     Object.entries(values)
-      .filter(([name]) => !isLocalizedFieldName(spec, name))
+      .filter(([name]) => !fields.get(name)?.localized)
       .map(([name, value]) => {
-        const fieldSpec = spec.fields.find(item => item.name === name);
-        // A group and a repeatable already hold the shape the API takes - the
-        // editors control the nested value directly - and a to-many relation
-        // already holds identifiers. Only the single-relation combobox, which
-        // holds `{ label, value }` so it can show a name, needs converting.
-        if (
-          !fieldSpec ||
-          fieldSpec.multiple === true ||
-          !isReferenceKind(fieldSpec.kind)
-        ) {
+        const field = fields.get(name);
+        // Only a single-reference combobox holds a label alongside the ID.
+        if (!field || field.multiple || !isReferenceKind(field.kind)) {
           return [name, value];
         }
 
-        const option = value as ContentReferenceOption | null | undefined;
-        if (!option?.value) return [name, null];
-
-        return [name, contentOptionValueToId(fieldSpec, option.value)];
+        const id = (value as ContentReferenceOption | null | undefined)?.value;
+        return [name, id ? contentOptionValueToId(field, id) : null];
       }),
   );
-
-const isLocalizedFieldName = (spec: ContentFormSpec, name: string): boolean =>
-  spec.fields.some(field => field.name === name && field.localized === true);
+};
 
 const localizedValueForApi = (
   fieldSpec: ContentFormFieldSpec,
@@ -692,16 +655,15 @@ const localizedValueForApi = (
   if (raw.trim() !== "") return raw;
   // An empty slug means "derive it from the source field in this language".
   if (EMPTY_MEANS_UNSET.has(fieldSpec.kind)) return undefined;
-  if (fieldSpec.nullable) return null;
 
-  return undefined;
+  return fieldSpec.nullable ? null : undefined;
 };
 
 export const contentFormValuesToTranslations = (
   spec: ContentFormSpec,
   values: Record<string, unknown>,
 ): Record<string, Record<string, unknown>> => {
-  const byLocale: Record<string, Record<string, unknown>> = {};
+  const byLocale = new Map<string, Map<string, unknown>>();
 
   for (const fieldSpec of spec.fields) {
     if (fieldSpec.localized !== true) continue;
@@ -716,11 +678,18 @@ export const contentFormValuesToTranslations = (
       const value = localizedValueForApi(fieldSpec, entry.value ?? "");
       if (value === undefined) continue;
 
-      byLocale[locale] = { ...byLocale[locale], [fieldSpec.name]: value };
+      const fields = byLocale.get(locale);
+      if (fields) fields.set(fieldSpec.name, value);
+      else byLocale.set(locale, new Map([[fieldSpec.name, value]]));
     }
   }
 
-  return byLocale;
+  return Object.fromEntries(
+    Array.from(byLocale, ([locale, fields]) => [
+      locale,
+      Object.fromEntries(fields),
+    ]),
+  );
 };
 
 export const contentFormInitialValues = (
@@ -735,35 +704,22 @@ export const contentFormInitialValues = (
 
   const initial: Record<string, unknown> = { ...data };
 
-  for (const fieldSpec of spec.fields) {
-    if (fieldSpec.localized !== true) continue;
+  // Keep the first position and the last values for repeated locales.
+  const byLocale = new Map(translations.map(row => [row.locale, row.values]));
+  for (const { kind, localized, name } of spec.fields) {
+    if (!localized) continue;
 
-    if (fieldSpec.kind === "richText") {
-      let documents: MultiLangValue<null | RichTextDocument> = [];
-      for (const translation of translations) {
-        const stored = translation.values[fieldSpec.name];
-        documents = upsertLangValue<null | RichTextDocument>(
-          documents,
-          translation.locale,
-          isRichTextDocument(stored) ? stored : null,
-        );
+    initial[name] = Array.from(byLocale, ([languageCode, values]) => {
+      const stored = values[name];
+      if (kind === "richText") {
+        return {
+          languageCode,
+          value: isRichTextDocument(stored) ? stored : null,
+        };
       }
 
-      initial[fieldSpec.name] = documents;
-      continue;
-    }
-
-    let value: MultiLangValue = [];
-    for (const translation of translations) {
-      const stored = translation.values[fieldSpec.name];
-      value = upsertLangValue(
-        value,
-        translation.locale,
-        typeof stored === "string" ? stored : "",
-      );
-    }
-
-    initial[fieldSpec.name] = value;
+      return { languageCode, value: typeof stored === "string" ? stored : "" };
+    });
   }
 
   return initial;
@@ -810,9 +766,8 @@ const localizedFieldSchema = (
   let value = z.string();
   if (fieldSpec.maxLength !== undefined) value = value.max(fieldSpec.maxLength);
 
-  const entries = z.array(z.object({ languageCode: z.string(), value }));
-
-  return entries
+  return z
+    .array(z.object({ languageCode: z.string(), value }))
     .superRefine((rows, ctx) => {
       for (const row of rows) {
         const text = row.value ?? "";
@@ -857,8 +812,6 @@ export const buildFormSchemaFromSpec = (
   z.object(
     Object.fromEntries(
       spec.fields.map(fieldSpec => {
-        // A localized field holds every language at once, so its rules are
-        // per-language rather than per-field.
         if (fieldSpec.localized === true && fieldSpec.kind === "richText") {
           return [
             fieldSpec.name,
@@ -897,10 +850,9 @@ export const buildFormSchemaFromSpec = (
 
           return [
             fieldSpec.name,
-            // `seo: null` is a real state a nullable group can be in, and the
-            // form has to open on it rather than on an empty object. A nullable
-            // group is `anyOf` in JSON Schema, which `getDefaults` cannot
-            // recurse into, so the whole stored object is the default.
+            // A nullable group is `anyOf` in JSON Schema, which `getDefaults`
+            // cannot recurse into, so the whole stored object (or `null`) is
+            // the default.
             current === undefined
               ? nullable.optional()
               : nullable.default(current),
@@ -922,19 +874,18 @@ export const buildFormSchemaFromSpec = (
           values?.[fieldSpec.name],
           labels,
         );
+        // A value saved before a field existed reads as `null`; a field that
+        // cannot be `null` opens on its default instead, as the API reads it.
+        const stored =
+          current === null && !fieldSpec.nullable ? undefined : current;
         const initial =
-          current === undefined
-            ? // Any to-many field opens on the empty set rather than on nothing -
-              // a reference picker, a gallery, all of them. Two reasons, and the
-              // second is the load-bearing one: the control renders a list, so
-              // `undefined` would make its first render a different shape from
-              // every later one; and `min` is enforced on the *form* schema, so a
-              // `min: 1` field left as `undefined` would satisfy `.optional()`
-              // and let a save through that the API then refuses.
+          stored === undefined
+            ? // A to-many field opens on the empty set: `undefined` would
+              // satisfy `.optional()` and get past `min`, for the API to refuse.
               fieldSpec.multiple === true
               ? []
               : fieldSpec.defaultValue
-            : current;
+            : stored;
 
         let schema: z.ZodType;
         if (initial !== undefined) {
@@ -997,7 +948,10 @@ export const contentApiValueToFormField = (
     return upsertLangValue(
       current as MultiLangValue | undefined,
       locale,
-      typeof value === "string" ? value : "",
+      typeof value === "string" ||
+        (fieldSpec.kind === "richText" && isRichTextDocument(value))
+        ? value
+        : "",
     );
   }
 

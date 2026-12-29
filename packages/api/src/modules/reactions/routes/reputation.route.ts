@@ -5,8 +5,9 @@ import { buildRoute } from "@/builders";
 import { core_reactions_entries } from "@/database/reactions";
 import { core_users } from "@/database/users";
 import { getReactionCatalog } from "@/lib/reactions/catalog";
+import { json } from "@/modules/openapi";
 
-import { json, reactionPublicSchema } from "../reactions.schema";
+import { reactionPublicSchema } from "../reactions.schema";
 
 export const reputationRoute = buildRoute({
   route: {

@@ -1,0 +1,250 @@
+---
+title: Visibility
+description: Hide a published Content Engine record from the site, search and sitemap without unpublishing it, then restore it with the same URL and date.
+icon: EyeSlash
+---
+
+import { ImgDocs } from "@/components/fumadocs/img";
+import hideDialog from "./content-visibility-hide-dialog.webp";
+import hiddenFilter from "./content-visibility-filter.webp";
+import hiddenEditor from "./content-visibility-editor.webp";
+import hiddenNotice from "./content-visibility-hidden-notice.webp";
+
+Hiding takes a published record off the public site, search and sitemap right away, without unpublishing it. Unhiding brings it back with its original URL and publish date.
+
+| You want to                                              | Use                                           |
+| -------------------------------------------------------- | --------------------------------------------- |
+| Take a record down for now and put it back as it was     | Hide                                          |
+| Turn a record back into a draft to rework it             | [Unpublish](/docs/content-engine/publication) |
+| Remove it for good                                       | Delete                                        |
+
+## Before you begin
+
+Hiding needs [`publication`](/docs/content-engine/publication): a record that is never public has nothing to hide from. The examples use the blog plugin's articles.
+
+<Steps>
+
+<Step>
+
+### Turn on visibility
+
+Add `visibility: true` next to `publication`:
+
+```ts title="plugins/blog/src/content/post.ts"
+export const blogPostContentType = defineContentType({
+  id: "blog.post",
+  tableName: "blog_posts",
+  publication: true,
+  visibility: true, // [!code ++]
+  // ...
+});
+```
+
+`visibility` takes only `true` or `false`. Without `publication` the definition throws. With it, `hiddenAt`, `hiddenBy` and `visibility` are reserved field names.
+
+</Step>
+
+<Step>
+
+### Build and migrate
+
+Build the plugins and run `db:migrate`. The migration adds three nullable columns to the main table, so existing records stay visible:
+
+| Column | Holds |
+| --- | --- |
+| `hiddenAt` | When the record was hidden |
+| `hiddenBy` | The staff member who hid it. References `core_users.id`, `ON DELETE SET NULL`, indexed |
+| `hiddenReason` | The optional note left when hiding from the site, up to 500 characters |
+
+</Step>
+
+<Step>
+
+### Label the permission
+
+Visibility adds a `can_hide` permission, separate from `can_publish`, so a moderator can take records down without being able to publish. Label it in your locale file:
+
+```json title="plugins/blog/src/locales/en.json"
+{
+  "@vitnode/blog:posts:can_hide": "Hide and unhide articles"
+}
+```
+
+Grant it to the staff who moderate in **AdminCP → Staff**.
+
+</Step>
+
+<Step>
+
+### Hide an article
+
+Open **AdminCP → Blog → Articles**, open the **More actions** menu of a published article and choose **Hide**. Confirm with **Hide article**:
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={hideDialog}
+  alt="Hide dialog naming Roasting at home, part 1: listening for first crack, explaining that it disappears from the public site, search and the sitemap right away and that hiding doesn't unpublish it, with Cancel and Hide article buttons"
+/>
+
+The row keeps its **Published** badge, and its title gets an eye-off icon with an **Article hidden** tooltip. The **Visibility** filter in the toolbar shows only hidden or only visible records, and combines with **Status**:
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={hiddenFilter}
+  alt="Articles list filtered by Visibility: Hidden, showing Cold brew season is coming: a recipe and a challenge with a Published badge and an eye-off icon before its title"
+/>
+
+The edit page shows the same icon, an **Unhide** action and a note that publishing a hidden record doesn't make it public. In the blog's editor, **Unhide** is in the ▾ menu next to **Save changes**:
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={hiddenEditor}
+  alt="Blog article editor header with the Published status, the menu next to Save changes open on Unpublish and Unhide, and the note Hidden from the public site, search and the sitemap"
+/>
+
+Hiding sets `hiddenAt` and `hiddenBy`; unhiding clears them and `hiddenReason`.
+
+To hide many at once, tick the articles and choose **Visibility → Hide** in the floating bar. The menu counts the ones still visible, such as **Hide 2 of 3**, and skips the rest. **Unhide** works the same way. See [Bulk actions](/docs/content-engine/admincp#bulk-actions).
+
+</Step>
+
+</Steps>
+
+## What hiding does
+
+A record is public only when it is published, its `publishedAt` is not in the future, and it is not hidden. For readers, a hidden record behaves like this:
+
+| Surface | While hidden |
+| --- | --- |
+| Public API | Left out of lists. The detail route answers `404` in every language, including fallbacks |
+| [Page](/docs/content-engine/public-pages) | `404`. Old slugs answer `404` instead of redirecting |
+| [Sitemap](/docs/content-engine/seo#sitemap) and `hreflang` alternates | Left out |
+| [Site search](/docs/content-engine/search) | The document is marked private |
+| [Preview links](/docs/content-engine/editorial-previews) and the AdminCP | Still work |
+
+Hiding changes nothing else:
+
+- `status` and `publishedAt` stay, so unhiding restores the original date.
+- Publishing, unpublishing, scheduled publishes and revision restores never change visibility. Publishing a hidden record keeps it off the site.
+- With [`editorial`](/docs/content-engine/editorial), hiding and unhiding raise `version` and store a **Hidden** or **Unhidden** revision.
+- Hiding an already hidden record emits nothing and adds no revision. It writes only when the author hid the record and someone else hides it again: `hiddenBy` becomes that person, so the author can no longer unhide it. `updatedAt` stays.
+- Hiding is per record. To take one language off the site, unpublish that translation.
+
+## Who can still see it
+
+Signed in, a record's authors, editors and moderators still reach it:
+
+| Who | Defined as |
+| --- | --- |
+| Authors | Users in the type's [`search.authorField`](/docs/content-engine/search), such as the blog's **Author**. Without one, the [public write](/docs/content-engine/public-write) owner |
+| Editors | Staff with `can_edit` on the content type, such as `posts:can_edit` |
+| Moderators | The moderator permission `can_view_hidden` on a [reportable](/docs/dev/moderation/enable-reports) type, in the record's scope when it has one. No AdminCP permission needed |
+
+The route identifies the record by `id`, so `id` must be in `publicApi.fields`. For these people:
+
+- The page shows an eye-off icon and a **This article is hidden** note. It sends `noindex` and `Cache-Control: private, no-store`.
+- The detail route answers `200`. `GET .../delivery/resolve/{slug}` returns `hidden: true` and the record's published translations in `alternates`, so the language switcher still works.
+- The public list, such as `/blog`, shows it with the eye-off icon. API rows carry `hidden: true`, with `Cache-Control: private, no-store`.
+- [Site search](/docs/content-engine/search) and the member timeline show it with the icon and a tooltip like **Article hidden**.
+
+On a list, moderators see every hidden record only when the type has no moderation scope. With a scope, the list shows what they authored or can edit; the page itself still opens.
+
+Everyone else, signed in or not, gets `404`. Redirects, the sitemap and `hreflang` alternates leave it out for everybody.
+
+<Callout type="info">
+Search learns about hiding when a record is hidden or unhidden. Records hidden before you updated VitNode show for their authors and editors only after a reindex: **Debug Panel → Search** (`/admin/core/debug/search`), then **Reindex** on the collection, such as `blog.post`.
+</Callout>
+
+## Hide from the API
+
+The admin module has `POST /{id}/hide` and `POST /{id}/unhide`, such as `POST /api/@vitnode/blog/admin/content/posts/703/hide`. Both need `can_hide` and take an optional body:
+
+```json
+{ "expectedVersion": 4 }
+```
+
+| Status | When |
+| --- | --- |
+| `200` | `{ changed, row }`. `changed` is `false` when the record was already in that state, also when a hide by its author became yours |
+| `400` | Malformed id |
+| `404` | Missing record |
+| `409` | `CONTENT_VERSION_CONFLICT`: someone saved since `expectedVersion`, like any [editorial write](/docs/content-engine/editorial#safe-concurrent-edits). With `delivery.redirects`, unhiding also fails when another record took the URL meanwhile |
+
+The admin list route accepts `?visibility=hidden` or `?visibility=visible`, combined with `?status=`. In server code, the services have `hide(id, options)` and `unhide(id, options)` when visibility is on, see [Services](/docs/content-engine/services#save-like-the-admincp).
+
+## Show it on your pages
+
+Tell the people who still see a hidden record that readers don't:
+
+- **With [delivery](/docs/content-engine/public-pages):** read `metadata.hidden` from `contentDeliveryPage`. The blog shows an eye-off icon and a notice, and drops the Report button.
+- **Without delivery:** read the `X-Content-Hidden` header of `GET /{slug}`, which is `"true"` only for a hidden record:
+
+```tsx title="plugins/newsroom/src/pages/letter-page.tsx (excerpt)"
+import { EyeSlashIcon } from "@phosphor-icons/react/ssr";
+import { CONTENT_HIDDEN_HEADER } from "@vitnode/core/content";
+
+const detail = await fetcher({
+  plugin: manifest.id,
+  method: "get",
+  module: "content/letters",
+  path: "/{slug}",
+  args: { params: { slug: encodeURIComponent(slug) } },
+});
+// Only the author and moderators get a hidden letter; readers get 404.
+const hidden = detail.headers.get(CONTENT_HIDDEN_HEADER) === "true";
+
+// The loader returns `hidden` with the letter, and the page reads it:
+{item.hidden ? (
+  <Alert icon={<EyeSlashIcon aria-hidden weight="duotone" />} variant="warning">
+    <AlertTitle>{t("hidden.title")}</AlertTitle>
+    <AlertDescription>{t("hidden.desc")}</AlertDescription>
+  </Alert>
+) : null}
+```
+
+[`useContentPermissions`](/docs/content-engine/public-permissions) already answers `canReport: false` for a hidden record and `canEdit: false` for its author, so buttons need no extra checks. A moderator can still edit it.
+
+Here the newsroom author opens their own hidden letter:
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={hiddenNotice}
+  alt="The newsroom letter A note from our readers with the notice This letter is hidden, explaining that a moderator hid it and that its author or a desk moderator can still see it"
+/>
+
+## Delete, hide, unpublish or reject
+
+The public site creates and edits; it never deletes or hides. These actions belong to staff:
+
+| Action          | Readers afterwards                                        | Who, and where                                                                                                  |
+| --------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Hide            | `404`; authors and moderators still see it                | Staff with `can_hide` in the AdminCP, or moderators acting on a [report](/docs/dev/moderation/process-reports) |
+| Unpublish       | `404`; the record is a draft again                        | Staff with `can_publish`, in the AdminCP                                                                        |
+| Reject approval | A new record stays a draft; a proposed edit never applies | Moderators with `can_approve`, in the [approvals queue](/docs/dev/moderation/review-approvals)                  |
+| Delete          | Gone for good, with its URL                               | Staff with `can_delete`, in the [AdminCP](/docs/content-engine/admincp#bulk-actions)                            |
+
+Hiding is the reversible one: the record keeps its revisions, reports and place in a thread. There is no public delete route, so don't put a Delete button on a public page.
+
+## Events and caches
+
+| Action | Event | Payload |
+| --- | --- | --- |
+| Hide | `content.blog.post.hidden` | `{ actorUserId, contentId, hiddenAt }` |
+| Unhide | `content.blog.post.unhidden` | `{ actorUserId, contentId }` |
+
+Both update the search index and delivery data. Front ends in [`content.revalidateOrigins`](/docs/content-engine/caching#notify-a-separate-front-end) are notified when a hide or unhide changes what the public sees. Hiding a draft notifies nobody. See [Events](/docs/content-engine/events).
+
+## Check the result
+
+Hide the published "Second post", then request its page and API entry:
+
+```bash
+curl -o /dev/null -w "%{http_code}\n" "http://localhost:3000/blog/article/second-post"
+curl -o /dev/null -w "%{http_code}\n" "http://localhost:3000/api/@vitnode/blog/content/blog/article/second-post"
+```
+
+Both answer `404`, and the article drops out of the blog list and sitemap. In the AdminCP it is still **Published**. Unhide it, and both answer `200` with the original `publishedAt`. Signed in as one of its authors while it is hidden, `/blog` lists it with the eye-off icon and the page shows the hidden note.

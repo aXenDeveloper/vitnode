@@ -1,0 +1,92 @@
+---
+title: AI crawlers
+description: Allow or block OpenAI, Anthropic and Google AI crawlers separately for search and training with seo.crawlers in the generated robots.txt.
+icon: Sparkle
+---
+
+`seo.crawlers` adds a `User-agent` group to the generated [robots.txt](/docs/dev/seo/robots-txt) for each AI crawler you name. Use it to stay in AI search results while opting out of training, once [SEO is set up](/docs/dev/seo/setup).
+
+## Choose per bot
+
+`false` gives a bot its own `Disallow: /` group, and `true` an explicit allow group. A bot you leave out follows `User-agent: *`:
+
+```ts title="src/vitnode.server.config.ts"
+seo: {
+  indexing: true,
+  crawlers: {
+    openai: { search: true, training: false },
+    anthropic: { search: true, training: false },
+    googleExtended: false,
+  },
+},
+```
+
+| Option                        | Bot                | Used for                                                  |
+| ----------------------------- | ------------------ | --------------------------------------------------------- |
+| `crawlers.openai.search`      | `OAI-SearchBot`    | ChatGPT search results                                    |
+| `crawlers.openai.training`    | `GPTBot`           | OpenAI training data                                      |
+| `crawlers.anthropic.search`   | `Claude-SearchBot` | Claude search results                                     |
+| `crawlers.anthropic.training` | `ClaudeBot`        | Anthropic training data                                   |
+| `crawlers.googleExtended`     | `Google-Extended`  | Gemini training and grounding, as Google describes it     |
+
+## What robots.txt gets
+
+The config above adds these groups after `User-agent: *`, shown for a site with English and Polish:
+
+```txt
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /admin
+Disallow: /settings
+Disallow: /pl/settings
+Disallow: /modcp
+Disallow: /pl/modcp
+Disallow: /files
+Disallow: /pl/files
+Disallow: /login
+Disallow: /pl/login
+Disallow: /register
+Disallow: /pl/register
+
+User-agent: GPTBot
+Disallow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /admin
+Disallow: /settings
+Disallow: /pl/settings
+Disallow: /modcp
+Disallow: /pl/modcp
+Disallow: /files
+Disallow: /pl/files
+Disallow: /login
+Disallow: /pl/login
+Disallow: /register
+Disallow: /pl/register
+
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: Google-Extended
+Disallow: /
+```
+
+An allowed bot repeats the `Disallow` lines of `User-agent: *`, because a crawler obeys only the most specific group that names it. Without them, `Allow: /` would open the AdminCP to that bot.
+
+## Limits
+
+- The rules are a policy that well-behaved bots follow. They don't block HTTP requests.
+- They don't cover fetches a person starts, such as asking an assistant to open one page.
+- `Google-Extended` never changes how Google Search crawls or ranks the site.
+- On Cloudflare, the zone's managed robots.txt can add conflicting rules. See [robots.txt](/docs/dev/seo/robots-txt#check-the-result).
+
+## Check the result
+
+Restart the app and look for the group of one bot:
+
+```bash
+curl -s http://localhost:3000/robots.txt | grep -A1 'User-agent: GPTBot'
+```
+
+With `openai.training: false` it prints `User-agent: GPTBot` followed by `Disallow: /`.

@@ -107,14 +107,15 @@ describe("shouldCronJobRun", () => {
       consoleErrorSpy.mockRestore();
     });
 
-    it("should return true for empty cron schedule (parsed as valid)", () => {
-      // Note: cron-parser actually parses empty string as a valid cron expression
-      const schedule = ""; // Empty schedule
-      const lastRun = null;
+    it("should return false for an empty cron schedule", () => {
+      const consoleErrorSpy = vi
+        .spyOn(console, "error")
+        .mockImplementation(() => {});
 
-      const result = shouldCronJobRun(schedule, lastRun);
+      expect(shouldCronJobRun("", null)).toBe(false);
+      expect(consoleErrorSpy).toHaveBeenCalled();
 
-      expect(result).toBe(true);
+      consoleErrorSpy.mockRestore();
     });
   });
 

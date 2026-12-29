@@ -1,8 +1,8 @@
 import type React from "react";
 
+import { ChecksIcon, SlidersHorizontalIcon } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { CheckCheckIcon, Settings2Icon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
@@ -12,10 +12,11 @@ import { TooltipGroup, TooltipWithContent } from "@/components/ui/tooltip";
 import type { NotificationsFeedFilter } from "./notifications-query";
 
 import { MarkAllReadConfirm } from "./mark-all-read-confirm";
-import { NOTIFICATIONS_FEED_FILTERS } from "./notifications-query";
+import {
+  NOTIFICATION_SETTINGS_HREF,
+  NOTIFICATIONS_FEED_FILTERS,
+} from "./notifications-query";
 import { UnreadCountBadge } from "./unread-count-badge";
-
-export const NOTIFICATION_SETTINGS_HREF = "/settings/notifications";
 
 const FRAME_BUTTON_CLASS_NAME = "hover:bg-popover dark:hover:bg-popover";
 
@@ -56,6 +57,7 @@ export const NotificationsPanelContent = ({
         surface === "drawer" &&
           "flex-1 px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)]",
       )}
+      data-page-transition="fade"
     >
       <TooltipGroup>
         <Tabs
@@ -77,7 +79,7 @@ export const NotificationsPanelContent = ({
                 size="icon-sm"
                 variant="ghost"
               >
-                <Settings2Icon />
+                <SlidersHorizontalIcon aria-hidden weight="duotone" />
               </Button>
             </TooltipWithContent>
           </div>
@@ -87,8 +89,16 @@ export const NotificationsPanelContent = ({
             className="**:data-[slot=tabs-indicator]:bg-popover! w-full bg-transparent ring-0"
           >
             {NOTIFICATIONS_FEED_FILTERS.map(value => (
-              <TabsTrigger key={value} value={value}>
-                {t(`filter.${value}`)}
+              <TabsTrigger
+                className={cn(
+                  "min-w-0 max-sm:basis-auto max-sm:px-1.5",
+                  // Only the longest label shortens on the narrowest phones.
+                  value !== "unread" && "max-sm:shrink-0",
+                )}
+                key={value}
+                value={value}
+              >
+                <span className="truncate">{t(`filter.${value}`)}</span>
                 {value === "unread" ? (
                   <UnreadCountBadge
                     className="bg-foreground/10 text-foreground h-5 min-w-5 rounded-full px-1.5 text-xs tabular-nums"
@@ -121,7 +131,7 @@ export const NotificationsPanelContent = ({
               size="sm"
               variant="ghost"
             >
-              <CheckCheckIcon />
+              <ChecksIcon aria-hidden />
               {t("mark_all_read")}
             </Button>
           </MarkAllReadConfirm>

@@ -13,12 +13,29 @@ import {
   userSsoUnlinkedEvent,
   userUpdatedEvent,
 } from "@/events/users";
+import {
+  removeMemberAccess,
+  saveSignInAccess,
+  signInScopes,
+} from "@/integrations/member-access";
+import {
+  AccountHeldError,
+  assertCanAuthenticate,
+  bindAuthProof,
+  lockEligibleAccount,
+} from "@/lib/account-holds/auth-state";
 import { CONFIG } from "@/lib/config";
-import { normalizeEmailAddress } from "@/lib/email-canonical";
 import { describeError } from "@/lib/error-details";
+import { profileTextRefusal } from "@/lib/moderation/spam/profile";
+import { skipsWordFilter } from "@/lib/moderation/spam/trust";
+import {
+  ssoConnectedNotification,
+  ssoDisconnectedNotification,
+} from "@/lib/notifications/core-types";
 import { isPasswordSignInEnabled } from "@/lib/password-sign-in";
 import { resolvePersonalInfoPolicy } from "@/lib/personal-info-policy";
-import { hashSessionToken } from "@/lib/session-token";
+import { sendSecurityAlert } from "@/lib/security-alerts";
+import { createRandomToken, hashSessionToken } from "@/lib/session-token";
 import {
   SSO_CONNECTION_STATE_PREFIX,
   SSO_PROFILE_FIELDS,
@@ -30,7 +47,6 @@ import {
   importProviderAvatar,
 } from "@/lib/sso-avatar-import";
 import {
-  normalizeSsoProfile,
   PROFILE_VALUE_KEY,
   restrictProfile,
   supportedProfileFields,
@@ -38,31 +54,34 @@ import {
 import { pkceChallengeS256, randomSsoSecret } from "@/lib/sso-protocol";
 import { resolveUserImagePolicy } from "@/lib/user-images";
 
-import type { SSOApiPlugin, SSOCallbackContext } from "./sso";
+import type { SSOAdapter } from "./sso";
 import type {
   SsoAccountProfile,
   SsoConnectionRecord,
   SsoConnectionStore,
   SsoProfileValues,
   SsoSignInFacts,
+  SsoWriteGuard,
 } from "./sso-connection-store";
 
-import { SessionModel } from "./session";
 import { invalidateSessionCacheForUser } from "./session-revoke";
 import { drizzleSsoConnectionStore } from "./sso-connection-store";
+import {
+  fetchSsoIdentity,
+  type SsoAttemptSecrets,
+  type SSOCallbackResponse,
+  SSOCancelledError,
+} from "./sso-identity";
 
 export const SSO_CONNECTION_STATE_TTL_MS = 10 * 60_000;
-
-/**
- * How recently the member must have signed in to connect a new account. A
- * stolen session cookie should not be enough to add a sign-in method the
- * thief controls.
- */
-export const SSO_CONNECTION_RECENT_AUTH_MS = 60 * 60_000;
 
 const SSO_IMPORT_PREVIEW_TTL_MS = 10 * 60_000;
 
 export type SsoConnectionErrorCode =
+  /** They turned the request down at the provider. */
+  | "access_denied"
+  /** Staff only: a member on hold has no session to get this far with. */
+  | "account_held"
   | "account_mismatch"
   | "account_taken"
   | "invalid_fields"
@@ -74,10 +93,9 @@ export type SsoConnectionErrorCode =
   | "preview_not_found"
   | "provider_already_connected"
   | "provider_error"
-  | "provider_not_found"
-  | "reauthentication_required";
+  | "provider_not_found";
 
-type SsoConnectionErrorStatus = 400 | 403 | 404 | 409 | 502;
+type SsoConnectionErrorStatus = 400 | 404 | 409 | 502;
 
 export class SsoConnectionError extends Error {
   constructor(code: SsoConnectionErrorCode, status: SsoConnectionErrorStatus) {
@@ -117,17 +135,6 @@ export interface SsoProviderIdentity {
 
 type SsoSyncTrigger = "import" | "sign_in" | "sync";
 
-const PROVIDER_TEXT_MAX_LENGTH = 255;
-
-export const boundedText = (value: unknown): null | string => {
-  if (typeof value !== "string") return null;
-  const trimmed = value.trim();
-
-  return trimmed.length > 0 && trimmed.length <= PROVIDER_TEXT_MAX_LENGTH
-    ? trimmed
-    : null;
-};
-
 const keepsSignInMethod = ({
   configuredProviderIds,
   facts,
@@ -143,13 +150,8 @@ const keepsSignInMethod = ({
   (passkeysEnabled && facts.passkeys > 0) ||
   facts.otherSsoProviderIds.some(id => configuredProviderIds.includes(id));
 
-const randomState = (intent: SsoConnectionIntent): string => {
-  const bytes = crypto.getRandomValues(new Uint8Array(32));
-
-  return `${SSO_CONNECTION_STATE_PREFIX[intent]}${Array.from(bytes, byte =>
-    byte.toString(16).padStart(2, "0"),
-  ).join("")}`;
-};
+const randomState = (intent: SsoConnectionIntent): string =>
+  `${SSO_CONNECTION_STATE_PREFIX[intent]}${createRandomToken()}`;
 
 const uniqueFields = (fields: readonly SsoProfileField[]): SsoProfileField[] =>
   SSO_PROFILE_FIELDS.filter(field => fields.includes(field));
@@ -168,7 +170,7 @@ export class SsoConnectionModel {
 
   protected readonly c: Context<EnvVitNode>;
 
-  private adapter(providerId: string): SSOApiPlugin {
+  private adapter(providerId: string): SSOAdapter {
     const adapter = this.adapters.find(one => one.id === providerId);
     if (!adapter) throw new SsoConnectionError("provider_not_found", 404);
 
@@ -192,6 +194,8 @@ export class SsoConnectionModel {
     try {
       const outcome = await this.importAvatar({
         currentAvatarId: account.avatarId,
+        // The download runs outside any lock, so the write checks afresh.
+        guard: this.guard(account.id),
         maxBytes: policy.avatar.maxBytes,
         previous: {
           fileId: connection.avatarFileId,
@@ -204,13 +208,16 @@ export class SsoConnectionModel {
 
       if (outcome.status === "unchanged") return "unchanged";
 
-      await this.store.recordAvatar({
-        fileId: outcome.fileId,
-        providerId: connection.providerId,
-        sha256: outcome.sha256,
-        sourceUrl: outcome.sourceUrl,
-        userId: account.id,
-      });
+      await this.store.recordAvatar(
+        {
+          fileId: outcome.fileId,
+          providerId: connection.providerId,
+          sha256: outcome.sha256,
+          sourceUrl: outcome.sourceUrl,
+          userId: account.id,
+        },
+        this.guard(account.id),
+      );
 
       return "updated";
     } catch (error) {
@@ -248,6 +255,8 @@ export class SsoConnectionModel {
         results[field] = "not_allowed";
       } else if (account[field] === value) {
         results[field] = "unchanged";
+      } else if (await this.isRefusedName(account, field, value)) {
+        results[field] = "not_allowed";
       } else {
         names[field] = value;
         results[field] = "updated";
@@ -255,7 +264,10 @@ export class SsoConnectionModel {
     }
 
     if (Object.keys(names).length > 0) {
-      await this.store.writeNames({ userId: account.id, values: names });
+      await this.store.writeNames(
+        { userId: account.id, values: names },
+        this.guard(account.id),
+      );
       await this.refreshSessions(account.id);
       await this.c.get("events").emit(userUpdatedEvent, {
         email: account.email,
@@ -289,25 +301,62 @@ export class SsoConnectionModel {
   }
 
   private async fetchIdentity(
-    adapter: SSOApiPlugin,
-    code: string,
-    context: SSOCallbackContext,
-  ): Promise<SsoProviderIdentity> {
-    let user: Awaited<ReturnType<SSOApiPlugin["fetchUser"]>>;
+    adapter: SSOAdapter,
+    response: SSOCallbackResponse,
+    secrets: SsoAttemptSecrets,
+  ): ReturnType<typeof fetchSsoIdentity> {
     try {
-      user = await adapter.fetchUser(
-        await adapter.fetchToken(code, context),
-        context,
-      );
+      return await fetchSsoIdentity(adapter, response, secrets);
     } catch (error) {
+      if (error instanceof SSOCancelledError) {
+        throw new SsoConnectionError("access_denied", 400);
+      }
       this.warn("provider request", error);
       throw new SsoConnectionError("provider_error", 502);
     }
+  }
 
-    const id = boundedText(user.id);
-    if (!id) throw new SsoConnectionError("provider_error", 502);
+  /**
+   * Refuses a write to an account on hold, inside the write's transaction.
+   */
+  private guard(userId: number): SsoWriteGuard {
+    return async tx => await lockEligibleAccount(this.c, tx, userId);
+  }
 
-    return ssoIdentityOf(adapter, { ...user, id });
+  /**
+   * Whether a word filter for profiles refuses the name. During a sign-in
+   * nobody is signed in yet, so the member's own roles decide who skips it.
+   */
+  private async isRefusedName(
+    account: { id: number; roleId: number },
+    field: "firstName" | "lastName",
+    value: string,
+  ): Promise<boolean> {
+    if (await skipsWordFilter(this.c, account)) return false;
+
+    return (
+      (await profileTextRefusal(
+        this.c,
+        { [field]: value },
+        { userId: account.id },
+      )) !== null
+    );
+  }
+
+  /**
+   * Tells staff why their change to a member on hold was refused. Everybody
+   * else gets the plain `403` of {@link AccountHeldError}.
+   */
+  private async namingHold<T>(change: () => Promise<T>): Promise<T> {
+    try {
+      return await change();
+    } catch (error) {
+      if (error instanceof AccountHeldError && this.c.get("admin")) {
+        throw new SsoConnectionError("account_held", 409);
+      }
+
+      throw error;
+    }
   }
 
   private async sourcedFields({
@@ -315,7 +364,7 @@ export class SsoConnectionModel {
     providerId,
     userId,
   }: {
-    adapter: SSOApiPlugin;
+    adapter: SSOAdapter;
     providerId: string;
     userId: number;
   }): Promise<SsoProfileField[]> {
@@ -352,12 +401,15 @@ export class SsoConnectionModel {
     userId: number;
   }): Promise<void> {
     try {
-      await this.store.recordSignIn({
-        providerEmail: identity.email,
-        providerId,
-        providerUsername: identity.username,
-        userId,
-      });
+      await this.store.recordSignIn(
+        {
+          providerEmail: identity.email,
+          providerId,
+          providerUsername: identity.username,
+          userId,
+        },
+        this.guard(userId),
+      );
 
       const connection = await this.store.findConnection({
         providerId,
@@ -402,6 +454,8 @@ export class SsoConnectionModel {
     if (!preview?.preview) {
       throw new SsoConnectionError("preview_not_found", 404);
     }
+    bindAuthProof(this.c, userId, { revision: preview.authRevision });
+    await assertCanAuthenticate(this.c, userId);
     if (
       selected.length === 0 ||
       selected.some(field => !preview.fields.includes(field))
@@ -459,9 +513,6 @@ export class SsoConnectionModel {
       if (connection) {
         throw new SsoConnectionError("provider_already_connected", 409);
       }
-      if (!(await this.recentlyAuthenticated(now))) {
-        throw new SsoConnectionError("reauthentication_required", 403);
-      }
     } else if (intent === "sync") {
       if (!connection) throw new SsoConnectionError("not_connected", 404);
 
@@ -482,41 +533,45 @@ export class SsoConnectionModel {
       }
     }
 
+    const authRevision = await assertCanAuthenticate(this.c, userId);
     const state = randomState(intent);
     const codeVerifier = randomSsoSecret(48);
     const nonce = randomSsoSecret();
-    await this.store.saveOperation({
-      codeVerifier,
-      expiresAt: new Date(now.getTime() + SSO_CONNECTION_STATE_TTL_MS),
-      fields: bound,
-      intent,
-      nonce,
-      preview: null,
-      providerAccountId: connection?.providerAccountId ?? null,
-      providerId,
-      tokenHash: await hashSessionToken(state),
-      userId,
-    });
+    const scopes = intent === "link" ? signInScopes(this.c, providerId) : [];
+    await this.store.saveOperation(
+      {
+        authRevision,
+        codeVerifier,
+        expiresAt: new Date(now.getTime() + SSO_CONNECTION_STATE_TTL_MS),
+        fields: bound,
+        intent,
+        nonce,
+        preview: null,
+        providerAccountId: connection?.providerAccountId ?? null,
+        providerId,
+        tokenHash: await hashSessionToken(state),
+        userId,
+      },
+      this.guard(userId),
+    );
 
     return {
       url: adapter.getUrl({
         codeChallenge: pkceChallengeS256(codeVerifier),
         codeChallengeMethod: "S256",
         nonce,
+        ...(scopes.length > 0 ? { scopes } : {}),
         state,
       }),
     };
   }
 
   async callback({
-    code,
-    params = {},
     providerId,
     state,
     user,
-  }: {
-    code: string;
-    params?: Readonly<Record<string, string>>;
+    ...response
+  }: SSOCallbackResponse & {
     providerId: string;
     state: string;
     user: { email: string; id: number };
@@ -546,20 +601,27 @@ export class SsoConnectionModel {
     if (!(operation.codeVerifier && operation.nonce)) {
       throw new SsoConnectionError("invalid_state", 400);
     }
-    const identity = await this.fetchIdentity(adapter, code, {
+    // The provider call below takes a while: bind the writes after it to the
+    // account as it was when the member set off.
+    bindAuthProof(this.c, user.id, { revision: operation.authRevision });
+    await assertCanAuthenticate(this.c, user.id);
+    const { identity, token } = await this.fetchIdentity(adapter, response, {
       codeVerifier: operation.codeVerifier,
       nonce: operation.nonce,
-      params,
+      state,
     });
 
     if (intent === "link") {
-      const outcome = await this.store.link({
-        providerAccountId: identity.id,
-        providerEmail: identity.email,
-        providerId,
-        providerUsername: identity.username,
-        userId: user.id,
-      });
+      const outcome = await this.store.link(
+        {
+          providerAccountId: identity.id,
+          providerEmail: identity.email,
+          providerId,
+          providerUsername: identity.username,
+          userId: user.id,
+        },
+        this.guard(user.id),
+      );
 
       if (outcome === "taken") {
         throw new SsoConnectionError("account_taken", 409);
@@ -568,9 +630,24 @@ export class SsoConnectionModel {
         throw new SsoConnectionError("provider_already_connected", 409);
       }
       if (outcome === "linked") {
+        await sendSecurityAlert(this.c, async notifications =>
+          notifications.publish({
+            actorId: null,
+            data: { provider: adapter.name },
+            idempotencyKey: `sso-connected:${user.id}:${providerId}:${Date.now()}`,
+            recipients: [user.id],
+            type: ssoConnectedNotification,
+          }),
+        );
         await this.c.get("events").emit(userSsoLinkedEvent, {
           email: user.email,
           providerId,
+          userId: user.id,
+        });
+        await saveSignInAccess(this.c, {
+          accountId: identity.id,
+          provider: providerId,
+          token,
           userId: user.id,
         });
       }
@@ -587,12 +664,15 @@ export class SsoConnectionModel {
       throw new SsoConnectionError("account_mismatch", 409);
     }
 
-    await this.store.recordSignIn({
-      providerEmail: identity.email,
-      providerId,
-      providerUsername: identity.username,
-      userId: user.id,
-    });
+    await this.store.recordSignIn(
+      {
+        providerEmail: identity.email,
+        providerId,
+        providerUsername: identity.username,
+        userId: user.id,
+      },
+      this.guard(user.id),
+    );
 
     if (intent === "sync") {
       const stillSourced = await this.sourcedFields({
@@ -616,16 +696,20 @@ export class SsoConnectionModel {
       return { intent, providerId, results };
     }
 
-    await this.store.savePreview({
-      expiresAt: new Date(now.getTime() + SSO_IMPORT_PREVIEW_TTL_MS),
-      fields: operation.fields,
-      intent: "preview",
-      preview: restrictProfile(identity.profile, operation.fields),
-      providerAccountId: identity.id,
-      providerId,
-      tokenHash: null,
-      userId: user.id,
-    });
+    await this.store.savePreview(
+      {
+        authRevision: operation.authRevision,
+        expiresAt: new Date(now.getTime() + SSO_IMPORT_PREVIEW_TTL_MS),
+        fields: operation.fields,
+        intent: "preview",
+        preview: restrictProfile(identity.profile, operation.fields),
+        providerAccountId: identity.id,
+        providerId,
+        tokenHash: null,
+        userId: user.id,
+      },
+      this.guard(user.id),
+    );
 
     return { intent, providerId };
   }
@@ -664,17 +748,25 @@ export class SsoConnectionModel {
     const passwordEnabled = isPasswordSignInEnabled(this.c);
     const passkeysEnabled = this.c.get("core").authorization.passkeys.enabled;
 
-    const outcome = await this.store.disconnect({
-      canDisconnect: facts =>
-        keepsSignInMethod({
-          configuredProviderIds,
-          facts,
-          passkeysEnabled,
-          passwordEnabled,
-        }),
-      providerId,
-      userId,
-    });
+    // Disconnecting would free the provider account for somebody else, so not
+    // even staff may do it while the member is on hold.
+    const outcome = await this.namingHold(
+      async () =>
+        await this.store.disconnect(
+          {
+            canDisconnect: facts =>
+              keepsSignInMethod({
+                configuredProviderIds,
+                facts,
+                passkeysEnabled,
+                passwordEnabled,
+              }),
+            providerId,
+            userId,
+          },
+          this.guard(userId),
+        ),
+    );
 
     if (outcome === "not_found") {
       throw new SsoConnectionError("not_connected", 404);
@@ -683,9 +775,30 @@ export class SsoConnectionModel {
       throw new SsoConnectionError("last_sign_in_method", 409);
     }
 
+    await sendSecurityAlert(this.c, async notifications =>
+      notifications.publish({
+        actorId: null,
+        data: {
+          provider:
+            this.adapters.find(one => one.id === providerId)?.name ??
+            providerId,
+        },
+        idempotencyKey: `sso-disconnected:${userId}:${providerId}:${Date.now()}`,
+        recipients: [userId],
+        type: ssoDisconnectedNotification,
+      }),
+    );
     await this.c
       .get("events")
       .emit(userSsoUnlinkedEvent, { providerId, userId });
+    try {
+      await removeMemberAccess(this.c, {
+        provider: providerId,
+        userId,
+      });
+    } catch (error) {
+      this.warn("plugin permission removal", error);
+    }
   }
 
   async importAvatar(
@@ -799,19 +912,6 @@ export class SsoConnectionModel {
     };
   }
 
-  /**
-   * Whether this browser's session began within
-   * {@link SSO_CONNECTION_RECENT_AUTH_MS}.
-   */
-  async recentlyAuthenticated(now: Date): Promise<boolean> {
-    const signedInAt = await new SessionModel(this.c).getSessionCreatedAt();
-
-    return (
-      signedInAt !== null &&
-      now.getTime() - signedInAt.getTime() <= SSO_CONNECTION_RECENT_AUTH_MS
-    );
-  }
-
   async refreshSessions(userId: number): Promise<void> {
     await invalidateSessionCacheForUser(this.c, userId);
   }
@@ -846,7 +946,13 @@ export class SsoConnectionModel {
       throw new SsoConnectionError("invalid_source", 400);
     }
 
-    const outcome = await this.store.savePreferences({ sources, sync, userId });
+    const outcome = await this.namingHold(
+      async () =>
+        await this.store.savePreferences(
+          { sources, sync, userId },
+          this.guard(userId),
+        ),
+    );
     if (outcome === "not_connected") {
       throw new SsoConnectionError("not_connected", 409);
     }
@@ -856,7 +962,7 @@ export class SsoConnectionModel {
       .emit(userSsoPreferencesUpdatedEvent, { sources, sync, userId });
   }
 
-  private get adapters(): SSOApiPlugin[] {
+  private get adapters(): SSOAdapter[] {
     return this.c.get("core").authorization.ssoAdapters;
   }
 
@@ -864,17 +970,3 @@ export class SsoConnectionModel {
     return drizzleSsoConnectionStore(this.c.get("db"));
   }
 }
-
-export const ssoIdentityOf = (
-  adapter: Pick<SSOApiPlugin, "profileFields">,
-  user: Awaited<ReturnType<SSOApiPlugin["fetchUser"]>>,
-): SsoProviderIdentity => {
-  const email = user.emailVerified ? boundedText(user.email) : null;
-
-  return {
-    email: email ? normalizeEmailAddress(email) : null,
-    id: user.id,
-    profile: normalizeSsoProfile(adapter, user),
-    username: boundedText(user.username),
-  };
-};

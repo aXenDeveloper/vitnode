@@ -265,13 +265,20 @@ describe("checkForUpdates", () => {
   it("answers a 304 from the stored copy, evaluated for what runs now", async () => {
     const { check, result } = await setup();
     await check(
-      [BLOG],
+      [BLOG, FORUM],
       sources({ [ACME]: fetched(acmeManifest(), '"v1"') }),
       T1,
     );
     const fetchSource = sources({ [ACME]: { kind: "not_modified" } });
 
-    await check([component("@acme/blog", ACME, ["1.1.0"])], fetchSource, T2);
+    await check(
+      [
+        component("@acme/blog", ACME, ["1.1.0"]),
+        component("@acme/forum", ACME),
+      ],
+      fetchSource,
+      T2,
+    );
 
     expect(fetchSource).toHaveBeenCalledWith(ACME, {
       signal: expect.any(AbortSignal) as unknown,
@@ -282,6 +289,14 @@ describe("checkForUpdates", () => {
       lastSuccessAt: T2,
       result: { securityUpdates: [], status: "up_to_date" },
       versions: ["1.1.0"],
+    });
+    expect(result("@acme/forum")).toMatchObject({
+      lastSuccessAt: T2,
+      result: {
+        status: "update_available",
+        securityUpdates: [{ id: "ACME-1" }],
+      },
+      versions: ["1.0.0"],
     });
   });
 
@@ -299,6 +314,11 @@ describe("checkForUpdates", () => {
     expect(fetchSource).toHaveBeenCalledWith(ACME, {
       signal: expect.any(AbortSignal) as unknown,
       validators: null,
+    });
+    expect(result("@acme/blog")).toMatchObject({
+      lastError: { code: "http_error" },
+      lastSuccessAt: T1,
+      result: { status: "update_available" },
     });
     expect(result("@acme/forum")).toMatchObject({
       lastError: { code: "http_error" },

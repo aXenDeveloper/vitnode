@@ -1,34 +1,26 @@
+import {
+  ArrowCounterClockwiseIcon,
+  CaretRightIcon,
+  ChatTeardropTextIcon,
+  ShieldSlashIcon,
+  WarningIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import {
-  ChevronRightIcon,
-  MessageSquareWarningIcon,
-  RotateCcwIcon,
-  RotateCwIcon,
-  ShieldOffIcon,
-  TriangleAlertIcon,
-} from "lucide-react";
 import React from "react";
 import { useFormatter, useLocale, useNow, useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SlidingNumber } from "@/components/ui/sliding-number";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { useLastPresent } from "@/hooks/use-last-present";
 import { WarnDialog } from "@/tanstack/moderation/warn-button";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 import { ModcpRequestError } from "@/views/moderation/modcp/modcp-query";
 import { PersonName } from "@/views/moderation/modcp/report-tone";
 import {
@@ -44,13 +36,15 @@ import type {
 } from "./standing";
 
 import {
-  activeSuspensionOf,
+  activeSanctionOf,
   standingEntries,
   standingFromAccountStatus,
   standingFromModcp,
 } from "./standing";
 import {
+  LiftLabel,
   reasonTextOf,
+  RestrictionStatus,
   SuspensionLength,
   SuspensionNode,
   SuspensionTitle,
@@ -65,7 +59,7 @@ const StandingConfirmContent = React.lazy(
   async () => await import("./standing-confirm-content"),
 );
 
-const VISIBLE_ENTRIES = 4;
+const VISIBLE_ENTRIES = 3;
 
 const RowAction = ({
   entry,
@@ -77,6 +71,7 @@ const RowAction = ({
   standing: ProfileStanding;
 }) => {
   const t = useTranslations("core.moderation.profile_card");
+  const tLift = useTranslations("core.moderation.warn.sanctions.lift_types");
   const tWarn = useTranslations("core.moderation.warn");
   const locale = useLocale();
 
@@ -100,7 +95,7 @@ const RowAction = ({
           size="icon"
           variant="ghost"
         >
-          <RotateCcwIcon aria-hidden="true" />
+          <ArrowCounterClockwiseIcon aria-hidden="true" />
         </Button>
       </TooltipWithContent>
     );
@@ -114,9 +109,9 @@ const RowAction = ({
     const { suspension } = entry;
 
     return (
-      <TooltipWithContent text={t("lift")}>
+      <TooltipWithContent text={<LiftLabel type={suspension.type} />}>
         <Button
-          aria-label={t("lift")}
+          aria-label={tLift(`${suspension.type}.button`)}
           className="text-muted-foreground"
           onClick={() => {
             onConfirm({ kind: "lift", suspension });
@@ -124,7 +119,7 @@ const RowAction = ({
           size="icon"
           variant="ghost"
         >
-          <ShieldOffIcon aria-hidden="true" />
+          <ShieldSlashIcon aria-hidden="true" weight="duotone" />
         </Button>
       </TooltipWithContent>
     );
@@ -240,11 +235,10 @@ const EntryRow = ({
 
 const StatusLine = ({ standing }: { standing: ProfileStanding }) => {
   const t = useTranslations("core.moderation.profile_card");
-  const format = useFormatter();
-  const now = useNow({ updateInterval: 60_000 });
-  const suspension = activeSuspensionOf(standing);
+  const tTypes = useTranslations("core.moderation.warn.sanctions.types");
+  const restriction = standing.restrictions.at(0);
 
-  if (!suspension) {
+  if (!restriction) {
     return (
       <p className="text-muted-foreground text-sm leading-relaxed">
         {t("no_restrictions")}
@@ -259,11 +253,12 @@ const StatusLine = ({ standing }: { standing: ProfileStanding }) => {
         FEEDBACK_TONE_TEXT.destructive,
       )}
     >
-      {suspension.endsAt
-        ? t("suspended_until", {
-            relative: format.relativeTime(suspension.endsAt, now),
-          })
-        : t("suspended_indefinitely")}
+      <RestrictionStatus restriction={restriction} />
+      {restriction.fromRole ? (
+        <span className="text-muted-foreground block font-normal">
+          {t("from_role", { type: tTypes(restriction.type) })}
+        </span>
+      ) : null}
     </p>
   );
 };
@@ -278,25 +273,26 @@ const StandingCard = ({
   const t = useTranslations("core.moderation.profile_card");
   const titleId = React.useId();
   const [target, setTarget] = React.useState<StandingTarget>(null);
-  const [shownTarget, setShownTarget] = React.useState(target);
+  const shownTarget = useLastPresent(target);
   const [confirm, setConfirm] = React.useState<StandingConfirm>(null);
-  const [shownConfirm, setShownConfirm] = React.useState(confirm);
+  const shownConfirm = useLastPresent(confirm);
   const [warning, setWarning] = React.useState(false);
-  if (target && target !== shownTarget) setShownTarget(target);
-  if (confirm && confirm !== shownConfirm) setShownConfirm(confirm);
 
-  const suspension = activeSuspensionOf(standing);
+  const suspension = activeSanctionOf(standing);
   const entries = standingEntries(standing);
   const visible = entries.slice(0, VISIBLE_ENTRIES);
   const showLift = standing.can.lift && suspension;
   const showHistory = visible.length > 0 || standing.hiddenWarnings > 0;
 
   return (
-    <Card aria-labelledby={titleId} className="h-fit" role="region">
-      <CardContent className="flex flex-col gap-5">
-        <div className="flex flex-col gap-1">
+    <section
+      aria-labelledby={titleId}
+      className="bg-card text-card-foreground flex flex-col rounded-xl border"
+    >
+      <div className="flex flex-col gap-3 p-3.5">
+        <div className="grid grid-cols-[auto_1fr] items-center gap-x-3">
           <h2
-            className="text-foreground flex items-center gap-3 text-2xl font-semibold text-balance tabular-nums"
+            className="text-foreground contents text-sm leading-5 font-semibold text-balance tabular-nums"
             id={titleId}
           >
             {t.rich("points_animated", {
@@ -304,8 +300,8 @@ const StandingCard = ({
               n: () => (
                 <span
                   className={cn(
-                    "flex h-12 min-w-12 shrink-0 items-center justify-center rounded-full px-3",
-                    suspension
+                    "row-span-2 flex h-10 min-w-10 items-center justify-center rounded-lg px-2 text-lg",
+                    standing.restrictions.length > 0
                       ? ["bg-destructive/15", FEEDBACK_TONE_TEXT.destructive]
                       : standing.activePoints > 0
                         ? ["bg-warn/15", FEEDBACK_TONE_TEXT.warning]
@@ -329,8 +325,8 @@ const StandingCard = ({
                 }}
                 variant="outline"
               >
-                <ShieldOffIcon aria-hidden="true" />
-                {t("lift")}
+                <ShieldSlashIcon aria-hidden="true" weight="duotone" />
+                <LiftLabel type={suspension.type} />
               </Button>
             ) : null}
             {standing.can.warn ? (
@@ -341,16 +337,16 @@ const StandingCard = ({
                 }}
                 variant="secondary"
               >
-                <TriangleAlertIcon aria-hidden="true" />
+                <WarningIcon aria-hidden="true" weight="duotone" />
                 {t("warn")}
               </Button>
             ) : null}
           </div>
         ) : null}
-      </CardContent>
+      </div>
 
       {showHistory ? (
-        <CardContent className="border-t pt-6">
+        <div className="border-t p-4">
           {visible.length > 0 ? (
             <ol aria-label={t("history")} className="flex flex-col">
               {visible.map((entry, index) => (
@@ -374,13 +370,13 @@ const StandingCard = ({
               {t("hidden", { count: standing.hiddenWarnings })}
             </p>
           ) : null}
-        </CardContent>
+        </div>
       ) : null}
 
       {entries.length > 0 ? (
-        <CardFooter className="justify-end py-3">
+        <div className="flex justify-end border-t px-2 py-1.5">
           <Link
-            className="text-foreground focus-visible:ring-ring/50 inline-flex min-h-9 items-center gap-1 rounded-md px-2 text-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3"
+            className="text-foreground focus-visible:ring-ring/50 inline-flex min-h-9 items-center gap-1 rounded-md px-2 text-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3 pointer-coarse:min-h-11"
             to={standing.seeAllHref}
           >
             {t("see_all")}
@@ -388,12 +384,12 @@ const StandingCard = ({
               className="text-muted-foreground"
               value={entries.length}
             />
-            <ChevronRightIcon
+            <CaretRightIcon
               aria-hidden="true"
               className="size-4 rtl:-scale-x-100"
             />
           </Link>
-        </CardFooter>
+        </div>
       ) : null}
 
       <Sheet
@@ -402,7 +398,10 @@ const StandingCard = ({
         }}
         open={target !== null}
       >
-        <SheetContent className="gap-0 sm:max-w-md" side="left">
+        <SheetContent
+          className="gap-0 data-[side=left]:w-full data-[side=left]:sm:max-w-md"
+          side="left"
+        >
           {shownTarget ? (
             <React.Suspense
               fallback={
@@ -461,7 +460,7 @@ const StandingCard = ({
       {standing.can.warn ? (
         <WarnDialog onOpenChange={setWarning} open={warning} userId={userId} />
       ) : null}
-    </Card>
+    </section>
   );
 };
 
@@ -476,25 +475,24 @@ export const ProfileWarningsSkeleton = ({
   label?: string;
   withAction: boolean;
 }) => (
-  <Card aria-busy="true" className="h-fit">
+  <div
+    aria-busy="true"
+    className="bg-card text-card-foreground flex flex-col rounded-xl border"
+  >
     {label ? (
       <span className="sr-only" role="status">
         {label}
       </span>
     ) : null}
-    <CardContent className="flex flex-col gap-5">
-      <div className="flex flex-col gap-1">
-        <div className="flex items-center gap-3">
-          <Skeleton className="size-12 shrink-0 rounded-full" />
-          <Skeleton className="h-7 w-40" />
-        </div>
-        <div className="flex h-5.75 items-center">
-          <Skeleton className="h-4 w-48" />
-        </div>
+    <div className="flex flex-col gap-3 p-3.5">
+      <div className="grid h-10.75 grid-cols-[auto_1fr] items-center gap-x-3">
+        <Skeleton className="row-span-2 size-10 rounded-lg" />
+        <Skeleton className="h-4 w-28" />
+        <Skeleton className="h-4 w-32" />
       </div>
-      {withAction ? <Skeleton className="h-9 w-full" /> : null}
-    </CardContent>
-  </Card>
+      {withAction ? <Skeleton className="h-10 w-full" /> : null}
+    </div>
+  </div>
 );
 
 const forbidden = (error: unknown) =>
@@ -526,25 +524,17 @@ export const ProfileWarnings = ({
     if (forbidden(query.error)) return null;
 
     return (
-      <Empty className="border" role="alert">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <MessageSquareWarningIcon aria-hidden="true" />
-          </EmptyMedia>
-          <EmptyTitle>{t("load_error.title")}</EmptyTitle>
-          <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
-          <Button
-            isLoading={query.isFetching}
-            onClick={() => void query.refetch()}
-            variant="outline"
-          >
-            <RotateCwIcon aria-hidden="true" />
-            {t("retry")}
-          </Button>
-        </EmptyContent>
-      </Empty>
+      <LoadErrorEmpty
+        className="border"
+        description={t("load_error.desc")}
+        icon={<ChatTeardropTextIcon aria-hidden="true" weight="duotone" />}
+        retry={{
+          isLoading: query.isFetching,
+          label: t("retry"),
+          onClick: () => void query.refetch(),
+        }}
+        title={t("load_error.title")}
+      />
     );
   }
 

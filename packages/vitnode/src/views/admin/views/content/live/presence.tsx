@@ -4,7 +4,7 @@ import { cn } from "cn";
 import { useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
-import { useLocale, useTranslations } from "use-intl";
+import { useFormatter, useTranslations } from "use-intl";
 
 import type { ContentFormSpec } from "@/content/admin/spec";
 
@@ -30,12 +30,10 @@ const avatarUser = (member: ContentLiveMember) => ({
 });
 
 export const useContentLiveNames = () => {
-  const locale = useLocale();
+  const format = useFormatter();
 
   return (members: readonly ContentLiveMember[]): string =>
-    new Intl.ListFormat(locale, { type: "conjunction" }).format(
-      members.map(member => member.name),
-    );
+    format.list(members.map(member => member.name));
 };
 
 const useActivity = () => {

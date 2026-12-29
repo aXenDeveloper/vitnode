@@ -2,26 +2,22 @@ import { z } from "@hono/zod-openapi";
 import { eq, or } from "drizzle-orm";
 
 import { buildRoute } from "@/builders";
-import { core_admin_permissions } from "@/database/admins";
-import { core_moderators_permissions } from "@/database/moderators";
 import { staffEntryAuditLabel } from "@/lib/audit/labels";
 import { writeAuditLog } from "@/lib/audit/write";
 import { assertStaffPermission } from "@/lib/check-staff-permission";
 import { invalidateAllStaffPermissions } from "@/lib/staff-permission-cache";
 import { manifest } from "@/manifest";
+import { json } from "@/modules/openapi";
 
+import { tableByType } from "../lib/staff-entry";
 import {
   assertNotOwnStaffEntry,
   assertStaffAssignableRole,
 } from "../lib/staff-entry-guards";
 import { staffPermissionModuleByType, staffTypeSchema } from "../staff.schema";
 
-const tableByType = {
-  admin: core_admin_permissions,
-  moderator: core_moderators_permissions,
-} as const;
-
 export const createStaffAdminRoute = buildRoute({
+  confirmIdentity: true,
   route: {
     method: "post",
     description: "Create a staff entry for a role or a user (Admin only)",
@@ -48,14 +44,7 @@ export const createStaffAdminRoute = buildRoute({
       },
     },
     responses: {
-      201: {
-        content: {
-          "application/json": {
-            schema: z.object({ id: z.number() }),
-          },
-        },
-        description: "Staff entry created",
-      },
+      201: json(z.object({ id: z.number() }), "Staff entry created"),
       400: {
         description: "The default and guest roles cannot be given staff access",
       },
@@ -65,14 +54,7 @@ export const createStaffAdminRoute = buildRoute({
       404: {
         description: "Role not found",
       },
-      409: {
-        content: {
-          "application/json": {
-            schema: z.object({ error: z.string() }),
-          },
-        },
-        description: "Staff entry already exists",
-      },
+      409: json(z.object({ error: z.string() }), "Staff entry already exists"),
     },
   },
   handler: async c => {

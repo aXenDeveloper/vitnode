@@ -31,3 +31,4 @@ export type {
 export { autoTranslateFingerprint } from "./source-hash";
 export { classifyTranslatableText, normalizeAcknowledgment } from "./text";
 export type { AutoTranslateSkipReason, AutoTranslateTextClass } from "./text";
+export { translationReadyChannel } from "./channel";

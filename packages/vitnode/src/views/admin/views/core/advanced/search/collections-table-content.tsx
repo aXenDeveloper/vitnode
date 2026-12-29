@@ -25,6 +25,7 @@ import {
   getCollectionCoverageBar,
   getCollectionIndexedCount,
   getCollectionStatus,
+  isEngineOutOfSync,
 } from "./collection-status";
 import { ReindexCollectionAction } from "./reindex-action";
 import { RemoveCollectionDocumentsAction } from "./remove-documents-action";
@@ -39,14 +40,14 @@ const statusStyles: Record<
   { bar: string; dot: string; text: string }
 > = {
   indexed: {
-    bar: "bg-emerald-500",
-    dot: "bg-emerald-500",
-    text: "text-emerald-600 dark:text-emerald-400",
+    bar: "bg-success",
+    dot: "bg-success",
+    text: "text-success",
   },
   stale: {
-    bar: "bg-amber-500",
-    dot: "bg-amber-500",
-    text: "text-amber-700 dark:text-amber-400",
+    bar: "bg-warn",
+    dot: "bg-warn",
+    text: "text-warn",
   },
   empty: {
     bar: "bg-muted-foreground/30",
@@ -63,11 +64,14 @@ const statusStyles: Record<
 export const CollectionsTableContent = ({
   actions,
   collections,
+  engine,
   labels,
   search,
 }: {
   actions: SearchIndexActions;
   collections: SearchCollection[];
+  /** The active engine's name, for the line naming an out-of-sync store. */
+  engine: string;
   labels?: Map<string, string>;
   search?: string;
 }) => {
@@ -108,7 +112,7 @@ export const CollectionsTableContent = ({
         return (
           <div className="flex items-center gap-3">
             <span className="bg-muted text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-lg">
-              <Icon aria-hidden className="size-4" />
+              <Icon aria-hidden className="size-4" weight="duotone" />
             </span>
             <div className="flex min-w-0 flex-col gap-1">
               <p className="text-foreground truncate font-medium">
@@ -127,6 +131,15 @@ export const CollectionsTableContent = ({
               {status === "unmanaged" && (
                 <p className="text-muted-foreground text-xs text-pretty">
                   {t("admin.collections.noIndexerDesc")}
+                </p>
+              )}
+              {isEngineOutOfSync(row) && (
+                <p className="text-muted-foreground text-xs text-pretty first-letter:uppercase">
+                  {t("admin.collections.engineOutOfSync", {
+                    count: row.engineDocuments ?? 0,
+                    documents: row.documents,
+                    engine,
+                  })}
                 </p>
               )}
             </div>

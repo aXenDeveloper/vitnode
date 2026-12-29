@@ -9,6 +9,8 @@ import type { ResolvedContentAutoTranslateField } from "../../content/types";
 import type { LanguageDetection } from "./detect";
 
 import { CONTENT_ACCESS_GUEST } from "../../content/access/server/actor";
+import { contentRecordAccessFlags } from "../../content/access/server/decide";
+import { isContentAccessOpen } from "../../content/access/server/source";
 import { autoTranslateSource } from "../../content/auto-translate/segments";
 import { sha256Hex } from "../../content/auto-translate/sha256";
 import { autoTranslateFingerprint } from "../../content/auto-translate/source-hash";
@@ -19,7 +21,7 @@ import {
   findContentModel,
 } from "../../content/server/model";
 import { core_content_language_detections } from "../../database/content-translations";
-import { detectLanguage, LANGUAGE_DETECTOR_VERSION } from "./detect";
+import { LANGUAGE_DETECTOR_VERSION } from "./language";
 
 /** One field of a readable record, ready to look up or translate. */
 export interface AutoTranslateFieldSource {
@@ -72,41 +74,45 @@ const detectAll = async (
   texts: string[],
   { persist }: { persist: boolean },
 ): Promise<Map<string, LanguageDetection>> => {
-  const byFingerprint = new Map(texts.map(text => [sha256Hex(text), text]));
+  const pending = new Map<string, string>();
+  for (const text of texts) pending.set(sha256Hex(text), text);
   const result = new Map<string, LanguageDetection>();
-  if (byFingerprint.size === 0) return result;
+  if (pending.size === 0) return result;
 
   const stored = await db
     .select()
     .from(core_content_language_detections)
     .where(
       inArray(core_content_language_detections.textFingerprint, [
-        ...byFingerprint.keys(),
+        ...pending.keys(),
       ]),
     );
-  const current = new Map(
-    stored
-      .filter(row => row.detectorVersion === LANGUAGE_DETECTOR_VERSION)
-      .map(row => [row.textFingerprint, row]),
-  );
-  const fresh: (LanguageDetection & { textFingerprint: string })[] = [];
-  for (const [textFingerprint, text] of byFingerprint) {
-    const known = current.get(textFingerprint);
-    const detection = known
-      ? { confident: known.confident, locale: known.locale }
-      : detectLanguage(text);
-    result.set(text, detection);
-    if (!known) fresh.push({ ...detection, textFingerprint });
+  for (const row of stored) {
+    if (row.detectorVersion !== LANGUAGE_DETECTOR_VERSION) continue;
+    const text = pending.get(row.textFingerprint);
+    if (text === undefined) continue;
+    result.set(text, { confident: row.confident, locale: row.locale });
+    pending.delete(row.textFingerprint);
   }
-  if (persist && fresh.length > 0) {
+  if (pending.size === 0) return result;
+
+  const { detectLanguage } = await import("./detect");
+  const fresh: (typeof core_content_language_detections.$inferInsert)[] = [];
+  for (const [textFingerprint, text] of pending) {
+    const detection = detectLanguage(text);
+    result.set(text, detection);
+    if (persist) {
+      fresh.push({
+        ...detection,
+        textFingerprint,
+        detectorVersion: LANGUAGE_DETECTOR_VERSION,
+      });
+    }
+  }
+  if (fresh.length > 0) {
     await db
       .insert(core_content_language_detections)
-      .values(
-        fresh.map(detection => ({
-          ...detection,
-          detectorVersion: LANGUAGE_DETECTOR_VERSION,
-        })),
-      )
+      .values(fresh)
       .onConflictDoUpdate({
         set: {
           confident: sql`excluded."confident"`,
@@ -172,24 +178,23 @@ export const loadAutoTranslateTargets = async (
     if (ids.length === 0) continue;
     const service = model.publicService(c);
 
+    const options = {
+      actor: CONTENT_ACCESS_GUEST,
+      locale,
+      select: [
+        "id",
+        ...definition.autoTranslate.fields.map(field => field.name),
+      ],
+    };
     let rows: Record<string, unknown>[];
-    if (definition.localization.enabled) {
+    if (service.findManyByIds) {
+      rows = await service.findManyByIds(ids, options);
+    } else {
+      // Older custom services may only expose single reads.
       const found = await Promise.all(
-        ids.map(
-          async id =>
-            (await service.findById(id, {
-              actor: CONTENT_ACCESS_GUEST,
-              locale,
-            })) as null | Record<string, unknown>,
-        ),
+        ids.map(async id => await service.findById(id, options)),
       );
       rows = found.filter(row => row !== null);
-    } else if (service.findManyByIds) {
-      rows = await service.findManyByIds(ids, {
-        actor: CONTENT_ACCESS_GUEST,
-      });
-    } else {
-      continue;
     }
     for (const row of rows) {
       pending.push({
@@ -271,4 +276,37 @@ export const loadAutoTranslateTargets = async (
   }
 
   return targets;
+};
+
+/**
+ * The targets the current viewer may read too. {@link loadAutoTranslateTargets}
+ * finds what a guest may read, and an access rule can let guests in while it
+ * keeps some members out. Server-only.
+ */
+export const autoTranslateTargetsForViewer = async (
+  c: Context,
+  targets: Map<string, AutoTranslateTarget>,
+): Promise<Map<string, AutoTranslateTarget>> => {
+  if (!c.get("user")) return targets;
+
+  const kept = new Map(targets);
+  const byType = Map.groupBy(targets, ([, target]) => target.contentTypeId);
+  for (const [contentTypeId, entries] of byType) {
+    const model = autoTranslateModel(c, contentTypeId);
+    if (!model || (await isContentAccessOpen(c, model))) continue;
+
+    const definition = contentDefinitionOf(model);
+    const flags = await contentRecordAccessFlags(
+      c,
+      model,
+      entries
+        .map(([, target]) => parseContentIdOf(definition, target.recordId))
+        .filter(id => id !== null),
+    );
+    for (const [key, target] of entries) {
+      if (!flags.get(target.recordId)?.canRead) kept.delete(key);
+    }
+  }
+
+  return kept;
 };

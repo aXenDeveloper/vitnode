@@ -37,7 +37,7 @@ const forumCount = z.object({
  */
 export const forumStatsCache = defineCacheEntry({
   name: "stats.forums",
-  version: 2,
+  version: 4,
   key: (generation: string) => [generation],
   schema: z.object({
     commentCounts: z.array(forumCount),
@@ -46,6 +46,7 @@ export const forumStatsCache = defineCacheEntry({
         forumId: z.number().int(),
         id: z.number().int(),
         publishedAt: z.iso.datetime().nullable(),
+        topicId: z.number().int(),
         topicSlug: z.string(),
         topicTitle: z.string(),
       }),
@@ -59,7 +60,9 @@ export const forumStatsCache = defineCacheEntry({
         title: z.string(),
       }),
     ),
-    topicCounts: z.array(forumCount),
+    topicCounts: z.array(
+      forumCount.extend({ coverId: z.number().int().nullable() }),
+    ),
   }),
   ttlSeconds: FORUM_STATS_CACHE_TTL_SECONDS,
 });
@@ -85,12 +88,38 @@ export const topicStatsCache = defineCacheEntry({
   ttlSeconds: FORUM_STATS_CACHE_TTL_SECONDS,
 });
 
+const pinGenerationCache = defineCacheEntry({
+  name: "feed.pins",
+  version: 1,
+  key: (forumId: number) => [forumId],
+  schema: z.string().min(1),
+  ttlSeconds: 24 * 60 * 60,
+});
+
+const currentGeneration = async (stamp: {
+  get: () => Promise<string | undefined>;
+  setIfMissing: (value: string) => Promise<string>;
+}): Promise<string> =>
+  (await stamp.get()) ?? (await stamp.setIfMissing(randomUUID()));
+
 /** The generation every stats entry is read under. */
 export const readForumStatsGeneration = async (c: Context): Promise<string> =>
-  await c
-    .get("cache")
-    .entry(forumStatsGenerationCache)
-    .remember(() => randomUUID());
+  await currentGeneration(c.get("cache").entry(forumStatsGenerationCache));
+
+/** Pin order matters only to one forum's feed. */
+export const readForumPinGeneration = async (
+  c: Context,
+  forumId: number,
+): Promise<string> =>
+  await currentGeneration(c.get("cache").entry(pinGenerationCache, forumId));
+
+/** A pin changes no counts, global rankings or other forums' feeds. */
+export const invalidateForumPins = async (
+  c: Context,
+  forumId: number,
+): Promise<void> => {
+  await c.get("cache").entry(pinGenerationCache, forumId).set(randomUUID());
+};
 
 /**
  * Expires every cached forum and topic stat at once.
@@ -103,4 +132,31 @@ export const readForumStatsGeneration = async (c: Context): Promise<string> =>
  */
 export const invalidateForumStats = async (c: Context): Promise<void> => {
   await c.get("cache").entry(forumStatsGenerationCache).set(randomUUID());
+};
+
+/**
+ * {@link invalidateForumStats} for a caller that has to know it worked: a
+ * cache write that failed is otherwise silent. Safe to call at the same time
+ * as other writes: whichever stamp stays is newer than this call.
+ *
+ * @throws When the stamp hasn't moved, so readers may still get older stats.
+ */
+export const expireForumStats = async (c: Context): Promise<void> => {
+  const stamp = c.get("cache").entry(forumStatsGenerationCache);
+  let before = await stamp.get();
+
+  // Without a stamp to compare with, somebody else's can't be told from an old
+  // one that failed to load, so it is only trusted once it has moved again.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const generation = randomUUID();
+    await stamp.set(generation);
+    const current = await stamp.get();
+    if (current === generation) return;
+    if (before !== undefined && current !== undefined && current !== before) {
+      return;
+    }
+    before = current;
+  }
+
+  throw new Error("The forum statistics could not be expired.");
 };

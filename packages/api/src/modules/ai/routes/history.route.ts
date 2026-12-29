@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { buildRoute } from "@/builders";
 import { core_ai_runs } from "@/database/ai";
+import { json } from "@/modules/openapi";
 
 const DEFAULT_PAGE_SIZE = 20;
 
@@ -25,27 +26,23 @@ export const aiHistoryRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              items: z.array(
-                z.object({
-                  accepted: z.boolean().nullable(),
-                  actionKey: z.string(),
-                  chargedPoints: z.string().nullable(),
-                  createdAt: z.date(),
-                  errorCode: z.string().nullable(),
-                  id: z.number(),
-                  status: z.string(),
-                }),
-              ),
-              nextBefore: z.number().nullable(),
+      200: json(
+        z.object({
+          items: z.array(
+            z.object({
+              accepted: z.boolean().nullable(),
+              actionKey: z.string(),
+              chargedPoints: z.string().nullable(),
+              createdAt: z.date(),
+              errorCode: z.string().nullable(),
+              id: z.number(),
+              status: z.string(),
             }),
-          },
-        },
-        description: "Your AI history",
-      },
+          ),
+          nextBefore: z.number().nullable(),
+        }),
+        "Your AI history",
+      ),
       401: { description: "Not signed in" },
     },
   },

@@ -16,6 +16,8 @@ import {
 
 import type { AdminContentContainer } from "./container-request";
 
+import { containerLabel } from "./container-display";
+
 export const CONTAINER_INDENTATION_PX = 24;
 
 export const containerTreeRules = (
@@ -49,13 +51,32 @@ export const containerDescendants = (
   if (at === -1) return [];
 
   const { depth } = records[at];
-  const descendants: AdminContentContainer[] = [];
-  for (const record of records.slice(at + 1)) {
-    if (record.depth <= depth) break;
-    descendants.push(record);
-  }
+  let end = at + 1;
+  while (end < records.length && records[end].depth > depth) end++;
+  return records.slice(at + 1, end);
+};
 
-  return descendants;
+/** Walk the ordered tree backwards so a match includes its full path, even inside a collapsed branch. */
+export const searchContainers = (
+  records: readonly AdminContentContainer[],
+  query: string,
+  slugOf: (record: AdminContentContainer) => string,
+): AdminContentContainer[] => {
+  const needle = query.trim().toLowerCase();
+  const included = new Set<number>();
+  for (let i = records.length - 1; i >= 0; i--) {
+    const record = records[i];
+    if (
+      included.has(record.id) ||
+      [containerLabel(record), record.description, slugOf(record)].some(value =>
+        value?.toLowerCase().includes(needle),
+      )
+    ) {
+      included.add(record.id);
+      if (record.parentId !== null) included.add(record.parentId);
+    }
+  }
+  return records.filter(record => included.has(record.id));
 };
 
 export const visibleContainers = (
@@ -236,16 +257,23 @@ export const containerParentTargets = (
 ): AdminContentContainer[] => {
   if (!rules.hierarchy) return [];
 
-  const record = records.find(entry => entry.id === id);
-  const counts = containerChildCounts(records);
+  const at = records.findIndex(entry => entry.id === id);
+  if (at < 0) return [];
 
+  // The full list is in preorder. A move appends to another parent, so only
+  // cycles and subtree height can disqualify it. Validate the actual move on submit.
+  const { depth, parentId } = records[at];
+  let deepest = depth;
+  let end = at + 1;
+  while (end < records.length && records[end].depth > depth) {
+    deepest = Math.max(deepest, records[end].depth);
+    end++;
+  }
+  const height = deepest - depth + 1;
   return records.filter(
-    target =>
-      target.id !== record?.parentId &&
-      checkContainerMove(
-        records,
-        { id, parentId: target.id, position: counts.get(target.id) ?? 0 },
-        rules,
-      ).kind === "move",
+    (target, index) =>
+      (index < at || index >= end) &&
+      target.id !== parentId &&
+      target.depth + height <= rules.maxDepth,
   );
 };

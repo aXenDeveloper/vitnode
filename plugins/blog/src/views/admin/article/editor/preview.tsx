@@ -1,5 +1,13 @@
 import type { RichTextDocument } from "@vitnode/core/content/rich-text";
 
+import {
+  DeviceMobileIcon,
+  DeviceTabletIcon,
+  EyeIcon,
+  MonitorIcon,
+  RectangleIcon,
+  XIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@vitnode/core/components/ui/button";
 import {
@@ -16,15 +24,6 @@ import {
   getLangValue,
 } from "@vitnode/core/lib/helpers/multi-lang";
 import { cn } from "cn";
-import {
-  EyeIcon,
-  MonitorIcon,
-  RectangleHorizontalIcon,
-  RectangleVerticalIcon,
-  SmartphoneIcon,
-  TabletIcon,
-  XIcon,
-} from "lucide-react";
 import React from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "use-intl";
@@ -33,6 +32,7 @@ import type { BlogArticleItem } from "@/pages/post-article";
 
 import { blogCategoriesQueryOptions } from "@/pages/blog-queries";
 import { BlogArticle } from "@/pages/post-article";
+import { postCategories } from "@/pages/post-categories";
 
 import type { ArticleEditorState } from "./use-article-editor";
 
@@ -58,10 +58,11 @@ const usePreviewArticle = (editor: ArticleEditorState) => {
   const categories = useQuery(blogCategoriesQueryOptions(locale));
   const [now] = React.useState(() => new Date().toISOString());
 
+  const people = Map.groupBy(references.people, person => person.id);
   const coverId = values.coverImage;
   const item = {
     authorId: numericIds((values as { authorId?: unknown }).authorId).flatMap(
-      id => references.people.filter(person => person.id === id),
+      id => people.get(id) ?? [],
     ),
     categoryId: numericIds(values.categoryId),
     content:
@@ -130,7 +131,6 @@ const PreviewFrame = ({
     sync();
     // The frame's document exists only after mount, so the portal target is
     // set here rather than in the initial state.
-    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-initialize-state
     setBody(doc.body);
 
     // Theme switches and style updates follow the admin page.
@@ -157,21 +157,23 @@ const PreviewFrame = ({
 };
 
 /** The public article, inert: its links and buttons go nowhere in a preview. */
-const PreviewArticle = ({ editor }: { editor: ArticleEditorState }) => {
-  const { categories, item, locale } = usePreviewArticle(editor);
+const PreviewArticle = React.memo(
+  ({ editor }: { editor: ArticleEditorState }) => {
+    const { categories, item, locale } = usePreviewArticle(editor);
 
-  return (
-    <div inert>
-      <BlogArticle
-        categories={categories}
-        contentLocale={locale}
-        hidden={false}
-        item={item}
-        locale={locale}
-      />
-    </div>
-  );
-};
+    return (
+      <div inert>
+        <BlogArticle
+          categories={postCategories(item.categoryId, categories).categories}
+          contentLocale={locale}
+          hidden={false}
+          item={item}
+          locale={locale}
+        />
+      </div>
+    );
+  },
+);
 
 type Device = "desktop" | "mobile" | "tablet";
 type Orientation = "landscape" | "portrait";
@@ -179,6 +181,12 @@ interface Size {
   h: number;
   w: number;
 }
+
+const DEVICES = [
+  { icon: MonitorIcon, id: "desktop" },
+  { icon: DeviceTabletIcon, id: "tablet" },
+  { icon: DeviceMobileIcon, id: "mobile" },
+] as const;
 
 /** Real CSS viewports in portrait, so the article's breakpoints match. */
 const DEVICE_SIZE: Record<Exclude<Device, "desktop">, Size> = {
@@ -188,8 +196,10 @@ const DEVICE_SIZE: Record<Exclude<Device, "desktop">, Size> = {
 
 const MIN: Size = { h: 320, w: 320 };
 const MAX: Size = { h: 2400, w: 2560 };
-/** Room around the frame for the resize handles. */
-const STAGE_PADDING = 48;
+/** Below this stage width there is no room to resize, so the handles hide. */
+const RESIZABLE_FROM = 640;
+/** Room around the frame, wide enough for the resize handles where they show. */
+const stagePadding = (stage: Size) => (stage.w < RESIZABLE_FROM ? 16 : 48);
 
 const clampSize = (size: Size): Size => ({
   h: Math.round(Math.min(MAX.h, Math.max(MIN.h, size.h))),
@@ -351,18 +361,14 @@ const PreviewPane = ({
   const [frozenScale, setFrozenScale] = React.useState<null | number>(null);
   const stageRef = React.useRef<HTMLDivElement>(null);
   const stage = useElementSize(stageRef);
+  const padding = stagePadding(stage);
+  const resizable = stage.w >= RESIZABLE_FROM;
 
   const view: null | Size =
     size ??
-    (stage.w > STAGE_PADDING
-      ? { h: stage.h - STAGE_PADDING, w: stage.w - STAGE_PADDING }
-      : null);
+    (stage.w > padding ? { h: stage.h - padding, w: stage.w - padding } : null);
   const fitScale = view
-    ? Math.min(
-        1,
-        (stage.w - STAGE_PADDING) / view.w,
-        (stage.h - STAGE_PADDING) / view.h,
-      )
+    ? Math.min(1, (stage.w - padding) / view.w, (stage.h - padding) / view.h)
     : 1;
   // While dragging, the scale holds still so the handle tracks the pointer.
   const scale = frozenScale ?? Math.max(0.1, fitScale);
@@ -393,7 +399,11 @@ const PreviewPane = ({
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
-        <EyeIcon aria-hidden className="text-muted-foreground size-4" />
+        <EyeIcon
+          aria-hidden
+          className="text-muted-foreground size-4"
+          weight="duotone"
+        />
         <SheetTitle className="text-sm font-medium">{t("title")}</SheetTitle>
         <SheetDescription className="text-muted-foreground text-xs">
           {t("unsaved", { language: editor.languageName(editor.fieldLocale) })}
@@ -422,7 +432,11 @@ const PreviewPane = ({
                   aria-label={t("orientation.portrait")}
                   value="portrait"
                 >
-                  <RectangleVerticalIcon aria-hidden />
+                  <RectangleIcon
+                    aria-hidden
+                    className="rotate-90"
+                    weight="duotone"
+                  />
                   <span className="max-lg:sr-only">
                     {t("orientation.portrait")}
                   </span>
@@ -431,7 +445,7 @@ const PreviewPane = ({
                   aria-label={t("orientation.landscape")}
                   value="landscape"
                 >
-                  <RectangleHorizontalIcon aria-hidden />
+                  <RectangleIcon aria-hidden weight="duotone" />
                   <span className="max-lg:sr-only">
                     {t("orientation.landscape")}
                   </span>
@@ -446,18 +460,12 @@ const PreviewPane = ({
             value={device}
           >
             <TabsList aria-label={t("device.label")}>
-              <TabsTrigger aria-label={t("device.desktop")} value="desktop">
-                <MonitorIcon aria-hidden />
-                <span className="max-md:sr-only">{t("device.desktop")}</span>
-              </TabsTrigger>
-              <TabsTrigger aria-label={t("device.tablet")} value="tablet">
-                <TabletIcon aria-hidden />
-                <span className="max-md:sr-only">{t("device.tablet")}</span>
-              </TabsTrigger>
-              <TabsTrigger aria-label={t("device.mobile")} value="mobile">
-                <SmartphoneIcon aria-hidden />
-                <span className="max-md:sr-only">{t("device.mobile")}</span>
-              </TabsTrigger>
+              {DEVICES.map(({ icon: Icon, id }) => (
+                <TabsTrigger aria-label={t(`device.${id}`)} key={id} value={id}>
+                  <Icon aria-hidden weight="duotone" />
+                  <span className="max-md:sr-only">{t(`device.${id}`)}</span>
+                </TabsTrigger>
+              ))}
             </TabsList>
           </Tabs>
           <TooltipWithContent text={t("close")}>
@@ -502,22 +510,24 @@ const PreviewPane = ({
                 <PreviewArticle editor={editor} />
               </PreviewFrame>
             </div>
-            {(["x", "y", "both"] as const).map(edge => (
-              <ResizeHandle
-                edge={edge}
-                key={edge}
-                onResize={next => {
-                  setDevice("custom");
-                  setSize(next);
-                }}
-                onResizeEnd={() => {
-                  setFrozenScale(null);
-                }}
-                onResizeStart={startResize}
-                scale={scale}
-                size={view}
-              />
-            ))}
+            {resizable
+              ? (["x", "y", "both"] as const).map(edge => (
+                  <ResizeHandle
+                    edge={edge}
+                    key={edge}
+                    onResize={next => {
+                      setDevice("custom");
+                      setSize(next);
+                    }}
+                    onResizeEnd={() => {
+                      setFrozenScale(null);
+                    }}
+                    onResizeStart={startResize}
+                    scale={scale}
+                    size={view}
+                  />
+                ))
+              : null}
           </div>
         ) : null}
       </div>
@@ -550,7 +560,7 @@ export const ArticlePreview = ({
           type="button"
           variant="outline"
         >
-          <EyeIcon aria-hidden />
+          <EyeIcon aria-hidden weight="duotone" />
           <span className={compact ? "max-sm:sr-only" : undefined}>
             {t("open")}
           </span>
@@ -558,7 +568,7 @@ export const ArticlePreview = ({
       </TooltipWithContent>
       <Sheet onOpenChange={setOpen} open={open}>
         <SheetContent
-          className="w-full gap-0 p-0 data-[side=right]:sm:max-w-[min(72rem,calc(100vw-1.5rem))]"
+          className="gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[min(72rem,calc(100vw-1.5rem))]"
           showCloseButton={false}
         >
           <PreviewPane

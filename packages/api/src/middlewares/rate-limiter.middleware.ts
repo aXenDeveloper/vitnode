@@ -1,16 +1,16 @@
 import type { Context, MiddlewareHandler } from "hono";
+import type { RateLimiterAbstract } from "rate-limiter-flexible";
 
 import { getCookie } from "hono/cookie";
 import { routePath } from "hono/route";
 import { isIP } from "node:net";
-import {
-  type RateLimiterAbstract,
-  RateLimiterMemory,
-  RateLimiterRedis,
-  RateLimiterRes,
-} from "rate-limiter-flexible";
+import RateLimiterMemory from "rate-limiter-flexible/lib/RateLimiterMemory.js";
+import RateLimiterRedis from "rate-limiter-flexible/lib/RateLimiterRedis.js";
+import RateLimiterRes from "rate-limiter-flexible/lib/RateLimiterRes.js";
 
 import type { CacheClient } from "@/lib/cache";
+
+import { isWorkerdRuntime } from "@/ws/runtime";
 
 import { CONFIG } from "../lib/config";
 import {
@@ -21,6 +21,7 @@ import {
   resolveRateLimiterConfig,
   usesLegacyRateLimiterOptions,
 } from "./rate-limiter-config";
+import { RateLimiterWorkerMemory } from "./rate-limiter-worker-memory";
 
 export const createRateLimiter = ({
   keyPrefix,
@@ -46,10 +47,9 @@ export const createRateLimiter = ({
     });
   }
 
-  return new RateLimiterMemory({
-    keyPrefix,
-    ...options,
-  });
+  return isWorkerdRuntime()
+    ? new RateLimiterWorkerMemory({ keyPrefix, ...options })
+    : new RateLimiterMemory({ keyPrefix, ...options });
 };
 
 export const rateLimitKey = (ipAddress: string): string => {
@@ -77,6 +77,19 @@ export const rateLimitKey = (ipAddress: string): string => {
 const AUTH_RATE_LIMITED_PATHS = [
   "/@vitnode/core/users/sign_in",
   "/@vitnode/core/users/sign_in/cancel-deletion",
+  "/@vitnode/core/users/sign_in/mfa",
+  "/@vitnode/core/users/sign_in/mfa/rotation",
+  "/@vitnode/core/users/mfa/totp/setup",
+  "/@vitnode/core/users/mfa/totp/enable",
+  "/@vitnode/core/users/mfa/totp/disable",
+  "/@vitnode/core/users/mfa/recovery-codes",
+  "/@vitnode/core/users/mfa/totp/change/confirm",
+  "/@vitnode/core/users/mfa/confirm",
+  "/@vitnode/core/users/mfa/confirm/passkey",
+  "/@vitnode/core/admin/mfa/totp/setup",
+  "/@vitnode/core/admin/mfa/totp/enable",
+  "/@vitnode/core/admin/mfa/confirm",
+  "/@vitnode/core/admin/mfa/confirm/passkey",
   "/@vitnode/core/users/sign_up",
   "/@vitnode/core/users/reset-password",
   "/@vitnode/core/users/verify-email",
@@ -235,6 +248,21 @@ interface RateLimiterMiddlewareOptions {
   storeClient?: CacheClient | null;
 }
 
+/**
+ * Counts a request against the content write budget. `buildRoute` adds it to
+ * the routes with `rateLimit: "contentWrite"`, whose path doesn't say that they
+ * write content.
+ */
+export const contentWriteRateLimitGuard: MiddlewareHandler = async (
+  c,
+  next,
+) => {
+  const refused = await c.get("rateLimitContentWrite")?.();
+  if (refused) return refused;
+
+  await next();
+};
+
 export const rateLimiterMiddleware = (
   config: RateLimiterConfig | undefined,
   { sessionCookieName, storeClient }: RateLimiterMiddlewareOptions,
@@ -350,15 +378,10 @@ export const rateLimiterMiddleware = (
   const consume = async (
     c: Context,
     categories: RateLimiterCategory[],
-    identity: RateLimitIdentity,
+    { key, subject }: RateLimitIdentity,
   ) => {
-    const ip = ipIdentity(c);
-
+    // Each phase has already selected the categories for this identity.
     for (const category of categories) {
-      const { key, subject } = PER_USER_CATEGORIES.has(category)
-        ? identity
-        : ip;
-
       try {
         await limiters[category].limiter.consume(key);
       } catch (rejection) {
@@ -415,6 +438,18 @@ export const rateLimiterMiddleware = (
       await next();
     },
     identified: async (c, next) => {
+      c.set("rateLimitContentWrite", async () => {
+        const userId = perUser ? c.get("user")?.id : undefined;
+
+        return await consume(
+          c,
+          ["contentWrite"],
+          userId === undefined
+            ? ipIdentity(c)
+            : { key: userRateLimitKey(userId), subject: "user" },
+        );
+      });
+
       if (c.req.method !== "OPTIONS" && carriesSession(c)) {
         const userId = c.get("user")?.id;
         const rejected = await consume(

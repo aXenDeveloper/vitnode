@@ -61,6 +61,7 @@ interface Candidate {
   declared: PageCacheSetting | undefined;
   /** Why this route may not be cached, when it may not. */
   forbidden: null | string;
+  key: string;
   owner: string;
   path: string;
   segments: PluginRouteSegment[];
@@ -95,6 +96,7 @@ const pluginCandidates = (routes: readonly PluginRoute[]): Candidate[] => {
       return {
         declared: route.cache,
         forbidden,
+        key: routeMatchKey(route.segments),
         owner: route.pluginId,
         path: route.path,
         segments: route.segments,
@@ -103,26 +105,22 @@ const pluginCandidates = (routes: readonly PluginRoute[]): Candidate[] => {
 };
 
 const hostCandidates = (routes: readonly PageCacheHostRoute[]): Candidate[] =>
-  [
-    ...new Map(
-      routes.map(route => [routeMatchKey(route.segments), route]),
-    ).values(),
-  ].map(route => ({
-    declared: undefined,
-    forbidden: isPrivatePath(route.segments)
-      ? "it is an AdminCP or API route, which is never public HTML"
-      : null,
-    owner: "app",
-    path: formatRoutePath(route.segments),
-    segments: route.segments,
-  }));
+  [...new Map(routes.map(route => [routeMatchKey(route.segments), route]))].map(
+    ([key, route]) => ({
+      declared: undefined,
+      forbidden: isPrivatePath(route.segments)
+        ? "it is an AdminCP or API route, which is never public HTML"
+        : null,
+      key,
+      owner: "app",
+      path: formatRoutePath(route.segments),
+      segments: route.segments,
+    }),
+  );
 
 /**
- * Every page route with the cache policy that applies to it.
- *
- * The one place a policy is decided. The generated runtime table and the
- * `vitnode build` report are both made from this result, so what the report
- * says is what the server does.
+ * Every page route with the cache policy that applies to it. The generated
+ * runtime table and the `vitnode build` report are both made from this result.
  *
  * Uncached is the default. A route opts in with `cache`, and the host may
  * replace or remove that through `pageCache.routes` - or opt one of its own
@@ -138,29 +136,25 @@ export const resolvePageCacheRoutes = ({
     ...pluginCandidates(pluginRoutes),
     ...hostCandidates(hostRoutes),
   ];
-  const byKey = new Map(
-    candidates.map(candidate => [routeMatchKey(candidate.segments), candidate]),
-  );
+  const keys = new Set(candidates.map(candidate => candidate.key));
   const overrides = new Map<string, PageCacheSetting>();
 
   for (const [path, setting] of Object.entries(config.routes)) {
     const parsed = parseRoutePath(path);
-    const candidate = parsed.ok
-      ? byKey.get(routeMatchKey(parsed.segments))
-      : undefined;
+    const key = parsed.ok ? routeMatchKey(parsed.segments) : undefined;
 
-    if (candidate === undefined) {
+    if (key === undefined || !keys.has(key)) {
       throw new PageCachePolicyError(
         `\`vitNodeConfig.pageCache.routes\` names ${JSON.stringify(path)}, which is not a page route of this app. Use the canonical path a route was declared with, such as "/blog/:slug".`,
       );
     }
 
-    overrides.set(routeMatchKey(candidate.segments), setting);
+    overrides.set(key, setting);
   }
 
   return candidates
     .map((candidate): ResolvedPageCacheRoute => {
-      const override = overrides.get(routeMatchKey(candidate.segments));
+      const override = overrides.get(candidate.key);
       const setting = override ?? candidate.declared;
       const source: null | PageCachePolicySource =
         override !== undefined

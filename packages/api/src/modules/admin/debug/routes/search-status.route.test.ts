@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { SearchIndexerConfig } from "@/models/search";
+import { type SearchIndexerConfig, SearchModel } from "@/models/search";
 
 import { searchStatusDebugAdminRoute } from "./search-status.route";
 
@@ -12,6 +12,7 @@ interface IndexedRow {
 }
 
 interface Collection {
+  engineDocuments: null | number;
   hasIndexer: boolean;
   indexed: number;
   itemType: string;
@@ -33,13 +34,23 @@ const indexer = (
 });
 
 const harness = ({
+  engineCount,
   indexers = [],
+  languages = [],
   rows = [],
 }: {
+  /** An engine with its own store; omitted, the engine is the canonical table. */
+  engineCount?: (itemType: string) => Promise<number>;
   indexers?: SearchIndexerConfig[];
+  languages?: {
+    documents: number;
+    itemType: string;
+    languageCode: string;
+    lastIndexedAt: Date | null;
+  }[];
   rows?: IndexedRow[];
 } = {}) => {
-  const results: unknown[][] = [rows, []];
+  const results: unknown[][] = [rows, languages];
   let call = 0;
 
   const chain = (value: unknown[]) => {
@@ -64,15 +75,22 @@ const harness = ({
 
   let body: undefined | { collections: Collection[] };
 
+  const search = new SearchModel({
+    get: () => ({
+      search: {
+        adapter: {
+          name: engineCount ? "elasticsearch" : "postgres",
+          capabilities: { canonicalStorage: engineCount === undefined },
+          count: async (_c: unknown, { itemType }: { itemType: string }) =>
+            await engineCount?.(itemType),
+        },
+      },
+    }),
+  } as never);
   const c = {
     get: (key: string) => {
       if (key === "db") return db;
-      if (key === "search") {
-        return {
-          name: () => "postgres",
-          ping: async () => await Promise.resolve(true),
-        };
-      }
+      if (key === "search") return search;
       if (key === "core") {
         return { hasCronAdapter: true, searchIndexers: indexers };
       }
@@ -104,6 +122,27 @@ const indexedRow = (
 ): IndexedRow => ({ indexed, itemType, lastIndexedAt: null, pluginId });
 
 describe("search status collection ownership", () => {
+  it("keeps registered types first and each locale in query order without leaking grouping keys", async () => {
+    const en = { languageCode: "en", documents: 7, lastIndexedAt: null };
+    const pl = { languageCode: "pl", documents: 1, lastIndexedAt: null };
+    const { collections } = harness({
+      indexers: [indexer("blog", "owner"), indexer("empty", "owner")],
+      rows: [indexedRow("old", "past", 1), indexedRow("blog", "owner", 7)],
+      languages: [
+        { ...en, itemType: "blog" },
+        { ...pl, itemType: "old" },
+        { ...pl, itemType: "blog" },
+      ],
+    });
+    const result = await collections();
+    expect(result.map(item => item.itemType)).toEqual(["blog", "empty", "old"]);
+    expect(result).toEqual([
+      expect.objectContaining({ languages: [en, pl] }),
+      expect.objectContaining({ languages: [] }),
+      expect.objectContaining({ languages: [pl] }),
+    ]);
+  });
+
   it("uses the registered indexer's plugin", async () => {
     const { collections } = harness({
       indexers: [indexer("example.article", "@vitnode/example", 3)],
@@ -251,4 +290,45 @@ describe("search status collection ownership", () => {
     expect(collection.pluginId).toBe("@vitnode/example");
     expect(collection.hasIndexer).toBe(false);
   });
+});
+
+describe("search status engine counts", () => {
+  it("leaves the engine count out when the engine is the canonical table", async () => {
+    const { collections } = harness({
+      indexers: [indexer("example.article", "@vitnode/example", 3)],
+      rows: [indexedRow("example.article", "@vitnode/example", 3)],
+    });
+
+    const [collection] = await collections();
+
+    expect(collection.engineDocuments).toBeNull();
+  });
+
+  it.each([
+    ["the engine's own count", async () => await Promise.resolve(0), 0],
+    [
+      "unknown when the count fails",
+      async () => await Promise.reject(new Error("index missing")),
+      null,
+    ],
+  ])(
+    "reports %s for an engine with its own store",
+    async (_, count, expected) => {
+      // The case this exists for: the canonical table is full, the engine's
+      // index was created later and is empty, and only its own count says so.
+      const { collections } = harness({
+        engineCount: count,
+        indexers: [indexer("example.article", "@vitnode/example", 3)],
+        rows: [indexedRow("example.article", "@vitnode/example", 3)],
+      });
+
+      const [collection] = await collections();
+
+      expect(collection).toMatchObject({
+        engineDocuments: expected,
+        indexed: 3,
+        total: 3,
+      });
+    },
+  );
 });

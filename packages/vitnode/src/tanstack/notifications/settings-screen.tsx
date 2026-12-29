@@ -1,6 +1,7 @@
 import type { NotificationEmailMode } from "@vitnode/api/lib/notifications/types";
 
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { cn } from "cn";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -11,12 +12,11 @@ import type {
 } from "@/views/notifications/notifications-query";
 
 import {
-  Frame,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@/components/ui/frame";
-import { PageTitle } from "@/components/ui/page-title";
+  SETTINGS_ROW,
+  SETTINGS_ROW_BLEED,
+  SettingsGroup,
+} from "@/views/auth/settings/settings-group";
+import { SettingsPageHeading } from "@/views/auth/settings/settings-page-heading";
 import { updateNotificationPreferencesInBrowser } from "@/views/notifications/notifications-actions";
 import {
   notificationPreferencesQueryKey,
@@ -30,6 +30,11 @@ import {
   emailSnapshot,
 } from "@/views/notifications/settings/email-channel";
 import { FollowPreferencesCard } from "@/views/notifications/settings/follow-card";
+import { MemberFollowsCard } from "@/views/notifications/settings/member-follows-card";
+import {
+  PushRows,
+  PushUnavailableRow,
+} from "@/views/notifications/settings/push-rows";
 import { NotificationTypeItem } from "@/views/notifications/settings/type-item";
 
 import { sessionQueryOptions } from "../auth/session-query";
@@ -50,6 +55,10 @@ const usePreferenceSaver = (userId: number) => {
               ...data,
               followEmailEnabled:
                 body.followEmailEnabled ?? data.followEmailEnabled,
+              push: {
+                ...data.push,
+                previews: body.pushPreviews ?? data.push.previews,
+              },
               types: data.types.map(type =>
                 body.types?.[type.id]
                   ? {
@@ -84,7 +93,6 @@ const usePreferenceSaver = (userId: number) => {
 
 export const NotificationSettingsPanel = ({ userId }: { userId: number }) => {
   const t = useTranslations("core.auth.settings.notifications");
-  const tSettings = useTranslations("core.auth.settings");
   const { data } = useSuspenseQuery(
     notificationPreferencesQueryOptions({ userId }),
   );
@@ -96,8 +104,14 @@ export const NotificationSettingsPanel = ({ userId }: { userId: number }) => {
     NotificationEmailMode
   >>(null);
 
+  // Per-type push switches appear once a browser has push.
+  const pushShown = data.push.enabled && data.push.devices > 0;
   const groups = [
     ...data.types
+      .map(type => ({
+        ...type,
+        pushAvailable: type.pushAvailable && pushShown,
+      }))
       .reduce((map, type) => {
         const group = map.get(type.category) ?? {
           label: type.categoryLabel,
@@ -135,18 +149,32 @@ export const NotificationSettingsPanel = ({ userId }: { userId: number }) => {
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageTitle
-        className="mb-0"
-        desc={t("desc")}
-        h1={t("title")}
-        subtitle={tSettings("title")}
-      />
+    <>
+      <SettingsPageHeading page="notifications" title={t("title")} />
 
       <NotificationChannelsGroup
         email={session.user?.email ?? ""}
         emailState={emailChannelState(data.types)}
         onEmailChange={setEmail}
+        pushRows={
+          data.push.enabled ? (
+            <PushRows
+              devices={data.push.devices}
+              onPreviewsChange={pushPreviews => {
+                void save(
+                  { pushPreviews },
+                  pushPreviews
+                    ? t("push_device.previews_on_toast")
+                    : t("push_device.previews_off_toast"),
+                );
+              }}
+              previews={data.push.previews}
+              userId={userId}
+            />
+          ) : (
+            <PushUnavailableRow />
+          )
+        }
       />
 
       <FollowPreferencesCard
@@ -155,45 +183,45 @@ export const NotificationSettingsPanel = ({ userId }: { userId: number }) => {
         userId={userId}
       />
 
-      <Frame>
-        <FrameHeader>
-          <FrameTitle render={<h2 />}>{t("types.title")}</FrameTitle>
-        </FrameHeader>
+      <MemberFollowsCard userId={userId} />
+
+      <SettingsGroup section="notification-types" title={t("types.title")}>
         {groups.length === 0 ? (
-          <FramePanel>
-            <p className="text-muted-foreground p-4 text-sm">
-              {t("types.empty")}
-            </p>
-          </FramePanel>
+          <li className={cn(SETTINGS_ROW, "text-muted-foreground text-sm")}>
+            {t("types.empty")}
+          </li>
         ) : (
-          <FramePanel render={<ul />}>
-            {groups.map(group => (
-              <React.Fragment key={group.label}>
-                {groups.length > 1 ? (
-                  <li className="bg-muted/40 text-muted-foreground px-4 py-2 text-xs font-medium">
-                    <h3>{group.label}</h3>
-                  </li>
-                ) : null}
-                {group.types.map(type => (
-                  <NotificationTypeItem
-                    isOpen={openId === type.id}
-                    key={type.id}
-                    onChange={patch => {
-                      void save({ types: { [type.id]: patch } });
-                    }}
-                    onToggle={() => {
-                      setOpenId(current =>
-                        current === type.id ? null : type.id,
-                      );
-                    }}
-                    type={type}
-                  />
-                ))}
-              </React.Fragment>
-            ))}
-          </FramePanel>
+          groups.map(group => (
+            <React.Fragment key={group.label}>
+              {groups.length > 1 ? (
+                <li
+                  className={cn(
+                    SETTINGS_ROW_BLEED,
+                    "bg-muted/40 text-muted-foreground py-2 text-xs font-medium",
+                  )}
+                >
+                  <h3>{group.label}</h3>
+                </li>
+              ) : null}
+              {group.types.map(type => (
+                <NotificationTypeItem
+                  isOpen={openId === type.id}
+                  key={type.id}
+                  onChange={patch => {
+                    void save({ types: { [type.id]: patch } });
+                  }}
+                  onToggle={() => {
+                    setOpenId(current =>
+                      current === type.id ? null : type.id,
+                    );
+                  }}
+                  type={type}
+                />
+              ))}
+            </React.Fragment>
+          ))
         )}
-      </Frame>
-    </div>
+      </SettingsGroup>
+    </>
   );
 };

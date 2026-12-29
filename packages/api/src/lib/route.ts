@@ -14,8 +14,14 @@ import type {
 
 import { banWriteGuard } from "../middlewares/ban.middleware";
 import { captchaMiddleware } from "../middlewares/captcha.middleware";
+import {
+  identityConfirmationGuard,
+  mfaEnrollmentGuard,
+} from "../middlewares/mfa.middleware";
 import { pluginMiddleware } from "../middlewares/plugin.middleware";
+import { contentWriteRateLimitGuard } from "../middlewares/rate-limiter.middleware";
 import { siteOfflineGuard } from "../middlewares/site-offline.middleware";
+import { termsAcceptanceGuard } from "../middlewares/terms-acceptance.middleware";
 import { assertStaffPermission } from "./check-staff-permission";
 import { pluginTag } from "./openapi-tags";
 import { isAdminApiPath, setRouteStaffPermissions } from "./route-metadata";
@@ -32,6 +38,21 @@ export type RouteValidationHook = (
 ) => Promise<Response | undefined> | Response | undefined;
 
 const staffPermissionGuards = new WeakSet<MiddlewareHandler>();
+
+/** How a route treats members who have not accepted the required Terms. */
+export type RouteTermsAcceptance = "enforce" | "exempt";
+
+const READ_METHODS = new Set(["get", "head", "options"]);
+
+/** The policy a route ends up with: its own, else `enforce` for every non-read method. */
+export const resolveRouteTermsAcceptance = (
+  method: string,
+  declared: RouteTermsAcceptance | undefined,
+): RouteTermsAcceptance =>
+  declared ?? (READ_METHODS.has(method.toLowerCase()) ? "exempt" : "enforce");
+
+/** One wrapper per guarded route, so the all-routes check can tell guarded routes apart. */
+const termsGuards = new WeakSet<MiddlewareHandler>();
 
 const staffPermissionGuard = (
   type: PermissionStaffType,
@@ -61,24 +82,21 @@ const unwrapHandler = (handler: unknown): unknown =>
     ? unwrapHandler(handler.__COMPOSED_HANDLER)
     : handler;
 
-/**
- * Every route under an `admin` path segment without an `adminStaffPermission`
- * guard, as sorted `METHOD /path` labels. Use it in a test (core and the
- * bundled plugins do) to keep an admin API from shipping an unguarded route.
- */
-export const findAdminRoutesWithoutStaffPermission = (hono: {
-  routes: readonly MountedRoute[];
-}): string[] => {
+/** `METHOD /path` labels of the `isGuardable` routes no handler of `guards` covers. */
+const findUnguardedRoutes = (
+  routes: readonly MountedRoute[],
+  guards: WeakSet<MiddlewareHandler>,
+  isGuardable: (route: MountedRoute) => boolean,
+): string[] => {
   const guarded = new Map<string, boolean>();
+  for (const route of routes) {
+    if (route.method === "ALL" || !isGuardable(route)) continue;
 
-  for (const { handler, method, path } of hono.routes) {
-    if (method === "ALL" || !isAdminApiPath(path)) continue;
-
-    const label = `${method} ${path}`;
-    const handlerFn = unwrapHandler(handler);
+    const label = `${route.method} ${route.path}`;
+    const handlerFn = unwrapHandler(route.handler);
     const isGuard =
       typeof handlerFn === "function" &&
-      staffPermissionGuards.has(handlerFn as MiddlewareHandler);
+      guards.has(handlerFn as MiddlewareHandler);
     guarded.set(label, (guarded.get(label) ?? false) || isGuard);
   }
 
@@ -87,6 +105,34 @@ export const findAdminRoutesWithoutStaffPermission = (hono: {
     .map(([label]) => label)
     .sort();
 };
+
+/**
+ * Every non-read route outside `/admin/` that does not enforce the Terms
+ * acceptance policy, as sorted `METHOD /path` labels. Use it in a test to keep
+ * new member writes from skipping the policy by accident: each exemption
+ * should be deliberate and listed.
+ */
+export const findWriteRoutesExemptFromTerms = (hono: {
+  routes: readonly MountedRoute[];
+}): string[] =>
+  findUnguardedRoutes(
+    hono.routes,
+    termsGuards,
+    ({ method, path }) =>
+      !READ_METHODS.has(method.toLowerCase()) && !isAdminApiPath(path),
+  );
+
+/**
+ * Every route under an `admin` path segment without an `adminStaffPermission`
+ * guard, as sorted `METHOD /path` labels. Use it in a test (core and the
+ * bundled plugins do) to keep an admin API from shipping an unguarded route.
+ */
+export const findAdminRoutesWithoutStaffPermission = (hono: {
+  routes: readonly MountedRoute[];
+}): string[] =>
+  findUnguardedRoutes(hono.routes, staffPermissionGuards, ({ path }) =>
+    isAdminApiPath(path),
+  );
 
 /** A `@hono/zod-openapi` route definition, plus VitNode's own options. */
 export type BuildRouteConfig<P extends string> = Omit<RouteConfig, "path"> & {
@@ -130,9 +176,30 @@ export interface BuildRouteOptions<
    * with `adminStaffPermission` are never blocked. Defaults to `false`.
    */
   allowWhenOffline?: boolean;
+  /**
+   * Asks a member with two-factor sign-in to confirm it is them before the
+   * route runs: anyone who has not used a second factor in this session within
+   * 10 minutes gets `403 { code: "IDENTITY_CONFIRMATION_REQUIRED", methods }`.
+   * In the browser the fetcher then shows the "Confirm it's you" dialog and
+   * sends the request again. Members without two-factor sign-in pass through.
+   *
+   * Set it on actions that give away the account or cannot be undone. Under
+   * `/admin/` it checks the AdminCP session. When only part of a route is
+   * sensitive, call `assertIdentityConfirmed` in the handler instead.
+   * Defaults to `false`.
+   */
+  confirmIdentity?: boolean;
   /** The Hono handler, typed from `route`: `c.req.valid(...)` and `c.json(...)` follow its schemas. */
   handler: RouteHandler<R & { path: P }, EnvVitNode>;
   hook?: RouteValidationHook;
+  /**
+   * Whether a member whose role requires two-factor sign-in must have set it
+   * up to use the route; `"enforce"` answers
+   * `403 { code: "MFA_ENROLLMENT_REQUIRED" }` until they do. Defaults to the
+   * route's `termsAcceptance` policy, so every write is covered. Exempt only
+   * what setting it up needs.
+   */
+  mfaEnrollment?: "enforce" | "exempt";
   /**
    * Requires a signed-in member who is a moderator with this staff permission;
    * anyone else gets `403`. Checked against the member's site session, so use
@@ -144,7 +211,30 @@ export interface BuildRouteOptions<
    * plugin that declares it.
    */
   moderatorStaffPermission?: ModeratorStaffPermissionRef;
+  /**
+   * `"contentWrite"` also counts the request against `rateLimiter.contentWrite`.
+   * Set it on a route that writes public content outside `/content/`, such as
+   * one that creates a record together with something else. Routes under
+   * `/content/` count by themselves.
+   */
+  rateLimit?: "contentWrite";
   route: R;
+  /**
+   * Whether a signed-in member must have accepted the required Terms of
+   * Service version to use the route. `"enforce"` answers
+   * `403 { code: "TERMS_ACCEPTANCE_REQUIRED", effectiveVersion }` until they
+   * do; `"exempt"` lets them through. Defaults to `"enforce"` for every
+   * method except `GET`, `HEAD` and `OPTIONS`, so plugin and Content Engine
+   * writes are covered without opting in.
+   *
+   * Exempt only what a member must still reach while acceptance is pending:
+   * signing in and out, recovery, accepting the Terms, personal-data export,
+   * account deletion, and harmless counters that guests can call too. Set
+   * `"enforce"` on a `GET` that exposes a protected member feature. Guests,
+   * routes under `/admin/` and sites with no effective Terms version are
+   * never blocked.
+   */
+  termsAcceptance?: RouteTermsAcceptance;
 }
 
 /**
@@ -153,10 +243,11 @@ export interface BuildRouteOptions<
  *
  * The route is tagged with its plugin for OpenAPI and runs behind middleware
  * that sets `c.get("plugin")`, then the offline-site guard (see
- * `allowWhenOffline`), then the ban guard for writes (see `allowWhenBanned`),
- * then the admin and moderator staff-permission
- * guards and the captcha check when requested, then the route's own
- * `middleware`.
+ * `allowWhenOffline`), then the Terms acceptance and two-factor policies (see
+ * `termsAcceptance` and `mfaEnrollment`), the write ban check (see
+ * `allowWhenBanned`), then the admin and moderator
+ * staff-permission guards, the identity confirmation (see `confirmIdentity`)
+ * and the captcha check when requested, then the route's own `middleware`.
  *
  * @example
  * ```ts
@@ -194,7 +285,11 @@ export const buildRoute = <
   adminStaffPermission,
   allowWhenOffline = false,
   allowWhenBanned = false,
+  confirmIdentity = false,
+  mfaEnrollment,
   moderatorStaffPermission,
+  rateLimit,
+  termsAcceptance,
 }: BuildRouteOptions<P, R> & {
   pluginId: Plugin;
 }): Route<Plugin, R & { path: P }> => {
@@ -202,8 +297,25 @@ export const buildRoute = <
 
   const middleware: MiddlewareHandler[] = [pluginMiddleware(pluginId)];
 
+  if (rateLimit === "contentWrite") middleware.push(contentWriteRateLimitGuard);
+
   if (!allowWhenOffline && !adminStaffPermission) {
     middleware.push(siteOfflineGuard);
+  }
+
+  const termsPolicy = resolveRouteTermsAcceptance(
+    route.method,
+    termsAcceptance,
+  );
+  if (!adminStaffPermission && termsPolicy === "enforce") {
+    const guard: MiddlewareHandler = async (c, next) =>
+      await termsAcceptanceGuard(c, next);
+    termsGuards.add(guard);
+    middleware.push(guard);
+  }
+
+  if (!adminStaffPermission && (mfaEnrollment ?? termsPolicy) === "enforce") {
+    middleware.push(mfaEnrollmentGuard);
   }
 
   if (!allowWhenBanned && !adminStaffPermission) {
@@ -220,6 +332,10 @@ export const buildRoute = <
     middleware.push(
       staffPermissionGuard("moderator", moderatorStaffPermission),
     );
+  }
+
+  if (confirmIdentity) {
+    middleware.push(identityConfirmationGuard);
   }
 
   if (route.withCaptcha) {

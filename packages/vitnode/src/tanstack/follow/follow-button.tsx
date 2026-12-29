@@ -1,26 +1,26 @@
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import type { FollowDelivery } from "@vitnode/api/lib/notifications/follow";
 import type { NotificationEmailMode } from "@vitnode/api/lib/notifications/types";
 
+import {
+  ArrowClockwiseIcon,
+  BellIcon,
+  BellSimpleIcon,
+  BellSlashIcon,
+  CalendarBlankIcon,
+  CalendarDotsIcon,
+  CaretDownIcon,
+  CheckIcon,
+  EnvelopeSimpleIcon,
+  EyeSlashIcon,
+  LightningIcon,
+  PlusIcon,
+  SlidersHorizontalIcon,
+  UsersIcon,
+} from "@phosphor-icons/react/ssr";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { cn } from "cn";
-import {
-  BellIcon,
-  BellOffIcon,
-  BellPlusIcon,
-  CalendarDaysIcon,
-  CalendarRangeIcon,
-  CheckIcon,
-  ChevronDownIcon,
-  EyeOffIcon,
-  type LucideIcon,
-  MailXIcon,
-  PlusIcon,
-  RotateCwIcon,
-  Settings2Icon,
-  UsersIcon,
-  ZapIcon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
@@ -38,12 +38,17 @@ import {
 } from "@/components/ui/popover";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Separator } from "@/components/ui/separator";
-import { formatShortNumber } from "@/components/ui/short-number";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SlidingNumber } from "@/components/ui/sliding-number";
+import { countFormatter } from "@/components/ui/sliding-number-utils";
 import { TooltipWithContent } from "@/components/ui/tooltip";
-import { NOTIFICATION_SETTINGS_HREF } from "@/views/notifications/notifications-bell-content";
+import { NOTIFICATION_SETTINGS_HREF } from "@/views/notifications/notifications-query";
 
-import type { ContentFollowConfig, ContentFollowState } from "./query";
+import type {
+  ContentFollowConfig,
+  ContentFollowState,
+  FollowMessages,
+} from "./query";
 
 import { LOGIN_PATH, returnToFor } from "../auth/redirects";
 import { useSessionQuery } from "../auth/session-query";
@@ -67,13 +72,16 @@ export const CONTENT_FOLLOW_NAMESPACES = [
   "core.follow",
 ] as const;
 
+/** The control's texts unless `messages` names others. */
+const DEFAULT_MESSAGES: FollowMessages = "core.follow";
+
 const EMAIL_OPTIONS = [
-  { icon: MailXIcon, mode: "none" },
-  { icon: ZapIcon, mode: "immediate" },
-  { icon: CalendarDaysIcon, mode: "daily" },
-  { icon: CalendarRangeIcon, mode: "weekly" },
+  { icon: EnvelopeSimpleIcon, mode: "none" },
+  { icon: LightningIcon, mode: "immediate" },
+  { icon: CalendarDotsIcon, mode: "daily" },
+  { icon: CalendarBlankIcon, mode: "weekly" },
 ] as const satisfies readonly {
-  icon: LucideIcon;
+  icon: PhosphorIcon;
   mode: NotificationEmailMode;
 }[];
 
@@ -100,9 +108,15 @@ const notifies = (delivery: FollowDelivery, emailOffered: boolean) =>
  * state; a failed one shows an error toast and leaves the state as it was.
  */
 export const useContentFollow = (
-  config: ContentFollowConfig & { userId: number },
+  config: ContentFollowConfig & {
+    /** Message namespace of the texts; see `ContentFollowButton`. */
+    messages?: FollowMessages;
+    /** Called after each saved change, to refresh data that shows it. */
+    onChange?: () => void;
+    userId: number;
+  },
 ) => {
-  const t = useTranslations("core.follow");
+  const t = useTranslations(config.messages ?? DEFAULT_MESSAGES);
   const tErrors = useTranslations("core.global.errors");
   const queryClient = useQueryClient();
   const query = useQuery(
@@ -150,10 +164,13 @@ export const useContentFollow = (
         description:
           error instanceof ContentFollowRequestError && error.status === 404
             ? t("error.gone")
-            : tErrors("internal_server_error"),
+            : error instanceof ContentFollowRequestError && error.status === 403
+              ? t("error.forbidden")
+              : tErrors("internal_server_error"),
       });
     },
     onSuccess: (state, action, previous) => {
+      config.onChange?.();
       queryClient.setQueryData<ContentFollowState>(
         key,
         current =>
@@ -183,6 +200,7 @@ export const useContentFollow = (
               },
             }
           : undefined,
+        description: t("panel.silent"),
       });
     },
   });
@@ -191,17 +209,32 @@ export const useContentFollow = (
 };
 
 /** The placeholder while the session or the follow state loads, sized like what replaces it. */
-const followSkeletonClassName = (iconOnly: boolean | undefined) =>
-  iconOnly ? "size-9 rounded-md" : "h-8 w-44 rounded-md";
+const followSkeletonClassName = (
+  iconOnly: boolean | undefined,
+  hideCount?: boolean,
+  size: "default" | "sm" = "sm",
+) => {
+  const height = size === "default" ? "h-9" : "h-8";
+
+  return iconOnly
+    ? "size-9 rounded-md"
+    : hideCount
+      ? `${height} w-32 rounded-md`
+      : `${height} w-44 rounded-md`;
+};
 
 const GuestFollowButton = ({
   className,
   iconOnly,
+  messages,
+  size = "sm",
 }: {
   className?: string;
   iconOnly?: boolean;
+  messages: FollowMessages;
+  size?: "default" | "sm";
 }) => {
-  const t = useTranslations("core.follow");
+  const t = useTranslations(messages);
   const returnTo = useRouterState({
     select: state => returnToFor(state.location),
   });
@@ -210,7 +243,7 @@ const GuestFollowButton = ({
     <Link
       aria-label={t("sign_in_to_follow")}
       className={cn(
-        buttonVariants({ size: iconOnly ? "icon" : "sm", variant: "default" }),
+        buttonVariants({ size: iconOnly ? "icon" : size, variant: "default" }),
         className,
       )}
       search={{ returnTo }}
@@ -228,18 +261,20 @@ const GuestFollowButton = ({
  */
 const FollowPanel = ({
   isSaving,
+  messages,
   onOpenFollowers,
   onSaved,
   onSubmit,
   state,
 }: {
   isSaving: boolean;
+  messages: FollowMessages;
   onOpenFollowers: () => void;
   onSaved: () => void;
   onSubmit: (choice: FollowChoice) => Promise<unknown>;
   state: ContentFollowState;
 }) => {
-  const t = useTranslations("core.follow");
+  const t = useTranslations(messages);
   const id = React.useId();
   const saved = state.delivery ?? FIRST_DELIVERY;
   const [delivery, setDelivery] = React.useState(saved);
@@ -273,11 +308,11 @@ const FollowPanel = ({
           {state.following ? t("panel.title_following") : t("panel.title")}
         </h2>
         <button
-          className="text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-sm tabular-nums underline-offset-4 hover:underline"
+          className="text-muted-foreground hover:text-foreground relative flex items-center gap-1.5 text-sm tabular-nums underline-offset-4 hover:underline pointer-coarse:after:absolute pointer-coarse:after:-inset-x-1 pointer-coarse:after:-inset-y-3"
           onClick={onOpenFollowers}
           type="button"
         >
-          <UsersIcon aria-hidden="true" className="size-4" />
+          <UsersIcon aria-hidden="true" className="size-4" weight="duotone" />
           {t("panel.followers", { count: state.followerCount })}
         </button>
       </div>
@@ -301,7 +336,11 @@ const FollowPanel = ({
               setDelivery(current => ({ ...current, inApp: checked }));
             }}
           />
-          <BellIcon aria-hidden="true" className={iconClassName} />
+          <BellIcon
+            aria-hidden="true"
+            className={iconClassName}
+            weight="duotone"
+          />
           <span className="text-foreground">{t("panel.in_app")}</span>
         </label>
       </section>
@@ -339,7 +378,11 @@ const FollowPanel = ({
                   id={`${id}-${mode}`}
                   value={mode}
                 />
-                <Icon aria-hidden="true" className={iconClassName} />
+                <Icon
+                  aria-hidden="true"
+                  className={iconClassName}
+                  weight="duotone"
+                />
                 <span className="text-foreground">
                   {t(`panel.email_${mode}`)}
                 </span>
@@ -354,12 +397,16 @@ const FollowPanel = ({
           className="text-muted-foreground mx-4 mb-2 flex items-center gap-2 text-sm leading-relaxed"
           role="status"
         >
-          <BellOffIcon aria-hidden="true" className="size-4 shrink-0" />
+          <BellSlashIcon
+            aria-hidden="true"
+            className="size-4 shrink-0"
+            weight="duotone"
+          />
           {t("panel.silent")}
         </p>
       )}
 
-      <Separator className="mx-4 my-1 w-auto" />
+      <Separator className="mx-4 my-1 data-[orientation=horizontal]:w-auto" />
 
       <label
         className="hover:bg-muted/60 mx-2 my-2 flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 leading-relaxed"
@@ -370,9 +417,10 @@ const FollowPanel = ({
           id={`${id}-anonymous`}
           onCheckedChange={setAnonymous}
         />
-        <EyeOffIcon
+        <EyeSlashIcon
           aria-hidden="true"
           className="text-muted-foreground size-4 shrink-0"
+          weight="duotone"
         />
         <span className="text-foreground">{t("panel.anonymous")}</span>
       </label>
@@ -387,7 +435,7 @@ const FollowPanel = ({
           {state.following ? (
             <CheckIcon aria-hidden="true" />
           ) : (
-            <BellPlusIcon aria-hidden="true" />
+            <BellSimpleIcon aria-hidden="true" weight="duotone" />
           )}
           {state.following ? t("panel.save") : t("follow")}
         </Button>
@@ -396,7 +444,11 @@ const FollowPanel = ({
           onClick={onSaved}
           to={NOTIFICATION_SETTINGS_HREF}
         >
-          <Settings2Icon aria-hidden="true" className="size-4" />
+          <SlidersHorizontalIcon
+            aria-hidden="true"
+            className="size-4"
+            weight="duotone"
+          />
           {t("panel.settings")}
         </Link>
       </div>
@@ -409,14 +461,18 @@ const FollowLoadError = ({
   className,
   iconOnly,
   isRetrying,
+  messages,
   onRetry,
+  size = "sm",
 }: {
   className?: string;
   iconOnly?: boolean;
   isRetrying: boolean;
+  messages: FollowMessages;
   onRetry: () => void;
+  size?: "default" | "sm";
 }) => {
-  const t = useTranslations("core.follow");
+  const t = useTranslations(messages);
   const alert = (
     <span className="sr-only" role="alert">
       {t("error.load")}
@@ -432,7 +488,7 @@ const FollowLoadError = ({
       size="icon"
       variant="outline"
     >
-      <RotateCwIcon aria-hidden="true" />
+      <ArrowClockwiseIcon aria-hidden="true" />
       {alert}
     </Button>
   ) : (
@@ -440,29 +496,42 @@ const FollowLoadError = ({
       className={className}
       isLoading={isRetrying}
       onClick={onRetry}
-      size="sm"
+      size={size}
       variant="outline"
     >
-      <RotateCwIcon aria-hidden="true" />
+      <ArrowClockwiseIcon aria-hidden="true" />
       {t("retry")}
       {alert}
     </Button>
   );
 };
 
-const MemberFollowButton = ({
+const SignedInFollowButton = ({
   className,
+  hideCount,
   iconOnly,
+  messages,
+  onChange,
+  size = "sm",
   userId,
   ...config
 }: ContentFollowConfig & {
   className?: string;
+  hideCount?: boolean;
   iconOnly?: boolean;
+  messages: FollowMessages;
+  onChange?: () => void;
+  size?: "default" | "sm";
   userId: number;
 }) => {
-  const t = useTranslations("core.follow");
+  const t = useTranslations(messages);
   const locale = useLocale();
-  const { mutation, query } = useContentFollow({ ...config, userId });
+  const { mutation, query } = useContentFollow({
+    ...config,
+    messages,
+    onChange,
+    userId,
+  });
   const { beat, play } = useFollowBeat();
   const [panelOpen, setPanelOpen] = React.useState(false);
   const [followersOpen, setFollowersOpen] = React.useState(false);
@@ -473,7 +542,10 @@ const MemberFollowButton = ({
   if (query.isPending) {
     return (
       <Skeleton
-        className={cn(followSkeletonClassName(iconOnly), className)}
+        className={cn(
+          followSkeletonClassName(iconOnly, hideCount, size),
+          className,
+        )}
         data-testid="content-follow-skeleton"
       />
     );
@@ -485,20 +557,22 @@ const MemberFollowButton = ({
         className={className}
         iconOnly={iconOnly}
         isRetrying={query.isFetching}
+        messages={messages}
         onRetry={() => void query.refetch()}
+        size={size}
       />
     );
   }
 
   const state = query.data;
-  const { following } = state;
+  const { followerCount: count, following } = state;
   const pendingAction = mutation.isPending ? mutation.variables : undefined;
   const busy = mutation.isPending;
   // Follow is the call to action; Following settles into an outline once the
   // beat has played, so the whole group changes color together.
   const variant = following && beat === "idle" ? "outline" : "default";
-  const count = formatShortNumber(state.followerCount, { locale });
-  const countLabel = t("followers_label", { count: state.followerCount });
+  const countLabel = t("followers_label", { count });
+  const iconSize = size === "default" ? "icon" : "icon-sm";
 
   const toggle = (
     <FollowToggle
@@ -507,19 +581,17 @@ const MemberFollowButton = ({
       disabled={busy}
       following={following}
       iconOnly={iconOnly}
+      messages={messages}
       onToggle={() => {
-        if (following) {
-          mutation.mutate({ kind: "unfollow" });
-
-          return;
-        }
-        play(mutation.mutateAsync({ kind: "follow" }));
+        if (following) mutation.mutate({ kind: "unfollow" });
+        else play(mutation.mutateAsync({ kind: "follow" }));
       }}
       pending={
         pendingAction?.kind === "follow" || pendingAction?.kind === "unfollow"
           ? pendingAction.kind
           : null
       }
+      size={size}
       variant={variant}
     />
   );
@@ -546,30 +618,37 @@ const MemberFollowButton = ({
       >
         {toggle}
         {variant === "default" ? <PrimarySeparator /> : null}
-        <TooltipWithContent text={countLabel}>
-          <Button
-            aria-label={countLabel}
-            className="min-w-9 px-2 tabular-nums"
-            onClick={openFollowers}
-            size="sm"
-            variant={variant}
-          >
-            {count.short}
-          </Button>
-        </TooltipWithContent>
-        {variant === "default" ? <PrimarySeparator /> : null}
+        {hideCount ? null : (
+          <>
+            <TooltipWithContent text={countLabel}>
+              <Button
+                aria-label={countLabel}
+                className="min-w-9 px-2 tabular-nums"
+                onClick={openFollowers}
+                size={size}
+                variant={variant}
+              >
+                <SlidingNumber
+                  formatter={countFormatter(locale, count >= 1000)}
+                  value={count}
+                />
+              </Button>
+            </TooltipWithContent>
+            {variant === "default" ? <PrimarySeparator /> : null}
+          </>
+        )}
         <Popover onOpenChange={setPanelOpen} open={panelOpen}>
           <PopoverTrigger
             render={
               <Button
                 aria-label={t("menu_label")}
                 disabled={busy && !panelOpen}
-                size="icon-sm"
+                size={iconSize}
                 variant={variant}
               />
             }
           >
-            <ChevronDownIcon aria-hidden="true" />
+            <CaretDownIcon aria-hidden="true" />
           </PopoverTrigger>
           <PopoverContent
             align="end"
@@ -577,6 +656,7 @@ const MemberFollowButton = ({
           >
             <FollowPanel
               isSaving={pendingAction?.kind === "save"}
+              messages={messages}
               onOpenFollowers={openFollowers}
               onSaved={() => {
                 setPanelOpen(false);
@@ -593,7 +673,8 @@ const MemberFollowButton = ({
         <React.Suspense fallback={null}>
           <FollowersDialog
             config={config}
-            followerCount={state.followerCount}
+            followerCount={count}
+            messages={messages}
             onOpenChange={setFollowersOpen}
             open={followersOpen}
             userId={userId}
@@ -670,39 +751,68 @@ const PrimarySeparator = () => (
  */
 export const ContentFollowButton = ({
   className,
+  hideCount,
   iconOnly,
+  messages = DEFAULT_MESSAGES,
+  onChange,
+  size = "sm",
   ...config
 }: ContentFollowConfig & {
   className?: string;
+  /**
+   * Leaves out the follower count segment: `[Follow][v]`. For a page that
+   * already shows the count beside the control, such as a member profile. The
+   * followers list stays one click away in the chevron panel.
+   */
+  hideCount?: boolean;
   /**
    * Only the bell, as a 36px icon button: a member toggles following, a guest
    * signs in; the label is spoken, not shown. The follower count and the
    * delivery panel stay out, so render the full control somewhere too.
    */
   iconOnly?: boolean;
+  /**
+   * The message namespace of every text, loaded with `core.follow`. Defaults
+   * to `core.follow` (wording about content and comments); the member follow
+   * passes `core.follow.member`. A namespace needs the same keys.
+   */
+  messages?: FollowMessages;
+  /** Called after each saved change - to refresh data that shows the count. */
+  onChange?: () => void;
+  /** Button height: `"sm"` (32px, default) or `"default"` (36px). */
+  size?: "default" | "sm";
 }) => {
   const session = useSessionQuery();
   const userId = session.data?.user?.id;
+  const skeleton = (
+    <Skeleton
+      className={cn(
+        followSkeletonClassName(iconOnly, hideCount, size),
+        className,
+      )}
+    />
+  );
 
   return (
-    <React.Suspense
-      fallback={
-        <Skeleton
-          className={cn(followSkeletonClassName(iconOnly), className)}
-        />
-      }
-    >
+    <React.Suspense fallback={skeleton}>
       <RouteMessages namespaces={CONTENT_FOLLOW_NAMESPACES}>
         {session.isPending ? (
-          <Skeleton
-            className={cn(followSkeletonClassName(iconOnly), className)}
-          />
+          skeleton
         ) : userId === undefined ? (
-          <GuestFollowButton className={className} iconOnly={iconOnly} />
-        ) : (
-          <MemberFollowButton
+          <GuestFollowButton
             className={className}
             iconOnly={iconOnly}
+            messages={messages}
+            size={size}
+          />
+        ) : (
+          <SignedInFollowButton
+            className={className}
+            hideCount={hideCount}
+            iconOnly={iconOnly}
+            messages={messages}
+            onChange={onChange}
+            size={size}
             userId={userId}
             {...config}
           />

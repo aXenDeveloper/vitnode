@@ -1,20 +1,15 @@
-import { cn } from "cn";
-import { IdCardIcon, PencilIcon, SlidersHorizontalIcon } from "lucide-react";
+import {
+  IdentificationCardIcon,
+  PencilIcon,
+  SlidersHorizontalIcon,
+} from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useFormatter, useTranslations } from "use-intl";
 
 import { useLanguages } from "@/components/languages-provider";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogTrigger } from "@/components/ui/dialog";
-import {
-  Frame,
-  FrameAction,
-  FrameDescription,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@/components/ui/frame";
-import { TooltipWithContent } from "@/components/ui/tooltip";
+import { Dialog } from "@/components/ui/dialog";
+import { DetailFrame } from "@/views/admin/views/core/shared/detail-frame";
+import { IconDialogTrigger } from "@/views/admin/views/core/shared/icon-dialog-trigger";
 import { timeZoneLabel } from "@/views/auth/settings/overview/time-zone-update";
 
 import type { UpdateAdminUser } from "./user-fields-content";
@@ -34,6 +29,8 @@ const PreferencesForm = React.lazy(async () =>
   })),
 );
 
+export { DetailFrame };
+
 export const DetailRow = ({
   children,
   label,
@@ -49,46 +46,6 @@ export const DetailRow = ({
   </div>
 );
 
-export const DetailFrame = ({
-  action,
-  children,
-  contentClassName,
-  description,
-  icon: Icon,
-  title,
-}: {
-  action?: React.ReactNode;
-  children: React.ReactNode;
-  contentClassName?: string;
-  description?: React.ReactNode;
-  icon: React.ElementType<{ className?: string }>;
-  title: React.ReactNode;
-}) => {
-  const titleId = React.useId();
-
-  return (
-    <Frame aria-labelledby={titleId} className="w-full" render={<section />}>
-      <FrameHeader>
-        <FrameTitle
-          className="flex items-center gap-2"
-          id={titleId}
-          render={<h2 />}
-        >
-          <Icon className="text-muted-foreground size-4 shrink-0" />
-          {title}
-        </FrameTitle>
-        {description ? (
-          <FrameDescription>{description}</FrameDescription>
-        ) : null}
-        {action ? <FrameAction>{action}</FrameAction> : null}
-      </FrameHeader>
-      <FramePanel>
-        <div className={cn("p-4", contentClassName)}>{children}</div>
-      </FramePanel>
-    </Frame>
-  );
-};
-
 const EditGroupDialog = ({
   children,
   description,
@@ -101,13 +58,9 @@ const EditGroupDialog = ({
   title: string;
 }) => (
   <Dialog>
-    <TooltipWithContent text={label}>
-      <DialogTrigger
-        render={<Button aria-label={label} size="icon-sm" variant="ghost" />}
-      >
-        <PencilIcon />
-      </DialogTrigger>
-    </TooltipWithContent>
+    <IconDialogTrigger tooltip={label}>
+      <PencilIcon aria-hidden weight="duotone" />
+    </IconDialogTrigger>
     <EditSheetContent description={description} title={title}>
       {children}
     </EditSheetContent>
@@ -141,7 +94,7 @@ export const UserPersonalCard = ({
           </EditGroupDialog>
         ) : null
       }
-      icon={IdCardIcon}
+      icon={IdentificationCardIcon}
       title={t("title")}
     >
       <dl className="divide-border -my-2.5 flex flex-col divide-y">

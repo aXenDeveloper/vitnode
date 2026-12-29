@@ -1,7 +1,7 @@
 import { cn } from "cn";
 import React from "react";
 
-import { FormControl, FormMessage, useFormField } from "@/components/ui/form";
+import { FormControl, useFormField } from "@/components/ui/form";
 import {
   NumberField,
   NumberFieldDecrement,
@@ -12,8 +12,7 @@ import {
 
 import type { ItemAutoFormComponentProps } from "../auto-form";
 
-import { AutoFormDesc } from "../common/desc";
-import { AutoFormLabel } from "../common/label";
+import { AutoFormFieldFrame } from "../common/field-frame";
 
 type AutoFormNumberProps = ItemAutoFormComponentProps &
   Omit<
@@ -30,12 +29,10 @@ export const AutoFormNumber = ({
   className,
   description,
   field,
-  // oxlint-disable-next-line no-unused-vars
-  itemParams,
+  itemParams: _itemParams,
   label,
   labelRight,
-  // oxlint-disable-next-line no-unused-vars
-  multiLang,
+  multiLang: _multiLang,
   otherProps: { isOptional },
   placeholder,
   tip,
@@ -45,17 +42,13 @@ export const AutoFormNumber = ({
   const { formItemId } = useFormField();
 
   return (
-    <>
-      {!!label && (
-        <AutoFormLabel
-          isOptional={isOptional}
-          labelRight={labelRight}
-          tip={tip}
-        >
-          {label}
-        </AutoFormLabel>
-      )}
-
+    <AutoFormFieldFrame
+      description={description}
+      isOptional={isOptional}
+      label={label}
+      labelRight={labelRight}
+      tip={tip}
+    >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <NumberField
           className={cn("w-48", className)}
@@ -83,9 +76,6 @@ export const AutoFormNumber = ({
           <span className="text-muted-foreground text-sm">{unitLabel}</span>
         )}
       </div>
-
-      {!!description && <AutoFormDesc>{description}</AutoFormDesc>}
-      <FormMessage />
-    </>
+    </AutoFormFieldFrame>
   );
 };

@@ -1,16 +1,16 @@
-import { act, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
 import type {
   ContentRefreshClientMessage,
   ContentRefreshScope,
   ContentRefreshServerMessage,
 } from "@vitnode/api/content/live/refresh";
 
+import { act, render, screen } from "@testing-library/react";
 import {
   contentRefreshChannel,
   contentRefreshRoom,
 } from "@vitnode/api/content/live/refresh";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
 import { VitNodeWebSocketProvider } from "@/ws/provider";
 
 import type { ContentLiveRefreshHandlers } from "./live-refresh";
@@ -158,6 +158,32 @@ describe("useContentLiveRefresh", () => {
       reconnect: false,
     });
   });
+
+  it.each([true, false])(
+    "passes on a stamp only when no change raced the join (raced=%s)",
+    raced => {
+      const { handlers } = mount();
+      act(() => sockets[0]?.open());
+      const clientId = sockets[0]?.sent[0]?.clientId ?? "";
+      act(() => {
+        if (raced)
+          sockets[0]?.push({
+            room: ROOM,
+            signal: { branchId: 3, kind: "branch" },
+            type: "changed",
+          });
+        sockets[0]?.push({
+          clientId,
+          room: ROOM,
+          type: "joined",
+          revision: "a",
+        });
+      });
+      expect(handlers.onSubscribed).toHaveBeenCalledExactlyOnceWith(
+        raced ? { reconnect: false } : { reconnect: false, revision: "a" },
+      );
+    },
+  );
 
   it("passes on only its own room's signals", () => {
     const { handlers } = mount();

@@ -6,30 +6,11 @@ import React from "react";
 import { useCoarsePointer } from "@/hooks/use-coarse-pointer";
 import { userProfileQueryOptions } from "@/views/profile/profile-query";
 
-import type { UserPreviewSurface } from "./user-preview-card";
-
-import { Drawer, DrawerContent, DrawerTrigger } from "./ui/drawer";
-import {
-  createHoverCardHandle,
-  HoverCard,
-  HoverCardContent,
-  HoverCardTrigger,
-  HoverCardViewport,
-} from "./ui/hover-card";
-import {
-  UserPreviewHandleContext,
-  type UserPreviewPayload,
-} from "./user-preview-context";
-import { UserPreviewSkeleton } from "./user-preview-skeleton";
+import { lazyDrawer } from "./lazy-drawer";
+import { HoverCard, HoverCardTrigger } from "./ui/hover-card";
+import { UserPreviewHandleContext } from "./user-preview-context";
+import { loadUserPreviewCard, UserPreviewPopup } from "./user-preview-popup";
 import { userProfileHref } from "./user-profile-href";
-
-const loadUserPreviewCard = async () => await import("./user-preview-card");
-
-const UserPreviewCard = React.lazy(async () => {
-  const module = await loadUserPreviewCard();
-
-  return { default: module.UserPreviewCard };
-});
 
 interface UserPreviewProps {
   children: React.ReactNode;
@@ -46,42 +27,16 @@ interface UserPreviewProps {
   title?: string;
 }
 
-const PreviewContent = ({
-  nameCode,
-  surface,
-}: {
-  nameCode: string;
-  surface: UserPreviewSurface;
-}) => (
-  <React.Suspense fallback={<UserPreviewSkeleton />}>
-    <UserPreviewCard nameCode={nameCode} surface={surface} />
-  </React.Suspense>
-);
-
 const useWarmPreview = (nameCode: string) => {
   const queryClient = useQueryClient();
 
   return () => {
-    void loadUserPreviewCard();
+    void loadUserPreviewCard().catch(() => undefined);
     void queryClient
       .query(userProfileQueryOptions({ nameCode }))
       .catch(() => undefined);
   };
 };
-
-const UserPreviewPopup = ({ nameCode }: { nameCode: string | undefined }) => (
-  <HoverCardContent
-    align="start"
-    className="w-72 overflow-hidden p-0 sm:w-80"
-    side="bottom"
-  >
-    <HoverCardViewport>
-      {nameCode ? (
-        <PreviewContent key={nameCode} nameCode={nameCode} surface="card" />
-      ) : null}
-    </HoverCardViewport>
-  </HoverCardContent>
-);
 
 const UserPreviewHoverCard = ({
   children,
@@ -93,15 +48,16 @@ const UserPreviewHoverCard = ({
 }: UserPreviewProps) => {
   const handle = React.use(UserPreviewHandleContext);
   const warmPreview = useWarmPreview(nameCode);
+  // The shared card reads a new payload as a move to another trigger.
+  const payload = React.useMemo(() => ({ nameCode }), [nameCode]);
 
   const trigger = (
     <HoverCardTrigger
-      closeDelay={150}
+      closeDelay={100}
       delay={400}
       handle={handle ?? undefined}
       onFocus={warmPreview}
-      onPointerEnter={warmPreview}
-      payload={{ nameCode }}
+      payload={payload}
       render={
         <Link
           aria-hidden={decorative ? true : undefined}
@@ -109,6 +65,7 @@ const UserPreviewHoverCard = ({
             "focus-visible:ring-ring/50 rounded-sm outline-none focus-visible:ring-3",
             className,
           )}
+          preload={false}
           style={style}
           tabIndex={decorative ? -1 : undefined}
           title={title}
@@ -125,10 +82,14 @@ const UserPreviewHoverCard = ({
   return (
     <HoverCard>
       {trigger}
-      <UserPreviewPopup nameCode={nameCode} />
+      <UserPreviewPopup payload={payload} />
     </HoverCard>
   );
 };
+
+const { Drawer: UserPreviewDrawer, prepare: prepareDrawer } = lazyDrawer(
+  async () => (await import("./user-preview-drawer")).UserPreviewDrawer,
+);
 
 const UserPreviewSheet = ({
   children,
@@ -140,73 +101,67 @@ const UserPreviewSheet = ({
 }: UserPreviewProps) => {
   const router = useRouter();
   const warmPreview = useWarmPreview(nameCode);
-  const [open, setOpen] = React.useState(false);
+  const [open, setOpen] = React.useState<boolean | null>(null);
+  const triggerRef = React.useRef<HTMLButtonElement>(null);
+  const id = React.useId();
+  const prepare = () => {
+    prepareDrawer();
+    warmPreview();
+  };
 
-  React.useEffect(
-    () =>
-      router.subscribe("onBeforeNavigate", () => {
-        setOpen(false);
-      }),
-    [router],
-  );
+  React.useEffect(() => {
+    if (!open) return;
 
-  const [hasOpened, setHasOpened] = React.useState(false);
+    return router.subscribe("onBeforeNavigate", () => {
+      setOpen(false);
+    });
+  }, [open, router]);
 
   return (
-    <Drawer
-      onOpenChange={next => {
-        setOpen(next);
-        if (next) setHasOpened(true);
-      }}
-      open={open}
-    >
-      <DrawerTrigger asChild>
-        <button
-          aria-haspopup="dialog"
-          aria-hidden={decorative ? true : undefined}
-          className={cn(
-            // Names are ~20px and avatars ~32px tall: a centred 44px tall touch
-            // target, without changing the layout.
-            "focus-visible:ring-ring/50 relative cursor-pointer touch-manipulation rounded-sm text-start outline-none after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:-translate-y-1/2 focus-visible:ring-3",
-            className,
-          )}
-          onFocus={warmPreview}
-          onPointerDown={warmPreview}
-          style={style}
-          tabIndex={decorative ? -1 : undefined}
-          title={title}
-          type="button"
-        >
-          {children}
-        </button>
-      </DrawerTrigger>
-      <DrawerContent
-        aria-describedby={undefined}
-        className="overflow-hidden"
-        handle={false}
-        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+    <>
+      <button
+        aria-controls={open ? id : undefined}
+        aria-expanded={!!open}
+        aria-haspopup="dialog"
+        aria-hidden={decorative ? true : undefined}
+        className={cn(
+          // Names are ~20px and avatars ~32px tall: a centred 44px tall touch
+          // target, without changing the layout.
+          "focus-visible:ring-ring/50 relative cursor-pointer touch-manipulation rounded-sm text-start outline-none after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:-translate-y-1/2 focus-visible:ring-3",
+          className,
+        )}
+        data-slot="drawer-trigger"
+        onClick={() => setOpen(true)}
+        onFocus={prepare}
+        onPointerDown={prepare}
+        ref={triggerRef}
+        style={style}
+        tabIndex={decorative ? -1 : undefined}
+        title={title}
+        type="button"
       >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-2.5 z-10 mx-auto h-1.5 w-12 rounded-full bg-black/25 dark:bg-white/40"
+        {children}
+      </button>
+      {open !== null && (
+        <UserPreviewDrawer
+          id={id}
+          nameCode={nameCode}
+          onOpenChange={setOpen}
+          open={open}
+          triggerRef={triggerRef}
         />
-        <div className="mx-auto w-full max-w-md overflow-y-auto">
-          {hasOpened ? (
-            <PreviewContent nameCode={nameCode} surface="sheet" />
-          ) : null}
-        </div>
-      </DrawerContent>
-    </Drawer>
+      )}
+    </>
   );
 };
 
 /**
  * A link to a member's profile that previews it: cover, avatar with online
- * status, name, primary role, reputation, join date and last visit - plus the
- * member's warning summary for moderators. With a mouse it opens as a hover
- * card after the pointer rests on it or it gets keyboard focus; on touch
- * screens a tap opens it as a swipeable bottom sheet with a "View profile"
- * button. The preview fetches the public profile itself (shared with the
+ * status, name, role, headline and the same activity counts and signed
+ * reputation as the profile. Moderators also see the warning summary.
+ * Hover or keyboard focus opens the card. On touch screens a tap opens
+ * a swipeable bottom sheet with a "View profile" button.
+ * The preview fetches the public profile itself (shared with the
  * profile page's cache), so pass only the `nameCode`. Universal; renders the
  * link on the server and switches to the sheet trigger after hydration on
  * touch devices.
@@ -233,51 +188,4 @@ export const UserPreview = (props: UserPreviewProps) =>
     <UserPreviewHoverCard {...props} />
   );
 
-/**
- * Shares one hover card between every `UserPreview` below it: each preview
- * becomes a detached trigger that hands the card its `nameCode`, so a feed
- * with hundreds of names mounts a single card, and moving the pointer from one
- * name to the next glides the card over and cross-fades to the new member
- * instead of closing and reopening it. Without a
- * provider each `UserPreview` falls back to a card of its own.
- * `VitNodeRootProviders` already renders one around the app; render another
- * inside a modal dialog or sheet so the card belongs to it and pressing the
- * card doesn't dismiss the dialog. Universal.
- *
- * @example
- * ```tsx
- * import { SheetContent } from "@vitnode/core/components/ui/sheet";
- * import { UserPreviewProvider } from "@vitnode/core/components/user-preview";
- *
- * <SheetContent>
- *   <UserPreviewProvider>{members}</UserPreviewProvider>
- * </SheetContent>;
- * ```
- */
-export const UserPreviewProvider = ({
-  children,
-}: {
-  children: React.ReactNode;
-}) => {
-  const router = useRouter();
-  const [handle] = React.useState(() =>
-    createHoverCardHandle<UserPreviewPayload>(),
-  );
-
-  React.useEffect(
-    () =>
-      router.subscribe("onBeforeNavigate", () => {
-        handle.close();
-      }),
-    [handle, router],
-  );
-
-  return (
-    <UserPreviewHandleContext value={handle}>
-      {children}
-      <HoverCard handle={handle}>
-        {({ payload }) => <UserPreviewPopup nameCode={payload?.nameCode} />}
-      </HoverCard>
-    </UserPreviewHandleContext>
-  );
-};
+export { UserPreviewProvider } from "./user-preview-provider";

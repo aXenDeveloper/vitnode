@@ -1,50 +1,49 @@
-import { cn } from "cn";
 import {
-  CircleCheckIcon,
-  CircleXIcon,
+  CheckCircleIcon,
   InfoIcon,
-  TriangleAlertIcon,
-} from "lucide-react";
+  WarningIcon,
+  XCircleIcon,
+} from "@phosphor-icons/react/ssr";
+import { cn } from "cn";
 import React from "react";
 
 const ALERT_VARIANTS: Record<
   "default" | "destructive" | "info" | "success" | "warning",
   {
-    Icon: null | React.ComponentType;
+    Icon: null | typeof InfoIcon;
     icon: string;
     role: "alert" | "status";
     surface: string;
   }
 > = {
   default: {
-    surface: "border-border bg-card",
+    surface: "border-border bg-card text-card-foreground",
     icon: "text-muted-foreground",
     Icon: null,
     role: "status",
   },
   info: {
-    surface: "border-primary/30 bg-primary/5 dark:border-primary/40",
+    surface: "border-transparent bg-primary/5 dark:bg-primary/10",
     icon: "text-primary",
     Icon: InfoIcon,
     role: "status",
   },
   success: {
-    surface: "border-success/30 bg-success/5 dark:border-success/40",
+    surface: "border-transparent bg-success-soft",
     icon: "text-success",
-    Icon: CircleCheckIcon,
+    Icon: CheckCircleIcon,
     role: "status",
   },
   warning: {
-    surface: "border-warn/30 bg-warn/5 dark:border-warn/40",
+    surface: "border-transparent bg-warn-soft",
     icon: "text-warn",
-    Icon: TriangleAlertIcon,
+    Icon: WarningIcon,
     role: "alert",
   },
   destructive: {
-    surface:
-      "border-destructive/30 bg-destructive/5 dark:border-destructive/40",
+    surface: "border-transparent bg-destructive-soft",
     icon: "text-destructive",
-    Icon: CircleXIcon,
+    Icon: XCircleIcon,
     role: "alert",
   },
 };
@@ -68,12 +67,13 @@ function Alert({
   variant?: AlertVariant;
 }) {
   const { surface, icon: iconClassName, Icon, role } = ALERT_VARIANTS[variant];
-  const resolvedIcon = icon === undefined ? Icon && <Icon /> : icon;
+  const resolvedIcon =
+    icon === undefined ? Icon && <Icon aria-hidden weight="duotone" /> : icon;
 
   return (
     <div
       className={cn(
-        "group/alert text-foreground relative flex w-full gap-2.5 rounded-xl border px-4 py-3 text-start text-sm shadow-xs has-data-[slot=alert-action]:pe-12",
+        "group/alert text-foreground relative flex w-full gap-2 rounded-xl border p-3 text-start text-sm has-data-[slot=alert-action]:pe-12",
         surface,
         className,
       )}
@@ -95,7 +95,7 @@ function Alert({
         </span>
       )}
       <div
-        className="flex min-w-0 flex-1 flex-col gap-1"
+        className="flex min-w-0 flex-1 flex-col gap-0.5 wrap-anywhere"
         data-slot="alert-content"
       >
         {children}
@@ -109,7 +109,7 @@ function AlertTitle({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "[&_a]:hover:text-foreground font-medium [&_a]:underline [&_a]:underline-offset-3",
+        "[&_a]:hover:text-foreground font-medium [&_a]:underline [&_a]:underline-offset-4",
         className,
       )}
       data-slot="alert-title"
@@ -126,7 +126,7 @@ function AlertDescription({
   return (
     <div
       className={cn(
-        "text-muted-foreground [&_a]:hover:text-foreground text-sm leading-relaxed text-balance empty:hidden md:text-pretty [&_a]:underline [&_a]:underline-offset-3 [&_p:not(:last-child)]:mb-4",
+        "text-muted-foreground [&_a]:hover:text-foreground text-sm leading-relaxed text-pretty empty:hidden [&_a]:underline [&_a]:underline-offset-4 [&_p:not(:last-child)]:mb-4",
         className,
       )}
       data-slot="alert-description"

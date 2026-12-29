@@ -22,7 +22,7 @@ const describe = (entry: RegisteredBlock): string =>
 /**
  * Builds a registry from every plugin's widgets, prefixing each id with its
  * namespace. The API builds one from its plugins' widget schemas; the app's
- * generated `src/blocks.gen.ts` builds one from the full widget definitions
+ * generated `src/generated/blocks.gen.ts` builds one from the full widget definitions
  * (with their components) for the browser. The entries keep the definitions'
  * own type, so a renderer registry still reaches its components.
  *
@@ -131,6 +131,7 @@ export const allowedBlocks = <
   registry.all().filter(entry => isBlockAllowed(allowed, entry.type));
 
 let processDefault: BlockRegistry | undefined;
+let scopedDefault: (() => BlockRegistry | undefined) | undefined;
 
 /**
  * Installs the process-wide registry that widget validation (`zodContentNodes`
@@ -152,8 +153,21 @@ export const setDefaultBlockRegistry = (
   };
 };
 
+/**
+ * Installs a reader that is asked before the process default, so server code
+ * can give each async scope its own registry. This module stays browser-safe,
+ * so the scope itself lives with the caller.
+ *
+ * @internal
+ */
+export const setBlockRegistryScope = (
+  read: (() => BlockRegistry | undefined) | undefined,
+): void => {
+  scopedDefault = read;
+};
+
 export const getDefaultBlockRegistry = (): BlockRegistry | undefined =>
-  processDefault;
+  scopedDefault?.() ?? processDefault;
 
 /**
  * The given registry, else the process default.
@@ -163,7 +177,7 @@ export const getDefaultBlockRegistry = (): BlockRegistry | undefined =>
 export const resolveBlockRegistry = (
   registry?: BlockRegistry,
 ): BlockRegistry => {
-  const resolved = registry ?? processDefault;
+  const resolved = registry ?? getDefaultBlockRegistry();
   if (!resolved) throw new BlockRegistryMissingError();
 
   return resolved;

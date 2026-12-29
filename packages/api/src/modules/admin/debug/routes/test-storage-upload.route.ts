@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { buildRoute } from "@/builders";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { fileBody, json } from "@/modules/openapi";
 
 const ADMIN_TEST_MAX_BYTES = 10 * 1024 * 1024; // 10 MB
 
@@ -22,28 +23,13 @@ export const testStorageUploadDebugAdminRoute = buildRoute({
       "Upload a test image to verify the storage adapter end-to-end from the admin panel.",
     path: "/test-storage-upload",
     request: {
-      body: {
-        required: true,
-        content: {
-          "multipart/form-data": {
-            schema: z.object({
-              file: z
-                .instanceof(File)
-                .openapi({ format: "binary", type: "string" }),
-            }),
-          },
-        },
-      },
+      body: fileBody,
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({ key: z.string(), url: z.string() }),
-          },
-        },
-        description: "Image uploaded",
-      },
+      200: json(
+        z.object({ key: z.string(), url: z.string() }),
+        "Image uploaded",
+      ),
       400: {
         description: "Storage adapter not configured or invalid file",
       },

@@ -496,6 +496,37 @@ describe("a report's detail", () => {
     expect(gone.body?.report.scope).toEqual({ family: FAMILY, id: SECTION_A });
   });
 
+  it("moves mixed report versions and only unassigns open reports that lost access", async () => {
+    const h = await harness();
+    const reports = Array.from({ length: 253 }, (_, i) => ({
+      id: i + 1,
+      pluginId: FORUM,
+      targetId: "2",
+      targetType: TYPE,
+      scopeFamily: FAMILY,
+      scopeId: i === 0 ? null : SECTION_A,
+      assigneeId: i === 1 ? ROOT_MOD : MOD_A,
+      status: i === 2 ? ("done" as const) : ("in_progress" as const),
+      snapshot: {},
+      reason: "spam",
+      version: (i % 3) + 1,
+    }));
+    await h.memory.db.insert(core_moderation_reports).values(reports);
+    h.sections.set("2", SECTION_B);
+    expect((await detail(h, MOD_B, reports[0].id)).status).toBe(200);
+    expect((await detail(h, MOD_B, reports[0].id)).status).toBe(200);
+    for (const [index, before] of reports.entries()) {
+      const lost = index !== 1 && index !== 2;
+      expect(h.row(before.id)).toMatchObject({
+        assigneeId: lost ? null : before.assigneeId,
+        scopeId: SECTION_B,
+        status: lost ? "new" : before.status,
+        version: before.version + (lost ? 2 : 1),
+      });
+      expect(h.eventsOf(before.id)).toHaveLength(lost ? 1 : 0);
+    }
+  });
+
   it("follows a topic moved to another section, unassigning who lost access", async () => {
     const h = await harness();
     const id = await h.reportId(REPORTER, "2");

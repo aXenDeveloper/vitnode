@@ -5,6 +5,7 @@ import { HTTPException } from "hono/http-exception";
 
 import type { AnyContentTypeDefinition } from "../types";
 import type { ContentModel } from "./model";
+import type { ContentDatabase } from "./service";
 import type {
   ContentTranslationEditorialOutcome,
   ContentTranslationEditorialService,
@@ -19,17 +20,16 @@ import {
   zodContentTranslationConflict,
   zodContentUnprocessable,
 } from "../conflicts";
-import {
-  CONTENT_ACTOR_TYPES,
-  CONTENT_LOCALE_MAX_LENGTH,
-  CONTENT_PERMISSIONS,
-  CONTENT_TRANSLATION_REVISION_OPERATIONS,
-} from "../const";
+import { CONTENT_LOCALE_MAX_LENGTH, CONTENT_PERMISSIONS } from "../const";
 import {
   contentAdminStaffPermission,
   type ContentPermission,
 } from "../registry";
 import { resolveContentActor } from "./actor";
+import {
+  contentAdminAuthorGuard,
+  writeContentAsAdmin,
+} from "./author-standing";
 import { commitContentDrafts } from "./live-store";
 import { resetContentLiveRecord } from "./live/hooks";
 import { contentLocaleRouting } from "./locale-routing";
@@ -41,7 +41,12 @@ import {
 import { resolveContentTranslationPreviewSlug } from "./preview-target";
 import { createContentPreviewToken } from "./preview-token";
 import { contentPublicLocaleStates } from "./public-locales";
-import { CONTENT_REVISIONS_MAX_PAGE_SIZE } from "./revisions-model";
+import {
+  revisionIdentifier,
+  revisionQuery,
+  translationRevisionDetailSchema,
+  translationRevisionPage,
+} from "./revision-params";
 import {
   contentIdentifier,
   jsonBody,
@@ -83,11 +88,8 @@ export const buildContentTranslationRoutes = <
     buildService(c);
 
   /**
-   * The editorial layer, for the routes that only exist when there is one.
-   *
-   * A 500 rather than a graceful degradation: every caller below is behind the
-   * `editorial.enabled` check that decides whether the route is built at all, so
-   * reaching this is a wiring bug in the engine and not something a request did.
+   * The editorial layer, for routes only built with `editorial.enabled`: a 500,
+   * because reaching the throw is a wiring bug in the engine.
    */
   const editorial = (
     c: Context,
@@ -102,12 +104,9 @@ export const buildContentTranslationRoutes = <
   };
 
   /**
-   * The locale from the URL, length-checked and nothing more.
-   *
-   * Deliberately not pattern-matched: an unknown locale and a malformed one are
-   * both answered by the resolver with the same 404, so a stricter regex here
-   * would only move the same outcome earlier. The value is a bound parameter,
-   * never an identifier.
+   * The locale from the URL, length-checked only: the resolver answers an
+   * unknown locale and a malformed one with the same 404, and the value is a
+   * bound parameter.
    */
   const locale = (c: Context): string => {
     const value = c.req.param("locale") ?? "";
@@ -118,11 +117,9 @@ export const buildContentTranslationRoutes = <
     return value;
   };
 
-  // A localized content type with `delivery.redirects` can also refuse a slug that
-  // another record's URL history owns, which answers in the delivery union rather
-  // than this one - see `withTranslationHttpErrors` for why the two are different
-  // facts. Declared as a union so both shapes are in the generated document, and a
-  // client written before Stage 8 still parses the arms it knows.
+  // `delivery.redirects` adds a slug another record's URL history owns, in the
+  // delivery union - see `withTranslationHttpErrors`. A union, so both shapes
+  // are in the generated document.
   const conflict = jsonResponse(
     definition.delivery.enabled && definition.delivery.redirects.enabled
       ? z.union([zodContentTranslationConflict, zodContentDeliveryConflict])
@@ -137,11 +134,8 @@ export const buildContentTranslationRoutes = <
   };
 
   /**
-   * Announces one translation mutation, once its transaction has committed.
-   *
-   * Every write route funnels through this rather than calling the effects
-   * directly, so "emit exactly one event per real mutation, and none for a no-op"
-   * is stated once. The outcome carries `changed`, and the effects respect it.
+   * Announces one translation mutation, once its transaction has committed. The
+   * effects respect `changed`, so a no-op emits nothing.
    */
   const announce = async (
     c: Context,
@@ -170,12 +164,9 @@ export const buildContentTranslationRoutes = <
       },
     },
     handler: async c => {
-      // Every language of one record, in one query. The AdminCP edit form's
-      // localized inputs each carry their own language switcher, so they need the
-      // whole set up front - reading it locale by locale would be one round trip
-      // per language to open one record. Additive to the metadata this route has
-      // always returned, so a client that only reads `version` and `status` is
-      // unaffected.
+      // Every language of one record in one query: each localized input of the
+      // edit form has its own language switcher, so it needs the whole set up
+      // front.
       const edges = await translations(c).findManyRowsForItem(
         contentIdentifier(c, definition),
       );
@@ -218,6 +209,7 @@ export const buildContentTranslationRoutes = <
       method: "post",
       path: "/{id}/translations/{locale}",
       description: `Add a ${name} translation`,
+      middleware: [contentAdminAuthorGuard(model, "edit")],
       request: {
         params: translationSchemas.params,
         body: jsonBody(translationSchemas.createEnvelope),
@@ -234,20 +226,26 @@ export const buildContentTranslationRoutes = <
       const target = locale(c);
       const { values } = await readJson(c, translationSchemas.createEnvelope);
 
-      // A new translation is always a draft. Publishing it is a separate,
-      // separately permissioned step - a translator finishing a Polish copy must
-      // not put it on the internet by pressing save.
+      // On a draft record the translation is a draft too. A published record
+      // takes its new language live with it: see the editorial service's `create`.
       const outcome = await withTranslationHttpErrors(
         "create",
         async () =>
-          buildEditorial
-            ? await editorial(c).create(id, target, values, {
-                actor: resolveContentActor(c),
-              })
-            : plainOutcome(
-                "create",
-                await translations(c).create(id, target, values),
-              ),
+          await writeContentAsAdmin(
+            c,
+            model,
+            { action: "edit", id },
+            async tx =>
+              buildEditorial
+                ? await editorial(c).create(id, target, values, {
+                    actor: resolveContentActor(c),
+                    tx,
+                  })
+                : plainOutcome(
+                    "create",
+                    await translations(c).create(id, target, values, { tx }),
+                  ),
+          ),
         { contentTypeId: definition.id, itemId: id, locale: target },
       );
 
@@ -265,6 +263,7 @@ export const buildContentTranslationRoutes = <
       method: "put",
       path: "/{id}/translations/{locale}",
       description: `Update a ${name} translation`,
+      middleware: [contentAdminAuthorGuard(model, "edit")],
       request: {
         params: translationSchemas.params,
         body: jsonBody(translationSchemas.updateEnvelope),
@@ -295,26 +294,31 @@ export const buildContentTranslationRoutes = <
       const outcome = await withTranslationHttpErrors(
         "update",
         async () =>
-          buildEditorial
-            ? await editorial(c).update(id, target, values, {
-                actor: resolveContentActor(c),
+          await writeContentAsAdmin(
+            c,
+            model,
+            { action: "edit", id },
+            async tx => {
+              if (buildEditorial) {
+                return await editorial(c).update(id, target, values, {
+                  actor: resolveContentActor(c),
+                  expectedVersion,
+                  tx,
+                });
+              }
+              const result = await translations(c).update(id, target, values, {
                 expectedVersion,
-              })
-            : await (async () => {
-                const result = await translations(c).update(
-                  id,
-                  target,
-                  values,
-                  { expectedVersion },
-                );
+                tx,
+              });
 
-                return result
-                  ? plainOutcome("update", result.row, {
-                      changed: result.changed,
-                      changedFields: result.changedFields,
-                    })
-                  : null;
-              })(),
+              return result
+                ? plainOutcome("update", result.row, {
+                    changed: result.changed,
+                    changedFields: result.changedFields,
+                  })
+                : null;
+            },
+          ),
         { contentTypeId: definition.id, itemId: id, locale: target },
       );
       if (!outcome) {
@@ -336,14 +340,11 @@ export const buildContentTranslationRoutes = <
   });
 
   /**
-   * The default-locale translation is not deletable, which is why this route
-   * declares a 409 rather than treating it as a 400: the request is well formed,
-   * and the reason it is refused is a state the client can read off the content
-   * type and act on.
+   * The default-locale translation is not deletable: a 409, because the request
+   * is well formed and the refusal is a state the client can act on.
    *
-   * The body carries `expectedVersion` for the same reason the editorial delete
-   * does: a delete is the widest possible overwrite, and a confirmation dialog
-   * cannot ask about a change the person has not seen.
+   * The body carries `expectedVersion` as the editorial delete does: a
+   * confirmation dialog cannot ask about a change the person has not seen.
    */
   const remove = buildRoute({
     pluginId,
@@ -398,20 +399,10 @@ export const buildContentTranslationRoutes = <
     },
   });
 
-  // -------------------------------------------------------------------------
-  // Lifecycle: only with `publication`, which is what a translation status is
-  // subordinate to. Without it the columns do not exist and there is nothing to
-  // move.
-  //
-  // Publication is independent of `editorial`, and these routes are gated on it
-  // alone: a translation's status column exists because `publication` put it
-  // there, so requiring history in order to *move* it would give a content type
-  // lifecycle columns and no generated way to reach them. With `editorial` the
-  // transition additionally captures a revision, in the same transaction as the
-  // write; without it, it does not. Everything after the write - the event, the
-  // search document, the outcome the AdminCP invalidates from - is the same on
-  // both paths, which is why they meet again at `announce`.
-  // -------------------------------------------------------------------------
+  // Gated on `publication` alone, not on `editorial`: the translation's status
+  // column exists because of it, and requiring history to move it would leave
+  // no generated way to reach it. With `editorial` the transition also captures
+  // a revision in the write's transaction. Both paths meet again at `announce`.
 
   const transitionRoute = (action: "publish" | "unpublish") =>
     buildRoute({
@@ -420,6 +411,10 @@ export const buildContentTranslationRoutes = <
       route: {
         method: "post",
         path: `/{id}/translations/{locale}/${action}`,
+        middleware:
+          action === "publish"
+            ? [contentAdminAuthorGuard(model, "publish")]
+            : [],
         description: `${action === "publish" ? "Publish" : "Unpublish"} one ${name} translation`,
         request: {
           params: translationSchemas.params,
@@ -446,26 +441,30 @@ export const buildContentTranslationRoutes = <
           c,
           translationSchemas.versionEnvelope,
         );
+        const transition = async (tx?: ContentDatabase) => {
+          if (buildEditorial) {
+            return await editorial(c)[action](id, target, {
+              actor: resolveContentActor(c),
+              expectedVersion,
+              tx,
+            });
+          }
+          const result = await translations(c)[action](id, target, {
+            expectedVersion,
+            tx,
+          });
+
+          return result
+            ? plainOutcome(action, result.row, { changed: result.changed })
+            : null;
+        };
 
         const outcome = await withTranslationHttpErrors(
           "update",
           async () =>
-            buildEditorial
-              ? await editorial(c)[action](id, target, {
-                  actor: resolveContentActor(c),
-                  expectedVersion,
-                })
-              : await (async () => {
-                  const result = await translations(c)[action](id, target, {
-                    expectedVersion,
-                  });
-
-                  return result
-                    ? plainOutcome(action, result.row, {
-                        changed: result.changed,
-                      })
-                    : null;
-                })(),
+            action === "publish"
+              ? await writeContentAsAdmin(c, model, { action, id }, transition)
+              : await transition(),
           { contentTypeId: definition.id, itemId: id, locale: target },
         );
         if (!outcome) {
@@ -478,54 +477,10 @@ export const buildContentTranslationRoutes = <
       },
     });
 
-  // -------------------------------------------------------------------------
-  // History: only with `editorial`.
-  // -------------------------------------------------------------------------
-
-  const zodTranslationRevisionMeta = z.object({
-    actorName: z.string().nullable(),
-    actorRoleColor: z.string().nullable(),
-    actorRolePrefix: z.string().nullable(),
-    actorType: z.enum(CONTENT_ACTOR_TYPES),
-    actorUserId: z.number().nullable(),
-    changedFields: z.array(z.string()),
-    createdAt: z.union([z.date(), z.string()]),
-    id: z.number(),
-    operation: z.enum(CONTENT_TRANSLATION_REVISION_OPERATIONS),
-    restoredFromRevisionId: z.number().nullable(),
-    version: z.number(),
-  });
-
-  // `.loose()` for the same reason the shared revision detail is loose: a snapshot
-  // is data this content type wrote, and its shape moves with the content type.
-  const zodTranslationRevisionDetail = zodTranslationRevisionMeta.extend({
-    locale: z.string(),
-    snapshot: z.object({}).loose(),
-  });
-
   const revisionParams = z.object({
     id: model.schemas.params.shape.id,
     locale: z.string().min(1).max(CONTENT_LOCALE_MAX_LENGTH),
     revisionId: z.coerce.number(),
-  });
-
-  const revisionIdentifier = (c: Context): number => {
-    const value = Number(c.req.param("revisionId"));
-    if (!Number.isInteger(value) || value <= 0) {
-      throw new HTTPException(400, { message: "Invalid revision identifier." });
-    }
-
-    return value;
-  };
-
-  const revisionQuery = z.object({
-    cursor: z.coerce.number().int().positive().optional(),
-    first: z.coerce
-      .number()
-      .int()
-      .min(1)
-      .max(CONTENT_REVISIONS_MAX_PAGE_SIZE)
-      .optional(),
   });
 
   const revisionList = buildRoute({
@@ -538,13 +493,7 @@ export const buildContentTranslationRoutes = <
       request: { params: translationSchemas.params, query: revisionQuery },
       responses: {
         200: jsonResponse(
-          z.object({
-            edges: z.array(zodTranslationRevisionMeta),
-            pageInfo: z.object({
-              endCursor: z.number().nullable(),
-              hasNextPage: z.boolean(),
-            }),
-          }),
+          translationRevisionPage,
           "Revisions of this locale, newest first",
         ),
         400: invalidIdentifier,
@@ -554,9 +503,8 @@ export const buildContentTranslationRoutes = <
     handler: async c => {
       const { cursor, first } = revisionQuery.parse(c.req.query());
 
-      // Scoped to the locale in the URL, so the English history is unreachable
-      // from the Polish tab - the model filters on `languageId`, it is not a
-      // post-filter over a wider read.
+      // The model filters on `languageId`, so the English history is
+      // unreachable from the Polish tab.
       const page = await withTranslationHttpErrors(
         "read",
         async () =>
@@ -584,7 +532,7 @@ export const buildContentTranslationRoutes = <
       description: `One revision of a ${name} translation`,
       request: { params: revisionParams },
       responses: {
-        200: jsonResponse(zodTranslationRevisionDetail, "Revision found"),
+        200: jsonResponse(translationRevisionDetailSchema, "Revision found"),
         400: invalidIdentifier,
         404: { description: "Revision not found" },
       },
@@ -615,6 +563,7 @@ export const buildContentTranslationRoutes = <
       route: {
         method: "post",
         path: "/{id}/translations/{locale}/revisions/{revisionId}/restore",
+        middleware: [contentAdminAuthorGuard(model, "edit")],
         description: `Restore one ${name} translation to an earlier revision`,
         request: {
           params: revisionParams,
@@ -649,10 +598,17 @@ export const buildContentTranslationRoutes = <
         const outcome = await withTranslationHttpErrors(
           "update",
           async () =>
-            await editorial(c).restore(id, target, revisionId, {
-              actor: resolveContentActor(c),
-              expectedVersion,
-            }),
+            await writeContentAsAdmin(
+              c,
+              model,
+              { action: "edit", id },
+              async tx =>
+                await editorial(c).restore(id, target, revisionId, {
+                  actor: resolveContentActor(c),
+                  expectedVersion,
+                  tx,
+                }),
+            ),
           { contentTypeId: definition.id, itemId: id, locale: target },
         );
         if (!outcome) {
@@ -671,22 +627,14 @@ export const buildContentTranslationRoutes = <
     });
 
   /**
-   * Mints a preview link for one language.
+   * Mints a preview link for one language. Like `POST /{id}/preview`, but it
+   * freezes both halves of the page: the record's newest shared revision and
+   * this locale's newest translation revision.
    *
-   * The localized counterpart of `POST /{id}/preview`, and it freezes **both**
-   * halves of the page: the record's newest shared revision and this locale's
-   * newest translation revision. A preview says "this is what the page looked
-   * like when I shared the link", and a localized page is built from two rows -
-   * freezing one of them would let the other drift underneath the reviewer.
-   *
-   * `can_view`, exactly like the base preview route: a preview shows what the
-   * public route would show, so anyone allowed to read the record in the AdminCP
-   * is already allowed to see it. The link is the credential from there on, and it
-   * is bound to this locale - opening it on another language's URL is a 404.
-   *
-   * A locale with no translation is a 404 rather than a link to the fallback: the
-   * button is on a language tab, and a link that quietly previewed a different
-   * language would be worse than no link.
+   * `can_view`, as a preview shows what the public route would. The link is the
+   * credential from there on and is bound to this locale: on another language's
+   * URL it is a 404. A locale with no translation is a 404 too, never a link to
+   * the fallback.
    */
   const previewToken = buildRoute({
     pluginId,
@@ -740,9 +688,8 @@ export const buildContentTranslationRoutes = <
       const shared = model.editorialService?.(c, { pluginId });
       const sharedRevision = shared ? await shared.revisions.latest(id) : null;
 
-      // Newest first, so one row is the whole answer. The newest is also the
-      // last one retention will prune, so a shared link stays resolvable for as
-      // long as any link would.
+      // The newest is also the last one retention prunes, so a shared link
+      // lasts as long as any could.
       const history = buildEditorial
         ? await editorial(c).listRevisions(id, translation.locale, { limit: 1 })
         : { edges: [] };
@@ -787,16 +734,9 @@ export const buildContentTranslationRoutes = <
 
   /**
    * Which languages this record is publicly reachable in, and under which URL.
-   *
-   * Exists for the cache, and only incidentally for the screen. The front end
-   * talks to the API over HTTP, so it cannot evaluate the fallback rule itself -
-   * and a second implementation of "is this locale public" living in the AdminCP
-   * is exactly the copy that drifts, with a stale page in one language as the
-   * symptom. It takes this snapshot on each side of a mutation and expires the
-   * difference.
-   *
-   * `can_view`, because it says no more than the public API already does - which
-   * languages have a page, and what its slug is.
+   * The front end takes this snapshot on each side of a mutation and expires
+   * the difference, so it needs no copy of the fallback rule. `can_view`,
+   * because the public API already says as much.
    */
   const publicLocales = buildRoute({
     pluginId,
@@ -850,8 +790,7 @@ export const buildContentTranslationRoutes = <
       ? [transitionRoute("publish"), transitionRoute("unpublish")]
       : []),
     ...(editorialEnabled ? [revisionList, revisionDetail, restore()] : []),
-    // `editorial.preview` already requires `publicApi`, so this exists only for a
-    // localized content type that has a public API to preview against.
+    // `editorial.preview` already requires `publicApi`.
     ...(definition.editorial.preview.enabled ? [previewToken] : []),
     ...(definition.publicApi.enabled ? [publicLocales] : []),
   ];

@@ -1,0 +1,447 @@
+---
+title: Content list
+description: Build a paginated Content Engine list page with defineContentList, contentListQueryOptions, ContentListResults and ContentListPagination.
+icon: SquaresFour
+implementation:
+  objective: Add a public list page with pagination, and optionally search and sorting, for an existing content type.
+  decisions:
+    - Which items does the page list? Offer content types with a public API from the plugins in the project.
+    - Where does the list live? Recommend a URL next to the items' own pages, such as the plural of the type's name.
+    - How many items fit on a page? From 1 to 50; recommend 10 to 12.
+    - Should readers search or sort? Offer the type's text fields for search and its orderable fields plus the publish date for sorting.
+  constraints:
+    - Declare the list with `defineContentList` and fetch it with `contentListQueryOptions` and an inline `fetcher` call, as the guide shows.
+    - Render the list with `ContentListResults` and `ContentListPagination`, and build the head with `contentListPageHead`.
+    - Add `searchableFields` and `orderableFields` to `publicApi` instead of filtering in the browser.
+  related:
+    - title: List API
+      href: /docs/content-engine/public-lists-api
+    - title: Embedded list
+      href: /docs/content-engine/public-lists-embed
+    - title: Content page
+      href: /docs/content-engine/public-pages
+---
+
+import { ImgDocs } from "@/components/fumadocs/img";
+import listPage from "./public-lists-news.webp";
+import listSearch from "./public-lists-news-search.webp";
+
+A content list is a page such as `/news` that shows published records a page at a time. The Content Engine provides the data, paging and list states; your plugin owns the route, row layout and words.
+
+This continues the article from [Public API](/docs/content-engine/public-api). Publish more than 10 articles in the AdminCP first, so the list has a second page.
+
+<Steps>
+
+<Step>
+
+### Declare the list
+
+Create `src/pages/article-list.ts`. `defineContentList` names the sorts and page size. `contentListQueryOptions` turns the URL state into [TanStack Query](/docs/dev/cache) options; write the `fetcher` call inline in `fetch` so it stays typed:
+
+```ts title="plugins/newsroom/src/pages/article-list.ts"
+import type { ContentListSearch } from "@vitnode/core/tanstack/content";
+
+import {
+  contentListQueryOptions,
+  defineContentList,
+} from "@vitnode/core/tanstack/content";
+import { fetcher } from "@vitnode/core/tanstack/fetcher";
+
+import { manifest } from "@/manifest.gen";
+
+/** `/news`: published articles, newest first, 10 a page. */
+export const articleList = defineContentList({
+  defaultSort: "newest",
+  pageSize: 10,
+  sorts: {
+    newest: { order: "desc", orderBy: "publishedAt" },
+  },
+});
+
+export type ArticleListSearch = ContentListSearch<
+  (typeof articleList.sorts)[number]
+>;
+
+export const articlesQueryOptions = (request: {
+  locale: string;
+  search: ArticleListSearch;
+}) =>
+  contentListQueryOptions({
+    ...request,
+    queryKey: [manifest.id, "articles"],
+    fetch: async ({ search }) => {
+      const res = await fetcher({
+        plugin: manifest.id,
+        method: "get",
+        module: "content/news",
+        path: "/",
+        args: { query: articleList.apiQuery(search) },
+      });
+      if (res.status !== 200) {
+        throw new Error(`Loading articles answered ${res.status}.`);
+      }
+
+      return await res.json();
+    },
+  });
+```
+
+| Name                 | What it is                                                                    |
+| -------------------- | ----------------------------------------------------------------------------- |
+| `sorts`              | Maps a URL value to the API's `orderBy` and `order`. `publishedAt` is always orderable |
+| `ArticleListSearch`  | The list state the URL holds: `page`, and later `q` and `sort`                |
+| `apiQuery(search)`   | Builds `first`, `page`, `orderBy` and `order` for the list route              |
+
+</Step>
+
+<Step>
+
+### Add the route
+
+Edit `src/routes.ts` and add the page:
+
+```ts title="plugins/newsroom/src/routes.ts (excerpt)"
+import { articleList } from "./pages/article-list"; // [!code ++]
+
+export const routes = definePluginRoutes([
+  // [!code ++:5]
+  page("/news", {
+    component: lazy(() => import("./pages/articles-page")),
+    messages: ["newsroom.articles"],
+    search: articleList.parseSearch,
+  }),
+]);
+```
+
+`search` cleans the query string before the loader sees it: `/news?page=2` becomes `{ page: 2 }`, and `/news?page=1` equals `/news`. `messages` loads the `newsroom.articles` translations for the page and its head.
+
+</Step>
+
+<Step>
+
+### Write the page
+
+Create `src/pages/articles-page.tsx`:
+
+```tsx title="plugins/newsroom/src/pages/articles-page.tsx"
+import type { PluginRoutePageProps } from "@vitnode/core/routing";
+
+import { DateFormat } from "@vitnode/core/components/date-format";
+import { LOADER_DATA_QUERY_META } from "@vitnode/core/lib/query-client";
+import {
+  contentListPageHead,
+  ContentListPagination,
+  ContentListResults,
+} from "@vitnode/core/tanstack/content";
+import { HrefLink } from "@vitnode/core/tanstack/link";
+import {
+  defineRoute,
+  type RouteLoadContext,
+} from "@vitnode/core/tanstack/plugin-routes";
+import { useTranslations } from "use-intl";
+
+import type { ArticleListSearch } from "./article-list";
+
+import { articleList, articlesQueryOptions } from "./article-list";
+
+const loadArticles = async (
+  { locale, queryClient }: RouteLoadContext,
+  search: ArticleListSearch,
+) =>
+  // A failed list becomes a message on the page, not an error page.
+  await queryClient
+    .query({
+      ...articlesQueryOptions({ locale, search }),
+      meta: LOADER_DATA_QUERY_META,
+    })
+    .catch(() => null);
+
+type ArticlesPageData = Awaited<ReturnType<typeof loadArticles>>;
+
+export const route = defineRoute<ArticlesPageData, ArticleListSearch>({
+  load: async ({ context, search }) => await loadArticles(context, search),
+
+  head: ({ search, t }) =>
+    contentListPageHead({
+      description: t("newsroom.articles.desc"),
+      pathname: "/news",
+      search,
+      title: t("newsroom.articles.title"),
+    }),
+});
+
+const ArticlesPage = ({
+  loaderData: articles,
+  search,
+}: PluginRoutePageProps<ArticlesPageData, ArticleListSearch>) => {
+  const t = useTranslations("newsroom.articles");
+
+  return (
+    <div className="container mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8">
+      <h1 className="text-3xl font-semibold tracking-tight text-balance">
+        {t("title")}
+      </h1>
+
+      <ContentListResults
+        className="flex flex-col divide-y rounded-lg border"
+        empty={<p className="text-muted-foreground">{t("empty")}</p>}
+        error={<p className="text-destructive">{t("error")}</p>}
+        getKey={article => article.id}
+        isError={articles === null}
+        isFiltered={articleList.isFiltered(search)}
+        itemClassName="flex flex-col gap-1 p-4"
+        items={articles?.edges}
+        label={t("title")}
+        loading={null}
+        noResults={<p className="text-muted-foreground">{t("empty")}</p>}
+        renderItem={article => (
+          <>
+            <HrefLink
+              className="text-lg font-medium hover:underline"
+              href={`/news/${article.slug}`}
+            >
+              {article.title}
+            </HrefLink>
+            {article.publishedAt ? (
+              <span className="text-muted-foreground text-sm">
+                <DateFormat date={article.publishedAt} />
+              </span>
+            ) : null}
+          </>
+        )}
+      />
+
+      {articles ? (
+        <ContentListPagination
+          hrefFor={page => articleList.href("/news", { ...search, page })}
+          label={t("pagination")}
+          pageInfo={articles.pageInfo}
+        />
+      ) : null}
+    </div>
+  );
+};
+
+export default ArticlesPage;
+```
+
+| Part                    | What it does                                                                                                                                       |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The loader              | Warms the query with `queryClient.query`, so the list is in the server-rendered HTML. `LOADER_DATA_QUERY_META` keeps it out of the cache payload, since the router already sends loader data |
+| `.catch(() => null)`    | Turns a failed request into `null`, so `ContentListResults` shows `error` instead of breaking the page                                            |
+| `ContentListResults`    | Picks `error`, `empty` (nothing published), `noResults` (nothing matches a search) or the rows                                                    |
+| `ContentListPagination` | Renders real links from `articleList.href`, so paging works before hydration and crawlers follow it. Nothing when there is one page               |
+| `contentListPageHead`   | Sets the title and description. Page 2 and later get `noindex, follow`                                                                            |
+
+</Step>
+
+<Step>
+
+### Add the labels
+
+Add the `articles` keys to `src/locales/en.json`, inside `newsroom`:
+
+```json title="plugins/newsroom/src/locales/en.json"
+{
+  "newsroom": {
+    "articles": {
+      "title": "News",
+      "desc": "The latest articles from our team.",
+      "empty": "No articles yet. Check back soon.",
+      "error": "The articles could not be loaded. Try again in a moment.",
+      "pagination": "Article pages"
+    }
+  }
+}
+```
+
+</Step>
+
+</Steps>
+
+## Check the result
+
+Open `http://localhost:3000/news`:
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={listPage}
+  alt="The News page listing ten published articles with their dates under a Search articles field and a sort select, and Previous, 1, 2 and Next links below"
+/>
+
+1. The ten newest published articles show. `Release notes for October` is a draft, so it never appears.
+2. Click **2**. The URL becomes `/news?page=2` and the remaining articles show.
+3. Titles link to `/news/{slug}`, which [Content page](/docs/content-engine/public-pages) creates.
+
+## Add search
+
+Searching narrows the list on the server. Add `searchableFields` to `publicApi` in `src/content/article.ts`:
+
+```ts title="plugins/newsroom/src/content/article.ts"
+  publicApi: {
+    path: "news",
+    fields: ["id", "title", "slug", "body", "publishedAt"],
+    searchableFields: ["title"], // [!code ++]
+  },
+```
+
+Then edit `src/pages/articles-page.tsx` in three places. First, the imports:
+
+```tsx title="plugins/newsroom/src/pages/articles-page.tsx"
+import { Input } from "@vitnode/core/components/ui/input";
+import {
+  contentListPageHead,
+  ContentListPagination,
+  ContentListResults,
+  useContentListSearchInput, // [!code ++]
+} from "@vitnode/core/tanstack/content";
+import { useTransition } from "react";
+```
+
+Second, the search state at the top of `ArticlesPage`, which now also reads `navigate`:
+
+```tsx title="plugins/newsroom/src/pages/articles-page.tsx"
+const ArticlesPage = ({
+  loaderData: articles,
+  navigate, // [!code ++]
+  search,
+}: PluginRoutePageProps<ArticlesPageData, ArticleListSearch>) => {
+  const t = useTranslations("newsroom.articles");
+  // [!code ++:15]
+  const [isPending, startTransition] = useTransition();
+  const update = (patch: Partial<ArticleListSearch>) => {
+    startTransition(async () => {
+      await navigate({
+        resetScroll: false,
+        search: articleList.withSearch(search, patch),
+      });
+    });
+  };
+  const input = useContentListSearchInput({
+    onCommit: q => {
+      update({ q });
+    },
+    value: search.q,
+  });
+```
+
+Third, the field below the `<h1>`, and two props on `ContentListResults`:
+
+```tsx title="plugins/newsroom/src/pages/articles-page.tsx"
+<div className="flex flex-col gap-3 md:flex-row md:items-center" role="search">
+  <Input
+    aria-label={t("search_label")}
+    className="md:flex-1"
+    onChange={event => {
+      input.setValue(event.target.value);
+    }}
+    onKeyDown={event => {
+      if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+        input.commit();
+      }
+    }}
+    placeholder={t("search_label")}
+    type="search"
+    value={input.value}
+  />
+</div>
+
+<ContentListResults
+  isFetching={isPending} // [!code ++]
+  noResults={<p className="text-muted-foreground">{t("no_results")}</p>} // [!code highlight]
+  // ...the other props stay as they are
+/>
+```
+
+- `useContentListSearchInput` calls `onCommit` when typing pauses. Enter commits at once.
+- `withSearch` writes `?q=` and goes back to page 1.
+- `isFetching` keeps the current results on screen, dimmed and `aria-busy`, while the next ones load.
+
+Add `"search_label": "Search articles"` and `"no_results": "No articles match your search."` to the `articles` labels.
+
+## Add sorting
+
+Add `orderableFields: ["title"]` to `publicApi`, then more sorts to `articleList`:
+
+```ts title="plugins/newsroom/src/pages/article-list.ts"
+  sorts: {
+    newest: { order: "desc", orderBy: "publishedAt" },
+    oldest: { order: "asc", orderBy: "publishedAt" }, // [!code ++]
+    title: { order: "asc", orderBy: "title" }, // [!code ++]
+  },
+```
+
+Render a select next to the search field, using the same `update` function:
+
+```tsx title="plugins/newsroom/src/pages/articles-page.tsx"
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@vitnode/core/components/ui/native-select";
+
+<NativeSelect
+  aria-label={t("sort_label")}
+  onChange={event => {
+    update({ sort: articleList.sorts.find(sort => sort === event.target.value) });
+  }}
+  value={search.sort ?? articleList.defaultSort}
+>
+  {articleList.sorts.map(sort => (
+    <NativeSelectOption key={sort} value={sort}>
+      {t(`sort.${sort}`)}
+    </NativeSelectOption>
+  ))}
+</NativeSelect>;
+```
+
+Label each sort under `articles.sort`, such as `"sort": { "newest": "Newest first", "oldest": "Oldest first", "title": "Title A–Z" }`, and add `"sort_label": "Sort articles"`. The default sort never appears in the URL.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={listSearch}
+  alt="The News page with a Search articles field and a sort select set to Title A–Z, listing articles alphabetically"
+/>
+
+## Keep list rows light
+
+The list returns every field in `fields`, including each body. Name the fields a row needs in `listFields`; the single-record route still returns all of `fields`:
+
+```ts title="plugins/newsroom/src/content/article.ts"
+  publicApi: {
+    path: "news",
+    fields: ["id", "title", "slug", "body", "publishedAt"],
+    listFields: ["id", "title", "slug", "publishedAt"], // [!code ++]
+  },
+```
+
+## Add a filter
+
+1. List the field in `publicApi.filterableFields`: a relation, an enum or a [container](/docs/content-engine/containers).
+2. Add a parser for its URL value in `defineContentList({ filters })`. [List API](/docs/content-engine/public-lists-api#definecontentlist) lists the parsers.
+3. Pass the value to the list route in `fetch`.
+
+## How the list URL behaves
+
+| Topic          | Behavior                                                                                                                                                                                                                         |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Normalized URLs | `parseSearch` drops unknown keys, invalid values, `page=1` and the default sort. `/news?sort=newest&page=1&utm_source=x` and `/news` share a query key and a canonical link                                                    |
+| Locales        | On a [localized](/docs/content-engine/localization) type, pass `locale` in the query. With `fallback: "default"`, an untranslated record falls back to the default language, and its row says which under `locale`. An unknown `?locale=` answers `404` |
+| Pagination     | `ContentListPagination` reads `currentPage`, `totalPages`, `hasNextPage` and `hasPreviousPage` from `pageInfo`. A `page` past the end gets the last page. The route also accepts `cursor` for "Older"/"Newer" links, as in [Container pages](/docs/content-engine/container-frontend#add-the-desk-page) |
+| Caching        | The API caches each list read per query and locale; every publish, edit, unpublish, hide or delete of the type expires it. TanStack Query keeps a browser copy for `RECORD_STALE_TIME`, so a page that writes records invalidates its list |
+
+### Hidden records
+
+With [`visibility`](/docs/content-engine/content-visibility#who-can-still-see-it), a signed-in author, editor or moderator also gets the hidden records they may see.
+
+- Those rows carry `hidden: true`. Mark them, for example with `HiddenIcon` from `@vitnode/core/components/hidden-icon`.
+- That response is `private, no-store` and skips the API cache.
+- A route with a page `cache` serves signed-in visitors the guest HTML. Refetch the list in the browser under a key that includes the viewer, like the blog's `blogViewerPostsQueryOptions`.
+- For your own counts or queries, combine `contentListHiddenAccess` and `contentPublicListCondition` from `@vitnode/api/content/server`.
+
+### Lists in the sitemap
+
+The [sitemap](/docs/content-engine/seo#sitemap) route lists records, not lists. Add the list's own URL, such as `/news`, where your app builds `/sitemap.xml`.
+
+The blog plugin builds `/blog` and `/blog/category/:slug` from the same pieces in `plugins/blog/src/pages/blog-list.ts` and `blog-queries.ts`.

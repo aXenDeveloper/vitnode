@@ -1,7 +1,7 @@
 import type { Context } from "hono";
 
 import { OpenAPIHono } from "@hono/zod-openapi";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PermissionsStaffArgs } from "@/lib/permission-staff";
 import type { SiteNavigationDocument } from "@/lib/site-navigation";
@@ -13,6 +13,7 @@ import {
   core_site_status,
 } from "@/database/site";
 import { core_users } from "@/database/users";
+import { IN_PROCESS_REQUEST_SCOPE } from "@/lib/request-scope";
 import { siteNavigationRoute } from "@/modules/site/routes/navigation.route";
 import { siteSettingsRoute } from "@/modules/site/routes/settings.route";
 import { createTestCache } from "@/tests/cache";
@@ -139,7 +140,7 @@ const createWorld = async ({
       headers: { "x-guest": "1", ...headers },
     });
 
-  return { app, emitted, guest, memory, put };
+  return { app, cache, emitted, guest, memory, put };
 };
 
 describe("Navigation admin routes", () => {
@@ -407,6 +408,35 @@ describe("GET /settings?include=navigation", () => {
     expect(
       decodeURIComponent(included.headers.get("x-vitnode-cache-tags") ?? ""),
     ).toContain("core:site-navigation");
+  });
+
+  it("shares only site data across one render and checks access for each caller", async () => {
+    const { app, cache } = await createWorld({ offline: true });
+    const env = { [IN_PROCESS_REQUEST_SCOPE]: {} };
+    const entry = vi.spyOn(cache, "entry");
+    const path = "/site/settings?include=navigation";
+    const guest = { headers: { "x-guest": "1" } };
+
+    const [staff, publicView] = await Promise.all([
+      app.request(path, {}, env),
+      app.request(path, guest, env),
+    ]);
+    expect(await staff.json()).toHaveProperty("navigation");
+    expect(await publicView.json()).not.toHaveProperty("navigation");
+    expect((await app.request("/site/navigation", guest, env)).status).toBe(
+      503,
+    );
+    expect((await app.request("/site/navigation", {}, env)).status).toBe(200);
+    const reads = (name: string) =>
+      entry.mock.calls.filter(([definition]) => definition.name === name)
+        .length;
+    expect(reads("site.status")).toBe(1);
+    expect(reads("site.settings")).toBe(1);
+    expect(reads("site.navigation.snapshot")).toBe(1);
+
+    await app.request(path, guest, { [IN_PROCESS_REQUEST_SCOPE]: {} });
+    expect(reads("site.status")).toBe(2);
+    expect(reads("site.settings")).toBe(2);
   });
 
   it("withholds the menus from guests of an offline site, uncacheably", async () => {

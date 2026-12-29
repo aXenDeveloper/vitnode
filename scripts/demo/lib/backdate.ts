@@ -80,6 +80,64 @@ export const backdateReports = async (
 };
 
 /**
+ * Dates a post's approval queue entries to the post (`at`) and its edits to
+ * `editedAt`. Decided ones count as decided at the same moment.
+ */
+const backdateSubmissions = async (
+  sql: DemoSql,
+  contentTypeId: string,
+  itemId: number,
+  at: string,
+  editedAt: string,
+): Promise<void> => {
+  for (const [kind, when] of [
+    ["create", at],
+    ["edit", editedAt],
+  ] as const) {
+    await sql(
+      `update core_content_submissions set "createdAt" = $1::timestamp, "updatedAt" = $1::timestamp, "decidedAt" = case when "decidedAt" is null then null else $1::timestamp end where "contentTypeId" = $2 and "itemId" = $3 and kind = $4`,
+      [when, contentTypeId, String(itemId), kind],
+    );
+  }
+};
+
+/**
+ * Dates what a post and its edits left behind: approval queue entries, the
+ * edits' revisions, the search entry, mentions and notifications about it.
+ */
+export const backdatePostRecords = async (
+  sql: DemoSql,
+  type: string,
+  post: { at: string; edits: readonly string[]; id: number },
+): Promise<void> => {
+  const itemId = String(post.id);
+  const updatedAt = post.edits.at(-1) ?? post.at;
+  await backdateSubmissions(sql, type, post.id, post.at, updatedAt);
+  const updates = await sql(
+    `select id from core_content_revisions where "contentTypeId" = $1 and "itemId" = $2 and operation = 'update' order by id`,
+    [type, itemId],
+  );
+  for (const [index, row] of updates.entries()) {
+    await sql(
+      `update core_content_revisions set "createdAt" = $1::timestamp where id = $2`,
+      [post.edits[index] ?? updatedAt, Number(row.id)],
+    );
+  }
+  await sql(
+    `update core_search_index set "createdAt" = $1::timestamp, "updatedAt" = $2::timestamp, "indexedAt" = $2::timestamp where "itemType" = $3 and "itemId" = $4`,
+    [post.at, updatedAt, type, itemId],
+  );
+  await sql(
+    `update core_mentions set "createdAt" = $1::timestamp where "targetType" = $2 and "targetId" = $3`,
+    [post.at, type, itemId],
+  );
+  await sql(
+    `update core_notifications set "createdAt" = $1::timestamp, "lastActivityAt" = $1::timestamp where "subjectType" = $2 and "subjectId" = $3`,
+    [post.at, type, itemId],
+  );
+};
+
+/**
  * Deleted posts keep their slugs for redirects, which would stop the next
  * demo run from posting the same titles. Removes the slug history of the
  * demo's own posts in `ids` whose row in `table` is gone.
@@ -95,6 +153,29 @@ export const deleteSlugHistory = async (
     `delete from core_content_slug_history h where h."contentTypeId" = $1 and h."itemId" = any($2::text[]) and not exists (select 1 from ${table} t where t.id::text = h."itemId")`,
     [contentTypeId, `{${ids.map(String).join(",")}}`],
   );
+};
+
+/** Dates a notification, found by its idempotency key, to when it was sent. */
+export const backdateNotification = async (
+  sql: DemoSql,
+  type: string,
+  idempotencyKey: string,
+  at: string,
+): Promise<void> => {
+  const events = await sql(
+    `update core_notification_events set "createdAt" = $1::timestamp where type = $2 and "idempotencyKey" = $3 returning id`,
+    [at, type, idempotencyKey],
+  );
+  for (const event of events) {
+    await sql(
+      `update core_notifications set "createdAt" = $1::timestamp, "lastActivityAt" = $1::timestamp where "latestEventId" = $2`,
+      [at, Number(event.id)],
+    );
+    await sql(
+      `update core_notification_receipts set "createdAt" = $1::timestamp where "eventId" = $2`,
+      [at, Number(event.id)],
+    );
+  }
 };
 
 /**
@@ -115,20 +196,12 @@ export const backdateWarnings = async (
       `update core_audit_logs set "createdAt" = $1::timestamp where action = 'warning.issued' and metadata->>'warningId' = $2`,
       [warning.at, String(warning.id)],
     );
-    const events = await sql(
-      `update core_notification_events set "createdAt" = $1::timestamp where type = 'core.warning_issued' and "idempotencyKey" = $2 returning id`,
-      [warning.at, `warning:${String(warning.id)}`],
+    await backdateNotification(
+      sql,
+      "core.warning_issued",
+      `warning:${String(warning.id)}`,
+      warning.at,
     );
-    for (const event of events) {
-      await sql(
-        `update core_notifications set "createdAt" = $1::timestamp, "lastActivityAt" = $1::timestamp where "latestEventId" = $2`,
-        [warning.at, Number(event.id)],
-      );
-      await sql(
-        `update core_notification_receipts set "createdAt" = $1::timestamp where "eventId" = $2`,
-        [warning.at, Number(event.id)],
-      );
-    }
     const reportId = rows[0]?.reportId;
     if (typeof reportId !== "number") continue;
     await sql(

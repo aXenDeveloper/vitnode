@@ -95,6 +95,8 @@ const NOTIFICATIONS_RECENT_SIZE = 8;
 const NOTIFICATIONS_FEED_PAGE_SIZE = 20;
 const MENTION_NOTIFICATION_TYPE = "core.mention";
 
+export const NOTIFICATION_SETTINGS_HREF = "/settings/notifications";
+
 export const NOTIFICATIONS_FEED_FILTERS = [
   "unread",
   "mentions",
@@ -164,7 +166,7 @@ export interface NotificationPreferenceTypeView {
   defaultEmail: NotificationEmailMode;
   description: null | string;
   emailModes: NotificationEmailMode[];
-  /** Lucide icon name in kebab case, or `null` when the type sets none. */
+  /** Phosphor icon name in kebab case, or `null` when the type sets none. */
   icon: null | string;
   id: string;
   inAppAvailable: boolean;
@@ -183,6 +185,14 @@ export interface NotificationPreferenceTypeView {
 export interface NotificationPreferencesView {
   /** `false` while the email switch also mutes email from follows. */
   followEmailEnabled: boolean;
+  push: {
+    /** How many browsers the member turned push on in. */
+    devices: number;
+    /** Whether the site sends web push at all. */
+    enabled: boolean;
+    /** `false` sends push without content. */
+    previews: boolean;
+  };
   types: NotificationPreferenceTypeView[];
 }
 

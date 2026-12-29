@@ -9,6 +9,13 @@ import { newBuildPluginApiCore } from "./plugin";
 
 const ALLOWLIST = [
   "GET /admin/session",
+  // The admin's own two-factor sign-in, part of getting into the AdminCP.
+  "GET /admin/mfa",
+  "POST /admin/mfa/totp/setup",
+  "POST /admin/mfa/totp/enable",
+  "POST /admin/mfa/confirm",
+  "POST /admin/mfa/confirm/passkey",
+  "POST /admin/mfa/confirm/passkey/options",
   // Activity Logs `can_view`, or `can_view` on the content type - see the route.
   "GET /admin/activity-logs/entity",
   "GET /admin/staff/permission-catalog",

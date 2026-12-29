@@ -1,0 +1,87 @@
+---
+title: Plugin commands
+description: List the plugins a VitNode app uses with vitnode plugin list, and check them with vitnode plugin validate before a build or in CI.
+icon: PuzzlePiece
+---
+
+`vitnode plugin list` shows which plugins your app uses and where they come from. `vitnode plugin validate` loads each plugin the way your app will, so a broken plugin fails here with a clear message instead of halfway through a build.
+
+Run both inside an app or plugin folder, such as `cd apps/web && pnpm vitnode plugin list`, since the workspace root has no `vitnode`. To create a plugin, see [Create a plugin](/docs/dev/plugins/create).
+
+## List plugins
+
+```bash
+pnpm vitnode plugin list
+```
+
+```txt
+◆ VitNode
+  Plugins
+
+  Plugin           Version           Source
+  ────────────────────────────────────────────
+  @vitnode/blog    2.0.0-canary.13   workspace
+  @vitnode/forum   2.0.0-canary.13   workspace
+  newsroom         0.1.0             workspace
+  site-notes       0.1.0             workspace
+
+  4 plugins configured in this app
+```
+
+The list comes from your app's `vitnode.config.ts`, read by the loader the app's build uses. `--verbose` adds each plugin's path and description.
+
+| Value              | Meaning                                                       |
+| ------------------ | ------------------------------------------------------------- |
+| `workspace`        | A package in this repository                                  |
+| `package`          | Installed from a registry into `node_modules`                 |
+| `(not configured)` | A workspace plugin your app doesn't use yet                   |
+| `not installed`    | The app's config names the plugin, but the package is missing |
+
+## Validate plugins
+
+```bash
+pnpm vitnode plugin validate              # every plugin, or the one you are in
+pnpm vitnode plugin validate site-notes   # one plugin, by id, package name or folder
+```
+
+```txt
+◆ VitNode
+  Validate plugins
+
+  site-notes  ../../plugins/site-notes
+  ✓ Package  0.1.0
+  ✓ Plugin definition
+  ✓ API definition
+  ✓ Routes  3 routes
+  ✓ Translations  en
+  ✓ AdminCP navigation
+  ✓ Database schema  1 table
+
+  ✓ 1 plugin valid
+```
+
+Validation reads the plugin's `dist` files, so build the plugin first (its `build:plugins` script, or `pnpm build:plugins` at the workspace root). Each check runs only when the plugin has that part:
+
+| Check              | Fails when                                                                                                                 |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| Package            | `package.json` is missing, `name` is not a valid plugin id, `type` is not `module`, or `exports` lacks `./*` or `./config` |
+| Build output       | `dist/src/config.js` is missing: build the plugin first                                                                    |
+| Plugin definition  | `dist/src/config.js` exports no `buildPlugin()` factory, or its `pluginId` is not the package name                         |
+| API definition     | `dist/src/config.api.js` exports no working `buildApiPlugin()` factory, or its `pluginId` does not match                   |
+| Routes             | The route tree does not compile, or a `lazy(() => import(...))` page file is missing                                       |
+| Translations       | A locale file is unreadable, lacks the plugin's top-level key, or a route's `messages` namespace is missing. Missing keys only warn (`!`), so a half-translated language doesn't block a release |
+| AdminCP navigation | A nav item requires an admin permission the plugin does not register with `buildApiPlugin({ permissionStaff })`, or a moderator permission |
+| Database schema    | A schema module fails to load, or two modules declare the same table                                                       |
+
+A failure says what is wrong and where:
+
+```txt
+  ✖ AdminCP navigation
+      AdminCP navigation item /admin/site-notes requires the permission notes.can_create,
+      but site-notes does not declare it in the admin permissions of its defineStaffPermissions(manifest, {...}).
+      dist/src/admin/nav.js
+
+✖ 1 plugin failed validation: site-notes
+```
+
+`vitnode plugin validate` exits with code `1` when any plugin is invalid, so it can gate a [CI job](/docs/dev/cli/ci). An unknown plugin name exits with code `2` and lists the known plugins.

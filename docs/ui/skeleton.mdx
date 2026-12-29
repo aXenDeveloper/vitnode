@@ -1,0 +1,46 @@
+---
+title: Skeleton
+description: Pulsing placeholders shaped like the content that's on its way.
+icon: Selection
+---
+
+## Preview
+
+<Playground
+  name="skeleton"
+  type={{
+    className: {
+      description:
+        'Size and shape. The block is muted with rounded corners and nothing else.',
+      type: 'string',
+    },
+  }}
+/>
+
+## Usage
+
+```ts
+import { Skeleton } from '@vitnode/core/components/ui/skeleton'
+```
+
+```tsx
+<Skeleton className="size-12 rounded-full" />
+<Skeleton className="h-4 w-full" />
+```
+
+## Match the real layout
+
+<Preview name="skeleton-card" />
+
+Build the skeleton from the same parts as the loaded UI, so nothing jumps when
+the data arrives.
+
+```tsx
+<div aria-busy={isLoading}>{isLoading ? <ThreadSkeleton /> : <Thread />}</div>
+```
+
+## Accessibility
+
+- A skeleton is decoration and ships with `aria-hidden="true"`. Mark the
+  region that's loading with `aria-busy="true"` instead.
+- The pulse only plays when reduced motion is off. Otherwise it holds still.

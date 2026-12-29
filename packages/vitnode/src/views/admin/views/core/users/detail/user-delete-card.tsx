@@ -1,4 +1,8 @@
-import { BanIcon, RotateCwIcon, Trash2Icon } from "lucide-react";
+import {
+  ArrowClockwiseIcon,
+  ProhibitIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -10,19 +14,22 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogCancel,
   DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AuthCard } from "@/views/auth/auth-card";
+import { AuthDialogHeader } from "@/views/auth/auth-dialog-header";
 
 import type { AdminMutationResult } from "../../shared/admin-mutation";
 import type { DeleteAdminUserResult } from "../deletions/deletions-mutations";
 import type { AdminUserDetail } from "./user-query";
 
-import { isAdminMutationError } from "../../shared/admin-mutation";
+import {
+  isAdminConfirmationCancelled,
+  isAdminMutationError,
+} from "../../shared/admin-mutation";
 
 const UserDeleteForm = React.lazy(async () =>
   import("./user-delete-form").then(module => ({
@@ -79,7 +86,10 @@ export const UserDeletionNotice = ({
   const failed = pending.status === "failed";
 
   return (
-    <Alert icon={<Trash2Icon />} variant={failed ? "destructive" : "warning"}>
+    <Alert
+      icon={<TrashIcon aria-hidden weight="duotone" />}
+      variant={failed ? "destructive" : "warning"}
+    >
       <AlertTitle>
         {failed
           ? t("failed_title", { attempts: pending.attempts })
@@ -109,12 +119,13 @@ export const UserDeletionNotice = ({
       <div className="flex flex-wrap gap-2 pt-2">
         {failed ? (
           <ConfirmActionAlertDialog
-            description={t("retry.desc", { name: user.name })}
-            icon={<RotateCwIcon />}
+            description={t("retry.desc")}
+            icon={<ArrowClockwiseIcon aria-hidden />}
             onSubmit={async ({ onClose }) => {
               const result = await onRetry(pending.id);
               onClose();
               if (isAdminMutationError(result)) {
+                if (isAdminConfirmationCancelled(result.error)) return;
                 showError(result.error.status);
 
                 return;
@@ -131,21 +142,21 @@ export const UserDeletionNotice = ({
             }}
             textSubmit={
               <>
-                <RotateCwIcon aria-hidden="true" />
+                <ArrowClockwiseIcon aria-hidden="true" />
                 {t("retry.confirm")}
               </>
             }
-            title={t("retry.title")}
+            title={t("retry.title", { name: user.name })}
           >
             <Button size="sm" variant="destructive">
-              <RotateCwIcon aria-hidden="true" />
+              <ArrowClockwiseIcon aria-hidden="true" />
               {t("retry.action")}
             </Button>
           </ConfirmActionAlertDialog>
         ) : null}
         <ConfirmActionAlertDialog
-          description={t("cancel.desc", { name: user.name })}
-          icon={<BanIcon />}
+          description={t("cancel.desc")}
+          icon={<ProhibitIcon aria-hidden weight="duotone" />}
           onSubmit={async ({ onClose }) => {
             const result = await onCancel(pending.id);
             onClose();
@@ -161,14 +172,14 @@ export const UserDeletionNotice = ({
           submitVariant="default"
           textSubmit={
             <>
-              <BanIcon aria-hidden="true" />
+              <ProhibitIcon aria-hidden="true" weight="duotone" />
               {t("cancel.confirm")}
             </>
           }
-          title={t("cancel.title")}
+          title={t("cancel.title", { name: user.name })}
         >
           <Button size="sm" variant="outline">
-            <BanIcon aria-hidden="true" />
+            <ProhibitIcon aria-hidden="true" weight="duotone" />
             {t("cancel.action")}
           </Button>
         </ConfirmActionAlertDialog>
@@ -192,37 +203,41 @@ export const UserDeleteCard = ({
       <DangerZoneItem description={<p>{t("desc")}</p>} title={t("title")}>
         <Dialog>
           <DialogTrigger render={<Button size="sm" variant="destructive" />}>
-            <Trash2Icon aria-hidden="true" />
+            <TrashIcon aria-hidden="true" weight="duotone" />
             {t("action")}
           </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>
-                {t("dialog_title", { name: user.name })}
-              </DialogTitle>
-              <DialogDescription className="leading-relaxed text-pretty">
-                {t("dialog_desc")}
-              </DialogDescription>
-            </DialogHeader>
-            <React.Suspense
-              fallback={
-                <div aria-busy="true" className="flex flex-col gap-4">
-                  <span className="sr-only" role="status">
-                    {t("dialog_title", { name: user.name })}
-                  </span>
-                  <Skeleton className="h-16 w-full" />
-                  <Skeleton className="h-16 w-full" />
-                  <Skeleton className="h-9 w-40" />
-                </div>
+          <DialogContent framed>
+            <AuthCard
+              footer={<DialogCancel />}
+              form={
+                <>
+                  <AuthDialogHeader
+                    description={t("dialog_desc")}
+                    icon={TrashIcon}
+                    title={t("dialog_title", { name: user.name })}
+                  />
+                  <React.Suspense
+                    fallback={
+                      <div aria-busy="true" className="flex flex-col gap-4">
+                        <span className="sr-only" role="status">
+                          {t("dialog_title", { name: user.name })}
+                        </span>
+                        <Skeleton className="h-16 w-full" />
+                        <Skeleton className="h-16 w-full" />
+                        <Skeleton className="h-9 w-full" />
+                      </div>
+                    }
+                  >
+                    <UserDeleteForm
+                      onDelete={onDelete}
+                      onErased={onErased}
+                      onFailure={showError}
+                      user={user}
+                    />
+                  </React.Suspense>
+                </>
               }
-            >
-              <UserDeleteForm
-                onDelete={onDelete}
-                onErased={onErased}
-                onFailure={showError}
-                user={user}
-              />
-            </React.Suspense>
+            />
           </DialogContent>
         </Dialog>
       </DangerZoneItem>

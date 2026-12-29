@@ -115,6 +115,7 @@ export type VisualEditorAction =
   | { index: number; type: "remove-invalid"; zoneId: string }
   | { layout: BlockAreaLayout; ref: EditorNodeRef; type: "update-area-layout" }
   | { ref: EditorNodeRef; type: "duplicate" }
+  | { ref: EditorNodeRef; type: "toggle-lock" }
   | { ref: EditorNodeRef; type: "remove" }
   | { ref: EditorNodeRef; type: "set-variant"; variant: string | undefined }
   | { ref: EditorNodeRef; type: "unwrap-area" }

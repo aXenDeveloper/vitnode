@@ -6,7 +6,8 @@ import { topicContent } from "@/database/topics";
 
 import { loadReplies, zodTopicReplies } from "../lib/feed-replies";
 import { json } from "../lib/json-response";
-import { zodTopicIds, zodTopicIdsQuery } from "../lib/reads";
+import { parseTopicIds, zodTopicIdsQuery } from "../lib/reads";
+import { loadEffectiveSolutions } from "../lib/solution-eligibility";
 import { forumStatsHeaders, iso, loadTopicStats } from "../lib/stats";
 
 /**
@@ -32,6 +33,8 @@ export const feedLiveRoute = buildRoute({
               id: z.number(),
               lastActivityAt: z.string().nullable(),
               replies: zodTopicReplies,
+              /** Has a public solution now. */
+              solved: z.boolean(),
             }),
           ),
         }),
@@ -41,22 +44,20 @@ export const feedLiveRoute = buildRoute({
     },
   },
   handler: async c => {
-    const parsed = zodTopicIds.safeParse(
-      c.req.valid("query").ids.split(",").map(Number),
-    );
-    if (!parsed.success) {
-      throw new HTTPException(400, { message: "Invalid topic ids." });
-    }
+    const requested = parseTopicIds(c.req.valid("query").ids);
     const service = topicContent.publicService?.(c);
     if (!service?.findManyByIds) {
       throw new HTTPException(500, { message: "Topics have no public API." });
     }
 
-    const rows = await service.findManyByIds([...new Set(parsed.data)]);
+    const rows = await service.findManyByIds([...new Set(requested)], {
+      select: ["id", "publishedAt"],
+    });
     const ids = rows.map(row => row.id);
-    const [stats, replies, headers] = await Promise.all([
+    const [stats, replies, solved, headers] = await Promise.all([
       loadTopicStats(c, ids),
       loadReplies(c, ids),
+      loadEffectiveSolutions(c, ids),
       forumStatsHeaders(c),
     ]);
     const statsById = new Map(stats.map(item => [item.topicId, item]));
@@ -72,6 +73,7 @@ export const feedLiveRoute = buildRoute({
             // Like the ranking: the last comment, or the topic itself.
             lastActivityAt: stat?.lastCommentAt ?? iso(row.publishedAt),
             replies: replies.get(row.id) ?? { first: null, latest: [] },
+            solved: solved.has(row.id),
           };
         }),
       },

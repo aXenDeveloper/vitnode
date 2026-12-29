@@ -1,3 +1,4 @@
+import { HouseIcon } from "@phosphor-icons/react/ssr";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -12,7 +13,6 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { HouseIcon } from "lucide-react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { EditWidgetsControl } from "@/blocks/edit-widgets-context";
@@ -100,9 +100,13 @@ const mount = async (
 };
 
 const openMenu = async () => {
-  fireEvent.click(
-    await screen.findByRole("button", { name: "core.global.mobile_nav.menu" }),
-  );
+  const trigger = await screen.findByRole("button", {
+    name: "core.global.mobile_nav.menu",
+  });
+  await act(async () => {
+    fireEvent.click(trigger);
+    await vi.dynamicImportSettled();
+  });
 
   return await screen.findByRole("dialog");
 };
@@ -150,6 +154,26 @@ describe("the mobile user menu", () => {
 
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();
+    });
+  });
+
+  it("returns focus to the same trigger on Escape", async () => {
+    await mount();
+    const trigger = await screen.findByRole("button", {
+      name: "core.global.mobile_nav.menu",
+    });
+    trigger.focus();
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+
+    const drawer = await openMenu();
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    expect(trigger.getAttribute("aria-controls")).toBe(drawer.id);
+    fireEvent.keyDown(drawer, { key: "Escape" });
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(document.activeElement).toBe(trigger);
+      expect(trigger.getAttribute("aria-expanded")).toBe("false");
     });
   });
 

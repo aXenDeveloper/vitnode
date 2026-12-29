@@ -4,7 +4,7 @@ import type {
   PublicSiteSettings,
 } from "@vitnode/api/lib/site-settings";
 
-import { resolveSiteIdentity } from "@vitnode/api/lib/site-settings";
+import { resolveSiteIdentity } from "@vitnode/api/lib/site-identity";
 
 /** One icon of the web app manifest's `icons`. */
 export interface VitNodeWebAppIcon {

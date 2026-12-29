@@ -5,6 +5,8 @@ import { z } from "zod";
 
 import type { WebSocketRegistry } from "@/ws/create-registry";
 
+import { createMembershipSweeper } from "@/ws/membership-sweeper";
+
 import type { ReactionsRegistry } from "../targets";
 import type {
   ReactionsLiveClientMessage,
@@ -12,6 +14,7 @@ import type {
   ReactionsLiveServerMessage,
 } from "./protocol";
 
+import { readReactionVersions } from "../service";
 import { findReactionTarget } from "../targets";
 import {
   REACTIONS_LIVE_MAX_IDS_PER_MESSAGE,
@@ -34,8 +37,6 @@ const clientMessageSchema = z.strictObject({
   type: z.enum(["join", "leave"]),
 }) satisfies z.ZodType<ReactionsLiveClientMessage>;
 
-const JOIN_WINDOW_MS = 60_000;
-
 interface Membership {
   c: Context;
   checkedAt: number;
@@ -53,6 +54,8 @@ const logError = (message: string, error: unknown): void => {
 };
 
 const sendTo = (ws: WSContext, data: ReactionsLiveServerMessage): void => {
+  // The socket may close while a join or reauthorization reads the database.
+  if (ws.readyState >= 2) return;
   try {
     ws.send(JSON.stringify({ data, id: reactionsLiveChannel.id }));
   } catch {
@@ -101,15 +104,13 @@ export const createReactionsLiveServer = ({
 }) => {
   const bySocket = new Map<WSContext, Map<string, Membership>>();
   const byRoom = new Map<string, Set<Membership>>();
-  const joins = new WeakMap<WSContext, number[]>();
   const queues = new WeakMap<WSContext, Promise<void>>();
-  let sweeper: ReturnType<typeof setInterval> | undefined;
 
-  const countOf = (ws: WSContext): number =>
-    [...(bySocket.get(ws)?.values() ?? [])].reduce(
-      (total, membership) => total + membership.clientIds.size,
-      0,
-    );
+  const removeFromRoom = (membership: Membership): void => {
+    const members = byRoom.get(membership.room);
+    members?.delete(membership);
+    if (members?.size === 0) byRoom.delete(membership.room);
+  };
 
   const drop = (membership: Membership, clientId: string): void => {
     registry.leave(membership.ws, membership.room, clientId);
@@ -119,9 +120,7 @@ export const createReactionsLiveServer = ({
     const rooms = bySocket.get(membership.ws);
     rooms?.delete(membership.room);
     if (rooms?.size === 0) bySocket.delete(membership.ws);
-    const members = byRoom.get(membership.room);
-    members?.delete(membership);
-    if (members?.size === 0) byRoom.delete(membership.room);
+    removeFromRoom(membership);
   };
 
   const revoke = (membership: Membership): void => {
@@ -145,11 +144,11 @@ export const createReactionsLiveServer = ({
 
   /** Re-checks memberships with one `access` call per socket and target type. */
   const recheck = async (memberships: Membership[]): Promise<void> => {
-    const groups = new Map<string, Membership[]>();
-    for (const membership of memberships) {
-      const key = `${String(bySocketKey(membership.ws))}|${membership.pluginId}|${membership.type}`;
-      groups.set(key, [...(groups.get(key) ?? []), membership]);
-    }
+    const groups = Map.groupBy(
+      memberships,
+      membership =>
+        `${String(bySocketKey(membership.ws))}|${membership.pluginId}|${membership.type}`,
+    );
 
     await Promise.all(
       [...groups.values()].map(async group => {
@@ -175,40 +174,17 @@ export const createReactionsLiveServer = ({
     );
   };
 
-  const sweep = async (): Promise<void> => {
-    const due = [...bySocket.values()]
-      .flatMap(rooms => [...rooms.values()])
-      .filter(membership => membership.checkedAt + reauthMs <= now());
-    if (due.length > 0) await recheck(due);
-    if (bySocket.size === 0) {
-      clearInterval(sweeper);
-      sweeper = undefined;
-    }
-  };
-
-  const startSweeper = (): void => {
-    if (sweeper) return;
-    sweeper = setInterval(
-      bind(() => {
-        sweep().catch((error: unknown) => {
-          logError("Reactions live sweep error:", error);
-        });
-      }),
-      REACTIONS_LIVE_SWEEP_MS,
-    );
-    sweeper.unref?.();
-  };
-
-  const allowJoin = (ws: WSContext): boolean => {
-    const recent = (joins.get(ws) ?? []).filter(
-      at => at > now() - JOIN_WINDOW_MS,
-    );
-    const allowed = recent.length < REACTIONS_LIVE_MAX_JOINS_PER_MINUTE;
-    if (allowed) recent.push(now());
-    joins.set(ws, recent);
-
-    return allowed;
-  };
+  const { allowJoin, countOf, startSweeper, stop, sweep } =
+    createMembershipSweeper({
+      bind,
+      bySocket,
+      now,
+      reauthMs,
+      recheck,
+      intervalMs: REACTIONS_LIVE_SWEEP_MS,
+      joinsPerMinute: REACTIONS_LIVE_MAX_JOINS_PER_MINUTE,
+      onError: error => logError("Reactions live sweep error:", error),
+    });
 
   const handleMessage = async (
     c: Context,
@@ -287,13 +263,23 @@ export const createReactionsLiveServer = ({
     }
     if (rooms.size === 0) bySocket.delete(ws);
 
+    if (joined.length > 0) startSweeper();
+
+    // Only after the join so no change can fall between snapshot and
+    // subscription. A missing stamp makes the browser reconcile over HTTP.
+    const ids = message.ids.filter(id => readable.has(id));
+    const versions = await readReactionVersions(c.get("db"), target, ids).catch(
+      () => undefined,
+    );
     sendTo(ws, {
       clientId: message.clientId,
       refused,
+      versions:
+        versions &&
+        Object.fromEntries(ids.map(id => [roomOf(id), versions.get(id) ?? 0])),
       rooms: joined,
       type: "joined",
     });
-    if (joined.length > 0) startSweeper();
   };
 
   return {
@@ -339,11 +325,7 @@ export const createReactionsLiveServer = ({
       const rooms = bySocket.get(ws);
       if (!rooms) return;
       bySocket.delete(ws);
-      for (const membership of rooms.values()) {
-        const members = byRoom.get(membership.room);
-        members?.delete(membership);
-        if (members?.size === 0) byRoom.delete(membership.room);
-      }
+      for (const membership of rooms.values()) removeFromRoom(membership);
     },
     /** Drops every local member of `room` at once - its target was deleted. */
     revokeRoom: (room: string): void => {
@@ -351,10 +333,7 @@ export const createReactionsLiveServer = ({
         revoke(membership);
       }
     },
-    stop: (): void => {
-      clearInterval(sweeper);
-      sweeper = undefined;
-    },
+    stop,
     sweep,
   };
 };

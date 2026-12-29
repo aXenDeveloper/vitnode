@@ -1,4 +1,4 @@
-import { SearchIcon } from "lucide-react";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -10,7 +10,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
+import {
+  InputGroup,
+  InputGroupAddon,
+} from "@/components/ui/input-group-layout";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSearchDialog } from "@/tanstack/search/use-search-dialog";
@@ -24,18 +27,21 @@ import type {
 const importSearchAdminDialog = async () =>
   await import("./search-dialog-content");
 
+const subscribeToNothing = () => () => undefined;
+
 const SearchAdminDialogSkeleton = () => {
   const t = useTranslations("admin.global");
 
   return (
     <div
       aria-busy
-      className="bg-muted ring-border rounded-xl p-1 shadow-2xl ring-1"
+      className="bg-muted ring-border rounded-xl p-1 shadow-xl ring-1"
     >
-      <div className="bg-popover ring-border flex h-14 items-center gap-3 rounded-lg px-4 ring-1 sm:h-16 sm:px-5">
-        <SearchIcon
+      <div className="bg-popover ring-border flex h-14 items-center gap-3 rounded-lg px-4 shadow-xs ring-1 sm:h-16 sm:px-5">
+        <MagnifyingGlassIcon
           aria-hidden
           className="text-muted-foreground size-5 shrink-0 sm:size-6"
+          weight="duotone"
         />
         <span className="text-muted-foreground flex-1 truncate text-lg sm:text-xl">
           {t("search.placeholder")}
@@ -72,12 +78,11 @@ export const SearchAdminContent = ({
     null | typeof SearchAdminDialogContent
   >(null);
   const pendingHrefRef = React.useRef<null | string>(null);
-  const [isApple, setIsApple] = React.useState<boolean | undefined>(undefined);
-
-  React.useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect, react-you-might-not-need-an-effect/no-initialize-state
-    setIsApple(/Mac|iPhone|iPad|iPod/.test(navigator.userAgent));
-  }, []);
+  const isApple = React.useSyncExternalStore(
+    subscribeToNothing,
+    () => /Mac|iPhone|iPad|iPod/.test(navigator.userAgent),
+    () => undefined,
+  );
 
   const prepare = async () => {
     prepareRef.current ??= Promise.all([
@@ -94,7 +99,7 @@ export const SearchAdminContent = ({
     await prepareRef.current;
   };
 
-  const { changeOpen, close, dialogProps, open, toggleFromKeyboard } =
+  const { changeOpen, close, dialogProps, mounted, open, toggleFromKeyboard } =
     useSearchDialog({ prepare });
 
   const onShortcut = React.useEffectEvent((event: KeyboardEvent) => {
@@ -144,7 +149,7 @@ export const SearchAdminContent = ({
         size="icon-sm"
         variant="ghost"
       >
-        <SearchIcon />
+        <MagnifyingGlassIcon aria-hidden weight="duotone" />
       </Button>
 
       <InputGroup
@@ -164,7 +169,7 @@ export const SearchAdminContent = ({
           {tCore("search_placeholder")}
         </button>
         <InputGroupAddon>
-          <SearchIcon />
+          <MagnifyingGlassIcon aria-hidden weight="duotone" />
         </InputGroupAddon>
 
         {isApple !== undefined && (
@@ -177,28 +182,30 @@ export const SearchAdminContent = ({
         )}
       </InputGroup>
 
-      <Dialog
-        onOpenChange={changeOpen}
-        onOpenChangeComplete={handleOpenChangeComplete}
-        open={open}
-      >
-        <DialogContent {...dialogProps} showCloseButton={false}>
-          <DialogHeader className="sr-only">
-            <DialogTitle>{t("search.title")}</DialogTitle>
-            <DialogDescription>{t("search.desc")}</DialogDescription>
-          </DialogHeader>
-          {PreparedContent ? (
-            React.createElement(PreparedContent, {
-              items,
-              onNavigate: navigateOnClose,
-              open,
-              searchUsers,
-            })
-          ) : (
-            <SearchAdminDialogSkeleton />
-          )}
-        </DialogContent>
-      </Dialog>
+      {mounted && (
+        <Dialog
+          onOpenChange={changeOpen}
+          onOpenChangeComplete={handleOpenChangeComplete}
+          open={open}
+        >
+          <DialogContent {...dialogProps} showCloseButton={false}>
+            <DialogHeader className="sr-only">
+              <DialogTitle>{t("search.title")}</DialogTitle>
+              <DialogDescription>{t("search.desc")}</DialogDescription>
+            </DialogHeader>
+            {PreparedContent ? (
+              React.createElement(PreparedContent, {
+                items,
+                onNavigate: navigateOnClose,
+                open,
+                searchUsers,
+              })
+            ) : (
+              <SearchAdminDialogSkeleton />
+            )}
+          </DialogContent>
+        </Dialog>
+      )}
     </>
   );
 };

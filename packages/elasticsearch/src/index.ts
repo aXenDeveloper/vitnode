@@ -1,4 +1,4 @@
-import type { estypes } from "@elastic/elasticsearch";
+import type { ClientOptions, estypes } from "@elastic/elasticsearch";
 import type { ContentId } from "@vitnode/api/content";
 import type {
   SearchDocument,
@@ -8,7 +8,9 @@ import type {
   SearchResult,
 } from "@vitnode/api/models/search";
 
-import { Client, errors } from "@elastic/elasticsearch";
+import { Client, errors, HttpConnection } from "@elastic/elasticsearch";
+import { SearchDocumentsRejectedError } from "@vitnode/api/models/search";
+import { queueSearchStoreFill } from "@vitnode/api/modules/search/lib/rebuild";
 
 const DEFAULT_INDEX = "vitnode";
 const DEFAULT_SIZE = 20;
@@ -16,6 +18,15 @@ const MAX_SIZE = 100;
 const MAX_SEARCH_OFFSET = 10_000;
 // Terms per delete-by-query, well under the 65,536 `terms` default limit.
 const DELETE_MANY_CHUNK = 1000;
+/** More collections than any install registers; terms buckets need a bound. */
+const MAX_TYPE_BUCKETS = 100;
+
+/**
+ * The client's default connection needs undici's `Pool`, which Bun's built-in
+ * undici does not implement: every request would fail there. The cast is for the
+ * client's typings, which mix the ESM and CommonJS copies of this class.
+ */
+const BunConnection = HttpConnection as unknown as ClientOptions["Connection"];
 
 const parseSearchOffset = (
   cursor: string | undefined,
@@ -62,26 +73,27 @@ interface EsSource {
   languageCode: string;
   metadata: Record<string, unknown>;
   pluginId: string;
+  /** Active topic tag ids: exact `term` filters, one per required tag. */
+  tagIds?: number[];
+  /** The same tags' labels, analyzed for ordinary text search. */
+  tagLabels?: string;
   title: string;
   url: null | string;
 }
-
-const itemKeyOf = (itemId: ContentId): string => String(itemId);
 
 const docId = (
   itemType: string,
   itemId: ContentId,
   languageCode: string,
-): string => `${itemType}:${itemKeyOf(itemId)}:${languageCode}`;
+): string => `${itemType}:${String(itemId)}:${languageCode}`;
 
 interface EsErrorBody {
   error?: { type?: string };
 }
 
-const isIndexAlreadyExistsError = (error: unknown): boolean =>
+const isErrorOfType = (error: unknown, type: string): boolean =>
   error instanceof errors.ResponseError &&
-  (error.body as EsErrorBody | undefined)?.error?.type ===
-    "resource_already_exists_exception";
+  (error.body as EsErrorBody | undefined)?.error?.type === type;
 
 const toSource = (doc: SearchDocument): EsSource => ({
   // `SearchModel` resolves ownership before any provider sees the document, so
@@ -90,7 +102,7 @@ const toSource = (doc: SearchDocument): EsSource => ({
   pluginId: doc.pluginId ?? "core",
   itemType: doc.itemType,
   ...(typeof doc.itemId === "number" ? { itemId: doc.itemId } : {}),
-  itemKey: itemKeyOf(doc.itemId),
+  itemKey: String(doc.itemId),
   languageCode: doc.languageCode ?? "",
   authorIds: [...new Set(doc.authorIds ?? [])],
   title: doc.title,
@@ -99,6 +111,8 @@ const toSource = (doc: SearchDocument): EsSource => ({
   containerId: doc.containerId ?? null,
   accessScopes: [...new Set(doc.accessScopes ?? [])],
   accessScopeCount: new Set(doc.accessScopes ?? []).size,
+  tagIds: [...new Set(doc.tagIds ?? [])],
+  tagLabels: [...new Set(doc.tagLabels ?? [])].join(" "),
   url: doc.url ?? null,
   isPublic: doc.isPublic ?? true,
   isHidden: doc.isHidden ?? false,
@@ -156,6 +170,14 @@ const buildFilters = (
   }
   if (params.authorId !== undefined) {
     filter.push({ term: { authorIds: params.authorId } });
+  }
+  if (params.authorIds?.length) {
+    filter.push({ terms: { authorIds: [...params.authorIds] } });
+  }
+  // Every selected tag is required: one exact `term` per id, in the filter
+  // context, so tags narrow the hits before scoring, counts and pagination.
+  for (const tagId of new Set(params.tagIds ?? [])) {
+    filter.push({ term: { tagIds: tagId } });
   }
   if (params.containerId !== undefined) {
     filter.push({ term: { containerId: params.containerId } });
@@ -234,7 +256,7 @@ const buildQuery = (
         {
           multi_match: {
             query: term,
-            fields: ["title^3", "content"],
+            fields: ["title^3", "tagLabels^2", "content"],
             type: "best_fields",
           },
         },
@@ -318,6 +340,7 @@ export const ElasticsearchSearchAdapter = (
     }
 
     client ??= new Client({
+      ...(process.versions.bun ? { Connection: BunConnection } : {}),
       node: options.node,
       cloud: options.cloudId ? { id: options.cloudId } : undefined,
       auth: options.apiKey
@@ -330,7 +353,8 @@ export const ElasticsearchSearchAdapter = (
     return client;
   };
 
-  const createIndexIfMissing = async (): Promise<void> => {
+  /** Creates the index unless it exists. `true` when this call created it. */
+  const createIndexIfMissing = async (): Promise<boolean> => {
     const es = getClient();
     if (await es.indices.exists({ index })) {
       await es.indices.putMapping({
@@ -341,10 +365,14 @@ export const ElasticsearchSearchAdapter = (
           imageId: { type: "integer" },
           isHidden: { type: "boolean" },
           itemKey: { type: "keyword" },
+          // Existing documents get the tag fields on the next rebuild; until
+          // then a tag filter finds only re-indexed items.
+          tagIds: { type: "integer" },
+          tagLabels: { type: "text" },
         },
       });
 
-      return;
+      return false;
     }
 
     try {
@@ -364,6 +392,8 @@ export const ElasticsearchSearchAdapter = (
             containerId: { type: "integer" },
             accessScopes: { type: "keyword" },
             accessScopeCount: { type: "integer" },
+            tagIds: { type: "integer" },
+            tagLabels: { type: "text" },
             url: { type: "keyword" },
             isPublic: { type: "boolean" },
             isHidden: { type: "boolean" },
@@ -373,14 +403,29 @@ export const ElasticsearchSearchAdapter = (
           },
         },
       });
+
+      return true;
     } catch (error) {
-      if (!isIndexAlreadyExistsError(error)) throw error;
+      if (!isErrorOfType(error, "resource_already_exists_exception")) {
+        throw error;
+      }
+
+      return false;
     }
   };
 
-  const ensureIndex = async (): Promise<void> => {
+  /**
+   * Makes sure the index exists, once per process. A newly created index is
+   * empty, so creating one queues a rebuild from the canonical table - with the
+   * context of whichever request got here first.
+   */
+  const ensureIndex = async (
+    c: Parameters<SearchProviderApiPlugin["index"]>[0],
+  ): Promise<void> => {
     if (ensured) return;
-    ensuring ??= createIndexIfMissing();
+    ensuring ??= createIndexIfMissing().then(async created => {
+      if (created) await queueSearchStoreFill(c);
+    });
 
     try {
       await ensuring;
@@ -388,6 +433,39 @@ export const ElasticsearchSearchAdapter = (
     } catch (error) {
       ensuring = undefined;
       throw error;
+    }
+  };
+
+  const deleteMany: SearchProviderApiPlugin["deleteMany"] = async (
+    c,
+    itemType,
+    itemIds,
+  ) => {
+    if (itemIds.length === 0) return;
+    await ensureIndex(c);
+
+    for (let start = 0; start < itemIds.length; start += DELETE_MANY_CHUNK) {
+      const chunk = itemIds.slice(start, start + DELETE_MANY_CHUNK);
+      const numericIds = chunk.filter(id => typeof id === "number");
+
+      await getClient().deleteByQuery(
+        {
+          index,
+          query: {
+            bool: {
+              filter: [{ term: { itemType } }],
+              minimum_should_match: 1,
+              should: [
+                { terms: { itemKey: chunk.map(String) } },
+                ...(numericIds.length > 0
+                  ? [{ terms: { itemId: numericIds } }]
+                  : []),
+              ],
+            },
+          },
+        },
+        { ignore: [404] },
+      );
     }
   };
 
@@ -401,6 +479,7 @@ export const ElasticsearchSearchAdapter = (
       timeDecay: true,
       authorBoost: true,
       languageScopedDelete: true,
+      tagFilters: true,
     },
 
     /**
@@ -436,8 +515,47 @@ export const ElasticsearchSearchAdapter = (
       return response.count ?? 0;
     },
 
-    index: async (_c, doc) => {
-      await ensureIndex();
+    // Anonymous filters return an ordered bucket for every collection,
+    // including empty ones. A top-N terms aggregation can drop rare types.
+    countCollections: async (_c, itemTypes: readonly string[]) => {
+      const response = await getClient()
+        .search<never, Record<"types", estypes.AggregationsFiltersAggregate>>({
+          index,
+          size: 0,
+          track_total_hits: false,
+          allow_partial_search_results: false,
+          aggs: {
+            types: {
+              filters: {
+                filters: itemTypes.map(itemType => ({ term: { itemType } })),
+              },
+            },
+          },
+        })
+        .catch((error: unknown) => {
+          if (isErrorOfType(error, "index_not_found_exception")) return null;
+          throw error;
+        });
+      if (response === null) return new Map(itemTypes.map(type => [type, 0]));
+
+      const buckets = response.aggregations?.types.buckets;
+      if (
+        response.timed_out ||
+        response._shards.failed !== 0 ||
+        !Array.isArray(buckets) ||
+        buckets.length !== itemTypes.length ||
+        buckets.some(
+          bucket =>
+            !Number.isSafeInteger(bucket.doc_count) || bucket.doc_count < 0,
+        )
+      )
+        throw new Error("Incomplete Elasticsearch collection counts.");
+
+      return new Map(itemTypes.map((type, i) => [type, buckets[i].doc_count]));
+    },
+
+    index: async (c, doc) => {
+      await ensureIndex(c);
       await getClient().index({
         index,
         id: docId(doc.itemType, doc.itemId, doc.languageCode ?? ""),
@@ -445,9 +563,9 @@ export const ElasticsearchSearchAdapter = (
       });
     },
 
-    bulkIndex: async (_c, docs) => {
+    bulkIndex: async (c, docs) => {
       if (docs.length === 0) return;
-      await ensureIndex();
+      await ensureIndex(c);
 
       const operations = docs.flatMap(doc => [
         {
@@ -459,13 +577,22 @@ export const ElasticsearchSearchAdapter = (
         toSource(doc),
       ]);
 
-      await getClient().bulk({ operations, refresh: false });
+      const response = await getClient().bulk({ operations, refresh: false });
+      if (!response.errors) return;
+
+      // A bulk request answers 200 even when it refused some of the documents.
+      const refused = response.items.flatMap(({ index: item }) =>
+        item?.error ? [item] : [],
+      );
+      throw new SearchDocumentsRejectedError(
+        `Elasticsearch refused ${refused.length} of ${docs.length} documents. First: ${refused[0]?._id}: ${refused[0]?.error?.reason ?? refused[0]?.error?.type}`,
+      );
     },
 
     // One document per language shares an (itemType, itemId), so removing
     // every language variant takes a query. A named language is one known
     // document id - a plain delete, no index scan; a missing one is fine.
-    delete: async (_c, itemType, itemId, languageCode) => {
+    delete: async (c, itemType, itemId, languageCode) => {
       if (languageCode !== undefined) {
         await getClient().delete(
           { index, id: docId(itemType, itemId, languageCode) },
@@ -475,53 +602,10 @@ export const ElasticsearchSearchAdapter = (
         return;
       }
 
-      await ensureIndex();
-      await getClient().deleteByQuery(
-        {
-          index,
-          query: {
-            bool: {
-              filter: [{ term: { itemType } }],
-              minimum_should_match: 1,
-              should: [
-                { term: { itemKey: itemKeyOf(itemId) } },
-                ...(typeof itemId === "number" ? [{ term: { itemId } }] : []),
-              ],
-            },
-          },
-        },
-        { ignore: [404] },
-      );
+      await deleteMany(c, itemType, [itemId]);
     },
 
-    deleteMany: async (_c, itemType, itemIds) => {
-      if (itemIds.length === 0) return;
-      await ensureIndex();
-
-      for (let start = 0; start < itemIds.length; start += DELETE_MANY_CHUNK) {
-        const chunk = itemIds.slice(start, start + DELETE_MANY_CHUNK);
-        const numericIds = chunk.filter(id => typeof id === "number");
-
-        await getClient().deleteByQuery(
-          {
-            index,
-            query: {
-              bool: {
-                filter: [{ term: { itemType } }],
-                minimum_should_match: 1,
-                should: [
-                  { terms: { itemKey: chunk.map(itemKeyOf) } },
-                  ...(numericIds.length > 0
-                    ? [{ terms: { itemId: numericIds } }]
-                    : []),
-                ],
-              },
-            },
-          },
-          { ignore: [404] },
-        );
-      }
-    },
+    deleteMany,
 
     clear: async (_c, itemType) => {
       await getClient().deleteByQuery(
@@ -541,8 +625,37 @@ export const ElasticsearchSearchAdapter = (
       }
     },
 
-    search: async (_c, params): Promise<SearchResult> => {
-      await ensureIndex();
+    /**
+     * Matching documents per collection, for the type filter's counts. The same
+     * query as {@link search} with no hits fetched, grouped by `itemType`.
+     */
+    countByType: async (c, params) => {
+      await ensureIndex(c);
+
+      const res = await getClient().search<
+        EsSource,
+        Record<"types", estypes.AggregationsStringTermsAggregate>
+      >({
+        index,
+        size: 0,
+        query: buildQuery(params, undefined),
+        aggs: {
+          types: { terms: { field: "itemType", size: MAX_TYPE_BUCKETS } },
+        },
+      });
+
+      const buckets = res.aggregations?.types.buckets;
+
+      return Object.fromEntries(
+        (Array.isArray(buckets) ? buckets : []).map(bucket => [
+          String(bucket.key),
+          bucket.doc_count,
+        ]),
+      );
+    },
+
+    search: async (c, params): Promise<SearchResult> => {
+      await ensureIndex(c);
 
       const size = Math.min(params.first ?? DEFAULT_SIZE, MAX_SIZE);
       const from =

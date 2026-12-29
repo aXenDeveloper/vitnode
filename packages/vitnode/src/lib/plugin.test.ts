@@ -22,7 +22,7 @@ describe("buildPlugin manifest", () => {
     expect(plugin.manifest).toBe(BLOG);
   });
 
-  it("refuses an icon that is not a Lucide icon name", () => {
+  it("refuses an icon that is not a Phosphor icon name", () => {
     expect(() =>
       buildPlugin({ manifest: { ...BLOG, icon: "./assets/icon.svg" } }),
     ).toThrow(

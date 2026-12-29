@@ -1,6 +1,6 @@
+import { CaretRightIcon } from "@phosphor-icons/react/ssr";
 import { CONTENT_ACCESS_ACTIONS } from "@vitnode/api/content/access/const";
 import { cn } from "cn";
-import { ChevronRightIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
@@ -62,7 +62,7 @@ export const ContentAccessMatrixSkeleton = () => {
             </span>
           </div>
           {CONTENT_ACCESS_ACTIONS.map(action => (
-            <div className="self-start px-1 py-3" key={action}>
+            <div className="self-start py-3 sm:px-1" key={action}>
               <span className="flex flex-col items-center gap-1">
                 <Skeleton className="h-3.5 w-6 rounded-full" />
                 <span className="hidden h-8 flex-col items-center justify-center gap-1.5 sm:flex">
@@ -93,7 +93,10 @@ export const ContentAccessMatrixSkeleton = () => {
         <div className={MATRIX_ROW}>
           <div className="col-span-3 min-w-0 px-2 py-1.5 sm:col-span-2 sm:px-4">
             <span className="flex items-center gap-2 px-2 py-1.5">
-              <ChevronRightIcon className="text-muted-foreground size-4 shrink-0" />
+              <CaretRightIcon
+                aria-hidden
+                className="text-muted-foreground size-4 shrink-0"
+              />
               <span className="flex flex-col gap-1">
                 <span className="font-medium">{tMatrix("roles.label")}</span>
                 <Skeleton className="h-3 w-12" />

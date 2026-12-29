@@ -1,12 +1,11 @@
+import {
+  ArrowsClockwiseIcon,
+  KeyIcon,
+  PlugsIcon,
+  SlidersHorizontalIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { SSO_PROFILE_FIELDS } from "@vitnode/api/lib/shared/sso-profile";
-import {
-  KeyRoundIcon,
-  RefreshCwIcon,
-  RotateCwIcon,
-  Settings2Icon,
-  UnplugIcon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -18,30 +17,27 @@ import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-ac
 import { DateFormat } from "@/components/date-format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogTrigger } from "@/components/ui/dialog";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
+import { Dialog } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-  TooltipWithContent,
 } from "@/components/ui/tooltip";
+import { DetailFrame } from "@/views/admin/views/core/shared/detail-frame";
+import { IconDialogTrigger } from "@/views/admin/views/core/shared/icon-dialog-trigger";
 import {
   SETTINGS_ROW,
   SettingsGroup,
 } from "@/views/auth/settings/settings-group";
 import { SsoFieldsGroup } from "@/views/auth/settings/sso/sso-fields-group";
 import { SsoProviderMark } from "@/views/auth/settings/sso/sso-provider-badge";
-import { normalizeSSOProviders } from "@/views/auth/sso/providers";
+import {
+  normalizeSSOProviders,
+  type SSOProvider,
+} from "@/views/auth/sso/providers";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 
 import type { AdminUserDetail } from "./user-query";
 
@@ -55,7 +51,6 @@ import {
   adminUserSsoQueryOptions,
   countSignInMethods,
 } from "./user-account-query";
-import { DetailFrame } from "./user-profile-cards";
 import { adminUserQueryKey } from "./user-query";
 
 type Provider = SsoConnectionsApi["providers"][number];
@@ -118,15 +113,9 @@ const EditSsoDialog = ({
 
   return (
     <Dialog>
-      <TooltipWithContent text={t("edit")}>
-        <DialogTrigger
-          render={
-            <Button aria-label={t("edit")} size="icon-sm" variant="ghost" />
-          }
-        >
-          <Settings2Icon />
-        </DialogTrigger>
-      </TooltipWithContent>
+      <IconDialogTrigger tooltip={t("edit")}>
+        <SlidersHorizontalIcon aria-hidden weight="duotone" />
+      </IconDialogTrigger>
       <EditSheetContent
         description={t("editDesc", { name: user.name })}
         title={t("editTitle")}
@@ -197,6 +186,11 @@ const EditSsoDialog = ({
                         checked
                           ? t("syncOn", { provider: provider.name })
                           : t("syncOff", { provider: provider.name }),
+                        {
+                          description: checked
+                            ? t("syncOnDesc", { name: user.name })
+                            : t("syncOffDesc"),
+                        },
                       );
                     }}
                     provider={provider}
@@ -219,7 +213,7 @@ const DisconnectButton = ({
 }: {
   disabledReason?: string;
   onDisconnect: () => Promise<void>;
-  provider: Provider;
+  provider: SSOProvider;
   userName: string;
 }) => {
   const t = useTranslations("admin.user.show.sso");
@@ -227,13 +221,15 @@ const DisconnectButton = ({
 
   if (disabledReason) {
     return (
-      <TooltipWithContent text={disabledReason}>
-        <span>
-          <Button aria-label={label} disabled size="icon-sm" variant="ghost">
-            <UnplugIcon />
-          </Button>
-        </span>
-      </TooltipWithContent>
+      <Button
+        aria-label={label}
+        disabled
+        disabledTooltip={disabledReason}
+        size="icon-sm"
+        variant="ghost"
+      >
+        <PlugsIcon aria-hidden weight="duotone" />
+      </Button>
     );
   }
 
@@ -244,18 +240,18 @@ const DisconnectButton = ({
           name: userName,
           provider: provider.name,
         })}
-        icon={<UnplugIcon />}
+        icon={<SsoProviderMark heading provider={provider} />}
         onSubmit={async ({ onClose }) => {
           await onDisconnect();
           onClose();
         }}
-        textSubmit={t("disconnectSubmit")}
+        textSubmit={label}
         title={t("disconnectTitle", { provider: provider.name })}
       >
         <TooltipTrigger
           render={<Button aria-label={label} size="icon-sm" variant="ghost" />}
         >
-          <UnplugIcon />
+          <PlugsIcon aria-hidden weight="duotone" />
         </TooltipTrigger>
       </ConfirmActionAlertDialog>
       <TooltipContent>{label}</TooltipContent>
@@ -303,7 +299,7 @@ export const UserConnectedAccountsCard = ({
           <EditSsoDialog data={data} onSaved={refresh} user={user} />
         ) : null
       }
-      icon={KeyRoundIcon}
+      icon={KeyIcon}
       title={t("title")}
     >
       {isPending ? (
@@ -312,28 +308,18 @@ export const UserConnectedAccountsCard = ({
           <Skeleton className="h-12 w-full" />
         </div>
       ) : isError ? (
-        <Empty className="md:p-6" role="alert">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <UnplugIcon aria-hidden="true" />
-            </EmptyMedia>
-            <EmptyTitle>{t("loadError.title")}</EmptyTitle>
-            <EmptyDescription>{t("loadError.desc")}</EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <Button
-              isLoading={isFetching}
-              onClick={() => {
-                void refetch();
-              }}
-              size="sm"
-              variant="outline"
-            >
-              <RotateCwIcon aria-hidden="true" />
-              {tError("try_again")}
-            </Button>
-          </EmptyContent>
-        </Empty>
+        <LoadErrorEmpty
+          className="md:p-6"
+          description={t("loadError.desc")}
+          icon={<PlugsIcon aria-hidden="true" weight="duotone" />}
+          retry={{
+            isLoading: isFetching,
+            label: tError("try_again"),
+            onClick: () => void refetch(),
+            size: "sm",
+          }}
+          title={t("loadError.title")}
+        />
       ) : connected.length === 0 ? (
         <p className="text-muted-foreground text-sm leading-relaxed">
           {t("empty")}
@@ -343,17 +329,14 @@ export const UserConnectedAccountsCard = ({
           {connected.map(provider => {
             const fields = sourcedFields(data, provider.id);
             const { connection } = provider;
+            const view = views.find(item => item.id === provider.id) ?? {
+              id: provider.id,
+              name: provider.name,
+            };
 
             return (
               <li className="flex items-start gap-3 py-3" key={provider.id}>
-                <SsoProviderMark
-                  provider={
-                    views.find(view => view.id === provider.id) ?? {
-                      id: provider.id,
-                      name: provider.name,
-                    }
-                  }
-                />
+                <SsoProviderMark provider={view} />
                 <div className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
                   <span className="flex min-w-0 flex-col">
                     <span className="text-foreground truncate font-medium">
@@ -381,7 +364,7 @@ export const UserConnectedAccountsCard = ({
                       )}
                       {connection.syncOnSignIn && (
                         <Badge variant="secondary">
-                          <RefreshCwIcon />
+                          <ArrowsClockwiseIcon aria-hidden />
                           {t("syncsBadge")}
                         </Badge>
                       )}
@@ -390,7 +373,13 @@ export const UserConnectedAccountsCard = ({
                 </div>
                 {canEdit && (
                   <DisconnectButton
-                    disabledReason={isLastMethod ? t("lastMethod") : undefined}
+                    disabledReason={
+                      user.isHeld
+                        ? t("held")
+                        : isLastMethod
+                          ? t("lastMethod")
+                          : undefined
+                    }
                     onDisconnect={async () => {
                       const result = await disconnectAdminUserSso(
                         user.id,
@@ -417,7 +406,7 @@ export const UserConnectedAccountsCard = ({
                         },
                       );
                     }}
-                    provider={provider}
+                    provider={view}
                     userName={user.name}
                   />
                 )}

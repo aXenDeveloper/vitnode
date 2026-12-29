@@ -1,0 +1,120 @@
+---
+title: Toggle
+description: A two-state button that stays pressed, for on/off options like bold text, pinning a topic or watching a thread.
+icon: TextB
+---
+
+## Preview
+
+<Playground
+  name="toggle"
+  type={{
+    variant: {
+      description: 'Visual style.',
+      type: 'default | outline',
+      default: 'default',
+    },
+    size: {
+      description: 'Height and padding.',
+      type: 'sm | default | lg',
+      default: 'default',
+    },
+    children: {
+      description: 'Label, with an optional icon before it.',
+      type: 'ReactNode',
+    },
+    pressed: {
+      description: 'Controlled pressed state.',
+      type: 'boolean',
+    },
+    defaultPressed: {
+      description: 'Initial pressed state when uncontrolled.',
+      type: 'boolean',
+      default: 'false',
+    },
+    onPressedChange: {
+      description: 'Called when the pressed state changes.',
+      type: '(pressed: boolean, eventDetails) => void',
+    },
+    disabled: {
+      description: 'Blocks interaction.',
+      type: 'boolean',
+      default: 'false',
+    },
+  }}
+/>
+
+## Usage
+
+```ts
+import { TextBIcon } from '@phosphor-icons/react/ssr'
+import { Toggle } from '@vitnode/core/components/ui/toggle'
+```
+
+```tsx
+<Toggle aria-label="Bold">
+  <TextBIcon aria-hidden weight="duotone" />
+</Toggle>
+```
+
+A toggle keeps its pressed state. Screen readers announce it as pressed or not
+pressed through `aria-pressed`.
+
+## Controlled
+
+```tsx
+<Toggle onPressedChange={setIsWatching} pressed={isWatching}>
+  Watch thread
+</Toggle>
+```
+
+Pair `pressed` with `onPressedChange`, or use `defaultPressed` when you don't
+need the state.
+
+## Outline
+
+The `outline` variant adds a border, so the toggle reads as a control even when
+it's off.
+
+```ts
+import { PushPinIcon } from '@phosphor-icons/react/ssr'
+```
+
+```tsx
+<Toggle aria-label="Pin topic" variant="outline">
+  <PushPinIcon aria-hidden weight="duotone" />
+</Toggle>
+```
+
+## With text
+
+Put `data-icon="inline-start"` (or `inline-end`) on the icon to tighten the
+padding on that side.
+
+```ts
+import { BookmarkIcon } from '@phosphor-icons/react/ssr'
+```
+
+```tsx
+<Toggle variant="outline">
+  <BookmarkIcon aria-hidden data-icon="inline-start" weight="duotone" />
+  Bookmark
+</Toggle>
+```
+
+## Disabled
+
+```tsx
+<Toggle disabled>Lock topic</Toggle>
+```
+
+## Accessibility
+
+- Icon-only toggles need an `aria-label`.
+- Keep the label the same in both states. "Bold" plus the pressed state is
+  enough; swapping it to "Not bold" confuses screen readers.
+- For several related toggles, use [Toggle Group](/docs/ui/toggle-group).
+
+## API Reference
+
+[Base UI - Toggle](https://base-ui.com/react/components/toggle)

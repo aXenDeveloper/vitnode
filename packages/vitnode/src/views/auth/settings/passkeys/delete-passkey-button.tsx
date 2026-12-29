@@ -1,4 +1,4 @@
-import { Trash2Icon } from "lucide-react";
+import { KeyIcon, TrashIcon } from "@phosphor-icons/react/ssr";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
@@ -31,12 +31,14 @@ export const DeletePasskeyButton = ({
     <TooltipProvider>
       <Tooltip>
         <ConfirmActionAlertDialog
-          description={t("delete.desc", { name })}
-          icon={<Trash2Icon />}
+          description={t("delete.desc")}
+          icon={<KeyIcon aria-hidden weight="duotone" />}
           onSubmit={async ({ onClose }) => {
             const result = await onDelete({ id });
 
             if (!result.ok) {
+              if (result.failure === "cancelled") return;
+
               if (result.failure === "server_error") {
                 toast.error(tErrors("title"), {
                   description: tErrors("internal_server_error"),
@@ -63,7 +65,7 @@ export const DeletePasskeyButton = ({
             onClose();
           }}
           textSubmit={t("delete.confirm")}
-          title={t("delete.title")}
+          title={t("delete.title", { name })}
         >
           <TooltipTrigger
             render={
@@ -73,7 +75,7 @@ export const DeletePasskeyButton = ({
                 size="icon-sm"
                 variant="destructive"
               >
-                <Trash2Icon />
+                <TrashIcon aria-hidden weight="duotone" />
               </Button>
             }
           />

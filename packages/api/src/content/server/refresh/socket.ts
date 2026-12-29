@@ -11,6 +11,9 @@ import { currentRealtimeRuntime, currentRealtimeScope } from "@/ws/runtime";
 
 import type { ContentRefreshServer } from "./server";
 
+import { contentThreadHiddenAccess } from "../hidden-access";
+import { findContentModel } from "../model";
+import { threadRevision } from "../thread-revision";
 import { onContentRefreshRootChanged } from "./publish";
 import { createContentRefreshServer } from "./server";
 
@@ -36,7 +39,21 @@ export const contentRefreshServerOf = (
         `[VitNode] Content refresh needs a socket host; the ${owner.kind} runtime owns no sockets.`,
       );
     }
-    const server = createContentRefreshServer({ bind: owner.bind, registry });
+    const server = createContentRefreshServer({
+      bind: owner.bind,
+      registry,
+      revision: async (c, scope) => {
+        if (scope.kind !== "thread") return undefined;
+        const entry = findContentModel(
+          c.get("core")?.contentModels ?? [],
+          scope.contentTypeId,
+        );
+        if (!entry) return undefined;
+        const hidden = await contentThreadHiddenAccess(c, entry);
+
+        return await threadRevision(c, entry.model, scope.rootId, hidden);
+      },
+    });
     registry.onConnectionClose(server.onConnectionClose);
     owner.onRemoteRoomMessage((room, id, data) => {
       if (

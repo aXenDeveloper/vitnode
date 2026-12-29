@@ -13,6 +13,7 @@ import {
   loadSiteStatus,
   saveSiteStatus,
 } from "@/lib/site-status.server";
+import { json, jsonBody } from "@/modules/openapi";
 
 export const updateSiteStatusAdminRoute = buildRoute({
   adminStaffPermission: coreStaffPermissions.admin.site_status.canManage,
@@ -22,18 +23,10 @@ export const updateSiteStatusAdminRoute = buildRoute({
       "Switch the public site off or on, and set the reason and the planned opening time.",
     path: "/status",
     request: {
-      body: {
-        required: true,
-        content: { "application/json": { schema: zodSiteStatusUpdate } },
-      },
+      body: jsonBody(zodSiteStatusUpdate),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": { schema: z.object({ ok: z.literal(true) }) },
-        },
-        description: "Saved",
-      },
+      200: json(z.object({ ok: z.literal(true) }), "Saved"),
       400: {
         description:
           "The reason is missing in the default language, or the opening time is in the past",

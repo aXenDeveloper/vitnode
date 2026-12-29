@@ -10,10 +10,12 @@ import type { AnyContentTypeDefinition } from "../types";
 import type { ContentModel } from "./model";
 
 import { resolveStaffPermissions } from "../../lib/check-staff-permission";
+import { contentAuthorStanding } from "../../lib/moderation/sanctions/load";
 import { canWarnForContent } from "../../lib/moderation/warnings/access";
 import { getReactionCatalog } from "../../lib/reactions/catalog";
 import { resolveReactionPolicy } from "../../lib/reactions/policy";
 import { buildRoute } from "../../lib/route";
+import { json } from "../../modules/openapi";
 import { CONTENT_ACCESS_OPEN_FLAGS } from "../access/policy";
 import { contentRecordAccessFlags } from "../access/server/decide";
 import { contentAccessSourceOf } from "../access/server/source";
@@ -135,8 +137,8 @@ export const resolveContentViewerPermissions = async (
   const accessModel = model as unknown as Parameters<
     typeof contentRecordAccessFlags
   >[1];
-  // Replies are written under their parent's `comment` rule, everything else
-  // under the scope's `read` rule.
+  // Replies are edited under their parent's `comment` rule, everything else
+  // under the scope's `read` rule; `create` only decides who starts a record.
   const writeFlag: keyof ContentAccessFlags =
     contentAccessSourceOf(c, accessModel)?.kind === "parent"
       ? "canComment"
@@ -165,6 +167,9 @@ export const resolveContentViewerPermissions = async (
       targetType: definition.id,
     });
   };
+
+  const refused =
+    user !== null && (await contentAuthorStanding(c, user.id)) === "refused";
 
   const ownsAnyRow =
     user !== null &&
@@ -197,8 +202,7 @@ export const resolveContentViewerPermissions = async (
       const id = row.id as ContentId;
       const access =
         accessFlags.get(contentIdKey(id)) ?? CONTENT_ACCESS_OPEN_FLAGS;
-      // A record the viewer may not read is not described at all - not even
-      // to its author, whose access may have been taken away since.
+      // Not even described to its author, whose access may be gone.
       if (!access.canRead) return null;
       const isPublic = isContentBaseRowPublic(row);
       const ownerId = contentPublicWriteOwnerOf(definition, row);
@@ -221,7 +225,8 @@ export const resolveContentViewerPermissions = async (
           policy: effectiveContentPolicy(definition, container),
           row,
         });
-        canEdit = decision.allowed && access[writeFlag];
+        canEdit =
+          decision.allowed && access[writeFlag] && !(isOwner && refused);
       }
 
       const isPublished = isContentBaseRowPublic({ ...row, hiddenAt: null });
@@ -250,6 +255,7 @@ export const resolveContentViewerPermissions = async (
 
       const root = rootField ? row[rootField] : null;
       const canComment =
+        !refused &&
         access.canComment &&
         !(
           root !== null &&
@@ -263,6 +269,7 @@ export const resolveContentViewerPermissions = async (
         ...access,
         canClose,
         canComment,
+        canCreate: access.canCreate && !refused,
         canDelete,
         canEdit,
         canHide,
@@ -314,7 +321,7 @@ export const contentPermissionsRoute = <
     route: {
       method: "get",
       path: "/permissions",
-      description: `What the current visitor may do with each listed ${name}: read, comment on, download from, edit, delete, hide, close, move, report it or warn its author`,
+      description: `What the current visitor may do with each listed ${name}: read, comment on, download from, start another in the same place, edit, delete, hide, close, move, report it or warn its author`,
       request: {
         query: z.object({
           ids: z
@@ -324,32 +331,29 @@ export const contentPermissionsRoute = <
         }),
       },
       responses: {
-        200: {
-          content: {
-            "application/json": {
-              schema: z.object({
-                items: z.array(
-                  z.object({
-                    canClose: z.boolean(),
-                    canComment: z.boolean(),
-                    canDelete: z.boolean(),
-                    canDownloadAttachments: z.boolean(),
-                    canEdit: z.boolean(),
-                    canHide: z.boolean(),
-                    canMove: z.boolean(),
-                    canRead: z.boolean(),
-                    canReact: z.boolean(),
-                    canReport: z.boolean(),
-                    canView: z.boolean(),
-                    canWarn: z.boolean(),
-                    id: schemas.params.shape.id,
-                  }),
-                ),
+        200: json(
+          z.object({
+            items: z.array(
+              z.object({
+                canClose: z.boolean(),
+                canComment: z.boolean(),
+                canCreate: z.boolean(),
+                canDelete: z.boolean(),
+                canDownloadAttachments: z.boolean(),
+                canEdit: z.boolean(),
+                canHide: z.boolean(),
+                canMove: z.boolean(),
+                canRead: z.boolean(),
+                canReact: z.boolean(),
+                canReport: z.boolean(),
+                canView: z.boolean(),
+                canWarn: z.boolean(),
+                id: schemas.params.shape.id,
               }),
-            },
-          },
-          description: `One entry per ${name} the visitor may see, in the order asked. Others are left out`,
-        },
+            ),
+          }),
+          `One entry per ${name} the visitor may see, in the order asked. Others are left out`,
+        ),
         400: { description: `More than ${CONTENT_PUBLIC_MAX_PAGE_SIZE} ids` },
       },
     },

@@ -8,10 +8,7 @@ import { adminIdentityOf } from "../identity";
 import { requireAdminPermission } from "../screen";
 import { adminReportReasonsQuery } from "./query";
 
-export const ADMIN_REPORT_REASONS_NAMESPACES = [
-  "admin.moderation.report_reasons",
-  "core.global",
-] as const;
+export { ADMIN_REPORT_REASONS_NAMESPACES } from "../namespaces";
 
 export interface AdminReportReasonsRouteData {
   description: string;

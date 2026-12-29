@@ -1,0 +1,97 @@
+---
+title: Button
+description: EmailButton renders a call-to-action link for VitNode emails, with the same variants and sizes as the app button.
+icon: CursorClick
+---
+
+`EmailButton` is a call-to-action link for email templates, with the same variants and sizes as the app's button. It renders an `<a>`, the only element every mail client styles.
+
+## Preview
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import buttonPreviewImg from './button-preview.webp'
+
+<ImgDocs
+  src={buttonPreviewImg}
+  alt="Six email buttons stacked in a white card under the VitNode logo: a blue Default, a pale Secondary, a bordered Outline, a plain Ghost, a blue Link and a red Destructive"
+/>
+
+## Usage
+
+```ts
+import { EmailButton } from '@vitnode/api/emails/ui/button'
+```
+
+```tsx
+<EmailButton href="https://vitnode.com/">Default</EmailButton>
+```
+
+Center it with a `Section`, as the password-reset email does, because email clients handle margins unreliably:
+
+```tsx
+<Section className="text-center">
+  <EmailButton className="min-w-[200px]" href={resetUrl} size="lg">
+    Reset your password
+  </EmailButton>
+</Section>
+```
+
+## Props
+
+Everything an `<a>` takes, plus `variant` and `size`.
+
+import { TypeTable } from 'fumadocs-ui/components/type-table'
+
+<TypeTable
+  type={{
+    href: {
+      description:
+        "Where the button goes. Always absolute: a mail client has no origin to resolve a relative URL against. Optional in the type, but a button without it is a dead link.",
+      type: 'string',
+    },
+    variant: {
+      description: 'Which of the seven styles to render.',
+      type: 'default | secondary | outline | ghost | link | destructive | destructiveGhost',
+      default: 'default',
+    },
+    size: {
+      description: 'Padding scale. Nothing else changes.',
+      type: 'default | sm | lg',
+      default: 'default',
+    },
+    className: {
+      description:
+        'Merged with the variant classes, so a width or a margin here wins.',
+      type: 'string',
+    },
+    children: {
+      description: 'The label. Keep it short enough not to wrap on mobile.',
+      type: 'React.ReactNode',
+    },
+  }}
+/>
+
+### Variants
+
+| Variant            | Looks like                     | Use it for                                 |
+| ------------------ | ------------------------------ | ------------------------------------------ |
+| `default`          | Solid primary fill, light text | The one action the email is asking for     |
+| `secondary`        | Soft tinted fill, dark text    | A second, lesser action                    |
+| `outline`          | Border, page-background fill   | A neutral action next to a primary one     |
+| `ghost`            | Text only, no fill or border   | Tertiary actions                           |
+| `link`             | Primary-coloured text, no fill | Inline links styled as buttons             |
+| `destructive`      | Solid red fill, white text     | Delete, revoke, cancel                     |
+| `destructiveGhost` | Red text, no fill              | A destructive action that should not shout |
+
+### Sizes
+
+| Size      | Padding       |
+| --------- | ------------- |
+| `sm`      | `px-3 py-1.5` |
+| `default` | `px-4 py-2`   |
+| `lg`      | `px-6 py-2.5` |
+
+## Gotchas
+
+- **Colors come from the template.** `bg-primary` and the other [color tokens](/docs/dev/email/templates#colour-tokens) are defined by `DefaultTemplateEmail`. In a template that builds its own document, the classes resolve to nothing.
+- **It's a link.** Email has no JavaScript, so there's no `onClick` or `type="submit"`. Every action is a URL, usually a signed link into your app.

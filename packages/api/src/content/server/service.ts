@@ -12,6 +12,7 @@ import { and, eq, inArray, ne, or, sql } from "drizzle-orm";
 import type { AuditChanges } from "../../lib/audit/const";
 import type { PaginationCursorColumn } from "../../lib/with-pagination";
 import type { ContentId, ContentIdOf } from "../ids";
+import type { ContentActor } from "../revisions";
 import type { ContentSchemas } from "../schemas";
 import type {
   AnyContentTypeDefinition,
@@ -32,18 +33,25 @@ import type {
   ContentRepeatableInputRow,
   ContentRepeatableRow,
   ContentSelect,
+  ContentTagValues,
   ContentUpdateInput,
   ContentValuesOf,
 } from "../types";
 import type { ContentVisibilityAction } from "../visibility";
-import type { ContentAdvancedStore } from "./advanced-store";
 import type { ContentAuditAction } from "./audit";
 import type {
   ContentDuplicateTranslationSource,
   ContentDuplicationMethods,
 } from "./duplicate";
+import type { ContentHeldFilesOptions } from "./files";
+import type { ContentHistoricalOutcome } from "./historical-effects";
+import type {
+  ContentHistoricalCreateOptions,
+  ResolvedContentHistoricalState,
+} from "./historical-state";
 import type { ContentPickerTarget } from "./references";
 import type { ContentTranslationModel } from "./translation-model";
+import type { ContentProvenanceTables } from "./types";
 import type {
   ContentVisibilityMembers,
   ContentVisibilityMethods,
@@ -52,22 +60,34 @@ import type {
 } from "./visibility";
 
 import { withPagination } from "../../lib/with-pagination";
+import {
+  cancelCascadedContentSubmissions,
+  findCascadedContentSubmissions,
+  hasCascadingContent,
+} from "../approvals/server/cascade";
 import { cancelContentSubmissions } from "../approvals/server/submissions";
 import {
   CONTENT_DEFAULT_PAGE_SIZE,
-  CONTENT_EDITORIAL_FIELDS,
+  CONTENT_HISTORICAL_STATE_CODES,
   CONTENT_OPTIONS_LIMIT,
-  CONTENT_PUBLICATION_FIELDS,
-  CONTENT_SYSTEM_FIELDS,
-  CONTENT_VISIBILITY_FIELDS,
 } from "../const";
 import { resolveContentContainerAssignment } from "../containers/server/assignment";
-import { ContentEngineError } from "../errors";
-import { contentRelationStrategy, requireContentId } from "../ids";
-import { partitionContentFields } from "../localization";
-import { contentColumnsToValues, contentStorageColumns } from "../paths";
+import { ContentEngineError, ContentHistoricalStateError } from "../errors";
+import { contentIdKey, requireContentId } from "../ids";
 import { orderableColumns } from "../registry";
+import { deleteContentTags } from "../tags/server/associations";
+import { CONTENT_TAGS_KEY } from "../tags/server/store";
+import {
+  deleteContentActivity,
+  isContentThreadRoot,
+  recordContentUpdateActivity,
+} from "./activity";
 import { resolveContentActor } from "./actor";
+import {
+  type ContentAdvancedStore,
+  prepareCollectionWrite,
+} from "./advanced-store";
+import { createContentAttributionWithdrawal } from "./attributions";
 import {
   contentAuditChanges,
   contentAuditLabel,
@@ -76,17 +96,18 @@ import {
   resolveContentAuditLabel,
   withContentDuplicateAudit,
 } from "./audit";
-import {
-  buildContentRelationOperations,
-  buildContentRepeatableOperations,
-  contentCollectionKinds,
-} from "./collection-api";
+import { buildContentCollections } from "./collection-api";
+import { takeOverContentHide } from "./content-actions-access";
 import { runContentDuplicate } from "./duplicate";
-import {
-  assertContentFileReferences,
-  contentFileCollectionFields,
-} from "./files";
+import { createContentFileBindingRevocation } from "./file-bindings";
+import { assertContentFileReferences, CONTENT_HELD_FILES } from "./files";
 import { deleteContentFollows } from "./follows";
+import { recordContentHistoricalEffects } from "./historical-effects";
+import {
+  lockContentHistoricalUsers,
+  resolveContentHistoricalState,
+} from "./historical-state";
+import { insertContentRecord } from "./insert-record";
 import { findContentLanguage } from "./language-resolver";
 import {
   contentNotificationActorId,
@@ -101,8 +122,8 @@ import {
   buildSearchCondition,
   changedPathsToColumns,
   diffChangedPaths,
-  toInsertColumns,
 } from "./query";
+import { contentRecordShape } from "./record-shape";
 import {
   assertNoContentSelfReference,
   LABEL_PREFIX,
@@ -110,11 +131,6 @@ import {
   resolveReferenceTargets,
   toLabel,
 } from "./references";
-import {
-  createSlugNormalizer,
-  hasIdPrefixedSlug,
-  reserveContentId,
-} from "./slugs";
 import { assertContentThreadPlacement } from "./thread";
 import { deleteContentViews } from "./views";
 import {
@@ -166,7 +182,7 @@ export interface ContentFindManyArgs<TDefinition> {
 
 export type ContentDatabase = Omit<Context["var"]["db"], "$client">;
 
-export interface ContentServiceOptions {
+export interface ContentServiceOptions extends ContentHeldFilesOptions {
   /** Run inside an existing transaction. */
   tx?: ContentDatabase;
 }
@@ -321,6 +337,46 @@ export interface ContentServiceBase<TDefinition> {
     values: ContentCreateInput<TDefinition>,
     options?: ContentServiceOptions,
   ) => Promise<ContentSelect<TDefinition>>;
+  /**
+   * Creates a record that already existed elsewhere, with the dates and the
+   * moderation state it had there. For trusted server code such as an import:
+   * no route, form or option of `create` reaches it.
+   *
+   * It validates `values` like `create` and writes the record once, so nothing
+   * replaces the given dates. The revision and the audit entry are dated now
+   * and name `actor`. The next ordinary edit sets `updatedAt` again.
+   *
+   * It only ever creates. Keep your own map of what you imported, and don't
+   * call it again for a record you have.
+   *
+   * With `tx` it commits nothing by itself, so a few records, your map of them
+   * and your checkpoint can be one transaction. Keep it that small in a long
+   * import. Let an error end the whole transaction: a refused address
+   * (`ContentDeliverySlugReserved`) is noticed after the row was inserted. To
+   * go on without the record, call this inside `tx.transaction()`.
+   *
+   * Nobody is told: no event, notification, email, follow or translation, now
+   * or later. The members it mentions are stored as already mentioned. Later
+   * writes behave as always, and publishing a draft for the first time
+   * announces it. Store `maintenance` in the same transaction as the record,
+   * and do that work after the commit. Attribute a guest's record and confirm
+   * its attachments in that transaction too, because readers can see it as
+   * soon as it commits.
+   *
+   * A content type with `editorial` needs the method of the same name on
+   * `model.editorialService`, which records the revision.
+   *
+   * For a content type with `tags`, `values.tags` holds tag ids in display order,
+   * at most as many as `contentTagLimitOf` answers.
+   *
+   * @throws {ContentHistoricalStateError} When `state` can't be stored. Thrown
+   * before anything is written; branch on `code`.
+   * @throws {ZodError} When `values` does not satisfy `schemas.create`.
+   */
+  createHistorical: (
+    values: ContentCreateInput<TDefinition> & ContentTagValues<TDefinition>,
+    options: ContentHistoricalCreateOptions,
+  ) => Promise<ContentHistoricalOutcome<TDefinition>>;
   /** Deletes a record and returns the deleted row, or `null` when it did not exist. */
   delete: (
     id: ContentIdOf<TDefinition>,
@@ -385,26 +441,20 @@ export interface ContentServiceBase<TDefinition> {
 
 /**
  * Everything `createContentService` derives from the definition and the model's
- * tables alone - field partitions, column maps, reference aliases, the slug
- * normaliser.
- *
- * `model.service(c)` builds a service per call, several times per request, and
- * none of this depends on the request. Cached on the column map, which a model
- * creates once, and only reused when every input is the same object.
+ * tables alone. `model.service(c)` builds a service several times per request,
+ * so this is cached on the column map, which a model creates once, and only
+ * reused when every input is the same object.
  */
 interface ContentServiceShape {
   advanced: ContentAdvancedStore | undefined;
   collectionReferences: Record<string, ContentPickerTarget>;
   definition: AnyContentTypeDefinition;
-  fields: ContentFieldMap;
   filterableFields: ContentFieldMap;
-  generatedColumnNames: string[];
   localizedReferences: [string, ContentPickerTarget][];
   orderable: ReturnType<typeof orderableColumns>;
-  ownColumnNames: string[];
+  record: ReturnType<typeof contentRecordShape>;
   references: ReturnType<typeof resolveReferenceTargets>;
   searchColumns: PgColumn[];
-  slugs: ReturnType<typeof createSlugNormalizer>;
   table: PgTableWithColumns<TableConfig>;
   translationColumns: Record<string, PgColumn> | undefined;
   translationSearchColumns: PgColumn[];
@@ -435,59 +485,36 @@ const contentServiceShape = ({
     return cached;
   }
 
-  // Shared only, everywhere in this file: this service reads and writes the base
-  // table, and a localized field is not a column on it. The translation model
-  // owns the other half.
-  const { collectionFields, sharedFields } = partitionContentFields(
-    definition.fields,
-  );
-  const fields = sharedFields;
-  // Groups flattened, so every `SELECT`, `INSERT` and `UPDATE` below addresses
-  // real columns and nothing has to know what a group is.
-  const storageColumns = contentStorageColumns(fields);
-  const generatedColumnNames = [
-    ...CONTENT_SYSTEM_FIELDS,
-    ...(definition.publication.enabled ? CONTENT_PUBLICATION_FIELDS : []),
-    ...(definition.editorial.enabled ? CONTENT_EDITORIAL_FIELDS : []),
-    ...(definition.visibility.enabled ? CONTENT_VISIBILITY_FIELDS : []),
-  ];
+  const record = contentRecordShape(definition, columns, table);
+  const { fields, collectionFields } = record;
   const references = resolveReferenceTargets(definition, table, columns);
-  // The to-many half of the same question. Kept in its own map because these
-  // targets are never joined into the list query - a to-many field has no
-  // column on this row to join through - and are only ever read by the picker.
+  // Kept apart from the to-one references: a to-many field has no column to
+  // join the list query through, so only the picker reads these.
   const collectionReferences = resolveCollectionPickerTargets(
     definition,
     field => advanced?.targetTable(field) ?? null,
   );
-  const isSharedField = (name: string): boolean =>
-    sharedFields[name] !== undefined;
+  const isSharedField = (name: string): boolean => fields[name] !== undefined;
 
   const shape: ContentServiceShape = {
     advanced,
     collectionReferences,
     definition,
-    fields,
     filterableFields: { ...fields, ...collectionFields },
-    generatedColumnNames,
-    // The references whose label is not on the target's base table at all.
-    // Empty for every content type that points at a shared title, which is what
-    // keeps the language registry out of their query plan entirely.
-    //
-    // **Both** maps, and the to-many half is not optional: a picker whose target
-    // has a localized title has no label column to fall back on - the value is
-    // on the translation table and nowhere else - so leaving collections out of
-    // this is what makes such a field offer bare identifiers.
+    record,
+    // The references whose label is on the target's translation table only.
+    // Both maps: without the to-many half a picker would offer bare
+    // identifiers. Empty when every target title is shared, which keeps the
+    // language registry out of the query plan.
     localizedReferences: [
       ...Object.entries(references),
       ...Object.entries(collectionReferences),
     ].filter(([, target]) => target.localizedLabel !== undefined),
     orderable: orderableColumns(definition),
-    ownColumnNames: [...generatedColumnNames, ...Object.keys(storageColumns)],
     references,
     searchColumns: definition.admin.list.searchableFields
       .filter(isSharedField)
       .map(name => columns[name]),
-    slugs: createSlugNormalizer(definition.id, fields),
     table,
     translationColumns,
     translationSearchColumns: translationColumns
@@ -513,6 +540,7 @@ export const createContentService = <
   c,
   columns,
   definition,
+  provenance,
   schemas,
   table,
   translation,
@@ -521,6 +549,8 @@ export const createContentService = <
   c: Context;
   columns: Record<string, PgColumn>;
   definition: TDefinition;
+  /** Needed by a content type with `historicalAttribution` or `attachmentBindings`. */
+  provenance?: ContentProvenanceTables;
   schemas: ContentSchemas<TDefinition>;
   table: PgTableWithColumns<TableConfig>;
   translation?: {
@@ -531,15 +561,21 @@ export const createContentService = <
 }): ContentService<TDefinition> => {
   const {
     collectionReferences,
-    fields,
     filterableFields,
-    generatedColumnNames,
     localizedReferences,
     orderable,
-    ownColumnNames,
     references,
     searchColumns,
-    slugs: { withCreateSlugs, withUpdateSlugs },
+    record: {
+      fields,
+      galleryFieldNames,
+      idPrefixedSlug,
+      ownSelection,
+      projectRow,
+      readOne,
+      withCreateSlugs,
+      withUpdateSlugs,
+    },
     translationSearchColumns,
   } = contentServiceShape({
     advanced,
@@ -550,9 +586,16 @@ export const createContentService = <
   });
   const store = advanced;
   const contentTypeId = definition.id;
-  const idPrefixedSlug = hasIdPrefixedSlug(fields);
   const primaryCursor = columns.id as PaginationCursorColumn;
   const publication = definition.publication.enabled;
+  const withdrawAttributions = createContentAttributionWithdrawal(
+    definition,
+    provenance?.attributions,
+  );
+  const revokeFileBindings = createContentFileBindingRevocation(
+    definition,
+    provenance?.fileBindings,
+  );
 
   const searchCondition = (term: string | undefined): SQL | undefined => {
     const shared = buildSearchCondition(searchColumns, term);
@@ -568,21 +611,14 @@ export const createContentService = <
     return shared && localized ? or(shared, localized) : (shared ?? localized);
   };
 
-  const mutableRelations: Record<
-    string,
-    ContentRelationMethods<TDefinition>
-  > = {};
-  const mutableRepeatables: Record<
-    string,
-    ContentRepeatableMethods<TDefinition, never>
-  > = {};
-
   const db = (options?: ContentServiceOptions): ContentDatabase =>
     options?.tx ?? c.get("db");
 
-  // An editorial content type is audited by its revision captures, so only a
-  // content type without one is audited here - never both.
+  // An editorial content type is audited by its revision captures instead.
   const auditing = definition.audit.enabled && !definition.editorial.enabled;
+  const hasProvenance =
+    definition.provenance.attributions !== null ||
+    definition.provenance.fileBindings !== null;
 
   const auditLabel = async (
     tx: ContentDatabase,
@@ -610,17 +646,21 @@ export const createContentService = <
     tx: ContentDatabase,
     {
       action,
+      actor = resolveContentActor(c),
       changedFields,
       changes,
       itemId,
       label,
+      metadata,
       row,
     }: {
       action: ContentAuditAction;
+      actor?: ContentActor;
       changedFields?: readonly string[];
       changes?: AuditChanges | null;
       itemId: ContentId;
       label?: null | string;
+      metadata?: Record<string, unknown>;
       row: null | Record<string, unknown>;
     },
   ): Promise<void> => {
@@ -628,12 +668,13 @@ export const createContentService = <
 
     await recordContentAudit(c, tx, {
       action,
-      actor: resolveContentActor(c),
+      actor,
       changedFields,
       changes,
       definition,
       itemId,
       label: label === undefined ? await auditLabel(tx, itemId, row) : label,
+      metadata,
       pluginId: contentPluginIdOf(c, definition),
     });
   };
@@ -647,27 +688,8 @@ export const createContentService = <
       ? await body(db(options))
       : await c.get("db").transaction(async tx => await body(tx));
 
-  const ownSelection = (): Record<string, PgColumn> =>
-    Object.fromEntries(ownColumnNames.map(name => [name, columns[name]]));
-
-  const projectRow = (
-    row: Record<string, unknown>,
-  ): Record<string, unknown> => {
-    const projected: Record<string, unknown> = {};
-
-    for (const name of generatedColumnNames) {
-      if (name in row) projected[name] = row[name];
-    }
-
-    return { ...projected, ...contentColumnsToValues(fields, row) };
-  };
-
   const toRow = (row: Record<string, unknown>): ContentSelect<TDefinition> =>
     projectRow(row) as ContentSelect<TDefinition>;
-
-  const galleryFieldNames = Object.keys(
-    contentFileCollectionFields(definition),
-  );
 
   const splitLabels = (
     row: Record<string, unknown>,
@@ -751,8 +773,7 @@ export const createContentService = <
       languages.byDefaultLocale.get(localized.defaultLocale) ?? null;
     const wanted = [
       { languageId: languages.viewer, source: localized.viewer },
-      // Skipped when the reader is already in the target's own language: one
-      // join, and a `coalesce` over one column.
+      // Skipped when the reader is already in the target's own language.
       ...(fallbackId !== null && fallbackId !== languages.viewer
         ? [{ languageId: fallbackId, source: localized.fallback }]
         : []),
@@ -791,17 +812,39 @@ export const createContentService = <
     );
   };
 
-  const readOne = async (
-    id: ContentId,
+  /** The row and its reference labels: one LEFT JOIN per reference field. */
+  const selectWithLabels = (
     database: ContentDatabase,
-  ): Promise<null | Record<string, unknown>> => {
-    const [row] = await database
-      .select(ownSelection())
-      .from(table)
-      .where(eq(primaryCursor, id))
-      .limit(1);
+    labels: Record<string, ReferenceLabel>,
+    extra: Record<string, PgColumn | SQL<null | string>> = {},
+  ) => {
+    const selection: Record<string, PgColumn | SQL<null | string>> = {
+      ...ownSelection(),
+      ...Object.fromEntries(
+        Object.entries(labels).map(([name, entry]) => [
+          `${LABEL_PREFIX}${name}`,
+          entry.label,
+        ]),
+      ),
+      // Last, so no content field can shadow it.
+      ...extra,
+    };
 
-    return row ?? null;
+    let builder = database.select(selection).from(table).$dynamic();
+
+    for (const [name, target] of Object.entries(references)) {
+      builder = builder.leftJoin(
+        target.aliased,
+        eq(target.owner, target.idColumn),
+      );
+      // Joined on `(itemId, languageId)`, the translation table's primary key,
+      // so a page keeps exactly the rows the base query selected.
+      for (const join of labels[name].joins) {
+        builder = builder.leftJoin(join.table, join.on);
+      }
+    }
+
+    return builder;
   };
 
   /** Reads the generated column off a raw row, before it is cast to a select. */
@@ -929,13 +972,23 @@ export const createContentService = <
       if (!current) return null;
 
       if (isInVisibilityState(action, current)) {
+        const row =
+          action === "hide"
+            ? await takeOverContentHide(
+                tx,
+                { columns, definition, table },
+                current,
+                options?.actorUserId,
+              )
+            : current;
+
         return {
           changed: false,
-          ...visibilityStateOf(current),
-          row: toRow(current),
+          ...visibilityStateOf(row),
+          row: toRow(row),
           visibility: visibilityChange({
             actorUserId: options?.actorUserId,
-            after: current,
+            after: row,
             before: current,
           }),
         };
@@ -974,30 +1027,27 @@ export const createContentService = <
   };
 
   /**
-   * Runs `body` in the caller's transaction, or in one opened for it.
-   *
-   * A create or update that also writes collections has to be atomic: a base row
-   * that committed with half its categories is worse than one that failed. A
-   * content type with no collections keeps the single-statement path it always
-   * had, because opening a transaction to run one `INSERT` is pure cost.
+   * Runs `body` in the caller's transaction, or in one opened for it: a base
+   * row must not commit with half its categories. Without collections the
+   * single statement needs no transaction.
    */
   const transact = async <TResult>(
     options: ContentServiceOptions | undefined,
     body: (tx: ContentDatabase) => Promise<TResult>,
   ): Promise<TResult> => {
     if (options?.tx) return await body(options.tx);
-    // An audited write opens one too: its entry has to commit with it.
-    if (!store?.enabled && !auditing) return await body(c.get("db"));
+    // An audited write opens one too: its entry has to commit with it. So do
+    // the attribution and the file bindings a write may end.
+    if (!store?.enabled && !auditing && !hasProvenance) {
+      return await body(c.get("db"));
+    }
 
     return await c.get("db").transaction(async tx => await body(tx));
   };
 
   /**
-   * Always a transaction, even for a content type with no collections.
-   *
-   * `transact` skips one when there is nothing to be atomic about; a collection
-   * mutation is a read-modify-write and always has something, so it needs the
-   * stronger guarantee unconditionally.
+   * Always a transaction, even for a content type with no collections: a
+   * collection mutation is a read-modify-write.
    */
   const inTransaction = async <TResult>(
     options: ContentServiceOptions | undefined,
@@ -1008,33 +1058,113 @@ export const createContentService = <
       : await c.get("db").transaction(async tx => await body(tx));
 
   /**
-   * Serialises concurrent collection writers on a **non-editorial** content
-   * type.
-   *
-   * There is no `version` column to guard on here, so the row lock does the job
-   * the guarded UPDATE does on an editorial content type: two `set` calls for
-   * the same record run one after the other, and the second sees the first's
-   * result rather than the state they both read. Records are independent because
-   * the lock is per row.
+   * Locks the source record, reads one collection and applies what `compute`
+   * makes of it, in one transaction. `SELECT ... FOR UPDATE` comes first, so
+   * two concurrent `add` calls serialise on the row - across API instances too
+   * - instead of both reading the same list and losing one addition.
    */
-  const lockRow = async (
+  const runCollection = async (
+    itemId: ContentId,
+    field: string,
+    compute: (current: unknown[]) => unknown[],
+    options: ContentServiceOptions | undefined,
+  ): Promise<ContentUpdateResult<TDefinition> | null> =>
+    await inTransaction(options, async tx => {
+      const locked = await readOne(itemId, tx, { forUpdate: true });
+      if (!locked) return null;
+
+      const current = await store?.load(itemId, tx, [field]);
+      const value = current?.[field];
+      const next = compute(Array.isArray(value) ? value : []);
+
+      return await applyPatch(
+        tx,
+        itemId,
+        schemas.update.parse({ [field]: next }),
+        locked,
+      );
+    });
+
+  const collectionApi = {
+    read: async (itemId: ContentId, field: string, options: unknown) => {
+      const loaded = await store?.load(
+        itemId,
+        db(options as ContentServiceOptions | undefined),
+        [field],
+      );
+      const value = loaded?.[field];
+
+      return Array.isArray(value) ? value : [];
+    },
+    run: runCollection,
+    write: async (
+      itemId: ContentId,
+      field: string,
+      next: readonly unknown[],
+      options: ContentServiceOptions | undefined,
+    ) =>
+      // `set` replaces the whole collection, so it never reads and cannot lose a
+      // concurrent write. It still goes through `update`, which locks.
+      await service.update(
+        itemId as ContentIdOf<TDefinition>,
+        { [field]: [...next] } as ContentUpdateInput<TDefinition>,
+        options,
+      ),
+  };
+
+  const { relations: mutableRelations, repeatable: mutableRepeatables } =
+    buildContentCollections(definition, store?.fields ?? [], collectionApi);
+
+  // `historical` is an argument of its own, so nothing in `create`'s options
+  // can ask for it.
+  const createRecord = async (
     tx: ContentDatabase,
-    id: ContentId,
-    { force = false }: { force?: boolean } = {},
-  ): Promise<boolean> => {
-    // A content type with no collections has no read-modify-write to protect, so
-    // an ordinary `update` skips the extra statement. `force` is the collection
-    // path, which always needs it.
-    if (!force && !store?.enabled) return true;
+    values: ContentCreateInput<TDefinition>,
+    {
+      existing,
+      historical,
+    }: {
+      existing?: ContentHeldFilesOptions[typeof CONTENT_HELD_FILES];
+      historical?: ResolvedContentHistoricalState & { actor: ContentActor };
+    },
+  ): Promise<ContentSelect<TDefinition>> => {
+    // A plugin can call the service directly, and then this is the only
+    // validation before Drizzle. Only the parsed result is written.
+    const parsed = schemas.create.parse(values) as Record<string, unknown>;
+    if (historical) {
+      await lockContentHistoricalUsers(tx, definition, historical);
+    }
 
-    const [row] = await tx
-      .select({ id: primaryCursor })
-      .from(table)
-      .where(eq(primaryCursor, id))
-      .limit(1)
-      .for("update");
+    const { itemId, row } = await insertContentRecord(
+      c,
+      tx,
+      {
+        columns,
+        definition,
+        fields,
+        idPrefixedSlug,
+        ownSelection,
+        store,
+        systemValues: historical?.columns,
+        table,
+        withCreateSlugs,
+      },
+      parsed,
+      existing,
+    );
 
-    return row !== undefined;
+    await audit(tx, {
+      action: "created",
+      actor: historical?.actor,
+      changedFields: Object.keys(parsed),
+      itemId,
+      // Never the translation's: a record's translations are written after it.
+      label: contentAuditLabel(definition, row),
+      metadata: historical?.auditMetadata,
+      row,
+    });
+
+    return toRow(row);
   };
 
   const service: ContentServiceBase<TDefinition> = {
@@ -1046,67 +1176,44 @@ export const createContentService = <
       (await store?.load(id, db(options), wanted)) ?? {},
 
     create: async (values, options) =>
-      await transact(options, async tx => {
-        // Generated routes validate too, but a plugin can call the service
-        // directly - and then this is the only thing standing between an
-        // untrusted object and Drizzle. Only the parsed result is written.
-        const parsed = schemas.create.parse(values) as Record<string, unknown>;
+      await transact(
+        options,
+        async tx =>
+          await createRecord(tx, values, {
+            existing: options?.[CONTENT_HELD_FILES],
+          }),
+      ),
 
-        // A successful upload is not a valid assignment: the file this id names
-        // was checked against the field it was uploaded for, and this checks it
-        // against the field it is being written to. No statement at all for a
-        // content type with no file fields.
-        await assertContentFileReferences(c, definition, parsed, tx);
-        await resolveContentContainerAssignment(tx, definition, parsed);
-        await assertContentThreadPlacement(
-          tx,
-          { columns, definition, table },
+    createHistorical: async (values, { actor, state, tx }) => {
+      if (definition.editorial.enabled) {
+        throw new ContentHistoricalStateError(
+          "This content type keeps revisions. Use `createHistorical` of `model.editorialService`, which records one.",
           {
-            id: null,
-            values: parsed,
+            code: CONTENT_HISTORICAL_STATE_CODES.unsupported,
+            contentTypeId,
+            field: null,
           },
         );
+      }
+      const historical = {
+        ...resolveContentHistoricalState(c, definition, state),
+        actor,
+      };
 
-        // An `idPrefix` slug needs the id before the row exists.
-        const reservedId = idPrefixedSlug
-          ? requireContentId(
-              definition.idStrategy,
-              await reserveContentId(tx, table),
-              contentTypeId,
-            )
-          : null;
-        const [row] = await tx
-          .insert(table)
-          .values({
-            ...toInsertColumns(
-              fields,
-              withCreateSlugs(parsed, { id: reservedId }),
-            ),
-            ...(reservedId === null ? {} : { id: reservedId }),
-          })
-          .returning(ownSelection());
+      return await inTransaction({ tx }, async database => {
+        const row = await createRecord(database, values, { historical });
 
-        // In the same transaction as the row it belongs to: a create that
-        // committed its categories and rolled back its article would leave
-        // junction rows pointing at nothing.
-        const itemId = requireContentId(
-          definition.idStrategy,
-          row.id,
-          contentTypeId,
-        );
-        if (store?.enabled) await store.write(tx, itemId, parsed);
-
-        await audit(tx, {
-          action: "created",
-          changedFields: Object.keys(parsed),
-          itemId,
-          // Never the translation's: a record's translations are written after it.
-          label: contentAuditLabel(definition, row),
+        return {
+          maintenance: await recordContentHistoricalEffects(c, database, {
+            definition,
+            historical,
+            row,
+          }),
+          revisionId: null,
           row,
-        });
-
-        return toRow(row);
-      }),
+        };
+      });
+    },
 
     delete: async (id, options) => {
       const remove = async (database: ContentDatabase) => {
@@ -1115,6 +1222,12 @@ export const createContentService = <
           auditing && definition.localization.enabled
             ? await auditLabel(database, id, null)
             : null;
+        const cascaded = await findCascadedContentSubmissions(
+          c,
+          database,
+          { columns, definition, table },
+          id,
+        );
         const [row] = await database
           .delete(table)
           .where(eq(primaryCursor, id))
@@ -1122,8 +1235,13 @@ export const createContentService = <
         if (!row) return null;
 
         await cancelContentSubmissions(database, definition, id);
+        await cancelCascadedContentSubmissions(c, database, cascaded);
         await deleteContentFollows(database, definition, id);
         await deleteContentViews(database, definition, id);
+        await deleteContentActivity(database, definition, id);
+        if (definition.tags.enabled) {
+          await deleteContentTags(database, definition.id, [contentIdKey(id)]);
+        }
         await recordContentNotificationCleanup(c, database, {
           definition,
           itemId: id,
@@ -1138,11 +1256,12 @@ export const createContentService = <
         return toRow(row);
       };
 
-      // The cleanup intent must commit with the delete, so a type with
-      // content notifications always deletes in a transaction.
-      // So must the follow cleanup.
+      // The notification cleanup, the follow cleanup and the submissions of
+      // cascaded content must commit with the delete.
       return hasContentNotificationDependents(c, definition) ||
-        definition.follow.enabled
+        hasCascadingContent(c, definition) ||
+        definition.follow.enabled ||
+        definition.tags.enabled
         ? await inTransaction(options, remove)
         : await auditedTransaction(options, remove);
     },
@@ -1155,29 +1274,9 @@ export const createContentService = <
 
     findRowById: async (id, options) => {
       const labels = await referenceLabels();
-      const selection: Record<string, PgColumn | SQL<null | string>> = {
-        ...ownSelection(),
-        ...Object.fromEntries(
-          Object.entries(labels).map(([name, entry]) => [
-            `${LABEL_PREFIX}${name}`,
-            entry.label,
-          ]),
-        ),
-      };
-
-      let builder = db(options).select(selection).from(table).$dynamic();
-
-      for (const [name, target] of Object.entries(references)) {
-        builder = builder.leftJoin(
-          target.aliased,
-          eq(target.owner, target.idColumn),
-        );
-        for (const join of labels[name].joins) {
-          builder = builder.leftJoin(join.table, join.on);
-        }
-      }
-
-      const [row] = await builder.where(eq(primaryCursor, id)).limit(1);
+      const [row] = await selectWithLabels(db(options), labels)
+        .where(eq(primaryCursor, id))
+        .limit(1);
 
       return row ? splitLabels(row) : null;
     },
@@ -1213,14 +1312,12 @@ export const createContentService = <
       const combined =
         conditions.length > 1 ? and(...conditions) : conditions[0];
 
-      // Resolved before the page query rather than inside it, so the language
-      // registry is read once for the list instead of once per `query` call.
+      // Before the page query, so the language registry is read once per list.
       const labels = await referenceLabels();
 
       const data = await withPagination({
         c,
-        // The search term is folded into `where` above so it can be escaped;
-        // handing it to `withPagination` would build an unescaped `ilike`.
+        // Folded into `where` above: `withPagination` would not escape it.
         params: { query: { ...query, search: undefined } },
         primaryCursor,
         orderBy: {
@@ -1241,47 +1338,16 @@ export const createContentService = <
           offset,
           orderBy: order,
           where: rowWhere,
-        }) => {
-          // One LEFT JOIN per reference field resolves every label in the same
-          // round trip - there is no per-row lookup anywhere. The cursor value
-          // rides along in the same statement, which is what makes the cursor a
-          // record of where the row was rather than where it has since moved.
-          const selection: Record<string, PgColumn | SQL<null | string>> = {
-            ...ownSelection(),
-            ...Object.fromEntries(
-              Object.entries(labels).map(([name, entry]) => [
-                `${LABEL_PREFIX}${name}`,
-                entry.label,
-              ]),
-            ),
-            // Last, so a content field can never shadow it and leave the page
-            // with no way to mint a cursor.
-            ...cursorSelection,
-          };
-
-          let builder = c.get("db").select(selection).from(table).$dynamic();
-
-          for (const [name, target] of Object.entries(references)) {
-            builder = builder.leftJoin(
-              target.aliased,
-              eq(target.owner, target.idColumn),
-            );
-            // A localized title hangs off the target's translation table, on
-            // `(itemId, languageId)` - its primary key, so the page keeps
-            // exactly the rows the base query selected.
-            for (const join of labels[name].joins) {
-              builder = builder.leftJoin(join.table, join.on);
-            }
-          }
-
-          return await builder
+        }) =>
+          // The cursor value is read in the same statement, so it records where
+          // the row was rather than where it has since moved.
+          await selectWithLabels(c.get("db"), labels, cursorSelection)
             .where(rowWhere)
             .orderBy(order)
             .limit(
               typeof limit === "number" ? limit : CONTENT_DEFAULT_PAGE_SIZE,
             )
-            .offset(offset);
-        },
+            .offset(offset),
       });
 
       return {
@@ -1291,8 +1357,7 @@ export const createContentService = <
     },
 
     options: async (fieldName, search, ids) => {
-      // A to-many field's target is resolved through its junction rather than
-      // through a column on this row - see `collectionReferences`.
+      // A to-many target resolves through its junction.
       const target = references[fieldName] ?? collectionReferences[fieldName];
       if (!target) {
         throw new ContentEngineError(
@@ -1301,18 +1366,15 @@ export const createContentService = <
         );
       }
 
-      // An empty `ids` is a question with an empty answer, not "no filter":
-      // a form holding no references must not be handed the first 50 rows as
-      // though it had chosen them.
+      // Empty `ids` has an empty answer: a form holding no references must not
+      // be handed the first 50 rows.
       if (ids?.length === 0) return [];
 
-      // A `user` field selects two columns more, so its picker can show a face
-      // and a handle. Kept out of the projection for a `relation`, whose target
-      // is a content type with neither.
+      // A `user` picker shows a face and a handle; a `relation` target has
+      // neither.
       const user = target.userColumns;
-      // Searched and ordered by whatever the label is actually read from, so a
-      // localized target's picker matches what the reader sees rather than a
-      // base-table column that does not hold the name at all.
+      // Searched and ordered by what the label is read from, so a localized
+      // target's picker matches what the reader sees.
       const {
         joins,
         label,
@@ -1327,8 +1389,7 @@ export const createContentService = <
           ...(user
             ? { avatarColor: user.avatarColor, nameCode: user.nameCode }
             : {}),
-          // A target that declares `admin.colorField` sends its swatch along, so
-          // a colour-coded record reads as one in the picker too.
+          // The swatch of a target that declares `admin.colorField`.
           ...(target.colorColumn ? { color: target.colorColumn } : {}),
         })
         .from(target.aliased)
@@ -1339,9 +1400,7 @@ export const createContentService = <
       }
 
       const rows = await builder
-        // A person is searched by handle as well as by name: `@ada` is how half
-        // the AdminCP refers to somebody, and a picker that only matched display
-        // names would find nothing for it.
+        // A person is searched by handle as well as by name.
         .where(
           ids
             ? inArray(target.idColumn, [...ids])
@@ -1351,8 +1410,7 @@ export const createContentService = <
               ),
         )
         .orderBy(label)
-        // A label lookup is bounded by what the caller already holds, and a
-        // record may hold more references than a picker would ever list.
+        // A record may hold more references than a picker would ever list.
         .limit(ids ? ids.length : CONTENT_OPTIONS_LIMIT);
 
       return rows.map(row => {
@@ -1371,9 +1429,7 @@ export const createContentService = <
                 nameCode: toLabel(entry.nameCode) ?? "",
               }
             : {}),
-          // Omitted rather than sent empty when the row's colour is null: an
-          // option with no colour and one whose colour is blank are the same
-          // thing to a swatch, and only one of them needs a key.
+          // Omitted when null or blank: both mean no colour to a swatch.
           ...(color === null || color === "" ? {} : { color }),
         };
       });
@@ -1386,192 +1442,116 @@ export const createContentService = <
 
     update: async (id, values, options) =>
       await transact(options, async tx => {
-        // Parsed before the row is even read, so an invalid payload never costs
-        // a query - and never reaches Drizzle. Normalised before the diff, so
-        // re-sending the stored slug in a different case counts as no change
-        // rather than as a pointless write.
+        // Parsed before the row is read, so an invalid payload never costs a
+        // query. Slugs normalised before the diff, so a different case is no
+        // change.
         const patch = withUpdateSlugs(schemas.update.parse(values), { id });
 
-        if (!(await lockRow(tx, id))) return null;
-
-        return await applyPatch(tx, id, patch);
+        // The parent lock serialises writers before reading any children.
+        const current = await readOne(id, tx, {
+          forUpdate: store?.enabled === true,
+        });
+        return current ? await applyPatch(tx, id, patch, current) : null;
       }),
   };
 
   /**
-   * Applies an already-parsed patch to a **locked** row.
-   *
-   * Split out of `update` so the collection helpers can lock, read the current
-   * collection and apply the result they compute from it without leaving the
-   * transaction - the read and the write have to be one atomic step, or two
-   * concurrent `add` calls each write a list that never saw the other's.
+   * Applies an already-parsed patch to a locked row. Split out of `update` so
+   * the collection helpers can lock, read and apply without leaving the
+   * transaction, or two concurrent `add` calls would each write a list that
+   * never saw the other's.
    */
   const applyPatch = async (
     tx: ContentDatabase,
     id: ContentId,
     patch: Record<string, unknown>,
+    current: Record<string, unknown>,
   ): Promise<ContentUpdateResult<TDefinition> | null> => {
-    {
-      const current = await readOne(id, tx);
-      if (!current) return null;
+    const changedPaths = diffChangedPaths(fields, current, patch);
+    // Before anything is written, so "nothing moved" is decided once.
+    const collections = await prepareCollectionWrite(store, tx, id, patch);
+    const changedFields = [...changedPaths, ...collections.fields];
 
-      const changedPaths = diffChangedPaths(fields, current, patch);
-      // Read before anything is written, so "nothing moved" is decided once
-      // and the collection write below is not a second, separate decision.
-      const changedCollections = (await store?.diff(tx, id, patch)) ?? [];
-      const changedFields = [...changedPaths, ...changedCollections];
-
-      // Nothing actually moved - skip the write so `updatedAt` and the
-      // `content.*.updated` event both stay honest. A reorder to the order
-      // that is already stored lands here.
-      if (changedFields.length === 0) {
-        return {
-          changedFields: changedFields as ContentChangedPath<TDefinition>[],
-          row: toRow(current),
-        };
-      }
-
-      await assertContentFileReferences(c, definition, patch, tx, {
-        existing: async () => ({
-          ...projectRow(current),
-          ...(await store?.load(id, tx, galleryFieldNames)),
-        }),
-      });
-
-      if (changedPaths.length > 0) {
-        assertNoContentSelfReference(definition, id, patch);
-        await assertContentThreadPlacement(
-          tx,
-          { columns, definition, table },
-          {
-            id,
-            values: patch,
-          },
-        );
-        await resolveContentContainerAssignment(tx, definition, patch);
-      }
-
-      if (changedCollections.length > 0) await store?.write(tx, id, patch);
-
-      // `updatedAt` has to move even when only a collection changed: it is
-      // what an editor sees as "last edited", and a category swap is an edit.
-      const [row] = await tx
-        .update(table)
-        .set(
-          changedPaths.length > 0
-            ? changedPathsToColumns(fields, patch, changedPaths)
-            : { updatedAt: new Date() },
-        )
-        .where(eq(primaryCursor, id))
-        .returning(ownSelection());
-
-      await audit(tx, {
-        action: "updated",
-        changedFields,
-        changes: auditing
-          ? contentAuditChanges(definition, {
-              after: projectRow(row),
-              before: projectRow(current),
-              changedFields: changedPaths,
-            })
-          : null,
-        itemId: id,
-        row,
-      });
-
+    // Skipped so `updatedAt` and the `content.*.updated` event stay honest. A
+    // reorder to the stored order lands here.
+    if (changedFields.length === 0) {
       return {
         changedFields: changedFields as ContentChangedPath<TDefinition>[],
-        row: toRow(row),
+        row: toRow(current),
       };
     }
-  };
 
-  /**
-   * Locks the source record, reads one collection and applies what `compute`
-   * makes of it - all in one transaction.
-   *
-   * The order is the fix: `SELECT ... FOR UPDATE` first, *then* the read. Two
-   * concurrent `add` calls therefore serialise on the row rather than both
-   * reading the same empty list and each writing a single-element one - which is
-   * how one of the two additions used to disappear with nothing to show it had.
-   *
-   * The lock is the database's, not the process's: a second API instance is
-   * serialised by exactly the same primitive.
-   */
-  const runCollection = async (
-    itemId: ContentId,
-    field: string,
-    compute: (current: unknown[]) => unknown[],
-    options: ContentServiceOptions | undefined,
-  ): Promise<ContentUpdateResult<TDefinition> | null> =>
-    await inTransaction(options, async tx => {
-      if (!(await lockRow(tx, itemId, { force: true }))) return null;
+    await assertContentFileReferences(c, definition, patch, tx, {
+      existing: async () => ({
+        ...projectRow(current),
+        ...(await store?.load(id, tx, galleryFieldNames)),
+      }),
+      itemId: id,
+    });
 
-      const current = await store?.load(itemId, tx, [field]);
-      const value = current?.[field];
-      const next = compute(Array.isArray(value) ? value : []);
-
-      return await applyPatch(
+    if (changedPaths.length > 0) {
+      assertNoContentSelfReference(definition, id, patch);
+      await assertContentThreadPlacement(
         tx,
-        itemId,
-        schemas.update.parse({ [field]: next }),
+        { columns, definition, table },
+        {
+          id,
+          values: patch,
+        },
       );
+      await resolveContentContainerAssignment(tx, definition, patch, current);
+    }
+
+    // What the timeline under a thread's root shows: read before the write.
+    const tagsBefore =
+      collections.fields.includes(CONTENT_TAGS_KEY) &&
+      isContentThreadRoot(c, definition.id)
+        ? (await store?.load(id, tx, [CONTENT_TAGS_KEY]))?.[CONTENT_TAGS_KEY]
+        : undefined;
+    if (collections.fields.length) await collections.apply();
+
+    // A collection change alone is an edit too, so `updatedAt` moves.
+    const [row] = await tx
+      .update(table)
+      .set(
+        changedPaths.length > 0
+          ? changedPathsToColumns(fields, patch, changedPaths)
+          : { updatedAt: new Date() },
+      )
+      .where(eq(primaryCursor, id))
+      .returning(ownSelection());
+    await withdrawAttributions(tx, id, { changed: changedPaths, row });
+    await revokeFileBindings(tx, id, { changed: changedPaths, row });
+
+    await recordContentUpdateActivity(c, tx, definition, {
+      after: row,
+      before: current,
+      changedFields,
+      itemId: id,
+      ...(tagsBefore === undefined
+        ? {}
+        : { tagsAfter: patch[CONTENT_TAGS_KEY], tagsBefore }),
     });
 
-  const collectionApi = {
-    read: async (itemId: ContentId, field: string, options: unknown) => {
-      const loaded = await store?.load(
-        itemId,
-        db(options as ContentServiceOptions | undefined),
-        [field],
-      );
-      const value = loaded?.[field];
+    await audit(tx, {
+      action: "updated",
+      changedFields,
+      changes: auditing
+        ? contentAuditChanges(definition, {
+            after: projectRow(row),
+            before: projectRow(current),
+            changedFields: changedPaths,
+          })
+        : null,
+      itemId: id,
+      row,
+    });
 
-      return Array.isArray(value) ? value : [];
-    },
-    run: runCollection,
-    write: async (
-      itemId: ContentId,
-      field: string,
-      next: readonly unknown[],
-      options: ContentServiceOptions | undefined,
-    ) =>
-      // `set` replaces the whole collection, so it never reads and cannot lose a
-      // concurrent write. It still goes through `update`, which locks.
-      await service.update(
-        itemId as ContentIdOf<TDefinition>,
-        { [field]: [...next] } as ContentUpdateInput<TDefinition>,
-        options,
-      ),
+    return {
+      changedFields: changedFields as ContentChangedPath<TDefinition>[],
+      row: toRow(row),
+    };
   };
-
-  // The operations themselves live in `collection-api.ts`: they are the same
-  // arithmetic on both services, and the only thing that differs is the locking
-  // the runner above supplies.
-  const { relations, repeatables } = contentCollectionKinds(
-    definition,
-    store?.fields ?? [],
-  );
-
-  for (const field of relations) {
-    const fieldValue = definition.fields[field];
-    mutableRelations[field] = buildContentRelationOperations({
-      api: collectionApi,
-      contentTypeId,
-      field,
-      strategy:
-        fieldValue.kind === "relation"
-          ? contentRelationStrategy(definition, fieldValue)
-          : "serial",
-    });
-  }
-  for (const field of repeatables) {
-    mutableRepeatables[field] = buildContentRepeatableOperations({
-      api: collectionApi,
-      contentTypeId,
-      field,
-    }) as unknown as ContentRepeatableMethods<TDefinition, never>;
-  }
 
   const duplicationMethods: ContentDuplicationMethods<TDefinition> = {
     duplicate: async (sourceId, options = {}) => {
@@ -1601,12 +1581,10 @@ export const createContentService = <
             sourceId,
             options,
             {
-              base: async (values, tx) =>
+              base: async (values, tx, held) =>
                 await service.create(
                   values as ContentCreateInput<TDefinition>,
-                  {
-                    tx,
-                  },
+                  { [CONTENT_HELD_FILES]: held, tx },
                 ),
               idOf: row =>
                 requireContentId(
@@ -1614,7 +1592,7 @@ export const createContentService = <
                   (row as { id: unknown }).id,
                   contentTypeId,
                 ),
-              translation: async (itemId, locale, values, tx) => {
+              translation: async (itemId, locale, values, tx, held) => {
                 if (!translationModel) {
                   throw new ContentEngineError(
                     "Duplicating a translation needs the translation model.",
@@ -1626,7 +1604,7 @@ export const createContentService = <
                   itemId as ContentIdOf<TDefinition>,
                   locale,
                   values as ContentLocalizedValues<TDefinition>,
-                  { tx },
+                  { [CONTENT_HELD_FILES]: held, tx },
                 );
               },
             },
@@ -1644,11 +1622,9 @@ export const createContentService = <
     },
   };
 
-  // `ContentService` resolves its publication half from
-  // `TDefinition["publication"]["enabled"]`, which is still a type parameter
-  // here - so TypeScript cannot check the object against a branch it has not
-  // picked yet. The runtime flag and the conditional type read the same
-  // `definition.publication.enabled`, which is what makes the two agree.
+  // `TDefinition["publication"]["enabled"]` is still a type parameter here, so
+  // TypeScript cannot pick the branch; the runtime flag and the conditional
+  // type read the same value.
   return {
     ...service,
     ...(publication ? publicationMethods : {}),

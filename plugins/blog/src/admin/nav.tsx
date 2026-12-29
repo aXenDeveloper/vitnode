@@ -1,6 +1,6 @@
 import type { AdminNavPluginSource } from "@vitnode/core/lib/plugin";
 
-import { ListIcon, NotebookPenIcon } from "lucide-react";
+import { ListBulletsIcon, NotePencilIcon } from "@phosphor-icons/react/ssr";
 
 import { blogCategoryContentType } from "@/content/category";
 import { blogPostContentType } from "@/content/post";
@@ -9,18 +9,18 @@ import { manifest } from "@/manifest.gen";
 /** The post content type, as the sidebar reads it. */
 export const blogPostNav = {
   definition: blogPostContentType,
-  icon: <NotebookPenIcon />,
+  icon: <NotePencilIcon aria-hidden weight="duotone" />,
 };
 
 /** The category content type, likewise. */
 export const blogCategoryNav = {
   definition: blogCategoryContentType,
-  icon: <ListIcon />,
+  icon: <ListBulletsIcon aria-hidden />,
 };
 
 /**
  * The blog's AdminCP sidebar entries, loaded from `@vitnode/blog/admin/nav`
- * into the app's generated `src/admin-nav.gen.ts`.
+ * into the app's generated `src/generated/admin-nav.gen.ts`.
  */
 export const adminNav = {
   pluginId: manifest.id,

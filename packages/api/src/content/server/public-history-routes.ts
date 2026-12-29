@@ -1,7 +1,18 @@
 import type { Context } from "hono";
 
 import { z } from "@hono/zod-openapi";
-import { and, count, desc, eq, inArray, isNull, lt } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  inArray,
+  isNull,
+  lte,
+  or,
+  sql,
+} from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
 import type { ContentId } from "../ids";
@@ -11,6 +22,7 @@ import type { AnyContentModel, ContentModel } from "./model";
 import { core_content_revisions } from "../../database/content";
 import { loadPublicPeople } from "../../lib/public-people";
 import { buildRoute } from "../../lib/route";
+import { json } from "../../modules/openapi";
 import { canAccessContentRecord } from "../access/server/decide";
 import { contentTypeName } from "../admin/labels";
 import { contentIdKey } from "../ids";
@@ -36,6 +48,33 @@ const revisionScope = (
     isNull(core_content_revisions.languageId),
   );
 
+/**
+ * The revisions readers could see when they were written: published, not
+ * scheduled for later and not hidden. What a record held as a draft, while it
+ * waited for approval or while it was hidden never leaves through its history.
+ */
+const publicRevision = sql`(
+  ${core_content_revisions.snapshot} #>> '{publication,status}' = 'published'
+  and (${core_content_revisions.snapshot} #>> '{publication,publishedAt}')::timestamp <= ${core_content_revisions.createdAt}
+  and ${core_content_revisions.snapshot} #>> '{visibility,hiddenAt}' is null
+)`;
+
+/**
+ * An edit readers could see. A correction by an import (`updateHistorical`)
+ * repairs what it brought in, so it is no edit of the text.
+ */
+const publicEdit = and(
+  eq(core_content_revisions.operation, "update"),
+  publicRevision,
+  sql`${core_content_revisions.snapshot} #>> '{historical}' is null`,
+);
+
+/** What the history lists: the creation, and every edit readers could see. */
+const listedRevision = or(
+  eq(core_content_revisions.operation, "create"),
+  publicEdit,
+);
+
 export const loadContentEditCounts = async (
   c: Context,
   definition: AnyContentTypeDefinition,
@@ -49,12 +88,7 @@ export const loadContentEditCounts = async (
     .get("db")
     .select({ itemId: core_content_revisions.itemId, total: count() })
     .from(core_content_revisions)
-    .where(
-      and(
-        revisionScope(definition, ids),
-        eq(core_content_revisions.operation, "update"),
-      ),
-    )
+    .where(and(revisionScope(definition, ids), publicEdit))
     .groupBy(core_content_revisions.itemId);
 
   return new Map(rows.map(row => [row.itemId, row.total]));
@@ -149,17 +183,13 @@ export const contentPublicHistoryRoutes = <
       description: `Who wrote and who edited one ${name}, newest first. Signed-in members only, for a ${name} they can see`,
       request: { params: schemas.params },
       responses: {
-        200: {
-          content: {
-            "application/json": {
-              schema: z.object({
-                complete: z.boolean(),
-                edits: z.array(zodEdit),
-              }),
-            },
-          },
-          description: `The ${name}'s creation and its edits, newest first`,
-        },
+        200: json(
+          z.object({
+            complete: z.boolean(),
+            edits: z.array(zodEdit),
+          }),
+          `The ${name}'s creation and its edits, newest first`,
+        ),
         401: { description: "Not signed in" },
         404: { description: `The ${name} does not exist or is not readable` },
       },
@@ -178,12 +208,7 @@ export const contentPublicHistoryRoutes = <
           operation: core_content_revisions.operation,
         })
         .from(core_content_revisions)
-        .where(
-          and(
-            revisionScope(definition, [id]),
-            inArray(core_content_revisions.operation, [...HISTORY_OPERATIONS]),
-          ),
-        )
+        .where(and(revisionScope(definition, [id]), listedRevision))
         .orderBy(desc(core_content_revisions.version))
         .limit(HISTORY_LIMIT);
 
@@ -223,25 +248,21 @@ export const contentPublicHistoryRoutes = <
         }),
       },
       responses: {
-        200: {
-          content: {
-            "application/json": {
-              schema: z.object({
-                actor: zodContentPublicPerson.nullable(),
-                changes: z.array(
-                  z.object({
-                    after: z.string().nullable(),
-                    before: z.string().nullable(),
-                    field: z.string(),
-                  }),
-                ),
-                createdAt: z.string(),
-                operation: z.enum(HISTORY_OPERATIONS),
+        200: json(
+          z.object({
+            actor: zodContentPublicPerson.nullable(),
+            changes: z.array(
+              z.object({
+                after: z.string().nullable(),
+                before: z.string().nullable(),
+                field: z.string(),
               }),
-            },
-          },
-          description: "The changed text fields, before and after",
-        },
+            ),
+            createdAt: z.string(),
+            operation: z.enum(HISTORY_OPERATIONS),
+          }),
+          "The changed text fields, before and after",
+        ),
         401: { description: "Not signed in" },
         404: { description: "The edit does not exist or is not readable" },
       },
@@ -258,7 +279,6 @@ export const contentPublicHistoryRoutes = <
           actorUserId: core_content_revisions.actorUserId,
           createdAt: core_content_revisions.createdAt,
           operation: core_content_revisions.operation,
-          snapshot: core_content_revisions.snapshot,
           version: core_content_revisions.version,
         })
         .from(core_content_revisions)
@@ -266,35 +286,47 @@ export const contentPublicHistoryRoutes = <
           and(
             revisionScope(definition, [id]),
             eq(core_content_revisions.id, revisionId),
-            inArray(core_content_revisions.operation, [...HISTORY_OPERATIONS]),
+            listedRevision,
           ),
         )
         .limit(1);
       if (!revision) throw notFound();
 
-      const [previous] =
-        revision.operation === "create"
-          ? []
-          : await c
-              .get("db")
-              .select({ snapshot: core_content_revisions.snapshot })
-              .from(core_content_revisions)
-              .where(
-                and(
-                  revisionScope(definition, [id]),
-                  lt(core_content_revisions.version, revision.version),
-                ),
-              )
-              .orderBy(desc(core_content_revisions.version))
-              .limit(1);
+      // An entry shows only what readers saw. The creation shows the first
+      // public text, which may be newer than the one it was created with; an
+      // edit starts from the newest public text below it, whichever operation
+      // made that public.
+      const created = revision.operation === "create";
+      const shown = await c
+        .get("db")
+        .select({
+          snapshot: core_content_revisions.snapshot,
+        })
+        .from(core_content_revisions)
+        .where(
+          and(
+            revisionScope(definition, [id]),
+            publicRevision,
+            created
+              ? undefined
+              : lte(core_content_revisions.version, revision.version),
+          ),
+        )
+        .orderBy(
+          created
+            ? asc(core_content_revisions.version)
+            : desc(core_content_revisions.version),
+        )
+        .limit(created ? 1 : 2);
 
-      const afterFields = snapshotFieldsOf(revision.snapshot);
-      const beforeFields = previous ? snapshotFieldsOf(previous.snapshot) : {};
+      const [current, previous] = shown;
+      const afterFields = snapshotFieldsOf(current?.snapshot);
+      const beforeFields = snapshotFieldsOf(previous?.snapshot);
       const changes = textFields.flatMap(field => {
         const after = plainTextOf(afterFields[field]);
-        const before = previous ? plainTextOf(beforeFields[field]) : null;
+        const before = plainTextOf(beforeFields[field]);
         if (after === null && before === null) return [];
-        if (revision.operation === "update" && after === before) return [];
+        if (!created && after === before) return [];
 
         return [{ after, before, field }];
       });

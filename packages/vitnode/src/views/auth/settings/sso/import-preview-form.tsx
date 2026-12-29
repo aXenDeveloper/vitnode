@@ -1,5 +1,6 @@
 import type { SsoProfileField } from "@vitnode/api/lib/shared/sso-profile";
 
+import { DownloadIcon } from "@phosphor-icons/react/ssr";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
@@ -8,7 +9,6 @@ import type { AutoFormOnSubmit } from "@/components/form/auto-form";
 
 import { AutoForm, AutoFormSubmitButton } from "@/components/form/auto-form";
 import { AutoFormCheckbox } from "@/components/form/fields/checkbox";
-import { Button } from "@/components/ui/button";
 
 import type { ApplySsoImport } from "./sso-connections-mutations";
 import type {
@@ -18,6 +18,7 @@ import type {
 } from "./sso-connections-query";
 
 import { previewFieldState } from "./profile-field-state";
+import { useSsoFailureToast } from "./sso-start-feedback";
 
 const previewFieldId = (field: SsoProfileField) => `preview_${field}`;
 
@@ -36,8 +37,8 @@ const AvatarComparison = ({
   const t = useTranslations("core.auth.settings.sso.preview");
 
   return (
-    <span className="flex items-center gap-4">
-      <span className="flex flex-col items-center gap-1">
+    <span className="flex min-w-0 items-center gap-3 text-center">
+      <span className="flex min-w-0 flex-col items-center gap-1">
         {currentAvatarUrl ? (
           <img
             alt={t("current")}
@@ -54,7 +55,7 @@ const AvatarComparison = ({
       <span aria-hidden="true" className="text-muted-foreground">
         →
       </span>
-      <span className="flex flex-col items-center gap-1">
+      <span className="flex min-w-0 flex-col items-center gap-1">
         <img
           alt={t("incoming", { provider: providerName })}
           className="size-12 rounded-full object-cover"
@@ -87,7 +88,7 @@ export const ImportPreviewForm = ({
   providers: SsoConnectionProvider[];
 }) => {
   const t = useTranslations("core.auth.settings.sso");
-  const tErrors = useTranslations("core.global.errors");
+  const showFailure = useSsoFailureToast(providerName);
   const selectable = preview.fields.filter(isSelectable);
   const blocked = preview.fields.filter(field => !isSelectable(field));
   const nameOf = (id: string) =>
@@ -110,7 +111,9 @@ export const ImportPreviewForm = ({
       .filter(field => values[previewFieldId(field)]);
 
     if (fields.length === 0) {
-      toast.error(t("import.pick_one"));
+      toast.error(t("import.pick_one"), {
+        description: t("import.pick_one_desc", { provider: providerName }),
+      });
 
       return;
     }
@@ -118,20 +121,8 @@ export const ImportPreviewForm = ({
     const result = await onApply({ fields, providerId });
 
     if (!result.ok) {
-      if (result.failure === "server_error") {
-        toast.error(tErrors("title"), {
-          description: tErrors("internal_server_error"),
-        });
-
-        return;
-      }
-
-      toast.error(t(`errors.${result.failure}.title`), {
-        description: t(`errors.${result.failure}.desc`, {
-          provider: providerName,
-        }),
-      });
-      onClose();
+      showFailure(result.failure);
+      if (result.failure !== "server_error") onClose();
 
       return;
     }
@@ -157,9 +148,13 @@ export const ImportPreviewForm = ({
         ].join(" "),
       });
     } else if (result.results.avatar === "failed") {
-      toast.error(t("preview.avatar_failed"));
+      toast.error(t("preview.avatar_failed_title"), {
+        description: t("preview.avatar_failed"),
+      });
     } else {
-      toast.info(t("preview.unchanged"));
+      toast.info(t("preview.unchanged"), {
+        description: t("preview.unchanged_desc", { provider: providerName }),
+      });
     }
 
     onClose();
@@ -198,16 +193,9 @@ export const ImportPreviewForm = ({
 
   if (selectable.length === 0) {
     return (
-      <div className="flex flex-col gap-4">
-        <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
-          {t("preview.nothing", { provider: providerName })}
-        </p>
-        <div className="flex justify-end">
-          <Button onClick={onClose} variant="outline">
-            {t("preview.discard")}
-          </Button>
-        </div>
-      </div>
+      <p className="text-muted-foreground text-center text-sm leading-relaxed text-pretty">
+        {t("preview.nothing", { provider: providerName })}
+      </p>
     );
   }
 
@@ -227,11 +215,9 @@ export const ImportPreviewForm = ({
       formSchema={formSchema}
       layout={rendered => (
         <>
-          <fieldset className="flex flex-col gap-4">
+          <fieldset className="flex min-w-0 flex-col gap-4">
             <legend className="sr-only">{t("import.fields_legend")}</legend>
-            {selectable.map(
-              async field => rendered[previewFieldId(field.field)],
-            )}
+            {Object.values(rendered)}
           </fieldset>
 
           {blocked.length > 0 ? (
@@ -253,12 +239,10 @@ export const ImportPreviewForm = ({
             {t("sync.manual_edit_note")}
           </p>
 
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button onClick={onClose} type="button" variant="ghost">
-              {t("preview.discard")}
-            </Button>
-            <AutoFormSubmitButton>{t("preview.apply")}</AutoFormSubmitButton>
-          </div>
+          <AutoFormSubmitButton className="w-full">
+            <DownloadIcon aria-hidden />
+            {t("preview.apply")}
+          </AutoFormSubmitButton>
         </>
       )}
       onSubmit={onSubmit}

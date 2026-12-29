@@ -10,10 +10,7 @@ import type {
   ChangePasswordSubmitValues,
 } from "./schema";
 
-import {
-  changePasswordFormOutcome,
-  createChangePasswordFormSchema,
-} from "./schema";
+import { createChangePasswordFormSchema } from "./schema";
 
 export type { ChangePasswordSubmitValues };
 
@@ -25,10 +22,12 @@ export const useChangePasswordForm = ({
   link,
   onChanged,
   onChangePassword,
+  onInvalidLink,
 }: {
   link: RecoveryLink;
   onChanged: () => void;
   onChangePassword: ChangePasswordSubmit;
+  onInvalidLink: () => void;
 }) => {
   const t = useTranslations("core.auth.change_password");
   const tSignUp = useTranslations("core.auth.sign_up");
@@ -42,22 +41,17 @@ export const useChangePasswordForm = ({
   const onSubmit: AutoFormOnSubmit<ChangePasswordFormSchema> = async ({
     password,
   }) => {
-    const outcome = changePasswordFormOutcome(
-      await onChangePassword({ ...link, password }),
-    );
+    const result = await onChangePassword({ ...link, password });
+    if (result?.message === "invalid_token") {
+      onInvalidLink();
 
-    if (outcome.kind === "toast") {
-      toast.error(
-        outcome.reason === "invalid_token"
-          ? tErrors("400.title")
-          : tErrors("title"),
-        {
-          description:
-            outcome.reason === "invalid_token"
-              ? tErrors("400.desc")
-              : tErrors("internal_server_error"),
-        },
-      );
+      return;
+    }
+
+    if (result?.message) {
+      toast.error(tErrors("title"), {
+        description: tErrors("internal_server_error"),
+      });
 
       return;
     }

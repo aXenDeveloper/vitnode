@@ -1,0 +1,143 @@
+---
+title: Custom adapter
+description: Replace or extend VitNode's in-process event transport with a custom EventsApiPlugin, such as one that also forwards events to a Redis stream.
+icon: PuzzlePiece
+---
+
+An events adapter decides what `c.get("events").emit()` does; by default it runs the matching listeners inside the emitting request. This guide builds a hybrid adapter that runs VitNode's listeners as before, then appends each event to a Redis stream for other services.
+
+<Callout type="warn" title="An adapter replaces the local transport">
+  Only the adapter runs listeners. If yours only forwards events, no
+  `buildEventListener` in any plugin runs again, and the service reading the
+  broker can't run them either, since a listener needs the request's Hono
+  context. Call `LocalEventsAdapter` first, as below.
+</Callout>
+
+## Before you begin
+
+- A Redis server, and the `redis` package (node-redis) in the API app's dependencies.
+- The API config of your app, `src/vitnode.api.config.ts`.
+
+<Steps>
+
+<Step>
+
+### Build the adapter
+
+Create `src/lib/events/redis-stream-adapter.ts` in the API app:
+
+```ts title="apps/api/src/lib/events/redis-stream-adapter.ts"
+import type { EventsApiPlugin } from "@vitnode/api/models/events";
+
+import { LocalEventsAdapter } from "@vitnode/api/adapters/events/local";
+import { createClient } from "redis";
+
+const redis = createClient({ url: process.env.REDIS_URL });
+
+// node-redis throws "error" events as uncaught exceptions without a listener.
+redis.on("error", () => {});
+void redis.connect().catch(() => {});
+
+const local = LocalEventsAdapter();
+
+export const RedisStreamEventsAdapter = (): EventsApiPlugin => ({
+  name: "redis-stream",
+
+  publish: async (c, envelope) => {
+    // VitNode's own listeners, unchanged: in this request, one after another.
+    const result = await local.publish(c, envelope);
+
+    try {
+      await redis.xAdd("vitnode:events", "*", { event: JSON.stringify(envelope) });
+    } catch (err) {
+      const error = err instanceof Error ? err.message : String(err);
+
+      await c.get("log").error(`Forwarding "${envelope.name}" to Redis failed: ${error}`);
+      result.failures.push({
+        error,
+        listener: "redis-stream",
+        module: "adapter",
+        pluginId: envelope.pluginId,
+      });
+    }
+
+    return result;
+  },
+});
+```
+
+- **The client is yours.** The adapter opens its own Redis connection, once per process. VitNode's cache connection isn't available on `c`.
+- **`publish` returns the local adapter's result**: `status: "delivered"`, the listeners that ran and their failures, plus one failure if forwarding failed. `emit()` never throws for these, so a broker outage costs a log line, not a failed save.
+- **The envelope** holds `eventId`, `name` (a string), `payload`, `pluginId`, `actor` and `emittedAt`. `payload` is validated schema output, so date fields hold `Date` values, which `JSON.stringify` writes as ISO strings.
+
+</Step>
+
+<Step>
+
+### Register it in the API config
+
+Set `events.adapter` in `buildApiConfig`:
+
+```ts title="apps/api/src/vitnode.api.config.ts (excerpt)"
+import { buildApiConfig } from "@vitnode/api/vitnode.config";
+
+import { RedisStreamEventsAdapter } from "./lib/events/redis-stream-adapter";
+
+export const vitNodeApiConfig = buildApiConfig({
+  // ...plugins, metadata and the rest of your config
+  events: {
+    adapter: RedisStreamEventsAdapter(), // [!code ++]
+  },
+});
+```
+
+Every `emit()` in core and every plugin now goes through the adapter.
+
+</Step>
+
+</Steps>
+
+## Check the result
+
+Restart the API and trigger an event, such as creating an account as in the [Events](/docs/dev/events) guide. The listener's log line appears as before, and the stream holds the event:
+
+```bash
+redis-cli XRANGE vitnode:events - +
+```
+
+Each entry has one field, `event`, holding the JSON envelope.
+
+## Read the stream elsewhere
+
+A reader of `vitnode:events` (`XREAD` or a consumer group) runs its own code, such as a search indexer or analytics pipeline, without VitNode listeners or a Hono context. For typed data, parse `payload` with the event's definition, such as `userCreatedEvent.payload.parse(envelope.payload)` with `userCreatedEvent` from `@vitnode/api/events/users`. `eventDate()` fields read the ISO strings back as `Date` values.
+
+This adapter forwards each event once, after the local listeners, and stores nothing:
+
+- an event emitted while Redis is down is never sent;
+- an emitter that retries, such as a queue task, can forward the same fact twice, so consumers should deduplicate on `eventId`.
+
+Work that must happen reliably inside VitNode belongs in a [queue task](/docs/dev/advanced/queue) a listener dispatches.
+
+## The interface
+
+```ts
+import type { EventEnvelope, EventEmitResult } from "@vitnode/api/models/events";
+import type { Context } from "hono";
+
+interface EventsApiPlugin {
+  /** Shown in logs and returned by c.get("events").name(). */
+  name: string;
+  publish: (c: Context, envelope: EventEnvelope) => Promise<EventEmitResult>;
+}
+```
+
+| `EventEmitResult` | Description                                                                                         |
+| :---------------- | :-------------------------------------------------------------------------------------------------- |
+| `eventId`         | The envelope's id.                                                                                  |
+| `status`          | `"delivered"` when listeners ran before `publish` resolved; `"queued"` when the adapter handed the event off. |
+| `delivered`       | How many listeners succeeded.                                                                       |
+| `failures`        | `{ pluginId, module, listener, error }` for each listener, or the adapter, that failed.            |
+
+- `emit()` validates the payload before calling `publish`, so `envelope.payload` is always valid schema output. See [Event payloads](/docs/dev/events/schema-events#local-and-external-adapters) for dates and round trips.
+- `emit()` catches an adapter that throws, logs it, and reports one failure with `module: "adapter"`.
+- To run listeners yourself, read `c.get("core").events.listeners`, as `LocalEventsAdapter` does. Each has an `event` name to match on `envelope.name`, and a `handler(c, payload, envelope)`.

@@ -9,7 +9,8 @@ import { multiLangAuditLabel } from "@/lib/audit/labels";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { listWarningReasons } from "@/lib/moderation/warnings/reasons";
-import { errorSchema, json } from "@/modules/moderation/moderation.schema";
+import { errorSchema } from "@/modules/moderation/moderation.schema";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { auditedSettings } from "../lib/reason-audit";
 import { saveReasonWords } from "../lib/reason-words";
@@ -28,10 +29,7 @@ export const updateWarningReasonAdminRoute = buildRoute({
       "Edit or disable a warning reason (Admin only). Warnings already issued keep the points, expiry and title they were issued with",
     request: {
       params: idParams,
-      body: {
-        required: true,
-        content: { "application/json": { schema: reasonBody.partial() } },
-      },
+      body: jsonBody(reasonBody.partial()),
     },
     responses: {
       200: json(z.object({ id: z.number() }), "Warning reason updated"),

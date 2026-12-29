@@ -4,13 +4,29 @@ import type {
   zodPasskeyAuthenticationResponseSchema,
 } from "@vitnode/api/modules/users/passkeys/passkeys.schema";
 
+import { isTermsAcceptanceRequiredError } from "@vitnode/api/lib/legal";
+import { acceptsNewPassword } from "@vitnode/api/lib/password-policy";
+import {
+  decodeSsoAssertion,
+  zodSsoAssertion,
+} from "@vitnode/api/lib/shared/sso-assertion";
 import { z } from "zod";
 
 import type { AccountDeletionHold } from "@/views/auth/sign-in/deletion-hold/schema";
 
 import { RATE_LIMIT_STATUS } from "@/lib/fetcher/rate-limit";
+import {
+  RECOVERY_TOKEN_MAX_LENGTH,
+  RECOVERY_TOKEN_MIN_LENGTH,
+  RECOVERY_TOKEN_PATTERN,
+} from "@/views/auth/password-reset/recovery-link";
+import { isAccountOnHoldBody } from "@/views/auth/sign-in/account-hold/schema";
 import { accountDeletionHoldOf } from "@/views/auth/sign-in/deletion-hold/schema";
 import { signUpConflictReason } from "@/views/auth/sign-up/form/schema";
+
+import type { MfaRequired } from "./mfa-contract";
+
+import { mfaRequiredOf } from "./mfa-contract";
 
 export const providerIdSchema = z
   .string()
@@ -40,13 +56,21 @@ export const ssoStartInputSchema = z.object({
 
 export type SsoStartInput = z.infer<typeof ssoStartInputSchema>;
 
-export const ssoCallbackInputSchema = z.object({
-  code: z.string().min(1).max(2048),
+const ssoCallbackAttempt = {
   providerId: providerIdSchema,
   state: z.string().min(1).max(2048),
-  /** The profile a `form_post` provider (Apple) sent on a first authorization. */
-  user: z.string().max(2048).optional(),
-});
+};
+
+/** A code or a signed answer, whichever the provider sends. */
+export const ssoCallbackInputSchema = z.union([
+  z.object({
+    ...ssoCallbackAttempt,
+    code: z.string().min(1).max(2048),
+    /** The profile a `form_post` provider (Apple) sent on a first authorization. */
+    user: z.string().max(2048).optional(),
+  }),
+  z.object({ ...ssoCallbackAttempt, assertion: zodSsoAssertion }),
+]);
 
 export type SsoCallbackInput = z.infer<typeof ssoCallbackInputSchema>;
 
@@ -56,8 +80,16 @@ export interface AccountDeletionHeld {
   reason: "account_deletion_pending";
 }
 
+/** The visitor proved the account is theirs, and staff put it on hold. */
+export interface AccountOnHold {
+  ok: false;
+  reason: "account_on_hold";
+}
+
 export type SignInResult =
   | AccountDeletionHeld
+  | AccountOnHold
+  | MfaRequired
   | {
       ok: false;
       reason: "access_denied" | "email_not_verified" | "server_error";
@@ -91,6 +123,14 @@ const accountDeletionHeldOf = (body: unknown): AccountDeletionHeld | null => {
   return hold ? { hold, ok: false, reason: "account_deletion_pending" } : null;
 };
 
+/** Either way a proven member is kept out: staff's hold, or their own deletion. */
+const heldSignInOf = (
+  body: unknown,
+): AccountDeletionHeld | AccountOnHold | null =>
+  isAccountOnHoldBody(body)
+    ? { ok: false, reason: "account_on_hold" }
+    : accountDeletionHeldOf(body);
+
 export type PasskeySignInOptions = z.infer<
   typeof zodPasskeyAuthenticationOptionsSchema
 >;
@@ -109,6 +149,8 @@ export type PasskeySignInStartResult =
 
 export type PasskeySignInResult =
   | AccountDeletionHeld
+  | AccountOnHold
+  | MfaRequired
   | {
       ok: false;
       reason:
@@ -120,6 +162,7 @@ export type PasskeySignInResult =
   | { ok: true };
 
 export type AdminPasskeySignInResult =
+  | MfaRequired
   | {
       ok: false;
       reason: "access_denied" | "expired" | "not_staff" | "server_error";
@@ -144,17 +187,23 @@ export type SsoLinkOffer = z.infer<typeof ssoLinkOfferSchema>;
 
 export type CompleteSsoResult =
   | AccountDeletionHeld
+  | AccountOnHold
+  | MfaRequired
   | { email: null | string; ok: false; reason: "email_required" }
   | { offer?: SsoLinkOffer; ok: false; reason: "email_exists" }
   | {
       ok: false;
       reason:
+        | "access_denied"
         | "email_unavailable"
         | "invalid_state"
+        | "provider_error"
         | "server_error"
         | "unknown_provider";
     }
   | { ok: true };
+
+const accessDeniedSchema = z.object({ error: z.literal("access_denied") });
 
 const emailRequiredSchema = z.object({
   email: z.string().max(320).nullable(),
@@ -171,6 +220,8 @@ export type SsoLinkInput = z.infer<typeof ssoLinkInputSchema>;
 
 export type SsoLinkResult =
   | AccountDeletionHeld
+  | AccountOnHold
+  | MfaRequired
   | {
       ok: false;
       reason:
@@ -182,12 +233,12 @@ export type SsoLinkResult =
     }
   | { ok: true };
 
+export {
+  isUsableSessionStatus,
+  SESSION_UNAVAILABLE,
+  signOutResultFromStatus,
+} from "./session-operations";
 export { shouldRefreshSessionAfterSignUp } from "./sign-up-session";
-
-export const isUsableSessionStatus = (status: number): boolean =>
-  status === 200;
-
-export const SESSION_UNAVAILABLE = "The session could not be read.";
 
 const emailNotVerifiedBodySchema = z.object({
   error: z.literal("email_not_verified"),
@@ -207,8 +258,10 @@ export const signInResultFromStatus = (
   body?: unknown,
 ): SignInResult => {
   if (status === 201) return { ok: true };
+  const mfa = mfaRequiredOf(status, body);
+  if (mfa) return mfa;
   if (status === 403) {
-    const held = accountDeletionHeldOf(body);
+    const held = heldSignInOf(body);
     if (held) return held;
 
     return isEmailNotVerifiedBody(body)
@@ -249,9 +302,11 @@ export const passkeySignInResultFromStatus = (
   status: number,
   body?: unknown,
 ): PasskeySignInResult => {
+  const mfa = mfaRequiredOf(status, body);
+  if (mfa) return mfa;
   if (status !== 403) return passkeyCeremonyResultFromStatus(status);
 
-  const held = accountDeletionHeldOf(body);
+  const held = heldSignInOf(body);
   if (held) return held;
 
   return isEmailNotVerifiedBody(body)
@@ -265,15 +320,14 @@ export const adminPasskeySignInResultFromStatus = (
   status: number,
   body?: unknown,
 ): AdminPasskeySignInResult => {
+  const mfa = mfaRequiredOf(status, body);
+  if (mfa) return mfa;
   if (status === 403 && notStaffBodySchema.safeParse(body).success) {
     return { ok: false, reason: "not_staff" };
   }
 
   return passkeyCeremonyResultFromStatus(status);
 };
-
-export const signOutResultFromStatus = (status: number): SignOutResult =>
-  status === 200 ? { ok: true } : { ok: false, reason: "server_error" };
 
 export const isProviderRedirectUrl = (value: unknown): value is string => {
   if (typeof value !== "string") return false;
@@ -309,6 +363,8 @@ export const completeSsoResultFromStatus = (
   body?: unknown,
 ): CompleteSsoResult => {
   if (status === 200) return { ok: true };
+  const mfa = mfaRequiredOf(status, body);
+  if (mfa) return mfa;
   if (status === 202) {
     const parsed = emailRequiredSchema.safeParse(body);
 
@@ -318,9 +374,17 @@ export const completeSsoResultFromStatus = (
       reason: "email_required",
     };
   }
-  if (status === 400) return { ok: false, reason: "invalid_state" };
+  if (status === 400) {
+    return {
+      ok: false,
+      reason: accessDeniedSchema.safeParse(body).success
+        ? "access_denied"
+        : "invalid_state",
+    };
+  }
+  if (status === 502) return { ok: false, reason: "provider_error" };
   if (status === 403) {
-    return accountDeletionHeldOf(body) ?? { ok: false, reason: "server_error" };
+    return heldSignInOf(body) ?? { ok: false, reason: "server_error" };
   }
   if (status === 404) return { ok: false, reason: "unknown_provider" };
   if (status === 422) return { ok: false, reason: "email_unavailable" };
@@ -340,11 +404,11 @@ export const ssoLinkResultFromStatus = (
   body?: unknown,
 ): SsoLinkResult => {
   if (status === 201) return { ok: true };
+  const mfa = mfaRequiredOf(status, body);
+  if (mfa) return mfa;
   if (status === 400) return { ok: false, reason: "invalid_token" };
   if (status === 403) {
-    return (
-      accountDeletionHeldOf(body) ?? { ok: false, reason: "access_denied" }
-    );
+    return heldSignInOf(body) ?? { ok: false, reason: "access_denied" };
   }
   if (status === 404) return { ok: false, reason: "unknown_provider" };
   if (status === 409) return { ok: false, reason: "already_linked" };
@@ -362,6 +426,7 @@ export type ParsedSsoCallback =
 const ssoCallbackQuerySchema = z.object({
   code: z.string().optional(),
   error: z.string().optional(),
+  openid: z.string().optional(),
   state: z.string().optional(),
   user: z.string().optional(),
 });
@@ -378,7 +443,7 @@ export const parseSsoCallback = ({
   query: unknown;
 }): ParsedSsoCallback => {
   const parsedQuery = ssoCallbackQuerySchema.safeParse(asQueryRecord(query));
-  const { code, error, state, user } = parsedQuery.success
+  const { code, error, openid, state, user } = parsedQuery.success
     ? parsedQuery.data
     : {};
 
@@ -389,11 +454,15 @@ export const parseSsoCallback = ({
     };
   }
 
+  // Both kinds at once is neither.
+  if (code && openid) return { ok: false, reason: "invalid_callback" };
+
   const params = ssoCallbackInputSchema.safeParse({
-    code,
+    ...(openid
+      ? { assertion: decodeSsoAssertion(openid) }
+      : { code, ...(user ? { user } : {}) }),
     providerId,
     state,
-    ...(user ? { user } : {}),
   });
   if (!params.success) return { ok: false, reason: "invalid_callback" };
 
@@ -412,7 +481,19 @@ export const signUpInputSchema = z.object({
     .regex(/^(?!.* {2})[\p{L}\p{N}._@ -]*$/u),
   language: z.string().max(32).optional(),
   newsletter: z.boolean().optional(),
-  password: z.string().min(8).max(1024),
+  password: z.string().refine(acceptsNewPassword),
+  /**
+   * The exact Terms of Service version and language the visitor agreed to,
+   * recorded in the same transaction as the account. Absent while no Terms
+   * are in effect.
+   */
+  terms: z
+    .object({
+      accepted: z.literal(true),
+      languageCode: z.string().min(1).max(20),
+      version: z.number().int().min(1),
+    })
+    .optional(),
 });
 
 export type SignUpInput = z.infer<typeof signUpInputSchema>;
@@ -434,13 +515,15 @@ export type PasswordResetRequestInput = z.infer<
   typeof passwordResetRequestInputSchema
 >;
 
+const recoveryTokenSchema = z
+  .string()
+  .min(RECOVERY_TOKEN_MIN_LENGTH)
+  .max(RECOVERY_TOKEN_MAX_LENGTH)
+  .regex(RECOVERY_TOKEN_PATTERN);
+
 export const changePasswordInputSchema = z.object({
-  password: z.string().min(8).max(1024),
-  token: z
-    .string()
-    .min(16)
-    .max(512)
-    .regex(/^[A-Za-z0-9_-]+$/),
+  password: z.string().refine(acceptsNewPassword),
+  token: recoveryTokenSchema,
   userId: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
 });
 
@@ -456,8 +539,10 @@ export type SignUpResult =
         | "email_exists"
         | "invalid"
         | "name_exists"
+        | "name_filtered"
         | "rate_limited"
-        | "server_error";
+        | "server_error"
+        | "terms_changed";
     };
 
 export type PasswordResetRequestResult =
@@ -488,7 +573,19 @@ export const signUpResultFromStatus = (
   if (status === 403 && isBannedBody(body)) {
     return { ok: false, reason: "banned" };
   }
+  // `TERMS_ACCEPTANCE_REQUIRED` (Terms took effect after the form loaded) or
+  // `TERMS_VERSION_SUPERSEDED` (a newer version did): show the new text.
+  // Any other 403 (e.g. password sign-in turned off) is not about the Terms.
+  if (status === 403) {
+    return isTermsAcceptanceRequiredError(body)
+      ? { ok: false, reason: "terms_changed" }
+      : { ok: false, reason: "server_error" };
+  }
+  if (status === 422) return { ok: false, reason: "name_filtered" };
   if (status === 409) {
+    if (conflict?.includes("TERMS_VERSION_SUPERSEDED")) {
+      return { ok: false, reason: "terms_changed" };
+    }
     const reason = signUpConflictReason(conflict ?? "");
 
     return {
@@ -525,11 +622,7 @@ export const changePasswordResultFromStatus = (
 };
 
 export const verifyEmailInputSchema = z.object({
-  token: z
-    .string()
-    .min(16)
-    .max(512)
-    .regex(/^[A-Za-z0-9_-]+$/),
+  token: recoveryTokenSchema,
 });
 
 export type VerifyEmailInput = z.infer<typeof verifyEmailInputSchema>;

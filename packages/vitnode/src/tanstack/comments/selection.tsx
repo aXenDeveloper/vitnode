@@ -1,6 +1,6 @@
 import type { ContentId } from "@vitnode/api/content/ids";
 
-import { EyeIcon, EyeOffIcon, Trash2Icon } from "lucide-react";
+import { EyeIcon, EyeSlashIcon, TrashIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -19,7 +19,6 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { SlidingNumber } from "@/components/ui/sliding-number";
 
 import type { ContentCommentNode } from "./thread";
 import type {
@@ -122,8 +121,8 @@ export const ContentCommentSelectCheckbox = ({
 };
 
 /**
- * **Select all** over the loaded comments the visitor may moderate. Renders
- * nothing when there are none.
+ * **Select all** over the loaded comments the visitor may moderate, pushed to
+ * the end of its row. Renders nothing when there are none.
  */
 export const ContentCommentsSelectToolbar = () => {
   const t = useTranslations("core.comments.bulk");
@@ -132,7 +131,7 @@ export const ContentCommentsSelectToolbar = () => {
   if (selectable.length === 0) return null;
 
   return (
-    <label className="flex items-center gap-2 text-sm leading-relaxed">
+    <label className="ms-auto flex items-center gap-2 text-sm leading-relaxed">
       <Checkbox
         checked={allSelected}
         indeterminate={someSelected}
@@ -146,7 +145,7 @@ export const ContentCommentsSelectToolbar = () => {
 };
 
 /**
- * The buttons of the floating bar: Hide, Unhide and Delete, each counting the
+ * The buttons of the floating bar: Hide, Unhide and Delete, each run on the
  * selected comments it applies to. A button stays (disabled) while it applies
  * to none, so a prompt it opened survives the thread refreshing under it.
  */
@@ -248,14 +247,10 @@ const BulkActions = () => {
                 />
               }
             >
-              <EyeOffIcon aria-hidden="true" />
+              <EyeSlashIcon aria-hidden="true" weight="duotone" />
               <span className="max-sm:sr-only">
                 {tComments("visibility.hide.action")}
               </span>
-              <SlidingNumber
-                className="text-muted-foreground"
-                value={counts.hide}
-              />
             </PopoverTrigger>
             <PopoverContent
               align="center"
@@ -288,14 +283,10 @@ const BulkActions = () => {
             size="sm"
             variant="ghost"
           >
-            <EyeIcon aria-hidden="true" />
+            <EyeIcon aria-hidden="true" weight="duotone" />
             <span className="max-sm:sr-only">
               {tComments("visibility.unhide.action")}
             </span>
-            <SlidingNumber
-              className="text-muted-foreground"
-              value={counts.unhide}
-            />
           </Button>
         </>
       ) : null}
@@ -312,13 +303,12 @@ const BulkActions = () => {
             size="sm"
             variant="destructive"
           >
-            <Trash2Icon aria-hidden="true" />
+            <TrashIcon aria-hidden="true" weight="duotone" />
             <span className="max-sm:sr-only">{tComments("delete.action")}</span>
-            <SlidingNumber value={counts.delete} />
           </Button>
           <ConfirmActionAlertDialog
             description={t("delete.desc", { count: deleteCount })}
-            icon={<Trash2Icon />}
+            icon={<TrashIcon aria-hidden weight="duotone" />}
             onOpenChange={setIsDeleteOpen}
             onSubmit={async ({ onClose }) => {
               const result = await run("delete");
@@ -328,7 +318,7 @@ const BulkActions = () => {
             open={isDeleteOpen}
             textSubmit={
               <>
-                <Trash2Icon aria-hidden="true" />
+                <TrashIcon aria-hidden="true" weight="duotone" />
                 {t("delete.confirm", { count: deleteCount })}
               </>
             }

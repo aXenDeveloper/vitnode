@@ -3,17 +3,18 @@ import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
+import { ConfirmationFrame } from "@/components/confirmation-frame";
 import { Button } from "@/components/ui/button";
 import {
   DialogStackContext,
   useDialogStack,
 } from "@/components/ui/dialog-stack";
 import {
-  dialogFooterFrameClassName,
-  dialogFrameClassName,
   dialogPopupMotionClassName,
   dialogScrimClassName,
   dialogStackClassName,
+  framedPopupClassName,
+  modalActionsClassName,
 } from "@/components/ui/modal-scrim";
 
 const AlertDialogContext = React.createContext<{
@@ -91,22 +92,29 @@ function AlertDialogOverlay({
     <AlertDialogPrimitive.Backdrop
       className={cn(dialogScrimClassName, className)}
       data-slot="alert-dialog-overlay"
+      // Base UI skips a nested dialog's backdrop, leaving the one below it lit.
+      forceRender
       {...props}
     />
   );
 }
 
 /**
- * The centered dialog panel, rendered in a portal over a scrim. `size` is
- * `"default"` (max width `lg`) or `"sm"`; defaults to `"default"`.
+ * A framed confirmation with a scrollable popup. The panel holds the header
+ * and any fields. Pass secondary actions in `footer` to place them below it.
+ * The default maximum width is `lg`, or `md` with `size="sm"`; a small one
+ * opened from another dialog is `sm`, so it stays clear of that dialog's edges.
  */
 function AlertDialogContent({
   children,
   className,
+  footer,
   size = "default",
   style,
   ...props
 }: AlertDialogPrimitive.Popup.Props & {
+  /** Actions to render beneath the panel. */
+  footer?: React.ReactNode;
   size?: "default" | "sm";
 }) {
   const {
@@ -121,9 +129,10 @@ function AlertDialogContent({
       <AlertDialogOverlay />
       <AlertDialogPrimitive.Popup
         className={cn(
-          dialogFrameClassName,
           dialogStackClassName,
-          "group/alert-dialog-content fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-3rem)] -translate-x-1/2 -translate-y-1/2 gap-4 p-6 data-[size=default]:sm:max-w-lg data-[size=sm]:sm:max-w-sm",
+          framedPopupClassName,
+          size === "default" ? "sm:max-w-lg" : "sm:data-nested:max-w-sm",
+          "fixed top-1/2 left-1/2 z-50 -translate-x-1/2 -translate-y-1/2",
           dialogPopupMotionClassName,
           className,
         )}
@@ -137,7 +146,9 @@ function AlertDialogContent({
         })}
         {...props}
       >
-        <DialogStackContext value={reportNested}>{children}</DialogStackContext>
+        <DialogStackContext value={reportNested}>
+          <ConfirmationFrame footer={footer}>{children}</ConfirmationFrame>
+        </DialogStackContext>
       </AlertDialogPrimitive.Popup>
     </AlertDialogPortal>
   );
@@ -151,7 +162,7 @@ function AlertDialogHeader({
   return (
     <div
       className={cn(
-        "grid grid-rows-[auto_1fr] gap-1.5 group-data-[size=sm]/alert-dialog-content:place-items-center group-data-[size=sm]/alert-dialog-content:text-center has-data-[slot=alert-dialog-media]:grid-rows-[auto_auto_1fr] has-data-[slot=alert-dialog-media]:gap-x-6 sm:group-data-[size=default]/alert-dialog-content:has-data-[slot=alert-dialog-media]:grid-rows-[auto_1fr]",
+        "flex min-w-0 flex-col items-center gap-1 text-center wrap-anywhere",
         className,
       )}
       data-slot="alert-dialog-header"
@@ -168,8 +179,8 @@ function AlertDialogFooter({
   return (
     <div
       className={cn(
-        dialogFooterFrameClassName,
-        "flex flex-col-reverse gap-2 group-data-[size=sm]/alert-dialog-content:grid group-data-[size=sm]/alert-dialog-content:grid-cols-2 sm:flex-row sm:justify-end",
+        modalActionsClassName,
+        "sm:justify-center [&>button]:h-auto [&>button]:min-h-9 [&>button]:max-w-full [&>button]:py-2 [&>button]:whitespace-normal",
         className,
       )}
       data-slot="alert-dialog-footer"
@@ -186,7 +197,7 @@ function AlertDialogMedia({
   return (
     <div
       className={cn(
-        "bg-muted mb-2 inline-flex size-16 items-center justify-center rounded-lg group-data-[size=sm]/alert-dialog-content:size-12 sm:group-data-[size=default]/alert-dialog-content:row-span-2 *:[svg:not([class*='size-'])]:size-8 group-data-[size=sm]/alert-dialog-content:*:[svg:not([class*='size-'])]:size-6",
+        "bg-muted text-foreground mb-2 inline-flex size-10 items-center justify-center rounded-lg *:[svg]:size-6",
         className,
       )}
       data-slot="alert-dialog-media"
@@ -203,7 +214,7 @@ function AlertDialogTitle({
   return (
     <AlertDialogPrimitive.Title
       className={cn(
-        "font-heading text-lg leading-tight font-semibold text-balance sm:group-data-[size=default]/alert-dialog-content:group-has-data-[slot=alert-dialog-media]/alert-dialog-content:col-start-2",
+        "font-heading text-lg leading-snug font-semibold text-balance wrap-anywhere",
         className,
       )}
       data-slot="alert-dialog-title"
@@ -220,7 +231,7 @@ function AlertDialogDescription({
   return (
     <AlertDialogPrimitive.Description
       className={cn(
-        "text-muted-foreground *:[a]:hover:text-foreground text-sm text-balance md:text-pretty *:[a]:underline *:[a]:underline-offset-3",
+        "text-muted-foreground *:[a]:hover:text-foreground text-sm leading-relaxed text-pretty *:[a]:underline *:[a]:underline-offset-4",
         className,
       )}
       data-slot="alert-dialog-description"
@@ -228,8 +239,6 @@ function AlertDialogDescription({
     />
   );
 }
-
-type AlertDialogButtonSize = "default" | "lg" | "sm" | "xs";
 
 /**
  * A {@link Button} that closes the dialog. `variant` and `size` default to
@@ -243,7 +252,7 @@ function AlertDialogAction({
   ...props
 }: AlertDialogPrimitive.Close.Props &
   Pick<React.ComponentProps<typeof Button>, "variant"> & {
-    size?: AlertDialogButtonSize;
+    size?: "default" | "lg" | "sm" | "xs";
   }) {
   const t = useTranslations("core.global");
 
@@ -266,25 +275,19 @@ function AlertDialogAction({
  */
 function AlertDialogCancel({
   children,
-  className,
   variant = "outline",
-  size = "default",
   ...props
-}: AlertDialogPrimitive.Close.Props &
-  Pick<React.ComponentProps<typeof Button>, "variant"> & {
-    size?: AlertDialogButtonSize;
-  }) {
+}: React.ComponentProps<typeof AlertDialogAction>) {
   const t = useTranslations("core.global");
 
   return (
-    <AlertDialogPrimitive.Close
-      className={cn(className)}
+    <AlertDialogAction
       data-slot="alert-dialog-cancel"
-      render={<Button size={size} variant={variant} />}
+      variant={variant}
       {...props}
     >
       {children ?? t("cancel")}
-    </AlertDialogPrimitive.Close>
+    </AlertDialogAction>
   );
 }
 

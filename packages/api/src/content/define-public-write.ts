@@ -14,6 +14,7 @@ import {
   editorialFields,
   publicationFields,
   systemFields,
+  uniqueFieldSet,
   visibilityFields,
 } from "./define-shared";
 import { ContentEngineError } from "./errors";
@@ -168,7 +169,7 @@ const listOf = (
   id: string,
   label: string,
   fields: unknown,
-): readonly string[] => {
+): ReadonlySet<string> => {
   if (!Array.isArray(fields) || fields.length === 0) {
     throw new ContentEngineError(
       `${label} is empty. There is no wildcard - list the fields a visitor may write.`,
@@ -176,17 +177,7 @@ const listOf = (
     );
   }
 
-  const names = fields.map(String);
-  const duplicate = names.find(
-    (name, position) => names.indexOf(name) !== position,
-  );
-  if (duplicate !== undefined) {
-    throw new ContentEngineError(`${label} lists "${duplicate}" twice.`, {
-      contentTypeId: id,
-    });
-  }
-
-  return names;
+  return uniqueFieldSet(id, label, fields.map(String));
 };
 
 const needsValueOnCreate = (fieldValue: ContentFieldDescriptor): boolean => {
@@ -329,10 +320,11 @@ export const resolvePublicWrite = (
       );
     }
 
-    const writable = new Set([...list, ownerField]);
     const missing = Object.entries(fields).find(
       ([name, fieldValue]) =>
-        !writable.has(name) && needsValueOnCreate(fieldValue),
+        name !== ownerField &&
+        !list.has(name) &&
+        needsValueOnCreate(fieldValue),
     );
     if (missing) {
       throw new ContentEngineError(
@@ -384,7 +376,7 @@ export const resolvePublicWrite = (
       fields?: unknown;
       own?: unknown;
     };
-    const list = listOf(id, "publicWrite.update.fields", names);
+    const list = [...listOf(id, "publicWrite.update.fields", names)];
     const container = list.find(
       name =>
         (fields[name] as ContentFieldDescriptor | undefined)?.kind ===
@@ -412,7 +404,7 @@ export const resolvePublicWrite = (
       );
     }
 
-    resolvedUpdate = { enabled: true, fields: [...list], own: own !== false };
+    resolvedUpdate = { enabled: true, fields: list, own: own !== false };
   }
 
   return {

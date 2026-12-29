@@ -1,6 +1,5 @@
-// Node, not jsdom: a real `FormData` with a real `File` in it only survives the
-// trip through `app.request` under Node's own multipart implementation - jsdom's
-// globals produce "Malformed FormData".
+// Node, not jsdom: jsdom's `FormData` and `File` fail in `app.request` with
+// "Malformed FormData".
 import type { Context, MiddlewareHandler } from "hono";
 
 import { OpenAPIHono } from "@hono/zod-openapi";
@@ -142,10 +141,7 @@ describe("the generated upload route", () => {
       url: "https://cdn.test/2026/08/content/42",
       width: 1600,
     });
-    // The field's own ceiling and allowlist reach the adapter too, and the file
-    // lands under its owner rather than in one flat pile: `{plugin}/{module}`, so
-    // a bucket listing says which plugin and which content type an object
-    // belongs to without a join back to `core_files`.
+    // `{plugin}/{module}`, so a bucket listing says who owns an object.
     expect(upload.mock.calls[0][0]).toMatchObject({
       allowedMimeTypes: ["image/gif"],
       folder: "vitnode-example/file_post",
@@ -356,8 +352,6 @@ describe("the generated upload route", () => {
     });
 
     it("says the install cannot store anything, and which way", async () => {
-      // The case an editor would otherwise retry for ever: nothing is wrong with
-      // their file.
       for (const message of [
         "Storage provider not found",
         "Image optimization library (sharp) failed to load",

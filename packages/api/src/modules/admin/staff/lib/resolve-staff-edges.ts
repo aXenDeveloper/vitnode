@@ -59,7 +59,7 @@ export const resolveStaffEdges = async (c: Context, edges: RawStaffEdge[]) => {
       : [];
 
   const [currentUserRoleIdList, entryRoles, users] = await Promise.all([
-    currentUser ? getUserRoleIds(c, currentUser) : [],
+    currentUser && entryRoleIds.length ? getUserRoleIds(c, currentUser) : [],
     loadEntryRoles(),
     loadUsers(),
   ]);
@@ -70,9 +70,12 @@ export const resolveStaffEdges = async (c: Context, edges: RawStaffEdge[]) => {
     ...users.map(user => user.roleId),
   ]);
 
+  const rolesById = new Map(entryRoles.map(role => [role.id, role]));
+  const usersById = new Map(users.map(user => [user.id, user]));
   return edges.map(edge => {
-    const entryRole = entryRoles.find(role => role.id === edge.roleId);
-    const user = users.find(item => item.id === edge.userId);
+    const entryRole =
+      edge.roleId === null ? undefined : rolesById.get(edge.roleId);
+    const user = edge.userId === null ? undefined : usersById.get(edge.userId);
 
     const self =
       currentUser != null &&

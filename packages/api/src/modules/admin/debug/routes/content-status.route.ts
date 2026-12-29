@@ -3,6 +3,7 @@ import { z } from "zod";
 import { buildRoute } from "@/builders";
 import { contentEngineDiagnostics } from "@/content/server/diagnostics";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { json } from "@/modules/openapi";
 
 const localeDriftSchema = z.object({
   /** Documents `core_search_index` holds for this locale. */
@@ -71,21 +72,17 @@ export const contentStatusDebugAdminRoute = buildRoute({
       "Report every registered content type, its search index drift per locale, and its outstanding scheduled-effect failures.",
     path: "/content/status",
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              contentTypes: z.array(contentTypeSchema),
-              /** No scheduled transition committed without being announced. */
-              effectsHealthy: z.boolean(),
-              /** `searchHealthy && effectsHealthy`. */
-              healthy: z.boolean(),
-              searchHealthy: z.boolean(),
-            }),
-          },
-        },
-        description: "Content Engine status",
-      },
+      200: json(
+        z.object({
+          contentTypes: z.array(contentTypeSchema),
+          /** No scheduled transition committed without being announced. */
+          effectsHealthy: z.boolean(),
+          /** `searchHealthy && effectsHealthy`. */
+          healthy: z.boolean(),
+          searchHealthy: z.boolean(),
+        }),
+        "Content Engine status",
+      ),
     },
   },
   handler: async c => c.json(await contentEngineDiagnostics(c)),

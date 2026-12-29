@@ -1,0 +1,115 @@
+---
+title: Import view counts
+description: Add the view totals of an older system to topics or your own records once, without losing the views counted since.
+icon: Eye
+---
+
+import { ImgDocs } from "@/components/fumadocs/img";
+import feedCard from "./views-feed-card.webp";
+
+`insertHistoricalViews` adds the views a record had in another system to its [view count](/docs/content-engine/views). It takes one statement, whether the total is 3 or 3 million.
+
+## Import one total
+
+Import the record first, or in the same transaction. Then keep one row per source record in a table of your own. Its primary key is what stops a total from being added twice:
+
+```ts title="plugins/archive/src/database/views.ts"
+import { camelCase } from "drizzle-orm/pg-core";
+
+export const archive_views = camelCase.table.withRLS("archive_views", t => ({
+  sourceId: t.varchar({ length: 64 }).primaryKey(),
+  views: t.integer().notNull(),
+}));
+```
+
+`claim` writes that row, in the transaction it gets, and answers whether the row is new:
+
+```ts title="plugins/archive/src/lib/import-views.ts"
+import type { Context } from "hono";
+
+import { insertHistoricalViews } from "@vitnode/api/content/server";
+
+import { archive_views } from "@/database/views";
+
+export const importTopicViews = async (
+  c: Context,
+  { sourceId, topicId, views }: { sourceId: string; topicId: number; views: number },
+) =>
+  await c.get("db").transaction(
+    async tx =>
+      await insertHistoricalViews(c, tx, {
+        contentTypeId: "forum.topic",
+        itemId: topicId,
+        views,
+        claim: async tx => {
+          const added = await tx
+            .insert(archive_views)
+            .values({ sourceId, views })
+            .onConflictDoNothing()
+            .returning({ sourceId: archive_views.sourceId });
+
+          return added.length === 1;
+        },
+      }),
+  );
+```
+
+```ts title="Call it, for example from a server script"
+await importTopicViews(c, { sourceId: "topic:17", topicId, views: 230 });
+```
+
+The topic now shows its old views together with those counted here:
+
+<ImgDocs
+  alt="A forum feed card for the topic Brew ratio cheat sheet, with 232 views shown by an eye icon next to 5 comments in its footer"
+  src={feedCard}
+  withoutBackground
+/>
+
+## Why a repeat is safe
+
+A record has one count, which doesn't say where its views came from. So VitNode can't tell an imported total from ordinary views. Your table can.
+
+- **Your part:** a unique key per source record, and a `claim` that inserts into it. Don't look the row up beforehand and answer from memory: two imports could both find nothing.
+- **VitNode's part:** it calls `claim` once, after every check, and adds the total only for `true`. Both happen in your transaction, so they are committed together or not at all.
+
+Call it again whenever you don't know how a run ended, also after a crash right after the commit. Two imports of one record at the same moment add one total: the second `claim` waits for the first.
+
+Views that people make meanwhile aren't lost. They wait for your commit and are added to the sum, so keep the transaction short.
+
+## Values
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `contentTypeId` | `string` | A content type with `views: true` |
+| `itemId` | `number \| string` | The record's id. It may be a draft or hidden |
+| `views` | `number` | A whole number from 0 to 1,000,000,000 (`HISTORICAL_VIEWS_MAX`). With `0` only the claim is stored |
+| `claim` | `(tx) => Promise<boolean>` | Stores your row. `true` when it is new |
+
+## Results
+
+| Result | Meaning |
+| --- | --- |
+| `{ status: "imported", before, count }` | The total was added. `before` is what was counted here until then, `count` the sum |
+| `{ status: "unchanged", count }` | `claim` answered `false`, so nothing was added |
+| `{ status: "conflict", reason: "lower", count }` | `claim` answered `false`, but the record has fewer views than `views`. The total has changed in the source, or the count was lost, for example with a record that was deleted and created again |
+
+## Errors
+
+A `ContentViewsImportError` is thrown before anything is stored, and `tx` stays usable. Errors of `claim` itself reach you unchanged. After those, and after `invalid` for `claim`, roll back.
+
+| `code` | When |
+| --- | --- |
+| `target_unsupported` | No plugin counts views of this content type |
+| `target_unknown` | No such record, or only the placeholder of a deleted reply |
+| `total_too_large` | The sum would be more than 2,147,483,647, the most that plugins can read |
+| `invalid`, `not_allowed` | A wrong value, or a key an import can't set. `field` names it |
+| `transaction_required` | `tx` isn't a transaction |
+
+## What it doesn't do
+
+- **Correct a total.** Once a record's row is in your table, its total is final. Store the number in your row, as above, to notice when the source has another one.
+- **Recognize totals you added before,** with SQL or by calling `incrementContentViews`. Write their rows into your table first, or they are added again. `before` in the result shows what was there.
+- **Say when views happened.** A forum's **Most viewed** and **Hot** lists use the whole count. The order of search results depends on recent views and stays as it is.
+
+It sends no event and leaves nothing to do after the commit. Lists that are cached show the new number when they expire, as they do for any other view.

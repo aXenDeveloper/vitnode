@@ -20,6 +20,8 @@ export interface SsoCallbackSearch {
   /** The token of an emailed SSO confirmation link. */
   confirm?: string;
   error?: string;
+  /** An OpenID 2.0 answer, as the `openid` bridge encoded it. */
+  openid?: string;
   state?: string;
   /** Apple's first-authorization profile, relayed by the `form_post` bridge. */
   user?: string;
@@ -31,6 +33,7 @@ export const normalizeSsoCallbackSearch = (
   ...keptString("code", input.code),
   ...keptString("confirm", input.confirm),
   ...keptString("error", input.error),
+  ...keptString("openid", input.openid),
   ...keptString("state", input.state),
   ...keptString("user", input.user),
 });

@@ -19,6 +19,7 @@ import { auditDiff } from "./audit/diff";
 import { writeAuditLog } from "./audit/write";
 import { defineCacheEntry } from "./cache-entry";
 import { invalidatePageCacheTags } from "./page-cache";
+import { createRequestSnapshot } from "./request-scope";
 import {
   SITE_NAVIGATION_PAGE_CACHE_TAG,
   siteNavigationItemKey,
@@ -124,8 +125,6 @@ export const siteNavigationSnapshotCache = defineCacheEntry({
   ttlSeconds: 60 * 60,
 });
 
-const perRequest = new WeakMap<Context, Promise<PublicSiteNavigation>>();
-
 const loadFromDatabase = async (c: Context): Promise<PublicSiteNavigation> =>
   publicSiteNavigationOf(await readSiteNavigationRow(c.get("db")));
 
@@ -169,25 +168,18 @@ const loadThroughCache = async (c: Context): Promise<PublicSiteNavigation> => {
   return navigation;
 };
 
+const snapshot = createRequestSnapshot(
+  async c =>
+    await loadThroughCache(c).catch(async () => await loadFromDatabase(c)),
+);
+
 /**
- * The published menus in public form, read at most once per request and
+ * The published menus in public form, read at most once per page render and
  * shared across requests through the cache: a warm read makes no Postgres
  * query. A cache failure falls back to Postgres, the source of truth.
  * Server-only.
  */
-export const loadPublicSiteNavigation = async (
-  c: Context,
-): Promise<PublicSiteNavigation> => {
-  const remembered = perRequest.get(c);
-  if (remembered) return await remembered;
-
-  const loading = loadThroughCache(c).catch(
-    async () => await loadFromDatabase(c),
-  );
-  perRequest.set(c, loading);
-
-  return await loading;
-};
+export const loadPublicSiteNavigation = snapshot.get;
 
 /**
  * JSON with object keys sorted at every level: the same content serializes
@@ -347,7 +339,7 @@ export const afterSiteNavigationSaved = async (
   { previous, revision }: { previous: number; revision: number },
   dispatch?: SiteNavigationRevalidationDispatch,
 ): Promise<void> => {
-  perRequest.delete(c);
+  snapshot.forget(c);
   const cache = c.get("cache");
   await cache
     ?.entry(siteNavigationRevisionPointer)

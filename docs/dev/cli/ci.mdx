@@ -1,0 +1,65 @@
+---
+title: CLI in CI
+description: Validate plugins, build with readable logs and apply migrations with the VitNode CLI in GitHub Actions, Docker and other pipelines.
+icon: FlowArrow
+---
+
+The VitNode CLI never waits for input in a pipeline, and every command exits non-zero on failure, so the pipeline stops at the first problem.
+
+```bash
+vitnode plugin validate
+vitnode build --plain
+vitnode db migrate --yes
+```
+
+Run each command in your app's folder. The examples assume a Turborepo workspace from `create-vitnode-app`, with an app package named `web` and a root `build:plugins` script. In a single app without Turborepo, run the commands in the project root without `--filter`.
+
+## GitHub Actions
+
+```yaml title=".github/workflows/build.yml"
+name: Build
+
+on: [push, pull_request]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:plugins
+      - run: pnpm --filter web exec vitnode plugin validate
+      - run: pnpm --filter web exec vitnode build --plain
+```
+
+Build plugins first: validation and the app build both read their `dist` output. To compare bundle sizes between runs, cache `node_modules/.cache/vitnode`.
+
+## Migrate during deployment
+
+```bash
+POSTGRES_URL=postgresql://... pnpm --filter web exec vitnode db migrate --yes
+pnpm --filter web start
+```
+
+Run migrations once per deployment, before the new version starts. In a monorepo app the API owns the database, so use `--filter api` for the migration. `--yes` is required without an interactive terminal. If two instances start at once, the second waits for the first.
+
+## What changes in a pipeline
+
+Under CI, with piped output, or when stdin isn't a terminal, the CLI shows no spinners or animations and never prompts. A command that needs a confirmation exits with code `2` and names the flag to pass, such as `--yes`.
+
+`--plain` prints stable, prefixed lines that are easy to grep:
+
+```txt title="vitnode build --plain (excerpt)"
+VitNode - Production build
+[OK] Configuration loaded, plugin routes generated (1.5s)
+[OK] Building client (21.7s)
+[OK] Building server (12.8s)
+[WARN] admin-D2kL8aQ1.js is larger than the recommended 500.0 kB for a client chunk.
+```
+
+Size warnings never fail a build. [Output and exit codes](/docs/dev/cli/output) lists every exit code and how colors are chosen.

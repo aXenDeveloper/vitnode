@@ -15,10 +15,12 @@ import type {
 import {
   SANCTION_SOURCES,
   SANCTION_TYPES,
+  WARNING_LIMITS,
   WARNING_THRESHOLD_ACTIONS,
 } from "@/lib/moderation/warnings";
 
 import { core_moderation_reports } from "./moderation";
+import { core_roles } from "./roles";
 import { core_users } from "./users";
 
 /** Warning reasons. Their title, description and default message live in `core_languages_words`. */
@@ -168,6 +170,18 @@ export const core_moderation_sanctions = camelCase.table.withRLS(
       onDelete: "set null",
     }),
     createdAt: t.timestamp().notNull().defaultNow(),
+    /** Why staff applied it. For staff only: never in an event, notification or audit entry. */
+    reason: t.varchar({ length: WARNING_LIMITS.sanctionReasonMaxLength }),
+    /** Set for one applied by hand, so a retried request returns the first one. */
+    idempotencyKey: t.varchar({ length: 64 }),
+    /**
+     * The same for one the system applied, as `source:operation`. Apart from
+     * `idempotencyKey`, because its pair has no staff member to be unique with
+     * and Postgres never finds two `null` equal.
+     */
+    systemRequestKey: t
+      .varchar({ length: WARNING_LIMITS.systemRequestKeyMaxLength })
+      .unique(),
     revokedAt: t.timestamp(),
     revokedById: t.integer().references(() => core_users.id, {
       onDelete: "set null",
@@ -175,11 +189,78 @@ export const core_moderation_sanctions = camelCase.table.withRLS(
     revokeReason: t.text(),
   }),
   t => [
+    unique("core_moderation_sanctions_idempotency_key").on(
+      t.createdById,
+      t.idempotencyKey,
+    ),
     index("core_moderation_sanctions_user_idx").on(
       t.userId,
       t.revokedAt,
       t.endsAt,
     ),
+    index("core_moderation_sanctions_type_idx").on(
+      t.type,
+      t.revokedAt,
+      t.endsAt,
+    ),
     index("core_moderation_sanctions_created_at_id_idx").on(t.createdAt, t.id),
+  ],
+);
+
+/**
+ * Sanctions on a role. They apply to whoever holds the role now, as their
+ * primary or a secondary one, and are never copied to member rows. Members who
+ * also hold a root role are left alone.
+ *
+ * The rows go with the role: a sanction without one would restrict nobody. The
+ * audit log keeps who applied, lifted or ended them.
+ */
+export const core_moderation_role_sanctions = camelCase.table.withRLS(
+  "core_moderation_role_sanctions",
+  t => ({
+    id: t.serial().primaryKey(),
+    roleId: t
+      .integer()
+      .notNull()
+      .references(() => core_roles.id, { onDelete: "cascade" }),
+    type: t
+      .varchar({ enum: SANCTION_TYPES, length: 32 })
+      .$type<SanctionType>()
+      .notNull(),
+    startsAt: t.timestamp().notNull().defaultNow(),
+    /** `null` for an indefinite sanction. */
+    endsAt: t.timestamp(),
+    /** For staff only: never in an event or audit entry. */
+    reason: t.varchar({ length: WARNING_LIMITS.sanctionReasonMaxLength }),
+    idempotencyKey: t.varchar({ length: 64 }),
+    /** See `core_moderation_sanctions`. Unique among role sanctions only. */
+    systemRequestKey: t
+      .varchar({ length: WARNING_LIMITS.systemRequestKeyMaxLength })
+      .unique(),
+    createdById: t.integer().references(() => core_users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: t.timestamp().notNull().defaultNow(),
+    revokedAt: t.timestamp(),
+    revokedById: t.integer().references(() => core_users.id, {
+      onDelete: "set null",
+    }),
+    revokeReason: t.varchar({ length: WARNING_LIMITS.noteMaxLength }),
+  }),
+  t => [
+    unique("core_moderation_role_sanctions_idempotency_key").on(
+      t.createdById,
+      t.idempotencyKey,
+    ),
+    index("core_moderation_role_sanctions_role_idx").on(
+      t.roleId,
+      t.revokedAt,
+      t.endsAt,
+    ),
+    index("core_moderation_role_sanctions_type_idx").on(
+      t.type,
+      t.revokedAt,
+      t.endsAt,
+    ),
   ],
 );

@@ -8,6 +8,7 @@ import {
   adminPasskeySignInResultFromStatus,
   passkeySignInResultFromStatus,
   signInResultFromStatus,
+  verifyEmailInputSchema,
   verifyEmailResultFromStatus,
 } from "./contract";
 import { confirmEmailResult, signInFormResult } from "./screens";
@@ -69,6 +70,8 @@ const requester = (
   changePasswordFromReset: unreachable,
   completeSso: unreachable,
   finishAdminPasskeySignIn: unreachable,
+  finishMfaRotation: unreachable,
+  finishMfaSignIn: unreachable,
   finishPasskeySignIn: unreachable,
   linkSso: unreachable,
   readSession: unreachable,
@@ -180,4 +183,21 @@ describe("the verify-email URL", () => {
       emailVerificationAvailability({ isEmail: false, isKnown: false }),
     ).toBe("unknown");
   });
+});
+
+it("selects confirmation exactly for tokens accepted by the form schema", () => {
+  for (const token of [
+    "x".repeat(15),
+    "_".repeat(16),
+    "-".repeat(512),
+    "x".repeat(513),
+    LINK + "/",
+    " " + LINK,
+    LINK + "\n",
+    LINK,
+  ]) {
+    expect(verifyEmailMode({ token }).mode === "confirm").toBe(
+      verifyEmailInputSchema.safeParse({ token }).success,
+    );
+  }
 });

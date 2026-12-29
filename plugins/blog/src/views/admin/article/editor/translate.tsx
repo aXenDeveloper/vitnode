@@ -1,3 +1,10 @@
+import {
+  CaretDownIcon,
+  ChecksIcon,
+  SparkleIcon,
+  SpinnerGapIcon,
+  TranslateIcon,
+} from "@phosphor-icons/react/ssr";
 import { RichTextContent } from "@vitnode/core/components/rich-text";
 import { ActionSwapText } from "@vitnode/core/components/ui/action-swap";
 import { Badge } from "@vitnode/core/components/ui/badge";
@@ -6,13 +13,6 @@ import { Tabs, TabsList, TabsTrigger } from "@vitnode/core/components/ui/tabs";
 import { TooltipWithContent } from "@vitnode/core/components/ui/tooltip";
 import { ContentLiveLanguagePresence } from "@vitnode/core/content/admin-form";
 import { cn } from "cn";
-import {
-  CheckCheckIcon,
-  ChevronDownIcon,
-  LanguagesIcon,
-  LoaderCircleIcon,
-  SparklesIcon,
-} from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -25,53 +25,38 @@ import {
   ProgressMeter,
   type TranslationState,
 } from "./progress";
-import { articleContent, fieldText, type TranslatedField } from "./readiness";
+import {
+  articleContent,
+  fieldText,
+  TRANSLATED_FIELDS,
+  type TranslatedField,
+} from "./readiness";
 
-/** The fields a translation covers, in the order the editor shows them. */
-const TRANSLATION_FIELDS = [
-  "title",
-  "friendlyUrl",
-  "content",
-  "coverImageAlt",
-] as const satisfies readonly TranslatedField[];
-
-type FieldState = "unavailable" | TranslationState;
-
-const fieldState = (
-  editor: ArticleEditorState,
-  field: TranslatedField,
-  to: string,
-): FieldState => {
-  const status = editor.statusOf(field, to);
-  if (status !== "done") return status;
-
-  return (editor.freshness.outdatedFields(to) as string[]).includes(field)
-    ? "outdated"
-    : "done";
+const translationRows = (editor: ArticleEditorState, to: string) => {
+  const outdated = editor.freshness.outdatedFields(to);
+  const stale = new Set<string>(outdated);
+  const rows: { field: TranslatedField; state: TranslationState }[] = [];
+  for (const field of TRANSLATED_FIELDS) {
+    const status = editor.statusOf(field, to);
+    if (status === "unavailable") continue;
+    const state = status === "done" && stale.has(field) ? "outdated" : status;
+    rows.push({ field, state });
+  }
+  return {
+    rows,
+    outdated,
+    done: rows.filter(row => row.state === "done").length,
+  };
 };
 
 /** Fields with something to translate into `to`, and how many are done. */
 export const translationProgress = (editor: ArticleEditorState, to: string) => {
-  const states = TRANSLATION_FIELDS.map(field =>
-    fieldState(editor, field, to),
-  ).filter(state => state !== "unavailable");
-
+  const { rows, done } = translationRows(editor, to);
   return {
-    done: states.filter(state => state === "done").length,
-    outdated: states.filter(state => state === "outdated").length,
-    total: states.length,
+    done,
+    outdated: rows.filter(row => row.state === "outdated").length,
+    total: rows.length,
   };
-};
-
-const languageState = (
-  editor: ArticleEditorState,
-  code: string,
-): TranslationState => {
-  const language = editor.translationLanguages.find(item => item.code === code);
-  if (!language) return "done";
-  if (language.missing > 0) return "missing";
-
-  return language.outdated ? "outdated" : "done";
 };
 
 const isPending = (
@@ -121,7 +106,12 @@ export const LanguageTabs = ({
           </span>
         </TabsTrigger>
         {editor.translationLanguages.map(language => {
-          const state = languageState(editor, language.code);
+          const state =
+            language.missing > 0
+              ? "missing"
+              : language.outdated
+                ? "outdated"
+                : "done";
 
           return (
             <TabsTrigger key={language.code} value={language.code}>
@@ -167,9 +157,7 @@ export const TranslateMissingButton = ({
   const missing = editor.missingFields(to);
   const fields = missing.length > 0 ? missing : editor.aiUpdatableFields(to);
   if (fields.length === 0) return null;
-  const pending = TRANSLATION_FIELDS.some(field =>
-    isPending(editor, field, to),
-  );
+  const pending = TRANSLATED_FIELDS.some(field => isPending(editor, field, to));
 
   return (
     <Button
@@ -182,7 +170,7 @@ export const TranslateMissingButton = ({
       type="button"
       variant={variant}
     >
-      <SparklesIcon aria-hidden />
+      <SparkleIcon aria-hidden weight="duotone" />
       <ActionSwapText
         value={
           pending ? "translating" : missing.length > 0 ? "missing" : "changed"
@@ -220,35 +208,37 @@ const FieldTranslateButton = ({
     <TooltipWithContent text={label}>
       <Button
         aria-label={label}
-        className="text-primary size-8 px-0"
+        className="text-primary"
         disabled={pending}
         onClick={() => {
           void editor.translateField(field, to);
         }}
-        size="sm"
+        size="icon-sm"
         type="button"
         variant="ghost"
       >
         {pending ? (
-          <LoaderCircleIcon
+          <SpinnerGapIcon
             aria-hidden
             className="animate-spin motion-reduce:animate-none"
           />
         ) : (
-          <SparklesIcon aria-hidden />
+          <SparkleIcon aria-hidden weight="duotone" />
         )}
       </Button>
     </TooltipWithContent>
   );
 };
 
-/** Scrolls to a field, focuses it and rings it for a moment. */
+const FIELD_HIGHLIGHT = "blog-translation-field";
+
+/** Focus stays visible while a separate tint briefly identifies the field. */
 const focusField = (field: TranslatedField) => {
   const element = document.querySelector<HTMLElement>(
     field === "content" ? ".ProseMirror" : `[name="${field}"]`,
   );
   if (!element) return;
-  const ringed =
+  const target =
     element.closest<HTMLElement>("[data-slot=input-group]") ?? element;
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   element.scrollIntoView({
@@ -256,13 +246,19 @@ const focusField = (field: TranslatedField) => {
     block: "center",
   });
   element.focus({ preventScroll: true });
-  ringed.style.transition = "box-shadow 150ms ease-out";
-  ringed.style.boxShadow =
-    "0 0 0 4px color-mix(in oklab, var(--primary) 30%, transparent)";
-  window.setTimeout(() => {
-    ringed.style.transition = "box-shadow 700ms ease-out";
-    ringed.style.boxShadow = "";
-  }, 700);
+  for (const animation of target.getAnimations()) {
+    if (animation.id === FIELD_HIGHLIGHT) animation.cancel();
+  }
+  target.animate(
+    [
+      {
+        backgroundColor:
+          "color-mix(in oklab, var(--primary) 15%, var(--background))",
+        offset: 0.65,
+      },
+    ],
+    { id: FIELD_HIGHLIGHT, duration: 900, easing: "ease-out" },
+  );
 };
 
 /**
@@ -277,15 +273,7 @@ export const TranslationChecklist = ({
   to: string;
 }) => {
   const t = useTranslations("@vitnode/blog");
-  const rows = TRANSLATION_FIELDS.map(field => ({
-    field,
-    state: fieldState(editor, field, to),
-  })).filter(
-    (row): row is { field: (typeof row)["field"]; state: TranslationState } =>
-      row.state !== "unavailable",
-  );
-  const done = rows.filter(row => row.state === "done").length;
-  const outdated = editor.freshness.outdatedFields(to);
+  const { rows, done, outdated } = translationRows(editor, to);
 
   return (
     <EditorFrame
@@ -294,7 +282,7 @@ export const TranslationChecklist = ({
           {done}/{rows.length}
         </span>
       }
-      icon={LanguagesIcon}
+      icon={TranslateIcon}
       panelClassName="gap-3"
       title={t("admin.article.editor.translate.checklist_title", {
         language: editor.languageName(to),
@@ -345,7 +333,7 @@ export const TranslationChecklist = ({
           type="button"
           variant="ghost"
         >
-          <CheckCheckIcon aria-hidden />
+          <ChecksIcon aria-hidden />
           {t("admin.article.editor.translate.mark_reviewed")}
         </Button>
       ) : null}
@@ -399,7 +387,7 @@ export const ContentSourceLine = ({
         }}
         type="button"
       >
-        <ChevronDownIcon
+        <CaretDownIcon
           aria-hidden
           className={cn(
             "size-3.5 shrink-0 transition-[rotate] duration-200 ease-out motion-reduce:transition-none",

@@ -92,8 +92,6 @@ describe("one event per real mutation", () => {
   it("never emits the plain `updated` event", async () => {
     await run({ operation: "update" });
 
-    // A shared update and a Polish translation update are different domain facts
-    // with different consequences - one invalidates every locale, the other one.
     const [{ name }] = emit.mock.calls[0];
     expect(name).not.toBe("content.test.localized-guide.updated");
   });
@@ -157,9 +155,6 @@ describe("payloads", () => {
   });
 
   it("omits revisionId when there is no history", async () => {
-    // The path a localized content type without `editorial` takes: the event still
-    // fires, but there is no revision to point at, so the key is absent rather
-    // than zero.
     await run({ operation: "create", revisionId: null });
 
     expect(emit.mock.calls[0][1]).not.toHaveProperty("revisionId");
@@ -175,8 +170,6 @@ describe("failure reporting", () => {
 
     const result = await run();
 
-    // `emit` never throws, so `failures` is the only place a dead listener is
-    // visible - and the mutation has already committed either way.
     expect(result.event?.failures).toHaveLength(1);
     expect(log.error).toHaveBeenCalledWith(expect.stringContaining("boom"));
   });

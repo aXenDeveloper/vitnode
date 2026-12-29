@@ -1,5 +1,4 @@
 import { defineRoutes, index, layout, lazy, page } from "./routing";
-import { ADMIN_AI_NAMESPACES } from "./tanstack/admin/ai/route";
 import {
   normalizeAiHistoryRouteSearch,
   normalizeAiOverviewSearch,
@@ -22,61 +21,87 @@ import {
   DebugServicesPending,
   DebugVitnodePending,
 } from "./tanstack/admin/debug/pending";
-import { ADMIN_DEBUG_NAMESPACES } from "./tanstack/admin/debug/route";
 import {
   normalizeDebugDeletionsSearch,
   normalizeDebugLogsSearch,
 } from "./tanstack/admin/debug/route-search";
-import { ADMIN_FILES_NAMESPACES } from "./tanstack/admin/files/route";
 import { normalizeAdminFilesRouteSearch } from "./tanstack/admin/files/route-search";
-import { ADMIN_GENERAL_NAMESPACES } from "./tanstack/admin/general/route";
-import { ADMIN_NAVIGATION_NAMESPACES } from "./tanstack/admin/navigation/route";
-import { ADMIN_NOTIFICATIONS_NAMESPACES } from "./tanstack/admin/notifications/route";
-import { ADMIN_PLUGINS_NAMESPACES } from "./tanstack/admin/plugins/route";
+import { ADMIN_LEGAL_NAMESPACES } from "./tanstack/admin/legal/namespaces";
+import { normalizeAdminLegalVersionsSearch } from "./tanstack/admin/legal/route-search";
+import {
+  ADMIN_AI_NAMESPACES,
+  ADMIN_DEBUG_NAMESPACES,
+  ADMIN_FILES_NAMESPACES,
+  ADMIN_GENERAL_NAMESPACES,
+  ADMIN_NAVIGATION_NAMESPACES,
+  ADMIN_NOTIFICATIONS_NAMESPACES,
+  ADMIN_PLUGINS_NAMESPACES,
+  ADMIN_PROFILE_FIELDS_NAMESPACES,
+  ADMIN_REACTIONS_NAMESPACES,
+  ADMIN_REPORT_REASONS_NAMESPACES,
+  ADMIN_ROLES_NAMESPACES,
+  ADMIN_STAFF_CREATE_NAMESPACES,
+  ADMIN_STAFF_EDIT_NAMESPACES,
+  ADMIN_STAFF_LOGS_NAMESPACES,
+  ADMIN_STAFF_NAMESPACES,
+  ADMIN_TAGS_NAMESPACES,
+  ADMIN_USER_NAMESPACES,
+  ADMIN_USERS_NAMESPACES,
+  ADMIN_WARNINGS_NAMESPACES,
+  ADMIN_WORD_FILTER_NAMESPACES,
+} from "./tanstack/admin/namespaces";
 import { normalizeQueueRouteSearch } from "./tanstack/admin/queue/route-search";
-import { ADMIN_REACTIONS_NAMESPACES } from "./tanstack/admin/reactions/route";
-import { ADMIN_REPORT_REASONS_NAMESPACES } from "./tanstack/admin/report-reasons/route";
-import { ADMIN_ROLES_NAMESPACES } from "./tanstack/admin/roles/route";
+import { normalizeRoleGrantsRouteSearch } from "./tanstack/admin/roles/grants-route-search";
 import { normalizeRolesRouteSearch } from "./tanstack/admin/roles/route-search";
 import { normalizeSearchIndexRouteSearch } from "./tanstack/admin/search-index/route-search";
 import { ADMIN_SIGN_IN_NAMESPACES } from "./tanstack/admin/sign-in-route";
 import { normalizeAdminSignInSearch } from "./tanstack/admin/sign-in-search";
-import { ADMIN_STAFF_CREATE_NAMESPACES } from "./tanstack/admin/staff/create-route";
-import { ADMIN_STAFF_EDIT_NAMESPACES } from "./tanstack/admin/staff/edit-route";
-import { ADMIN_STAFF_LOGS_NAMESPACES } from "./tanstack/admin/staff/logs-route";
-import { ADMIN_STAFF_NAMESPACES } from "./tanstack/admin/staff/route";
 import { normalizeStaffRouteSearch } from "./tanstack/admin/staff/route-search";
-import { ADMIN_USER_NAMESPACES } from "./tanstack/admin/users/detail-route";
-import { ADMIN_USERS_NAMESPACES } from "./tanstack/admin/users/route";
+import { normalizeTagsRouteSearch } from "./tanstack/admin/tags/route-search";
+import { ADMIN_TWO_FACTOR_SETUP_NAMESPACES } from "./tanstack/admin/two-factor/route";
 import { normalizeUsersRouteSearch } from "./tanstack/admin/users/route-search";
-import { ADMIN_WARNINGS_NAMESPACES } from "./tanstack/admin/warnings/route";
-import { LOGIN_NAMESPACES } from "./tanstack/auth/login-route";
+import { normalizeWordFilterRouteSearch } from "./tanstack/admin/word-filter/route-search";
 import {
+  LOGIN_NAMESPACES,
+  REGISTER_NAMESPACES,
+  SSO_CALLBACK_NAMESPACES,
+} from "./tanstack/auth/namespaces";
+import {
+  AdminSignInPendingSkeleton,
   LoginPendingSkeleton,
+  PasswordResetPendingSkeleton,
   RegisterPendingSkeleton,
+  SsoPendingSkeleton,
+  TwoFactorSetupPendingSkeleton,
+  VerifyEmailPendingSkeleton,
 } from "./tanstack/auth/pending";
 import {
   normalizePasswordResetSearch,
   PASSWORD_RESET_BASE_NAMESPACES,
 } from "./tanstack/auth/recovery";
-import { REGISTER_NAMESPACES } from "./tanstack/auth/register-route";
 import {
   normalizeLoginSearch,
   normalizeSsoCallbackSearch,
 } from "./tanstack/auth/route-search";
-import { SSO_CALLBACK_NAMESPACES } from "./tanstack/auth/sso-route";
 import {
   normalizeVerifyEmailSearch,
   VERIFY_EMAIL_NAMESPACES,
 } from "./tanstack/auth/verify-email";
-import { MY_FILES_NAMESPACES } from "./tanstack/files/route";
-import { normalizeMyFilesRouteSearch } from "./tanstack/files/route-search";
+import {
+  MY_FILES_NAMESPACES,
+  normalizeMyFilesRouteSearch,
+} from "./tanstack/files/route-search";
+import { LEGAL_NAMESPACES } from "./tanstack/legal/namespaces";
+import { TermsAcceptPendingSkeleton } from "./tanstack/legal/pending";
+import {
+  normalizeLegalChangesSearch,
+  normalizeTermsAcceptSearch,
+} from "./tanstack/legal/route-search";
 import { normalizeModcpApprovalsSearch } from "./tanstack/moderation/approvals-route-search";
 import { MODCP_NAMESPACES } from "./tanstack/moderation/namespaces";
 import { normalizeModcpReportsSearch } from "./tanstack/moderation/route-search";
-import { normalizeModcpWarningsSearch } from "./tanstack/moderation/warnings-route";
+import { normalizeModcpWarningsSearch } from "./tanstack/moderation/warnings-route-search";
 import {
-  AuthPendingSkeleton,
   CardsPendingSkeleton,
   DiscoverPendingSkeleton,
   FeedPendingSkeleton,
@@ -85,7 +110,10 @@ import {
   SearchPendingSkeleton,
   TablePendingSkeleton,
 } from "./tanstack/pending";
-import { PROFILE_NAMESPACES } from "./tanstack/profile/route";
+import {
+  normalizeProfileSearch,
+  PROFILE_NAMESPACES,
+} from "./tanstack/profile/route-search";
 import {
   DISCOVER_NAMESPACES,
   SEARCH_NAMESPACES,
@@ -94,9 +122,13 @@ import { normalizeSearchRouteSearch } from "./tanstack/search/route-search";
 import {
   normalizeStandingSearch,
   STANDING_NAMESPACES,
-} from "./tanstack/settings-standing/route";
-import { SETTINGS_NAMESPACES } from "./tanstack/settings/route";
+} from "./tanstack/settings-standing/route-search";
+import {
+  MEMBERSHIPS_NAMESPACES,
+  SETTINGS_NAMESPACES,
+} from "./tanstack/settings/route";
 import { normalizeSsoSettingsSearch } from "./tanstack/sso-connections/route-search";
+import { TWO_FACTOR_SETUP_NAMESPACES } from "./tanstack/two-factor/route";
 import { normalizeActivitySearch } from "./views/activity-logs/activity-search";
 
 /**
@@ -134,6 +166,8 @@ export const routes = defineRoutes([
     component: lazy(() => import("./pages/users/profile")),
     messages: PROFILE_NAMESPACES,
     pendingComponent: ProfilePendingSkeleton,
+    preload: "assets",
+    search: normalizeProfileSearch,
   }),
 
   page("/login", {
@@ -154,22 +188,80 @@ export const routes = defineRoutes([
   page("/login/reset-password", {
     component: lazy(() => import("./pages/login/reset-password")),
     messages: PASSWORD_RESET_BASE_NAMESPACES,
-    pendingComponent: AuthPendingSkeleton,
+    pendingComponent: PasswordResetPendingSkeleton,
     search: normalizePasswordResetSearch,
   }),
 
   page("/login/verify-email", {
     component: lazy(() => import("./pages/login/verify-email")),
     messages: VERIFY_EMAIL_NAMESPACES,
-    pendingComponent: AuthPendingSkeleton,
+    pendingComponent: VerifyEmailPendingSkeleton,
     search: normalizeVerifyEmailSearch,
   }),
 
   page("/login/sso/:providerId", {
     component: lazy(() => import("./pages/login/sso")),
     messages: SSO_CALLBACK_NAMESPACES,
-    pendingComponent: AuthPendingSkeleton,
+    pendingComponent: SsoPendingSkeleton,
     search: normalizeSsoCallbackSearch,
+  }),
+
+  page("/terms", {
+    component: lazy(() => import("./pages/legal/terms")),
+    messages: LEGAL_NAMESPACES,
+    pendingComponent: FormPendingSkeleton,
+  }),
+
+  page("/terms/versions/:version", {
+    component: lazy(() => import("./pages/legal/terms-version")),
+    messages: LEGAL_NAMESPACES,
+    pendingComponent: FormPendingSkeleton,
+  }),
+
+  page("/terms/versions/:version/changes", {
+    component: lazy(() => import("./pages/legal/terms-changes")),
+    messages: LEGAL_NAMESPACES,
+    pendingComponent: FormPendingSkeleton,
+    search: normalizeLegalChangesSearch,
+  }),
+
+  page("/privacy", {
+    component: lazy(() => import("./pages/legal/privacy")),
+    messages: LEGAL_NAMESPACES,
+    pendingComponent: FormPendingSkeleton,
+  }),
+
+  page("/privacy/versions/:version", {
+    component: lazy(() => import("./pages/legal/privacy-version")),
+    messages: LEGAL_NAMESPACES,
+    pendingComponent: FormPendingSkeleton,
+  }),
+
+  page("/privacy/versions/:version/changes", {
+    component: lazy(() => import("./pages/legal/privacy-changes")),
+    messages: LEGAL_NAMESPACES,
+    pendingComponent: FormPendingSkeleton,
+    search: normalizeLegalChangesSearch,
+  }),
+
+  // No site chrome: the member can only accept or sign out here.
+  page("/terms/accept", {
+    area: "blank",
+    component: lazy(() => import("./pages/legal/terms-accept")),
+    messages: LEGAL_NAMESPACES,
+    pendingComponent: TermsAcceptPendingSkeleton,
+    requires: "authenticated",
+    search: normalizeTermsAcceptSearch,
+  }),
+
+  // No site chrome: the member can only set it up or sign out here.
+  page("/two-factor/setup", {
+    area: "blank",
+    component: lazy(() => import("./pages/two-factor-setup")),
+    messages: TWO_FACTOR_SETUP_NAMESPACES,
+    pendingComponent: TwoFactorSetupPendingSkeleton,
+    requires: "authenticated",
+    search: normalizeTermsAcceptSearch,
   }),
 
   layout("/settings", {
@@ -217,6 +309,12 @@ export const routes = defineRoutes([
       page("privacy", {
         component: lazy(() => import("./pages/settings/privacy")),
         pendingComponent: FormPendingSkeleton,
+      }),
+
+      page("memberships", {
+        component: lazy(() => import("./pages/settings/memberships")),
+        messages: MEMBERSHIPS_NAMESPACES,
+        pendingComponent: () => <FeedPendingSkeleton rows={3} />,
       }),
 
       page("standing", {
@@ -283,8 +381,18 @@ export const routes = defineRoutes([
     area: "blank",
     component: lazy(() => import("./pages/admin/sign-in")),
     messages: ADMIN_SIGN_IN_NAMESPACES,
-    pendingComponent: AuthPendingSkeleton,
+    pendingComponent: AdminSignInPendingSkeleton,
     requires: "admin-guest",
+    search: normalizeAdminSignInSearch,
+  }),
+
+  // Outside the shell, which an admin cannot enter before it is set up. Its
+  // loader checks the AdminCP session.
+  page("/admin/two-factor", {
+    area: "blank",
+    component: lazy(() => import("./pages/admin/two-factor")),
+    messages: ADMIN_TWO_FACTOR_SETUP_NAMESPACES,
+    pendingComponent: TwoFactorSetupPendingSkeleton,
     search: normalizeAdminSignInSearch,
   }),
 
@@ -362,6 +470,31 @@ export const routes = defineRoutes([
     ],
   }),
 
+  layout("/admin/core/system/legal", {
+    area: "admin",
+    component: lazy(() => import("./pages/admin/system/legal/layout")),
+    messages: ADMIN_LEGAL_NAMESPACES,
+    children: [
+      index({
+        component: lazy(() => import("./pages/admin/system/legal/index")),
+        pendingComponent: TablePendingSkeleton,
+        search: normalizeAdminLegalVersionsSearch,
+      }),
+      page("privacy", {
+        component: lazy(() => import("./pages/admin/system/legal/privacy")),
+        pendingComponent: TablePendingSkeleton,
+        search: normalizeAdminLegalVersionsSearch,
+      }),
+    ],
+  }),
+
+  page("/admin/core/system/legal/:kind/edit", {
+    area: "admin",
+    component: lazy(() => import("./pages/admin/system/legal/edit")),
+    messages: ADMIN_LEGAL_NAMESPACES,
+    pendingComponent: FormPendingSkeleton,
+  }),
+
   page("/admin/core/system/general", {
     area: "admin",
     component: lazy(() => import("./pages/admin/system/general")),
@@ -398,6 +531,22 @@ export const routes = defineRoutes([
     pendingComponent: TablePendingSkeleton,
   }),
 
+  page("/admin/core/content/tags", {
+    area: "admin",
+    component: lazy(() => import("./pages/admin/content/tags")),
+    messages: ADMIN_TAGS_NAMESPACES,
+    pendingComponent: TablePendingSkeleton,
+    search: normalizeTagsRouteSearch,
+  }),
+
+  page("/admin/core/moderation/word-filter", {
+    area: "admin",
+    component: lazy(() => import("./pages/admin/moderation/word-filter")),
+    messages: ADMIN_WORD_FILTER_NAMESPACES,
+    pendingComponent: TablePendingSkeleton,
+    search: normalizeWordFilterRouteSearch,
+  }),
+
   layout("/admin/core/moderation/warnings", {
     area: "admin",
     component: lazy(() => import("./pages/admin/moderation/warnings/layout")),
@@ -426,6 +575,13 @@ export const routes = defineRoutes([
     search: normalizeUsersRouteSearch,
   }),
 
+  page("/admin/core/users/profile-fields", {
+    area: "admin",
+    component: lazy(() => import("./pages/admin/users/profile-fields")),
+    messages: ADMIN_PROFILE_FIELDS_NAMESPACES,
+    pendingComponent: TablePendingSkeleton,
+  }),
+
   page("/admin/core/users/bans", {
     area: "admin",
     component: lazy(() => import("./pages/admin/users/bans")),
@@ -441,12 +597,27 @@ export const routes = defineRoutes([
     pendingComponent: TablePendingSkeleton,
   }),
 
-  page("/admin/core/users/roles", {
+  layout("/admin/core/users/roles", {
     area: "admin",
-    component: lazy(() => import("./pages/admin/users/roles")),
+    component: lazy(() => import("./pages/admin/users/roles/layout")),
     messages: ADMIN_ROLES_NAMESPACES,
     pendingComponent: TablePendingSkeleton,
-    search: normalizeRolesRouteSearch,
+    children: [
+      index({
+        component: lazy(() => import("./pages/admin/users/roles/index")),
+        pendingComponent: TablePendingSkeleton,
+        search: normalizeRolesRouteSearch,
+      }),
+      page("temporary", {
+        component: lazy(() => import("./pages/admin/users/roles/temporary")),
+        pendingComponent: TablePendingSkeleton,
+        search: normalizeRoleGrantsRouteSearch,
+      }),
+      page("promotions", {
+        component: lazy(() => import("./pages/admin/users/roles/promotions")),
+        pendingComponent: TablePendingSkeleton,
+      }),
+    ],
   }),
 
   page("/admin/core/users/notifications", {

@@ -1,6 +1,11 @@
+import {
+  ArrowCounterClockwiseIcon,
+  DeviceMobileIcon,
+  ImagesIcon,
+  UploadIcon,
+} from "@phosphor-icons/react/ssr";
 import { formatBytes } from "@vitnode/api/lib/format-bytes";
 import { SITE_SETTINGS_UPLOAD_LIMITS } from "@vitnode/api/lib/site-settings";
-import { ImagesIcon, SmartphoneIcon, UploadIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -11,13 +16,9 @@ import { AutoFormDesc } from "@/components/form/common/desc";
 import { AutoFormLabel } from "@/components/form/common/label";
 import { Button } from "@/components/ui/button";
 import { FormMessage, useFormField } from "@/components/ui/form";
-import { adminErrorBodyOf } from "@/views/admin/views/core/shared/admin-mutation";
 
 import type { GeneralFormValues } from "./general-model";
-import type {
-  SiteSettingsAdminImage,
-  SiteSettingsErrorBody,
-} from "./general-query";
+import type { SiteSettingsAdminImage } from "./general-query";
 
 import { AppIconGenerationError, generateAppIcons } from "./app-icon";
 import { uploadAdminSiteAppIcon } from "./general-query";
@@ -57,9 +58,7 @@ export const AppIconField = ({
       const result = await uploadAdminSiteAppIcon(generated);
       if ("error" in result) {
         toast.error(t("errors.title"), {
-          description:
-            adminErrorBodyOf<SiteSettingsErrorBody>(result.error.message)
-              ?.message ?? t("errors.upload"),
+          description: t("errors.upload"),
         });
 
         return;
@@ -107,7 +106,13 @@ export const AppIconField = ({
         <ImageThumb
           className="rounded-2xl"
           image={icon}
-          placeholder={<SmartphoneIcon aria-hidden="true" className="size-5" />}
+          placeholder={
+            <DeviceMobileIcon
+              aria-hidden="true"
+              className="size-5"
+              weight="duotone"
+            />
+          }
         />
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <p className="text-muted-foreground text-sm leading-relaxed">
@@ -147,7 +152,7 @@ export const AppIconField = ({
               type="button"
               variant="outline"
             >
-              <ImagesIcon aria-hidden="true" />
+              <ImagesIcon aria-hidden="true" weight="duotone" />
               {t("choose")}
             </Button>
             <Button
@@ -171,6 +176,7 @@ export const AppIconField = ({
                 type="button"
                 variant="ghost"
               >
+                <ArrowCounterClockwiseIcon aria-hidden="true" />
                 {tInherit("use_default")}
               </Button>
             ) : null}

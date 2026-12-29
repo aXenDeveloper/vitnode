@@ -1,0 +1,117 @@
+---
+title: Nullable Number
+description: A number field with a checkbox that sets the value to null, for answers like "unlimited", "never" or "no limit".
+icon: Hash
+---
+
+## Preview
+
+<Playground
+  name="nullable-number"
+  type={{
+    toggleLabel: {
+      description: 'Checkbox label. Checking it sets the value to `null`.',
+      type: 'React.ReactNode',
+      required: true,
+    },
+    label: {
+      description: 'Label above the field.',
+      type: 'React.ReactNode',
+    },
+    description: {
+      description: 'Help text below the field.',
+      type: 'React.ReactNode',
+    },
+    unitLabel: {
+      description: 'Unit right after the input, like `kB` or `minutes`.',
+      type: 'React.ReactNode',
+    },
+    orLabel: {
+      description: 'Connector before the checkbox, like `or`.',
+      type: 'React.ReactNode',
+    },
+    placeholder: {
+      description: 'Placeholder of the empty input.',
+      type: 'string',
+    },
+    min: {
+      description: 'Lowest allowed number. Clamps the buttons and keys.',
+      type: 'number',
+    },
+    max: {
+      description: 'Highest allowed number. Clamps the buttons and keys.',
+      type: 'number',
+    },
+    step: {
+      description: 'Amount per click or arrow press.',
+      type: 'number',
+      default: '1',
+    },
+    disabled: {
+      description: 'Disables the input and the checkbox.',
+      type: 'boolean',
+      default: 'false',
+    },
+  }}
+/>
+
+A [Number Field](/docs/ui/number-field) plus a checkbox for answers like "no
+limit".
+
+## Usage
+
+```ts
+import { z } from 'zod'
+import { AutoForm } from '@vitnode/core/components/form/auto-form'
+import { AutoFormNullableNumber } from '@vitnode/core/components/form/fields/nullable-number'
+```
+
+```tsx
+const formSchema = z.object({
+  max_members: z.number().int().min(1).nullable().default(10),
+})
+
+<AutoForm
+  formSchema={formSchema}
+  fields={[
+    {
+      id: 'max_members',
+      component: props => (
+        <AutoFormNullableNumber
+          {...props}
+          label="Maximum members"
+          min={1}
+          toggleLabel="Unlimited"
+        />
+      ),
+    },
+  ]}
+/>
+```
+
+## Value
+
+The value is `number | null`. Checking the box stores `null` and disables the
+input. Unchecking it restores the last number. Clearing the input stores `0`.
+
+Back it with `z.number().nullable()`. If the field can be
+[hidden](/docs/ui/auto-form#conditional-fields), add a `default` so it never
+blocks submission.
+
+## Labels
+
+`unitLabel` and `orLabel` sit between the input and the checkbox:
+
+```tsx
+<AutoFormNullableNumber
+  {...props}
+  label="Auto-logout"
+  orLabel="or"
+  toggleLabel="Never"
+  unitLabel="minutes"
+/>
+```
+
+Every other prop (`min`, `max`, `step`, `format`, `placeholder`…) goes to the
+[Number Field](/docs/ui/number-field#preview). Pass `min`/`max` here and in
+the schema: the schema validates, the props clamp the buttons and keys.

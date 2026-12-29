@@ -42,20 +42,7 @@ import {
 } from "./route-search";
 import { DEBUG_TAB_PERMISSION } from "./tabs";
 
-export const ADMIN_DEBUG_NAMESPACES = [
-  "admin.advanced.cron",
-  "admin.advanced.queue",
-  "admin.ai",
-  "admin.debug",
-  "admin.global.unstable",
-  "admin.user.deletions",
-  "admin.system.integrations",
-  "admin.system.plugins",
-  "admin.system.site_status",
-  "ai_actions",
-  "core.global",
-  "core.search",
-] as const;
+export { ADMIN_DEBUG_NAMESPACES } from "../namespaces";
 
 export interface AdminDebugLayoutData {
   adminUserId: AdminIdentity;

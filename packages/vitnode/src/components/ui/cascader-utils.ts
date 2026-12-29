@@ -137,16 +137,6 @@ export const focusOption = (
   target?.focus();
 };
 
-export const focusLater = (
-  panel: Element | null,
-  level: number,
-  pick: "active" | "first",
-) => {
-  requestAnimationFrame(() => {
-    focusOption(panel, level, pick);
-  });
-};
-
 interface CascaderKeyboardContext {
   goBack: (panel: Element | null) => void;
   isDrill: boolean;

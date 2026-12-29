@@ -1,7 +1,12 @@
+import {
+  ListChecksIcon,
+  MagnifyingGlassIcon,
+  TreeStructureIcon,
+} from "@phosphor-icons/react/ssr";
 import { Button } from "@vitnode/core/components/ui/button";
 import { ContentFormField } from "@vitnode/core/content/admin-form";
+import { lineIcon } from "@vitnode/core/lib/line-icon";
 import { ContentAccessEffectiveNotice } from "@vitnode/core/views/admin/views/access/effective-notice";
-import { FolderTreeIcon, ListChecksIcon, SearchIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { blogPostContentType } from "@/content/post";
@@ -13,6 +18,8 @@ import { EditorFrame } from "./frame";
 import { CheckMark, ProgressMeter } from "./progress";
 import { TranslationChecklist } from "./translate";
 
+const ListChecksLineIcon = lineIcon(ListChecksIcon);
+
 /** Categories (with who can see the article) and authors. */
 export const OrganisationFrame = ({
   editor,
@@ -23,7 +30,7 @@ export const OrganisationFrame = ({
   const categoryId = editor.values.categoryId;
 
   return (
-    <EditorFrame icon={FolderTreeIcon} title={t("organisation.title")}>
+    <EditorFrame icon={TreeStructureIcon} title={t("organisation.title")}>
       <div className="flex flex-col gap-2">
         <ContentFormField name="categoryId" />
         <ContentAccessEffectiveNotice
@@ -64,7 +71,7 @@ const ReadinessFrame = ({ editor }: { editor: ArticleEditorState }) => {
           {done}/{rows.length}
         </span>
       }
-      icon={ListChecksIcon}
+      icon={ListChecksLineIcon}
       panelClassName="gap-3"
       title={t("publish.title")}
     >
@@ -100,7 +107,7 @@ const ReadinessFrame = ({ editor }: { editor: ArticleEditorState }) => {
         type="button"
         variant="outline"
       >
-        <SearchIcon aria-hidden />
+        <MagnifyingGlassIcon aria-hidden weight="duotone" />
         {t("seo.title")}
       </Button>
     </EditorFrame>

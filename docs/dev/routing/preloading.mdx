@@ -1,0 +1,132 @@
+---
+title: Preloading
+description: How VitNode preloads a page when a visitor rests on a link, how to keep it to one API request, and how to turn it off.
+icon: CursorClick
+---
+
+VitNode starts loading a page when a visitor rests the pointer on a link to it, so the page is often ready by the click. A preload can send API requests, so keep it cheap or turn it off.
+
+## What a preload does
+
+By default the router checks the guard (such as `requires: 'authenticated'`), downloads the route's chunk, then runs the loader, including your `load`.
+
+A full loader can send several API requests per link, each counted against the [read budget](/docs/dev/advanced/rate-limiter#how-the-budgets-work). The forum topic route uses `preload: 'assets'`, so resting on a title loads only the code.
+
+## When a link preloads
+
+The app's router sets the defaults in `src/router.tsx`:
+
+```tsx title="apps/web/src/router.tsx"
+const router = createTanStackRouter({
+  defaultPreload: 'intent',
+  defaultPreloadDelay: 250,
+  defaultPreloadStaleTime: 0,
+  // ...
+})
+```
+
+| Visitor action                      | Result                                   |
+| ----------------------------------- | ---------------------------------------- |
+| Hover or focus a link for 250 ms     | The destination preloads once            |
+| Pass over a link in less than 250 ms | Nothing is loaded                        |
+| Touch a link on a phone             | The destination preloads at once         |
+| Click before 250 ms                  | The page loads normally, with no preload |
+
+`defaultPreloadStaleTime: 0` hands freshness to TanStack Query. A full preload runs the loader on hover and again on click, so both should read the same cached query.
+
+## Make repeat preloads free
+
+Read your API through `context.queryClient.query` in `load`, with a `staleTime`. The first preload fills the cache; a second hover or the click reads it without a request. Identical requests in flight share one fetch.
+
+```tsx title="plugins/site-notes/src/pages/note-page.tsx"
+import { queryOptions } from '@tanstack/react-query'
+import { LOADER_DATA_QUERY_META } from '@vitnode/core/lib/query-client'
+import { defineRoute } from '@vitnode/core/tanstack/plugin-routes'
+
+import { fetchNote } from '../features/notes/fetch-note'
+
+const noteQuery = (slug: string) =>
+  queryOptions({
+    queryKey: ['site-notes', 'note', { slug }],
+    queryFn: async () => await fetchNote(slug),
+    staleTime: 60_000, // [!code ++]
+    meta: LOADER_DATA_QUERY_META, // [!code ++]
+  })
+
+export const route = defineRoute({
+  load: async ({ context, params }) =>
+    await context.queryClient.query(noteQuery(params.slug)), // [!code ++]
+})
+```
+
+- `LOADER_DATA_QUERY_META` is for a query whose data `load` returns. The router already sends that data with the HTML, so the meta stops the query cache from sending it twice. Leave it out when the page reads the query with `useSuspenseQuery`.
+- A `load` that calls `fetcher` directly sends a request on every hover and again on the click.
+- Pick `staleTime` per query: a minute for a public article, a few seconds for a busy list. Invalidate a key when a write changes its data; see [Cache app data](/docs/dev/cache/app).
+
+## Choose a preload strategy
+
+Set `preload` on a `page()`, `index()` or `layout()`. A child inherits the nearest layout's setting unless it declares its own.
+
+| Value | Work done for this route on intent |
+| --- | --- |
+| `'none'` | Wait for navigation to download the page module and run the loader. |
+| `'assets'` or `false` | Download the page module only. |
+| `'partial'` | Download the module and call its optional `prefetch` hook. |
+| `'full'` or `true` | Download the module, load messages and run `load`. This is the default. |
+
+Every strategy still runs route guards, which may read the session. Parent layouts follow their own policy. Any other value stops the build with `invalid-preload`.
+
+Use `partial` for a page with one frequently reused query and several expensive sections:
+
+```ts title="plugins/site-notes/src/routes.ts"
+import { definePluginRoutes, lazy, page } from '@vitnode/core/routing'
+
+export const routes = definePluginRoutes([
+  page('/notes/:slug', {
+    component: lazy(() => import('./pages/note-page')),
+    preload: 'partial',
+  }),
+])
+```
+
+Then replace the page's `route` with one that adds `prefetch`. The hook receives `context` and `params` after the guard passes. Use the same query key in both functions so the click reuses the read:
+
+```ts title="plugins/site-notes/src/pages/note-page.tsx"
+export const route = defineRoute({
+  prefetch: async ({ context, params }) => {
+    await context.queryClient.query(noteQuery(params.slug))
+  },
+  load: async ({ context, params }) =>
+    await context.queryClient.query(noteQuery(params.slug)),
+})
+```
+
+- Only `load` supplies `loaderData`. Without `prefetch`, `partial` behaves like `assets`.
+- Keep both functions read-only. Count views after navigation.
+
+To check a policy, open the browser's Network tab, rest on a link for 250 ms, then click. With `assets`, data requests start only after the click. With `partial`, the click reuses the warmed query.
+
+## Turn off preloading for a route
+
+Set `preload: 'none'` on the `page()` of a rarely used page. To keep its code ready but skip the loader, use `preload: 'assets'` (or `false`).
+
+Turn preloading off when the loader is slow or expensive (a report, search or export), or when the link rarely leads to the page (an edit or history page).
+
+## Turn off preloading for one link
+
+Use TanStack Router's `Link` props:
+
+```tsx
+import { Link } from '@tanstack/react-router'
+
+const ExportLink = () => (
+  <Link preload={false} to="/settings/export">
+    Export data
+  </Link>
+)
+```
+
+- `preload={false}` stops this link from preloading. Use it on a profile link that already opens a preview card, so the card does not also load the profile page.
+- `preloadDelay={500}` waits longer for this link only.
+- [`HrefLink`](/docs/dev/routing/navigation#link-from-a-plugin-page) takes the same two props in a plugin page.
+- A link cannot make a `preload: false` route run its loader early.

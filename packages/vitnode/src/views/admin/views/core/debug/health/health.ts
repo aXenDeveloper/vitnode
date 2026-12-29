@@ -14,6 +14,8 @@ import type {
 import type { AdminSiteStatus } from "@/views/admin/views/core/system/site-status/site-status-query";
 import type { AccountDeletionsSummary } from "@/views/admin/views/core/users/deletions/deletions-query";
 
+import { DOCS_URLS } from "@/lib/docs-links";
+
 import type { DebugQueueSnapshot } from "../debug-query";
 
 export type DebugTone = "critical" | "off" | "ok" | "warn";
@@ -40,6 +42,7 @@ export type PluginProblemKind = (typeof PLUGIN_PROBLEMS)[number];
 
 export const DEBUG_SERVICES = [
   "email",
+  "push",
   "storage",
   "ai",
   "captcha",
@@ -75,6 +78,8 @@ export type DebugMessageKey =
   | "search.subtitle"
   | "search.sync_errors"
   | "services.subtitle"
+  | "site.admin_two_factor_optional"
+  | "site.admin_two_factor_optional_fix"
   | "site.offline"
   | "site.offline_until"
   | "site.web_url_missing"
@@ -100,7 +105,9 @@ export interface DebugCheck {
   /** The system area it belongs to; `undefined` for a site-wide state. */
   area?: DebugAreaId;
   detail?: string;
-  /** Where the issue is fixed, when that is not a debug tab. */
+  /** How to fix it, translated, under the message. `detail` is for raw technical text. */
+  fix?: DebugMessage;
+  /** Where the issue is fixed, when that is not a debug tab: an AdminCP path or a docs URL. */
   href?: string;
   id: string;
   message: DebugMessage;
@@ -147,6 +154,21 @@ export const coreSecurityUpdate = (updates: AdminPluginUpdates | undefined) => {
     latest: result.latest,
     securityUpdate,
   };
+};
+
+/** The checks of one area whose debug tab has the same name. */
+const checksOf = (area: DebugAreaId) => {
+  const checks: DebugCheck[] = [];
+  const check = (
+    id: string,
+    tone: DebugTone,
+    message: DebugMessage,
+    more?: Pick<Partial<DebugCheck>, "detail" | "tab">,
+  ) => {
+    checks.push({ area, id, message, tab: area, tone, ...more });
+  };
+
+  return { check, checks };
 };
 
 const vitnodeChecks = (
@@ -299,15 +321,7 @@ const cronChecks = (
   integrations: AdminIntegrations | undefined,
   queue: DebugQueueSnapshot | undefined,
 ): DebugCheck[] => {
-  const checks: DebugCheck[] = [];
-  const check = (
-    id: string,
-    tone: DebugTone,
-    message: DebugMessage,
-    tab: DebugTab = "cron",
-  ) => {
-    checks.push({ area: "cron", id, message, tab, tone });
-  };
+  const { check, checks } = checksOf("cron");
 
   if (cronHealth.secretRejected || integrations?.cron.secure === false) {
     check("cron-secret", "critical", { key: "cron.insecure_secret" });
@@ -326,7 +340,7 @@ const cronChecks = (
       "queue-failed",
       "warn",
       { key: "cron.failed_tasks", values: { count: queue.counts.failed } },
-      "queue",
+      { tab: "queue" },
     );
   }
   if (checks.length === 0) {
@@ -358,15 +372,7 @@ const cacheChecks = (integrations: AdminIntegrations): DebugCheck[] => {
 };
 
 const searchChecks = (search: SearchIndexStatus): DebugCheck[] => {
-  const checks: DebugCheck[] = [];
-  const check = (
-    id: string,
-    tone: DebugTone,
-    message: DebugMessage,
-    detail?: string,
-  ) => {
-    checks.push({ area: "search", detail, id, message, tab: "search", tone });
-  };
+  const { check, checks } = checksOf("search");
 
   if (!search.healthy) {
     check("search-down", "critical", {
@@ -383,12 +389,14 @@ const searchChecks = (search: SearchIndexStatus): DebugCheck[] => {
       "search-incomplete",
       "warn",
       { key: "search.incomplete", values: { count: incomplete.length } },
-      incomplete
-        .map(
-          collection =>
-            `${collection.itemType} ${String(collection.indexed)}/${String(collection.total)}`,
-        )
-        .join(" · "),
+      {
+        detail: incomplete
+          .map(
+            collection =>
+              `${collection.itemType} ${String(collection.indexed)}/${String(collection.total)}`,
+          )
+          .join(" · "),
+      },
     );
   }
   if (search.syncErrors.length > 0) {
@@ -430,34 +438,19 @@ const deletionChecks = (
   summary: AccountDeletionsSummary,
   now: number,
 ): DebugCheck[] => {
-  const checks: DebugCheck[] = [];
-  const check = (
-    id: string,
-    tone: DebugTone,
-    message: DebugMessage,
-    detail?: string,
-  ) => {
-    checks.push({
-      area: "deletions",
-      detail,
-      id: `deletions-${id}`,
-      message,
-      tab: "deletions",
-      tone,
-    });
-  };
+  const { check, checks } = checksOf("deletions");
 
   if (summary.failed > 0) {
     const first = summary.attention.find(item => item.status === "failed");
     check(
-      "failed",
+      "deletions-failed",
       "critical",
       { key: "deletions.failed", values: { count: summary.failed } },
-      first?.lastError ?? undefined,
+      { detail: first?.lastError ?? undefined },
     );
   }
   if (summary.overdue > 0) {
-    check("overdue", "warn", {
+    check("deletions-overdue", "warn", {
       key: "deletions.overdue",
       values: { count: summary.overdue },
     });
@@ -468,7 +461,7 @@ const deletionChecks = (
     );
     const late = days >= summary.deadlineDays;
     check(
-      "oldest",
+      "deletions-oldest",
       late
         ? "critical"
         : days >= summary.deadlineDays - DEADLINE_WARNING_DAYS
@@ -480,7 +473,7 @@ const deletionChecks = (
       },
     );
   } else {
-    check("none", "ok", { key: "deletions.none" });
+    check("deletions-none", "ok", { key: "deletions.none" });
   }
 
   return checks;
@@ -525,6 +518,21 @@ const webUrlChecks = (integrations: AdminIntegrations): DebugCheck[] =>
           message: { key: "site.web_url_missing" },
           tab: "overview",
           tone: "critical",
+        },
+      ];
+
+/** The AdminCP opens with a password alone until the config requires more. */
+const adminTwoFactorChecks = (integrations: AdminIntegrations): DebugCheck[] =>
+  integrations.twoFactor.requiredForAdmins
+    ? []
+    : [
+        {
+          fix: { key: "site.admin_two_factor_optional_fix" },
+          href: DOCS_URLS.twoFactorPolicy,
+          id: "site.admin_two_factor_optional",
+          message: { key: "site.admin_two_factor_optional" },
+          tab: "overview",
+          tone: "warn",
         },
       ];
 
@@ -634,7 +642,9 @@ export const debugHealth = ({
   }
 
   const issues = [
-    ...(integrations ? webUrlChecks(integrations) : []),
+    ...(integrations
+      ? [...webUrlChecks(integrations), ...adminTwoFactorChecks(integrations)]
+      : []),
     ...(siteStatus ? siteStatusChecks(siteStatus) : []),
     ...areas.flatMap(entry => entry.checks),
   ]

@@ -4,6 +4,7 @@ import { buildRoute } from "@/builders";
 import { isCronSecretRejected } from "@/lib/config";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { loadCronHealth } from "@/modules/cron/lib/load-cron-health";
+import { json } from "@/modules/openapi";
 
 export const getCronHealthRoute = buildRoute({
   adminStaffPermission: coreStaffPermissions.admin.cron.canView,
@@ -13,22 +14,18 @@ export const getCronHealthRoute = buildRoute({
       "Report whether the cron scheduler is running its jobs on time",
     path: "/health",
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              active: z.boolean(),
-              jobs: z.number(),
-              lastRun: z.string().nullable(),
-              nextRun: z.string().nullable(),
-              overdueJobs: z.number(),
-              secretRejected: z.boolean(),
-              stale: z.boolean(),
-            }),
-          },
-        },
-        description: "Cron health",
-      },
+      200: json(
+        z.object({
+          active: z.boolean(),
+          jobs: z.number(),
+          lastRun: z.string().nullable(),
+          nextRun: z.string().nullable(),
+          overdueJobs: z.number(),
+          secretRejected: z.boolean(),
+          stale: z.boolean(),
+        }),
+        "Cron health",
+      ),
     },
   },
   handler: async c => {

@@ -367,9 +367,8 @@ export const withContentSaveAudit = async <TResult>(
   const translations = held.filter(
     entry => entry.metadata.locale !== undefined,
   );
-  // The title as the save left it: the default translation's, when this save
-  // wrote one - a shared-field entry read the title before the translations
-  // moved.
+  // The title as the save left it: a shared-field entry read the title before
+  // the default translation moved.
   const label =
     translations.find(entry => entry.metadata.locale === defaultLocale)?.target
       .label ??

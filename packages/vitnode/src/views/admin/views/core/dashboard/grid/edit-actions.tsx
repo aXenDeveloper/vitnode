@@ -1,20 +1,21 @@
+import { FloppyDiskIcon, PencilSimpleIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { PencilIcon, SaveIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 
 import { useDashboardBoard } from "./board-context";
+import { BoardToolbar } from "./layout-tools";
 
 export const DashboardEditActions = () => {
   const t = useTranslations("admin.dashboard.widgets");
   const { isEditing, setIsEditing } = useDashboardBoard();
 
-  if (isEditing) return null;
+  if (isEditing) return <BoardToolbar />;
 
   return (
     <Button onClick={() => setIsEditing(true)} size="sm" variant="outline">
-      <PencilIcon />
+      <PencilSimpleIcon aria-hidden weight="duotone" />
       {t("edit")}
     </Button>
   );
@@ -57,7 +58,7 @@ export const DashboardPanelActions = () => {
           isLoading={isPending}
           onClick={onSave}
         >
-          <SaveIcon />
+          <FloppyDiskIcon aria-hidden weight="duotone" />
           {tGlobal("save")}
         </Button>
       </div>

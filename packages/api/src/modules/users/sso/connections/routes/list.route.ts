@@ -1,5 +1,6 @@
 import { buildRoute } from "@/builders";
 import { SsoConnectionModel } from "@/models/sso-connection";
+import { json } from "@/modules/openapi";
 
 import { requireSignedInUser } from "../../../passkeys/lib/failure";
 import {
@@ -15,12 +16,10 @@ export const listSsoConnectionsRoute = buildRoute({
       "List the configured SSO providers with the signed-in user's connection to each, and where their profile fields come from.",
     path: "/",
     responses: {
-      200: {
-        content: {
-          "application/json": { schema: zodSsoConnectionsOverview },
-        },
-        description: "Providers, connections and profile sources",
-      },
+      200: json(
+        zodSsoConnectionsOverview,
+        "Providers, connections and profile sources",
+      ),
       ...SSO_CONNECTION_ERROR_RESPONSES,
     },
   },

@@ -2,6 +2,7 @@ import type { PageCacheSetting } from "@vitnode/api/page-cache/policy";
 import type {
   PluginRouteArea,
   PluginRouteKind,
+  PluginRoutePreload,
   PluginRouteRequirement,
   PluginRouteSearchValidator,
   PluginRouteSegment,
@@ -32,7 +33,7 @@ export interface FlatPluginRoute {
   parentId: null | string;
   path: string;
   pendingComponent: null | React.FunctionComponent;
-  preload: boolean | undefined;
+  preload: PluginRoutePreload | undefined;
   requires: null | PluginRouteRequirement;
   routeId: string;
   search: null | PluginRouteSearchValidator;
@@ -155,13 +156,9 @@ const readComponent = (
 };
 
 /**
- * A route's pending component, checked.
- *
- * The one declaration field a router reads *before* the route's module exists,
- * which is why it is imported here rather than named through `lazy()`: there is
- * nothing to wait for it. That also means it is in the initial bundle, so this
- * refuses anything that is not a component rather than letting a stray value
- * become a render-time crash.
+ * A route's pending component, checked. A router needs it before the route's
+ * module exists, so it is imported directly and must be a component, not a
+ * stray value that crashes at render time.
  */
 const readPendingComponent = (
   pendingComponent: unknown,
@@ -186,23 +183,27 @@ const readPreload = (
   parent: FlatPluginRoute | null,
   pluginId: string,
   where: string,
-): boolean | undefined => {
+): PluginRoutePreload | undefined => {
   if (preload === undefined) return parent?.preload;
+  if (
+    typeof preload === "boolean" ||
+    preload === "none" ||
+    preload === "assets" ||
+    preload === "partial" ||
+    preload === "full"
+  )
+    return preload;
 
-  if (typeof preload !== "boolean") {
-    const got =
-      typeof preload === "string" || typeof preload === "number"
-        ? JSON.stringify(preload)
-        : typeof preload;
+  const got =
+    typeof preload === "string" || typeof preload === "number"
+      ? JSON.stringify(preload)
+      : typeof preload;
 
-    return fail({
-      code: "invalid-preload",
-      message: `${where} in ${pluginId} declares a \`preload\` that is not a boolean (got ${got}). \`false\` keeps a hover from running this route's loader, \`true\` turns that back on under a layout that turned it off, and leaving it out inherits from the layout around it. When links preload ("intent", "viewport") is not the route's to say - that is the application's \`defaultPreload\`, or a link's own \`preload\`.`,
-      pluginId,
-    });
-  }
-
-  return preload;
+  return fail({
+    code: "invalid-preload",
+    message: `${where} in ${pluginId} declares an invalid \`preload\` (got ${got}). Choose "none", "assets", "partial", "full", true or false. Omit it to inherit the parent layout's setting. The link or the app's defaultPreload controls when a preload starts.`,
+    pluginId,
+  });
 };
 
 const readCache = (
@@ -373,9 +374,8 @@ const readNode = ({
     });
   }
 
-  // A catch-all swallows every remaining segment, so a layout ending in one
-  // leaves its children no URL to claim: the parent would match first and match
-  // everything. `page()` is the only shape a catch-all makes sense on.
+  // A layout ending in a catch-all leaves its children no URL to claim: it
+  // would match first and match everything.
   if (declared.kind === "layout" && parsed.segments.at(-1)?.kind === "splat") {
     return fail({
       code: "invalid-path",

@@ -68,31 +68,27 @@ describe("the password rules", () => {
   });
 
   it.each([
-    ["Test123!", true],
+    ["orchard river lantern", true],
     ["Sufficiently1Long!", true],
-    // Eight characters, an uppercase, a digit and a non-word character are all
-    // required - the four `.regex()` calls, one per row below.
-    ["Test12!", false],
-    ["test123!", false],
-    ["TestTest!", false],
-    ["Test1234", false],
+    ["oakwave", false],
+    ["oakwaves", true],
+    ["12345678", false],
+    ["iloveyou", false],
+    ["123456789012345", false],
+    ["passwordpassword", false],
+    ["correct horse battery staple", false],
+    ["🥝".repeat(5) + "ok", false],
+    ["🥝".repeat(5) + "oak", true],
   ])("reads %s as acceptable: %s", (value, expected) => {
     expect(password.safeParse(value).success).toBe(expected);
-  });
-
-  it("treats an underscore as a special character", () => {
-    // `\W|_` - an underscore is a word character, so it needs the second half.
-    expect(password.safeParse("Test123_").success).toBe(true);
   });
 
   it("says the same thing whichever rule failed", () => {
     // The live checklist in `PasswordInput` is what says *which* rule; the
     // message is the same one either way, which is why it is one string.
-    for (const value of ["short1A!", "nouppercase1!", "NoDigits!"]) {
+    for (const value of ["short1A", "password", "12345678"]) {
       const parsed = password.safeParse(value);
-      if (parsed.success) continue;
-
-      expect(parsed.error.issues[0]?.message).toBe("too weak");
+      expect(parsed.error?.issues[0]?.message).toBe("too weak");
     }
   });
 

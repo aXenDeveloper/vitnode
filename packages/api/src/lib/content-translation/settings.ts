@@ -2,6 +2,8 @@ import type { Context } from "hono";
 
 import { eq } from "drizzle-orm";
 
+import type { AiSettingsSnapshot } from "../ai/ledger";
+
 import { core_content_translation_settings } from "../../database/content-translations";
 import { core_languages } from "../../database/languages";
 import {
@@ -70,13 +72,14 @@ export const readContentTranslationSettings = async (
  */
 export const contentTranslationModelReady = async (
   c: Context,
+  loadedSettings?: Promise<AiSettingsSnapshot>,
 ): Promise<boolean> => {
   const models = c.get("core")?.ai?.models ?? [];
   if (models.length === 0) return false;
 
   const ledger = c.get("ai").ledger();
   const [settings, action] = await Promise.all([
-    ledger.loadSettings(),
+    loadedSettings ?? ledger.loadSettings(),
     ledger.loadActionSettings(CONTENT_TRANSLATE_AI_ACTION),
   ]);
   if (!settings.enabled || action?.enabled === false) return false;

@@ -1,0 +1,71 @@
+---
+title: API cache reference
+description: 'Every c.get("cache") method: defineCacheEntry options, entry handles, flush, key format, serialization and behavior without Redis.'
+icon: List
+---
+
+`c.get("cache")` is the API cache in every Hono handler: `defineCacheEntry` declares a typed entry, and `entry()` reads and writes it as JSON in Redis or an in-memory fallback. For a walkthrough, see [Cache API data](/docs/dev/cache/api).
+
+## Methods
+
+| Method                          | Returns                                                | Behavior                                                                                                                                                        |
+| ------------------------------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `entry(definition, ...keyArgs)` | `CacheEntryHandle`                                     | One entry, with its key built from `keyArgs`. See [Entry handle](#entry-handle).                                                                                |
+| `flush()`                       | `Promise<void>`                                        | Deletes every entry of the current request's plugin. A no-op when the context has no plugin. See [Clear every entry of a plugin](/docs/dev/cache/typed-entries#clear-every-entry-of-a-plugin). |
+
+The type is `DomainCache` from `@vitnode/api/lib/cache`, and the runtime object has only these two methods. In a service, depend on what you call, for example `cache: Pick<EnvVariablesVitNode["cache"], "entry">`, and pass `c.get("cache")`.
+
+Core's own store (locks, sessions, staff permission sets, presence, the queue worker) is not reachable from `c.get("cache")` and is not a plugin API. Its deep import paths may change in any release.
+
+## Keys
+
+| What                     | Stored as                                                                      |
+| ------------------------ | ------------------------------------------------------------------------------ |
+| `entry(...)`             | `vitnode:cache-entry:{definition pluginId}:{name}:v{version}:{JSON key parts}` |
+| `flush()` also removes   | `vitnode:cache:{pluginId}:*`, keys from the older string-keyed API           |
+
+The plugin in an entry's key is the one that defined it, not the one handling the request. Key parts are a JSON array, so `"1"` and `1` are different keys.
+
+## Definition options
+
+Import `defineCacheEntry` from your plugin's `@/api/builders` (`bindApiPlugin(manifest).defineCacheEntry`). The unbound version in `@vitnode/api/lib/cache-entry` also takes `pluginId`.
+
+| Name         | Type                                           | Required | Default    | Description                                                                                     |
+| ------------ | ---------------------------------------------- | -------- | ---------- | ----------------------------------------------------------------------------------------------- |
+| `name`       | `string`                                       | Yes      | -          | Letters, digits, `.`, `_` and `-`, starting with a letter or digit, up to 100 characters. Unique within the plugin. |
+| `version`    | `number`                                       | Yes      | -          | Whole number, at least 1. Bump it to drop every stored entry. Never derived from the schema.    |
+| `schema`     | `z.ZodType`                                    | Yes      | -          | Validates writes and reads. Its input must be JSON; `z.date()` is a compile error.              |
+| `ttlSeconds` | `number`                                       | Yes      | -          | Whole number, at least 1. Capped at 15 by the in-memory fallback.                               |
+| `key`        | `(...args) => (string \| number \| boolean)[]` | No       | `() => []` | Builds the key parts from `entry()`'s arguments. At most 8 parts: strings up to 256 characters, finite numbers or booleans. |
+
+## Entry handle
+
+| Handle method      | Returns                        | Behavior                                                                                                                            |
+| ------------------ | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `get()`            | `Promise<Output \| undefined>` | The schema's output, or `undefined` on a miss. A stored `null`, `false`, `0` or `""` is a hit.                                      |
+| `set(value)`       | `Promise<void>`                | Validates the schema's input and stores its JSON for `ttlSeconds`. Throws `CacheEntryValidationError` when invalid.                 |
+| `remember(loader)` | `Promise<Output>`              | Returns the parsed hit, or runs `loader`, validates, stores and returns the parsed result. Throws like `set` for an invalid result. |
+| `delete()`         | `Promise<void>`                | Removes the entry.                                                                                                                  |
+| `setIfMissing(value)` | `Promise<Output>`           | Stores `value` only when no valid value is stored, atomically (`SET NX` in Redis), and returns the value that is current afterwards. Without a store, returns `value` unstored. For first-writer-wins tokens, such as a [generation](/docs/dev/cache/typed-entries#keep-a-list-fresh-with-a-generation). |
+| `key`              | `string`                       | The storage key, for logs.                                                                                                          |
+
+| Topic  | Behavior |
+| ------ | -------- |
+| Reads  | Malformed JSON, a value the schema rejects, a different `version`, no store and a Redis error are misses. A rejected value is deleted |
+| Writes | The value is copied to JSON first. A `Date`, `Map`, class instance, `NaN`, `Infinity`, `bigint`, circular reference, or `undefined` or sparse array item is rejected. `undefined` object properties are omitted. The stored JSON is the schema's input, not its output |
+| Errors | `CacheEntryValidationError` for an invalid write, `CacheEntryDefinitionError` for an invalid `name`, `version`, `ttlSeconds` or key part, both from `@vitnode/api/lib/cache-entry`. Redis errors are never thrown |
+
+## Without Redis and when Redis fails
+
+Without the `redis` option in `vitnode.api.config.ts`, the cache lives in the memory of each API process:
+
+- It holds up to 10,000 keys and drops the least recently used one when full.
+- Every TTL is capped at 15 seconds, whatever `ttlSeconds` says.
+- `delete()` and `flush()` reach only the process that runs them. Other instances keep their copy until it expires, hence the short cap. Connect Redis when you run more than one instance.
+- A restart empties it, so the first requests after a deploy all miss.
+
+When Redis is configured but fails, VitNode does not fall back to memory, and the error never reaches your route:
+
+- A failed read is a miss, so `remember()` runs the loader on every request during an outage. Plan for that database load.
+- A failed write or delete is skipped. A lost `delete()` leaves the old value until its TTL.
+- Commands fail immediately instead of queueing, so an outage does not stall requests.

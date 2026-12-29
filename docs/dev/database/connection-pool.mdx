@@ -1,0 +1,92 @@
+---
+title: Connection pool
+description: Pick the PostgreSQL driver and size the connection pool for a long-running server, serverless hosting or a transaction pooler such as PgBouncer.
+icon: PlugsConnected
+---
+
+`postgresDatabase` opens the app's PostgreSQL connections and picks the driver for the runtime. Its defaults suit development; set the pool size yourself in production.
+
+```ts title="src/vitnode.api.config.ts"
+import { postgresDatabase } from "@vitnode/api/lib/postgres-database";
+
+dbProvider: postgresDatabase({
+  url: POSTGRES_URL,
+  relations: coreRelations,
+}),
+```
+
+| Runtime            | Driver                                                                              |
+| :----------------- | :---------------------------------------------------------------------------------- |
+| Bun                | Bun's built-in [`Bun.SQL`](https://bun.com/docs/api/sql)                            |
+| Node               | [`postgres.js`](https://github.com/porsager/postgres)                               |
+| Cloudflare Workers | `postgres.js`, through [`scopedDatabase`](/docs/dev/deployments/cloud/cloudflare)   |
+
+Both drivers give routes the same Drizzle API and the same Postgres error codes, such as `23505` for a unique violation. On Bun, `Bun.SQL` serves simple reads about twice as fast as `postgres.js`, with about half the CPU per query.
+
+## Options
+
+| Option        | Default  | What it does                                                                                              |
+| :------------ | :------- | :-------------------------------------------------------------------------------------------------------- |
+| `max`         | `10`     | The most connections this process holds open. Queries beyond it wait their turn.                         |
+| `idleTimeout` | unset    | Seconds before an unused connection is closed. Unset keeps it open on `postgres.js` and uses Bun's default on `Bun.SQL`. |
+| `prepare`     | `true`   | Creates named prepared statements automatically. Turn it off behind a [transaction pooler](#behind-a-transaction-pooler). |
+| `driver`      | `"auto"` | `"auto"`, `"bun-sql"` or `"postgres-js"`. `"bun-sql"` throws outside Bun.                                 |
+| `logger`      | unset    | Logs every query: `true` for Drizzle's console logger, or your own `Logger`.                              |
+
+## Long-running server
+
+A Bun or Node server, a Docker container or a VPS runs one process for days and handles many requests at once. Give it room:
+
+```ts title="src/vitnode.api.config.ts"
+dbProvider: postgresDatabase({
+  url: POSTGRES_URL,
+  relations: coreRelations,
+  max: 20, // [!code ++]
+  idleTimeout: 20, // [!code ++]
+}),
+```
+
+Every process opens its own pool, and Postgres has a hard limit (`SHOW max_connections;`, often `100`). Size `max` per process:
+
+```text
+max ≈ (max_connections − headroom) ÷ number of processes
+```
+
+Keep 10-20 connections of headroom for migrations, backups and `psql`. With `max_connections = 100`, 4 instances and 20 spare, use `max: 20`. At 8 instances, use `max: 10`. Otherwise new instances fail with `too many connections`.
+
+## Serverless
+
+On Vercel, Netlify and similar hosts every concurrent request may be its own process, so `max × processes` grows fast. Use your provider's pooled connection string, or set `max: 1`. See the [Vercel guide](/docs/dev/deployments/cloud/vercel#bring-a-managed-postgres).
+
+## Behind a transaction pooler
+
+<Callout type="warn" title="Set prepare: false for transaction-mode poolers">
+  The Supabase pooler on port `6543`, PgBouncer with `pool_mode = transaction`
+  and similar poolers give you a different backend connection for every
+  transaction. A prepared statement from one backend doesn't exist on the next,
+  so queries fail at random with `prepared statement "..." does not exist`.
+
+```ts title="src/vitnode.api.config.ts"
+dbProvider: postgresDatabase({
+  url: POSTGRES_URL,
+  relations: coreRelations,
+  prepare: false,
+}),
+```
+
+</Callout>
+
+Direct connections and session-mode poolers keep `prepare: true`, which is faster. VitNode's own locks are transaction-scoped (`pg_advisory_xact_lock`), so they work in either mode.
+
+## Any other driver option
+
+For an option `postgresDatabase` doesn't cover, such as a `postgres.js` TLS or notice setting, build the client with Drizzle yourself. It accepts every [`postgres.js` option](https://github.com/porsager/postgres#all-postgres-options):
+
+```ts title="src/vitnode.api.config.ts"
+import { drizzle } from "drizzle-orm/postgres-js";
+
+dbProvider: drizzle({
+  connection: { url: POSTGRES_URL, max: 20, ssl: "require" },
+  relations: coreRelations,
+}),
+```

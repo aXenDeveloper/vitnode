@@ -1,14 +1,15 @@
 import type { ItemAutoFormComponentProps } from "@vitnode/core/components/form/auto-form";
 import type { CascaderOption } from "@vitnode/core/components/ui/cascader";
 
+import { CheckIcon } from "@phosphor-icons/react/ssr";
 import { parseContentContainerColor } from "@vitnode/api/content/containers/color";
 import { AutoFormCascader } from "@vitnode/core/components/form/fields/cascader";
 import { cn } from "cn";
-import { CheckIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import type { Forum } from "./forum-data";
+import type { TopicDestination } from "./topic-destinations";
 
 import { ForumIcon } from "./forum-ui";
 import { useSimilarTopics } from "./topic-similar";
@@ -29,31 +30,31 @@ export const ForumLabel = ({ forum }: { forum: Forum }) => (
  * The forums as cascader options, siblings in their manual order: each with
  * its icon, its color for the row's tint and its description.
  */
-const forumOptions = (
-  forums: Forum[],
-  parentId: null | number = null,
-): CascaderOption[] =>
-  forums
-    .filter(forum => forum.parentId === parentId)
-    .sort((a, b) => a.position - b.position)
-    .map(forum => {
-      const children = forumOptions(forums, forum.id);
+const forumOptions = (forums: TopicDestination[]) => {
+  const byParent = Map.groupBy(forums, forum => forum.parentId);
+  const options = (parentId: null | number): CascaderOption[] =>
+    (byParent.get(parentId) ?? [])
+      .sort((a, b) => a.position - b.position)
+      .map(forum => {
+        const children = options(forum.id);
 
-      return {
-        children: children.length > 0 ? children : undefined,
-        color: parseContentContainerColor(forum.metadata.color),
-        description: forum.metadata.description,
-        icon: (
-          <ForumIcon
-            className="size-7 rounded-md text-sm [&_svg]:size-3.5"
-            color={forum.metadata.color}
-            icon={forum.metadata.icon}
-          />
-        ),
-        label: forum.name,
-        value: String(forum.id),
-      };
-    });
+        return {
+          children: children.length > 0 ? children : undefined,
+          color: parseContentContainerColor(forum.metadata.color),
+          description: forum.metadata.description,
+          icon: (
+            <ForumIcon
+              className="size-7 rounded-md text-sm [&_svg]:size-3.5"
+              color={forum.metadata.color}
+              icon={forum.metadata.icon}
+            />
+          ),
+          label: forum.label ?? forum.name,
+          value: String(forum.id),
+        };
+      });
+  return options(null);
+};
 
 /**
  * A forum field: a drill-down picker through the forum tree with search, where
@@ -67,7 +68,7 @@ export const ForumCascader = ({
 }: ItemAutoFormComponentProps & {
   /** The row that picks a forum with subforums; "Post in {forum}" by default. */
   branchLabel?: (forum: string) => string;
-  forums: Forum[];
+  forums: TopicDestination[];
 }) => {
   const t = useTranslations("@vitnode/forum.topics.form.forum");
   const options = React.useMemo(() => forumOptions(forums), [forums]);
@@ -112,7 +113,7 @@ const SuggestedForumChip = ({
   <button
     aria-pressed={isSelected}
     className={cn(
-      "hover:bg-muted focus-visible:ring-ring/50 flex h-8 max-w-48 min-w-0 flex-none items-center gap-1.5 rounded-full border ps-1 pe-2.5 text-xs font-medium transition-[background-color,border-color,scale] duration-150 ease-out outline-none focus-visible:ring-3 focus-visible:ring-inset active:scale-[0.97]",
+      "hover:bg-muted focus-visible:ring-ring/50 flex h-8 max-w-48 min-w-0 flex-none items-center gap-1.5 rounded-full border ps-1 pe-2.5 text-xs font-medium transition-[background-color,border-color,scale] duration-150 ease-out outline-none focus-visible:ring-3 focus-visible:ring-inset motion-safe:active:scale-97 pointer-coarse:h-11",
       isSelected && "border-primary bg-primary/8 hover:bg-primary/10",
     )}
     onClick={onSelect}
@@ -124,12 +125,13 @@ const SuggestedForumChip = ({
       icon={forum.metadata.icon}
     />
     <span className="truncate">{forum.name}</span>
-    {isSelected ? (
-      <CheckIcon
-        aria-hidden="true"
-        className="text-primary size-3.5 shrink-0"
-      />
-    ) : null}
+    <CheckIcon
+      aria-hidden="true"
+      className={cn(
+        "text-primary size-3.5 shrink-0 transition-opacity duration-(--motion-swap)",
+        !isSelected && "opacity-0",
+      )}
+    />
   </button>
 );
 
@@ -141,17 +143,22 @@ export const TopicForumField = ({
   forums,
   title,
   ...props
-}: ItemAutoFormComponentProps & { forums: Forum[]; title: string }) => {
+}: ItemAutoFormComponentProps & {
+  /** The forums the viewer may start a topic in. */
+  forums: TopicDestination[];
+  title: string;
+}) => {
   const t = useTranslations("@vitnode/forum.topics.form.forum");
   const { items: similar, searched } = useSimilarTopics(title);
   const value =
     typeof props.field.value === "string" ? props.field.value : undefined;
-  const selected = forums.find(forum => String(forum.id) === value);
-  const byId = new Map<null | number, Forum>(
-    forums.map(forum => [forum.id, forum]),
+  const byId = React.useMemo(
+    () => new Map(forums.map(forum => [String(forum.id), forum])),
+    [forums],
   );
+  const selected = byId.get(value ?? "");
   const suggested = [...new Set(similar.map(topic => topic.forumId))]
-    .map(id => byId.get(id))
+    .map(id => byId.get(String(id)))
     .filter(forum => forum !== undefined);
 
   return (
@@ -166,7 +173,7 @@ export const TopicForumField = ({
           {t("suggested")}
         </span>
         {suggested.length > 0 ? (
-          <div className="scroll-fade-x no-scrollbar flex h-8 min-w-0 gap-1.5 overflow-x-auto overscroll-x-contain">
+          <div className="scroll-fade-x no-scrollbar flex h-8 min-w-0 gap-1.5 overflow-x-auto overscroll-x-contain pointer-coarse:h-11">
             {suggested.map(forum => (
               <SuggestedForumChip
                 forum={forum}
@@ -179,7 +186,7 @@ export const TopicForumField = ({
             ))}
           </div>
         ) : (
-          <p className="text-muted-foreground flex h-8 min-w-0 items-center text-sm leading-relaxed">
+          <p className="text-muted-foreground flex h-8 min-w-0 items-center text-sm leading-relaxed pointer-coarse:h-11">
             <span className="truncate">
               {t(searched ? "suggested_none" : "suggested_idle")}
             </span>

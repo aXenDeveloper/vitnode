@@ -86,7 +86,7 @@ export const altTranslateAiAction = defineAiAction({
     timeoutMs: 30_000,
   },
   description: "ai_actions.@vitnode/core.alt_translate.description",
-  icon: "languages",
+  icon: "translate",
   id: "media.alt.translate",
   title: "ai_actions.@vitnode/core.alt_translate.title",
   inputSchema: z.object({

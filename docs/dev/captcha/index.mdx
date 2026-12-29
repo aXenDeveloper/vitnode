@@ -1,0 +1,118 @@
+---
+title: Captcha
+description: Protect registration, password reset and your own API routes against bots with Cloudflare Turnstile or Google reCAPTCHA v3.
+icon: ShieldCheck
+---
+
+import { ImgDocs } from "@/components/fumadocs/img"
+import captchaPreview from "./captcha_preview.webp"
+
+VitNode has built-in bot protection with Cloudflare Turnstile or Google reCAPTCHA v3. With a provider configured, sign-up, password reset, resending the confirmation link and every route marked `withCaptcha` require a valid token.
+
+## Configure a provider
+
+Add `captcha` to the API config. [Cloudflare Turnstile](/docs/dev/captcha/cloudflare) (a visible widget, with test keys for local work) and [reCAPTCHA v3](/docs/dev/captcha/recaptcha) (an invisible score) explain how to get the keys.
+
+```ts title="apps/api/src/vitnode.api.config.ts"
+import { buildApiConfig } from "@vitnode/api/vitnode.config"
+
+export const vitNodeApiConfig = buildApiConfig({
+  // [!code ++:8]
+  captcha: process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY
+    ? {
+        type: "cloudflare_turnstile",
+        siteKey: process.env.CLOUDFLARE_TURNSTILE_SITE_KEY,
+        secretKey: process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY,
+      }
+    : undefined,
+})
+```
+
+Registration, password reset and the resend-confirmation form are protected straight away:
+
+<ImgDocs
+  src={captchaPreview}
+  alt="Cloudflare Turnstile widget showing success checkmark on VitNode sign-up form"
+/>
+
+## Gate your own route
+
+Add `withCaptcha: true` to the route definition. This `site-notes` route takes a message for the site owner:
+
+```ts title="plugins/site-notes/src/api/modules/contact/routes/send.route.ts"
+import { z } from "@hono/zod-openapi"
+
+import { buildRoute } from "@/api/builders"
+
+export const sendContactRoute = buildRoute({
+  route: {
+    withCaptcha: true, // [!code ++]
+    method: "post",
+    path: "/",
+    request: {
+      body: {
+        content: {
+          "application/json": {
+            schema: z.object({ message: z.string().trim().min(1).max(2000) }),
+          },
+        },
+      },
+    },
+    responses: { 201: { description: "Message sent." } },
+  },
+  handler: async (c) => {
+    // Only reached with a valid captcha token
+    const { message } = c.req.valid("json")
+    await c.get("log").debug(`Contact message: ${message}`)
+
+    return c.body(null, 201)
+  },
+})
+```
+
+Put it in a `contact` module and add the module to `buildApiPlugin` in `src/config.api.ts`, as in [API modules](/docs/dev/plugins/api/modules). Then `POST /api/site-notes/contact` without a token answers `400` before the handler runs.
+
+## Render the widget
+
+Pass the app's captcha config to `AutoForm`. It loads the widget, keeps submit disabled until the captcha is ready, and hands `onSubmit` a token to forward as the fetcher's `captchaToken`:
+
+```tsx title="plugins/site-notes/src/pages/contact-form.tsx"
+import { AutoForm } from "@vitnode/core/components/form/auto-form"
+import { AutoFormTextarea } from "@vitnode/core/components/form/fields/textarea"
+import { useMiddlewareConfigQuery } from "@vitnode/core/tanstack/auth"
+import { fetcher } from "@vitnode/core/tanstack/fetcher"
+import { z } from "zod"
+
+import { manifest } from "@/manifest.gen"
+
+const formSchema = z.object({ message: z.string().min(1) })
+
+export const ContactForm = () => {
+  const { data: config } = useMiddlewareConfigQuery()
+
+  return (
+    <AutoForm
+      captcha={config.captcha} // [!code ++]
+      fields={[
+        {
+          id: "message",
+          component: (props) => <AutoFormTextarea {...props} label="Message" />,
+        },
+      ]}
+      formSchema={formSchema}
+      onSubmit={async (values, form, { captchaToken }) => {
+        await fetcher({
+          plugin: manifest.id,
+          method: "post",
+          module: "contact",
+          path: "/",
+          captchaToken, // [!code ++]
+          args: { body: values },
+        })
+      }}
+    />
+  )
+}
+```
+
+`useMiddlewareConfigQuery` suspends until the config loads, so render the form under a `Suspense` boundary. For a form that isn't an `AutoForm`, see [Custom forms](/docs/dev/captcha/custom-adapter).

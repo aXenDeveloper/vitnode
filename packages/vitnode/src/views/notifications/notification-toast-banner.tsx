@@ -3,7 +3,7 @@ import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
 import { ToastCloseButton } from "@/components/ui/sonner";
-import { UserFormat } from "@/components/user-format";
+import { UserLabel } from "@/components/user-label";
 
 import type { NotificationItemView } from "./notifications-query";
 
@@ -44,6 +44,7 @@ export const NotificationToastBanner = ({
     <>
       <button
         className="focus-visible:ring-ring/50 relative flex w-full cursor-pointer items-start gap-3 rounded-xl text-start font-normal outline-none after:absolute after:-inset-3 focus-visible:ring-3"
+        data-page-transition="fade"
         onClick={onOpen}
         type="button"
       >
@@ -57,7 +58,7 @@ export const NotificationToastBanner = ({
               )}
             >
               {actor ? (
-                <UserFormat
+                <UserLabel
                   className="max-w-full align-bottom font-semibold"
                   format
                   user={actor}

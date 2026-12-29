@@ -2,8 +2,8 @@ import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import React from "react";
 import { useTranslations } from "use-intl";
 
-import { PageTitle } from "@/components/ui/page-title";
 import { useLastPresent } from "@/hooks/use-last-present";
+import { SettingsPageHeading } from "@/views/auth/settings/settings-page-heading";
 import { ImportPreviewDialog } from "@/views/auth/settings/sso/import-preview-dialog";
 import {
   SsoConnectionsContent,
@@ -17,6 +17,8 @@ import {
 import type { SsoSettingsSearch } from "./route-search";
 
 import { sessionQueryOptions } from "../auth/session-query";
+import { OtherAccounts, providerAccessActions } from "../integrations/panel";
+import { integrationQueryOptions } from "../integrations/query";
 import { useSsoConnectionActions } from "./query";
 
 const SsoConnectionsHeading = () => {
@@ -24,11 +26,10 @@ const SsoConnectionsHeading = () => {
   const tSettings = useTranslations("core.auth.settings");
 
   return (
-    <PageTitle
-      className="mb-0"
-      desc={tSettings("sso.desc")}
-      h1={t("sso")}
-      subtitle={tSettings("title")}
+    <SettingsPageHeading
+      description={tSettings("sso.desc")}
+      page="sso"
+      title={t("sso")}
     />
   );
 };
@@ -40,12 +41,14 @@ export const SsoConnectionsPanelPending = () => (
   </>
 );
 
-export const SsoConnectionsPanelContent = ({
+const ConnectedAccounts = ({
+  integrations,
   nameCode,
   navigate,
   search,
   userId,
 }: {
+  integrations: boolean;
   nameCode: string;
   navigate: (options: { search: SsoSettingsSearch }) => Promise<void>;
   search: SsoSettingsSearch;
@@ -53,6 +56,10 @@ export const SsoConnectionsPanelContent = ({
 }) => {
   const { data } = useSuspenseQuery(ssoConnectionsQueryOptions({ userId }));
   const { data: session } = useSuspenseQuery(sessionQueryOptions());
+  const { data: access } = useQuery({
+    ...integrationQueryOptions(userId),
+    enabled: integrations,
+  });
   const actions = useSsoConnectionActions({ nameCode, userId });
   const profile = {
     avatarUrl: session.user?.avatarUrl ?? null,
@@ -78,14 +85,30 @@ export const SsoConnectionsPanelContent = ({
 
   return (
     <>
-      <SsoConnectionsHeading />
       <SsoConnectionsContent
         data={data}
         onDisconnect={actions.onDisconnect}
         onSavePreferences={actions.onSavePreferences}
         onStart={actions.onStart}
         profile={profile}
+        renderAccess={
+          access &&
+          (({ id, isConnected, name }) =>
+            providerAccessActions({
+              isConnected,
+              isSignIn: true,
+              items: access.items,
+              providerId: id,
+              providerName: name,
+            }))
+        }
       />
+      {integrations ? (
+        <OtherAccounts
+          signInProviderIds={data.providers.map(provider => provider.id)}
+          userId={userId}
+        />
+      ) : null}
       {shownImportId ? (
         <ImportPreviewDialog
           currentAvatarUrl={profile.avatarUrl}
@@ -100,3 +123,23 @@ export const SsoConnectionsPanelContent = ({
     </>
   );
 };
+
+export const SsoConnectionsPanelContent = ({
+  integrations = false,
+  sso = true,
+  ...props
+}: Omit<React.ComponentProps<typeof ConnectedAccounts>, "integrations"> & {
+  integrations?: boolean;
+  sso?: boolean;
+}) => (
+  <>
+    <SsoConnectionsHeading />
+    {sso ? (
+      <ConnectedAccounts integrations={integrations} {...props} />
+    ) : (
+      integrations && (
+        <OtherAccounts signInProviderIds={[]} userId={props.userId} />
+      )
+    )}
+  </>
+);

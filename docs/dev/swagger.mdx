@@ -1,0 +1,114 @@
+---
+title: Swagger
+description: Browse every endpoint your VitNode API serves at /api/swagger, an OpenAPI document generated from your routes' Zod schemas.
+icon: ListDashes
+---
+
+Swagger UI lists every endpoint your API serves, generated from the Zod schemas your routes declare with [`@hono/zod-openapi`](https://hono.dev/examples/zod-openapi). It is on in development and [off in production](#swagger-in-production) unless you enable it.
+
+## Quick start
+
+Start the dev server and open Swagger UI:
+
+| App shape        | Swagger UI                                                             |
+| ---------------- | ---------------------------------------------------------------------- |
+| **Single App**   | [http://localhost:3000/api/swagger](http://localhost:3000/api/swagger) |
+| **Monorepo App** | [http://localhost:8000/api/swagger](http://localhost:8000/api/swagger) |
+| **Only API**     | [http://localhost:8000/api/swagger](http://localhost:8000/api/swagger) |
+
+The raw document is at `/api/swagger/doc` on the same origin: OpenAPI 3.0.0, titled `VitNode API`, versioned with your installed `@vitnode/core` release. Point any OpenAPI tool at that URL.
+
+{/* Image prompt: A screenshot of Swagger UI at http://localhost:3000/api/swagger for the VitNode API - the "VitNode API" title bar at the top, and below it collapsed tag groups reading "(Core) - Users", "(Core) - Admin / Users", "(Core) - Admin / Debug" and "(Newsroom) - Content / Stories", with the first group expanded to show a GET and a POST operation. Light theme, 1440x900. */}
+
+Every path reads `/api/{pluginId}/{module}/{route}`, such as `/api/@vitnode/core/users/session`. That is how the app is mounted; see [Architecture](/docs/dev/architecture).
+
+The document lists only the plugins in this app's `vitnode.api.config.ts`. Install a plugin and its groups appear; remove it and they are gone.
+
+## Document a plugin route
+
+A reachable route is already in the spec. Add a description and examples to make it useful. These steps improve `GET /api/site-notes/notes/{id}` of the `site-notes` plugin from [API modules](/docs/dev/plugins/api/modules) and [Database](/docs/dev/database).
+
+<Steps>
+<Step>
+
+### Describe the route
+
+In `src/api/modules/notes/routes/show.route.ts`, add a `description` and an `example` for the parameter. `description` becomes the operation's summary line, and every schema field can carry an `example`:
+
+```ts title="plugins/site-notes/src/api/modules/notes/routes/show.route.ts"
+export const showNoteRoute = buildRoute({
+  route: {
+    method: 'get',
+    path: '/{id}',
+    description: 'Get one note by id', // [!code ++]
+    request: {
+      params: z.object({
+        id: z.coerce.number().int().positive().openapi({ example: 1 }), // [!code ++]
+      }),
+    },
+    // ...responses and handler stay as they are
+```
+
+`.openapi()` comes from the `z` that `@hono/zod-openapi` exports, which the route file already imports.
+
+</Step>
+<Step>
+
+### Check the result
+
+Let the plugin rebuild, then restart the dev server: the API builds the document on its first request and serves that copy afterwards. Refresh `/api/swagger`.
+
+The **(Site Notes) - Notes** group lists `GET /api/site-notes/notes/{id}` with the summary "Get one note by id" and `1` as the example id. **Try it out** sends a real request with your cookies.
+
+</Step>
+</Steps>
+
+## Where the spec comes from
+
+You never register anything with Swagger. The API's own builders produce the document:
+
+| Builder          | What it contributes                                                                |
+| ---------------- | ---------------------------------------------------------------------------------- |
+| `buildRoute`     | The operation: method, path, `request` and `responses` schemas, `description`.     |
+| `buildModule`    | Registers it on the module's Hono app, and names the group it lands in.            |
+| `buildApiPlugin` | Mounts each module under its name and collects the group list for the document.    |
+| `VitNodeAPI`     | Mounts each plugin under its `pluginId` and serves `/swagger` plus `/swagger/doc`. |
+
+## Grouping
+
+Each operation gets one generated tag, `(Plugin) - Module`:
+
+| Part | Comes from | Example |
+| --- | --- | --- |
+| Plugin | `pluginId`, scope dropped and title-cased | `@vitnode/core` → `Core`, `site-notes` → `Site Notes` |
+| Module | The whole chain of `buildModule` names | `users` → `Users`, `users` nested in `admin` → `Admin / Users` |
+
+```ts
+buildModule({
+  pluginId: '@vitnode/core',
+  name: 'admin',
+  routes: [],
+  modules: [usersAdminModule], // (Core) - Admin / Users
+})
+```
+
+The full chain keeps the public and admin modules with the same name, such as `users` and `admin/users`, in separate groups. Groups follow the order plugins declare their modules, with core first.
+
+A route may add its own `tags`. They are kept after the generated one, so the operation also shows under your tag.
+
+## Swagger in production
+
+`/api/swagger` and `/api/swagger/doc` are served only when `NODE_ENV` is `development`. The document names every route, parameter and response shape, the admin tree included, and neither path checks a session. To publish it in production, enable it in the API config:
+
+```ts title="src/vitnode.api.config.ts"
+export const vitNodeApiConfig = buildApiConfig({
+  // ...
+  docs: { enabled: true }, // [!code ++]
+})
+```
+
+`docs: { enabled: false }` turns it off in development too. On a public install, put something in front of both paths, such as an allowlist at your reverse proxy. See [Self-hosted](/docs/dev/deployments/self-hosted).
+
+## Responses without content
+
+The [fetcher](/docs/dev/fetcher) infers its return type from the same `responses` block. A status with no `content`, such as `401: { description: 'Unauthorized' }`, makes `await res.json()` resolve to `unknown` at every call site. Give every documented response a `content` schema, or leave the status undeclared and let `HTTPException` produce it.

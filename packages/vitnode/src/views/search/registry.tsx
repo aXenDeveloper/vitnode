@@ -1,11 +1,9 @@
-import {
-  FileTextIcon,
-  type LucideIcon,
-  MessageSquareIcon,
-  MessagesSquareIcon,
-} from "lucide-react";
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
+
+import { ChatIcon, ChatsIcon, FileTextIcon } from "@phosphor-icons/react/ssr";
 
 export type SearchTypeLabelKey =
+  | "types.blog_comment"
   | "types.blog_post"
   | "types.comment"
   | "types.forum_comment"
@@ -16,7 +14,7 @@ export type SearchActivityKey = "activity.commented" | "activity.posted_in";
 
 export interface SearchTypeRenderer {
   activityKey?: SearchActivityKey;
-  icon: LucideIcon;
+  icon: PhosphorIcon;
   labelKey: SearchTypeLabelKey;
 }
 
@@ -24,15 +22,20 @@ export interface SearchTypeRenderer {
 // A type without an entry falls back to the generic renderer, so a plugin that
 // indexes a new type never breaks the feed.
 const renderers: Record<string, SearchTypeRenderer> = {
+  "blog.comment": {
+    activityKey: "activity.commented",
+    icon: ChatIcon,
+    labelKey: "types.blog_comment",
+  },
   "blog.post": { icon: FileTextIcon, labelKey: "types.blog_post" },
   "forum.comment": {
     activityKey: "activity.commented",
-    icon: MessageSquareIcon,
+    icon: ChatIcon,
     labelKey: "types.forum_comment",
   },
   "forum.topic": {
     activityKey: "activity.posted_in",
-    icon: MessagesSquareIcon,
+    icon: ChatsIcon,
     labelKey: "types.forum_topic",
   },
 };
@@ -44,7 +47,7 @@ const fallback: SearchTypeRenderer = {
 
 const threadReply: SearchTypeRenderer = {
   activityKey: "activity.commented",
-  icon: MessageSquareIcon,
+  icon: ChatIcon,
   labelKey: "types.comment",
 };
 

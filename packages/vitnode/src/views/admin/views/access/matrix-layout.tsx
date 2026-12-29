@@ -1,25 +1,30 @@
 import type { ContentAccessAction } from "@vitnode/api/content/access/policy";
 
-import { CONTENT_ACCESS_ACTIONS } from "@vitnode/api/content/access/const";
-import { cn } from "cn";
 import {
   BookOpenIcon,
+  ChatIcon,
   EyeIcon,
-  MessageSquareIcon,
+  NotePencilIcon,
   PaperclipIcon,
-} from "lucide-react";
+} from "@phosphor-icons/react/ssr";
+import { CONTENT_ACCESS_ACTIONS } from "@vitnode/api/content/access/const";
+import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
+import { lineIcon } from "@/lib/line-icon";
+
+// The end padding on phones leaves room for a lock beside the last column.
 export const MATRIX_ROW =
-  "grid grid-cols-7 items-center border-b sm:grid-cols-6";
+  "grid grid-cols-8 items-center border-b pe-2 sm:grid-cols-7 sm:pe-0";
 export const MATRIX_GROUP_CELL =
   "col-span-3 min-w-0 px-4 py-2.5 text-start sm:col-span-2 sm:px-6";
 export const MATRIX_ACTION_CELL = "flex justify-center px-1 py-2.5";
 
 const ACTION_ICONS: Record<ContentAccessAction, React.ElementType> = {
-  comment: MessageSquareIcon,
-  downloadAttachments: PaperclipIcon,
+  comment: ChatIcon,
+  create: NotePencilIcon,
+  downloadAttachments: lineIcon(PaperclipIcon),
   read: BookOpenIcon,
   view: EyeIcon,
 };
@@ -54,7 +59,11 @@ export const ContentAccessMatrixHeader = () => {
               role="columnheader"
               title={t(`actions.${action}.desc`)}
             >
-              <Icon aria-hidden="true" className="size-4 sm:hidden" />
+              <Icon
+                aria-hidden="true"
+                className="size-4 sm:hidden"
+                weight="duotone"
+              />
               <span className="max-sm:sr-only">
                 {tMatrix(`columns.${action}`)}
               </span>

@@ -5,93 +5,73 @@ import type {
   ContentLiveRoomRef,
 } from "@/content/live/protocol";
 
+import { runWithConcurrency } from "@/lib/run-with-concurrency";
+
 import { broadcastContentLive } from "./broadcast";
 
-type UserLeftListener = (args: {
+const liveHook = <T>(propagateErrors = false) => {
+  type Listener = (args: T) => Promise<void> | void;
+  const listeners = new Set<Listener>();
+  return {
+    hasListeners: () => listeners.size > 0,
+    on: (listener: Listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    emit: async (args: T) => {
+      await Promise.all(
+        [...listeners].map(async listener => {
+          try {
+            await listener(args);
+          } catch (error) {
+            if (propagateErrors) throw error;
+            // oxlint-disable-next-line no-console
+            console.error("Content live listener error:", error);
+          }
+        }),
+      );
+    },
+  };
+};
+
+interface Room {
   c: Context;
   room: ContentLiveRoomRef;
-  userId: number;
-}) => Promise<void> | void;
+}
+const reset = liveHook<Room & { reason: ContentLiveResetReason }>();
+const deleted = liveHook<{ c: Context; fileIds: number[] }>(true);
+const single = liveHook<{ c: Context; fileId: number }>();
 
-type ResetListener = (args: {
-  c: Context;
-  reason: ContentLiveResetReason;
-  room: ContentLiveRoomRef;
-}) => Promise<void> | void;
-
-type FileDeletedListener = (args: {
-  c: Context;
-  fileId: number;
-}) => Promise<void> | void;
-
-const userLeftListeners = new Set<UserLeftListener>();
-const resetListeners = new Set<ResetListener>();
-const fileDeletedListeners = new Set<FileDeletedListener>();
-
-export const onContentLiveUserLeft = (
-  listener: UserLeftListener,
-): (() => void) => {
-  userLeftListeners.add(listener);
-
-  return () => {
-    userLeftListeners.delete(listener);
-  };
-};
-
-export const onContentLiveReset = (listener: ResetListener): (() => void) => {
-  resetListeners.add(listener);
-
-  return () => {
-    resetListeners.delete(listener);
-  };
-};
-
-export const onContentLiveFileDeleted = (
-  listener: FileDeletedListener,
-): (() => void) => {
-  fileDeletedListeners.add(listener);
-
-  return () => {
-    fileDeletedListeners.delete(listener);
-  };
-};
-
-const runAll = async <T>(
-  listeners: Set<(args: T) => Promise<void> | void>,
-  args: T,
-): Promise<void> => {
-  const results = await Promise.allSettled(
-    [...listeners].map(async listener => {
-      await listener(args);
-    }),
-  );
-
-  for (const result of results) {
-    if (result.status === "rejected") {
-      // eslint-disable-next-line no-console
-      console.error("Content live listener error:", result.reason);
-    }
-  }
-};
-
-export const contentLiveUserLeft = async (
-  args: Parameters<UserLeftListener>[0],
-): Promise<void> => {
-  await runAll(userLeftListeners, args);
-};
+export const { on: onContentLiveUserLeft, emit: contentLiveUserLeft } =
+  liveHook<Room & { userId: number }>();
+export const onContentLiveReset = reset.on;
+export const onContentLiveFilesDeleted = deleted.on;
+export const onContentLiveFileDeleted = single.on;
 
 export const resetContentLiveRecord = async (
   c: Context,
   room: ContentLiveRoomRef,
   reason: ContentLiveResetReason,
 ): Promise<void> => {
-  await runAll(resetListeners, { c, reason, room });
+  await reset.emit({ c, reason, room });
   broadcastContentLive(room, { reason, room, type: "reset" });
 };
 
 export const contentLiveFileDeleted = async (
   c: Context,
-  fileId: number,
+  ids: Iterable<number> | number,
 ): Promise<void> => {
-  await runAll(fileDeletedListeners, { c, fileId });
+  const fileIds = typeof ids === "number" ? [ids] : [...ids];
+  if (!fileIds.length) return;
+  try {
+    await deleted.emit({ c, fileIds });
+  } finally {
+    // A failed live patch must still notify legacy listeners in order.
+    if (single.hasListeners())
+      await runWithConcurrency(fileIds, 1, async fileId =>
+        single.emit({ c, fileId }),
+      );
+  }
 };

@@ -1,5 +1,5 @@
 /**
- * Where an audited operation was performed: the AdminCP, the ModeratorCP (or a
+ * Where an audited operation was performed: the AdminCP, the ModCP (or a
  * moderator tool on the public site), a member's own write on the public site,
  * or a background task with nobody behind it.
  */

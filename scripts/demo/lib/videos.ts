@@ -1,9 +1,9 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import type { Client } from "./client";
 
-import { MEMBER_EDITOR_UPLOAD } from "./images";
+import { answerOf } from "./client";
+import { downloadOnce, MEMBER_EDITOR_UPLOAD } from "./images";
 
 /**
  * Short clips the demo posts can play, by key. Each is downloaded once into
@@ -60,24 +60,13 @@ export class DemoVideoStore {
     if (cached) return await cached;
 
     const load = async () => {
-      const file = join(this.cacheDir, DEMO_VIDEOS[key].file);
+      const { file, url } = DEMO_VIDEOS[key];
       try {
-        return new Uint8Array(await readFile(file));
-      } catch {
-        // not cached yet
-      }
-      try {
-        const response = await fetch(DEMO_VIDEOS[key].url, {
+        return await downloadOnce(join(this.cacheDir, file), url, {
           // Wikimedia refuses requests without a descriptive User-Agent.
           headers: { "User-Agent": "VitNodeDemoSeed/1.0 (demo data script)" },
           signal: AbortSignal.timeout(60_000),
         });
-        if (!response.ok) throw new Error(`HTTP ${String(response.status)}`);
-        const data = new Uint8Array(await response.arrayBuffer());
-        await mkdir(this.cacheDir, { recursive: true });
-        await writeFile(file, data);
-
-        return data;
       } catch (error) {
         this.log(
           `video "${key}" could not be downloaded (${error instanceof Error ? error.message : String(error)}): linking it by URL`,
@@ -134,7 +123,7 @@ export class DemoVideoStore {
       };
     }
 
-    this.uploadError = `${String(result.status)} ${JSON.stringify(result.data).slice(0, 200)}`;
+    this.uploadError = answerOf(result);
     this.log(
       `video upload failed (${this.uploadError}). ${result.status === 403 ? "The member role does not allow videos" : "Check the storage adapter"}; linking the clips by URL instead.`,
     );

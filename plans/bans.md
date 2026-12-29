@@ -15,7 +15,7 @@ Status: implemented. Owner: core (`@vitnode/api` + `@vitnode/core`).
 - **Error body** of a ban hit is `403 { error: "banned" }`, like the other
   error codes (`site_offline`, `email_not_verified`); the UI translates it.
 - **Paths** use `{id}` like the neighbouring member routes:
-  `POST /moderation/members/{id}/sanctions`, `GET /moderation/members/{id}/ips`.
+  `POST /moderation/members/{id}/suspensions`, `GET /moderation/members/{id}/ips`.
   The standing route answers `permissions.suspend`.
 - **Sign-in check** sits in `SessionModel.createSessionByUserId`, the one place
   every member session starts (password, passkey, SSO, linking, deletion
@@ -175,7 +175,7 @@ Moderation module (moderator session, `requireModerator`):
 
 | Method | Path                                     | Permission                                |
 | ------ | ---------------------------------------- | ----------------------------------------- |
-| POST   | `/moderation/members/{userId}/sanctions` | `moderator.warnings.can_manage_sanctions` |
+| POST   | `/moderation/members/{userId}/suspensions` | `moderator.warnings.can_manage_sanctions` |
 | GET    | `/moderation/members/{userId}/ips`       | `moderator.warnings.can_manage_sanctions` |
 
 Admin module (AdminCP session):
@@ -194,7 +194,7 @@ await fetcher({
   plugin: "@vitnode/core",
   method: "post",
   module: "moderation",
-  path: "/members/{userId}/sanctions",
+  path: "/members/{userId}/suspensions",
   args: {
     params: { userId: "42" },
     body: {

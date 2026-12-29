@@ -4,6 +4,9 @@ node_modules
 # Turbo
 .turbo
 
+# Vitest reports
+.vitest
+
 # Local env files
 .env*
 !.env.example
@@ -30,3 +33,14 @@ yarn-error.log*
 .vercel
 # next-agents-md
 .next-docs/
+
+# Phosphor Duotone data for the icon picker and SSR
+/packages/vitnode/src/icon-data/
+
+# Restore these third-party skills from skills-lock.json.
+/.agents/skills/transitions-dev/
+/.agents/skills/transitions-ds/
+/.agents/skills/transitions-polish/
+/.claude/skills/transitions-dev
+/.claude/skills/transitions-ds
+/.claude/skills/transitions-polish

@@ -1,3 +1,5 @@
+import type * as Clack from "@clack/prompts";
+
 import type { Ui } from "./ui";
 
 import { CliError, EXIT_CODE, UserError } from "../errors";
@@ -33,82 +35,89 @@ export interface Prompter {
   ) => Promise<string>;
 }
 
+const toOptions = (choices: readonly PromptChoice<string>[]) =>
+  choices.map(({ name, value }) => ({ label: name, value }));
+
 const cancelled = () =>
   new CliError("usage", "Cancelled.", { exitCode: EXIT_CODE.interrupted });
-
-const isPromptExit = (error: unknown): boolean =>
-  error instanceof Error && error.name === "ExitPromptError";
 
 /**
  * Prompts in the CLI's own visual language: `◆` while asking, `◇` once
  * answered, so a finished prompt reads like the rest of the output.
  *
- * `@inquirer/prompts` is imported on first use - `vitnode --help` and every
+ * `@clack/prompts` is imported on first use - `vitnode --help` and every
  * command that never asks anything should not pay for it.
  */
 export const createPrompter = (ui: Ui): Prompter => {
-  const theme = {
-    prefix: {
-      done: ui.colors.success(ui.symbols.active),
-      idle: ui.colors.primary(ui.symbols.brand),
-    },
-  };
-
-  const guard = async <T>(ask: () => Promise<T>): Promise<T> => {
+  const ask = async <T>(
+    prompt: (clack: typeof Clack) => Promise<T | typeof Clack.CANCEL_SYMBOL>,
+  ): Promise<T> => {
     if (!ui.interactive) {
       throw new UserError(
         "This command needs an answer, but the terminal is not interactive.",
       );
     }
 
-    try {
-      return await ask();
-    } catch (error) {
-      if (isPromptExit(error)) throw cancelled();
-      throw error;
-    }
+    const clack = await import("@clack/prompts");
+    const answer = await prompt(clack);
+    // Ctrl+C and Esc resolve with a cancel symbol instead of throwing.
+    if (clack.isCancel(answer)) throw cancelled();
+
+    return answer;
   };
 
   return {
     confirm: async (message, options = {}) =>
-      guard(async () => {
-        const { confirm } = await import("@inquirer/prompts");
+      ask(async clack =>
+        clack.confirm({ initialValue: options.default, message }),
+      ),
+    multiSelect: async <T extends string>(
+      message: string,
+      choices: readonly PromptChoice<T>[],
+    ) =>
+      ask<T[]>(
+        async clack =>
+          clack.multiselect<string>({
+            initialValues: choices
+              .filter(choice => choice.checked)
+              .map(choice => choice.value),
+            message,
+            options: toOptions(choices),
+            required: true,
+          }) as Promise<T[] | typeof Clack.CANCEL_SYMBOL>,
+      ),
+    select: async <T extends string>(
+      message: string,
+      choices: readonly PromptChoice<T>[],
+      options: { default?: T } = {},
+    ) =>
+      ask<T>(
+        async clack =>
+          clack.select<string>({
+            initialValue: options.default,
+            message,
+            options: toOptions(choices),
+          }) as Promise<T | typeof Clack.CANCEL_SYMBOL>,
+      ),
+    text: async (message, options = {}) => {
+      const { default: fallback = "", validate } = options;
 
-        return confirm({ default: options.default, message, theme });
-      }),
-    multiSelect: async (message, choices) =>
-      guard(async () => {
-        const { checkbox } = await import("@inquirer/prompts");
-
-        return checkbox({
-          choices: choices.map(choice => ({ ...choice })),
+      return ask(async clack =>
+        clack.text({
+          defaultValue: fallback,
           message,
-          required: true,
-          theme,
-        });
-      }),
-    select: async (message, choices, options = {}) =>
-      guard(async () => {
-        const { select } = await import("@inquirer/prompts");
+          placeholder: fallback,
+          // Runs on what was typed, so an empty answer is checked as the default.
+          validate: value => {
+            const answer =
+              value === undefined || value === "" ? fallback : value;
+            const result = validate?.(answer) ?? true;
 
-        return select({
-          choices: choices.map(choice => ({ ...choice })),
-          default: options.default,
-          message,
-          theme,
-        });
-      }),
-    text: async (message, options = {}) =>
-      guard(async () => {
-        const { input } = await import("@inquirer/prompts");
-
-        return input({
-          default: options.default,
-          message,
-          theme,
-          validate: options.validate,
-        });
-      }),
+            return result === true ? undefined : result;
+          },
+        }),
+      );
+    },
   };
 };
 

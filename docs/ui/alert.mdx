@@ -1,0 +1,162 @@
+---
+title: Alert
+description: Show a short, important message on a tinted card with a matching icon and the right ARIA role.
+icon: WarningCircle
+---
+
+## Preview
+
+<Playground
+  name="alert"
+  type={{
+    variant: {
+      description: 'Color, icon and default role.',
+      type: 'default | info | success | warning | destructive',
+      default: 'default',
+    },
+    icon: {
+      description: "Replaces the variant's icon. null hides it.",
+      type: 'ReactNode',
+      default: "the variant's icon (none for default)",
+    },
+    children: {
+      description:
+        'An `AlertTitle`, an optional `AlertDescription` and an optional `AlertAction`.',
+      type: 'ReactNode',
+    },
+    role: {
+      description: 'Overrides the ARIA role.',
+      type: 'AriaRole',
+      default: 'alert for warning and destructive, status otherwise',
+    },
+  }}
+/>
+
+## Usage
+
+```ts
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from '@vitnode/core/components/ui/alert'
+```
+
+Alerts look the same as the callouts in these docs and the
+[Editor](/docs/ui/editor#panels) panels. For results that don't block the
+page, use a [toast](/docs/ui/toast).
+
+## Variants
+
+| Variant       | Use for                                 |
+| ------------- | --------------------------------------- |
+| `default`     | A neutral note on a plain card, no icon |
+| `info`        | Useful context                          |
+| `success`     | Something finished and went well        |
+| `warning`     | A non-blocking caution worth acting on  |
+| `destructive` | An error or a failed action             |
+
+## Custom icon
+
+Pass any icon to `icon`, or `null` for none.
+
+```ts
+import { HardDriveIcon } from '@phosphor-icons/react/ssr'
+```
+
+```tsx
+<Alert icon={<HardDriveIcon aria-hidden weight="duotone" />} variant="info">
+  <AlertTitle>Storage is connected</AlertTitle>
+</Alert>
+```
+
+## Dismissible
+
+<Preview name="alert-dismissible" />
+
+`AlertAction` pins a control to the top end corner, and the alert makes room
+for it.
+
+```ts
+import { XIcon } from '@phosphor-icons/react/ssr'
+```
+
+```tsx
+<Alert variant="warning">
+  <AlertTitle>Maintenance tonight at 22:00</AlertTitle>
+  <AlertAction>
+    <Button aria-label="Dismiss" size="icon-sm" variant="ghost">
+      <XIcon aria-hidden />
+    </Button>
+  </AlertAction>
+</Alert>
+```
+
+## Reveal and shake
+
+<Preview name="alert-reveal" />
+
+`AlertReveal` fades an alert in and slides the content below it along, so the
+form doesn't jump. It can also shake the alert when an attempt fails.
+
+```ts
+import { AlertReveal } from '@vitnode/core/components/ui/alert-reveal'
+```
+
+```tsx
+<AlertReveal className="pb-4" shakeKey={attempts}>
+  {hasError ? (
+    <Alert variant="destructive">
+      <AlertTitle>That code didn’t work</AlertTitle>
+    </Alert>
+  ) : null}
+</AlertReveal>
+```
+
+- Keep `AlertReveal` mounted and switch its children between the alert and
+  `null`. If you render it conditionally, the alert can't animate out.
+- Count failed attempts in `shakeKey`. The alert shakes when it appears and
+  each time the number changes, so the same error twice still gets noticed.
+  Leave `shakeKey` out for messages that aren't errors.
+- Put the space below the alert in `className`, such as `pb-4`. A `gap` on the
+  parent appears at once and the form jumps.
+
+With reduced motion on, the alert only fades.
+
+## Accessibility
+
+`warning` and `destructive` get `role="alert"`, so screen readers interrupt to
+read them. The rest use `role="status"` and wait their turn. For a static hint
+that's on the page from the start, pass `role="note"`:
+
+```tsx
+<Alert role="note" variant="warning">
+  <AlertTitle>Exports run nightly</AlertTitle>
+</Alert>
+```
+
+## Props
+
+import { TypeTable } from 'fumadocs-ui/components/type-table'
+
+### AlertReveal
+
+<TypeTable
+  type={{
+    children: {
+      description: 'The alert to show. null slides it closed.',
+      type: 'ReactNode',
+      required: true,
+    },
+    shakeKey: {
+      description:
+        'Shakes the alert when it appears and each time this changes.',
+      type: 'number | string',
+      default: 'no shake',
+    },
+    className: {
+      description: 'Classes around the alert, for the space below it.',
+      type: 'string',
+    },
+  }}
+/>

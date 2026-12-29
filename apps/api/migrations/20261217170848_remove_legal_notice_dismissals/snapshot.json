@@ -1,0 +1,61 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "38702088-dba0-46b8-b0cd-13bbbc1dfac0",
+  "prevIds": [
+    "1f1dead9-7662-40a0-950d-67ba3460e4c1",
+    "e70ec3ff-5aca-4f5a-9db2-b0796062bcf3",
+    "6bc05150-7453-44d8-bcb8-1da5b70138b1"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_legal_notice_dismissals"
+      ],
+      "writes": [
+        "s|tbl|public.core_legal_notice_dismissals",
+        "n|tbl|public.core_legal_notice_dismissals",
+        "e|tbl|public.core_legal_notice_dismissals",
+        "n|rel|public.core_legal_notice_dismissals",
+        "n|type|public.core_legal_notice_dismissals"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"core_legal_notice_dismissals\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"core_legal_notice_dismissals\",\"userId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"core_legal_notice_dismissals\",\"versionId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"core_legal_notice_dismissals\",\"dismissedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"core_legal_notice_dismissals\",\"core_legal_notice_dismissals_userId_core_users_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"core_legal_notice_dismissals\",\"core_legal_notice_dismissals_SLBwHX93n6Wl_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"core_legal_notice_dismissals\",\"core_legal_notice_dismissals_pkey\"]"
+    }
+  ]
+}

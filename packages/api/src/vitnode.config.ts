@@ -5,12 +5,14 @@ import type { CacheConfig } from "./lib/cache";
 import type { CronAdapter } from "./lib/cron";
 import type { VitNodeApiI18nConfig } from "./lib/i18n/types";
 import type { VitNodeMetadata } from "./lib/metadata";
+import type { TwoFactorConfig } from "./lib/mfa/config";
 import type { NotificationWorkerSettings } from "./lib/notifications/preferences";
 import type { OgImageConfig } from "./lib/og-image/types";
 import type { PasskeysConfig } from "./lib/passkey-config";
 import type { PaymentProviderApiPlugin } from "./lib/payments/provider";
 import type { BuildPluginApiReturn } from "./lib/plugin";
 import type { FrontendPluginInventory } from "./lib/plugin-manifest";
+import type { NotificationPushConfig } from "./lib/push/config";
 import type { UpdateChannel } from "./lib/updates/manifest";
 import type { PersonalInformationFieldsConfig } from "./lib/user-personal-information";
 import type { RateLimiterConfig } from "./middlewares/rate-limiter-config";
@@ -18,7 +20,7 @@ import type { AIConfig } from "./models/ai";
 import type { EmailApiPlugin } from "./models/email";
 import type { EventsApiPlugin } from "./models/events";
 import type { SearchProviderApiPlugin } from "./models/search";
-import type { SSOApiPlugin } from "./models/sso";
+import type { SSOAdapter } from "./models/sso";
 import type { StorageApiPlugin } from "./models/storage";
 
 export type { LocaleConfig, VitNodeApiI18nConfig } from "./lib/i18n/types";
@@ -74,7 +76,11 @@ export interface VitNodeApiConfig {
     /** Email and password sign-in. Defaults to `true`. */
     password?: boolean;
     /** Single sign-on providers. Defaults to none. */
-    ssoAdapters?: SSOApiPlugin[];
+    ssoAdapters?: SSOAdapter[];
+    /** OAuth providers for delegated access only. These do not add a sign-in method. */
+    integrationAdapters?: SSOAdapter[];
+    /** Who must use two-factor sign-in, and what counts as it. */
+    twoFactor?: TwoFactorConfig;
   };
   /**
    * Requires a captcha on routes built with `withCaptcha`. Without it those
@@ -99,11 +105,12 @@ export interface VitNodeApiConfig {
     revalidateOrigins?: string[];
   };
   /**
-   * The web build's generated `src/content-modules.gen.ts`. At startup the API
-   * checks that every plugin publishing content URLs also exports those
-   * content types from its `./content` module, which is how the web build
-   * checks a page serves each URL. Without it, each plugin's `./content` is
-   * resolved from the working directory instead.
+   * `contentModules` from the web build's generated
+   * `src/generated/api-config.gen.ts`. At startup the API checks that every
+   * plugin publishing content URLs also exports those content types from its
+   * `./content` module, which is how the web build checks a page serves each
+   * URL. Without it, each plugin's `./content` is resolved from the working
+   * directory instead.
    */
   contentModules?: Readonly<Record<string, unknown>>;
   /**
@@ -148,8 +155,9 @@ export interface VitNodeApiConfig {
   };
 
   /**
-   * The web build's generated `src/plugin-inventory.gen.ts`, so the AdminCP
-   * can list plugins installed only on the frontend and check them for updates.
+   * `frontendPlugins` from the web build's generated
+   * `src/generated/api-config.gen.ts`, so the AdminCP can list plugins
+   * installed only on the frontend and check them for updates.
    */
   frontendPlugins?: FrontendPluginInventory;
 
@@ -159,10 +167,8 @@ export interface VitNodeApiConfig {
    * Largest request body the API will read, in bytes. Defaults to 25 MB.
    *
    * The outer wall, not the upload rule: a Content Engine file field has its own
-   * `maxBytes` and is checked before a byte reaches storage. This exists because
-   * without it nothing bounded a body at all, and `POST /sign_in` buffers its
-   * JSON and then runs scrypt on it - memory and CPU whose size an
-   * unauthenticated caller was choosing.
+   * `maxBytes` and is checked before a byte reaches storage. Without a limit an
+   * unauthenticated caller chooses how much memory and CPU `POST /sign_in` spends.
    */
   maxBodySize?: number;
   /** The site title, used in emails and as the passkey RP name. */
@@ -171,8 +177,14 @@ export interface VitNodeApiConfig {
    * Notification worker tuning. Integers only, clamped to safe ranges. Defaults:
    * `emailBatchSize` 50, `emailConcurrency` 4, `fanoutBatchSize` 500,
    * `retentionDays` 90.
+   *
+   * `push` turns on web push notifications: see {@link NotificationPushConfig}.
+   * VAPID keys come from `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`, or are
+   * generated on first use and stored in the database.
    */
-  notifications?: Partial<NotificationWorkerSettings>;
+  notifications?: Partial<NotificationWorkerSettings> & {
+    push?: NotificationPushConfig;
+  };
   /**
    * Generated social cards (`og:image`): the built-in template draws the site
    * name, a page's title and description at 1200 × 630. On by default; see

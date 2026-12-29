@@ -74,7 +74,7 @@ describe("serializeEmojiIcon", () => {
 });
 
 describe("icon name conversion", () => {
-  it("round-trips a Lucide component name", () => {
+  it("round-trips a Phosphor component name", () => {
     for (const componentName of [
       "Rocket",
       "AArrowDown",
@@ -89,7 +89,7 @@ describe("icon name conversion", () => {
     }
   });
 
-  it("resolves both spellings of the names Lucide hyphenates differently", () => {
+  it("resolves both spellings of the names Phosphor hyphenates differently", () => {
     expect(iconNameToComponentName("grid-2x2")).toBe("Grid2x2");
     expect(iconNameToComponentName("grid-2x-2")).toBe("Grid2x2");
   });

@@ -51,6 +51,7 @@ import {
 } from "./const";
 import { CONTENT_CONTAINER_ICON_MAX_LENGTH } from "./icon";
 import { resolveContentContainerPolicies } from "./policies";
+import { containerRedirectUrl } from "./redirect";
 
 const fieldKinds: ReadonlySet<string> = new Set(CONTENT_CONTAINER_FIELD_KINDS);
 const reservedFields: readonly string[] = CONTENT_CONTAINER_RESERVED_FIELDS;
@@ -270,11 +271,10 @@ const resolvePublicApi = (
     fail(id, `publicApi.path "${path}" is reserved.`);
   }
 
-  const exposed = [...(publicApi.fields ?? [])].map(String);
-  for (const [index, name] of exposed.entries()) {
-    if (exposed.indexOf(name) !== index) {
-      fail(id, `publicApi.fields lists "${name}" twice.`);
-    }
+  const exposed = new Set<string>();
+  for (const name of [...(publicApi.fields ?? [])].map(String)) {
+    if (exposed.has(name)) fail(id, `publicApi.fields lists "${name}" twice.`);
+    exposed.add(name);
 
     if (fields[name] === undefined) {
       fail(
@@ -286,7 +286,7 @@ const resolvePublicApi = (
     }
   }
 
-  return { enabled: true, fields: exposed, path };
+  return { enabled: true, fields: [...exposed], path };
 };
 
 const resolveIndexPath = (id: string, indexPath: unknown): string => {
@@ -385,6 +385,7 @@ const buildSchemas = (
   fields: ContentContainerFieldMap,
   publicFields: readonly string[],
   localization: ResolvedContentContainerLocalization,
+  redirectField?: string,
 ): ContentContainerSchemas => {
   const fieldMap: ContentFieldMap = Object.fromEntries(
     Object.entries(fields).map(([name, fieldValue]) => [
@@ -392,8 +393,27 @@ const buildSchemas = (
       schemaFieldOf(fieldValue),
     ]),
   );
-  const metadata = contentFieldValuesObject(fieldMap);
-  const metadataPatch = contentFieldPatchObject(fieldMap);
+  const withRedirectField = (
+    schema: ReturnType<typeof contentFieldValuesObject>,
+  ) =>
+    redirectField
+      ? schema.extend({
+          [redirectField]: z
+            .string()
+            .trim()
+            .max(2048)
+            .refine(
+              value => value === "" || containerRedirectUrl(value) !== null,
+              {
+                message:
+                  "Use a site path or an HTTP or HTTPS address without credentials.",
+              },
+            )
+            .nullish(),
+        })
+      : schema;
+  const metadata = withRedirectField(contentFieldValuesObject(fieldMap));
+  const metadataPatch = withRedirectField(contentFieldPatchObject(fieldMap));
   const localizedFieldMap: ContentFieldMap = Object.fromEntries(
     Object.entries(fieldMap).filter(
       ([, fieldValue]) => fieldValue.localized === true,
@@ -527,14 +547,16 @@ export const defineContentContainer = <
   ordering,
   policies,
   publicApi,
+  redirectField,
 }: {
   /**
    * Per-container access rules: who may see a container (`view`), read what is
-   * filed in it (`read`), reply to it (`comment`) and download its protected
-   * attachments (`downloadAttachments`). Containers inherit from their parent
-   * and never open up what a parent hides. `true` starts every action open to
-   * everyone; `defaults` sets `{ mode: "members" }` for some. Omit it and the
-   * collection has no access rules at all.
+   * filed in it (`read`), file something new in it (`create`), reply there
+   * (`comment`) and download its protected attachments (`downloadAttachments`).
+   * Containers inherit from their parent and never open up what a parent hides.
+   * `true` starts every action open to everyone; `defaults` sets
+   * `{ mode: "members" }` for some. Omit it and the collection has no access
+   * rules at all.
    *
    * Only turn it on when every custom route of the plugin that reads content
    * filed here goes through the Content Engine's public services or
@@ -549,6 +571,8 @@ export const defineContentContainer = <
    */
   delivery?: ContentContainerDeliveryInput | false;
   fields?: TFields;
+  /** Name of the optional plain text URL field. Containers with a destination refuse new assignments. */
+  redirectField?: keyof TFields & string;
   /**
    * Lets signed-in members follow a container - `GET`, `PUT` and `DELETE
    * /{id}/follow` and `GET /{id}/followers` on its public API - and hear about
@@ -602,6 +626,16 @@ export const defineContentContainer = <
     assertContainerField(id, name, fieldValue, resolvedLocalization);
   }
 
+  if (redirectField) {
+    const target = fields[redirectField];
+    if (
+      target?.kind !== "text" ||
+      target.localized ||
+      !target.nullable ||
+      target.required
+    )
+      fail(id, "redirectField needs an optional nullable plain text field.");
+  }
   const resolvedPublicApi = resolvePublicApi(id, fields, publicApi);
 
   if (follow !== undefined && typeof follow !== "boolean") {
@@ -634,10 +668,12 @@ export const defineContentContainer = <
     ordering: resolveOrdering(id, ordering),
     policies: resolveContentContainerPolicies(id, policies),
     publicApi: resolvedPublicApi as never,
+    ...(redirectField ? { redirectField } : {}),
     schemas: buildSchemas(
       fields,
       resolvedPublicApi.fields,
       resolvedLocalization,
+      redirectField,
     ),
   };
 };

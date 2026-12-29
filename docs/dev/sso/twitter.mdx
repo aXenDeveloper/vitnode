@@ -1,0 +1,127 @@
+---
+title: Twitter (X)
+description: Add X (formerly Twitter) sign-in to VitNode with OAuth 2.0 and PKCE, the confirmed email and the Twitter SSO adapter.
+icon: At
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+
+import loginButtons from './icons/login-sso-buttons.webp'
+
+Add an **X** button using X's OAuth 2.0 authorization code flow with PKCE. The provider id stays `twitter`, so the callback is `/login/sso/twitter`.
+
+## Before you begin
+
+- A running VitNode app. [SSO](/docs/dev/sso) explains [where the API config and `.env` live](/docs/dev/sso#where-the-files-live) and how accounts link.
+- An [X developer account](https://developer.x.com/) with a Project and App. Reading the signed-in account (`GET /2/users/me`) is a billed API call on X's current plans, so check your access.
+
+## Create the X app
+
+<Steps>
+<Step>
+
+### Open user authentication settings
+
+In the [X developer portal](https://developer.x.com/en/portal/dashboard), open your App inside a Project and press **Set up** (or **Edit**) under **User authentication settings**.
+
+</Step>
+
+<Step>
+
+### Choose a confidential web app
+
+| Field           | Value                                                                              |
+| --------------- | ---------------------------------------------------------------------------------- |
+| App permissions | **Read only**, with **Request email from users** on                                |
+| Type of App     | **Web App, Automated App or Bot**, a confidential client                           |
+| Website URL     | Your site                                                                          |
+
+</Step>
+
+<Step>
+
+### Add the callback URI
+
+X matches callback URIs exactly, including a trailing slash:
+
+| Environment | Callback URI                                |
+| ----------- | ------------------------------------------- |
+| Development | `http://127.0.0.1:3000/login/sso/twitter`   |
+| Production  | `https://your-domain.com/login/sso/twitter` |
+
+X documents `127.0.0.1` rather than `localhost`. Set `VITNODE_WEB_URL=http://127.0.0.1:3000` and open the site at that address, because the sign-in cookie belongs to the host you started on.
+
+</Step>
+</Steps>
+
+## Set the environment variables
+
+| Variable                | Value                                                                       |
+| ----------------------- | --------------------------------------------------------------------------- |
+| `TWITTER_CLIENT_ID`     | The **OAuth 2.0 Client ID**, not the OAuth 1.0a API key                     |
+| `TWITTER_CLIENT_SECRET` | The **OAuth 2.0 Client Secret**, not the OAuth 1.0a API secret              |
+
+```bash title=".env"
+TWITTER_CLIENT_ID=AbCdEfGhIjKlMnOpQrStUvWxYz # [!code ++]
+TWITTER_CLIENT_SECRET=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx # [!code ++]
+```
+
+## Register the adapter
+
+Add `TwitterSSOApiPlugin` to `authorization.ssoAdapters` in the API's `vitnode.api.config.ts`, then restart the dev server. No `authorization` block yet? Copy the one from [SSO](/docs/dev/sso#add-the-adapter-to-ssoadapters).
+
+```ts title="src/vitnode.api.config.ts (excerpt)"
+import { TwitterSSOApiPlugin } from '@vitnode/api/adapters/sso/twitter' // [!code ++]
+import { buildApiConfig } from '@vitnode/api/vitnode.config'
+
+export const vitNodeApiConfig = buildApiConfig({
+  // ...
+  authorization: {
+    ssoAdapters: [
+      // ...
+      // [!code ++:4]
+      TwitterSSOApiPlugin({
+        clientId: process.env.TWITTER_CLIENT_ID,
+        clientSecret: process.env.TWITTER_CLIENT_SECRET,
+      }),
+    ],
+  },
+})
+```
+
+| Name           | Type                  | Required | Default | Description                                   |
+| -------------- | --------------------- | -------- | ------- | --------------------------------------------- |
+| `clientId`     | `string \| undefined` | Yes      | -       | OAuth 2.0 Client ID                           |
+| `clientSecret` | `string \| undefined` | Yes      | -       | OAuth 2.0 Client Secret                       |
+| `requestEmail` | `boolean`             | No       | `true`  | Request `users.email` and the confirmed email |
+
+If your app can't request email, X rejects the `users.email` scope. Set `requestEmail: false`, and new members [confirm an address by email](/docs/dev/sso/email-confirmation) instead.
+
+## Check the result
+
+Open `/login`, press **X** under **Continue with** and **Authorize app**. You return to `/login/sso/twitter` signed in, or are asked to confirm an email when X shares none.
+
+<ImgDocs
+  alt="The login page with provider buttons under Continue with, next to the email and password form"
+  src={loginButtons}
+/>
+
+| Problem                                                              | Cause                                                                                                 |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| "Something went wrong - You weren't able to give access to the App"  | The callback URI differs from `{VITNODE_WEB_URL}/login/sso/twitter`, or `users.email` is requested while email access is off |
+| `unauthorized_client`                                                | The app is a public client (Native App or Single page App), or you used the OAuth 1.0a keys          |
+| A provider error after authorizing                                   | X refused `GET /2/users/me`; check your API access and plan                                          |
+| The button only shows an error toast                                 | `TWITTER_CLIENT_ID` is unset, so the adapter throws `Missing X client ID`                             |
+
+## Scopes and profile fields
+
+| Setting        | Value                                                        |
+| -------------- | ------------------------------------------------------------ |
+| Scopes         | `tweet.read users.read users.email` (`users.email` optional) |
+| PKCE           | `S256`, required by X                                        |
+| Token auth     | HTTP Basic with the client ID and secret                     |
+| Account ID     | `data.id`                                                    |
+| Email trusted  | `confirmed_email`, when present                              |
+| Profile fields | avatar                                                       |
+
+X requires `tweet.read` to read the signed-in account, though VitNode reads no posts. `confirmed_email` is only returned for a confirmed address, and some accounts, such as phone-only ones, have none.

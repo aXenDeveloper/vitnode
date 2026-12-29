@@ -4,7 +4,6 @@ import {
   RICH_TEXT_SLOT,
   RICH_TEXT_VOID_TAGS,
   type RichTextElement,
-  type RichTextElementChild,
   richTextMarkElement,
   richTextNodeElement,
 } from "./elements";
@@ -26,32 +25,35 @@ const kebab = (name: string): string =>
   name.replace(/[A-Z]/g, char => `-${char.toLowerCase()}`);
 
 const openTag = (element: RichTextElement): string => {
-  const attrs = Object.entries(element.attrs ?? {})
-    .filter(([, value]) => value !== false)
-    .map(([name, value]) =>
-      value === true
-        ? ` ${name}`
-        : ` ${name}="${escapeRichTextHtml(String(value))}"`,
-    )
-    .join("");
-  const style = Object.entries(element.style ?? {})
-    .map(([name, value]) => `${kebab(name)}: ${value}`)
-    .join("; ");
+  let tag = `<${element.tag}`;
+  if (element.attrs) {
+    for (const [name, value] of Object.entries(element.attrs)) {
+      if (value === false) continue;
+      tag +=
+        value === true
+          ? ` ${name}`
+          : ` ${name}="${escapeRichTextHtml(String(value))}"`;
+    }
+  }
+  if (element.style) {
+    const style = Object.entries(element.style)
+      .map(([name, value]) => `${kebab(name)}: ${value}`)
+      .join("; ");
+    if (style) tag += ` style="${escapeRichTextHtml(style)}"`;
+  }
 
-  return `<${element.tag}${attrs}${style === "" ? "" : ` style="${escapeRichTextHtml(style)}"`}>`;
+  return tag + ">";
 };
 
 const renderElement = (element: RichTextElement, slot: string): string => {
   if (RICH_TEXT_VOID_TAGS.has(element.tag)) return openTag(element);
 
-  const inner = (element.children ?? [])
-    .map((child: RichTextElementChild) => {
-      if (child === RICH_TEXT_SLOT) return slot;
-      if (typeof child === "string") return escapeRichTextHtml(child);
-
-      return renderElement(child, slot);
-    })
-    .join("");
+  let inner = "";
+  for (const child of element.children ?? []) {
+    if (child === RICH_TEXT_SLOT) inner += slot;
+    else if (typeof child === "string") inner += escapeRichTextHtml(child);
+    else inner += renderElement(child, slot);
+  }
 
   return `${openTag(element)}${inner}</${element.tag}>`;
 };
@@ -59,8 +61,10 @@ const renderElement = (element: RichTextElement, slot: string): string => {
 const renderText = (node: RichTextNode): string => {
   let html = escapeRichTextHtml(typeof node.text === "string" ? node.text : "");
 
-  for (const mark of [...(node.marks ?? [])].reverse()) {
-    const element = richTextMarkElement(mark);
+  const { marks } = node;
+  if (!marks) return html;
+  for (let i = marks.length - 1; i >= 0; i--) {
+    const element = richTextMarkElement(marks[i]);
     if (element) html = renderElement(element, html);
   }
 
@@ -71,9 +75,10 @@ const renderNode = (node: RichTextNode, depth: number): string => {
   if (depth > HTML_MAX_DEPTH || typeof node !== "object") return "";
   if (node.type === "text") return renderText(node);
 
-  const inner = (Array.isArray(node.content) ? node.content : [])
-    .map(child => renderNode(child, depth + 1))
-    .join("");
+  let inner = "";
+  if (Array.isArray(node.content)) {
+    for (const child of node.content) inner += renderNode(child, depth + 1);
+  }
   const element = richTextNodeElement(node);
 
   return element ? renderElement(element, inner) : inner;

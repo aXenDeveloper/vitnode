@@ -1,14 +1,14 @@
-import { SmilePlusIcon } from "lucide-react";
+import { SmileyStickerIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
+import { PickerSkeleton } from "@/components/ui/picker-skeleton";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { Spinner } from "@/components/ui/spinner";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 
 const EmojiPicker = React.lazy(async () =>
@@ -29,20 +29,12 @@ export const EmojiAction = () => {
             <Button aria-label={t("label")} size="icon-sm" variant="ghost" />
           }
         >
-          <SmilePlusIcon />
+          <SmileyStickerIcon aria-hidden weight="duotone" />
         </PopoverTrigger>
       </TooltipWithContent>
 
-      <PopoverContent className="w-76 gap-0 p-0">
-        <React.Suspense
-          fallback={
-            <div className="flex h-94 items-center justify-center">
-              <div className="flex items-center justify-center">
-                <Spinner size="xl" />
-              </div>
-            </div>
-          }
-        >
+      <PopoverContent className="w-76 gap-0 overflow-x-hidden p-0">
+        <React.Suspense fallback={<PickerSkeleton />}>
           <EmojiPicker onSelect={() => setOpen(false)} />
         </React.Suspense>
       </PopoverContent>

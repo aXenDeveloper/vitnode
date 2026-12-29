@@ -88,7 +88,8 @@ export class AutoTranslateStore {
    * Stores an answer for the fields `asked` named. A field whose result does
    * not carry the fingerprint the page asked with is dropped, except for the
    * states that say so themselves (`stale`, or `unavailable` for a record
-   * that cannot be read).
+   * that cannot be read). An excerpt has no full text to compare, so its
+   * answer always belongs to the excerpt the page asked for.
    */
   ingest(
     response: AutoTranslateResponse,
@@ -97,7 +98,7 @@ export class AutoTranslateStore {
     const expected = new Map(
       asked.map(item => [
         autoTranslateItemKey(item.contentTypeId, item.id),
-        new Map(item.fields.map(field => [field.name, field.fingerprint])),
+        new Map(item.fields.map(field => [field.name, field])),
       ]),
     );
     let changed = false;
@@ -106,19 +107,46 @@ export class AutoTranslateStore {
       const fields = expected.get(key);
       if (!fields) continue;
       for (const result of item.fields) {
-        const fingerprint = fields.get(result.name);
-        if (fingerprint === undefined) continue;
+        const field = fields.get(result.name);
+        if (!field) continue;
+        const { excerpt, fingerprint } = field;
         const matches =
+          excerpt !== undefined ||
           result.fingerprint === fingerprint ||
           result.state === "stale" ||
           (result.state === "unavailable" && result.fingerprint === null);
         if (!matches) continue;
-        this.results.set(
-          fieldKey(response.locale, key, result.name, fingerprint),
-          result,
-        );
+        const id = fieldKey(response.locale, key, result.name, fingerprint);
+        const previous = this.results.get(id);
+        // A slower request can arrive after a completion hint's lookup.
+        if (
+          previous?.state === "ready" &&
+          (result.state === "pending" || result.state === "missing")
+        )
+          continue;
+        if (previous?.state === "pending" && result.state === "pending")
+          continue;
+        this.results.set(id, result);
         changed = true;
       }
+    }
+    if (changed) this.emit();
+  }
+
+  /** End a stalled wait without losing completed siblings or hiding a later retry. */
+  failPending(locale: string, target: AutoTranslateItemRequest): void {
+    const key = autoTranslateItemKey(target.contentTypeId, target.id);
+    let changed = false;
+    for (const { fingerprint, name } of target.fields) {
+      const id = fieldKey(locale, key, name, fingerprint);
+      if (this.results.get(id)?.state !== "pending") continue;
+      this.results.set(id, {
+        fingerprint,
+        name,
+        state: "unavailable",
+        reason: "failed",
+      });
+      changed = true;
     }
     if (changed) this.emit();
   }
@@ -161,11 +189,6 @@ export class AutoTranslateStore {
   setShowingOriginal(item: string, original: boolean): void {
     if (original) this.showingOriginal.add(item);
     else this.showingOriginal.delete(item);
-    this.emit();
-  }
-
-  /** Repaints after a change outside the store, such as the reader's switch. */
-  touch(): void {
     this.emit();
   }
 }

@@ -230,56 +230,10 @@ export type PaginationCursorColumn = PgColumn<
   PgColumnBaseConfig<PaginationIdentifierDataType>
 >;
 
-/**
- * Pages a Drizzle query by cursor (`first`/`last` + `cursor`) or by page
- * number (`page`), and returns `{ edges, pageInfo }` ready for a list route.
- * Server-only.
- *
- * Rows are ordered by `orderBy.column` with `primaryCursor` as the tiebreaker,
- * so pages never skip or repeat rows. Page size defaults to 50 and is capped at
- * 100. With `search`, `params.query.search` filters to rows where any of those
- * columns contains the term (case-insensitive).
- *
- * Validate the query with {@link zodPaginationQuery} and describe the response
- * with {@link zodPaginationPageInfo}.
- *
- * @throws `HTTPException(400)` for invalid or conflicting paging params, a
- * tampered or stale cursor, a `primaryCursor` that is not an integer, bigint
- * or UUID column, or an order column that cannot be paged.
- *
- * @example
- * ```ts
- * const { edges, pageInfo } = await withPagination({
- *   c,
- *   params: { query: c.req.valid("query") },
- *   table: core_logs,
- *   primaryCursor: core_logs.id,
- *   orderBy: { column: core_logs.createdAt, order: "desc" },
- *   query: async ({ cursorSelection, limit, offset, where, orderBy }) =>
- *     await c
- *       .get("db")
- *       .select({ ...cursorSelection, id: core_logs.id, content: core_logs.content })
- *       .from(core_logs)
- *       .where(where)
- *       .orderBy(orderBy)
- *       .limit(limit)
- *       .offset(offset),
- * });
- * ```
- */
-export async function withPagination<
+interface PaginationOptions<
   QueryMin extends Record<string, unknown>,
   T extends TableConfig,
->({
-  query,
-  table,
-  params,
-  search,
-  where: whereFromParams,
-  primaryCursor,
-  orderBy: orderByFromParams,
-  c,
-}: {
+> {
   c: Context;
   /** The sort column (a column of `table`) and direction. */
   orderBy: {
@@ -321,27 +275,104 @@ export async function withPagination<
   table: Omit<PgTableWithColumns<T>, "enableRLS">;
   /** Your own filter, applied to the page and to `totalCount`. */
   where?: SQL;
-}): Promise<{
+}
+
+interface PaginationResult<QueryMin, Total extends null | number> {
   edges: Omit<QueryMin, typeof PAGINATION_CURSOR_FIELD>[];
   pageInfo: {
     count: number;
-    currentPage: null | number;
+    currentPage: null | Total;
     /** An opaque cursor. Hand it back as `cursor`; never parse it. */
     endCursor: null | string;
     hasNextPage: boolean;
     hasPreviousPage: boolean;
     pageSize: number;
     startCursor: null | string;
-    totalCount: number;
-    totalPages: number;
+    totalCount: Total;
+    totalPages: Total;
   };
-}> {
+}
+
+/**
+ * Pages a Drizzle query by cursor (`first`/`last` + `cursor`) or by page
+ * number (`page`), and returns `{ edges, pageInfo }` ready for a list route.
+ * Server-only.
+ *
+ * Rows are ordered by `orderBy.column` with `primaryCursor` as the tiebreaker,
+ * so pages never skip or repeat rows. Page size defaults to 50 and is capped at
+ * 100. With `search`, `params.query.search` filters to rows where any of those
+ * columns contains the term (case-insensitive).
+ *
+ * Validate the query with {@link zodPaginationQuery} and describe the response
+ * with {@link zodPaginationPageInfo}. A cursor-only feed can pass
+ * `includeTotal: false` to skip the count query. Both totals then return
+ * `null` and the response schema is {@link zodCursorPageInfo}. A page number
+ * requires totals so the server can clamp it to the last page.
+ *
+ * @throws `HTTPException(400)` for invalid or conflicting paging params, a
+ * tampered or stale cursor, a `primaryCursor` that is not an integer, bigint
+ * or UUID column, or an order column that cannot be paged.
+ *
+ * @example
+ * ```ts
+ * const { edges, pageInfo } = await withPagination({
+ *   c,
+ *   params: { query: c.req.valid("query") },
+ *   table: core_logs,
+ *   primaryCursor: core_logs.id,
+ *   orderBy: { column: core_logs.createdAt, order: "desc" },
+ *   query: async ({ cursorSelection, limit, offset, where, orderBy }) =>
+ *     await c
+ *       .get("db")
+ *       .select({ ...cursorSelection, id: core_logs.id, content: core_logs.content })
+ *       .from(core_logs)
+ *       .where(where)
+ *       .orderBy(orderBy)
+ *       .limit(limit)
+ *       .offset(offset),
+ * });
+ * ```
+ */
+export function withPagination<
+  QueryMin extends Record<string, unknown>,
+  T extends TableConfig,
+>(
+  options: PaginationOptions<QueryMin, T> & { includeTotal: false },
+): Promise<PaginationResult<QueryMin, null>>;
+export function withPagination<
+  QueryMin extends Record<string, unknown>,
+  T extends TableConfig,
+>(
+  options: PaginationOptions<QueryMin, T> & { includeTotal?: true },
+): Promise<PaginationResult<QueryMin, number>>;
+export async function withPagination<
+  QueryMin extends Record<string, unknown>,
+  T extends TableConfig,
+>({
+  query,
+  table,
+  params,
+  search,
+  where: whereFromParams,
+  primaryCursor,
+  orderBy: orderByFromParams,
+  c,
+  includeTotal = true,
+}: PaginationOptions<QueryMin, T> & {
+  includeTotal?: boolean;
+}): Promise<PaginationResult<QueryMin, null | number>> {
   const {
     cursor: rawCursor,
     first,
     last,
     page: requestedPage,
   } = parsePaginationParams(params);
+
+  if (!includeTotal && requestedPage !== undefined) {
+    throw new HTTPException(400, {
+      message: 'A numbered "page" requires totals.',
+    });
+  }
 
   const isForward = last === undefined;
   const direction = effectiveDirection(isForward, orderByFromParams.order);
@@ -434,25 +465,25 @@ export async function withPagination<
   const requestedOffset =
     requestedPage === undefined ? 0 : (requestedPage - 1) * pageSize;
   const [totalCount, speculativeEdges] = await Promise.all([
-    fetchTotalCount(c, table, baseWhere),
+    includeTotal ? fetchTotalCount(c, table, baseWhere) : null,
     pageAt(requestedOffset),
   ]);
 
-  const totalPages = Math.ceil(totalCount / pageSize);
+  const totalPages =
+    totalCount === null ? null : Math.ceil(totalCount / pageSize);
 
   const currentPage =
     requestedPage === undefined
       ? null
-      : Math.max(1, Math.min(requestedPage, totalPages || 1));
+      : Math.max(1, Math.min(requestedPage, totalPages ?? 1));
 
   const edges =
     currentPage === null || currentPage === requestedPage
       ? speculativeEdges
       : await pageAt((currentPage - 1) * pageSize);
 
-  const requested = first ?? last ?? edges.length;
-  const hasMore = edges.length > requested;
-  const slicedEdges = edges.slice(0, requested);
+  const hasMore = edges.length > pageSize;
+  const slicedEdges = edges.slice(0, pageSize);
   const finalEdges =
     isForward || currentPage !== null ? slicedEdges : slicedEdges.reverse();
 
@@ -510,19 +541,11 @@ function withoutCursorField<QueryMin extends Record<string, unknown>>(
 /**
  * The two cursors a page hands back, read off the page itself.
  *
- * No query. That is the entire design: the value and the row come out of one
- * `SELECT`, so the tuple a cursor names is the tuple that actually decided where
- * the row sat.
- *
- * It used to be a second `SELECT` of the boundary rows by id, which looked
- * harmless and was not. Between the page query and that lookup another writer
- * can move the boundary row - so a row chosen at `(10:00, 42)` would be handed
- * back as a cursor saying `(14:00, 42)`, and the next page would start after
- * 14:00 and skip everything in between. A `DELETE` in the same window was worse:
- * the lookup returned nothing, the value became `null`, and for a nullable
- * ordering `null` is a *real* position inside the null block - so the walk
- * jumped there and abandoned the rest of the collection. Both are gone by
- * construction rather than by locking.
+ * No query: the value and the row come out of one `SELECT`, so the tuple a
+ * cursor names is the tuple that actually decided where the row sat. With a
+ * second `SELECT` of the boundary rows, another writer could move a row in
+ * between, and the next page would skip rows; or delete it, and its `null` value
+ * would be a *real* position inside a nullable ordering's null block.
  */
 function cursorsFrom({
   edges,
@@ -595,6 +618,13 @@ export const zodPaginationPageInfo = z.object({
    */
   startCursor: z.string().nullable(),
   endCursor: z.string().nullable(),
+});
+
+/** Response schema for cursor feeds that opt out of counting all matches. */
+export const zodCursorPageInfo = zodPaginationPageInfo.extend({
+  currentPage: z.null(),
+  totalCount: z.null(),
+  totalPages: z.null(),
 });
 
 /**

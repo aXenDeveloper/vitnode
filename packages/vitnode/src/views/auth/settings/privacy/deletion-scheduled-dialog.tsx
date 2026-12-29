@@ -1,23 +1,14 @@
-import { HomeIcon, MailCheckIcon } from "lucide-react";
-import { useReducedMotion } from "motion/react";
-import * as m from "motion/react-m";
+import { EnvelopeSimpleOpenIcon, HouseIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
-import { useFormatter, useNow, useTranslations } from "use-intl";
+import { useNow, useTranslations } from "use-intl";
 
 import { MotionFeatures } from "@/components/motion-features";
-import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogMedia,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { AlertDialog } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { BADGE_ENTER, type MotionEnter, staggeredEnter } from "@/lib/motion";
+import { staggeredEnter } from "@/lib/motion";
 
-import { DeletionCountdown } from "../../deletion-countdown";
+import { DeletionCountdown, DeletionDate } from "../../deletion-countdown";
+import { DeletionDialogContent } from "./deletion-dialog-content";
 
 const DAY_MS = 86_400_000;
 
@@ -29,11 +20,8 @@ export const DeletionScheduledDialog = ({
   scheduledAt: Date | null;
 }) => {
   const t = useTranslations("core.auth.settings.privacy.delete");
-  const format = useFormatter();
   const now = useNow();
-  const shouldReduceMotion = useReducedMotion();
   const [isLeaving, setIsLeaving] = React.useState(false);
-  const enter = (motion: MotionEnter) => (shouldReduceMotion ? {} : motion);
   const daysLeft = scheduledAt
     ? Math.max(0, Math.round((scheduledAt.getTime() - now.getTime()) / DAY_MS))
     : 0;
@@ -52,36 +40,34 @@ export const DeletionScheduledDialog = ({
         }}
         open={!!scheduledAt}
       >
-        <AlertDialogContent size="sm">
-          <AlertDialogHeader>
-            <AlertDialogMedia className="bg-primary/10 text-primary rounded-full">
-              <m.span
-                {...enter(BADGE_ENTER)}
-                aria-hidden="true"
-                className="flex"
-              >
-                <MailCheckIcon className="size-6" />
-              </m.span>
-            </AlertDialogMedia>
-            <AlertDialogTitle render={<m.h2 {...enter(staggeredEnter(0))} />}>
-              {t("success")}
-            </AlertDialogTitle>
-            <AlertDialogDescription
-              className="leading-relaxed"
-              render={<m.p {...enter(staggeredEnter(1))} />}
+        <DeletionDialogContent
+          description={t("done_desc")}
+          footer={
+            <Button
+              isLoading={isLeaving}
+              onClick={() => {
+                void leave();
+              }}
+              size="sm"
+              variant="link"
             >
-              {t("done_desc")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-
+              <HouseIcon aria-hidden weight="duotone" />
+              {t("done_action")}
+            </Button>
+          }
+          icon={
+            <EnvelopeSimpleOpenIcon
+              aria-hidden
+              className="text-success size-10"
+              weight="duotone"
+            />
+          }
+          title={t("success")}
+        >
           {scheduledAt && daysLeft > 0 ? (
             <DeletionCountdown
               caption={t.rich("deleted_on", {
-                date: () => (
-                  <time dateTime={scheduledAt.toISOString()}>
-                    {format.dateTime(scheduledAt, { dateStyle: "long" })}
-                  </time>
-                ),
+                date: () => <DeletionDate date={scheduledAt} />,
               })}
               days={daysLeft}
               enter={staggeredEnter(2)}
@@ -90,28 +76,11 @@ export const DeletionScheduledDialog = ({
           ) : null}
 
           {daysLeft > 0 ? (
-            <m.p
-              {...enter(staggeredEnter(3))}
-              className="text-muted-foreground text-center text-sm leading-relaxed text-pretty"
-            >
+            <p className="text-muted-foreground text-center text-sm leading-relaxed text-pretty">
               {t("done_hint")}
-            </m.p>
+            </p>
           ) : null}
-
-          <AlertDialogFooter className="group-data-[size=sm]/alert-dialog-content:flex">
-            <Button
-              className="w-full"
-              isLoading={isLeaving}
-              onClick={() => {
-                void leave();
-              }}
-              size="lg"
-            >
-              <HomeIcon aria-hidden="true" />
-              {t("done_action")}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
+        </DeletionDialogContent>
       </AlertDialog>
     </MotionFeatures>
   );

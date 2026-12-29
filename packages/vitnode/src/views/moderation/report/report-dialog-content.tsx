@@ -1,6 +1,12 @@
+import {
+  CheckCircleIcon,
+  FlagIcon,
+  PaperPlaneTiltIcon,
+  PencilIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { MODERATION_LIMITS } from "@vitnode/api/lib/moderation/const";
-import { FlagIcon, RotateCwIcon } from "lucide-react";
+import { cn } from "cn";
 import { animate, AnimatePresence, MotionConfig } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
@@ -14,17 +20,17 @@ import { AutoForm, AutoFormSubmitButton } from "@/components/form/auto-form";
 import { AutoFormTextarea } from "@/components/form/fields/textarea";
 import { MotionFeatures } from "@/components/motion-features";
 import { Button } from "@/components/ui/button";
-import { DialogTitle, useDialog } from "@/components/ui/dialog";
 import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
+  DialogCancel,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  useDialog,
+} from "@/components/ui/dialog";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Skeleton } from "@/components/ui/skeleton";
+import { isCoarsePointer } from "@/lib/coarse-pointer";
+import { AuthCard } from "@/views/auth/auth-card";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 
 import type { ModerationFailure } from "../moderation-mutations";
 import type { ReportReasonOption } from "../report-reasons-query";
@@ -35,6 +41,7 @@ import {
   reportReasonsQueryOptions,
   resolveReasonText,
 } from "../report-reasons-query";
+import { ReasonSkeleton } from "./reason-skeleton";
 
 export interface ReportPreview {
   imageUrl?: null | string;
@@ -97,16 +104,10 @@ const fade = {
   transition: { delay: 0.06, duration: 0.2 },
 };
 
-const isTouchDevice = () => window.matchMedia("(pointer: coarse)").matches;
-
-const readViewportCap = () =>
-  window.innerHeight -
-  (window.matchMedia("(min-width: 40rem)").matches ? 80 : 32);
-
 /**
- * Animates the scroller's height to fit the track, capped to the viewport.
+ * Animates the scroller’s height to fit the track. CSS caps it to the viewport.
  * Writes to the element directly, so a step change or a growing textarea
- * never re-renders the form. A window resize and reduced motion snap.
+ * never re-renders the form. Reduced motion snaps.
  */
 const useFitHeight = (
   scrollRef: React.RefObject<HTMLDivElement | null>,
@@ -121,17 +122,16 @@ const useFitHeight = (
     let controls: ReturnType<typeof animate> | undefined;
 
     const fit = (instant: boolean) => {
-      const target = Math.min(trackHeight, readViewportCap());
       controls?.stop();
       if (
         instant ||
         window.matchMedia("(prefers-reduced-motion: reduce)").matches
       ) {
-        scroller.style.height = `${target}px`;
+        scroller.style.height = `${trackHeight}px`;
 
         return;
       }
-      controls = animate(scroller, { height: target }, HEIGHT_SPRING);
+      controls = animate(scroller, { height: trackHeight }, HEIGHT_SPRING);
     };
 
     const observer = new ResizeObserver(([entry]) => {
@@ -140,18 +140,13 @@ const useFitHeight = (
       trackHeight = next;
       fit(false);
     });
-    const onResize = () => {
-      fit(true);
-    };
 
     fit(true);
     observer.observe(track);
-    window.addEventListener("resize", onResize);
 
     return () => {
       controls?.stop();
       observer.disconnect();
-      window.removeEventListener("resize", onResize);
     };
   }, [scrollRef, trackRef]);
 };
@@ -160,15 +155,6 @@ const ReceiptRow = ({ children }: { children: React.ReactNode }) => (
   <m.div className="border-popover border-t-2 p-3 first:border-t-0" {...fade}>
     {children}
   </m.div>
-);
-
-/** Sized like the four built-in reasons, so the dialog rarely resizes. */
-const ReasonSkeleton = () => (
-  <div aria-hidden className="flex flex-col gap-2">
-    {[0, 1, 2, 3].map(row => (
-      <Skeleton className="h-17.5 w-full rounded-lg" key={row} />
-    ))}
-  </div>
 );
 
 const ReasonList = ({
@@ -344,6 +330,7 @@ const ReportReceipt = ({
                   type="button"
                   variant="ghost"
                 >
+                  <PencilIcon aria-hidden weight="duotone" />
                   {t("change")}
                 </Button>
               ) : null}
@@ -377,28 +364,18 @@ const ReasonStep = (
   if (!reasonsQuery.isError) return <ReasonSkeleton />;
 
   return (
-    <Empty className="border" role="alert">
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <FlagIcon aria-hidden="true" />
-        </EmptyMedia>
-        <EmptyTitle>{t("load_error.title")}</EmptyTitle>
-        <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
-      </EmptyHeader>
-      <EmptyContent>
-        <Button
-          isLoading={reasonsQuery.isFetching}
-          onClick={async () => {
-            await reasonsQuery.refetch();
-          }}
-          size="sm"
-          variant="outline"
-        >
-          <RotateCwIcon aria-hidden="true" />
-          {t("retry")}
-        </Button>
-      </EmptyContent>
-    </Empty>
+    <LoadErrorEmpty
+      className="border"
+      description={t("load_error.desc")}
+      icon={<FlagIcon aria-hidden="true" weight="duotone" />}
+      retry={{
+        isLoading: reasonsQuery.isFetching,
+        label: t("retry"),
+        onClick: () => void reasonsQuery.refetch(),
+        size: "sm",
+      }}
+      title={t("load_error.title")}
+    />
   );
 };
 
@@ -444,7 +421,6 @@ const DetailsStep = ({
             <AutoFormTextarea
               {...props}
               className="min-h-24"
-              description={t("details_note")}
               label={
                 reason.requiresDetails
                   ? t("details_required_label")
@@ -469,33 +445,13 @@ const DetailsStep = ({
         <>
           {rendered.description}
           <AutoFormSubmitButton className="w-full">
+            <PaperPlaneTiltIcon aria-hidden weight="duotone" />
             {t("submit")}
           </AutoFormSubmitButton>
         </>
       )}
       onSubmit={submit}
     />
-  );
-};
-
-const SentStep = ({
-  onClose,
-  typeLabel,
-}: {
-  onClose: () => void;
-  typeLabel: string;
-}) => {
-  const t = useTranslations("core.moderation.report");
-
-  return (
-    <div className="flex flex-col gap-5">
-      <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
-        {t("sent_desc", { type: typeLabel })}
-      </p>
-      <Button className="w-full" onClick={onClose} variant="outline">
-        {t("done")}
-      </Button>
-    </div>
   );
 };
 
@@ -533,7 +489,7 @@ export const ReportDialogContent = ({
 
   React.useEffect(() => {
     scrollRef.current?.scrollTo({ top: 0 });
-    if (step === "review" && !isTouchDevice()) {
+    if (step === "review" && !isCoarsePointer()) {
       scrollRef.current?.querySelector("textarea")?.focus();
     } else {
       headingRef.current?.focus();
@@ -599,80 +555,128 @@ export const ReportDialogContent = ({
     sent: t("sent_title"),
   };
 
+  const hasReceipt = Boolean(preview) || step !== "reason";
+
   return (
     <MotionConfig reducedMotion="user">
       <MotionFeatures>
         <div
-          className="overflow-x-hidden overflow-y-auto overscroll-contain"
+          className="max-h-[calc(100dvh-2rem)] overflow-x-hidden overflow-y-auto overscroll-contain"
           ref={scrollRef}
         >
-          <div className="flex flex-col gap-5 p-6" ref={trackRef}>
-            <DialogTitle
-              className="pe-10 text-balance outline-none"
-              ref={headingRef}
-              tabIndex={-1}
-            >
-              <m.span
-                animate={{ opacity: 1 }}
-                className="block"
-                initial={{ opacity: 0 }}
-                key={step}
-                transition={{ duration: 0.18 }}
-              >
-                {titles[step]}
-              </m.span>
-            </DialogTitle>
+          <div ref={trackRef}>
+            <AuthCard
+              footer={
+                step === "sent" ? (
+                  <Button
+                    className="w-full"
+                    onClick={onClose}
+                    type="button"
+                    variant="outline"
+                  >
+                    {t("done")}
+                  </Button>
+                ) : (
+                  <DialogCancel />
+                )
+              }
+              form={
+                <>
+                  <DialogHeader className="items-center gap-3 text-center">
+                    {step === "sent" ? (
+                      <CheckCircleIcon
+                        aria-hidden
+                        className="text-success size-10"
+                        weight="duotone"
+                      />
+                    ) : (
+                      <FlagIcon
+                        aria-hidden
+                        className="text-muted-foreground size-10"
+                        weight="duotone"
+                      />
+                    )}
+                    <div className="flex w-full flex-col gap-1">
+                      <DialogTitle
+                        className="text-2xl tracking-tight outline-none"
+                        ref={headingRef}
+                        tabIndex={-1}
+                      >
+                        <m.span
+                          animate={{ opacity: 1 }}
+                          className="block"
+                          initial={{ opacity: 0 }}
+                          key={step}
+                          transition={{ duration: 0.18 }}
+                        >
+                          {titles[step]}
+                        </m.span>
+                      </DialogTitle>
+                      {step === "reason" ? null : (
+                        <DialogDescription className="leading-relaxed text-pretty">
+                          {step === "sent"
+                            ? t("sent_desc", { type: typeLabel })
+                            : t("details_note")}
+                        </DialogDescription>
+                      )}
+                    </div>
+                  </DialogHeader>
 
-            {preview || step !== "reason" ? (
-              <ReportReceipt
-                onChangeReason={() => {
-                  goTo("reason");
-                }}
-                preview={preview}
-                reason={reason}
-                step={step}
-              />
-            ) : null}
+                  <div>
+                    {hasReceipt ? (
+                      <ReportReceipt
+                        onChangeReason={() => {
+                          goTo("reason");
+                        }}
+                        preview={preview}
+                        reason={reason}
+                        step={step}
+                      />
+                    ) : null}
 
-            <div className="relative">
-              <AnimatePresence
-                custom={direction}
-                initial={false}
-                mode="popLayout"
-              >
-                <m.div
-                  animate="center"
-                  className="w-full"
-                  custom={direction}
-                  exit="exit"
-                  initial="enter"
-                  key={step}
-                  variants={slide}
-                >
-                  {step === "reason" ? (
-                    <ReasonStep
-                      onPick={pick}
-                      reasonCode={reasonCode}
-                      setReasonCode={setReasonCode}
-                    />
-                  ) : null}
+                    <div className="relative">
+                      <AnimatePresence
+                        custom={direction}
+                        initial={false}
+                        mode="popLayout"
+                      >
+                        {step === "sent" ? null : (
+                          <m.div
+                            animate="center"
+                            // The space above leaves with the step, so nothing
+                            // moves once it is gone.
+                            className={cn("w-full", hasReceipt && "pt-5")}
+                            custom={direction}
+                            exit="exit"
+                            initial="enter"
+                            key={step}
+                            variants={slide}
+                          >
+                            {step === "reason" ? (
+                              <ReasonStep
+                                onPick={pick}
+                                reasonCode={reasonCode}
+                                setReasonCode={setReasonCode}
+                              />
+                            ) : null}
 
-                  {step === "review" && reason ? (
-                    <DetailsStep
-                      key={reason.code}
-                      onSubmit={async description => {
-                        await submit(reason, description);
-                      }}
-                      reason={reason}
-                    />
-                  ) : null}
-
-                  {step === "sent" ? (
-                    <SentStep onClose={onClose} typeLabel={typeLabel} />
-                  ) : null}
-                </m.div>
-              </AnimatePresence>
-            </div>
+                            {step === "review" && reason ? (
+                              <DetailsStep
+                                key={reason.code}
+                                onSubmit={async description => {
+                                  await submit(reason, description);
+                                }}
+                                reason={reason}
+                              />
+                            ) : null}
+                          </m.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  </div>
+                </>
+              }
+            />
           </div>
         </div>
       </MotionFeatures>

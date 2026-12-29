@@ -1,7 +1,7 @@
 {
   "name": "create-vitnode-app",
-  "version": "2.0.0-canary.14",
-  "description": "Create a new VitNode app in seconds.",
+  "version": "2.0.0-canary.21",
+  "description": "Create a VitNode app with instructions for AI coding agents or add a plugin to an existing workspace.",
   "author": "VitNode Team",
   "license": "MIT",
   "homepage": "https://vitnode.com",
@@ -27,6 +27,7 @@
     "start:scripts": "node dist/src/index.js",
     "lint": "oxlint --type-aware",
     "lint:fix": "oxlint --type-aware --fix",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest"
   },
@@ -47,9 +48,9 @@
     "@types/node": "^26.6.12",
     "@types/validate-npm-package-name": "^4.0.2",
     "@vitnode/config": "workspace:*",
-    "oxlint": "^1.97.0",
+    "oxlint": "^1.98.0",
     "oxlint-tsgolint": "^7.0.2009",
-    "typescript": "7.1.1-rc",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   }
 }

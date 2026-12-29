@@ -1,6 +1,6 @@
 {
   "name": "@vitnode/nodemailer",
-  "version": "2.0.0-canary.14",
+  "version": "2.0.0-canary.21",
   "description": "Nodemailer integration package for VitNode, enabling email functionalities.",
   "author": "VitNode Team",
   "license": "MIT",
@@ -27,18 +27,19 @@
     "build:plugins": "vitnode build",
     "dev:plugins": "vitnode dev",
     "lint": "oxlint --type-aware",
-    "lint:fix": "oxlint --type-aware --fix"
+    "lint:fix": "oxlint --type-aware --fix",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "nodemailer": "^10.6.6"
+    "nodemailer": "^10.6.7"
   },
   "devDependencies": {
     "@types/nodemailer": "^8.0.2",
     "@vitnode/api": "workspace:*",
     "@vitnode/config": "workspace:*",
-    "oxlint": "^1.97.0",
+    "oxlint": "^1.98.0",
     "oxlint-tsgolint": "^7.0.2009",
     "tsdown": "^0.23.10",
-    "typescript": "7.1.1-rc"
+    "typescript": "^7.1.2"
   }
 }

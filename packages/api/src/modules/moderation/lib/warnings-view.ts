@@ -11,6 +11,7 @@ import {
   core_moderation_warnings,
 } from "@/database/warnings";
 import { findReportTarget } from "@/lib/moderation/registry";
+import { findSanctions } from "@/lib/moderation/sanctions/load";
 import {
   isSanctionActiveAt,
   SANCTION_SOURCES,
@@ -25,6 +26,7 @@ import {
   canSeeWarningNotes,
   hasWarningPermission,
 } from "@/lib/moderation/warnings/access";
+import { resolveRoleNames } from "@/lib/resolve-role-names";
 
 import { reportPersonSchema, warningMessageSchema } from "../moderation.schema";
 import { loadReportPeople } from "./people";
@@ -81,6 +83,8 @@ export const sanctionSchema = z.object({
     })
     .nullable(),
   createdBy: reportPersonSchema.nullable(),
+  /** For staff only. */
+  reason: z.string().nullable(),
   revokedAt: z.date().nullable(),
   revokedBy: reportPersonSchema.nullable(),
   revokeReason: z.string().nullable(),
@@ -88,6 +92,18 @@ export const sanctionSchema = z.object({
   message: warningMessageSchema.nullable(),
   /** `null` without `can_view_notes`, unless this moderator created it. */
   staffNote: zodRichTextDocument.nullable(),
+});
+
+/** A sanction a member has through a role. Lifted in the AdminCP, never here. */
+export const inheritedSanctionSchema = z.object({
+  id: z.number(),
+  type: z.enum(SANCTION_TYPES),
+  startsAt: z.date(),
+  endsAt: z.date().nullable(),
+  role: z.object({
+    id: z.number(),
+    name: z.array(z.object({ languageCode: z.string(), name: z.string() })),
+  }),
 });
 
 export type WarningRow = typeof core_moderation_warnings.$inferSelect;
@@ -149,6 +165,9 @@ export const serializeStaffWarnings = async (
   const person = (id: null | number) =>
     id === null ? null : (people.get(id) ?? null);
 
+  const sanctionIds = new Map(
+    sanctions.map(row => [row.warningId, row.id] as const),
+  );
   return visible.map(row => {
     const notes = canSeeWarningNotes(moderator, row);
 
@@ -171,8 +190,7 @@ export const serializeStaffWarnings = async (
       revokedAt: row.revokedAt,
       revokedBy: person(row.revokedById),
       revokeReason: row.revokeReason,
-      sanctionId:
-        sanctions.find(sanction => sanction.warningId === row.id)?.id ?? null,
+      sanctionId: sanctionIds.get(row.id) ?? null,
     };
   });
 };
@@ -200,6 +218,7 @@ export const serializeSanctions = async (
     warningId: row.warningId,
     threshold: row.thresholdSnapshot,
     createdBy: person(row.createdById),
+    reason: row.reason,
     revokedAt: row.revokedAt,
     revokedBy: person(row.revokedById),
     revokeReason: row.revokeReason,
@@ -207,6 +226,30 @@ export const serializeSanctions = async (
     staffNote: canSeeWarningNotes(moderator, { issuedById: row.createdById })
       ? row.staffNote
       : null,
+  }));
+};
+
+/** The active sanctions a member inherits from their roles, for staff. */
+export const loadInheritedSanctions = async (
+  c: Context,
+  userId: number,
+): Promise<z.infer<typeof inheritedSanctionSchema>[]> => {
+  const inherited = (await findSanctions(c, userId))
+    .flatMap(impact => impact.sources)
+    .flatMap(source =>
+      source.roleId === null ? [] : [{ ...source, roleId: source.roleId }],
+    );
+  const names = await resolveRoleNames(
+    c,
+    inherited.map(source => source.roleId),
+  );
+
+  return inherited.map(({ endsAt, id, roleId, startsAt, type }) => ({
+    endsAt,
+    id,
+    role: { id: roleId, name: names.get(roleId) ?? [] },
+    startsAt,
+    type,
   }));
 };
 

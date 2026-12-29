@@ -12,7 +12,6 @@ import type {
   AdminNavDashboardWidgets,
   AdminNavGroupDeclaration,
   AdminNavTranslator,
-  NavAdminParent,
 } from "@/views/admin/layouts/sidebar/nav/nav-model";
 
 import { buildAdminSearchIndex } from "@/views/admin/layouts/search/build-index";
@@ -25,18 +24,14 @@ import { useLocale } from "../i18n/locale";
 import { intlQueryOptions } from "../i18n/query";
 import { getIntlRuntime } from "../i18n/runtime";
 import { adminShellNamespaces } from "./intl";
+import {
+  AdminNavContext,
+  type AdminNavValue,
+  useAdminNavValue,
+} from "./nav-context";
 import { useAdminPermissions } from "./permissions";
 
-interface AdminNavValue {
-  declarations: AdminNavGroupDeclaration[];
-  namespaces: string[];
-  nav: NavAdminParent[];
-  permissions: ReturnType<typeof useAdminPermissions>;
-  searchItems: AdminSearchNavItem[];
-  t: AdminNavTranslator;
-}
-
-const AdminNavContext = React.createContext<AdminNavValue | null>(null);
+export { useAdminNav } from "./nav-context";
 
 const NO_DASHBOARD_WIDGETS: AdminNavDashboardWidgets[] = [];
 
@@ -100,20 +95,6 @@ export const AdminNavProvider = ({
 export const useAdminDashboardPluginWidgets = (): AdminNavDashboardWidgets[] =>
   React.use(AdminDashboardWidgetsContext);
 
-const useAdminNavValue = (): AdminNavValue => {
-  const value = React.use(AdminNavContext);
-
-  if (value === null) {
-    throw new Error(
-      "useAdminNav must be rendered inside <AdminNavProvider>. The AdminCP shell mounts one.",
-    );
-  }
-
-  return value;
-};
-
-export const useAdminNav = (): NavAdminParent[] => useAdminNavValue().nav;
-
 export const useAdminSearchNavItems = (): AdminSearchNavItem[] =>
   useAdminNavValue().searchItems;
 
@@ -134,13 +115,11 @@ const messagesOf = (
   results.map(result => result.data?.messages);
 
 /**
- * The palette's index, findable in every installed language.
- *
- * The active language comes with the shell. The others are loaded only when
- * `prepare` runs - on hover, focus or the shortcut, before the palette opens -
- * through the same message queries a language switch uses, so they are cached
- * like any other strings. Until they arrive, or if one fails, the index simply
- * matches the active language alone.
+ * The palette's index, findable in every installed language. The active one
+ * comes with the shell; the others load only when `prepare` runs (on hover,
+ * focus or the shortcut) through the same message queries a language switch
+ * uses. Until they arrive, or if one fails, the index matches the active
+ * language alone.
  */
 export const useAdminSearchIndex = (): {
   items: AdminSearchNavItem[];

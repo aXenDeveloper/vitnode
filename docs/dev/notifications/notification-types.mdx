@@ -1,0 +1,231 @@
+---
+title: Notification types
+description: Reference for buildNotificationType in VitNode, with every option, the present arguments, output cleaning, grouping, versions and mandatory types.
+icon: Shapes
+---
+
+import { TypeTable } from 'fumadocs-ui/components/type-table'
+
+A notification type describes one kind of notification: its data, inbox text, audience and member defaults. Build it with `buildNotificationType()` and register it on your API plugin, as in [Publish notifications](/docs/dev/notifications/publishing).
+
+## Signature
+
+```ts
+import { buildNotificationType } from '@vitnode/api/lib/notifications/registry'
+
+buildNotificationType<TData>(
+  definition: NotificationTypeDefinition<TData>,
+): NotificationTypeDefinition<TData>
+```
+
+It checks the definition and returns it unchanged. Pass that object to `notificationTypes` and to `publish({ type })`, so TypeScript checks `data` against `schema` at every call site.
+
+Register types on `buildApiPlugin({ notificationTypes })` or any `buildModule({ notificationTypes })`. Core collects them from every installed plugin when the API starts.
+
+## Options
+
+<TypeTable
+  type={{
+    id: {
+      description:
+        'Dot-separated id such as "forum.topic_reply": at least two segments of lowercase letters, digits, "_" or "-", at most 100 characters. Stored notifications refer to it, so never rename it.',
+      type: 'string',
+      required: true,
+    },
+    version: {
+      description:
+        'Integer, 1 or more. Increase it when schema changes shape, and add migrate.',
+      type: 'number',
+      required: true,
+    },
+    schema: {
+      description:
+        'Zod schema for data. Checked on publish and again whenever stored data is read.',
+      type: 'z.ZodType<TData>',
+      required: true,
+    },
+    category: {
+      description:
+        'Groups types on the preferences page and in inbox filters. 1 to 50 characters of a-z, 0-9, "_" or "-". Core translates account, content, social and system.',
+      type: 'string',
+      required: true,
+    },
+    label: {
+      description: 'API message key for the type name on the preferences page.',
+      type: 'string',
+      required: true,
+    },
+    description: {
+      description:
+        'API message key for a one-line explanation under the label.',
+      type: 'string',
+    },
+    icon: {
+      description:
+        'Phosphor icon name in kebab case, such as "at". Shown next to the type on the preferences page and in the AdminCP. Without it, a bell shows.',
+      type: 'string',
+    },
+    defaults: {
+      description:
+        'What a member gets before changing anything. Administrators can override it in the AdminCP.',
+      type: '{ inApp: boolean; email: "none" | "immediate" | "daily" | "weekly" }',
+      required: true,
+    },
+    present: {
+      description:
+        "Renders one inbox item as plain text in the recipient's language.",
+      type: '(args: NotificationPresentArgs<TData>) => { title: string; body?: string; target?: string | null }',
+      required: true,
+    },
+    email: {
+      description:
+        'Turns on email for this type. true reuses present. A function writes the email separately. Required when defaults.email is not "none".',
+      type: 'boolean | (args: NotificationPresentArgs<TData>) => { subject: string; title: string; body?: string; actionLabel?: string }',
+    },
+    access: {
+      description:
+        'Returns which of userIds may see the notification. Without it, every recipient may.',
+      type: '(args: { c, data, subject, userIds }) => number[] | Promise<number[]>',
+    },
+    grouping: {
+      description:
+        'Merges related notifications that arrive in the same time window into one inbox item.',
+      type: '{ windowMinutes: number; key?: (args: { data, subject }) => string | null }',
+    },
+    subjectType: {
+      description:
+        'The only subject type publish() accepts for this type, such as "forum.topic".',
+      type: 'string',
+    },
+    mandatory: {
+      description: 'Always delivered to the inbox. Members cannot change it.',
+      type: 'boolean',
+      default: 'false',
+    },
+    requiresActor: {
+      description:
+        'Drops the notification once nobody who caused it still has an account.',
+      type: 'boolean',
+      default: 'false',
+    },
+    migrate: {
+      description:
+        'Upgrades data stored by an older version before it is parsed.',
+      type: '(data: unknown, fromVersion: number) => unknown',
+    },
+  }}
+/>
+
+`buildNotificationType()` throws a `NotificationRegistryError` when the module loads if:
+
+- the id, category, icon or subject type is invalid;
+- `version` is below 1;
+- `grouping.windowMinutes` is outside 1 to 10,080 (one week);
+- `defaults.email` is not `"none"` while `email` is missing.
+
+Two registered types with the same `id` stop the API from starting.
+
+## `present` arguments
+
+`present` runs on the API each time an item is listed or emailed. It receives:
+
+<TypeTable
+  type={{
+    data: {
+      description: 'The stored data, parsed with the current schema.',
+      type: 'TData',
+    },
+    t: {
+      description:
+        "Translator for the recipient's language. Reads your plugin's API messages.",
+      type: 'Translator',
+    },
+    locale: {
+      description: "The recipient's language code, such as en.",
+      type: 'string',
+    },
+    subject: {
+      description: 'What the notification is about, or null.',
+      type: '{ type: string; id: number | string } | null',
+    },
+    actors: {
+      description: 'Up to 3 people who caused the item, newest first.',
+      type: '{ id: number; name: string }[]',
+    },
+    actorCount: {
+      description: 'Distinct people across every notification in the item.',
+      type: 'number',
+    },
+    eventCount: {
+      description:
+        'Notifications grouped into the item. Always 1 without grouping.',
+      type: 'number',
+    },
+  }}
+/>
+
+A missing `label` translation shows the type id instead. Category names are looked up as `core.notifications.categories.<category>`, then `<pluginId>.notifications.categories.<category>`.
+
+## How core cleans `present` output
+
+- `title` and `body` are plain text. Markup is never rendered, whitespace is collapsed and each string is cut at 500 characters.
+- `target` must be a path on the same site, such as `/forum/topics/42`. Absolute URLs, `//host`, `javascript:` and backslashes are dropped, and the item renders without a link.
+- If `present` throws or returns an empty title, the item is left out of the list and the error is logged.
+
+## `access`
+
+Core calls `access` once per delivery batch, before each email or digest, and each time a member's inbox loads. It receives a bounded batch of user ids, never the whole audience. See [Limit access](/docs/dev/notifications/access) for an example.
+
+## `grouping`
+
+```ts title="plugins/acme-forum/src/api/lib/notifications.ts"
+grouping: {
+  windowMinutes: 60,
+  key: ({ data }) => `topic:${data.topicId}`,
+},
+```
+
+Notifications with the same type and key, for the same member, in the same window join one inbox item, such as "Alex and 4 others replied to Shipping day". Windows are fixed UTC slots: with 60 minutes, 14:00 to 14:59 is one window.
+
+The key defaults to the subject. A notification without a subject, or whose `key` returns `null`, is never grouped. Word a grouped item with `actors`, `actorCount` and `eventCount` in `present`:
+
+```json title="plugins/acme-forum/src/locales/api/en.json"
+"title": "{others, plural, =0 {{name} replied} one {{name} and # other replied} other {{name} and # others replied}} to {title}"
+```
+
+## `version` and `migrate`
+
+Stored notifications outlive your code. When `schema` changes shape, increase `version` and upgrade the old data in `migrate`. Here version 2 renames `title` to `topicTitle`:
+
+```ts title="plugins/acme-forum/src/api/lib/notifications.ts"
+export const topicReplyNotification = buildNotificationType({
+  id: 'forum.topic_reply',
+  version: 2,
+  schema: z.object({ topicId: z.number(), topicTitle: z.string() }),
+  migrate: (data, fromVersion) => {
+    if (fromVersion !== 1) return data
+    const old = data as { title: string; topicId: number }
+
+    return { topicId: old.topicId, topicTitle: old.title }
+  },
+  // other options unchanged
+})
+```
+
+Data that cannot be upgraded is never shown: a missing `migrate`, a stored version newer than the code, a thrown error or a failed parse. An undelivered notification is marked failed, and inbox items are deleted when they next load.
+
+## `mandatory`
+
+Set `mandatory: true` for account notices members must not miss, such as "Your role changed". The type always reaches the inbox, ignores AdminCP policies that would disable it and shows as locked on the preferences page. Its email follows the installation default.
+
+Password resets, email verification and sign-in codes are not notifications. Send them with `c.get("email").send()`, so they arrive even for members who turned every notification off.
+
+## `requiresActor`
+
+Set `requiresActor: true` when a notification means nothing without the person who caused it, such as "Ada reacted to your post". The built-in reaction and mention types set it. Deleting an account clears it from the events it caused, and then:
+
+- An event without an actor is neither delivered nor emailed.
+- An inbox item whose actors all lost their accounts is removed on the next inbox load, and the unread count drops.
+- A grouped item keeps the remaining actors, so "Ada and 2 others" becomes "Ada and 1 other person".
+
+Without `requiresActor`, `present` receives an empty `actors` list and must word the item without a name.

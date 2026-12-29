@@ -1,11 +1,12 @@
-import { Link } from "@tanstack/react-router";
 import {
   CheckIcon,
-  MailIcon,
+  EnvelopeIcon,
+  LockKeyIcon,
   PenIcon,
-  UserSearchIcon,
-  UserXIcon,
-} from "lucide-react";
+  UserFocusIcon,
+  UserMinusIcon,
+} from "@phosphor-icons/react/ssr";
+import { Link } from "@tanstack/react-router";
 import React from "react";
 import { toast } from "sonner";
 import { useFormatter, useTranslations } from "use-intl";
@@ -19,10 +20,12 @@ import { RoleFormat } from "@/components/role-format";
 import { useAdminStaffPermission } from "@/components/staff-permission/provider";
 import { ContentDataTable } from "@/components/table/content";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { UserFormat } from "@/components/user-format";
+import { sharedItemPart } from "@/tanstack/view-transitions/shared";
 import { ADMIN_USER_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
+import { IconAction } from "@/views/admin/views/core/shared/icon-action";
 
 import type { AdminUserRow, AdminUsersPage } from "./users-query";
 
@@ -62,10 +65,10 @@ const UserRowActions = ({
       <TooltipWithContent text={t("edit")}>
         <Link
           aria-label={t("edit")}
-          className={buttonVariants({ variant: "ghost" })}
+          className={buttonVariants({ size: "icon", variant: "ghost" })}
           to={`/admin/core/users/${row.id}`}
         >
-          <PenIcon aria-hidden />
+          <PenIcon aria-hidden weight="duotone" />
         </Link>
       </TooltipWithContent>
     </>
@@ -83,7 +86,7 @@ const DeletionBadge = ({
 }) => (
   <TooltipWithContent text={description}>
     <Badge variant={status === "failed" ? "destructive" : "warning"}>
-      <UserXIcon aria-hidden="true" />
+      <UserMinusIcon aria-hidden="true" weight="duotone" />
       {label}
       <span className="sr-only">: {description}</span>
     </Badge>
@@ -115,31 +118,29 @@ const VerifyEmailButton = ({
   if (emailVerified) return null;
 
   return (
-    <TooltipWithContent text={t("label")}>
-      <Button
-        aria-label={t("label")}
-        isLoading={isPending}
-        onClick={() => {
-          startTransition(async () => {
-            const result = await onVerifyEmail(id);
+    <IconAction
+      isLoading={isPending}
+      onClick={() => {
+        startTransition(async () => {
+          const result = await onVerifyEmail(id);
 
-            if (result.error) {
-              toast.error(tError("title"), {
-                description: tError("internal_server_error"),
-              });
+          if (result.error) {
+            toast.error(tError("title"), {
+              description: tError("internal_server_error"),
+            });
 
-              return;
-            }
+            return;
+          }
 
-            toast.success(t("success"), { description: result.name });
-          });
-        }}
-        size="icon"
-        type="button"
-      >
-        <CheckIcon />
-      </Button>
-    </TooltipWithContent>
+          toast.success(t("success"), { description: result.name });
+        });
+      }}
+      tooltip={t("label")}
+      type="button"
+      variant="default"
+    >
+      <CheckIcon aria-hidden />
+    </IconAction>
   );
 };
 
@@ -176,11 +177,24 @@ export const UsersAdminTableContent = ({
           accessorKey: "name",
           cell: ({ row }) => (
             <div className="flex items-center gap-3">
-              <Avatar size={32} user={row} />
+              <Avatar
+                size={32}
+                user={row}
+                {...sharedItemPart(`/admin/core/users/${row.id}`, "avatar")}
+              />
 
               <div className="flex flex-col">
                 <div className="flex flex-wrap items-center gap-2">
-                  <UserFormat user={row} />
+                  <UserFormat
+                    user={row}
+                    {...sharedItemPart(`/admin/core/users/${row.id}`, "title")}
+                  />
+                  {row.isHeld ? (
+                    <Badge variant="warning">
+                      <LockKeyIcon aria-hidden weight="duotone" />
+                      {t("onHold")}
+                    </Badge>
+                  ) : null}
                   {row.deletion ? (
                     <DeletionBadge
                       description={
@@ -220,8 +234,13 @@ export const UsersAdminTableContent = ({
             return (
               <div className="flex items-center gap-2">
                 <TooltipWithContent text={t("emailNotVerified")}>
-                  <MailIcon className="text-destructive size-4" />
+                  <EnvelopeIcon
+                    aria-hidden
+                    className="text-destructive size-4"
+                    weight="duotone"
+                  />
                 </TooltipWithContent>
+                <span className="sr-only">{t("emailNotVerified")}</span>
 
                 <span className="text-muted-foreground italic">
                   {row.email}
@@ -267,7 +286,7 @@ export const UsersAdminTableContent = ({
       ]}
       customNoResults={{
         description: t("noResults.description"),
-        icon: <UserSearchIcon />,
+        icon: <UserFocusIcon aria-hidden weight="duotone" />,
         title: t("noResults.title"),
       }}
       edges={data.edges}

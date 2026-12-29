@@ -309,8 +309,7 @@ const createThreadReader = <
   const topLevel = and(eq(rootColumn, root), isNull(parentColumn));
   const after_ = (position: null | ThreadPosition) => {
     if (!position) return undefined;
-    // Cast back to a timestamp: the text is the column's own `::text`, so it
-    // already has the precision Postgres stored.
+    // The column's own `::text`, so it keeps the precision Postgres stored.
     const createdAt = sql`${position.createdAt}::${cursorTextCast(columns.createdAt)}`;
 
     return or(
@@ -324,46 +323,44 @@ const createThreadReader = <
    * answers it - otherwise it would be pruned and leave a page short.
    */
   const keepTops = async (batch: NodeRow[]): Promise<NodeRow[]> => {
-    const hidden = batch.filter(row => !isReadable(row)).map(row => row.id);
-    const answered = new Set(
-      hidden.length === 0
-        ? []
-        : (
-            await db
-              .select({ parent: parentColumn })
-              .from(table)
-              .where(inArray(parentColumn, hidden))
-          ).map(row => String(row.parent)),
-    );
+    const hidden = new Map<string, ContentId>();
+    for (const row of batch)
+      if (!isReadable(row)) hidden.set(String(row.id), row.id);
+    if (!hidden.size) return batch;
 
-    return batch.filter(row => isReadable(row) || answered.has(String(row.id)));
+    // One parent id per answered placeholder, even for thousands of replies.
+    const answered = await db
+      .selectDistinct({ parent: parentColumn })
+      .from(table)
+      .where(inArray(parentColumn, [...hidden.values()]));
+    for (const row of answered) hidden.delete(String(row.parent));
+
+    return batch.filter(row => !hidden.has(String(row.id)));
   };
 
   /** Skipped top-level replies are read past in a few bounded rounds. */
   const readTops = async (
     after: string | undefined,
     first: number,
-  ): Promise<NodeRow[]> => {
-    const collected: NodeRow[] = [];
+  ): Promise<{ resume: null | ThreadPosition; tops: NodeRow[] }> => {
+    const tops: NodeRow[] = [];
     let position = decodeCursor(after);
 
-    for (let round = 0; round < 5 && collected.length <= first; round++) {
+    for (let round = 0; round < 5 && tops.length <= first; round++) {
       const batch = (await db
         .select(nodeSelection)
         .from(table)
         .where(and(topLevel, after_(position)))
         .orderBy(asc(columns.createdAt), asc(columns.id))
         .limit(first + 1)) as NodeRow[];
-      if (batch.length === 0) break;
-
-      collected.push(...(await keepTops(batch)));
+      tops.push(...(await keepTops(batch)));
 
       const last = batch.at(-1);
-      if (!last || batch.length <= first) break;
+      if (!last || batch.length <= first) return { resume: null, tops };
       position = { createdAt: last.createdAtText, id: last.id };
     }
 
-    return collected;
+    return { resume: position, tops };
   };
 
   /** The given top-level replies of this root, oldest first. */
@@ -382,20 +379,16 @@ const createThreadReader = <
     replyCount: number;
     totalCount: number;
   }> => {
-    const [[topTotal], [replyTotal]] = await Promise.all([
-      db
-        .select({ value: count() })
-        .from(table)
-        .where(and(topLevel, publicCondition)),
-      db
-        .select({ value: count() })
-        .from(table)
-        .where(and(eq(rootColumn, root), publicCondition)),
-    ]);
+    // COUNT(parent) ignores nulls, so one pass gives both totals.
+    const [totals] = await db
+      .select({ nested: count(parentColumn), replies: count() })
+      .from(table)
+      .where(and(eq(rootColumn, root), publicCondition));
+    const replyCount = totals?.replies ?? 0;
 
     return {
-      replyCount: replyTotal?.value ?? 0,
-      totalCount: topTotal?.value ?? 0,
+      replyCount,
+      totalCount: replyCount - (totals?.nested ?? 0),
     };
   };
 
@@ -425,12 +418,15 @@ const createThreadReader = <
         rows.length = CONTENT_THREAD_MAX_NODES - nodes.size;
       }
 
+      frontier = [];
       for (const row of rows) {
+        frontier.push(row.id);
         nodes.set(String(row.id), row);
         const key = String(row.parent);
-        children.set(key, [...(children.get(key) ?? []), row]);
+        const siblings = children.get(key);
+        if (siblings) siblings.push(row);
+        else children.set(key, [row]);
       }
-      frontier = rows.map(row => row.id);
     }
 
     const kept = new Set<string>();
@@ -449,18 +445,18 @@ const createThreadReader = <
     };
     for (const row of page) keep(row);
 
-    const readable = [...kept]
-      .map(key => nodes.get(key))
-      .filter((row): row is NodeRow => row !== undefined)
-      .filter(row => isReadable(row));
-    const records = await project(
-      readable.map(row => row.id),
-      {
-        hiddenIds: readable
-          .filter(row => !isContentBaseRowPublic(row))
-          .map(row => row.id),
-      },
-    );
+    const ids: ContentId[] = [];
+    const hiddenIds: ContentId[] = [];
+    for (const key of kept) {
+      const row = nodes.get(key);
+      if (!row) continue;
+      if (!isContentBaseRowPublic(row)) {
+        if (!isViewableHidden(row)) continue;
+        hiddenIds.push(row.id);
+      }
+      ids.push(row.id);
+    }
+    const records = await project(ids, { hiddenIds });
 
     const placeholderOf = (
       row: NodeRow,
@@ -529,23 +525,25 @@ export const readContentThread = async <
   }: ThreadReadOptions<TRecord> & { after?: string; first: number },
 ): Promise<ContentThreadPage<TRecord>> => {
   const reader = createThreadReader(c, model, options);
-  const [tops, { replyCount, totalCount }] = await Promise.all([
+  const [{ resume, tops }, { replyCount, totalCount }] = await Promise.all([
     reader.readTops(after, first),
     reader.counts(),
   ]);
 
-  const hasNextPage = tops.length > first;
   const page = tops.slice(0, first);
   const { items, truncated } = await reader.build(page);
   const last = page.at(-1);
+  // A page cut short by a long run of skipped replies goes on after them.
+  const end =
+    tops.length <= first && resume
+      ? resume
+      : last && { createdAt: last.createdAtText, id: last.id };
 
   return {
     items,
     pageInfo: {
-      endCursor: last
-        ? encodeCursor({ createdAt: last.createdAtText, id: last.id })
-        : null,
-      hasNextPage,
+      endCursor: end ? encodeCursor(end) : null,
+      hasNextPage: tops.length > first || resume !== null,
       totalCount,
     },
     replyCount,

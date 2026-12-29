@@ -1,6 +1,7 @@
 import type { ContentId } from "@vitnode/core/content";
 import type { RichTextDocument } from "@vitnode/core/content/rich-text";
 
+import { SparkleIcon } from "@phosphor-icons/react/ssr";
 import { useEditorConfig } from "@vitnode/core/components/editor-provider";
 import { useLanguages } from "@vitnode/core/components/languages-provider";
 import { Button } from "@vitnode/core/components/ui/button";
@@ -25,7 +26,6 @@ import {
   getLangValue,
   upsertLangValue,
 } from "@vitnode/core/lib/helpers/multi-lang";
-import { SparklesIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -39,7 +39,6 @@ import {
   articleContent,
   type ArticleTextField,
   type ArticleValues,
-  REQUIRED_TRANSLATED_FIELDS,
   type TranslatedField,
   translatedFieldStatus,
 } from "./readiness";
@@ -162,6 +161,7 @@ export const useArticleEditor = ({
               to,
             }),
           );
+          freshness.rememberAiTranslation(to, field);
 
           return;
         }
@@ -224,14 +224,10 @@ export const useArticleEditor = ({
               }))
           : [];
       case "outdated":
-        return check.outdated.map(code => ({
-          label: t("publish.checks.open", { language: languageName(code) }),
-          run: () => {
-            openLanguage(code);
-          },
-        }));
       case "translations":
-        return Object.keys(check.missing).map(code => ({
+        return (
+          check.id === "outdated" ? check.outdated : Object.keys(check.missing)
+        ).map(code => ({
           label: t("publish.checks.open", { language: languageName(code) }),
           run: () => {
             openLanguage(code);
@@ -248,7 +244,13 @@ export const useArticleEditor = ({
       const input = document.querySelector<HTMLInputElement>(
         'input[name="coverImageAlt"]',
       );
-      input?.scrollIntoView({ behavior: "smooth", block: "center" });
+      const reduce = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      input?.scrollIntoView({
+        behavior: reduce ? "auto" : "smooth",
+        block: "center",
+      });
       input?.focus({ preventScroll: true });
     }, 350);
   };
@@ -258,13 +260,12 @@ export const useArticleEditor = ({
     focusLanguage?.(null, fieldLocale);
   }, [fieldLocale, focusLanguage]);
 
+  const missing = checks.find(check => check.id === "translations")?.missing;
   const translationLanguages = languages
     .filter(language => language.code !== source)
     .map(language => ({
       code: language.code,
-      missing: REQUIRED_TRANSLATED_FIELDS.filter(
-        field => statusOf(field, language.code) === "missing",
-      ).length,
+      missing: missing?.[language.code] ?? 0,
       name: language.name,
       outdated: outdated.includes(language.code),
     }));
@@ -284,7 +285,7 @@ export const useArticleEditor = ({
       type="button"
       variant="ghost"
     >
-      <SparklesIcon aria-hidden />
+      <SparkleIcon aria-hidden weight="duotone" />
       <span className="max-sm:sr-only">{t("review.open")}</span>
     </Button>
   ) : null;
@@ -297,7 +298,10 @@ export const useArticleEditor = ({
         }}
         open={sheet === "seo"}
       >
-        <SheetContent className="w-full sm:max-w-md" keepMounted>
+        <SheetContent
+          className="data-[side=right]:w-full data-[side=right]:sm:max-w-md"
+          keepMounted
+        >
           <SheetHeader>
             <SheetTitle>{t("seo.title")}</SheetTitle>
             <SheetDescription>{t("seo.desc")}</SheetDescription>
@@ -324,7 +328,10 @@ export const useArticleEditor = ({
           }}
           open={sheet === "review"}
         >
-          <SheetContent className="w-full sm:max-w-md" keepMounted>
+          <SheetContent
+            className="data-[side=right]:w-full data-[side=right]:sm:max-w-md"
+            keepMounted
+          >
             <SheetHeader>
               <SheetTitle>{t("review.title")}</SheetTitle>
             </SheetHeader>

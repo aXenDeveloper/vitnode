@@ -19,14 +19,8 @@ export interface CronHealth {
 const getCronJobDueAt = (job: CronJobTiming): Date | null =>
   getNextCronRunDate(job.schedule, job.lastRun ?? job.createdAt);
 
-const isPastGrace = (dueAt: Date | null, now: Date): dueAt is Date =>
+const isPastGrace = (dueAt: Date | null, now: Date): boolean =>
   !!dueAt && now.getTime() - dueAt.getTime() > CRON_OVERDUE_GRACE_MS;
-
-const earliestOf = (dates: Date[]): Date | null =>
-  dates.reduce<Date | null>(
-    (earliest, date) => (!earliest || date < earliest ? date : earliest),
-    null,
-  );
 
 export const isCronJobOverdue = (
   job: CronJobTiming,
@@ -37,22 +31,30 @@ export const getCronHealth = (
   jobs: CronJobTiming[],
   now: Date = new Date(),
 ): CronHealth => {
-  const lastRun = jobs.reduce<Date | null>(
-    (latest, job) =>
-      job.lastRun && (!latest || job.lastRun > latest) ? job.lastRun : latest,
-    null,
-  );
-  const dueDates = jobs
-    .map(getCronJobDueAt)
-    .filter((dueAt): dueAt is Date => !!dueAt);
-  const overdueSince = dueDates.filter(dueAt => isPastGrace(dueAt, now));
-  const earliestOverdue = earliestOf(overdueSince);
+  let lastRun: Date | null = null;
+  let nextRun: Date | null = null;
+  let earliestOverdue: Date | null = null;
+  let overdueJobs = 0;
+
+  for (const job of jobs) {
+    if (job.lastRun && (!lastRun || job.lastRun > lastRun)) {
+      lastRun = job.lastRun;
+    }
+    const dueAt = getCronJobDueAt(job);
+    if (!dueAt) continue;
+    if (isPastGrace(dueAt, now)) {
+      overdueJobs++;
+      if (!earliestOverdue || dueAt < earliestOverdue) earliestOverdue = dueAt;
+    } else if (!nextRun || dueAt < nextRun) {
+      nextRun = dueAt;
+    }
+  }
 
   return {
     jobs: jobs.length,
     lastRun,
-    nextRun: earliestOf(dueDates.filter(dueAt => !isPastGrace(dueAt, now))),
-    overdueJobs: overdueSince.length,
+    nextRun,
+    overdueJobs,
     stale: !!earliestOverdue && (!lastRun || lastRun < earliestOverdue),
   };
 };

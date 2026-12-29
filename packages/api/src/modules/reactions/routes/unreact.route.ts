@@ -2,10 +2,10 @@ import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
 import { ReactionWriteError, removeReaction } from "@/lib/reactions/service";
+import { json } from "@/modules/openapi";
 
 import { reactionTargetOf } from "../lib/target";
 import {
-  json,
   reactionErrorSchema,
   reactionSummarySchema,
   targetFields,

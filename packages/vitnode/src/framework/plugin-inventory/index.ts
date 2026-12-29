@@ -1,5 +1,5 @@
 export {
-  generatePluginInventorySource,
+  frontendPluginsDeclaration,
   PLUGIN_MANIFEST_SUBPATH,
   pluginInventoryFromLoadedConfig,
 } from "./generate.js";

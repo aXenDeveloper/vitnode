@@ -1,0 +1,94 @@
+---
+title: Stepper form
+description: Guide people through an AutoForm one step at a time and let them review their answers before saving.
+icon: ListNumbers
+---
+
+Use `steps` on [AutoForm](/docs/ui/auto-form) when the order matters. Each
+step checks its own fields. The last step validates the whole form and
+calls `onSubmit` with the parsed values.
+
+## Preview
+
+<Preview name="stepper-form" className="p-2 *:max-w-130" />
+
+Try **Continue** with a blank name, then enter **Night Owls** and **night-owls**.
+Skip the invitation and use **Edit** on the review step. The preview keeps your
+answers locally and sends no invitations.
+
+## Group fields into steps
+
+Give each step a unique `value`. Set a field’s `step` to that value or leave
+it out for the first step. Nested fields stay with their parent.
+
+```tsx
+import { CheckIcon, PencilSimpleIcon } from '@phosphor-icons/react/ssr'
+import { AutoForm } from '@vitnode/core/components/form/auto-form'
+import { AutoFormInput } from '@vitnode/core/components/form/fields/input'
+import { Button } from '@vitnode/core/components/ui/button'
+import { z } from 'zod'
+
+const schema = z.object({
+  name: z.string().trim().min(1, 'Enter a workspace name.').default(''),
+  email: z.email('Enter an email like sam@example.com.').default(''),
+})
+
+export const WorkspaceForm = ({
+  save,
+}: {
+  save: (values: z.output<typeof schema>) => Promise<void>
+}) => (
+  <AutoForm
+    formSchema={schema}
+    fields={[
+      {
+        id: 'name',
+        component: props => <AutoFormInput {...props} label="Workspace name" />,
+      },
+      {
+        id: 'email',
+        step: 'team',
+        component: props => <AutoFormInput {...props} label="Teammate’s email" />,
+      },
+    ]}
+    steps={[
+      { value: 'workspace', label: 'Workspace', heading: 'Name your workspace' },
+      { value: 'team', label: 'Team', heading: 'Invite a teammate' },
+      {
+        value: 'review',
+        label: 'Review',
+        render: (values, edit) => (
+          <>
+            <p>Invite {values.email} to {values.name}?</p>
+            <Button type="button" variant="outline" onClick={() => edit('team')}>
+              <PencilSimpleIcon aria-hidden weight="duotone" />
+              Edit email
+            </Button>
+          </>
+        ),
+      },
+    ]}
+    submitButtonProps={{ children: <><CheckIcon aria-hidden />Create workspace</> }}
+    onSubmit={save}
+  />
+)
+```
+
+## Step options
+
+| Property | Type | Behavior |
+| --- | --- | --- |
+| `value` | `string` | Required. Identifies the step for fields and review links. |
+| `label` | `string` | Required. Short name in the progress list and compact counter. |
+| `heading` | `ReactNode` | Panel title. Defaults to `label`. |
+| `description` | `ReactNode` | Instructions below the title. |
+| `render` | `(values, edit) => ReactNode` | Content below the fields. Reads live input before parsing. Call `edit(value)` to return to an earlier step. |
+
+**Continue** and Enter in a text field advance one step. **Back** and
+completed steps let people return without validation. Use the built-in
+footer for navigation. A custom `layout` overrides `steps`, and `steps`
+overrides tabs and sticky bars.
+
+For a [server error](/docs/ui/auto-form#errors-from-the-server), call
+`setFormFieldError` in `onSubmit`. Try **admin** as the URL in the preview
+and choose **Create workspace**. The first step reopens with focus on the URL.

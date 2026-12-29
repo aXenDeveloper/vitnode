@@ -14,6 +14,7 @@ import { BlogIndex } from "./blog-index";
 import { BLOG_HREF, blogCategoryHref, blogPostList } from "./blog-list";
 import {
   blogCategoriesQueryOptions,
+  blogIndexCategories,
   blogPostsQueryOptions,
 } from "./blog-queries";
 
@@ -39,18 +40,18 @@ const loadBlog = async (
       .catch((): BlogCategories => ({ items: [], total: 0 })),
   ]);
 
-  const legacyCategory = categories.items.find(
-    category => category.id === search.category,
-  );
-  if (legacyCategory) {
-    // oxlint-disable-next-line typescript/only-throw-error
-    throw redirect({
-      href: localizeHref(blogCategoryHref(legacyCategory.slug), locale),
-      statusCode: 308,
-    });
+  if (search.category !== undefined) {
+    const legacy = categories.items.find(item => item.id === search.category);
+    if (legacy) {
+      // oxlint-disable-next-line typescript/only-throw-error
+      throw redirect({
+        href: localizeHref(blogCategoryHref(legacy.slug), locale),
+        statusCode: 308,
+      });
+    }
   }
 
-  return { categories, posts };
+  return { categories: blogIndexCategories(categories), posts };
 };
 
 type BlogPageData = Awaited<ReturnType<typeof loadBlog>>;

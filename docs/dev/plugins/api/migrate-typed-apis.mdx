@@ -1,0 +1,292 @@
+---
+title: Migrate to typed APIs
+description: Move a plugin from the removed string-based APIs to typed builders, permission references, schema-defined tasks and events, and cache entries.
+icon: ArrowsLeftRight
+---
+
+Queue tasks, events, cache entries and staff permissions are now declared once with a schema or manifest, and call sites import the declaration; the string forms no longer compile. This guide maps each removed API to its replacement, step by step.
+
+Code blocks titled **Removed API** show the old code. Everything else is the current API.
+
+## Before you begin
+
+- Update `@vitnode/core` and `@vitnode/api` in the app and in every plugin to the same version.
+- Commit or stash your work. The steps touch most API files of a plugin.
+
+<Steps>
+
+<Step>
+
+### Export all five builders
+
+`src/api/builders.ts` binds the builders to your plugin. Older plugins export only `buildModule` and `buildRoute`; add the other three:
+
+```ts title="plugins/site-notes/src/api/builders.ts"
+import { bindApiPlugin } from "@vitnode/api/lib/bind-api-plugin";
+
+import { manifest } from "@/manifest.gen";
+
+const apiBuilders = bindApiPlugin(manifest);
+
+export const buildModule = apiBuilders.buildModule;
+export const buildRoute = apiBuilders.buildRoute;
+export const buildQueueTask = apiBuilders.buildQueueTask; // [!code ++]
+export const defineCacheEntry = apiBuilders.defineCacheEntry; // [!code ++]
+export const defineEvent = apiBuilders.defineEvent; // [!code ++]
+```
+
+</Step>
+
+<Step>
+
+### Move staff permissions to references
+
+| Removed                                                                 | Use                                                                                                   |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `permissionStaff: { admin: {...}, moderator: {...} }` in `buildApiPlugin` | `defineStaffPermissions(manifest, { admin, moderator })` in `src/staff-permissions.ts`, then `permissionStaff: staffPermissions` |
+| `defineStaffPermissions({ admin, moderator })`                          | `defineStaffPermissions(manifest, { admin, moderator })`                                              |
+| `permissionStaff: staffPermissions.config`                              | `permissionStaff: staffPermissions`                                                                   |
+| `adminStaffPermission: { module: "notes", permission: "can_create" }`   | `adminStaffPermission: staffPermissions.admin.notes.canCreate`                                        |
+| `moderatorStaffPermission: { module: "notes", permission: "can_delete" }` | `moderatorStaffPermission: staffPermissions.moderator.notes.canDelete`                              |
+| AdminCP nav item or dashboard widget `permission: { module, permission }`, type `AdminNavPermission` | `permission: staffPermissions.admin.notes.canCreate`, type `AdminStaffPermissionRef` |
+| A content type's permission as `{ module: contentType.permissionModule, permission: "can_edit" }` | `contentAdminStaffPermission(manifest.id, contentType, "can_edit")` from `@vitnode/core/content` |
+| A container collection's permission as `{ module: "newsroom_desks", permission: "can_edit" }` | `contentContainerAdminStaffPermission(manifest.id, deskContainers, "can_edit")` from `@vitnode/core/content` |
+
+Create `src/staff-permissions.ts`, moving the declarations unchanged:
+
+```ts title="plugins/site-notes/src/staff-permissions.ts"
+import { defineStaffPermissions } from "@vitnode/core/lib/staff-permissions";
+
+import { manifest } from "@/manifest.gen";
+
+export const staffPermissions = defineStaffPermissions(manifest, {
+  admin: { notes: ["can_create"] },
+  moderator: { notes: ["can_delete"] },
+});
+```
+
+Then replace each guard:
+
+```ts title="Removed API"
+buildRoute({
+  adminStaffPermission: { module: "notes", permission: "can_create" },
+  // ...
+});
+```
+
+```ts title="plugins/site-notes/src/api/modules/admin/notes/routes/create.route.ts"
+import { staffPermissions } from "@/staff-permissions";
+
+buildRoute({
+  adminStaffPermission: staffPermissions.admin.notes.canCreate,
+  // ...
+});
+```
+
+| Change | Effect |
+| --- | --- |
+| Admin and moderator references are different types | Passing one where the other is expected, including an AdminCP nav item, is a compile error. The old objects silently checked the other staff type's grants. |
+| A reference names its plugin | A guard checks the declaring plugin, not the route's. For core's permissions, import `coreStaffPermissions` from `@vitnode/core/lib/core-staff-permissions`. |
+| Content Engine permissions are checked at load | They exist only once the content type registers, so `contentAdminStaffPermission` and `contentContainerAdminStaffPermission` throw at module load for a permission the type does not generate. |
+
+Stored grants, the AdminCP staff editor and permission keys (`site-notes:notes:can_create`) are unchanged. `checkStaffPermission`, `assertStaffPermission`, `useAdminPermission` and editable pages' `permission` still take `{ plugin, module, permission }`; `staffPermissionArgs(ref)` converts a reference. See [Permission references](/docs/dev/working-with-users/staff-permission-refs).
+
+</Step>
+
+<Step>
+
+### Give every queue task a schema
+
+| Removed                                                                          | Use                                                                    |
+| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `buildQueueTask({ name, handler })` from `@vitnode/api/lib/queue`, without `payload` | `buildQueueTask({ name, payload, handler })` from `@/api/builders` |
+| `c.get("queue").dispatch({ name, payload, pluginId?, ...options })`              | `c.get("queue").dispatch(task, payload, options?)`                     |
+| `BuildQueueTaskReturn`                                                           | `QueueTaskDefinition`                                                  |
+| `QueueDispatchArgs`                                                              | `QueueDispatchOptions`, the third argument                             |
+| `UntypedQueueTaskOptions`                                                        | `QueueTaskOptions`                                                     |
+
+```ts title="Removed API"
+import { buildQueueTask } from "@vitnode/api/lib/queue";
+
+const zodPayload = z.object({ noteId: z.number().int().positive() });
+
+export const announceNoteTask = buildQueueTask({
+  name: "announce-note",
+  handler: async (c, payload) => {
+    const { noteId } = zodPayload.parse(payload);
+    // ...
+  },
+});
+
+await c.get("queue").dispatch({
+  name: "announce-note",
+  payload: { noteId: id },
+  pluginId: "site-notes",
+});
+```
+
+```ts title="plugins/site-notes/src/api/tasks/announce-note.task.ts"
+import { z } from "zod";
+
+import { buildQueueTask } from "@/api/builders";
+
+export const announceNoteTask = buildQueueTask({
+  name: "announce-note",
+  payload: z.object({ noteId: z.number().int().positive() }),
+  handler: async (c, { noteId }) => {
+    // ...
+  },
+});
+
+// where you dispatch it:
+await c.get("queue").dispatch(announceNoteTask, { noteId: id });
+```
+
+A task without data takes `payload: z.object({})`. The task carries its plugin id, so no dispatch needs `pluginId`. `buildApiPlugin` throws `QueueTaskRegistrationError` for a `queueTasks` entry that is not a task definition, and `dispatch` throws it for an unregistered task.
+
+</Step>
+
+<Step>
+
+### Define events instead of declaring names
+
+| Removed                                                                                         | Use                                                                         |
+| ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `declare module "@vitnode/api/models/events" { interface VitNodeEvents { ... } }`          | `defineEvent({ name, payload })` from `@/api/builders`, in `src/api/events.ts`, plus `buildApiPlugin({ eventDefinitions })` |
+| `c.get("events").emit("site-notes.note.created", payload)`                                      | `c.get("events").emit(noteCreatedEvent, payload)`                           |
+| `buildEventListener({ event: "user.created", ... })`                                            | `buildEventListener({ event: userCreatedEvent, ... })`, with `userCreatedEvent` from `@vitnode/api/events/users` |
+| `ContentEventsFor<typeof contentType>` grafted onto `VitNodeEvents`, and `contentEventName(id, action)` | `contentEvent(contentType, action)` from `@vitnode/core/content`, registered for you |
+| `VitNodeEventName`, `PaymentEventPayload`, `ContentContainerEventPayload`, `ContentApprovalEventPayload` | `EventPayload<typeof event>` from `@vitnode/api/lib/event-definition` |
+| `TypedEventEnvelope<Payload>`, `EventEnvelope<"name">`                                          | `EventEnvelope<Payload>` from `@vitnode/api/models/events`             |
+| `TypedEventListenerOptions`                                                                     | `EventListenerOptions` from `@vitnode/api/lib/events`                  |
+| `isEventDefinition`                                                                             | Not needed: every event is a definition                                    |
+
+```ts title="Removed API"
+declare module "@vitnode/api/models/events" {
+  interface VitNodeEvents {
+    "site-notes.note.created": { noteId: number; title: string };
+  }
+}
+
+await c.get("events").emit("site-notes.note.created", { noteId, title });
+
+buildEventListener({ event: "site-notes.note.created", name: "log-new-note", handler });
+```
+
+```ts title="plugins/site-notes/src/api/events.ts"
+import { z } from "zod";
+
+import { defineEvent } from "@/api/builders";
+
+export const noteCreatedEvent = defineEvent({
+  name: "site-notes.note.created",
+  payload: z.object({
+    noteId: z.number().int().positive(),
+    title: z.string().min(1),
+  }),
+});
+
+// config.api.ts: buildApiPlugin({ ..., eventDefinitions: [noteCreatedEvent] })
+// emit:   await c.get("events").emit(noteCreatedEvent, { noteId, title });
+// listen: buildEventListener({ event: noteCreatedEvent, name: "log-new-note", handler });
+```
+
+Keep the event **names**, since other plugins and external consumers match on them. Delete the `declare module` file and its side-effect import from `config.api.ts`. [Built-in events](/docs/dev/events/built-in-events) lists the definition for every core, Content Engine and first-party plugin event.
+
+| At runtime | Behavior |
+| --- | --- |
+| Emit | A payload the schema rejects throws `EventPayloadValidationError` in the emitting request, and nothing is delivered. Listener and adapter failures are still returned in `failures`, never thrown. |
+| Dates | Payloads are JSON, so a date field uses `eventDate()` from `@vitnode/api/events/wire`: emit an ISO string, listeners get a `Date`. `moderation.sanction.applied` now takes `endsAt` as an ISO string. `emitContentEvent` takes `Date` values and converts them. |
+| Delivery | Unchanged: the local adapter runs listeners in the emitting request, once per emit, not durable and not exactly-once. |
+
+</Step>
+
+<Step>
+
+### Replace string cache keys with entries
+
+| Removed                                                         | Use                                                                                         |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `c.get("cache").remember(key, ttlSeconds, loader)`              | `c.get("cache").entry(definition, ...keyArgs).remember(loader)`                             |
+| `c.get("cache").get(key)`, `.set(key, value, ttl)`, `.has(key)` | `entry(...).get()`, `entry(...).set(value)`; a miss is `undefined`                           |
+| `c.get("cache").delete(key)` or `.delete([keys])`               | `entry(...).delete()` for each entry                                                        |
+| `getSystem`, `setSystem`, `deleteSystem`, `getSystemMany`, `acquireLock`, `releaseLock`, `isConfigured`, `status` | Not on `c.get("cache")` any more, and not a replacement for the removed methods: they are VitNode core's own infrastructure. Use an entry (`setIfMissing` for a first-writer-wins token), or a database lock such as `FOR UPDATE SKIP LOCKED` |
+| `MemoryCacheStore.has`                                          | Removed                                                                                     |
+
+```ts title="Removed API"
+const stats = await c
+  .get("cache")
+  .remember(`notes:stats:${year}`, 300, async () => await countNotes(c, year));
+
+await c.get("cache").delete(`notes:stats:${year}`);
+```
+
+```ts title="plugins/site-notes/src/api/cache/year-stats.cache.ts"
+import { z } from "zod";
+
+import { defineCacheEntry } from "@/api/builders";
+
+export const yearStatsCache = defineCacheEntry({
+  name: "year-stats",
+  version: 1,
+  key: (year: number) => [year],
+  schema: z.object({ notes: z.number().int().nonnegative() }),
+  ttlSeconds: 300,
+});
+
+// read:   await c.get("cache").entry(yearStatsCache, year).remember(loader);
+// expire: await c.get("cache").entry(yearStatsCache, year).delete();
+```
+
+Only `entry()` and `flush()` stay on `c.get("cache")`. A stored `null` is now a hit. [Cache API data](/docs/dev/cache/api) has the full example.
+
+</Step>
+
+<Step>
+
+### Update generated services
+
+Services from older `vitnode g service` and `vitnode g resource` runs still compile, but the current stubs keep HTTP out of the service:
+
+| Removed stub                                                                   | Current stub                                                                                    |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| `createNotesService = (deps: NotesServiceDeps) => ({ deps })`                  | `createNotesService = (_deps: NotesServiceDeps) => ({ /* operations */ })`                      |
+| Resource operations rejecting with `new HTTPException(501, ...)`               | Operations rejecting with `NotesNotImplementedError`; each route maps it to `501` with `{ error: "not_implemented", message }` |
+
+In your own services, replace a thrown `HTTPException` with a result union or a domain error, and map it to a status in the route. See [Add a service](/docs/dev/plugins/api/services#return-results-not-http-errors).
+
+</Step>
+
+</Steps>
+
+## Check the result
+
+1. Build the plugin with `pnpm vitnode build`. Type errors point at every remaining string API.
+2. Run `pnpm vitnode doctor --strict` in the plugin. It fails on an undeclared or wrong-type permission and on a task, listener or cron job on a nested module, and warns on an unguarded admin route. See [Doctor and inspect](/docs/dev/cli/doctor).
+3. Run `pnpm vitnode inspect jobs` and `pnpm vitnode inspect events`. Every task and listener shows `payload schema` as its contract, and your plugin owns its own tasks and events.
+
+## Queued tasks are durable
+
+Rows in `core_queue` survive the upgrade, and the worker parses them with the task's **new** schema before the handler runs:
+
+- **Keep the task's `name` and the plugin id**, which match rows to the handler. Old rows of a renamed task retry with `No handler registered for queue task "…"` until out of attempts.
+- **Accept what you dispatched before.** Reuse the schema your handler parsed with by hand; new fields need `.optional()` or `.default()`.
+- **A rejected row fails at once**, without retries, with `Invalid payload: <path>: <code>` in `lastError`. It stays in the table so you can dispatch a corrected task.
+
+Core's own tasks accept rows earlier versions queued. [Change a task payload](/docs/dev/advanced/queue-typed-payloads) covers later schema changes.
+
+## Cache entries are disposable
+
+Nothing in the cache needs migrating:
+
+- Old string keys under `vitnode:cache:{plugin id}:` are never read again. Keys with a TTL expire; `c.get("cache").flush()` in one of your routes removes the rest.
+- A stored value the entry's schema rejects is a miss and is deleted. Bumping `version` makes every old value a miss. See [Change a cache entry](/docs/dev/cache/typed-entries).
+
+## Custom event adapters and third-party plugins
+
+A custom `EventsApiPlugin` keeps `publish(c, envelope)` returning an `EventEmitResult`. Two things differ:
+
+- **`envelope.name` is a `string`**, and `EventEnvelope<Payload>` is generic over the payload instead of the name.
+- **`envelope.payload` is the schema's output**, validated before `publish`. Dated fields hold `Date` values, which `JSON.stringify` writes as ISO strings; the receiver parses them back with the definition's `payload` schema. See [Event payloads](/docs/dev/events/schema-events).
+
+Listeners in `c.get("core").events.listeners` still have an `event` name and `handler(c, payload, envelope)`. A plugin that listened to another plugin's event by name now imports that plugin's definition. If none is exported, ask its author: defining the same name again is refused at startup.

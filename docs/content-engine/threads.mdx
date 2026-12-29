@@ -1,0 +1,409 @@
+---
+title: Comments
+description: Add a comment section under each VitNode Content Engine record with a comment content type, the thread option and the shared ContentComments section.
+icon: Chats
+implementation:
+  objective: Add a working comment section under the records of an existing content type, built from the shared core comments API.
+  decisions:
+    - Which plugin and content type get comments? Inspect the project's plugins for content types that have a public API and a public page, and offer those; do not ask the user to type identifiers.
+    - Which page renders the section? Offer the pages that already show one record of that type.
+    - Flat comments or replies? Flat by default; replies need a `maxDepth` above 1 on the type and in the hook.
+    - Which optional actions are needed now - edit, delete, hide and restore, report? Each one is a few lines in the same adapter.
+    - 'Should new comments go live at once? Recommend `create.status: "published"`; `"draft"` keeps them private, and a container policy can hold them for approval.'
+  constraints:
+    - Define comments as their own content type with `thread`, a required relation to the commented record as `root`, a nullable self relation as `parent`, and a `publicApi.path` no other plugin on the site uses.
+    - 'Render them with `useContentComments` and `ContentComments` from `@vitnode/core/tanstack/comments`, with every `fetcher` call written inline in its callback; never copy a plugin''s comment section.'
+    - Never infer permissions from author ids; leave every action to the server's `can*` answers.
+  related:
+    - title: Comment actions
+      href: /docs/content-engine/threads-editing
+    - title: Replies
+      href: /docs/content-engine/threads-frontend
+    - title: Comments API
+      href: /docs/content-engine/comments-api
+---
+
+import { Tab, Tabs } from "fumadocs-ui/components/tabs";
+
+import { ImgDocs } from "@/components/fumadocs/img";
+import section from "./threads-comments.webp";
+
+Comments are records of a comment content type that points at the article they answer. This page adds flat comments under each article, rendered by the shared `ContentComments` section from `@vitnode/core/tanstack/comments`.
+
+## Before you begin
+
+- The article type with its public API and public page, from the beginner path up to [Content page](/docs/content-engine/public-pages). The article needs no `author` or `publicWrite`; members write through the comment type's own.
+- Member accounts to comment with.
+
+Nothing else to install: the section, its forms and its messages ship with `@vitnode/core`.
+
+<Steps>
+
+<Step>
+
+### Define the comment type
+
+Create `src/content/comment.ts`. This is the complete file:
+
+```ts title="plugins/newsroom/src/content/comment.ts"
+import { defineContentType, field } from "@vitnode/core/content";
+
+import { articleContentType } from "@/content/article";
+
+export const commentContentType = defineContentType({
+  id: "newsroom.comment",
+  tableName: "newsroom_comments",
+
+  fields: {
+    slug: field.slug({ generated: true }),
+    body: field.richText({ required: true }),
+    author: field.user(),
+    article: field.relation({
+      target: () => articleContentType,
+      required: true,
+      onDelete: "cascade",
+    }),
+    parent: field.relation({
+      self: true,
+      nullable: true,
+      onDelete: "set null",
+    }),
+  },
+
+  publication: true,
+
+  publicApi: {
+    path: "article-comments",
+    fields: [
+      "id",
+      "slug",
+      "body",
+      "article",
+      "parent",
+      "publishedAt",
+      "createdAt",
+      "updatedAt",
+    ],
+    people: ["author"],
+  },
+
+  publicWrite: {
+    ownership: { field: "author" },
+    create: { fields: ["body", "article", "parent"], status: "published" },
+  },
+
+  thread: { parent: "parent", root: "article", maxDepth: 1 },
+
+  admin: { path: "newsroom/comments", titleField: "slug" },
+});
+```
+
+| Option | Why |
+| --- | --- |
+| `article` | The comment's **root**, the record it belongs to: a required relation to another content type. `onDelete: "cascade"` removes the comments with their article |
+| `parent` | The comment being answered, or `null`. `thread` requires it even for flat comments; `maxDepth: 1` keeps every comment top level until [Replies](/docs/content-engine/threads-frontend) |
+| `slug` | `generated: true` mints a random token, because a comment has no title. The public API needs exactly one slug |
+| `publicApi.path` | The routes live at `/api/newsroom/content/article-comments/...`. Pick a path no other plugin uses: a [permalink](/docs/content-engine/threads-editing#link-reports-to-the-comment) claims it site-wide, and the Blog plugin owns `comments` |
+| `createdAt`, `updatedAt` | Let the section show when a comment was written and mark it **edited** |
+| `publicWrite` | Members post `body` under an `article`. `create.status: "published"` makes a new comment public at once. `parent` and `article` never become editable |
+
+</Step>
+
+<Step>
+
+### Create the model and register it
+
+Create `src/database/comments.ts`. `references` points the `article` relation at the articles table:
+
+```ts title="plugins/newsroom/src/database/comments.ts"
+import { createContentModel } from "@vitnode/api/content/server";
+
+import { commentContentType } from "@/content/comment";
+
+import { newsroom_articles } from "./articles";
+
+export const commentContent = createContentModel(commentContentType, {
+  references: { article: () => newsroom_articles.id },
+});
+
+export const newsroom_comments = commentContent.table;
+```
+
+Add `commentContent` to the public module in `src/config.api.ts`:
+
+```ts title="plugins/newsroom/src/config.api.ts"
+import { commentContent } from "@/database/comments"; // [!code ++]
+
+buildContentPublicModule({
+  contentTypes: [articleContent, commentContent], // [!code highlight]
+}),
+```
+
+Give staff the comment list: add `commentContent` to `buildContentAdminModule`, and its link to `src/admin/nav.tsx`:
+
+```ts title="plugins/newsroom/src/api/modules/admin/admin.module.ts"
+import { commentContent } from "@/database/comments"; // [!code ++]
+
+buildContentAdminModule({ contentTypes: [articleContent, commentContent] }),
+```
+
+```tsx title="plugins/newsroom/src/admin/nav.tsx"
+import { ChatIcon, NewspaperIcon } from "@phosphor-icons/react/ssr";
+
+import { commentContentType } from "@/content/comment"; // [!code ++]
+
+  contentTypes: [
+    {
+      definition: articleContentType,
+      icon: <NewspaperIcon aria-hidden weight="duotone" />,
+    },
+    { // [!code ++:4]
+      definition: commentContentType,
+      icon: <ChatIcon aria-hidden weight="duotone" />,
+    },
+  ],
+```
+
+</Step>
+
+<Step>
+
+### Label, build and migrate
+
+Add the comment type's labels to `src/locales/en.json`, next to `article` under `newsroom.content`, and its permission labels at the top level:
+
+```json title="plugins/newsroom/src/locales/en.json"
+{
+  "newsroom": {
+    "content": {
+      "comment": {
+        "label": "{count, plural, one {Comment} other {Comments}}",
+        "title": "Comments",
+        "desc": "What readers say under the articles.",
+        "fields": {
+          "slug": "Link",
+          "body": "Comment",
+          "author": "Author",
+          "article": "Article",
+          "parent": "Answers"
+        }
+      }
+    }
+  },
+  "newsroom:comment": "Comments",
+  "newsroom:comment:can_view": "View comments",
+  "newsroom:comment:can_create": "Create comments",
+  "newsroom:comment:can_edit": "Edit comments",
+  "newsroom:comment:can_delete": "Delete comments",
+  "newsroom:comment:can_publish": "Publish and unpublish comments",
+  "newsroom:comment:can_hide": "Hide and unhide comments"
+}
+```
+
+Build, then migrate, from the workspace root. `db:migrate` reads the built plugin:
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Build and migrate">
+
+```bash tab="bun"
+bun run build:plugins
+bun run db:migrate
+```
+
+```bash tab="pnpm"
+pnpm build:plugins
+pnpm db:migrate
+```
+
+```bash tab="npm"
+npm run build:plugins
+npm run db:migrate
+```
+
+</Tabs>
+
+The migration creates `newsroom_comments`, and the build regenerates the route types the next step uses. The thread route now answers:
+
+```bash
+curl "http://localhost:3000/api/newsroom/content/article-comments/thread?root=1"
+```
+
+```json title="200"
+{ "items": [], "pageInfo": { "endCursor": null, "hasNextPage": false, "totalCount": 0 }, "replyCount": 0, "truncated": false }
+```
+
+</Step>
+
+<Step>
+
+### Connect the comment routes
+
+Create `src/pages/article-comments.tsx`:
+
+```tsx title="plugins/newsroom/src/pages/article-comments.tsx"
+import {
+  ContentComments,
+  contentCommentsQueryOptions,
+  useContentComments,
+} from "@vitnode/core/tanstack/comments";
+import { fetcher } from "@vitnode/core/tanstack/fetcher";
+
+import { manifest } from "@/manifest.gen";
+
+/** The thread under one article, shared by the page's loader and its section. */
+const articleCommentsThread = (articleId: number) => ({
+  queryKey: [manifest.id, "comments", articleId],
+  thread: async ({ after, first }: { after: null | string; first: number }) =>
+    await fetcher({
+      plugin: manifest.id,
+      method: "get",
+      module: "content/article-comments",
+      path: "/thread",
+      args: {
+        query: { root: String(articleId), first, ...(after ? { after } : {}) },
+      },
+    }),
+});
+
+/** Warms the first page of comments in the article page's loader. */
+export const articleCommentsQueryOptions = (articleId: number) =>
+  contentCommentsQueryOptions(articleCommentsThread(articleId));
+
+export const ArticleComments = ({ articleId }: { articleId: number }) => {
+  const comments = useContentComments({
+    ...articleCommentsThread(articleId),
+    create: async ({ body, parentId }) =>
+      await fetcher({
+        plugin: manifest.id,
+        method: "post",
+        module: "content/article-comments",
+        path: "/",
+        args: {
+          body: { values: { article: articleId, body, parent: parentId } },
+        },
+      }),
+  });
+
+  return <ContentComments className="border-t pt-8" comments={comments} />;
+};
+```
+
+Each callback is one inline `fetcher` call that returns its response unchanged, so a wrong module or path is a compile error.
+
+| Part | Does |
+| --- | --- |
+| `queryKey` | Names this article's thread in the TanStack Query cache. Every write refreshes it, and the loader warms it |
+| `thread` | Reads one page from the cursor and page size the section passes. **Load more comments** asks for the next |
+| `create` | Posts the text and `parentId`, always `null` for flat comments. Without `create`, the section has no composer |
+| `ContentComments` | Renders the list, the composer and the loading, empty and error states. It posts through the [write form helpers](/docs/content-engine/public-write-form-api) and keeps the text when the server refuses it |
+
+</Step>
+
+<Step>
+
+### Show it below the article
+
+In `src/pages/article-page.tsx`, warm the first page of comments in the loader:
+
+```tsx title="plugins/newsroom/src/pages/article-page.tsx"
+import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
+
+import { ArticleComments, articleCommentsQueryOptions } from "./article-comments"; // [!code ++]
+
+export const route = defineRoute({
+  load: async ({ context, params }) => {
+    const page = await loadArticle(params.slug);
+    // [!code ++:5]
+    // The first page of comments arrives with the article's HTML. A failure
+    // leaves the section to show its own error instead of breaking the page.
+    await context.queryClient
+      .infiniteQuery(articleCommentsQueryOptions(page.item.id))
+      .catch(() => null);
+
+    return page;
+  },
+
+  head: ({ loaderData }) =>
+    contentDeliveryPageHead(loaderData?.metadata, {
+      title: loaderData?.item.title,
+    }),
+});
+```
+
+- `definePluginRoute` from [Content page](/docs/content-engine/public-pages) has no query client. Switch to `defineRoute` as shown.
+- If [Embedded list](/docs/content-engine/public-lists-embed) already warms **Latest articles** here, run both with `Promise.all`.
+
+Render the section at the end of `<article>`, after the body:
+
+```tsx title="plugins/newsroom/src/pages/article-page.tsx"
+      <RichTextContent
+        className="leading-relaxed text-pretty"
+        content={item.body}
+      />
+
+      <ArticleComments articleId={item.id} /> {/* [!code ++] */}
+    </article>
+```
+
+Load the section's messages with the page in `src/routes.ts`, so they arrive with its HTML:
+
+```ts title="plugins/newsroom/src/routes.ts"
+  page("/news/:slug", {
+    component: lazy(() => import("./pages/article-page")),
+    messages: ["newsroom.articles", "core.comments"], // [!code highlight]
+  }),
+```
+
+</Step>
+
+</Steps>
+
+## Check the result
+
+Open `/news/welcome-to-the-newsroom`, the article staff created in [First content type](/docs/content-engine/create-a-content-type) and published in [Drafts & publishing](/docs/content-engine/publication):
+
+1. Signed out, the section shows **No comments yet** and no composer. Guests can read comments but not write them.
+2. Sign in as a member, click **Write a comment…**, write something and click **Post comment**. **Comment posted** appears, the comment shows with your name and the heading reads **1 comment**.
+3. Reload the page. The comment is still there.
+4. Comment as another member. The heading reads **2 comments**.
+
+The screenshot also has [Reactions](/docs/content-engine/reactions), so each comment starts with a reaction button.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={section}
+  alt="A comment thread with Leo Martins's comment and Dev Patel's reply, then Nadia Haddad's comment, each with reactions, a Write a reply field and More actions, and a Write a comment field at the bottom"
+/>
+
+## New comment status
+
+`POST /article-comments` answers `201` with the stored comment. The section reads its `status` and `approval`:
+
+| `status` | `approval` | When | The section says |
+| --- | --- | --- | --- |
+| `"published"` | `null` | `create.status: "published"` | **Comment posted**, and the thread refreshes |
+| `"draft"` | `null` | `create.status: "draft"` | **Comment saved as a draft**. The list and count don't change; staff publish it in the AdminCP |
+| `"draft"` | `{ status: "pending" }` | The article's container holds new comments for approval | **Your comment is waiting for a moderator** |
+
+Newsroom articles aren't filed in a container, so their comments are never pending. For pending comments, mark the root relation `container: true` and give its target a `field.container()` whose definition has `policies`, as the Forum plugin does:
+
+```ts title="plugins/forum/src/content/comment.ts (excerpt)"
+topic: field.relation({
+  target: () => topicContentType,
+  required: true,
+  container: true, // the comment follows its topic's forum and its rules
+  onDelete: "cascade",
+}),
+```
+
+A moderator then sets **New posts** to **Wait for approval** in a forum's [publishing rules](/docs/content-engine/container-policies). See [Approvals](/docs/content-engine/approvals#drafts-and-approval) for drafts versus pending submissions.
+
+## Server checks
+
+| Case | Result |
+| --- | --- |
+| Signed out | `POST /article-comments` answers `401` |
+| Bad placement: the article isn't public, the parent is under another article, or the depth exceeds `maxDepth` | `400`. The section shows why and keeps the text |
+| Unpublished article | Its comments drop out of the thread, and their routes answer `404` |
+| Hidden article | Its authors, editors and moderators keep the conversation, never cached. Everyone else gets `404` |
+| Repeated clicks | **Post comment** is disabled while the request runs |

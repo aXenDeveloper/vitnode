@@ -22,8 +22,7 @@ const PLUGIN_ID = "@vitnode/example";
 const ADMIN_ID = 1;
 
 const pages = createContentModel(testLocalizedPageContentType);
-// Localized and editorial but with no `publicApi`, so `editorial.preview` cannot
-// be enabled on it at all - which is what makes the route conditional.
+// No `publicApi`, so `editorial.preview` cannot be enabled on it.
 const guides = createContentModel(testLocalizedGuideContentType);
 
 const translationRow = (overrides: Record<string, unknown> = {}) => ({
@@ -44,9 +43,7 @@ const harness = async ({ secret = SECRET }: { secret?: string } = {}) => {
     create: vi.fn(),
     delete: vi.fn(),
     exists: vi.fn(),
-    // Stage 8 reads the base row's publication state to decide whether a
-    // translation's address is publicly reachable. Resolved as "published" so
-    // these suites keep exercising what they were written for.
+    // Published, so a translation's address counts as publicly reachable.
     findBasePublication: vi
       .fn()
       .mockResolvedValue({ publishedAt: new Date(0), status: "published" }),
@@ -117,8 +114,7 @@ const harness = async ({ secret = SECRET }: { secret?: string } = {}) => {
 
 beforeEach(() => {
   vi.restoreAllMocks();
-  // The harness puts the key on `core`, exactly as the global middleware does
-  // after resolving it once. No environment variable is involved.
+  // On `core`, where the global middleware puts the resolved key.
   vi.unstubAllEnvs();
 });
 
@@ -150,8 +146,6 @@ describe("minting a locale preview link", () => {
       await app.request("/7/translations/pl/preview", { method: "post" })
     ).json()) as { revisionId: number; translationRevisionId: number };
 
-    // A localized page is a record plus a translation. Freezing one would let
-    // the other drift under the reviewer.
     expect(body.revisionId).toBe(812);
     expect(body.translationRevisionId).toBe(915);
   });
@@ -207,8 +201,6 @@ describe("minting a locale preview link", () => {
     const { app, translations } = await harness();
     translations.findByLocale.mockResolvedValue(null);
 
-    // The button is on a language tab. A link that quietly previewed a
-    // different language would be worse than no link.
     const response = await app.request("/7/translations/pl/preview", {
       method: "post",
     });
@@ -241,8 +233,7 @@ describe("minting a locale preview link", () => {
       await app.request("/7/translations/pl/preview", { method: "post" })
     ).json()) as { revisionId: number; translationRevisionId: number };
 
-    // `0` in either slot means "the live row is read for that half", which is
-    // the only honest answer when there is nothing recorded to show.
+    // `0` means "the live row is read for that half".
     expect(body).toMatchObject({ revisionId: 0, translationRevisionId: 0 });
   });
 });

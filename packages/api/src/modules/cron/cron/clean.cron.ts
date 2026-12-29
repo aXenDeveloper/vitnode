@@ -8,8 +8,10 @@ import { core_admin_sessions } from "@/database/admins";
 import {
   core_sessions,
   core_sessions_known_devices,
+  core_users_known_devices,
 } from "@/database/sessions";
 import {
+  core_password_attempts,
   core_users_confirm_emails,
   core_users_forgot_password,
 } from "@/database/users";
@@ -38,11 +40,9 @@ export const isOrphanedDevice = (
 export const cleanCron = buildCron({
   name: "clean",
   description: "Clean up expired sessions, tokens and finished queue tasks",
-  // Run every 1 hour
   schedule: "0 * * * *",
   handler: async c => {
     await c.get("db").transaction(async tx => {
-      // Delete expired sessions
       await tx
         .delete(core_sessions)
         .where(lt(core_sessions.expiresAt, new Date()));
@@ -52,12 +52,27 @@ export const cleanCron = buildCron({
 
       await tx.delete(core_sessions_known_devices).where(isOrphanedDevice(tx));
 
-      // Delete expired forgot password tokens
+      // Forget browsers whose device cookie has expired by now: they come
+      // back as a new device anyway.
+      await tx
+        .delete(core_users_known_devices)
+        .where(
+          lt(
+            core_users_known_devices.lastSignInAt,
+            new Date(
+              Date.now() - c.get("core").authorization.deviceCookieExpires,
+            ),
+          ),
+        );
+
+      await tx
+        .delete(core_password_attempts)
+        .where(lt(core_password_attempts.expiresAt, new Date()));
+
       await tx
         .delete(core_users_forgot_password)
         .where(lt(core_users_forgot_password.expiresAt, new Date()));
 
-      // Delete expired email confirmation tokens
       await tx
         .delete(core_users_confirm_emails)
         .where(lt(core_users_confirm_emails.expiresAt, new Date()));

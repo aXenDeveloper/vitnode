@@ -1,5 +1,9 @@
 import type { Context } from "hono";
+import type { RateLimiterAbstract } from "rate-limiter-flexible";
 
+import RateLimiterRes from "rate-limiter-flexible/lib/RateLimiterRes.js";
+
+import type { SiteOgImageTheme } from "./metadata";
 import type {
   OgImageConfig,
   OgImageFont,
@@ -12,6 +16,10 @@ import type {
 } from "./og-image/types";
 
 import { fingerprint } from "../content/hash";
+import {
+  createRateLimiter,
+  rateLimitKey,
+} from "../middlewares/rate-limiter.middleware";
 import { CONFIG } from "./config";
 import {
   GEIST_BOLD_WOFF2,
@@ -42,6 +50,15 @@ export const OG_IMAGE_TYPE = "image/png";
 
 /** The family the built-in Geist is registered under. Not "Geist": Takumi bundles a Latin-only Geist under that name. */
 export const OG_IMAGE_DEFAULT_FONT_FAMILY = "VitNode Sans";
+
+const LIGHT_THEME: OgImageTheme = {
+  accent: "#3261bf",
+  background: "#fbfcff",
+  fontFamily: OG_IMAGE_DEFAULT_FONT_FAMILY,
+  foreground: "#101c33",
+  glowOpacity: 0.25,
+  muted: "#445270",
+};
 
 const DEFAULT_THEME: OgImageTheme = {
   accent: "#3368d0",
@@ -77,23 +94,28 @@ const decodeBase64 = (value: string): Uint8Array => {
   return bytes;
 };
 
-let builtInFonts: OgImageFont[] | undefined;
+// Keep the public synchronous data property, but only decode the two WOFF2
+// files when the first social card actually needs them.
+const builtInFont = (encoded: string, weight: number): OgImageFont => {
+  let bytes: OgImageFont["data"] | undefined;
 
-const defaultFonts = (): OgImageFont[] =>
-  (builtInFonts ??= [
-    {
-      data: decodeBase64(GEIST_REGULAR_WOFF2),
-      name: OG_IMAGE_DEFAULT_FONT_FAMILY,
-      style: "normal",
-      weight: 400,
+  return {
+    get data() {
+      return (bytes ??= decodeBase64(encoded));
     },
-    {
-      data: decodeBase64(GEIST_BOLD_WOFF2),
-      name: OG_IMAGE_DEFAULT_FONT_FAMILY,
-      style: "normal",
-      weight: 700,
+    set data(value) {
+      bytes = value;
     },
-  ]);
+    name: OG_IMAGE_DEFAULT_FONT_FAMILY,
+    style: "normal",
+    weight,
+  };
+};
+
+const defaultFonts = [
+  builtInFont(GEIST_REGULAR_WOFF2, 400),
+  builtInFont(GEIST_BOLD_WOFF2, 700),
+];
 
 const DEFAULT_LOGO_HEIGHT = 56;
 const MAX_LOGO_HEIGHT = 160;
@@ -252,7 +274,7 @@ export const resolveOgImageConfig = ({
 
   return {
     enabled: config?.enabled ?? true,
-    fonts: [...defaultFonts(), ...(config?.fonts ?? [])],
+    fonts: [...defaultFonts, ...(config?.fonts ?? [])],
     logo,
     template: config?.template ?? DefaultOgImageTemplate,
     templates,
@@ -291,15 +313,33 @@ export const ogImageApiUrl = (
   return url.href;
 };
 
-/** The base props every card shares: the site name, logo, domain and theme. */
+/**
+ * Resolves the site's branding. An explicit palette keeps the configured font
+ * and recolours the SVG wordmark for the new background.
+ */
 export const ogImageBaseProps = (
   c: Context,
-): Pick<OgImageTemplateProps, "domain" | "logo" | "siteName" | "theme"> => ({
-  domain: CONFIG.web.host,
-  logo: c.get("core").ogImage.logo,
-  siteName: c.get("core").metadata.title,
-  theme: c.get("core").ogImage.theme,
-});
+  preset?: SiteOgImageTheme,
+): Pick<OgImageTemplateProps, "domain" | "logo" | "siteName" | "theme"> => {
+  const { metadata, ogImage } = c.get("core");
+  const { logo } = ogImage;
+  const theme = preset
+    ? {
+        ...(preset === "light" ? LIGHT_THEME : DEFAULT_THEME),
+        fontFamily: ogImage.theme.fontFamily,
+      }
+    : ogImage.theme;
+
+  return {
+    domain: CONFIG.web.host,
+    logo:
+      logo && theme.foreground !== ogImage.theme.foreground
+        ? { ...logo, src: ogImageLogoSrc(logo, theme.foreground) }
+        : logo,
+    siteName: metadata.title,
+    theme,
+  };
+};
 
 /**
  * Draws one card as PNG bytes with Takumi, on whichever backend its package
@@ -316,7 +356,7 @@ export const renderOgImage = async (
 ): Promise<Uint8Array> => {
   const { render } = await import("takumi-js");
   return await render(template(props), {
-    emoji: "from-font",
+    emoji: false,
     fonts: c.get("core").ogImage.fonts,
     format: "png",
     height: OG_IMAGE_HEIGHT,
@@ -324,10 +364,40 @@ export const renderOgImage = async (
   });
 };
 
+/** Cards one address may have drawn per minute: far less than plain reads, as each is rendered from scratch. */
+const RENDERS_PER_MINUTE = 60;
+
+// Per process on purpose, even with Redis: what a render costs is this
+// instance's CPU.
+let renderLimiter: RateLimiterAbstract | undefined;
+
+/** Seconds until the address may have a card drawn again, or `null` when it may now. */
+const renderRetryAfter = async (c: Context): Promise<null | number> => {
+  if (CONFIG.node_development) return null;
+  renderLimiter ??= createRateLimiter({
+    duration: 60,
+    keyPrefix: "vitnode-api-og-image-rate-limiter",
+    points: RENDERS_PER_MINUTE,
+  });
+
+  try {
+    await renderLimiter.consume(rateLimitKey(c.get("ipAddress")));
+
+    return null;
+  } catch (rejection) {
+    // Anything else is the limiter failing, which must not cost a card.
+    return rejection instanceof RateLimiterRes
+      ? Math.ceil(rejection.msBeforeNext / 1000)
+      : null;
+  }
+};
+
 /**
  * A route's answer with one drawn card: `200` with the PNG, cached for a year
  * when the request's `v` matches `version` and for an hour otherwise, or
- * `503` when the renderer fails (logged). Server-only.
+ * `503` when the renderer fails (logged). One address gets 60 cards a minute
+ * from an instance, then `429` with `Retry-After`; not in development.
+ * Server-only.
  *
  * Draw only what anyone may see - the route must have checked that the record
  * or profile is public before calling this.
@@ -356,6 +426,14 @@ export const ogImageResponse = async (
     version?: string;
   } = {},
 ): Promise<Response> => {
+  const retryAfter = await renderRetryAfter(c);
+  if (retryAfter !== null) {
+    return c.json({ error: "Too Many Requests", retryAfter }, 429, {
+      "Cache-Control": "no-store",
+      "Retry-After": `${retryAfter}`,
+    });
+  }
+
   let png: Uint8Array;
   try {
     png = await renderOgImage(c, props, template);

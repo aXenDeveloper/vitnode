@@ -30,6 +30,20 @@ export const matchesPlugin = (plugin: DiscoveredPlugin, query: string) =>
   shortNameOf(plugin.id) === query ||
   (plugin.root !== null && basename(plugin.root) === query);
 
+/** The line that names the plugin whose results follow. */
+export const renderTarget = (
+  ui: Ui,
+  cwd: string,
+  { id, root }: { id: string; root: null | string },
+) => {
+  const where = root === null ? "" : toDisplayPath(relative(cwd, root)) || ".";
+  ui.line(
+    ui.mode === "plain"
+      ? `${id}${where ? ` (${where})` : ""}`
+      : `  ${ui.colors.bold(id)}  ${ui.colors.muted(where)}`,
+  );
+};
+
 export const renderCheck = (ui: Ui, check: PluginCheck) => {
   const summary = check.summary ?? "";
 
@@ -121,15 +135,7 @@ export const runPluginValidateCommand = async (
   for (const [index, target] of targets.entries()) {
     // The header already ends with a blank line.
     if (index > 0) ui.line();
-    const where =
-      target.root === null
-        ? ""
-        : toDisplayPath(relative(cwd, target.root)) || ".";
-    ui.line(
-      ui.mode === "plain"
-        ? `${target.id}${where ? ` (${where})` : ""}`
-        : `  ${ui.colors.bold(target.id)}  ${ui.colors.muted(where)}`,
-    );
+    renderTarget(ui, cwd, target);
 
     if (target.root === null) {
       renderCheck(ui, {

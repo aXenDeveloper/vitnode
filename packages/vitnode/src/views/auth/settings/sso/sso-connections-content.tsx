@@ -10,7 +10,7 @@ import type { SsoProfileSnapshot } from "./sso-fields-group";
 
 import { normalizeSSOProviders } from "../../sso/providers";
 import { SETTINGS_ROW, SettingsGroup } from "../settings-group";
-import { SsoAccountsGroup } from "./sso-accounts-group";
+import { type RenderSsoAccess, SsoAccountsGroup } from "./sso-accounts-group";
 import { SsoFieldsGroup } from "./sso-fields-group";
 import { SsoSyncGroup } from "./sso-sync-group";
 
@@ -20,23 +20,26 @@ export const SsoConnectionsContent = ({
   onSavePreferences,
   onStart,
   profile,
+  renderAccess,
 }: {
   data: SsoConnectionsApi;
   onDisconnect: DisconnectSsoConnection;
   onSavePreferences: SaveSsoPreferences;
   onStart: StartSsoConnection;
   profile: SsoProfileSnapshot;
+  renderAccess?: RenderSsoAccess;
 }) => {
   const views = normalizeSSOProviders(
     data.providers.map(({ icon, id, name }) => ({ icon, id, name })),
   );
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-5">
       <SsoAccountsGroup
         data={data}
         onDisconnect={onDisconnect}
         onStart={onStart}
+        renderAccess={renderAccess}
         views={views}
       />
       <SsoFieldsGroup
@@ -72,7 +75,7 @@ const SkeletonGroup = ({ rows }: { rows: number }) => (
 );
 
 export const SsoConnectionsSkeleton = () => (
-  <div aria-hidden="true" className="flex flex-col gap-8">
+  <div aria-hidden="true" className="flex flex-col gap-5">
     <SkeletonGroup rows={3} />
     <SkeletonGroup rows={3} />
   </div>

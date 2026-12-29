@@ -216,7 +216,7 @@ describe("GET /admin/users/{id}/notification-preferences", () => {
     expect(typeOf(body, COMMENT)?.value).toEqual({
       email: "weekly",
       inApp: false,
-      push: true,
+      push: false,
     });
   });
 

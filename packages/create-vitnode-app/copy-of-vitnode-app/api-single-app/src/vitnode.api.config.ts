@@ -2,8 +2,7 @@ import { coreRelations } from "@vitnode/api/database/relations";
 import { postgresDatabase } from "@vitnode/api/lib/postgres-database";
 import { buildApiConfig } from "@vitnode/api/vitnode.config";
 
-import { contentModules } from "./content-modules.gen";
-import { frontendPlugins } from "./plugin-inventory.gen";
+import { contentModules, frontendPlugins } from "./generated/api-config.gen";
 import { vitNodeConfig } from "./vitnode.config";
 
 export const POSTGRES_URL =

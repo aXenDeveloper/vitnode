@@ -1,0 +1,113 @@
+---
+title: Variants
+description: A widget variant sets how one instance looks, stored beside its data. Declare variants in defineWidget and the editor adds a picker.
+icon: Shapes
+---
+
+A variant is a named look for one widget instance, such as `grid`, `list` or `compact`, stored beside its data. Use it when the same content needs another arrangement, instead of a second widget type or a styling field.
+
+{/* Image prompt: Three side-by-side cards showing the same three feature items rendered three ways - as a 3-column grid of cards, as a stacked list with one item per row, and as a dense two-line summary. Above them a single shared data panel with the words "Data (one copy)" connected by three arrows to the three renderings, each labelled grid, list and compact. Clean dark UI, blue accents, 1600x900. */}
+
+## Declare variants
+
+Add `variants` and, optionally, `defaultVariant` to `defineWidget`:
+
+```tsx title="plugins/newsroom/src/widgets/features.tsx (excerpt)"
+import { SparkleIcon } from '@phosphor-icons/react/ssr'
+
+export const featuresWidget = defineWidget({
+  component: Features,
+  defaultVariant: 'grid',
+  description:
+    'Up to three features, told the same way in three different shapes.',
+  fields: featuresFields,
+  icon: SparkleIcon,
+  id: 'features',
+  name: 'Features',
+  variants: [
+    { description: 'Cards side by side.', id: 'grid', label: 'Grid' },
+    {
+      description: 'One per row, with room to explain.',
+      id: 'list',
+      label: 'List',
+    },
+    { description: 'A dense summary.', id: 'compact', label: 'Compact' },
+  ],
+})
+```
+
+| Key              | Rule                                                                                                                       |
+| :--------------- | :------------------------------------------------------------------------------------------------------------------------- |
+| `variants`       | A list of `{ id, label?, description? }`. Leave it off for a widget with one look: `variants: []` throws                   |
+| `defaultVariant` | Must name a declared variant. Setting it without `variants` throws                                                         |
+| `id`             | Lowercase letters, digits and single hyphens, up to 32 characters. Unique within the widget, because instances store only the id |
+| `label`          | What the editor shows. Defaults to the id in sentence case, so `grid` shows as `Grid`                                      |
+
+`defineWidget` throws a `BlockError` for each broken rule.
+
+## Read the variant in the component
+
+The component receives `variant` as a prop next to `data`:
+
+```tsx
+const Features = ({ data, variant }: WidgetComponentProps<FeaturesData>) => (
+  <section className={variant === 'compact' ? 'gap-2' : 'gap-4'}>
+    <h2>{data.heading}</h2>
+    {/* same data, three arrangements */}
+  </section>
+)
+```
+
+`variant` is `string | undefined`. It is `undefined` only when nobody picked one and the widget has no `defaultVariant`, so `variant ?? 'grid'` gives a single answer.
+
+## Stored shape
+
+`variant` is an optional key on the instance, a sibling of `data`:
+
+```json
+{
+  "id": "01JC4Z8N9WQKX7R2M5T6V3B8HD",
+  "type": "newsroom:features",
+  "variant": "list",
+  "data": {
+    "heading": "One block, three shapes",
+    "primary": { "title": "Data" }
+  }
+}
+```
+
+Switching the variant never touches or re-validates `data`. An instance without the key, including one stored before the widget declared variants, takes the `defaultVariant`.
+
+## Resolution
+
+```ts
+import { resolveWidgetVariant } from '@vitnode/core/widgets'
+
+resolveWidgetVariant(featuresWidget, undefined) // { kind: "resolved", variant: "grid" }
+resolveWidgetVariant(featuresWidget, 'list') // { kind: "resolved", variant: "list" }
+resolveWidgetVariant(featuresWidget, 'carousel') // { kind: "unknown",  variant: "carousel" }
+```
+
+| Stored       | Declared                 | Result                                         |
+| :----------- | :----------------------- | :--------------------------------------------- |
+| nothing      | `defaultVariant: "grid"` | The component gets `"grid"`                    |
+| nothing      | no default               | The component gets `undefined`                 |
+| `"list"`     | `"list"` is declared     | The component gets `"list"`                    |
+| `"carousel"` | not declared             | **Unknown.** The page shows a fallback instead |
+
+An unknown variant, for example after a widget drops one, is never replaced by the default and never deleted. The properties panel shows the stored value and offers the declared variants, so an editor can fix it in one click. The API refuses to save an unknown variant, naming the ones the widget offers.
+
+## In the editor
+
+Select a widget with more than one variant, and a **Variant** picker appears above its fields in the properties panel. Picking one updates the page, marks the zone unsaved and keeps the instance's id and `data`. A widget with one variant or none shows no picker, unless its stored variant is unknown.
+
+## Variant, widget type, Area or field
+
+| You want                                                   | Use                                                    |
+| :--------------------------------------------------------- | :----------------------------------------------------- |
+| The same content in a different arrangement                | A variant                                              |
+| Different content, or a field only one look has            | Two widget types                                       |
+| Widgets side by side in columns                            | An [Area](/docs/dev/widgets/layout-areas)              |
+| Something an editor types, such as prose, a URL or a number | A field                                               |
+
+If changing the option makes you want to reword the copy, it is data. If the copy reads the same either way, it is a variant.
