@@ -20,7 +20,7 @@ import {
   StarIcon,
   TrashIcon,
 } from "@phosphor-icons/react/ssr";
-import { formatBytes } from "@vitnode/api/lib/format-bytes";
+import { StorageMeter } from "@/components/ui/storage-meter";
 import { cn } from "cn";
 import React from "react";
 
@@ -204,18 +204,7 @@ export const Sidebar = ({
               </Button>
             )}
           </div>
-          {!!maxTotalBytes && (
-            <progress
-              aria-label={t("storage")}
-              max={maxTotalBytes}
-              value={Math.min(maxTotalBytes, data.usedBytes)}
-              className="accent-primary h-1.5 w-full overflow-hidden rounded-full"
-            />
-          )}
-          <div className="text-muted-foreground text-xs tabular-nums">
-            {formatBytes(data.usedBytes)}
-            {maxTotalBytes ? " / " + formatBytes(maxTotalBytes) : ""}
-          </div>
+          <StorageMeter className="text-xs" hideLabel label={t("storage")} limitBytes={maxTotalBytes} usedBytes={data.usedBytes} />
         </div>
       )}
     </aside>
