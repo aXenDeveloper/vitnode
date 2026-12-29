@@ -8,6 +8,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocation } from "@tanstack/react-router";
 import { ConfirmActionAlertDialog } from "@vitnode/core/components/confirm-action/confirm-action-alert-dialog";
 import { Button } from "@vitnode/core/components/ui/button";
+import { Card, CardContent } from "@vitnode/core/components/ui/card";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { useState } from "react";
@@ -127,136 +128,137 @@ const Purchases = () => {
         {offers.map(item => {
           const selected = choice && matches(choice.item, item);
           return (
-            <article
-              className="space-y-3 rounded-xl border p-5"
-              key={String(item.productId) + item.variant}
-            >
-              <h2 className="font-semibold">
-                {item.name} · {item.variant}
-              </h2>
-              <p>
-                {item.store} · {item.days} {t("days")} ·{" "}
-                {price(item.amount, item.currency)}
-              </p>
-              {item.until && (
+            <Card key={String(item.productId) + item.variant} render={<article />}>
+              <CardContent className="space-y-3">
+                <h2 className="font-semibold">
+                  {item.name} · {item.variant}
+                </h2>
                 <p>
-                  {t("until")} · {date(item.until)}
+                  {item.store} · {item.days} {t("days")} ·{" "}
+                  {price(item.amount, item.currency)}
                 </p>
-              )}
-              {selected ? (
-                <Button
-                  isLoading={create.isPending}
-                  onClick={() => create.mutate(choice)}
-                >
-                  <CheckIcon aria-hidden />
-                  {t("accept")}
-                </Button>
-              ) : (
-                <Button
-                  disabled={create.isPending}
-                  onClick={() => choose({ item, key: crypto.randomUUID() })}
-                >
-                  <ShoppingBagIcon aria-hidden weight="duotone" />
-                  {t("choose")}
-                </Button>
-              )}
-            </article>
+                {item.until && (
+                  <p>
+                    {t("until")} · {date(item.until)}
+                  </p>
+                )}
+                {selected ? (
+                  <Button
+                    isLoading={create.isPending}
+                    onClick={() => create.mutate(choice)}
+                  >
+                    <CheckIcon aria-hidden />
+                    {t("accept")}
+                  </Button>
+                ) : (
+                  <Button
+                    disabled={create.isPending}
+                    onClick={() => choose({ item, key: crypto.randomUUID() })}
+                  >
+                    <ShoppingBagIcon aria-hidden weight="duotone" />
+                    {t("choose")}
+                  </Button>
+                )}
+              </CardContent>
+            </Card>
           );
         })}
       </div>
       {!orders.length && <p>{t("empty")}</p>}
       {orders.map(o => (
-        <article className="space-y-2 rounded-xl border p-4" key={o.id}>
-          <h2>
-            {o.item.name} · {o.item.variant} ·{" "}
-            {price(o.item.amount, o.item.currency)}
-          </h2>
-          <small>
-            {date(o.created)} · {o.id}
-          </small>
-          <p>{t(o.state)}</p>
-          {o.accessPath && delivered.has(o.id) && (
-            <a
-              className="text-primary inline-flex min-h-11 items-center underline-offset-4 hover:underline"
-              href={o.accessPath}
-            >
-              {t("access")}
-            </a>
-          )}
-          {jobs
-            .filter(j => j.orderId === o.id)
-            .map(j => (
-              <p key={j.key}>
-                {t(j.status)} · {j.receipt}
-              </p>
-            ))}
-          {refunds
-            .filter(r => r.orderId === o.id)
-            .map(r => (
-              <p key={r.id}>
-                {t("refunds")} · {price(r.amount, o.item.currency)} ·{" "}
-                {t(r.status)}
-              </p>
-            ))}
-          <details>
-            <summary>{t("receipt")}</summary>
-            <p>
-              {o.item.store} · {o.item.quantity} × {o.item.name} · {o.item.days}{" "}
-              {t("days")} · {price(o.item.amount, o.item.currency)}
-            </p>
-          </details>
-          {o.selfService && delivered.has(o.id) && !requested.has(o.id) && (
-            <ConfirmActionAlertDialog
-              title={t("request_title", { name: o.item.name })}
-              description={t("request_desc")}
-              textSubmit={t("request")}
-              onSubmit={async ({ onClose }) => {
-                const result = await fetcher({
-                  plugin,
-                  module: "shop",
-                  path: "/request-refund",
-                  method: "post",
-                  args: { body: { id: o.id } },
-                }).catch(() => null);
-                if (result?.ok) {
-                  toast.success(t("request_sent"), {
-                    description: t("request_wait"),
-                  });
-                  onClose();
-                } else if (result?.status === 409) {
-                  toast.warning(t("request_manual"), {
-                    description: t("request_contact", { id: o.id }),
-                  });
-                  onClose();
-                } else toast.error(t("failed"));
-                await query.refetch();
-              }}
-            >
-              <Button variant="outline" size="sm">
-                {t("request")}
-              </Button>
-            </ConfirmActionAlertDialog>
-          )}
-          {o.state === "waiting" && (
-            <div className="flex flex-wrap gap-2">
-              <Button
-                disabled={!enabled || checkout.isPending}
-                onClick={() => checkout.mutate({ id: o.id, refresh: false })}
+        <Card key={o.id} render={<article />}>
+          <CardContent className="space-y-2">
+            <h2>
+              {o.item.name} · {o.item.variant} ·{" "}
+              {price(o.item.amount, o.item.currency)}
+            </h2>
+            <small>
+              {date(o.created)} · {o.id}
+            </small>
+            <p>{t(o.state)}</p>
+            {o.accessPath && delivered.has(o.id) && (
+              <a
+                className="text-primary inline-flex min-h-11 items-center underline-offset-4 hover:underline"
+                href={o.accessPath}
               >
-                <CreditCardIcon aria-hidden weight="duotone" />
-                {t("pay")}
-              </Button>
-              <Button
-                disabled={checkout.isPending}
-                onClick={() => checkout.mutate({ id: o.id, refresh: true })}
-                variant="outline"
+                {t("access")}
+              </a>
+            )}
+            {jobs
+              .filter(j => j.orderId === o.id)
+              .map(j => (
+                <p key={j.key}>
+                  {t(j.status)} · {j.receipt}
+                </p>
+              ))}
+            {refunds
+              .filter(r => r.orderId === o.id)
+              .map(r => (
+                <p key={r.id}>
+                  {t("refunds")} · {price(r.amount, o.item.currency)} ·{" "}
+                  {t(r.status)}
+                </p>
+              ))}
+            <details>
+              <summary>{t("receipt")}</summary>
+              <p>
+                {o.item.store} · {o.item.quantity} × {o.item.name} · {o.item.days}{" "}
+                {t("days")} · {price(o.item.amount, o.item.currency)}
+              </p>
+            </details>
+            {o.selfService && delivered.has(o.id) && !requested.has(o.id) && (
+              <ConfirmActionAlertDialog
+                title={t("request_title", { name: o.item.name })}
+                description={t("request_desc")}
+                textSubmit={t("request")}
+                onSubmit={async ({ onClose }) => {
+                  const result = await fetcher({
+                    plugin,
+                    module: "shop",
+                    path: "/request-refund",
+                    method: "post",
+                    args: { body: { id: o.id } },
+                  }).catch(() => null);
+                  if (result?.ok) {
+                    toast.success(t("request_sent"), {
+                      description: t("request_wait"),
+                    });
+                    onClose();
+                  } else if (result?.status === 409) {
+                    toast.warning(t("request_manual"), {
+                      description: t("request_contact", { id: o.id }),
+                    });
+                    onClose();
+                  } else toast.error(t("failed"));
+                  await query.refetch();
+                }}
               >
-                <ArrowsClockwiseIcon aria-hidden />
-                {t("sync")}
-              </Button>
-            </div>
-          )}
-        </article>
+                <Button variant="outline" size="sm">
+                  {t("request")}
+                </Button>
+              </ConfirmActionAlertDialog>
+            )}
+            {o.state === "waiting" && (
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  disabled={!enabled || checkout.isPending}
+                  onClick={() => checkout.mutate({ id: o.id, refresh: false })}
+                >
+                  <CreditCardIcon aria-hidden weight="duotone" />
+                  {t("pay")}
+                </Button>
+                <Button
+                  disabled={checkout.isPending}
+                  onClick={() => checkout.mutate({ id: o.id, refresh: true })}
+                  variant="outline"
+                >
+                  <ArrowsClockwiseIcon aria-hidden />
+                  {t("sync")}
+                </Button>
+              </div>
+            )}
+          </CardContent>
+        </Card>
       ))}
     </section>
   );

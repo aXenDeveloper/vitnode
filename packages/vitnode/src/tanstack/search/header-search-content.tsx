@@ -7,12 +7,7 @@ import {
   HashIcon,
   MagnifyingGlassIcon,
 } from "@phosphor-icons/react/ssr";
-import {
-  keepPreviousData,
-  type QueryClient,
-  useQueries,
-  useQuery,
-} from "@tanstack/react-query";
+import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import React from "react";
 import { useDebouncedCallback } from "use-debounce";
@@ -42,8 +37,8 @@ import {
 } from "@/views/search/search-suggest-query";
 
 import { useLocale } from "../i18n/locale";
-import { GLOBAL_NAMESPACE, intlQueryOptions } from "../i18n/query";
 import { RouteMessages } from "../i18n/route-messages";
+import { headerSearchNamespaces } from "./header-search-messages";
 import {
   getSearchSources,
   type SearchSource,
@@ -51,31 +46,7 @@ import {
   searchSourceQueryOptions,
 } from "./sources";
 
-const HEADER_SEARCH_NAMESPACES = [GLOBAL_NAMESPACE, "core.search", "core.tags"];
-
-const headerSearchNamespaces = (): string[] => [
-  ...new Set([
-    ...HEADER_SEARCH_NAMESPACES,
-    ...getSearchSources().map(source => source.namespace),
-  ]),
-];
-
-export const prepareHeaderSearch = async ({
-  locale,
-  queryClient,
-}: {
-  locale: string;
-  queryClient: QueryClient;
-}) => {
-  // Prepare just the labels so a mobile tap can focus the input immediately.
-  // The panel's open query loads popular searches when someone actually opens it.
-  await queryClient
-    .query({
-      ...intlQueryOptions({ locale, namespaces: headerSearchNamespaces() }),
-      staleTime: "static",
-    })
-    .catch(() => undefined);
-};
+export { prepareHeaderSearch } from "./header-search-messages";
 
 type SearchSourceLabelTranslator = (key: string) => string;
 

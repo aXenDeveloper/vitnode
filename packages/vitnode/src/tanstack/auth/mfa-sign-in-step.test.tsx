@@ -102,9 +102,6 @@ const mount = async (finishMfaRotation: AuthTransport["finishMfaRotation"]) => {
   );
   await screen.findByText("core.auth.sign_in.mfa.desc_current_app");
   enter("123456");
-  fireEvent.click(
-    screen.getByRole("button", { name: "core.auth.sign_in.mfa.submit" }),
-  );
   await screen.findByText(`${TEXT}.scan.title`);
   await waitFor(() => {
     expect(screen.getAllByRole("textbox")).toHaveLength(1);
@@ -113,10 +110,11 @@ const mount = async (finishMfaRotation: AuthTransport["finishMfaRotation"]) => {
   return { ...on, client, finishMfaSignIn, unmount };
 };
 
+/** Types a whole code, which submits by itself. */
 const confirm = (code = "654321") => {
-  enter(code);
   const button = screen.getByRole("button", { name: `${TEXT}.scan.submit` });
-  fireEvent.click(button);
+  enter("");
+  enter(code);
 
   return button;
 };

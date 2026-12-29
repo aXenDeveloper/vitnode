@@ -85,9 +85,10 @@ const Products = () => {
               .includes(filter.toLowerCase()),
           )
           .map(p => (
-            <button
+            <Button
               aria-pressed={p.source === selected}
-              className="hover:bg-muted aria-pressed:bg-muted rounded-lg border p-3 text-left"
+              variant={p.source === selected ? "secondary" : "outline"}
+              className="h-auto flex-col items-start gap-1 p-3 text-start whitespace-normal"
               key={p.source}
               onClick={() => select(p.source)}
               type="button"
@@ -96,7 +97,7 @@ const Products = () => {
               <small className="text-muted-foreground block">
                 {p.category} · {p.status} · {p.currency}
               </small>
-            </button>
+            </Button>
           ))}
       </aside>
       <div className="max-w-3xl space-y-5">
