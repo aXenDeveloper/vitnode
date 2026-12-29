@@ -12,9 +12,9 @@ import type {
 } from "@/models/search";
 
 import { core_files } from "@/database/files";
-import { core_search_index, resolveSearchTextConfig } from "@/database/search";
+import { core_search_index } from "@/database/search";
 import { core_users } from "@/database/users";
-import { searchIndexFilters } from "@/lib/search-filters";
+import { searchIndexFilters, searchTextQueries } from "@/lib/search-filters";
 import { parseSearchOffset } from "@/lib/search-offset";
 import { storageUrlOf } from "@/lib/storage-url";
 import { searchItemIdFromKey } from "@/models/search";
@@ -126,9 +126,14 @@ export const PostgresSearchAdapter = (): SearchProviderApiPlugin => ({
       .from(core_search_index)
       .where(filters);
 
-    const config = resolveSearchTextConfig(params.languageCode);
-    const rankExpr = term
-      ? sql<number>`ts_rank("core_search_index"."search_vector", websearch_to_tsquery(${config}::regconfig, ${term}))`
+    const queries = term
+      ? searchTextQueries(c, params.languageCode, term)
+      : null;
+    const rankQuery = queries?.neutral
+      ? sql`CASE WHEN ${core_search_index.languageCode} = '' THEN ${queries.neutral} ELSE ${queries.requested} END`
+      : queries?.requested;
+    const rankExpr = rankQuery
+      ? sql<number>`ts_rank(${core_search_index.searchVector}, ${rankQuery})`
       : sql<null | number>`NULL`;
 
     // Bounded and checked, because on the relevance path this becomes the

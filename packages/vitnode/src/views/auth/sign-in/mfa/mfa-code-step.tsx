@@ -6,14 +6,19 @@ import { z } from "zod";
 
 import type { AutoFormOnSubmit } from "@/components/form/auto-form";
 
-import { AutoForm, AutoFormSubmitButton } from "@/components/form/auto-form";
+import { AutoForm } from "@/components/form/auto-form";
 import { GlidingStepText } from "@/components/step-transition";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertReveal } from "@/components/ui/alert-reveal";
 import { useFormApi } from "@/components/ui/form";
 
 import type { MfaCodeKind } from "../../mfa-code/mfa-code";
-import type { MfaChallenge, MfaCodeRejection, MfaCodeSubmit } from "./schema";
+import type {
+  MfaChallenge,
+  MfaCodeRejection,
+  MfaCodeSubmit,
+  MfaRotation,
+} from "./schema";
 
 import { AuthCard, AuthCardHeading } from "../../auth-card";
 import { AuthStep } from "../../auth-step";
@@ -49,11 +54,14 @@ const CodeReset = ({ ref }: { ref: React.Ref<() => void> }) => {
 export const MfaCodeStep = ({
   challenge,
   onCancel,
+  onRotationRequired,
   onSubmit,
 }: {
   challenge: MfaChallenge;
   /** Back to the first step; the challenge is dropped. */
   onCancel: () => void;
+  /** Resolves once the next step shows; `false` when it couldn't be loaded. */
+  onRotationRequired?: (rotation: MfaRotation) => Promise<boolean>;
   onSubmit: MfaCodeSubmit;
 }) => {
   const t = useTranslations("core.auth.sign_in.mfa");
@@ -66,14 +74,20 @@ export const MfaCodeStep = ({
   const [attempts, setAttempts] = React.useState(0);
   const resetCodeRef = React.useRef<() => void>(null);
   const canUseRecovery = challenge.methods.includes("recovery");
-  const description = kind === "totp" ? t("desc") : t("recovery.desc");
+  const totpDescription = canUseRecovery ? t("desc") : t("desc_current_app");
+  const description = kind === "totp" ? totpDescription : t("recovery.desc");
   const formSchema = createCodeSchema(
     kind,
     t(kind === "totp" ? "code.invalid" : "recovery.invalid"),
   );
 
   const submit: AutoFormOnSubmit<CodeSchema> = async ({ code }, form) => {
-    const result = await onSubmit(challenge, code);
+    const answer = await onSubmit(challenge, code);
+    if ("rotation" in answer && (await onRotationRequired?.(answer.rotation))) {
+      return;
+    }
+    const result =
+      "rotation" in answer ? ({ failure: "server_error" } as const) : answer;
     if (!("failure" in result)) {
       if (result.recoveryCodesLeft !== null) {
         toast.warning(t("recovery_used.title"), {
@@ -87,6 +101,8 @@ export const MfaCodeStep = ({
     }
 
     if (result.failure === "server_error") {
+      // Typing the code again is the only way to retry it.
+      if (kind === "totp") form.reset();
       toast.error(tErrors("title"), {
         description: tErrors("internal_server_error"),
       });
@@ -164,20 +180,13 @@ export const MfaCodeStep = ({
                   autoFocus
                   kind={kind}
                   label={t(kind === "totp" ? "code.label" : "recovery.label")}
+                  submitLabel={t("submit")}
                 />
               ),
             },
           ]}
           formSchema={formSchema}
-          layout={({ code }) => (
-            <>
-              {code}
-              <AutoFormSubmitButton className="w-full">
-                <ShieldCheckIcon aria-hidden="true" weight="duotone" />
-                {t("submit")}
-              </AutoFormSubmitButton>
-            </>
-          )}
+          layout={({ code }) => <>{code}</>}
           mode="onSubmit"
           onSubmit={submit}
         >

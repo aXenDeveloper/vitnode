@@ -30,6 +30,11 @@ import { useReducedMotion } from "motion/react";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 
+import {
+  WIDGET_OPTION_CLASS,
+  WidgetOptionBody,
+} from "@/components/widget-picker";
+
 import type {
   AnyBlockInstance,
   BlockIcon,
@@ -65,10 +70,6 @@ import { playLayoutFlip, snapshotLayout } from "../../lib/dnd/layout-flip";
 import { FinePointerSensor } from "../../lib/dnd/sensors";
 import { BlockGlyph } from "../block-picker/block-glyph";
 import { toBlockCatalogEntry } from "../block-picker/catalog";
-import {
-  BLOCK_CATALOG_CARD_CLASS,
-  BlockCatalogEntryCard,
-} from "../block-picker/entry-card";
 import { useVisualEditor } from "../context";
 import { dropCapacity } from "../state/bounds";
 import { targetCapabilities } from "../state/capabilities";
@@ -194,9 +195,13 @@ export const EditorDndProvider = ({
   const flipFromRef = useRef<LayoutSnapshot | null>(null);
   const dropSlot = dropSlotFor(dragging, dropIndicator);
 
-  const snapshotForSlot = (next: EditorDropIndicator | null) => {
-    if (reduceMotion || sameSlot(dropSlot, next)) return;
+  const captureLayout = useCallback(() => {
+    if (reduceMotion) return;
     flipFromRef.current ??= snapshotLayout(document.body, EDITOR_NODES);
+  }, [reduceMotion]);
+
+  const snapshotForSlot = (next: EditorDropIndicator | null) => {
+    if (!sameSlot(dropSlot, next)) captureLayout();
   };
 
   useLayoutEffect(() => {
@@ -292,13 +297,22 @@ export const EditorDndProvider = ({
 
   const dnd = useMemo<EditorDndContextValue>(
     () => ({
+      captureLayout,
       dragging,
       dragHeight,
       dropIndicator: dropSlot !== null || showsOwnSpot ? null : dropIndicator,
       dropSlot,
       slotLabel,
     }),
-    [dragging, dragHeight, dropIndicator, dropSlot, showsOwnSpot, slotLabel],
+    [
+      captureLayout,
+      dragging,
+      dragHeight,
+      dropIndicator,
+      dropSlot,
+      showsOwnSpot,
+      slotLabel,
+    ],
   );
 
   const dragName = useCallback(
@@ -557,12 +571,12 @@ export const EditorDndProvider = ({
             <DragLift>
               <div
                 className={cn(
-                  BLOCK_CATALOG_CARD_CLASS,
+                  WIDGET_OPTION_CLASS,
                   "ring-border size-full rounded-lg ring-1",
                   DRAG_OVERLAY_LIFT_CLASS,
                 )}
               >
-                <BlockCatalogEntryCard
+                <WidgetOptionBody
                   entry={
                     overlay.kind === "catalog-area"
                       ? overlay.area

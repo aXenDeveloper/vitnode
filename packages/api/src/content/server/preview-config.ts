@@ -21,7 +21,10 @@ const originProblem = (name: string, read: () => URL): null | string => {
 export const contentPreviewConfigProblems = (): string[] => {
   const problems = [
     originProblem("VITNODE_WEB_URL", () => CONFIG.web),
-    originProblem("VITNODE_API_URL", () => CONFIG.api),
+    // With no separate API, an invalid web URL was already reported above.
+    process.env.VITNODE_API_URL === undefined
+      ? null
+      : originProblem("VITNODE_API_URL", () => CONFIG.api),
   ];
 
   return problems.filter((problem): problem is string => problem !== null);

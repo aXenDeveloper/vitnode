@@ -1,5 +1,6 @@
 import {
   ArrowsClockwiseIcon,
+  ArrowLeftIcon,
   FolderOpenIcon,
   NewspaperIcon,
   WarningIcon,
@@ -86,10 +87,10 @@ const TopStories = ({
       <h2 className="sr-only" id="blog-top-stories">
         {t("top_stories")}
       </h2>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:grid-rows-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:grid-rows-2">
         <BlogPostTile
           categories={categories}
-          className="lg:col-span-2 lg:row-span-2 lg:aspect-auto"
+          className="sm:col-span-2 lg:row-span-2"
           isLead
           post={lead}
           viewCount={viewCounts?.get(String(lead.id))}
@@ -103,12 +104,11 @@ const TopStories = ({
           />
         ))}
       </div>
-      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {rest.slice(2).map(post => (
           <li className="grid grid-cols-1" key={post.id}>
             <BlogPostTile
               categories={categories}
-              className="sm:max-lg:aspect-square"
               post={post}
               viewCount={viewCounts?.get(String(post.id))}
             />
@@ -247,7 +247,7 @@ export const BlogIndex = ({
     return (
       <>
         {list.length > 0 ? (
-          <ul aria-label={t("articles")} className="flex flex-col gap-5">
+          <ul aria-label={t("articles")} className="flex flex-col gap-4">
             {list.map(post => (
               <li key={post.id}>
                 <BlogPostCard
@@ -269,9 +269,22 @@ export const BlogIndex = ({
   };
 
   return (
-    <div className="container mx-auto flex max-w-7xl flex-col gap-5 px-4 py-6">
-      <header className="flex flex-col gap-3">
-        <h1 className="text-foreground flex items-center gap-2 text-xl font-semibold tracking-tight text-balance">
+    <div className="container mx-auto flex max-w-7xl flex-col gap-4 px-4 py-4 sm:py-6">
+      <header className="flex min-w-0 flex-col gap-1.5">
+        {selected ? (
+          <HrefLink
+            href={BLOG_HREF}
+            data-page-transition="back"
+            className="text-muted-foreground hover:text-foreground inline-flex min-h-11 w-fit items-center gap-2 text-sm font-medium underline-offset-4 hover:underline"
+          >
+            <ArrowLeftIcon
+              aria-hidden="true"
+              className="size-4 rtl:rotate-180"
+            />
+            {t("all_articles")}
+          </HrefLink>
+        ) : null}
+        <h1 className="text-foreground flex items-center gap-2 text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
           {selected ? (
             <BlogCategorySwatch
               category={selected}
@@ -292,6 +305,12 @@ export const BlogIndex = ({
         </p>
       </header>
 
+      {categories.items.length > 0 ? (
+        <div className="lg:hidden">
+          <BlogCategoryChips {...nav} />
+        </div>
+      ) : null}
+
       {hasTop ? (
         <TopStories
           categories={categoryById}
@@ -300,19 +319,13 @@ export const BlogIndex = ({
         />
       ) : null}
 
-      {categories.items.length > 0 ? (
-        <div className="lg:hidden">
-          <BlogCategoryChips {...nav} />
-        </div>
-      ) : null}
-
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_17rem]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <section
           aria-labelledby="blog-list-heading"
           className="flex min-w-0 flex-col gap-4"
         >
           <h2
-            className="text-foreground text-xl font-semibold tracking-tight"
+            className="text-foreground text-lg font-semibold tracking-tight text-balance"
             id="blog-list-heading"
           >
             {hasTop

@@ -1,9 +1,10 @@
+import type { ContentMaintenanceHandler } from "@vitnode/api/content/server";
 import type { Context } from "hono";
 
 import { signalContentThreadExtension } from "@vitnode/api/content/server";
 import { invalidatePageCacheTags } from "@vitnode/api/lib/page-cache";
 
-import { commentRef } from "@/content/refs";
+import { commentRef, topicRef } from "@/content/refs";
 import { FORUM_POLL_LIVE_KEY } from "@/polls/read-contract";
 
 /** What a topic page's cached HTML holds of a poll: its descriptor only. */
@@ -30,4 +31,22 @@ export const afterPollChange = async (
     { contentTypeId: commentRef.id, rootId: topicId },
     FORUM_POLL_LIVE_KEY,
   );
+};
+
+/**
+ * An imported poll or ballot tells nobody, so the cached answer to a topic's
+ * poll expires with the topic's other public reads.
+ */
+export const forumPollMaintenance: ContentMaintenanceHandler = {
+  contentTypeIds: [topicRef.id],
+  name: "forum-polls",
+  refresh: async (_c, { itemIds }) => {
+    const result = await invalidatePageCacheTags(
+      itemIds.map(id => pollPageCacheTag(Number(id))),
+      { mode: "soft" },
+    );
+    if (result.status === "failed") {
+      throw new Error("The cached polls could not be expired.");
+    }
+  },
 };

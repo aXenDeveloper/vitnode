@@ -38,6 +38,27 @@ const page = (
 ) => ({ edges: ids.map(id => revision(id, id)), pageInfo });
 
 describe("history keys", () => {
+  it("separates shared and translated histories even when revision ids overlap", async () => {
+    const client = new QueryClient();
+    const seen: (string | undefined)[] = [];
+    for (const locale of ["en", "pl", undefined]) {
+      await client.query({
+        ...contentRevisionQueryOptions({
+          contentTypeId: TYPE,
+          itemId: ITEM,
+          revisionId: 7,
+          locale,
+          getRevision: async (_type, _id, _revision, language) => {
+            seen.push(language);
+            return await Promise.resolve({});
+          },
+        }),
+        staleTime: "static",
+      });
+    }
+    expect(seen).toEqual(["en", "pl", undefined]);
+  });
+
   it("hangs the timeline off the record's history root", () => {
     expect(
       isPrefixOf(

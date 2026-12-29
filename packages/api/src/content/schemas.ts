@@ -67,6 +67,7 @@ import {
   createRichTextDocumentSchema,
   RICH_TEXT_ABSOLUTE_MAX_BYTES,
 } from "./rich-text/document";
+import { CONTENT_TAG_LIMITS } from "./tags/normalize";
 import { zodContentTagIds, zodContentTagSummary } from "./tags/schema";
 
 /** What a content type without `publicApi` carries: nothing exposed at all. */
@@ -841,11 +842,17 @@ const buildPublicWriteSchemas = <TDefinition>({
 /**
  * The optional `tags` key of a write payload, for a content type with `tags`.
  * Omitted from an update it keeps the record's tags; `[]` clears them.
+ *
+ * Bounded by the highest limit there is, not by this type's: an app can set
+ * another one (`buildApiPlugin({ contentTagLimits })`), and a record may carry
+ * more than a limit that was lowered. The services check the limit in force.
  */
 const contentTagsWriteShape = (
   tags: ResolvedContentTagsConfig,
 ): z.ZodRawShape =>
-  tags.enabled ? { tags: zodContentTagIds(tags.max).optional() } : {};
+  tags.enabled
+    ? { tags: zodContentTagIds(CONTENT_TAG_LIMITS.maxPerItemCap).optional() }
+    : {};
 
 const idParamSchema = (strategy: ContentIdStrategy): z.ZodType =>
   strategy === "serial" ? z.coerce.number() : contentIdSchema(strategy);

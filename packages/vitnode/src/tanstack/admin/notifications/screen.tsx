@@ -33,8 +33,8 @@ export const AdminNotificationsRouteContent = ({
 
   return (
     <RouteMessages namespaces={ADMIN_NOTIFICATIONS_NAMESPACES}>
-      <div className="p-6">
-        <PageTitle desc={description} h1={title}>
+      <div className="flex flex-col gap-4 p-4 sm:p-6">
+        <PageTitle className="mb-0" desc={description} h1={title}>
           {canManage ? (
             <>
               <ResetMembersButton

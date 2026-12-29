@@ -20,6 +20,13 @@ export const dailyLimitSchema = z
   .max(REACTIONS_LIMITS.maxDailyLimit)
   .nullable();
 
+export const perItemLimitSchema = z
+  .number()
+  .int()
+  .min(1)
+  .max(REACTIONS_LIMITS.maxPerItem)
+  .nullable();
+
 export const reactionRoleRuleSchema = z.object({
   dailyLimit: dailyLimitSchema,
   roleId: z.number().int().positive(),

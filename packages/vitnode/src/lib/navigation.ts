@@ -69,10 +69,18 @@ export const isNavigationItemConfig = (
   entry: NavigationItemConfig | NavigationLinkConfig,
 ): entry is NavigationItemConfig => "item" in entry;
 
+/** A dropdown link may start a translated group or fill the menu’s featured card. */
+export interface NavigationDropdownLinkConfig extends NavigationLinkConfig {
+  /** The heading is a message key. The optional card image uses the same URL rules as a link. */
+  presentation?:
+    | { type: "group"; heading: string }
+    | { type: "featured"; image?: string };
+}
+
 /** A header link, optionally with a dropdown. */
 export interface NavigationHeaderItemConfig extends NavigationLinkConfig {
   /** Dropdown links. The parent opens the dropdown on hover and follows its own `href` on click, except a click on its chevron. */
-  items?: (NavigationItemConfig | NavigationLinkConfig)[];
+  items?: (NavigationItemConfig | NavigationDropdownLinkConfig)[];
 }
 
 /**
@@ -114,7 +122,7 @@ const HREF_HINTS: DevErrorHint[] = [
 const MESSAGE_KEY_HINTS: DevErrorHint[] = [
   {
     description:
-      'Titles and descriptions are i18n keys such as "site.menu.docs", never text or objects.',
+      'Titles, descriptions and group headings are i18n keys such as "site.menu.docs", never text or objects.',
     snippet: "{ href: '/docs',\n  title: 'site.menu.docs' }",
     title: "Use a message key",
   },
@@ -164,8 +172,9 @@ export const navigationMessageNamespace = (key: unknown): null | string => {
   return namespaceProblem(namespace) === null ? namespace : null;
 };
 
-const messageKeysOf = (link: NavigationLinkConfig): string[] => [
+const messageKeysOf = (link: NavigationDropdownLinkConfig): string[] => [
   link.title,
+  ...(link.presentation?.type === "group" ? [link.presentation.heading] : []),
   ...(link.description === undefined ? [] : [link.description]),
 ];
 
@@ -218,7 +227,7 @@ const assertNavigationLink = (
   for (const key of messageKeysOf(link)) {
     if (navigationMessageNamespace(key) === null) {
       throw new NavigationConfigError(
-        `The ${where} item "${link.href}" has the title or description ${JSON.stringify(key)}. Both are message keys: a namespace and a name joined by ".", such as "site.menu.docs".`,
+        `The ${where} item "${link.href}" has the message key ${JSON.stringify(key)}. Use a namespace and a name joined by ".", such as "site.menu.docs".`,
         MESSAGE_KEY_HINTS,
       );
     }
@@ -232,8 +241,34 @@ export const assertNavigationConfig = (
     assertNavigationLink(item, "header");
     if (isNavigationItemConfig(item)) continue;
 
+    let featured = false;
     for (const child of item.items ?? []) {
       assertNavigationLink(child, "header dropdown");
+      if (
+        isNavigationItemConfig(child) ||
+        child.presentation?.type !== "featured"
+      )
+        continue;
+      if (featured) {
+        throw new NavigationConfigError(
+          `The dropdown "${item.href}" has more than one featured card.`,
+          [
+            {
+              title: "Choose one card",
+              description:
+                "Keep the featured presentation on only one dropdown link.",
+            },
+          ],
+        );
+      }
+      featured = true;
+      const { image } = child.presentation;
+      if (image !== undefined && !isValidNavigationHref(image)) {
+        throw new NavigationConfigError(
+          `The featured image for "${child.href}" needs a local path or HTTPS URL.`,
+          HREF_HINTS,
+        );
+      }
     }
   }
 

@@ -1,4 +1,8 @@
-import { DeviceMobileIcon, MonitorIcon } from "@phosphor-icons/react/ssr";
+import {
+  DeviceMobileIcon,
+  EyeIcon,
+  MonitorIcon,
+} from "@phosphor-icons/react/ssr";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import React from "react";
 import { useTranslations } from "use-intl";
@@ -8,6 +12,14 @@ import type { SiteNavigationModel } from "@/tanstack/site-navigation/resolve";
 import { MultiLangSelect } from "@/components/form/fields/multi-lang";
 import { useLanguages } from "@/components/languages-provider";
 import { useLogo } from "@/components/logo-context";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardHeader,
+  CardIcon,
+  CardTitle,
+} from "@/components/ui/card";
 import { Popover, PopoverContent } from "@/components/ui/popover";
 import {
   headerNavTranslator,
@@ -105,7 +117,7 @@ const useDraftModel = (
   );
 };
 
-const Frame = ({
+const PreviewDevice = ({
   children,
   icon: Icon,
   title,
@@ -138,8 +150,8 @@ const DesktopPreview = ({ header }: Pick<DisplayModel, "header">) => {
   const logo = useLogo();
 
   return (
-    <div className="bg-card text-card-foreground flex min-h-14 min-w-0 items-center gap-4 overflow-hidden rounded-lg border px-4">
-      <span className="flex h-8 shrink-0 items-center overflow-hidden text-sm font-semibold">
+    <div className="bg-card text-card-foreground flex min-h-16 min-w-0 items-center gap-2 overflow-hidden rounded-lg border px-2 @md/nav-preview:gap-4 @md/nav-preview:px-4">
+      <span className="flex h-8 max-w-1/3 shrink-0 items-center overflow-hidden text-sm font-semibold @md/nav-preview:max-w-1/2 [&>svg]:max-w-full">
         {logo ?? getVitNodeConfig().metadata.title}
       </span>
       {header.length > 0 ? (
@@ -193,10 +205,7 @@ const MobilePreview = ({
   }
 
   return (
-    <div
-      className="bg-muted/50 text-foreground w-full overflow-hidden rounded-lg border p-3"
-      ref={barRef}
-    >
+    <div className="w-full min-w-0" ref={barRef}>
       <nav aria-label={t("mobile")}>
         <MobileNavTabs
           items={bottomBar}
@@ -275,9 +284,9 @@ export const NavigationPreview = ({
 
   return (
     <NavPreviewContext value>
-      <section
-        aria-label={t("title")}
-        className="@container/nav-preview flex min-w-0 flex-col gap-3"
+      <Card
+        render={<section aria-label={t("title")} />}
+        className="@container/nav-preview"
         data-navigation-preview={scope}
       >
         {litId ? (
@@ -285,31 +294,37 @@ export const NavigationPreview = ({
 [data-navigation-preview="${scope}"] [data-nav-id="${litId}"]{opacity:1;outline:2px solid var(--primary);outline-offset:-2px;border-radius:var(--radius-md)}
 @media (prefers-reduced-motion:reduce){[data-navigation-preview="${scope}"] [data-nav-id]{transition:none}}`}</style>
         ) : null}
-        <div className="grid min-w-0 items-start gap-4 @4xl/nav-preview:grid-cols-[minmax(0,1fr)_20rem]">
-          <Frame icon={MonitorIcon} title={t("desktop")}>
+        <CardHeader>
+          <CardIcon>
+            <EyeIcon aria-hidden="true" weight="duotone" />
+          </CardIcon>
+          <CardTitle render={<h2 />}>{t("title")}</CardTitle>
+          {languages.length > 1 ? (
+            <CardAction>
+              <span className="text-muted-foreground sr-only text-sm @sm/card-header:not-sr-only">
+                {t("language")}
+              </span>
+              <MultiLangSelect
+                languages={languages}
+                onSelect={setLanguage}
+                selected={language}
+              />
+            </CardAction>
+          ) : null}
+        </CardHeader>
+        <CardContent className="grid items-start gap-4 @4xl/nav-preview:grid-cols-[minmax(0,1fr)_20rem]">
+          <PreviewDevice icon={MonitorIcon} title={t("desktop")}>
             <DesktopPreview header={model.header} />
-          </Frame>
-          <Frame icon={DeviceMobileIcon} title={t("mobile")}>
+          </PreviewDevice>
+          <PreviewDevice icon={DeviceMobileIcon} title={t("mobile")}>
             <MobilePreview
               bottomBar={model.bottomBar}
               header={model.header}
               scope={scope}
             />
-          </Frame>
-        </div>
-        {languages.length > 1 ? (
-          <div className="flex items-center gap-2">
-            <span className="text-muted-foreground text-sm">
-              {t("language")}
-            </span>
-            <MultiLangSelect
-              languages={languages}
-              onSelect={setLanguage}
-              selected={language}
-            />
-          </div>
-        ) : null}
-      </section>
+          </PreviewDevice>
+        </CardContent>
+      </Card>
     </NavPreviewContext>
   );
 };

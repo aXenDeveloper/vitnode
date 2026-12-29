@@ -82,7 +82,7 @@ jobs:
       - name: Commit and push the version bump
         # After the builds: `vitnode build` rewrote each plugin's
         # `manifest.gen.ts` from the bumped package.json, and this step
-        # regenerates the web app's `*.gen.ts`, so the bump commit carries them.
+        # regenerates the demo app's `*.gen.ts`, so the bump commit carries them.
         # Skipped in publish mode.
         run: bun run release:commit
         env:

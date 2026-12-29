@@ -1,42 +1,58 @@
+import { FilesIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
-import { ProfileStat } from "./profile-content";
-import {
-  ProfileContentCount,
-  useProfileContentCount,
-} from "./profile-content-count";
+import { Skeleton } from "@/components/ui/skeleton";
 
-/**
- * The content count as a {@link ProfileStat} cell for the profile card's
- * stats row; its label opens the browse view.
- */
-export const ProfileContentStat = ({
+import type { UserProfile } from "./profile-query";
+
+import { useProfileContentCount } from "./profile-content-count";
+import { ProfileFollowStats } from "./profile-follows";
+import { ProfileStat } from "./profile-stats";
+
+/** Activity counts shared by the profile and its read-only preview. */
+export const ProfileActivityStats = ({
   onOpen,
-  userId,
+  canOpenFollows = false,
+  user,
+  viewerId,
 }: {
-  /** Opens **Show all content**. */
-  onOpen: () => void;
-  userId: number;
+  /** Opens the member's content browser on the full profile. */
+  onOpen?: () => void;
+  /** Only the full profile opens lists, subject to the member's visibility settings. */
+  canOpenFollows?: boolean;
+  user: UserProfile;
+  viewerId: null | number;
 }) => {
   const t = useTranslations("core.profile.stats");
-  const { count, facets } = useProfileContentCount(userId);
+  const { count, facets } = useProfileContentCount(user.id);
 
   return (
-    <ProfileStat
-      label={
-        <button
-          aria-label={
-            facets.isSuccess ? t("content_label", { count }) : undefined
-          }
-          className="hover:text-foreground focus-visible:ring-ring/50 rounded-sm underline-offset-4 outline-none after:absolute after:inset-0 hover:underline focus-visible:ring-3"
-          onClick={onOpen}
-          type="button"
-        >
-          {t("content")}
-        </button>
-      }
-    >
-      <ProfileContentCount userId={userId} />
-    </ProfileStat>
+    <>
+      <ProfileStat
+        actionLabel={
+          facets.isSuccess ? t("content_label", { count }) : undefined
+        }
+        icon={FilesIcon}
+        label={t("content")}
+        onClick={onOpen}
+      >
+        {facets.isPending ? (
+          <Skeleton className="h-4 w-8" />
+        ) : facets.isError ? (
+          <span className="text-muted-foreground">–</span>
+        ) : (
+          count
+        )}
+      </ProfileStat>
+      {typeof user.followersCount === "number" ? (
+        <ProfileFollowStats
+          canOpen={canOpenFollows}
+          followersCount={user.followersCount}
+          followingCount={user.followingCount ?? 0}
+          userId={user.id}
+          viewerId={viewerId}
+        />
+      ) : null}
+    </>
   );
 };

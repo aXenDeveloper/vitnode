@@ -1,6 +1,7 @@
 import { ChatCircleSlashIcon, HouseIcon } from "@phosphor-icons/react/ssr";
 import { useLocation } from "@tanstack/react-router";
 import { buttonVariants } from "@vitnode/core/components/ui/button";
+import { Card, CardPanel } from "@vitnode/core/components/ui/card";
 import {
   Empty,
   EmptyContent,
@@ -99,32 +100,34 @@ export const Messenger = ({
 
   return (
     <div className={MESSENGER_FRAME} ref={keepTop}>
-      <div className={MESSENGER_CARD}>
-        <div className={cn(LIST_PANE, !isListOnPhones && "max-md:hidden")}>
-          <ListPane
-            activeId={conversationOf(pathname)}
-            isShownOnPhones={isListOnPhones}
-            key={list}
-            list={list}
-            onOpen={id => {
-              void navigate(`/chats/${id}`);
-            }}
-            viewerId={viewerId}
-          />
-        </div>
-        <div
-          className={cn(
-            "flex min-h-0 min-w-0 flex-1",
-            isListOnPhones && "max-md:hidden",
-            isThread &&
-              "max-md:bg-card max-md:fixed max-md:inset-x-0 max-md:top-0 max-md:z-40 max-md:h-dvh max-md:pt-[env(safe-area-inset-top)] max-md:pb-[env(safe-area-inset-bottom)]",
-          )}
-          data-page-chrome={isThread ? "chats-thread" : undefined}
-          ref={isFullScreen ? fit : undefined}
-        >
-          {children}
-        </div>
-      </div>
+      <Card className={MESSENGER_CARD} variant="secondary">
+        <CardPanel className="min-h-0 flex-row max-md:rounded-none max-md:ring-0 [&>*:not(:last-child)]:border-b-0">
+          <div className={cn(LIST_PANE, !isListOnPhones && "max-md:hidden")}>
+            <ListPane
+              activeId={conversationOf(pathname)}
+              isShownOnPhones={isListOnPhones}
+              key={list}
+              list={list}
+              onOpen={id => {
+                void navigate(`/chats/${id}`);
+              }}
+              viewerId={viewerId}
+            />
+          </div>
+          <div
+            className={cn(
+              "flex min-h-0 min-w-0 flex-1",
+              isListOnPhones && "max-md:hidden",
+              isThread &&
+                "max-md:bg-card max-md:fixed max-md:inset-x-0 max-md:top-0 max-md:z-40 max-md:h-dvh max-md:pt-[env(safe-area-inset-top)] max-md:pb-[env(safe-area-inset-bottom)]",
+            )}
+            data-page-chrome={isThread ? "chats-thread" : undefined}
+            ref={isFullScreen ? fit : undefined}
+          >
+            {children}
+          </div>
+        </CardPanel>
+      </Card>
     </div>
   );
 };

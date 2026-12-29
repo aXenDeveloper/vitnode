@@ -193,16 +193,18 @@ export class MemoryAiLedger implements AiLedger {
     if (active >= concurrency) {
       return Promise.resolve({ code: "AI_CONCURRENCY_LIMITED", ok: false });
     }
-    if (request.actorType === "user") {
-      const since = request.now.getTime() - 60_000;
-      const recent = mine.filter(run => run.createdAt.getTime() > since).length;
-      if (recent >= request.userRequestsPerMinute) {
-        return Promise.resolve({
-          code: "AI_RATE_LIMITED",
-          ok: false,
-          resetsAt: new Date(request.now.getTime() + 60_000),
-        });
-      }
+    const since = request.now.getTime() - 60_000;
+    const recent = mine.filter(run => run.createdAt.getTime() > since).length;
+    const requestsPerMinute =
+      request.actorType === "system"
+        ? request.systemRequestsPerMinute
+        : request.userRequestsPerMinute;
+    if (recent >= requestsPerMinute) {
+      return Promise.resolve({
+        code: "AI_RATE_LIMITED",
+        ok: false,
+        resetsAt: new Date(request.now.getTime() + 60_000),
+      });
     }
 
     const exceeded = findExceededBudget(items, rows, {

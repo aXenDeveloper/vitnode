@@ -194,8 +194,8 @@ const AiUsageContent = () => {
     <div className="flex flex-1 flex-col">
       <div className="flex flex-col gap-2.5 border-b px-4 pt-3 pb-4">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <p className="flex items-baseline gap-1.5">
-            <span className="text-2xl leading-none font-semibold tabular-nums">
+          <p className="flex flex-wrap items-baseline gap-1.5">
+            <span className="text-3xl leading-none font-semibold tracking-tight tabular-nums">
               {formatter.usd(spent)}
             </span>
             <span className="text-muted-foreground text-sm tabular-nums">
@@ -285,7 +285,7 @@ const AiUsageContent = () => {
               <li className="flex items-center gap-3 px-4 py-2.5" key={row.key}>
                 <span
                   aria-hidden="true"
-                  className="bg-muted/60 text-muted-foreground ring-foreground/10 flex size-8 shrink-0 items-center justify-center rounded-md ring-1 [&_svg]:size-4"
+                  className="bg-primary/10 text-primary ring-primary/10 flex size-8 shrink-0 items-center justify-center rounded-md ring-1 [&_svg]:size-4"
                 >
                   {row.icon ? (
                     <DynamicIcon
@@ -358,7 +358,10 @@ const AiUsageContent = () => {
           href={AI_OVERVIEW_HREF}
         >
           {t("overview")}
-          <ArrowRightIcon aria-hidden="true" className="size-4" />
+          <ArrowRightIcon
+            aria-hidden="true"
+            className="size-4 rtl:rotate-180"
+          />
         </AdminLink>
         <span className="text-muted-foreground text-xs">{t("footer")}</span>
       </div>

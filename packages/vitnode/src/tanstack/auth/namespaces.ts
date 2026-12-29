@@ -18,3 +18,10 @@ export const SSO_CALLBACK_NAMESPACES = [
   "core.auth.reset_password",
   "core.auth.sign_in",
 ] as const;
+
+/** Loaded only when a member has to replace an imported authenticator. */
+export const MFA_ROTATION_NAMESPACES = [
+  "core.global",
+  "core.auth.mfa_rotation",
+  "core.auth.settings.two_factor",
+] as const;

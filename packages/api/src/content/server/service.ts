@@ -12,6 +12,7 @@ import { and, eq, inArray, ne, or, sql } from "drizzle-orm";
 import type { AuditChanges } from "../../lib/audit/const";
 import type { PaginationCursorColumn } from "../../lib/with-pagination";
 import type { ContentId, ContentIdOf } from "../ids";
+import type { ContentActor } from "../revisions";
 import type { ContentSchemas } from "../schemas";
 import type {
   AnyContentTypeDefinition,
@@ -32,6 +33,7 @@ import type {
   ContentRepeatableInputRow,
   ContentRepeatableRow,
   ContentSelect,
+  ContentTagValues,
   ContentUpdateInput,
   ContentValuesOf,
 } from "../types";
@@ -42,6 +44,11 @@ import type {
   ContentDuplicationMethods,
 } from "./duplicate";
 import type { ContentHeldFilesOptions } from "./files";
+import type { ContentHistoricalOutcome } from "./historical-effects";
+import type {
+  ContentHistoricalCreateOptions,
+  ResolvedContentHistoricalState,
+} from "./historical-state";
 import type { ContentPickerTarget } from "./references";
 import type { ContentTranslationModel } from "./translation-model";
 import type { ContentProvenanceTables } from "./types";
@@ -59,9 +66,13 @@ import {
   hasCascadingContent,
 } from "../approvals/server/cascade";
 import { cancelContentSubmissions } from "../approvals/server/submissions";
-import { CONTENT_DEFAULT_PAGE_SIZE, CONTENT_OPTIONS_LIMIT } from "../const";
+import {
+  CONTENT_DEFAULT_PAGE_SIZE,
+  CONTENT_HISTORICAL_STATE_CODES,
+  CONTENT_OPTIONS_LIMIT,
+} from "../const";
 import { resolveContentContainerAssignment } from "../containers/server/assignment";
-import { ContentEngineError } from "../errors";
+import { ContentEngineError, ContentHistoricalStateError } from "../errors";
 import { contentIdKey, requireContentId } from "../ids";
 import { orderableColumns } from "../registry";
 import { deleteContentTags } from "../tags/server/associations";
@@ -91,6 +102,11 @@ import { runContentDuplicate } from "./duplicate";
 import { createContentFileBindingRevocation } from "./file-bindings";
 import { assertContentFileReferences, CONTENT_HELD_FILES } from "./files";
 import { deleteContentFollows } from "./follows";
+import { recordContentHistoricalEffects } from "./historical-effects";
+import {
+  lockContentHistoricalUsers,
+  resolveContentHistoricalState,
+} from "./historical-state";
 import { insertContentRecord } from "./insert-record";
 import { findContentLanguage } from "./language-resolver";
 import {
@@ -321,6 +337,46 @@ export interface ContentServiceBase<TDefinition> {
     values: ContentCreateInput<TDefinition>,
     options?: ContentServiceOptions,
   ) => Promise<ContentSelect<TDefinition>>;
+  /**
+   * Creates a record that already existed elsewhere, with the dates and the
+   * moderation state it had there. For trusted server code such as an import:
+   * no route, form or option of `create` reaches it.
+   *
+   * It validates `values` like `create` and writes the record once, so nothing
+   * replaces the given dates. The revision and the audit entry are dated now
+   * and name `actor`. The next ordinary edit sets `updatedAt` again.
+   *
+   * It only ever creates. Keep your own map of what you imported, and don't
+   * call it again for a record you have.
+   *
+   * With `tx` it commits nothing by itself, so a few records, your map of them
+   * and your checkpoint can be one transaction. Keep it that small in a long
+   * import. Let an error end the whole transaction: a refused address
+   * (`ContentDeliverySlugReserved`) is noticed after the row was inserted. To
+   * go on without the record, call this inside `tx.transaction()`.
+   *
+   * Nobody is told: no event, notification, email, follow or translation, now
+   * or later. The members it mentions are stored as already mentioned. Later
+   * writes behave as always, and publishing a draft for the first time
+   * announces it. Store `maintenance` in the same transaction as the record,
+   * and do that work after the commit. Attribute a guest's record and confirm
+   * its attachments in that transaction too, because readers can see it as
+   * soon as it commits.
+   *
+   * A content type with `editorial` needs the method of the same name on
+   * `model.editorialService`, which records the revision.
+   *
+   * For a content type with `tags`, `values.tags` holds tag ids in display order,
+   * at most as many as `contentTagLimitOf` answers.
+   *
+   * @throws {ContentHistoricalStateError} When `state` can't be stored. Thrown
+   * before anything is written; branch on `code`.
+   * @throws {ZodError} When `values` does not satisfy `schemas.create`.
+   */
+  createHistorical: (
+    values: ContentCreateInput<TDefinition> & ContentTagValues<TDefinition>,
+    options: ContentHistoricalCreateOptions,
+  ) => Promise<ContentHistoricalOutcome<TDefinition>>;
   /** Deletes a record and returns the deleted row, or `null` when it did not exist. */
   delete: (
     id: ContentIdOf<TDefinition>,
@@ -590,17 +646,21 @@ export const createContentService = <
     tx: ContentDatabase,
     {
       action,
+      actor = resolveContentActor(c),
       changedFields,
       changes,
       itemId,
       label,
+      metadata,
       row,
     }: {
       action: ContentAuditAction;
+      actor?: ContentActor;
       changedFields?: readonly string[];
       changes?: AuditChanges | null;
       itemId: ContentId;
       label?: null | string;
+      metadata?: Record<string, unknown>;
       row: null | Record<string, unknown>;
     },
   ): Promise<void> => {
@@ -608,12 +668,13 @@ export const createContentService = <
 
     await recordContentAudit(c, tx, {
       action,
-      actor: resolveContentActor(c),
+      actor,
       changedFields,
       changes,
       definition,
       itemId,
       label: label === undefined ? await auditLabel(tx, itemId, row) : label,
+      metadata,
       pluginId: contentPluginIdOf(c, definition),
     });
   };
@@ -1054,6 +1115,58 @@ export const createContentService = <
   const { relations: mutableRelations, repeatable: mutableRepeatables } =
     buildContentCollections(definition, store?.fields ?? [], collectionApi);
 
+  // `historical` is an argument of its own, so nothing in `create`'s options
+  // can ask for it.
+  const createRecord = async (
+    tx: ContentDatabase,
+    values: ContentCreateInput<TDefinition>,
+    {
+      existing,
+      historical,
+    }: {
+      existing?: ContentHeldFilesOptions[typeof CONTENT_HELD_FILES];
+      historical?: ResolvedContentHistoricalState & { actor: ContentActor };
+    },
+  ): Promise<ContentSelect<TDefinition>> => {
+    // A plugin can call the service directly, and then this is the only
+    // validation before Drizzle. Only the parsed result is written.
+    const parsed = schemas.create.parse(values) as Record<string, unknown>;
+    if (historical) {
+      await lockContentHistoricalUsers(tx, definition, historical);
+    }
+
+    const { itemId, row } = await insertContentRecord(
+      c,
+      tx,
+      {
+        columns,
+        definition,
+        fields,
+        idPrefixedSlug,
+        ownSelection,
+        store,
+        systemValues: historical?.columns,
+        table,
+        withCreateSlugs,
+      },
+      parsed,
+      existing,
+    );
+
+    await audit(tx, {
+      action: "created",
+      actor: historical?.actor,
+      changedFields: Object.keys(parsed),
+      itemId,
+      // Never the translation's: a record's translations are written after it.
+      label: contentAuditLabel(definition, row),
+      metadata: historical?.auditMetadata,
+      row,
+    });
+
+    return toRow(row);
+  };
+
   const service: ContentServiceBase<TDefinition> = {
     advanced: async (id, options) =>
       ((await store?.load(id, db(options))) ??
@@ -1063,39 +1176,44 @@ export const createContentService = <
       (await store?.load(id, db(options), wanted)) ?? {},
 
     create: async (values, options) =>
-      await transact(options, async tx => {
-        // A plugin can call the service directly, and then this is the only
-        // validation before Drizzle. Only the parsed result is written.
-        const parsed = schemas.create.parse(values) as Record<string, unknown>;
+      await transact(
+        options,
+        async tx =>
+          await createRecord(tx, values, {
+            existing: options?.[CONTENT_HELD_FILES],
+          }),
+      ),
 
-        const { itemId, row } = await insertContentRecord(
-          c,
-          tx,
+    createHistorical: async (values, { actor, state, tx }) => {
+      if (definition.editorial.enabled) {
+        throw new ContentHistoricalStateError(
+          "This content type keeps revisions. Use `createHistorical` of `model.editorialService`, which records one.",
           {
-            columns,
-            definition,
-            fields,
-            idPrefixedSlug,
-            ownSelection,
-            store,
-            table,
-            withCreateSlugs,
+            code: CONTENT_HISTORICAL_STATE_CODES.unsupported,
+            contentTypeId,
+            field: null,
           },
-          parsed,
-          options?.[CONTENT_HELD_FILES],
         );
+      }
+      const historical = {
+        ...resolveContentHistoricalState(c, definition, state),
+        actor,
+      };
 
-        await audit(tx, {
-          action: "created",
-          changedFields: Object.keys(parsed),
-          itemId,
-          // Never the translation's: a record's translations are written after it.
-          label: contentAuditLabel(definition, row),
+      return await inTransaction({ tx }, async database => {
+        const row = await createRecord(database, values, { historical });
+
+        return {
+          maintenance: await recordContentHistoricalEffects(c, database, {
+            definition,
+            historical,
+            row,
+          }),
+          revisionId: null,
           row,
-        });
-
-        return toRow(row);
-      }),
+        };
+      });
+    },
 
     delete: async (id, options) => {
       const remove = async (database: ContentDatabase) => {
@@ -1381,7 +1499,7 @@ export const createContentService = <
           values: patch,
         },
       );
-      await resolveContentContainerAssignment(tx, definition, patch);
+      await resolveContentContainerAssignment(tx, definition, patch, current);
     }
 
     // What the timeline under a thread's root shows: read before the write.

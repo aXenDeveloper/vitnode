@@ -37,13 +37,16 @@ export const CONTENT_ACCESS_MAX_ROLES = 100;
 /** The most scopes one effective-access check takes. */
 export const CONTENT_ACCESS_MAX_EFFECTIVE_SCOPES = 50;
 
-/** The JSON error codes the access admin routes answer with. */
+/** Why access rules were refused, by the AdminCP routes and server calls. */
 export const CONTENT_ACCESS_ERROR_CODES = [
   "invalidAccess",
   "notFound",
   "unknownRole",
   "unsupportedStorage",
 ] as const;
+
+export type ContentAccessErrorCode =
+  (typeof CONTENT_ACCESS_ERROR_CODES)[number];
 
 /**
  * The `code` of the 403 body a public detail route answers when a record

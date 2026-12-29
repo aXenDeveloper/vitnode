@@ -1,0 +1,107 @@
+---
+title: Edit the site menus
+description: Add a header link, create a dropdown and set mobile shortcuts in AdminCP.
+icon: CursorClick
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+
+import featuredCard from './navigation-featured-card.webp'
+import headerTab from './navigation-admincp-header.webp'
+import itemRow from './navigation-admincp-item.webp'
+import mobileTab from './navigation-admincp-mobile.webp'
+import picker from './navigation-admincp-picker.webp'
+
+Open **AdminCP → Core → System → Navigation**. You need **View and publish the public header menu and mobile bottom bar**. Saving publishes both menus in every language.
+
+## Add or edit a header link
+
+1. Select **Add link** under **Header**, or select an existing row to edit it.
+2. Pick a page such as **Blog**, or choose **Custom link** and select **Add**. For a custom link, enter `Docs` in **Label** and `/docs` in **Destination**. Omit the language prefix. External links must start with `https://`.
+3. Pick an **Icon** and check **Preview language**. A plugin page uses its own translated label and icon unless you override them.
+
+<ImgDocs
+  className="*:max-w-full sm:max-w-md"
+  src={picker}
+  alt="Add to the header with Custom link and pages from Core and Blog"
+/>
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={headerTab}
+  alt="Docs selected in the Header list with its label, destination, icon and desktop preview"
+/>
+
+## Make a dropdown
+
+Select **Community → Add link inside**. Drag links to reorder them. Drag right under a row to nest a link or left to take it out. You can also focus a handle, press **Space**, move with the arrow keys and press **Space** again.
+
+A dropdown can contain up to 12 links and cannot contain another dropdown.
+
+## Group links and feature a card
+
+1. Select the first link **inside** a dropdown. Under **Dropdown layout**, choose **Start group** and enter a **Group heading** such as “Build”. Use the language picker to translate it.
+2. Drag regular links below that link. They stay in the group until the next **Start group**. The heading moves with its first link.
+3. Select another link, such as **Blog**, and choose **Featured card**. The card uses the link’s label, description and destination. Under **Card image**, drop or choose a JPEG, PNG or WebP up to 5 MB. The upload is public immediately. The menu changes when you save. Choose **Remove image** to show the link’s icon again.
+4. Open the dropdown in **Preview**. On desktop, the card appears to the right of the groups. On phones, tap the arrow beside the parent link to expand the list and see the card. To feature a different link, set the current card back to **Link** first.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={featuredCard}
+  alt="The Build and Explore groups beside a featured Blog card in the Docs dropdown"
+/>
+
+## Pick the bottom bar shortcuts
+
+Under **Mobile bottom bar**, choose **Add shortcut**. Select up to four shortcuts. **Copy a header link** creates an independent copy. Editing the original won't update it.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={mobileTab}
+  alt="Forum shortcut with a label, path and icon in the phone preview"
+/>
+
+Choose **Search** or **Notifications** to open a panel on phones. Adding **Notifications** hides the header bell on phones. **Menu** appears last and lists the remaining links. With no shortcuts, the bar disappears and the account menu lists the header links.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={itemRow}
+  alt="Notifications selected in the mobile bar with the Core label and icon defaults"
+/>
+
+## Publish your changes
+
+Choose **Save changes**. After **Navigation saved**, open the public site and check the header. Narrow the window below 640 pixels to check the mobile bar.
+
+- **Unavailable** means a plugin is missing. Remove the row or reinstall the plugin.
+- **Someone else saved first** keeps your draft open. Copy any changes you want to keep before choosing **Load latest**.
+- **Check these rows before you save** lists links that need attention, including custom icons that would be lost.
+
+## Limits
+
+| What                      | Recommended | Hard limit |
+| ------------------------- | ----------- | ---------- |
+| Label or group heading    | 28          | 80         |
+| Bottom bar label          | 12          | 40         |
+| Dropdown link description | 80          | 160        |
+| Destination               | -           | 2048       |
+| Header rows               | -           | 20         |
+| Links in one dropdown     | -           | 12         |
+| Header links in all       | -           | 60         |
+| Bottom bar shortcuts      | -           | 3          |
+
+The first four limits count characters.
+
+## Go back to the menu from config
+
+Choose **Reset to default → Save changes**. This replaces both published menus with the site's current defaults. The previous links remain in the activity log.
+
+## Related
+
+- [Main navigation](/docs/ui/site/navigation): the menu from config that the editor starts from.
+- [Plugin nav items](/docs/ui/site/navigation-items): how a plugin offers pages and panels in the picker.
+- [Mobile navigation](/docs/ui/site/mobile-navigation): how the published menus show on phones.

@@ -1,0 +1,98 @@
+---
+title: VPN users
+description: Give a teammate an individual Pritunl profile and SSH account, verify access and revoke both when they leave.
+icon: UsersThree
+---
+
+Start with [Pritunl on UpCloud](/docs/dev/deployments/upcloud-pritunl) and a working administrator connection. VPN access lets someone reach a network. They still need a separate Ubuntu account and SSH key for each authorized host.
+
+## Choose the access scope
+
+Review the organization's attached servers and their routes. Membership can grant access to more than one network. For a different customer or permission level, use a separate organization with a dedicated server and restricted routes. Keep client-to-client traffic off unless required. Enforce access on the destination firewall too.
+
+<Callout type="warn" title="Protect your own access">
+  Keep the current VPN and SSH sessions open. Test the provider console before changing routes or restarting Pritunl. Do not share the console administrator, your VPN profile or the `vitadmin` account.
+</Callout>
+
+## Add a teammate
+
+<Steps>
+<Step>
+
+### Open the private console
+
+Connect to your management VPN. In a separate Mac terminal, use the actual tunnel address and SSH identity from your setup.
+
+```bash
+ssh -N -o ExitOnForwardFailure=yes -i ~/.ssh/id_ed25519 \
+  -L 127.0.0.1:18443:127.0.0.1:8443 vitadmin@10.77.0.1
+```
+
+Keep the tab open. Visit `https://127.0.0.1:18443` and [verify the certificate](/docs/dev/deployments/upcloud-pritunl#open-the-console-from-your-mac). Leave the console port closed to the internet.
+
+</Step>
+<Step>
+
+### Create a personal VPN profile
+
+Open **Users → Add User**. Choose the organization already attached to the intended VPN server, enter a unique name and assign a personal PIN. A VPN user does not need a Pritunl administrator account.
+
+Use the user's [profile link or download control](https://docs.pritunl.com/docs/connecting). Transfer the profile through an approved private channel. Verify the recipient before sharing the PIN separately. Treat profile links and enrollment QR codes like passwords.
+
+</Step>
+<Step>
+
+### Connect the new device
+
+Have the teammate import their profile in Pritunl Client. With **Enable Google Authenticator** selected on the server, enroll that user's QR code in their authenticator. Enter the current code when the VPN client asks during connection. Follow [Pritunl's PIN and two-step instructions](https://docs.pritunl.com/docs/two-step-authentication) for the chosen client.
+
+On the teammate's Mac, check the route and open a public website.
+
+```bash
+route -n get 10.77.0.1
+```
+
+Expect a VPN interface such as `utun4`. If ordinary browsing fails, review the [split tunnel and DNS settings](/docs/dev/deployments/upcloud-pritunl#connect-your-mac-to-the-vpn). Adding a user to an attached organization does not require opening public SSH.
+
+</Step>
+</Steps>
+
+## Grant SSH separately
+
+Skip this section for a VPN-only user. The teammate [creates a key on their Mac](/docs/dev/deployments/secure-vps#prepare-your-key-on-the-mac) and sends only the public `.pub` line. Compare its fingerprint with the teammate over a second channel.
+
+On the authorized VPS, use a fresh account name in place of `alex`. Check `getent passwd alex` first. If it returns an account, verify ownership before changing anything.
+
+```bash
+sudo adduser --disabled-password alex
+sudo install -d -m 700 -o alex -g alex /home/alex/.ssh
+sudo nano /home/alex/.ssh/authorized_keys
+```
+
+Paste the complete public key on one line. Save and close the editor. Verify file permissions and compare the fingerprint with the output of `ssh-keygen -lf ~/.ssh/id_ed25519.pub` on the teammate's Mac.
+
+```bash
+sudo chown alex:alex /home/alex/.ssh/authorized_keys
+sudo chmod 600 /home/alex/.ssh/authorized_keys
+sudo ssh-keygen -lf /home/alex/.ssh/authorized_keys
+id alex
+```
+
+Leave the account out of `sudo` and `docker` unless the role requires full host control. A shell user may reach loopback services. Restrict SSH forwarding and host access according to the person's duties. A Pritunl profile alone never grants AdminCP access.
+
+## Check the result
+
+On the teammate's Mac, verify the host fingerprint independently and start a fresh session over the VPN.
+
+```bash
+ssh -o ControlPath=none -o IdentitiesOnly=yes -i ~/.ssh/id_ed25519 alex@10.77.0.1
+whoami
+```
+
+Expect `alex`. Disconnect the VPN and confirm a new SSH connection to the management address fails. Confirm the original administrator can still connect. Record the owner, permitted hosts and review date without copying credentials.
+
+## Revoke access
+
+1. Disable the user's Pritunl account and disconnect any active devices. Invalidate outstanding profile links and verify the old profile cannot reconnect.
+2. Remove that person's authorized keys on every approved host. End their existing sessions after checking the username. Locking a password alone leaves [SSH keys usable](https://documentation.ubuntu.com/server/how-to/security/user-management/).
+3. Revoke separate AdminCP, GitHub and cloud grants. Rotate any credentials the person shared. Verify a fresh login fails and another administrator retains access.

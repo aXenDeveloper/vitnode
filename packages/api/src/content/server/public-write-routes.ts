@@ -49,6 +49,18 @@ const CODE_OF: Record<
   unauthenticated: CONTENT_PUBLIC_WRITE_CODES.unauthenticated,
 };
 
+const TAG_ISSUE_OF: Record<
+  ContentTagAssignmentError["code"],
+  ContentPublicWriteRejection["issues"][number]["code"]
+> = {
+  [CONTENT_TAG_ASSIGNMENT_CODES.limit]:
+    CONTENT_PUBLIC_WRITE_ISSUE_CODES.tooManyTags,
+  [CONTENT_TAG_ASSIGNMENT_CODES.restricted]:
+    CONTENT_PUBLIC_WRITE_ISSUE_CODES.accessDenied,
+  [CONTENT_TAG_ASSIGNMENT_CODES.unavailable]:
+    CONTENT_PUBLIC_WRITE_ISSUE_CODES.unavailable,
+};
+
 const reject = (
   status: 400 | 401 | 403 | 404 | 422,
   body: ContentPublicWriteRejection,
@@ -127,12 +139,9 @@ const toHttpError = (
       contentTypeId,
       issues: [
         {
-          code:
-            error.code === CONTENT_TAG_ASSIGNMENT_CODES.restricted
-              ? CONTENT_PUBLIC_WRITE_ISSUE_CODES.accessDenied
-              : CONTENT_PUBLIC_WRITE_ISSUE_CODES.unavailable,
+          code: TAG_ISSUE_OF[error.code],
           field: error.field,
-          message: error.detail,
+          message: error.max === null ? error.detail : String(error.max),
         },
       ],
     });

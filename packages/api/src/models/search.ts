@@ -33,6 +33,7 @@ import {
 import { contentIdFromKey, contentIdKey } from "@/content/ids";
 import { contentLocalesMatch } from "@/content/locale";
 import { core_files } from "@/database/files";
+import { core_roles } from "@/database/roles";
 import { core_search_index, core_search_popularity } from "@/database/search";
 import { core_users } from "@/database/users";
 import { containsLikePattern } from "@/lib/api/like-pattern";
@@ -241,6 +242,8 @@ export interface SearchHitAuthor {
   id: number;
   name: string;
   nameCode: string;
+  /** Public role styling for timeline bylines. Older adapters may omit it. */
+  role?: { color: null | string; prefix: null | string };
 }
 
 export interface SearchHitImage {
@@ -533,7 +536,8 @@ const searchPrivateImageUrl = (
   });
 };
 
-const toRow = (doc: SearchDocument) => ({
+const toRow = (doc: SearchDocument, stemmingLocale: string) => ({
+  stemmingLocale,
   pluginId: doc.pluginId ?? "core",
   itemType: doc.itemType,
   itemId: contentIdKey(doc.itemId),
@@ -573,11 +577,24 @@ export class SearchModel {
   private async authorsById(ids: number[]) {
     const rows = await this.c
       .get("db")
-      .select(authorColumns)
+      .select({
+        ...authorColumns,
+        roleColor: core_roles.color,
+        rolePrefix: core_roles.prefix,
+      })
       .from(core_users)
+      .leftJoin(core_roles, eq(core_roles.id, core_users.roleId))
       .leftJoin(authorAvatarFile, eq(authorAvatarFile.id, core_users.avatarId))
       .where(inArray(core_users.id, ids));
-    return new Map(rows.map(row => [row.id, toAuthor(this.c, row)]));
+    return new Map(
+      rows.map(({ roleColor, rolePrefix, ...row }) => [
+        row.id,
+        toAuthor(this.c, {
+          ...row,
+          role: { color: roleColor, prefix: rolePrefix },
+        }),
+      ]),
+    );
   }
 
   private async hydrateAuthors(edges: SearchHit[]): Promise<SearchHit[]> {
@@ -798,8 +815,10 @@ export class SearchModel {
    */
   private async upsertRows(docs: SearchDocument[]): Promise<void> {
     const byKey = new Map<string, ReturnType<typeof toRow>>();
+    const defaultLocale =
+      this.c.get("core")?.i18n?.localeRouting?.defaultLocale ?? "en";
     for (const doc of docs) {
-      const row = toRow(doc);
+      const row = toRow(doc, defaultLocale);
       const key = JSON.stringify([row.itemType, row.itemId, row.languageCode]);
       byKey.delete(key);
       byKey.set(key, row);
@@ -821,6 +840,7 @@ export class SearchModel {
             // Included so a rebuild corrects the owner of a row written before
             // the indexer declared one, rather than leaving the first writer's
             // guess.
+            stemmingLocale: sql`excluded."stemmingLocale"`,
             pluginId: sql`excluded."pluginId"`,
             authorIds: sql`excluded."authorIds"`,
             title: sql`excluded."title"`,

@@ -25,6 +25,7 @@ import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { Card } from "@/components/ui/card";
+import { WIDGET_OPTION_CLASS } from "@/components/widget-picker";
 import { DragLift } from "@/lib/dnd/drag-lift";
 import {
   DRAG_OVERLAY_LIFT_CLASS,
@@ -32,6 +33,7 @@ import {
 } from "@/lib/dnd/drag-motion";
 import { revealWhenRendered } from "@/lib/dnd/reveal";
 import { FinePointerSensor } from "@/lib/dnd/sensors";
+import { undoShortcutOf } from "@/lib/undo-shortcut";
 
 import type { DashboardActions } from "../widgets/dashboard-actions";
 import type {
@@ -47,16 +49,13 @@ import type { DashboardLayoutAction } from "./layout-reducer";
 import { nextInstanceId, widgetIdOf } from "../widgets/instance-id";
 import { DashboardBoardContext } from "./board-context";
 import { DROP_END_ID } from "./drop-placeholder";
+import { initialHistory, updateHistory } from "./history";
 import { nextIncomingIndex, pointsAtBoard } from "./incoming";
 import { playLayoutFlip, snapshotLayout } from "./layout-flip";
-import {
-  dashboardLayoutReducer,
-  isLayoutDirty,
-  withSavedSettings,
-} from "./layout-reducer";
+import { isLayoutDirty, withSavedSettings } from "./layout-reducer";
 import { panelWidgetId } from "./panel-drag-id";
 import { WidgetFrameContent } from "./widget-card";
-import { WIDGET_OPTION_CARD_CLASS, WidgetOptionCardBody } from "./widget-panel";
+import { WidgetOptionCardBody } from "./widget-panel";
 
 const RefreshedWidgetContent = ({
   content,
@@ -87,12 +86,49 @@ const boardCollision: CollisionDetection = args => {
     : [];
 };
 
+/** What follows the pointer: a card of the board, or a row of the panel. */
+const DraggedWidget = ({
+  option,
+  view,
+}: {
+  option: DashboardWidgetOption | undefined;
+  view: DashboardWidgetView | undefined;
+}) => {
+  if (view) {
+    return (
+      <DragLift>
+        <Card
+          className={cn("ring-primary/40 size-full", DRAG_OVERLAY_LIFT_CLASS)}
+        >
+          <WidgetFrameContent isEditing widget={view} />
+        </Card>
+      </DragLift>
+    );
+  }
+  if (!option) return null;
+
+  return (
+    <DragLift>
+      <div
+        className={cn(
+          WIDGET_OPTION_CLASS,
+          "ring-border size-full rounded-lg ring-1",
+          DRAG_OVERLAY_LIFT_CLASS,
+        )}
+      >
+        <WidgetOptionCardBody widget={option} />
+      </div>
+    </DragLift>
+  );
+};
+
 interface DashboardBoardProviderProps {
   actions: DashboardActions;
   catalog: DashboardWidgetCatalogEntry[];
   children: React.ReactNode;
   content: Record<string, React.ReactNode>;
   layout: DashboardLayoutItem[];
+  defaults: DashboardLayoutItem[];
   managedIds: string[];
 }
 
@@ -102,6 +138,7 @@ export const DashboardBoardProvider = ({
   children,
   content,
   layout,
+  defaults,
   managedIds,
 }: DashboardBoardProviderProps) => {
   const t = useTranslations("admin.dashboard.widgets");
@@ -115,7 +152,15 @@ export const DashboardBoardProvider = ({
   const [arrivingId, setArrivingId] = React.useState<null | string>(null);
   const [addedFromPanel, setAddedFromPanel] = React.useState(false);
   const [isPending, startTransition] = React.useTransition();
-  const [items, dispatch] = React.useReducer(dashboardLayoutReducer, layout);
+  const [history, dispatch] = React.useReducer(
+    updateHistory,
+    layout,
+    initialHistory,
+  );
+  const items = history.present;
+  const [preview, setPreview] = React.useState<
+    "edit" | "desktop" | "tablet" | "phone"
+  >("edit");
   const [refreshed, setRefreshed] = React.useState<
     Record<string, { content: Promise<React.ReactNode>; revision: number }>
   >({});
@@ -124,10 +169,14 @@ export const DashboardBoardProvider = ({
   if (syncedLayout !== layout) {
     setSyncedLayout(layout);
     dispatch({
-      type: "reset",
-      state: isLayoutDirty(items, syncedLayout)
-        ? withSavedSettings(items, layout)
-        : layout,
+      type:
+        isEditing && !isPending && !isLayoutDirty(syncedLayout, layout)
+          ? "sync"
+          : "reset",
+      state:
+        isEditing && isLayoutDirty(items, syncedLayout) && !isPending
+          ? withSavedSettings(items, layout)
+          : layout,
     });
     setRefreshed({});
   }
@@ -149,6 +198,8 @@ export const DashboardBoardProvider = ({
           {
             ...widget,
             instanceId: item.id,
+            columns: item.columns,
+            locked: !!item.locked,
             span: item.span,
             rows: item.rows,
             contentKey: refresh
@@ -158,7 +209,12 @@ export const DashboardBoardProvider = ({
             content: refresh ? (
               <RefreshedWidgetContent content={refresh.content} />
             ) : (
-              (content[item.id] ?? widget.content)
+              (content[item.id] ?? (
+                <widget.component
+                  settings={item.settings ?? {}}
+                  widgetId={item.id}
+                />
+              ))
             ),
           },
         ];
@@ -213,6 +269,17 @@ export const DashboardBoardProvider = ({
     flipFromRef.current = null;
   }, [items]);
 
+  React.useEffect(() => {
+    if (!isEditing || isPending || activeId || preview !== "edit") return;
+    const handle = (event: KeyboardEvent) => {
+      const type = undoShortcutOf(event);
+      if (type === null) return;
+      event.preventDefault();
+      dispatch({ type });
+    };
+    window.addEventListener("keydown", handle);
+    return () => window.removeEventListener("keydown", handle);
+  }, [isEditing, isPending, activeId, preview]);
   const itemIds = items.map(item => item.id);
   const selected =
     placed.find(widget => widget.instanceId === selectedId) ?? null;
@@ -225,7 +292,10 @@ export const DashboardBoardProvider = ({
 
   const setEditing = (editing: boolean) => {
     setIsEditing(editing);
-    if (!editing) setSelectedId(null);
+    if (!editing) {
+      setSelectedId(null);
+      setPreview("edit");
+    }
   };
   const activeView = placed.find(widget => widget.instanceId === activeId);
   const activePanelWidget = activeId
@@ -265,9 +335,10 @@ export const DashboardBoardProvider = ({
   };
 
   const addAt = (widget: DashboardWidgetOption, index?: number) => {
-    const instanceId = nextInstanceId(widget.id, itemIds);
+    const reserved = widget.allowMultiple ? managedIds : [];
+    const instanceId = nextInstanceId(widget.id, [...itemIds, ...reserved]);
 
-    dispatchAnimated({ type: "add", widget, index });
+    dispatchAnimated({ type: "add", widget, index, reserved });
     setArrivingId(instanceId);
     revealWhenRendered(`[data-dashboard-widget="${CSS.escape(instanceId)}"]`);
   };
@@ -332,7 +403,7 @@ export const DashboardBoardProvider = ({
       overId === DROP_END_ID ? itemIds.length - 1 : itemIds.indexOf(overId);
     if (to === -1) return;
 
-    dispatch({ type: "move", index: from, toIndex: to });
+    dispatchAnimated({ type: "move", index: from, toIndex: to });
   };
 
   const announcements: Announcements = {
@@ -405,6 +476,18 @@ export const DashboardBoardProvider = ({
     <DashboardBoardContext.Provider
       value={{
         actions,
+        items,
+        preview,
+        setPreview,
+        catalog,
+        canUndo: history.past.length > 0,
+        canRedo: history.future.length > 0,
+        duplicate: id => {
+          if (placed.find(item => item.instanceId === id)?.allowMultiple)
+            dispatchAnimated({ type: "duplicate", id, reserved: managedIds });
+        },
+        restoreDefaults: () =>
+          dispatchAnimated({ type: "arrange", state: defaults }),
         addWidget: widget => {
           addAt(widget);
         },
@@ -446,31 +529,7 @@ export const DashboardBoardProvider = ({
             reduceMotion || addedFromPanel ? null : LIFTED_DROP_ANIMATION
           }
         >
-          {activeView ? (
-            <DragLift>
-              <Card
-                className={cn(
-                  "ring-primary/40 size-full",
-                  DRAG_OVERLAY_LIFT_CLASS,
-                )}
-                variant="secondary"
-              >
-                <WidgetFrameContent isEditing widget={activeView} />
-              </Card>
-            </DragLift>
-          ) : activePanelWidget ? (
-            <DragLift>
-              <div
-                className={cn(
-                  WIDGET_OPTION_CARD_CLASS,
-                  "size-full",
-                  DRAG_OVERLAY_LIFT_CLASS,
-                )}
-              >
-                <WidgetOptionCardBody widget={activePanelWidget} />
-              </div>
-            </DragLift>
-          ) : null}
+          <DraggedWidget option={activePanelWidget} view={activeView} />
         </DragOverlay>
       </DndContext>
     </DashboardBoardContext.Provider>

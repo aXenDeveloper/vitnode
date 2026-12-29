@@ -1,17 +1,16 @@
 # AGENTS.md
 
-VitNode is a plugin-first app framework for AI coding agents. It is open source and uses TanStack Start, Hono.js and PostgreSQL (Drizzle). Build product features as plugins that reuse the built-in accounts, permissions and AdminCP. This is the 2.0 `canary` branch (PRs target `canary`). Bun + Turborepo monorepo. `apps/web` runs on Bun locally (`bun --bun`, Nitro's `bun` preset); `apps/api` runs on Bun too (`vitnode.runtime: "bun"`, served by Bun from `src/index.ts` through `@hono/bun`, no build step); the CLI and the tests run on Node `^22.22 || ^24.15 || >=26`.
+VitNode is a plugin-first app framework for AI coding agents. It is open source and uses TanStack Start, Hono.js and PostgreSQL (Drizzle). Build product features as plugins that reuse the built-in accounts, permissions and AdminCP. This is the 2.0 `canary` branch (PRs target `canary`). Bun + Turborepo monorepo. `apps/demo` runs on Bun locally (`bun --bun`, Nitro's `bun` preset); `apps/api` runs on Bun too (`vitnode.runtime: "bun"`, served by Bun from `src/index.ts` through `@hono/bun`, no build step); the CLI and the tests run on Node `^22.22 || ^24.15 || >=26`.
 
 ## Commands
 
 ```bash
 bun run docker:dev       # Postgres (+ services) via docker compose in apps/api
 bun run db:migrate       # run pending migrations
-bun run dev              # build:scripts (CLI) -> build:plugins -> turbo dev; web on :3000, AdminCP at /admin
+bun run dev              # build:scripts (CLI) -> build:plugins -> turbo dev; demo on :3000, API on :8000, AdminCP at /admin
 bun run build            # full build (plugins first)
 bun run lint             # oxlint --type-aware in every package + oxfmt --check
 bun run lint:fix         # fix lint + format; run before every commit, never commit lint errors
-bun run knip             # unused, unlisted and unresolved dependencies; exceptions live in knip.jsonc
 bun run test             # vitest across packages (incl. integration); cached by Turborepo, like lint
 ```
 
@@ -41,11 +40,11 @@ bun run test             # vitest across packages (incl. integration); cached by
 - The built-in plugin keeps the logical id `@vitnode/core` in endpoints, `fetcher({ plugin: "@vitnode/core" })`, permissions, events and DB rows. Never replace it with the package name.
 - `packages/*` (others): adapters published as plugins — storage (`s3`, `supabase-storage`), email (`nodemailer`, `resend`), payments (`stripe`), search (`elasticsearch`), cron (`node-cron`); `create-vitnode-app` scaffolder; `config` shared tsconfig/lint.
 - `plugins/*`: first-party feature plugins (`blog`, `forum`, `chats`). `plugins/blog` is the reference shape.
-- `apps/web`: the host app (also vitnode.com + docs in `content/docs`, Fumadocs). It mounts the same Hono API at `/api/*`; `apps/api` is the standalone API build of the same config. `build` targets Bun (`bun run start` serves it); production deploys to Cloudflare Workers (`build:cloudflare`).
+- `apps/demo`: the development host for plugins and AdminCP. The public MDX, screenshots and sidebar metadata live in the root `docs/` folder. The private `vitnode-prod` repository links that folder and owns the docs site, renderer, live examples and brand downloads. In development the demo opens the Forum plugin at `/` and calls `apps/api` on port 8000. Standalone builds can serve their own API at `/api/*`. The demo uses Nitro’s Bun preset. Run its built server with `bun run --cwd apps/demo start` or `bun apps/demo/.output/server/index.mjs`.
 
 ### Plugins: two halves, one manifest
 
-Every plugin exports a frontend half (`src/config.tsx` → `buildPlugin` from `@vitnode/core/lib/plugin`) and an API half (`src/config.api.ts` → `buildApiPlugin` from `@vitnode/api/lib/plugin`), both reading the same generated `manifest.gen.ts`. The host registers them in `apps/web/src/vitnode.config.ts` (`buildConfig`) and `vitnode.api.config.ts` (`buildApiConfig`). API code is organised as modules (`buildModule({ name, routes })`) with route files under `api/modules/<name>/routes`. AdminCP nav and content forms are discovered from the package's `admin/nav` and `admin/content` exports, not passed in config.
+Every plugin exports a frontend half (`src/config.tsx` → `buildPlugin` from `@vitnode/core/lib/plugin`) and an API half (`src/config.api.ts` → `buildApiPlugin` from `@vitnode/api/lib/plugin`), both reading the same generated `manifest.gen.ts`. The host registers them in `apps/demo/src/vitnode.config.ts` (`buildConfig`) and `vitnode.api.config.ts` (`buildApiConfig`). API code is organised as modules (`buildModule({ name, routes })`) with route files under `api/modules/<name>/routes`. AdminCP nav and content forms are discovered from the package's `admin/nav` and `admin/content` exports, not passed in config.
 
 `vitnode dev`/`vitnode build` scan all configured plugins once (the "plugin surface") and write the app's registries into `src/generated/` (`plugin-routes.gen.ts`, `api-registry.gen.ts`, `api-config.gen.ts`, `server.gen.ts`, …; one file per load boundary, so don't merge them), TanStack's `src/routeTree.gen.ts`, and each plugin's `types/api-registry.gen.d.ts`. **Never hand-edit `*.gen.ts`** — change the source and regenerate. Never import a plugin API factory as a value outside `vitnode.api.config.ts`.
 
@@ -65,7 +64,7 @@ Every plugin exports a frontend half (`src/config.tsx` → `buildPlugin` from `@
 - Arrow-function components, no `React.FC`, no `any`. Forms use `AutoForm`; a field's explanatory help goes in its `tip` (? popover beside the label), not a `description` under it. Keep `description` for one short line needed while typing. Editing surface by size: **Sheet** (few fields, `AutoFormSheetFooter`, close on save) → **Dialog** (sections/tabs, lazy-load the form with `React.lazy` + `Suspense`) → **Page** (full editor). After create/edit/delete: refresh the data and show a `sonner` toast with a description.
 - Breadcrumbs are opt-in via `staticData.breadcrumb` (plugin pages: `route.breadcrumb`); a crumb rendering strings needs its own `RouteMessages`.
 - APIs return i18n keys, never translated text, for anything the UI shows (`use-intl` translates on the client). Translate server-side only for UI-less output like emails.
-- Emit events for create/update/delete and document them in `apps/web/content/docs/dev/events/built-in-events/`, on the child page for their area (`users-and-roles`, `community`, `moderation`, `site`, `content-engine`, `containers-and-approvals`, `plugins`), and add new domains to the table in its `index.mdx`.
+- Emit events for create/update/delete and document them in `docs/dev/events/built-in-events/`, on the child page for their area (`users-and-roles`, `community`, `moderation`, `site`, `content-engine`, `containers-and-approvals`, `plugins`), and add new domains to the table in its `index.mdx`.
 - AI features use the Vercel AI SDK only, with models resolved from the `c.get("ai")` registry.
 
 ### Fetching and caching
@@ -84,7 +83,7 @@ Every plugin exports a frontend half (`src/config.tsx` → `buildPlugin` from `@
 - Keep closed drawers and dialogs out of shared imports. Render the trigger on the server and use `lazyDrawer` for controlled sheets. Check the first tap, prepared keyboard focus, navigation, Escape and focus return. A blocking gate must stay modal while its code or translations load.
 - For mixed feeds, apply visibility checks before pagination and load optional media and counters only for the displayed records. Match returned previews to the permitted plugin, type and ID. Treat unknown index counts separately from zero when deciding whether to rebuild.
 - For shared frontend changes, run `bun run build:plugins` and `bun run build` from the root. Compare static imports and gzip bytes for the shared entry and affected routes, counting each chunk once. A route that already needs a dependency can hide its accidental addition to every page.
-- For Worker changes, run `bun run build:cloudflare` then `bun run check:cloudflare` in `apps/web`. The dry run checks packaging. Measure cold and warm SSR CPU separately for equivalent guest and signed-in requests. Label local timings separately from production Worker measurements.
+- For framework Worker changes, check packaging in a Cloudflare starter with a Wrangler dry run. The demo deploys on Bun. Measure cold and warm SSR CPU separately for equivalent guest and signed-in requests. Label local timings separately from production Worker measurements.
 
 ### Loading and error states
 
@@ -128,7 +127,6 @@ Every plugin exports a frontend half (`src/config.tsx` → `buildPlugin` from `@
 
 ### UI writing
 
-- Use the `ux-writing` skill for every string people see: buttons, titles, errors, toasts, empty states, confirmations, emails. Terms and names live in `ux-writing.json`; follow them in every locale file.
 - Buttons are the verb and the thing ("Create role", "Save changes"), never "Submit", "OK" or "Yes". Sentence case everywhere, numerals, contractions, typographic ’ “ ” and …, no "please".
 - Every `ConfirmActionAlertDialog` gets a `title` that names the action and the thing ("Delete “{name}”?"), a `description` with what goes with it, and a `textSubmit` that repeats the verb. Never "Are you sure?".
 - Errors say what happened and how to fix it in at most two sentences. Never "Something went wrong", "Invalid …", a status code or `error.message` on screen.
@@ -136,11 +134,19 @@ Every plugin exports a frontend half (`src/config.tsx` → `buildPlugin` from `@
 - People with an account are members and the site is run by administrators and moderators. The panels are AdminCP and ModCP.
 - Change the English and the Polish text together when the meaning changes. Update docs that quote a label you renamed.
 
-The `responsive-strategy`, `page-transitions` and `ux-writing` skills are pinned in `skills-lock.json`. If they're missing from `.agents/skills`, restore them with `npx skills@latest install`, then check your copy with `node .agents/skills/ux-writing/scripts/check-ux-writing.mjs <dir>` and your transitions with `node .agents/skills/page-transitions/scripts/check-page-transitions.mjs <dir>`.
+### Motion reviews
+
+Restore the three project motion skills from `skills-lock.json` with `npx --yes skills@1.12.2 install --frozen-lockfile -a codex claude-code`. Run these prompts in the coding agent from the repository root.
+
+- `transitions review` uses `transitions-dev` to match interactions to patterns and `transitions-polish` to check duration, easing, travel, scale and blur. Use `transitions refine` for timing and token suggestions.
+- `transitions ds audit` uses `transitions-ds` to check component states, keyboard focus, interrupted transitions and reduced motion. Trace shared classes and Base UI state attributes before reporting missing motion.
+- Keep reviews read-only. Follow [VitNode’s motion rules](docs/ui/motion.mdx) for timings and `ease-fluid`. For a frontend audit, include the app, shared components, plugin UIs and project templates. Skip API code, generated files and test fixtures.
+
+The `responsive-strategy` and `page-transitions` skills are separate from this lockfile. With `page-transitions` installed, check route motion with `node .agents/skills/page-transitions/scripts/check-page-transitions.mjs <dir>`.
 
 ### Docs and JSDoc
 
-- Use the `vitnode-docs` skill for MDX docs in `apps/web/content/docs`. Docs call APIs with `fetcher`, never raw `fetch`. Never end a page with a "Next step" section — use `## Related`. Install commands go in bun/pnpm/npm `<Tabs>`.
+- Use the `vitnode-docs` skill for MDX docs in `docs`. Docs call APIs with `fetcher`, never raw `fetch`. Never end a page with a "Next step" section — use `## Related`. Install commands go in bun/pnpm/npm `<Tabs>`.
 - Developer-facing exports of `@vitnode/core` and plugins need concise English JSDoc on the declaration (purpose, real constraints/runtime/`@throws`, per-property config docs, `@example` for major entry points). Update it in the same change as the behavior.
 
 ### Pull requests

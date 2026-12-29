@@ -248,7 +248,7 @@ export const ListPane = ({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <Header onCompose={canCompose ? compose : undefined} />
-      <div className="flex shrink-0 flex-col gap-2 border-b p-3">
+      <div className="bg-muted/50 flex shrink-0 flex-col gap-2 border-b p-3">
         {list === "archived" ? (
           <ArchivedTitle />
         ) : (
@@ -276,7 +276,7 @@ export const ListPane = ({
           activeId={activeId}
           emptyAction={
             canCompose && list === "inbox" ? (
-              <Button onClick={compose} size="sm" variant="outline">
+              <Button onClick={compose} size="sm">
                 <NotePencilIcon aria-hidden="true" weight="duotone" />
                 {t("new_message")}
               </Button>

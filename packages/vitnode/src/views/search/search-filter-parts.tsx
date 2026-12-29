@@ -2,11 +2,19 @@ import { MagnifyingGlassIcon, PlusIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
+import { fieldGroupClassName } from "@/components/ui/field-styles";
+import {
+  InputGroup,
+  InputGroupInput,
+  InputGroupAddon,
+} from "@/components/ui/input-group";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+
+export const filterFieldClassName = `${fieldGroupClassName} flex min-h-9 flex-wrap items-center gap-1 p-1 pointer-coarse:min-h-11`;
 
 export const FilterLinkButton = ({
   children,
@@ -37,8 +45,11 @@ export const FilterGroup = ({
   const labelId = React.useId();
 
   return (
-    <fieldset aria-labelledby={labelId} className="flex min-w-0 flex-col gap-1">
-      <div className="flex items-center justify-between gap-2 px-2 pb-1">
+    <fieldset
+      aria-labelledby={labelId}
+      className="flex min-w-0 shrink-0 flex-col gap-1 p-2.5"
+    >
+      <div className="flex min-h-6 items-center justify-between gap-2 px-2">
         <span className="text-foreground text-sm font-semibold" id={labelId}>
           {label}
         </span>
@@ -79,7 +90,7 @@ export const FilterPicker = ({
       <PopoverTrigger
         render={
           <button
-            className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring relative flex h-7 items-center gap-1 rounded-full px-2 text-sm focus-visible:ring-2 focus-visible:outline-none pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2 [&_svg_path[opacity]]:hidden"
+            className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring relative flex min-h-7 flex-1 items-center gap-1 rounded-sm px-1 text-sm focus-visible:ring-2 focus-visible:outline-none pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2 [&_svg_path[opacity]]:hidden"
             type="button"
           />
         }
@@ -88,25 +99,28 @@ export const FilterPicker = ({
         {label}
       </PopoverTrigger>
       <PopoverContent align="start" className="flex w-72 flex-col gap-0 p-0">
-        <label className="relative flex items-center border-b">
-          <span className="sr-only">{searchLabel}</span>
-          <MagnifyingGlassIcon
-            aria-hidden
-            className="text-muted-foreground pointer-events-none absolute start-3 size-4"
-            weight="duotone"
-          />
-          <input
-            autoComplete="off"
-            autoFocus={autoFocus}
-            className="h-11 w-full bg-transparent ps-9 pe-3 text-base outline-none"
-            data-1p-ignore
-            onChange={event => setTerm(event.target.value)}
-            placeholder={searchLabel}
-            spellCheck={false}
-            type="search"
-            value={term}
-          />
-        </label>
+        <div className="p-2 pb-1">
+          <InputGroup>
+            <InputGroupAddon>
+              <MagnifyingGlassIcon
+                aria-hidden
+                className="size-4"
+                weight="duotone"
+              />
+            </InputGroupAddon>
+            <InputGroupInput
+              aria-label={searchLabel}
+              autoComplete="off"
+              autoFocus={autoFocus}
+              data-1p-ignore
+              onChange={event => setTerm(event.target.value)}
+              placeholder={searchLabel}
+              spellCheck={false}
+              type="search"
+              value={term}
+            />
+          </InputGroup>
+        </div>
         <div className="flex max-h-72 flex-col gap-0.5 overflow-y-auto p-1">
           {renderOptions({ close: () => onOpenChange(false), open, term })}
         </div>

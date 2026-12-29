@@ -4,8 +4,10 @@ import type {
 } from "@vitnode/api/content/auto-translate";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { AUTO_TRANSLATE_MAX_ITEMS } from "@vitnode/api/content/auto-translate";
+import { translationReadyChannel } from "@vitnode/api/content/auto-translate";
 import React from "react";
+
+import { useOptionalVitNodeWebSocketContext } from "@/ws/provider";
 
 import type { AutoTranslateItemRequest } from "./query";
 
@@ -19,12 +21,11 @@ import {
   requestAutoTranslations,
 } from "./query";
 import { autoTranslateItemKey, AutoTranslateStore } from "./store";
+import { watchTranslations } from "./watch";
 
 /** How long a record must stay on screen before it is translated. */
 export const AUTO_TRANSLATE_VISIBLE_MS = 300;
 const BATCH_WINDOW_MS = 80;
-const POLL_DELAYS_MS = [1500, 2000, 2500, 3000, 4000, 5000, 6000, 8000];
-const MAX_POLLS = 20;
 
 /** What a loader read for the page, so saved translations show on the first render. */
 export interface AutoTranslateSnapshot {
@@ -73,9 +74,9 @@ interface Observed {
  * Translates the records rendered inside it as the reader scrolls. Saved
  * translations from `initial` show on the first render; records that become
  * visible for 300 ms are batched into one request, and pending ones are
- * polled until they are ready. Turning automatic mode off, changing language
- * or leaving the page stops requests and polling, and an answer that arrives
- * late is never shown for another language or another version of the text.
+ * refreshed on a completion hint or by polling for up to a minute. With
+ * automatic mode off, only manual requests are followed. Leaving the page
+ * stops polling. Late answers never apply to a different language or version.
  *
  * @example
  * ```tsx
@@ -132,7 +133,10 @@ export const AutoTranslateScope = ({
   const targets = React.useRef(new Map<string, AutoTranslateItemRequest>());
   const batch = React.useRef(new Map<string, AutoTranslateItemRequest>());
   const flushTimer = React.useRef<null | ReturnType<typeof setTimeout>>(null);
-  const polls = React.useRef(0);
+  const watcher = React.useRef<ReturnType<typeof watchTranslations> | null>(
+    null,
+  );
+  const subscribe = useOptionalVitNodeWebSocketContext()?.subscribe;
 
   const send = React.useCallback(
     async (items: AutoTranslateItemRequest[]) => {
@@ -147,7 +151,6 @@ export const AutoTranslateScope = ({
 
         return;
       }
-      polls.current = 0;
       store.ingest(response, items);
     },
     [store],
@@ -277,40 +280,26 @@ export const AutoTranslateScope = ({
     }
   }, [auto, locale, startTimer]);
 
-  const version = React.useSyncExternalStore(
-    store.subscribe,
-    store.getVersion,
-    store.getVersion,
-  );
-
   React.useEffect(() => {
-    const pending = [...targets.current.values()].filter(target => {
-      const key = autoTranslateItemKey(target.contentTypeId, target.id);
-
-      return store.isManual(locale, key) && store.isPending(locale, target);
+    if (!settings.enabled) return;
+    const current = watchTranslations(store, targets.current, locale, auto);
+    watcher.current = current;
+    const unsubscribe = subscribe?.(translationReadyChannel.id, data => {
+      if (
+        data &&
+        typeof data === "object" &&
+        "locale" in data &&
+        data.locale === locale
+      ) {
+        current.schedule(true);
+      }
     });
-    if (pending.length === 0 || polls.current >= MAX_POLLS) return;
-
-    const controller = new AbortController();
-    const delay =
-      POLL_DELAYS_MS[Math.min(polls.current, POLL_DELAYS_MS.length - 1)];
-    const timer = setTimeout(async () => {
-      polls.current++;
-      const items = pending.slice(0, AUTO_TRANSLATE_MAX_ITEMS);
-      const response = await lookupAutoTranslations({
-        items,
-        locale,
-        signal: controller.signal,
-      }).catch(() => null);
-      if (response && !controller.signal.aborted) store.ingest(response, items);
-      else if (!controller.signal.aborted) store.touch();
-    }, delay);
-
     return () => {
-      clearTimeout(timer);
-      controller.abort();
+      unsubscribe?.();
+      current.stop();
+      watcher.current = null;
     };
-  }, [locale, store, version]);
+  }, [auto, locale, settings.enabled, store, subscribe, viewerId]);
 
   const value = React.useMemo<AutoTranslateContextValue>(
     () => ({
@@ -333,6 +322,7 @@ export const AutoTranslateScope = ({
       register: target => {
         const key = autoTranslateItemKey(target.contentTypeId, target.id);
         targets.current.set(key, target);
+        watcher.current?.changed();
         if (live.current.auto) {
           for (const state of observed.current.values()) {
             if (state.item === key && state.visible) startTimer(state);
@@ -340,7 +330,10 @@ export const AutoTranslateScope = ({
         }
 
         return () => {
-          if (targets.current.get(key) === target) targets.current.delete(key);
+          if (targets.current.get(key) === target) {
+            targets.current.delete(key);
+            watcher.current?.changed();
+          }
         };
       },
       settings,
@@ -355,13 +348,14 @@ export const AutoTranslateScope = ({
         );
         if (ready) return null;
 
-        polls.current = 0;
         const response = await requestAutoTranslations({
           items: [target],
           locale,
           mode: "manual",
+          signal: AbortSignal.timeout(10_000),
         }).catch(() => null);
         if (response) store.ingest(response, [target]);
+        else store.failPending(locale, target);
 
         return response;
       },

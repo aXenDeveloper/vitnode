@@ -9,6 +9,10 @@ import type {
 import { core_users } from "./users";
 
 export interface AdminDashboardWidgetLayoutItem {
+  /** Width on the twelve-column board. Older layouts use span alone. */
+  columns?: 3 | 4 | 6 | 8 | 9 | 12;
+  /** Prevent layout changes until explicitly unlocked. */
+  locked?: boolean;
   hidden?: boolean;
   id: string;
   rows?: AdminDashboardWidgetRows;

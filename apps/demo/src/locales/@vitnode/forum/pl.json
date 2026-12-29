@@ -1,0 +1,21 @@
+{
+  "@vitnode/forum": {
+    "containers": {
+      "forums": {
+        "fields": {
+          "redirectUrl": "Adres przekierowania (https://… lub /ścieżka)"
+        }
+      }
+    },
+    "forums": {
+      "redirect": "Przejdź do {destination}"
+    },
+    "topics": {
+      "detail": {
+        "staff_badge": "Zespół",
+        "staff_failed": "Nie udało się sprawdzić, kto należy do zespołu, więc może brakować niektórych oznaczeń.",
+        "staff_retry": "Spróbuj ponownie"
+      }
+    }
+  }
+}

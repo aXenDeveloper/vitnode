@@ -6,7 +6,11 @@ import type { ContentDatabase } from "../../server/service";
 
 import { core_tags } from "../../../database/tags";
 import { loadUserRoles } from "../../../lib/user-roles";
-import { ContentTagAssignmentError } from "./associations";
+import {
+  assertContentTagLimit,
+  ContentTagAssignmentError,
+} from "./associations";
+import { contentTagLimitOf } from "./limit";
 
 /** What one member may do with tags, from all of their roles. */
 export interface ContentTagAuthor {
@@ -50,6 +54,7 @@ export const mayAddContentTag = (
  * Checks the tags a member's write adds - the ids in `ids` the record does
  * not carry yet, so keeping a tag a moderator added is never refused:
  *
+ * - the record takes no new tag beyond the limit in force;
  * - a tag only some roles may add needs one of those roles;
  * - a suggestion still waiting for staff needs "Suggest new tags", unless the
  *   author suggested it themselves.
@@ -57,7 +62,8 @@ export const mayAddContentTag = (
  * Unknown, archived and merged ids are left to the store, which refuses them
  * in the same transaction.
  *
- * @throws {ContentTagAssignmentError} `CONTENT_TAG_RESTRICTED`.
+ * @throws {ContentTagAssignmentError} `CONTENT_TAG_LIMIT` or
+ * `CONTENT_TAG_RESTRICTED`.
  */
 export const assertContentTagChoices = async (
   c: Context,
@@ -72,6 +78,9 @@ export const assertContentTagChoices = async (
     ids: readonly number[];
   },
 ): Promise<void> => {
+  const max = contentTagLimitOf(c, contentTypeId);
+  if (max !== null) assertContentTagLimit({ contentTypeId, current, ids, max });
+
   const added = ids.filter(id => !current.includes(id));
   const user = c.get("user");
   if (added.length === 0 || !user) return;

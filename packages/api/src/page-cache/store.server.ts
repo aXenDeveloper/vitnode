@@ -3,11 +3,12 @@ import type { StorageInterface } from "ocache";
 import { createMemoryStorage } from "ocache";
 
 import type { CacheClient, CacheConfig } from "../lib/cache";
+import type { ScopedResource } from "../ws/runtime";
 import type { PageCacheStorageKind } from "./config";
 
 import { createCacheClient } from "../lib/cache-client";
 import { WindowStore } from "../lib/cache-window";
-import { isWorkerdRuntime } from "../ws/runtime";
+import { currentRealtimeScope, isWorkerdRuntime } from "../ws/runtime";
 
 /**
  * - `"soft"`: the content changed and a stale copy is acceptable for a moment.
@@ -212,8 +213,23 @@ export const configurePageCacheStore = (
   };
 };
 
+/**
+ * Uses `store` for the code of one scope only (`resources` of its
+ * `RealtimeScope`), instead of the store registered for the whole process.
+ */
+export const scopePageCacheStore = (
+  resources: Map<unknown, ScopedResource>,
+  store: PageCacheStore,
+  { maxLifetime }: { maxLifetime: number },
+): void => {
+  const runtime: PageCacheRuntime = { bypassUntil: 0, maxLifetime, store };
+  resources.set(RUNTIME_KEY, { instance: runtime });
+};
+
 export const pageCacheRuntime = (): PageCacheRuntime | undefined =>
-  (globalThis as RuntimeHolder)[RUNTIME_KEY];
+  (currentRealtimeScope()?.resources?.get(RUNTIME_KEY)?.instance as
+    | PageCacheRuntime
+    | undefined) ?? (globalThis as RuntimeHolder)[RUNTIME_KEY];
 
 /** Forgets the configured store. For tests. */
 export const resetPageCacheStore = (): void => {

@@ -29,7 +29,7 @@ export const UserPreviewDrawer = ({
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-2.5 z-10 mx-auto h-1.5 w-12 rounded-full bg-white/85 ring-1 ring-black/15"
       />
-      <div className="mx-auto w-full max-w-md overflow-y-auto">
+      <div className="mx-auto w-full max-w-md overflow-y-auto overscroll-contain">
         <PreviewContent nameCode={nameCode} surface="sheet" />
       </div>
     </DrawerContent>

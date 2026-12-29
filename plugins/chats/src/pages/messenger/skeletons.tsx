@@ -1,10 +1,11 @@
+import { Card, CardPanel } from "@vitnode/core/components/ui/card";
 import { Skeleton } from "@vitnode/core/components/ui/skeleton";
 
 /** The messenger's size: the screen without the site header and the phone's bottom bar. */
 export const MESSENGER_FRAME =
   "container mx-auto flex h-[calc(100dvh-var(--chats-top,3.5rem)-var(--mobile-nav-offset,0px))] min-h-80 flex-col p-0 md:p-4";
 export const MESSENGER_CARD =
-  "bg-card flex min-h-0 flex-1 overflow-hidden md:rounded-xl md:border";
+  "min-h-0 flex-1 max-md:rounded-none max-md:p-0 max-md:ring-0";
 export const LIST_PANE =
   "flex min-h-0 w-full flex-col md:w-80 md:shrink-0 md:border-e lg:w-88";
 
@@ -53,27 +54,29 @@ export const SettingsPendingSkeleton = () => (
 /** Both panes, before anything of the messenger is known. */
 export const MessengerPendingSkeleton = () => (
   <div aria-busy="true" className={MESSENGER_FRAME}>
-    <div className={MESSENGER_CARD}>
-      <div className={LIST_PANE}>
-        <div className="flex h-14 shrink-0 items-center border-b px-4">
-          <Skeleton className="h-5 w-24" />
-        </div>
-        <div className="flex flex-col gap-4 p-3">
-          <Skeleton className="h-9 w-full" />
-          {Array.from({ length: 6 }, (_, index) => (
-            <div className="flex items-center gap-3" key={index}>
-              <Skeleton className="size-10 rounded-full" />
-              <div className="flex flex-1 flex-col gap-2">
-                <Skeleton className="h-3.5 w-2/5" />
-                <Skeleton className="h-3 w-4/5" />
+    <Card className={MESSENGER_CARD} variant="secondary">
+      <CardPanel className="min-h-0 flex-row max-md:rounded-none max-md:ring-0 [&>*:not(:last-child)]:border-b-0">
+        <div className={LIST_PANE}>
+          <div className="flex h-14 shrink-0 items-center border-b px-4">
+            <Skeleton className="h-5 w-24" />
+          </div>
+          <div className="flex flex-col gap-4 p-3">
+            <Skeleton className="h-9 w-full" />
+            {Array.from({ length: 6 }, (_, index) => (
+              <div className="flex items-center gap-3" key={index}>
+                <Skeleton className="size-10 rounded-full" />
+                <div className="flex flex-1 flex-col gap-2">
+                  <Skeleton className="h-3.5 w-2/5" />
+                  <Skeleton className="h-3 w-4/5" />
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
-      </div>
-      <div className="hidden min-w-0 flex-1 md:flex">
-        <Bubbles />
-      </div>
-    </div>
+        <div className="hidden min-w-0 flex-1 md:flex">
+          <Bubbles />
+        </div>
+      </CardPanel>
+    </Card>
   </div>
 );

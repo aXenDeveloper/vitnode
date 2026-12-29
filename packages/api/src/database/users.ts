@@ -22,6 +22,7 @@ import type {
   SsoProfileField,
 } from "@/lib/shared/sso-profile";
 
+import { emailMailboxKey } from "@/lib/email-mailbox-key";
 import {
   ROLE_GRANT_END_REASONS,
   ROLE_GRANT_SLOTS,
@@ -41,6 +42,26 @@ import {
 import { core_files } from "./files";
 import { core_languages } from "./languages";
 import { core_roles } from "./roles";
+
+/**
+ * What an authenticator that came with an imported account still needs:
+ *
+ * - `required`: the member has to replace it, and nothing starts a session.
+ * - `completed`: they proved the old one and confirmed a new one.
+ * - `reset`: it was removed on purpose, before or after that.
+ */
+export const MFA_ROTATION_STATES = ["required", "completed", "reset"] as const;
+
+export type MfaRotationState = (typeof MFA_ROTATION_STATES)[number];
+
+// Inlined, because a CHECK constraint's DDL cannot carry bind parameters.
+const inList = (values: readonly string[]): SQL =>
+  sql
+    .join(
+      values.map(value => sql`${value}`),
+      sql`, `,
+    )
+    .inlineParams();
 
 export const core_users = camelCase.table.withRLS(
   "core_users",
@@ -98,13 +119,24 @@ export const core_users = camelCase.table.withRLS(
      * into anything a client gets.
      */
     authRevision: t.integer().notNull().default(0),
+    /**
+     * `null` unless an authenticator was imported with the account. Kept here,
+     * not with the authenticator, so one that went missing still blocks every
+     * session. Server-only, like `authRevision`.
+     */
+    mfaRotationState: t.varchar({ enum: MFA_ROTATION_STATES, length: 16 }),
   }),
   t => [
+    check(
+      "core_users_mfa_rotation_state_check",
+      sql`${t.mfaRotationState} IN (${inList(MFA_ROTATION_STATES)})`,
+    ),
     index("core_users_avatar_id_idx").on(t.avatarId),
     index("core_users_cover_id_idx").on(t.coverId),
     index("core_users_created_at_id_idx").on(t.createdAt, t.id),
     index("core_users_role_id_idx").on(t.roleId),
     index("core_users_reputation_idx").on(t.reputation),
+    index("core_users_email_mailbox_idx").on(emailMailboxKey(t.email)),
   ],
 );
 
@@ -252,15 +284,6 @@ export const core_users_sso = camelCase.table.withRLS(
     unique("core_users_sso_user_provider_key").on(t.userId, t.providerId),
   ],
 );
-
-// Inlined, because a CHECK constraint's DDL cannot carry bind parameters.
-const inList = (values: readonly string[]): SQL =>
-  sql
-    .join(
-      values.map(value => sql`${value}`),
-      sql`, `,
-    )
-    .inlineParams();
 
 export const core_users_sso_profile_sources = camelCase.table.withRLS(
   "core_users_sso_profile_sources",

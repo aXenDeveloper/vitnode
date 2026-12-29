@@ -65,7 +65,16 @@ export const saveDashboardLayoutInBrowser = async ({
       args: {
         body: {
           managed,
-          widgets: widgets.map(({ id, rows, span }) => ({ id, rows, span })),
+          widgets: widgets.map(
+            ({ id, rows, span, columns, locked, copyFrom }) => ({
+              id,
+              rows,
+              span,
+              columns,
+              locked,
+              copyFrom,
+            }),
+          ),
         },
       },
       method: "put",

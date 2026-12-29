@@ -1,3 +1,5 @@
+import type { ContentMaintenanceHandler } from "@vitnode/api/content/server";
+
 import { contentEvent } from "@vitnode/api/content";
 import { contentContainerDeletedEvent } from "@vitnode/api/events/content-containers";
 import { buildEventListener } from "@vitnode/api/lib/events";
@@ -8,7 +10,7 @@ import { forumContainers } from "@/content/forums";
 import { topicContentType } from "@/content/topic";
 import { forumFeedLiveChannel } from "@/live";
 
-import { invalidateForumStats } from "./stats-cache";
+import { expireForumStats, invalidateForumStats } from "./stats-cache";
 
 const description = "Expires the cached forum and topic stats";
 
@@ -98,6 +100,15 @@ export const forumStatsEventListeners = [
     },
   }),
 ];
+
+/** Imported topics and comments emit none of the events above. */
+export const forumStatsMaintenance: ContentMaintenanceHandler = {
+  contentTypeIds: [topicContentType.id, commentContentType.id],
+  name: "forum-stats",
+  refresh: async c => {
+    await expireForumStats(c);
+  },
+};
 
 /**
  * Tells every open feed that a topic may have become public, so it can check

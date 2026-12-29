@@ -1,6 +1,7 @@
 import type {
   SiteNavigationDocument,
   SiteNavigationIssue,
+  SiteNavigationPresentation,
   SiteNavigationItemRef,
 } from "@vitnode/api/lib/site-navigation";
 
@@ -42,6 +43,7 @@ export interface DraftLink {
 /** A dropdown link, with the description the dropdown shows. */
 export interface DraftChild extends DraftLink {
   description: DraftText;
+  presentation?: SiteNavigationPresentation;
 }
 
 /** A header row; a dropdown when `isDropdown` (one level only). */
@@ -115,6 +117,7 @@ export const draftOfDocument = (
       items: (item.items ?? []).map(child => ({
         ...draftLinkOf(child),
         description: copyText(child.description),
+        ...(child.presentation ? { presentation: child.presentation } : {}),
       })),
     })),
     mobileBottomBar: document.mobileBottomBar.map(draftLinkOf),
@@ -291,6 +294,7 @@ const asHeaderItem = (link: DraftLink): DraftHeaderItem => ({
 const asChild = (link: DraftChild | DraftHeaderItem): DraftChild => ({
   ...linkOnly(link),
   description: "description" in link ? link.description : [],
+  ...("presentation" in link ? { presentation: link.presentation } : {}),
 });
 
 /** The header as rows in tree order, each dropdown followed by its links. */
@@ -663,6 +667,20 @@ export const draftOfConfig = (
           isDropdown: children.length > 0,
           items: children.map((child, childIndex) => ({
             ...link(child, `config-${index}-${childIndex}`),
+            ...(!isNavigationItemConfig(child) && child.presentation
+              ? {
+                  presentation:
+                    child.presentation.type === "group"
+                      ? {
+                          type: "group" as const,
+                          heading: textOfKey(
+                            child.presentation.heading,
+                            lookups,
+                          ),
+                        }
+                      : child.presentation,
+                }
+              : {}),
             description: isNavigationItemConfig(child)
               ? []
               : textOfKey(child.description, lookups),

@@ -76,7 +76,7 @@ export const HeaderLayoutContent = ({
       </Link>
 
       <div
-        className="ms-4 hidden min-w-0 flex-1 sm:flex"
+        className="ms-2 hidden min-w-0 flex-1 sm:flex lg:ms-4"
         style={{ viewTransitionName: HEADER_VIEW_TRANSITION_NAMES.navigation }}
       >
         <HeaderNavMenu
