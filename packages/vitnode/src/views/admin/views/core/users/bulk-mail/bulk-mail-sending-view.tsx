@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
+  CaretLeftIcon,
+  CaretRightIcon,
   PauseIcon,
   PlayIcon,
   XCircleIcon,
-} from "lucide-react";
+} from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
@@ -195,7 +195,7 @@ const Failures = ({ mail }: { mail: AdminBulkMail }) => {
               onClick={() => setPage(current => current - 1)}
               variant="outline"
             >
-              <ChevronLeftIcon aria-hidden="true" />
+              <CaretLeftIcon aria-hidden="true" />
               {t("previous")}
             </Button>
             <Button
@@ -204,7 +204,7 @@ const Failures = ({ mail }: { mail: AdminBulkMail }) => {
               variant="outline"
             >
               {t("next")}
-              <ChevronRightIcon aria-hidden="true" />
+              <CaretRightIcon aria-hidden="true" />
             </Button>
           </div>
         ) : null}

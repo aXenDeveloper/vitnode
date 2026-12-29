@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { EyeIcon } from "lucide-react";
+import { EyeIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useDebounce } from "use-debounce";
 import { useLocale, useTranslations } from "use-intl";

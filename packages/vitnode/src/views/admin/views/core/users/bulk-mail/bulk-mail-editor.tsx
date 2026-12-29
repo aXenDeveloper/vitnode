@@ -1,6 +1,6 @@
 import { useSelector } from "@tanstack/react-form";
 import { BULK_MAIL_PLACEHOLDER_KEYS } from "@vitnode/api/lib/bulk-mail/const";
-import { SaveIcon } from "lucide-react";
+import { FloppyDiskIcon } from "@phosphor-icons/react/ssr";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
@@ -319,7 +319,7 @@ export const BulkMailEditor = ({
       submitButtonProps={{
         children: (
           <>
-            <SaveIcon aria-hidden="true" />
+            <FloppyDiskIcon aria-hidden="true" />
             {mail ? t("save") : t("create")}
           </>
         ),

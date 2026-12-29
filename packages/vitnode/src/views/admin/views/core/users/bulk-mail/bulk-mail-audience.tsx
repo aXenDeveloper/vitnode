@@ -4,7 +4,7 @@ import type {
 } from "@vitnode/api/lib/bulk-mail/const";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { UsersRoundIcon } from "lucide-react";
+import { UsersThreeIcon } from "@phosphor-icons/react/ssr";
 import { useDebounce } from "use-debounce";
 import { useTranslations } from "use-intl";
 
@@ -115,7 +115,7 @@ export const BulkMailAudienceCount = ({
       aria-live="polite"
       className="bg-muted/40 flex items-center gap-3 rounded-lg border p-4"
     >
-      <UsersRoundIcon
+      <UsersThreeIcon
         aria-hidden="true"
         className="text-muted-foreground size-5 shrink-0"
       />

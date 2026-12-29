@@ -205,7 +205,7 @@ export const routes = defineRoutes([
   page("/newsletter/unsubscribe", {
     component: lazy(() => import("./pages/newsletter/unsubscribe")),
     messages: NEWSLETTER_UNSUBSCRIBE_NAMESPACES,
-    pendingComponent: AuthPendingSkeleton,
+    pendingComponent: VerifyEmailPendingSkeleton,
     search: normalizeNewsletterUnsubscribeSearch,
   }),
 

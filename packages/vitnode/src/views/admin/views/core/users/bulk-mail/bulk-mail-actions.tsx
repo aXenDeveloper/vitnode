@@ -1,11 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  CalendarClockIcon,
+  CalendarDotsIcon,
   CalendarXIcon,
-  MailIcon,
-  SendIcon,
-  Trash2Icon,
-} from "lucide-react";
+  EnvelopeIcon,
+  PaperPlaneTiltIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useFormatter, useTranslations } from "use-intl";
@@ -157,7 +157,7 @@ const ScheduleDialog = ({
       <DialogTrigger
         render={
           <Button disabled={disabled} variant="outline">
-            <CalendarClockIcon aria-hidden="true" />
+            <CalendarDotsIcon aria-hidden="true" />
             {mail.status === "scheduled" ? t("reschedule") : t("button")}
           </Button>
         }
@@ -181,7 +181,7 @@ const ScheduleDialog = ({
           submitButtonProps={{
             children: (
               <>
-                <CalendarClockIcon aria-hidden="true" />
+                <CalendarDotsIcon aria-hidden="true" />
                 {t("submit")}
               </>
             ),
@@ -248,7 +248,7 @@ export const BulkMailActions = ({
             }}
             variant="outline"
           >
-            <MailIcon aria-hidden="true" />
+            <EnvelopeIcon aria-hidden="true" />
             {t("test.button")}
           </Button>
         ) : null}
@@ -258,7 +258,7 @@ export const BulkMailActions = ({
             <ScheduleDialog disabled={isDirty || isTesting} mail={mail} />
             <ConfirmActionAlertDialog
               description={t("send.desc", { count: audienceCount ?? 0 })}
-              icon={<SendIcon aria-hidden="true" />}
+              icon={<PaperPlaneTiltIcon aria-hidden="true" />}
               onSubmit={async ({ onClose }) => {
                 await runAction(
                   async () => await sendAdminBulkMail(mail.id),
@@ -277,7 +277,7 @@ export const BulkMailActions = ({
               title={t("send.title")}
             >
               <Button disabled={isDirty || isTesting}>
-                <SendIcon aria-hidden="true" />
+                <PaperPlaneTiltIcon aria-hidden="true" />
                 {t("send.button")}
               </Button>
             </ConfirmActionAlertDialog>
@@ -330,7 +330,7 @@ export const BulkMailActions = ({
             textSubmit={t("delete.submit")}
           >
             <Button className="sm:ms-auto" variant="ghost">
-              <Trash2Icon aria-hidden="true" />
+              <TrashIcon aria-hidden="true" />
               {t("delete.button")}
             </Button>
           </ConfirmActionAlertDialog>

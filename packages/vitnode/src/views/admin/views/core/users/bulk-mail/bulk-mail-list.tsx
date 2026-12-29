@@ -1,10 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  MailIcon,
-  RotateCwIcon,
-} from "lucide-react";
+  CaretLeftIcon,
+  CaretRightIcon,
+  EnvelopeIcon,
+  ArrowClockwiseIcon,
+} from "@phosphor-icons/react/ssr";
 import { useLocale, useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
@@ -53,14 +53,14 @@ export const BulkMailListLoadError = ({
     <Empty className="border" role="alert">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <MailIcon aria-hidden="true" />
+          <EnvelopeIcon aria-hidden="true" />
         </EmptyMedia>
         <EmptyTitle>{t("title")}</EmptyTitle>
         <EmptyDescription>{t("desc")}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
         <Button isLoading={isRetrying} onClick={onRetry} variant="outline">
-          <RotateCwIcon aria-hidden="true" />
+          <ArrowClockwiseIcon aria-hidden="true" />
           {tErrors("try_again")}
         </Button>
       </EmptyContent>
@@ -102,7 +102,7 @@ export const BulkMailList = ({
       <Empty className="border">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <MailIcon aria-hidden="true" />
+            <EnvelopeIcon aria-hidden="true" />
           </EmptyMedia>
           <EmptyTitle>{t("empty.title")}</EmptyTitle>
           <EmptyDescription>{t("empty.desc")}</EmptyDescription>
@@ -172,7 +172,7 @@ export const BulkMailList = ({
               }}
               variant="outline"
             >
-              <ChevronLeftIcon aria-hidden="true" />
+              <CaretLeftIcon aria-hidden="true" />
               {t("previous")}
             </Button>
             <Button
@@ -183,7 +183,7 @@ export const BulkMailList = ({
               variant="outline"
             >
               {t("next")}
-              <ChevronRightIcon aria-hidden="true" />
+              <CaretRightIcon aria-hidden="true" />
             </Button>
           </div>
         </div>

@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { manifest } from "@vitnode/api/manifest";
-import { NewspaperIcon } from "lucide-react";
+import { NewspaperIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -8,7 +8,7 @@ import { useTranslations } from "use-intl";
 import {
   Card,
   CardHeader,
-  CardContent,
+  CardPanel,
   CardTitle,
 } from "@/components/ui/card";
 import { ItemMedia } from "@/components/ui/item";
@@ -62,7 +62,7 @@ export const NewsletterCard = ({ subscribed }: { subscribed: boolean }) => {
       <CardHeader>
         <CardTitle render={<h2 />}>{t("title")}</CardTitle>
       </CardHeader>
-      <CardContent render={<ul />}>
+      <CardPanel render={<ul />}>
         <li className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3.5">
           <ItemMedia aria-hidden variant="tile">
             <NewspaperIcon />
@@ -89,7 +89,7 @@ export const NewsletterCard = ({ subscribed }: { subscribed: boolean }) => {
             />
           </div>
         </li>
-      </CardContent>
+      </CardPanel>
     </Card>
   );
 };

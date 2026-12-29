@@ -1,5 +1,5 @@
 import { manifest } from "@vitnode/api/manifest";
-import { MailCheckIcon, MailWarningIcon, UndoIcon } from "lucide-react";
+import { CheckCircleIcon, WarningCircleIcon, ArrowCounterClockwiseIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -123,7 +123,7 @@ const UnsubscribeCard = ({ token }: { token?: string }) => {
   if (state.kind === "invalid" || state.kind === "error") {
     return (
       <Header
-        icon={<MailWarningIcon aria-hidden="true" className="size-8" />}
+        icon={<WarningCircleIcon aria-hidden="true" className="size-8" />}
         role="alert"
         title={state.kind === "invalid" ? t("invalid_title") : t("error_title")}
       >
@@ -135,7 +135,7 @@ const UnsubscribeCard = ({ token }: { token?: string }) => {
   if (state.kind === "resubscribed") {
     return (
       <Header
-        icon={<MailCheckIcon aria-hidden="true" className="size-8" />}
+        icon={<CheckCircleIcon aria-hidden="true" className="size-8" />}
         role="status"
         title={t("resubscribed_title")}
       >
@@ -147,7 +147,7 @@ const UnsubscribeCard = ({ token }: { token?: string }) => {
   return (
     <>
       <Header
-        icon={<MailCheckIcon aria-hidden="true" className="size-8" />}
+        icon={<CheckCircleIcon aria-hidden="true" className="size-8" />}
         role="status"
         title={t("title")}
       >
@@ -175,7 +175,7 @@ const UnsubscribeCard = ({ token }: { token?: string }) => {
           }}
           variant="outline"
         >
-          <UndoIcon aria-hidden="true" />
+          <ArrowCounterClockwiseIcon aria-hidden="true" />
           {t("undo")}
         </Button>
       </CardContent>
