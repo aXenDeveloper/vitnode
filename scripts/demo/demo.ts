@@ -624,6 +624,12 @@ const backdate = async ({
           await module.backdate(sql, state, readPublic);
         }
       }
+      // TEST-NET-1 for ModCP. Never change a reused account.
+      for (const member of members) {
+        if (created.has(member.id) && ["maya", "tomasz"].includes(member.handle)) {
+          await sql('update core_users set "ipAddress" = $1 where id = $2', ["192.0.2.42", member.id]);
+        }
+      }
       for (const user of users) {
         await sql(
           `update core_users set "createdAt" = $1::timestamp, "lastSeenAt" = $2::timestamp where id = $3`,

@@ -8663,6 +8663,21 @@
         },
         "from_role": "Z roli: {type}"
       },
+      "ip_review": {
+        "button": "Sprawdź IP",
+        "title": "Adresy użytkownika {name}",
+        "hint": "Domy, biura i sieci komórkowe mogą korzystać ze wspólnego IP. Widać tylko dostępne dane rejestracji i aktywnych sesji.",
+        "signup": "Rejestracja",
+        "session": "Aktywna sesja",
+        "reveal": "Pokaż pełne adresy",
+        "mask": "Ukryj adresy",
+        "error": "Nie udało się pobrać danych. Sprawdź uprawnienia i spróbuj ponownie.",
+        "empty": "Brak dostępnych adresów.",
+        "other": "Inne rejestracje z tego adresu (do 25)",
+        "none": "Brak innych rejestracji.",
+        "loading": "Sprawdzanie adresów…",
+        "filter": "Wyszukaj adres na liście"
+      },
       "spammer": {
         "button": "Oznacz jako spamera",
         "button_author": "Oznacz autora jako spamera",
@@ -8895,6 +8910,9 @@
         "warning": {
           "issued": "Ostrzeżono użytkownika",
           "revoked": "Cofnięto ostrzeżenie"
+        },
+        "ip_review": {
+          "viewed": "Sprawdzono adresy użytkownika"
         },
         "sanction": {
           "applied": "Nałożono ograniczenie na użytkownika",
@@ -9689,6 +9707,8 @@
   "@vitnode/core:warnings:can_override_expiration": "Zmiana terminu wygaśnięcia punktów ostrzeżenia",
   "@vitnode/core:warnings:can_view_notes": "Odczytywanie notatek zespołu przy ostrzeżeniach",
   "@vitnode/core:warnings:can_revoke": "Cofanie ostrzeżeń",
+  "@vitnode/core:warnings:can_inspect_ips": "Sprawdzanie zamaskowanych adresów IP",
+  "@vitnode/core:warnings:can_reveal_ips": "Odsłanianie adresów IP",
   "@vitnode/core:warnings:can_view_sanctions": "Wyświetlanie ograniczeń",
   "@vitnode/core:warnings:can_manage_sanctions": "Nakładanie i zdejmowanie ograniczeń",
   "@vitnode/core:warning_settings": "Ustawienia ostrzeżeń",

@@ -46,6 +46,7 @@ import type { ReportPerson } from "../modcp/report-tone";
 import type { ModcpMemberStanding } from "./warnings-api";
 
 import { Person, PersonAvatar, PersonName } from "../modcp/report-tone";
+import { IpReview } from "./ip-review";
 import { MarkSpammerButton } from "../spam/mark-spammer-button";
 import {
   MemberRestrictions,
@@ -390,6 +391,9 @@ const MemberBandBody = ({ userId }: { userId: number }) => {
             <ArrowSquareOutIcon aria-hidden="true" />
             {t("member.profile")}
           </Link>
+          {data.permissions.inspectIps && !standing.isPlaceholderData ? (
+            <IpReview key={data.user.id} standing={data} />
+          ) : null}
           <WarnThisMember standing={data} />
           <RestrictMemberButton standing={data} />
           {data.permissions.manageSanctions ? (

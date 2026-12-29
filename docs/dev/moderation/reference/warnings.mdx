@@ -130,3 +130,27 @@ The migration `20261103135143_add_moderation_warnings` adds these tables. Their 
 | `core_moderation_warnings`           | Keeps a copy of its reason's title, the points it was issued with and a short content snapshot. `(issuedById, idempotencyKey)` is unique |
 | `core_moderation_sanctions`          | `warningId` is unique. So are `(createdById, idempotencyKey)` for staff and `systemRequestKey` for [imports](/docs/dev/moderation/restrictions#apply-restrictions-from-an-import) |
 | `core_moderation_role_sanctions` | Sanctions on a role, with the same keys. Deleted with the role; the activity log keeps the trace |
+
+
+## Review a member's IP addresses
+
+Open Warnings in ModCP, select a member and choose **Check IPs**.
+Grant `warnings.can_view` and `warnings.can_inspect_ips`. Addresses are masked on the server.
+The separate `warnings.can_reveal_ips` permission enables a second, audited request for the full values.
+Closing the dialog discards the results. Self and protected targets follow the warning rules.
+
+`POST /moderation/members/{id}/ip-review` takes `{ "reveal": false }`.
+It shows the retained registration IP and the last known address of up to twelve active sessions.
+Device timestamps reflect the latest use of that browser. They do not reconstruct logins.
+Results respect `users.ipRetentionDays` and exclude loopback addresses.
+The other accounts are a sample of up to 25 recent exact registration matches across the addresses, before protected accounts are removed.
+Other IPv6 spellings may be absent. Shared addresses alone do not establish ownership.
+No ban or suspension is applied. Lookups record `ip_review.viewed` without the addresses in metadata.
+
+Optionally supply a synchronous local provider in the server configuration, for example
+`users: { networkLabel: address => localAsnIndex.get(address) ?? null }`.
+It runs only on full reveals. Avoid network calls and personal information in labels.
+
+On a disposable database, run `bun run demo:seed` with the database URL configured.
+Newly created Maya and Tomasz share a fictional registration address. Confirm it is masked,
+then reveal it and search for `192.0.2.42`. Repeat without the reveal permission.

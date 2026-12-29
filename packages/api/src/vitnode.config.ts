@@ -308,6 +308,8 @@ export interface VitNodeApiConfig {
      * `180`.
      */
     ipRetentionDays?: number;
+    /** Optional local lookup of an ISP or ASN label during an authorized IP reveal. */
+    networkLabel?: (address: string) => null | string;
     /**
      * Which personal-information fields this install offers. Every field is on
      * unless it is set to `false`, and turning one off hides it from the

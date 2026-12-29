@@ -4441,6 +4441,21 @@
         },
         "from_role": "From a role: {type}"
       },
+      "ip_review": {
+        "button": "Check IPs",
+        "title": "Network addresses for {name}",
+        "hint": "Homes, offices and mobile networks can share an address. Only recent session and registration data is shown.",
+        "signup": "Registration",
+        "session": "Active session",
+        "reveal": "Reveal full addresses",
+        "mask": "Hide addresses",
+        "error": "Couldn’t load the addresses. Check your permissions and try again.",
+        "empty": "No eligible address on file.",
+        "other": "Other registrations with this address (up to 25)",
+        "none": "No other registrations found.",
+        "loading": "Checking addresses…",
+        "filter": "Find an address in this list"
+      },
       "spammer": {
         "button": "Mark as spammer",
         "button_author": "Mark author as spammer",
@@ -4681,6 +4696,9 @@
         "warning": {
           "issued": "Warned member",
           "revoked": "Revoked a warning"
+        },
+        "ip_review": {
+          "viewed": "Reviewed a member’s network addresses"
         },
         "sanction": {
           "applied": "Restricted a member",
@@ -10026,6 +10044,8 @@
   "@vitnode/core:warnings:can_override_expiration": "Change when a warning’s points expire",
   "@vitnode/core:warnings:can_view_notes": "Read staff notes on warnings",
   "@vitnode/core:warnings:can_revoke": "Revoke warnings",
+  "@vitnode/core:warnings:can_inspect_ips": "Review masked member IPs",
+  "@vitnode/core:warnings:can_reveal_ips": "Reveal full member IPs",
   "@vitnode/core:warnings:can_view_sanctions": "View restrictions",
   "@vitnode/core:warnings:can_manage_sanctions": "Restrict members and lift restrictions",
   "@vitnode/core:warning_settings": "Warning settings",
