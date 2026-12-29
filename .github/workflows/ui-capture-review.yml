@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: 7ec0c78c0d05906fa905a8594733dc7ef6fa970a
+          ref: 037b8af06b11b1d3b084feef6f6e72d4c2c92eb1
           persist-credentials: false
       - uses: ./.github/actions/setup
       - name: Format and check changes
@@ -45,24 +45,17 @@ jobs:
         if: always()
         run: |
           for pkg in packages/vitnode plugins/blog; do (cd "$pkg" && bun run typecheck); done
-  after7:
+  mediaCheck:
     runs-on: ubuntu-24.04
     timeout-minutes: 22
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: 7ec0c78c0d05906fa905a8594733dc7ef6fa970a
+          ref: 512768c1d89ae32e2c2be7a75317c9541e13acb2
           persist-credentials: false
       - uses: ./.github/actions/setup
       - name: Start an isolated development database and demo
         run: |
-          node --input-type=module <<'JS'
-          import fs from "node:fs"
-          const f='packages/vitnode/src/components/tiptap/quick-ask/quick-ask-popover.tsx'
-          const source=fs.readFileSync(f,"utf8")
-          const sample='({ ...review, applied: { ...review.applied, showing: "result", versions: {original:{content:{size:26,textBetween:()=>"The coffee beans is ready to roast."}},result:{content:{size:27,textBetween:()=>"The coffee beans are ready to roast."}}} } } as unknown as typeof review)'
-          fs.writeFileSync(f,source.replace('ask: actions.includes(QUICK_ASK_ACTION)','ask: true').replace('rewrite: actions.includes(QUICK_ASK_REWRITE_ACTION)','rewrite: true').replace(': review.applied',': (review.applied || (typeof window !== "undefined" && window.location.hash === "#compare"))').replace('<QuickAskReviewBar review={review} selection={selection} />','<QuickAskReviewBar review={'+sample+'} selection={true} />'))
-          JS
           cp apps/api/.env.example apps/api/.env
           cp apps/demo/.env.example apps/demo/.env
           docker compose -f apps/api/docker-compose.yml up -d database cache
@@ -72,14 +65,18 @@ jobs:
           done
           export VITNODE_API_URL=http://localhost:8000 VITNODE_WEB_URL=http://localhost:3000
           bun run turbo build:scripts build:plugins api#db:prepare --concurrency=2
-          (cd apps/api && NODE_ENV=development PORT=8000 bun src/index.ts) > "$RUNNER_TEMP/api.log" 2>&1 &
+          (cd apps/api && NODE_ENV=development HOST=0.0.0.0 PORT=8000 bun src/index.ts) > "$RUNNER_TEMP/api.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/runner-api.pid"
+          sleep 6
+          if ! kill -0 "$(cat "$RUNNER_TEMP/runner-api.pid")"; then tail -n 40 "$RUNNER_TEMP/api.log"; exit 1; fi
           (cd apps/demo && bun run build && NODE_ENV=production PORT=3000 bun .output/server/index.mjs) > "$RUNNER_TEMP/demo.log" 2>&1 &
           echo "$!" > "$RUNNER_TEMP/demo.pid"
           cd "$RUNNER_TEMP"
           npm install --no-audit --no-fund --ignore-scripts playwright@1.56.1 axe-core@4.10.3
           google-chrome --version
-          for i in {1..170}; do
+          for i in {1..85}; do
             if curl -sf --max-time 60 http://localhost:3000/login -o /dev/null; then exit 0; fi
+            if ! kill -0 "$(cat runner-api.pid)"; then tail -n 40 api.log; exit 1; fi
             kill -0 "$(cat demo.pid)" || break
             sleep 3
           done
@@ -96,9 +93,6 @@ jobs:
           JS
           timeout 160 bun run demo:seed --admin-email demo-admin@example.com --admin-password "$DEMO_PASS" --only blog,forum,legal > "$RUNNER_TEMP/seed.log" 2>&1 || echo "Seed partial"
           grep -E '^  (people|forums|articles|topics|categories|posts)|^Error:' "$RUNNER_TEMP/seed.log" | cut -c 1-140 | tail -n 15 || true
-          docker exec -i vitnode_postgres_dev_bun psql -U root -d vitnode -v ON_ERROR_STOP=1 <<'SQL'
-          INSERT INTO core_ai_runs ("actionKey","pluginId","actorType","userId",status,"promptVersion","pointsConversionVersion","modelId",provider,"inputTokens","outputTokens","costUsd","costSource","chargedUsd",settlement,"finishedAt","settledAt") SELECT task,'@vitnode/core','user',1,'succeeded',1,1,'demo-model','demo',2000,650,cost,'pricing',cost,'settled',now(),now() FROM (VALUES ('@vitnode/core:editor.quick-ask',2.30),('@vitnode/core:editor.assist',1.45),('@vitnode/core:content.translate',0.85)) AS r(task,cost);
-          SQL
       - name: Evaluate routes on isolated sessions
         env:
           DEMO_PASS: DemoAdminQueue8-Local!
@@ -135,129 +129,7 @@ jobs:
           };
           live.on("response",res=>{if(/sign_in|sign_out|admin\/session/.test(res.url()))console.log("ADMIN",res.status(),new URL(res.url()).pathname)});
           for(let i=0;i<2;i++){try{await sign();if(new URL(live.url()).pathname.includes('/admin/core'))break}catch(e){console.log('FAILSIGN',e.message.slice(0,100))}}
-          const routes=[["mention","/admin/blog/articles/1/edit","const e=page.locator('.tiptap[contenteditable=true],.ProseMirror[contenteditable=true]').first();await e.click({timeout:2600});await page.keyboard.press(\"Control+j\");await page.waitForTimeout(500);let q=page.locator(\"input[role=combobox]:focus\");if(!await q.count()){await page.keyboard.press(\"End\");await page.keyboard.type(\" /\");await page.waitForTimeout(500)}console.log(\"ASK\",await page.evaluate(()=>document.activeElement?.outerHTML.slice(0,320)));if(await q.count()){await page.keyboard.type('@');await page.waitForTimeout(300)}"],["cost","/admin/core/ai/actions","await page.getByRole('button',{name:/Configure Quick Ask/}).first().click({timeout:2000});await page.waitForTimeout(450);const b=page.getByText('Max output tokens',{exact:true}).first();await b.evaluate(el=>el.scrollIntoView({block:'center'}),null,{timeout:2400});console.log('TOKEN',await b.evaluate(el=>el.parentElement.parentElement.outerHTML.slice(0,700)));const row=b.locator('../..');const toggle=row.locator('button[role=checkbox],button[role=switch],input[type=checkbox]').first();if(await toggle.count())await toggle.click({timeout:2000});const input=row.locator('input:not([type=hidden]):not([type=checkbox])').first();if(await input.count()&&await input.isEditable())await input.fill(\"80000\",{timeout:2000})"],["spend","/admin/core/ai","const b=page.getByText('Spend',{exact:true}).last();await b.evaluate(el=>el.scrollIntoView({block:'start'}),null,{timeout:2500});await page.evaluate(()=>window.scrollBy(0,-120))"],["review","/admin/blog/articles/1/edit#compare","const e=page.locator('.tiptap[contenteditable=true],.ProseMirror[contenteditable=true]').first();await e.click({timeout:2600});await page.keyboard.press(\"Control+j\");await page.waitForTimeout(500);"],["translate","/admin/blog/articles/1/edit","await page.locator(\"button:visible\").filter({hasText:\"Polski\"}).first().click({timeout:3000});await page.waitForTimeout(500);await page.locator('[data-slot=translate-panel],.ProseMirror[contenteditable=true]').first().evaluate(el=>el.scrollIntoView({block:'center'}),null,{timeout:2400})"]];
-          const probe=async ([key,path,act])=>{
-           const ctx=path.startsWith('/admin/')?operator:/^\/(login|register|two-factor)/.test(path)?guest:member;
-           const page=await ctx.newPage();const errors=[];page.on("pageerror",e=>errors.push(e.message.slice(0,125)));
-           try{
-            await page.setViewportSize({width:1366,height:900});
-            const response=await page.goto(base+path,{waitUntil:"domcontentloaded",timeout:35000});
-            await page.waitForLoadState("networkidle",{timeout:3500}).catch(()=>{});
-            await page.waitForTimeout(500);
-            if(act){
-             try{await (new Function("page","return (async()=>{"+act+"})()"))(page);await page.waitForTimeout(350)}
-             catch(e){console.log("ACTION",key,e.message.slice(0,100))}
-            }
-            await page.evaluate(axe);
-            const target=new URL(page.url()).pathname;const checks=[];
-            for(const [width,height] of [[1366,900],[390,844]]){
-             await page.setViewportSize({width,height});await page.waitForTimeout(400);
-             const v=await page.evaluate(async w=>{const d=document.documentElement;
-              const a=await window.axe.run(document,{runOnly:{type:"tag",values:["wcag2a","wcag2aa","wcag21a","wcag21aa"]},resultTypes:["violations"]});
-              return [w,d.scrollWidth-d.clientWidth,a.violations.map(r=>[r.id,r.nodes.length,r.nodes[0]?.target[0]?.slice(0,90)])]},width);
-             checks.push(v);
-             const pic=(await page.screenshot({type:'jpeg',quality:76,animations:'disabled'})).toString("base64");
-             const name=key+"-"+width+".jpg";
-             console.log("SHOT",name,pic.length);
-             for(let i=0;i<pic.length;i+=3200)console.log("PIC",name,i,pic.slice(i,i+3200));
-            }
-            console.log("VIEW",JSON.stringify({key,path,target,status:response?.status(),checks,errors:errors.slice(0,3),title:(await page.locator("h1").allTextContents())[0],buttons:await page.locator("button").evaluateAll(els=>els.map(e=>e.getAttribute("aria-label")||e.textContent?.trim()).filter(Boolean).slice(0,20))}));
-           }catch(e){console.log("SKIP",key,e.message.slice(0,130))}finally{await page.close()}
-          };
-          for(let i=0;i<routes.length;i+=3)await Promise.all(routes.slice(i,i+3).map(probe));
-          await browser.close();
-          JS
-  before7:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 22
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: 5ead57a14c1671c4a86285f9fb8ff34fae424cfe
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      - name: Start an isolated development database and demo
-        run: |
-          node --input-type=module <<'JS'
-          import fs from "node:fs"
-          const f='packages/vitnode/src/components/tiptap/quick-ask/quick-ask-popover.tsx'
-          const source=fs.readFileSync(f,"utf8")
-          const sample='({ ...review, applied: { ...review.applied, showing: "result", versions: {original:{content:{size:26,textBetween:()=>"The coffee beans is ready to roast."}},result:{content:{size:27,textBetween:()=>"The coffee beans are ready to roast."}}} } } as unknown as typeof review)'
-          fs.writeFileSync(f,source.replace('ask: actions.includes(QUICK_ASK_ACTION)','ask: true').replace('rewrite: actions.includes(QUICK_ASK_REWRITE_ACTION)','rewrite: true').replace(': review.applied',': (review.applied || (typeof window !== "undefined" && window.location.hash === "#compare"))').replace('<QuickAskReviewBar review={review} selection={selection} />','<QuickAskReviewBar review={'+sample+'} selection={true} />'))
-          JS
-          cp apps/api/.env.example apps/api/.env
-          cp apps/demo/.env.example apps/demo/.env
-          docker compose -f apps/api/docker-compose.yml up -d database cache
-          for i in {1..60}; do
-            if docker exec vitnode_postgres_dev_bun pg_isready -h 127.0.0.1 -U root -d vitnode; then break; fi
-            sleep 2
-          done
-          export VITNODE_API_URL=http://localhost:8000 VITNODE_WEB_URL=http://localhost:3000
-          bun run turbo build:scripts build:plugins api#db:prepare --concurrency=2
-          (cd apps/api && NODE_ENV=development PORT=8000 bun src/index.ts) > "$RUNNER_TEMP/api.log" 2>&1 &
-          (cd apps/demo && bun run build && NODE_ENV=production PORT=3000 bun .output/server/index.mjs) > "$RUNNER_TEMP/demo.log" 2>&1 &
-          echo "$!" > "$RUNNER_TEMP/demo.pid"
-          cd "$RUNNER_TEMP"
-          npm install --no-audit --no-fund --ignore-scripts playwright@1.56.1 axe-core@4.10.3
-          google-chrome --version
-          for i in {1..170}; do
-            if curl -sf --max-time 60 http://localhost:3000/login -o /dev/null; then exit 0; fi
-            kill -0 "$(cat demo.pid)" || break
-            sleep 3
-          done
-          tail -n 100 demo.log
-          exit 1
-      - name: Register the first local member and prepare example content
-        env:
-          DEMO_PASS: DemoAdminQueue8-Local!
-        run: |
-          node --input-type=module <<'JS'
-          const r=await fetch("http://localhost:8000/api/@vitnode/core/users/sign_up",{method:"POST",headers:{"content-type":"application/json","origin":"http://localhost:3000"},body:JSON.stringify({email:"demo-admin@example.com",name:"DemoAdmin",password:process.env.DEMO_PASS})});
-          console.log("CREATE",r.status);
-          if(!r.ok)throw Error("Registration failed");
-          JS
-          timeout 160 bun run demo:seed --admin-email demo-admin@example.com --admin-password "$DEMO_PASS" --only blog,forum,legal > "$RUNNER_TEMP/seed.log" 2>&1 || echo "Seed partial"
-          grep -E '^  (people|forums|articles|topics|categories|posts)|^Error:' "$RUNNER_TEMP/seed.log" | cut -c 1-140 | tail -n 15 || true
-          docker exec -i vitnode_postgres_dev_bun psql -U root -d vitnode -v ON_ERROR_STOP=1 <<'SQL'
-          INSERT INTO core_ai_runs ("actionKey","pluginId","actorType","userId",status,"promptVersion","pointsConversionVersion","modelId",provider,"inputTokens","outputTokens","costUsd","costSource","chargedUsd",settlement,"finishedAt","settledAt") SELECT task,'@vitnode/core','user',1,'succeeded',1,1,'demo-model','demo',2000,650,cost,'pricing',cost,'settled',now(),now() FROM (VALUES ('@vitnode/core:editor.quick-ask',2.30),('@vitnode/core:editor.assist',1.45),('@vitnode/core:content.translate',0.85)) AS r(task,cost);
-          SQL
-      - name: Evaluate routes on isolated sessions
-        env:
-          DEMO_PASS: DemoAdminQueue8-Local!
-        run: |
-          cd "$RUNNER_TEMP"
-          node --input-type=module <<'JS'
-          import { chromium } from "playwright";
-          import { readFileSync } from "node:fs";
-          const base='http://localhost:3000',api="http://localhost:8000/api/@vitnode/core/users/";
-          const axe=readFileSync("node_modules/axe-core/axe.min.js","utf8");
-          const browser=await chromium.launch({channel:"chrome"});
-          const guest=await browser.newContext({locale:'en-US',reducedMotion:'reduce'}),member=await browser.newContext({locale:'en-US',reducedMotion:'reduce'});
-          const operator=await browser.newContext({locale:'en-US',reducedMotion:'reduce'});
-
-          
-          const credentials={email:"demo-admin@example.com",password:process.env.DEMO_PASS};
-          const sr=await member.request.post(api+"sign_in",{data:credentials,headers:{origin:base}});
-          console.log("MEMBER",sr.status());
-          const law=await member.request.get("http://localhost:8000/api/@vitnode/core/legal/terms/acceptance",{headers:{origin:base}});
-          if(law.ok()){const state=await law.json();if(state.standing?.status==="required"&&state.effective){const ack=await member.request.post("http://localhost:8000/api/@vitnode/core/legal/terms/accept",{headers:{origin:base},data:{accepted:true,languageCode:state.effective.languageCode,version:state.effective.version}});console.log("DEMO TERMS",ack.status())}}
-          const live=await operator.newPage();
-          const sign=async()=>{
-           await live.goto(base+"/admin?returnTo=%2Fadmin%2Fcore%2Fusers",{waitUntil:'domcontentloaded'});
-           await live.waitForTimeout(1700);
-           if(!new URL(live.url()).pathname.startsWith('/admin/core')){
-            const pass=live.locator('input[type=password]').first();
-            await live.locator('input[type=email],input[name=email]').first().fill(credentials.email,{timeout:8500});
-            await pass.fill(credentials.password);
-            await live.locator("form").filter({has:pass}).getByRole("button",{name:"Sign in",exact:true}).first().click();
-            await live.waitForURL(/\/admin\/core/,{timeout:16000});
-           }
-           await live.waitForTimeout(1500);
-           console.log('SIGNED',new URL(live.url()).pathname);
-          };
-          live.on("response",res=>{if(/sign_in|sign_out|admin\/session/.test(res.url()))console.log("ADMIN",res.status(),new URL(res.url()).pathname)});
-          for(let i=0;i<2;i++){try{await sign();if(new URL(live.url()).pathname.includes('/admin/core'))break}catch(e){console.log('FAILSIGN',e.message.slice(0,100))}}
-          const routes=[["mention","/admin/blog/articles/1/edit","const e=page.locator('.tiptap[contenteditable=true],.ProseMirror[contenteditable=true]').first();await e.click({timeout:2600});await page.keyboard.press(\"Control+j\");await page.waitForTimeout(500);let q=page.locator(\"input[role=combobox]:focus\");if(!await q.count()){await page.keyboard.press(\"End\");await page.keyboard.type(\" /\");await page.waitForTimeout(500)}console.log(\"ASK\",await page.evaluate(()=>document.activeElement?.outerHTML.slice(0,320)));if(await q.count()){await page.keyboard.type('@');await page.waitForTimeout(300)}"],["cost","/admin/core/ai/actions","await page.getByRole('button',{name:/Configure Quick Ask/}).first().click({timeout:2000});await page.waitForTimeout(450);const b=page.getByText('Max output tokens',{exact:true}).first();await b.evaluate(el=>el.scrollIntoView({block:'center'}),null,{timeout:2400});console.log('TOKEN',await b.evaluate(el=>el.parentElement.parentElement.outerHTML.slice(0,700)));const row=b.locator('../..');const toggle=row.locator('button[role=checkbox],button[role=switch],input[type=checkbox]').first();if(await toggle.count())await toggle.click({timeout:2000});const input=row.locator('input:not([type=hidden]):not([type=checkbox])').first();if(await input.count()&&await input.isEditable())await input.fill(\"80000\",{timeout:2000})"],["spend","/admin/core/ai","const b=page.getByText('Spend',{exact:true}).last();await b.evaluate(el=>el.scrollIntoView({block:'start'}),null,{timeout:2500});await page.evaluate(()=>window.scrollBy(0,-120))"],["review","/admin/blog/articles/1/edit#compare","const e=page.locator('.tiptap[contenteditable=true],.ProseMirror[contenteditable=true]').first();await e.click({timeout:2600});await page.keyboard.press(\"Control+j\");await page.waitForTimeout(500);"],["translate","/admin/blog/articles/1/edit","await page.locator(\"button:visible\").filter({hasText:\"Polski\"}).first().click({timeout:3000});await page.waitForTimeout(500);await page.locator('[data-slot=translate-panel],.ProseMirror[contenteditable=true]').first().evaluate(el=>el.scrollIntoView({block:'center'}),null,{timeout:2400})"]];
+          const routes=[["media","/files"]];
           const probe=async ([key,path,act])=>{
            const ctx=path.startsWith('/admin/')?operator:/^\/(login|register|two-factor)/.test(path)?guest:member;
            const page=await ctx.newPage();const errors=[];page.on("pageerror",e=>errors.push(e.message.slice(0,125)));
