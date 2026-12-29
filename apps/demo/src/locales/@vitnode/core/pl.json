@@ -2358,6 +2358,14 @@
         "title": "Wtyczki",
         "desc": "Wszystkie wtyczki skonfigurowane w tej aplikacji i wersje, których używa.",
         "version_unknown": "Nieznana wersja",
+        "requirements": {
+          "title": "Wymagania zainstalowanej wersji ({side})",
+          "compatible": "Wersja {version} spełnia wymaganie.",
+          "incompatible": "Wersja {version} jest poza zakresem. Wybierz zgodne wydanie.",
+          "missing": "Zarejestruj wymaganą wtyczkę po tej stronie.",
+          "unknown": "Zgodność nieznana. Sprawdź wersję i zakres.",
+          "undeclared": "To wydanie nie określa wymagań."
+        },
         "mismatch": "Niezgodne wersje: aplikacja webowa używa {frontend}, a API {api}. Przebuduj i wdróż oba tak, aby były zgodne.",
         "core": {
           "title": "VitNode",

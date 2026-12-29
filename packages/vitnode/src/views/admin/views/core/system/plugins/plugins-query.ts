@@ -6,6 +6,12 @@ import { adminQueryRoot } from "@/views/admin/table/query";
 import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 
 export interface AdminPluginRegistration {
+  checks?: {
+    id: string;
+    installed: null | string;
+    range: null | string;
+    status: "compatible" | "incompatible" | "missing" | "unknown";
+  }[];
   version: null | string;
 }
 

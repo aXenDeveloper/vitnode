@@ -20,6 +20,7 @@ export interface PackageJson {
   version?: string;
   /** VitNode's own settings for this project. */
   vitnode?: {
+    requiresPlugins?: Record<string, string>;
     /** What runs the app or API: `node` or `bun`. See `detectRuntime`. */
     runtime?: unknown;
   };

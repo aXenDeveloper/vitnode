@@ -8117,6 +8117,14 @@
         "title": "Plugins",
         "desc": "Every plugin this application is configured with, and the version it runs.",
         "version_unknown": "Unknown version",
+        "requirements": {
+          "title": "Requirements for the installed version ({side})",
+          "compatible": "{version} meets this requirement.",
+          "incompatible": "{version} is outside this range. Select a compatible release.",
+          "missing": "Register the required plugin on this side.",
+          "unknown": "Compatibility unknown. Check the version and range.",
+          "undeclared": "This build declares no requirements."
+        },
         "mismatch": "Version mismatch: the web app runs {frontend}, the API runs {api}. Rebuild and redeploy both so they match.",
         "core": {
           "title": "VitNode",

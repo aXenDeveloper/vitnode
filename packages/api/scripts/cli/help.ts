@@ -21,6 +21,10 @@ export const PUBLIC_COMMANDS = [
   },
   { description: "List plugins", name: "plugin list" },
   { description: "Validate plugins", name: "plugin validate" },
+  {
+    description: "Check installed plugin requirements",
+    name: "plugin compatibility",
+  },
   { description: "Check plugins for configuration problems", name: "doctor" },
   {
     description: "Show what plugins register: routes, jobs or events",

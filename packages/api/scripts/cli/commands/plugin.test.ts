@@ -22,6 +22,7 @@ import { UserError, ValidationError } from "../errors";
 import { validatePlugin } from "../plugins/validate";
 import { createTestContext } from "../testing";
 import { runBuildCommand } from "./build";
+import { runPluginCompatibilityCommand } from "./plugin-compatibility";
 import { runPluginListCommand } from "./plugin-list";
 import { runPluginValidateCommand } from "./plugin-validate";
 
@@ -395,5 +396,56 @@ describe("vitnode plugin list", () => {
     await expect(list(new Error("pluginId must be a string"))).rejects.toThrow(
       "Could not load the plugins configured in",
     );
+  });
+});
+
+describe("plugin compatibility", () => {
+  const check = async (target?: string, strict = false) => {
+    const { context, runtime } = createTestContext({
+      cwd: join(root, "apps/web"),
+    });
+    const code = await runPluginCompatibilityCommand(
+      context,
+      { json: true, strict, target },
+      { loadIds: async () => ["@acme/blog"] },
+    );
+
+    return { code, output: runtime.output() };
+  };
+
+  it("compares the real workspace pin with a proposed target", async () => {
+    workspace(["blog"]);
+    link("blog");
+    write("node_modules/@vitnode/core/package.json", {
+      name: "@vitnode/core",
+      version: "2.0.0",
+    });
+
+    expect((await check()).code).toBe(0);
+    const { code, output } = await check("2.1.0");
+    expect(code).toBe(1);
+    expect(JSON.parse(output)).toMatchObject({
+      data: {
+        plugins: [{ id: "@acme/blog", status: "incompatible" }],
+        target: "2.1.0",
+      },
+      ok: false,
+    });
+  });
+
+  it("keeps registry credentials out of unknown results", async () => {
+    workspace(["blog"]);
+    link("blog");
+    write("plugins/blog/package.json", {
+      dependencies: { "@vitnode/core": "git+https://secret@example.com/test" },
+      name: "@acme/blog",
+      version: "1.0.0",
+    });
+
+    const { code, output } = await check("2.0.0", true);
+    expect(code).toBe(1);
+    expect(output).not.toContain("secret");
+    expect((await check("2.0.0")).code).toBe(0);
+    await expect(check("latest")).rejects.toThrow(UserError);
   });
 });

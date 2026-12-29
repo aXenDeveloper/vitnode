@@ -118,6 +118,19 @@ export const createProgram = (hooks: ProgramHooks): Command => {
       ),
     );
 
+  outputOptions(plugin.command("compatibility"))
+    .description(describe("plugin compatibility"))
+    .option("--target <version>", "simulate this VitNode Core and API version")
+    .option("--strict", "fail on unknown compatibility or an empty inventory")
+    .option("--json", "print the compatibility report as JSON")
+    .action(
+      run(
+        async () =>
+          (await import("./commands/plugin-compatibility"))
+            .runPluginCompatibilityCommand,
+      ),
+    );
+
   outputOptions(plugin.command("validate"))
     .description(describe("plugin validate"))
     .argument("[name]", "plugin id, package name or folder (default: all)")

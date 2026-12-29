@@ -37,6 +37,40 @@ The list comes from your app's `vitnode.config.ts`, read by the loader the app's
 | `(not configured)` | A workspace plugin your app doesn't use yet                   |
 | `not installed`    | The app's config names the plugin, but the package is missing |
 
+## Check version compatibility
+
+Build your plugins first. In a trusted app directory, check the installed versions or simulate a VitNode release. The command evaluates the same app configuration as `plugin list`. It reads local packages without installing anything or contacting update feeds.
+
+<Tabs items={["bun", "pnpm", "npm"]}>
+  <Tab value="bun">
+    ```bash
+    bun run vitnode plugin compatibility
+    bun run vitnode plugin compatibility --target 2.1.0 --strict --json
+    ```
+  </Tab>
+  <Tab value="pnpm">
+    ```bash
+    pnpm vitnode plugin compatibility
+    pnpm vitnode plugin compatibility --target 2.1.0 --strict --json
+    ```
+  </Tab>
+  <Tab value="npm">
+    ```bash
+    npm exec -- vitnode plugin compatibility
+    npm exec -- vitnode plugin compatibility --target 2.1.0 --strict --json
+    ```
+  </Tab>
+</Tabs>
+
+`--target` substitutes one exact release for both Core and API. Plugin versions stay fixed. For example, a plugin requiring `^2.0.0` satisfies target `2.1.0`. One pinned to `2.0.0` fails. These checks cover declared ranges, so run your application tests before deploying.
+
+With an app, the report includes its configured web plugins. Without an app, it checks discovered workspace plugins. In a split deployment, use the [AdminCP catalog](/docs/dev/plugins/catalog#installed-version-requirements) to inspect API registrations separately.
+
+- Exit `1` means a conflict or missing configured package or plugin dependency. Install or register missing dependencies, or choose another release.
+- Missing versions and unsupported dependency formats give an unknown result. `--strict` also exits `1` for unknown results and an empty inventory.
+- A completed check otherwise exits `0`. An invalid target exits `2`.
+- `--json` prints a completed report with `schemaVersion`, `command`, `ok`, `data.target` and `data.plugins`. Each plugin lists its version, status and dependency checks.
+
 ## Validate plugins
 
 ```bash

@@ -7,6 +7,8 @@ import {
 } from "node:fs";
 import { join, relative } from "node:path";
 
+import type { PackageJson } from "./cli/project/packages.js";
+
 import {
   generatePluginManifestSource,
   PLUGIN_INFO_PATH,
@@ -17,6 +19,7 @@ import {
   API_PACKAGE,
   CORE_PLUGIN_ID,
 } from "../src/framework/plugin-routes/core.js";
+import { pluginRequirements } from "./cli/plugins/requirements.js";
 
 /**
  * The packages that ship VitNode itself rather than a plugin: `@vitnode/core`
@@ -56,13 +59,12 @@ export const writePluginManifest = (
   const manifestPath = join(root, "package.json");
   const infoPath = join(root, PLUGIN_INFO_PATH);
   const source = relative(process.cwd(), manifestPath) || "package.json";
-  const fields = pluginManifestFromPackageJson(
-    JSON.parse(readFileSync(manifestPath, "utf8")) as unknown,
-    source,
-  );
+  const pkg = JSON.parse(readFileSync(manifestPath, "utf8")) as PackageJson;
+  const fields = pluginManifestFromPackageJson(pkg, source);
   const path = join(root, PLUGIN_MANIFEST_PATH);
   const output = generatePluginManifestSource(fields, {
     hasInfo: existsSync(infoPath),
+    requirements: pluginRequirements(root, pkg),
   });
   const changed = !existsSync(path) || readFileSync(path, "utf8") !== output;
 

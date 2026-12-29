@@ -40,6 +40,22 @@ describe("buildInstalledPluginRegistry", () => {
     ]);
   });
 
+  it("checks required plugins separately for each side", () => {
+    const app = manifest("app", {
+      requirements: [{ id: "blog", range: "^1" }],
+    });
+    const [plugin] = buildInstalledPluginRegistry({
+      api: [
+        { manifest: app, pluginId: "app" },
+        { manifest: manifest("blog"), pluginId: "blog" },
+      ],
+      frontend: [{ id: "app", manifest: app }],
+    }).plugins;
+
+    expect(plugin?.registrations.api?.checks?.[1]?.status).toBe("compatible");
+    expect(plugin?.registrations.frontend?.checks?.[1]?.status).toBe("missing");
+  });
+
   it("merges both registrations of a plugin", () => {
     const [plugin] = buildInstalledPluginRegistry({
       api: [{ manifest: manifest("@acme/blog"), pluginId: "@acme/blog" }],

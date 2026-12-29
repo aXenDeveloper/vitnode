@@ -8,6 +8,16 @@ import { json } from "@/modules/openapi";
 
 const registrationSchema = z
   .object({
+    checks: z
+      .array(
+        z.object({
+          id: z.string(),
+          installed: z.string().nullable(),
+          range: z.string().nullable(),
+          status: z.enum(["compatible", "incompatible", "missing", "unknown"]),
+        }),
+      )
+      .optional(),
     version: z.string().nullable(),
   })
   .nullable();

@@ -154,6 +154,57 @@ const Facts = ({ className, row }: { className?: string; row: PluginRow }) => {
   );
 };
 
+const Requirements = ({ row }: { row: PluginRow }) => {
+  const t = useTranslations("admin.system.plugins");
+  if (!row.registrations) return null;
+
+  return (
+    <div className="flex flex-col gap-3 text-sm">
+      {(["api", "frontend"] as const).map(side => {
+        const registration = row.registrations?.[side];
+        if (!registration) return null;
+
+        return (
+          <section className="space-y-1.5" key={side}>
+            <h4 className="font-medium">
+              {t("requirements.title", { side: t(`updates.side.${side}`) })}
+            </h4>
+            {registration.checks?.length ? (
+              <ul className="space-y-1.5">
+                {registration.checks.map(check => (
+                  <li
+                    className="flex flex-wrap items-baseline gap-x-2 gap-y-1"
+                    key={check.id}
+                  >
+                    <code className="text-xs break-all">
+                      {check.id} {check.range ?? "?"}
+                    </code>
+                    <span
+                      className={cn(
+                        "text-pretty",
+                        check.status === "missing" ||
+                          check.status === "incompatible"
+                          ? "text-warn"
+                          : "text-muted-foreground",
+                      )}
+                    >
+                      {t(`requirements.${check.status}`, {
+                        version: check.installed ?? "—",
+                      })}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <Muted>{t("requirements.undeclared")}</Muted>
+            )}
+          </section>
+        );
+      })}
+    </div>
+  );
+};
+
 const Panel = ({
   coreVersion,
   enabled,
@@ -199,6 +250,7 @@ const Panel = ({
           ) : null}
         </div>
       ) : null}
+      <Requirements row={row} />
       <Facts
         className={hasStatus ? "border-border border-t pt-5" : undefined}
         row={row}
@@ -221,7 +273,16 @@ const PluginListRow = ({
   return (
     <Collapsible
       className="has-[[data-slot=collapsible-trigger]:hover]:bg-muted/40 @container/plugin transition-[background-color] duration-150 ease-out motion-reduce:transition-none"
-      defaultOpen={row.tone === "security" || row.tone === "error"}
+      defaultOpen={
+        row.tone === "security" ||
+        row.tone === "error" ||
+        [row.registrations?.api, row.registrations?.frontend].some(registration =>
+          registration?.checks?.some(
+            check =>
+              check.status === "incompatible" || check.status === "missing",
+          ),
+        )
+      }
       render={<li />}
     >
       <CollapsibleTrigger className="group/trigger focus-visible:ring-ring/50 relative flex w-full cursor-pointer flex-col gap-3 p-4 text-start outline-none focus-visible:ring-3 focus-visible:ring-inset @xl/plugin:flex-row @xl/plugin:items-start">
