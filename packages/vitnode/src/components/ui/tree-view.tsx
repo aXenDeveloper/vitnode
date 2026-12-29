@@ -167,7 +167,7 @@ export const TreeView = ({
 
         return (
           <div
-            aria-disabled={disabled || undefined}
+            aria-disabled={disabled}
             aria-expanded={open}
             aria-level={level}
             aria-posinset={position}
