@@ -65,7 +65,8 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("an authenticator of the member's own", () => {
+// Each test hashes real passwords several times, slowly on a busy machine.
+describe("an authenticator of the member's own", { timeout: 20_000 }, () => {
   it("asks for its codes once the first one is confirmed", async () => {
     const h = await signedInMember();
     const { secret } = await h.jsonOf<{ secret: string }>(
