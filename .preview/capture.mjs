@@ -9,7 +9,7 @@ try {
   const go = async route=>{
    const response = await page.goto('http://localhost:3000'+route,{timeout:60000});
    if(!response?.ok()) throw Error('HTTP '+response?.status()+' '+(await page.locator('body').innerText()).slice(0,320));
-   await page.waitForTimeout(1200);
+   await page.waitForTimeout(4500);
   };
   if (route.startsWith('/admin') || JSON.parse(steps).includes('login')) {
     for(const admin of (route.startsWith('/admin') ? [false,true] : [false])){
@@ -39,6 +39,8 @@ try {
   await page.getByText(new RegExp(expected,'i')).filter({visible:true}).first().waitFor({state:'visible'});
   await page.evaluate(()=>document.fonts.ready);
   await page.waitForTimeout(500);
+  await page.waitForFunction(()=>!document.querySelector('[data-slot=skeleton]:not([hidden])') || ![...document.querySelectorAll('[data-slot=skeleton]')].some(e=>e.getClientRects().length),null,{timeout:20000});
+  await page.waitForTimeout(1200);
   const summary = await page.evaluate(()=>({width:document.documentElement.scrollWidth,title:document.title,heading:document.querySelector('h1')?.innerText}));
   if (summary.width>width+1 || /not found|error|unexpected|exception/i.test(summary.title)) throw Error(JSON.stringify(summary));
   const filename=id+'-'+width+'.jpg';

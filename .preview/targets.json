@@ -1,88 +1,35 @@
 [
   {
-    "id": 1045,
-    "sha": "51ba8f1fcbbf735624b957146436f4ffb0c2d329",
-    "route": "/forum/cold-brew",
-    "expected": "title history",
+    "id": 1037,
+    "sha": "13c86febc209d71873050cc80c9b47b5ee62f61a",
+    "route": "/admin/invitations",
+    "expected": "create invitation|invite member|new invitation|create invite",
+    "steps": []
+  },
+  {
+    "id": 1040,
+    "sha": "9aaf7b53ee2793d69c25535eeb24a95f6d33e91e",
+    "route": "/admin/core/users/1",
+    "expected": "permission inspector",
     "steps": [
-      "login",
-      "Cold brew ratio for a 1 litre jar",
-      "title history"
+      "^Permissions$",
+      "scroll:permission inspector"
     ]
   },
   {
-    "id": 1049,
-    "sha": "b3ed7ad6139f156004835fa07a1237e050c6d64e",
-    "route": "/forum/create/topic",
-    "expected": "question",
-    "steps": [
-      "login",
-      "role:combobox:forum",
-      "^Espresso$",
-      "add poll",
-      "add question"
-    ]
+    "id": 966,
+    "sha": "a87f071bd082dc7f9a8e8ac50e831a6f29f1f4f3",
+    "route": "/admin/core/users/bans",
+    "expected": "bans|ban management",
+    "steps": []
   },
   {
-    "id": 1050,
-    "sha": "6fbc5c853068852af6cdc76704ae07b9168d6de7",
-    "route": "/forum/introductions",
-    "expected": "template name|create template",
+    "id": 1041,
+    "sha": "372ecb75fec27b927bf631a61c916042ad535778",
+    "route": "/commerce",
+    "expected": "no purchases yet",
     "steps": [
-      "login",
-      "Hello from Lisbon",
-      "role:button:reply templates",
-      "create template"
-    ]
-  },
-  {
-    "id": 1034,
-    "sha": "b745b9a924d99c4ada93407d7c414c0ae69f3b65",
-    "route": "/admin/forum/forums",
-    "expected": "close unpinned topics",
-    "steps": [
-      "editForum",
-      "scroll:close unpinned topics"
-    ]
-  },
-  {
-    "id": 1043,
-    "sha": "cdd6d78c50df61d9c1a7e866380c2b712692bd4e",
-    "route": "/admin/forum/forums",
-    "expected": "count topics and replies",
-    "steps": [
-      "editForum",
-      "scroll:count topics and replies"
-    ]
-  },
-  {
-    "id": 1044,
-    "sha": "29cb2573de2a01329e68c35a8545d9adc809dfd4",
-    "route": "/admin/forum/forums",
-    "expected": "forum rules",
-    "steps": [
-      "editForum",
-      "scroll:forum rules"
-    ]
-  },
-  {
-    "id": 1047,
-    "sha": "6ec22c8b14c61cb863d481340197724f186dfc0b",
-    "route": "/admin/forum/forums",
-    "expected": "topic prefixes",
-    "steps": [
-      "editForum",
-      "scroll:topic prefixes"
-    ]
-  },
-  {
-    "id": 1048,
-    "sha": "4e421a602b9d84354c278a14b18eb9c044e831f9",
-    "route": "/admin/forum/forums",
-    "expected": "formatted description",
-    "steps": [
-      "editForum",
-      "scroll:formatted description"
+      "login"
     ]
   }
 ]
