@@ -4,7 +4,7 @@ services:
     build:
       context: ../../docker/postgres
       dockerfile: Dockerfile
-    image: vitnode-postgres-pl:17.5-alpine
+    image: vitnode-postgres-pl:17.12-alpine
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER-root}
@@ -20,7 +20,7 @@ services:
 
   cache:
     container_name: vitnode_redis_dev_bun
-    image: redis:8.8-alpine
+    image: redis:8.12-alpine
     restart: unless-stopped
     command: redis-server --requirepass ${REDIS_PASSWORD-root}
     ports:
@@ -28,5 +28,25 @@ services:
     networks:
       - vitnode_dev
 
+  search:
+    container_name: vitnode_elasticsearch_dev_bun
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.6.0
+    restart: unless-stopped
+    environment:
+      discovery.type: single-node
+      # No login: the port below is only open on this machine.
+      xpack.security.enabled: "false"
+      # Elasticsearch takes half of the machine's memory by default.
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+    volumes:
+      - elasticsearch_dev:/usr/share/elasticsearch/data
+    ports:
+      - "127.0.0.1:9200:9200"
+    networks:
+      - vitnode_dev
+
 networks:
   vitnode_dev:
+
+volumes:
+  elasticsearch_dev:

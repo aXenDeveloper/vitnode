@@ -1,8 +1,8 @@
 import type { ContentLabelTranslator } from "@vitnode/api/content/admin/labels";
 
+import { PlusIcon } from "@phosphor-icons/react/ssr";
 import { useQueries } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { PlusIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import type { RegisteredFrontendContentType } from "@/content/index";
@@ -13,7 +13,10 @@ import {
   contentCreateHref,
   contentFrontendRegistry,
 } from "@/content/index";
-import { contentLabelsFrom } from "@/views/admin/views/content/content-labels";
+import {
+  contentLabelsFrom,
+  contentNounArgs,
+} from "@/views/admin/views/content/content-labels";
 
 import { useAdminPermission } from "../permissions";
 import { contentRequiredRelationQueries } from "./query";
@@ -57,7 +60,7 @@ export const ContentCreateAction = ({
 
   if (!canCreate) return null;
 
-  const label = t("title", { name: singular });
+  const label = t("title", contentNounArgs(singular));
 
   if (missing) {
     const targetEntry = contentFrontendRegistry().byId(
@@ -71,8 +74,8 @@ export const ContentCreateAction = ({
       <Button
         disabled
         disabledTooltip={t("missing_relation", {
-          name: singular,
-          target: targetName,
+          ...contentNounArgs(singular),
+          target: contentNounArgs(targetName).noun,
         })}
       >
         <PlusIcon aria-hidden="true" />
@@ -87,7 +90,7 @@ export const ContentCreateAction = ({
         nativeButton={false}
         render={<Link to={contentCreateHref(definition)} />}
       >
-        <PlusIcon />
+        <PlusIcon aria-hidden />
         {label}
       </Button>
     );
@@ -103,7 +106,7 @@ export const ContentCreateAction = ({
       singular={singular}
     >
       <Button>
-        <PlusIcon />
+        <PlusIcon aria-hidden />
         {label}
       </Button>
     </ContentFormDialogSlot>

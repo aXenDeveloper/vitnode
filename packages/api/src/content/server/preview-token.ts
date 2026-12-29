@@ -77,8 +77,7 @@ export const createContentPreviewToken = ({
     aud: "content-preview",
     exp: Math.floor(expiresAt.getTime() / 1000),
     i: itemId,
-    // Absent unless this is a translation preview, so a base token is byte-for-byte
-    // the token Stage 4 minted and nothing existing changes shape.
+    // Only for a translation preview, so a base token keeps its shape.
     ...(locale === undefined
       ? {}
       : { l: locale, lid: languageId, tr: translationRevisionId ?? 0 }),
@@ -119,10 +118,8 @@ export const verifyContentPreviewToken = ({
   if (payload.t !== definition.id) return null;
   if (payload.exp * 1000 <= now.getTime()) return null;
 
-  // Both directions are failures, and both answer the same 404 the caller uses
-  // for a forged signature: a locale mismatch is a token being used for something
-  // it was not minted for, which is exactly what the audience check catches one
-  // level up.
+  // Both directions fail with the 404 of a forged signature: a locale mismatch
+  // is a token used for something it was not minted for.
   const wanted = locale?.trim().toLowerCase();
   const minted = payload.l?.trim().toLowerCase();
   if (wanted !== minted) return null;

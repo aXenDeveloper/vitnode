@@ -20,6 +20,13 @@ const messages = {
 };
 
 describe("pickMessages", () => {
+  it("leaves an already selected namespace untouched when a child is also requested", () => {
+    const core = Object.freeze({ save: "Save", cancel: "Cancel" });
+    expect(pickMessages({ core }, ["core", "core.save"])).toStrictEqual({
+      core,
+    });
+  });
+
   it("ships a whole plugin namespace from its id alone", () => {
     // The plugin id *is* the top-level messages key, so an author declares
     // nothing: registering the content type is what makes its strings available.

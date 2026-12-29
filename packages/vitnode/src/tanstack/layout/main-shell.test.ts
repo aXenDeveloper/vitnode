@@ -1,9 +1,13 @@
-import { QueryClient } from "@tanstack/react-query";
-import { beforeEach, describe, expect, it } from "vitest";
+import { BookOpenIcon } from "@phosphor-icons/react/ssr";
+import { dehydrate, hydrate, QueryClient } from "@tanstack/react-query";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import { offenders, SRC_ROOT } from "@/tests/import-graph";
 
 import type { MiddlewareConfigState } from "../auth/middleware-config";
 
-import { buildConfig } from "../../vitnode.config";
+import { buildConfig, getVitNodeConfig } from "../../vitnode.config";
 import {
   DEFERRED_MIDDLEWARE_CONFIG,
   knownMiddlewareConfig,
@@ -11,6 +15,9 @@ import {
   UNKNOWN_MIDDLEWARE_CONFIG,
 } from "../auth/middleware-config";
 import { setAuthTransport } from "../auth/transport";
+import { configureIntl, resetIntlRuntime } from "../i18n/runtime";
+import { prepareHeaderSearch } from "../search/header-search-messages";
+import { configureSearchSources, getSearchSources } from "../search/sources";
 import { loadMainShell, navigationIntlQueryOptions } from "./header";
 
 buildConfig({
@@ -30,6 +37,8 @@ setAuthTransport({
   changePasswordFromReset: unreachable,
   completeSso: unreachable,
   finishAdminPasskeySignIn: unreachable,
+  finishMfaRotation: unreachable,
+  finishMfaSignIn: unreachable,
   finishPasskeySignIn: unreachable,
   linkSso: unreachable,
   readSession: async () => {
@@ -69,11 +78,57 @@ const shellContext = (config: MiddlewareConfigState) => {
   return { locale: "en", queryClient };
 };
 
+const messageReads: string[][] = [];
+
 beforeEach(() => {
   sessionReads = 0;
+  messageReads.length = 0;
+  configureIntl({
+    fetchMessages: async ({ locale, namespaces }) => {
+      messageReads.push([...namespaces]);
+
+      return await Promise.resolve({ locale, messages: {} });
+    },
+    i18n: { defaultLocale: "en", locales: [{ code: "en", name: "English" }] },
+  });
 });
 
+afterEach(resetIntlRuntime);
+
 describe("loadMainShell", () => {
+  it.each([true, false])(
+    "hydrates search labels before the first focus (shared render: %s)",
+    async shared => {
+      const previous = getSearchSources();
+      configureSearchSources([
+        {
+          icon: BookOpenIcon,
+          id: "docs",
+          labelKey: "site.search.docs",
+          namespace: "site.search",
+          search: unreachable,
+        },
+      ]);
+      try {
+        const server = shellContext(KNOWN_CONFIG);
+        await loadMainShell(server, { isPrerendering: () => shared });
+        expect(messageReads).toEqual([
+          ["core.global", "core.search", "core.tags", "site.search"],
+        ]);
+
+        const browser = new QueryClient();
+        hydrate(browser, dehydrate(server.queryClient));
+        await prepareHeaderSearch({
+          locale: server.locale,
+          queryClient: browser,
+        });
+        expect(messageReads).toHaveLength(1);
+      } finally {
+        configureSearchSources(previous);
+      }
+    },
+  );
+
   it("renders the header for the visitor, so it reads the session", async () => {
     await loadMainShell(shellContext(KNOWN_CONFIG));
 
@@ -102,3 +157,41 @@ describe("loadMainShell", () => {
     ).resolves.toBeUndefined();
   });
 });
+
+it("separates configured navigation keys across apps and locales", () => {
+  const config = getVitNodeConfig();
+  try {
+    buildConfig({
+      ...config,
+      navigation: { header: [{ href: "/", title: "site.first.home" }] },
+    });
+    expect(navigationIntlQueryOptions("en").queryKey).toContain("site.first");
+    expect(navigationIntlQueryOptions("pl").queryKey).toContain("pl");
+    buildConfig({
+      ...config,
+      navigation: { header: [{ href: "/", title: "site.second.home" }] },
+    });
+    const key = navigationIntlQueryOptions("pl").queryKey;
+    expect(key).toContain("site.second");
+    expect(key).not.toContain("site.first");
+  } finally {
+    buildConfig(config);
+  }
+});
+
+it.each(["header.tsx", "root-providers.tsx"])(
+  "%s keeps dialog surfaces out of the shared shell",
+  file => {
+    const entry = join(SRC_ROOT, "tanstack/layout", file);
+    expect(
+      offenders(
+        entry,
+        ["@base-ui/react/alert-dialog", "@base-ui/react/dialog"],
+        SRC_ROOT,
+        {
+          dynamic: false,
+        },
+      ),
+    ).toEqual([]);
+  },
+);

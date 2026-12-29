@@ -1,3 +1,5 @@
+import { ArrowClockwiseIcon, CheckIcon } from "@phosphor-icons/react/ssr";
+import { useQueryClient } from "@tanstack/react-query";
 import { parseContentPublicWriteRejection } from "@vitnode/api/content/conflicts";
 import {
   CONTENT_CONFLICT_CODES,
@@ -10,6 +12,8 @@ import { useTranslations } from "use-intl";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { setFormFieldError } from "@/components/ui/form";
+
+import { invalidateSession } from "../auth/session-query";
 
 type FormApi = Parameters<typeof setFormFieldError>[0];
 
@@ -26,10 +30,16 @@ type WrittenRecord<R> = R extends { json: () => Promise<infer T>; ok: true }
   : never;
 
 const ISSUE_MESSAGES = {
+  [CONTENT_PUBLIC_WRITE_ISSUE_CODES.approvalRequired]: "approval_required",
   [CONTENT_PUBLIC_WRITE_ISSUE_CODES.closed]: "closed",
   [CONTENT_PUBLIC_WRITE_ISSUE_CODES.editWindowClosed]: "edit_window_closed",
+  [CONTENT_PUBLIC_WRITE_ISSUE_CODES.filesTooLarge]: "files_too_large",
+  [CONTENT_PUBLIC_WRITE_ISSUE_CODES.filteredWord]: "filtered_word",
   [CONTENT_PUBLIC_WRITE_ISSUE_CODES.moderatorsOnly]: "moderators_only",
+  [CONTENT_PUBLIC_WRITE_ISSUE_CODES.newMemberLink]: "new_member_link",
   [CONTENT_PUBLIC_WRITE_ISSUE_CODES.notWritable]: "not_writable",
+  [CONTENT_PUBLIC_WRITE_ISSUE_CODES.postingRestricted]: "posting_restricted",
+  [CONTENT_PUBLIC_WRITE_ISSUE_CODES.tooManyTags]: "too_many_tags",
   [CONTENT_PUBLIC_WRITE_ISSUE_CODES.unavailable]: "unavailable",
 } as const;
 
@@ -58,8 +68,10 @@ const versionOf = (record: unknown): number | undefined => {
  * Sends one public create or edit and handles every answer that is not a
  * success, so a form's `onSubmit` only deals with the record it gets back:
  *
- * - `400`: each issue on a field in `fields` shows under that field; anything
- *   else, and every other refusal (`401`, `403`, `404`, `429`), is one toast.
+ * - `400` and `422` (refused by the word filter or the new-member link
+ *   rules): each issue on a field in `fields` shows under that
+ *   field - a filtered word names the words to remove; anything else, and
+ *   every other refusal (`401`, `403`, `404`, `429`), is one toast.
  *   Messages come from `core.global.content_write` and follow the reader's
  *   language.
  * - `409 CONTENT_UNIQUE_CONFLICT` shows under `uniqueField`, or as a toast.
@@ -134,6 +146,7 @@ export const useContentPublicWrite = <
   version?: TVersion;
 }) => {
   const t = useTranslations("core.global.content_write");
+  const queryClient = useQueryClient();
   const versionRef = React.useRef<number | undefined>(version);
   const [hasConflict, setHasConflict] = React.useState(false);
   const [isKeeping, setIsKeeping] = React.useState(false);
@@ -181,27 +194,39 @@ export const useContentPublicWrite = <
     }
 
     const rejection = parseContentPublicWriteRejection(body);
+    // Restricted while the form was open: the session says so from now on, and
+    // the form shows it. What was typed stays.
+    if (
+      rejection?.issues.some(
+        issue =>
+          issue.code === CONTENT_PUBLIC_WRITE_ISSUE_CODES.postingRestricted,
+      )
+    ) {
+      void invalidateSession(queryClient);
+    }
+    const messageOf = (issue: { code: string; message: string }): string =>
+      isKnownIssue(issue.code)
+        ? t(`issues.${ISSUE_MESSAGES[issue.code]}`, { words: issue.message })
+        : t("issues.invalid");
     const unmatched = (rejection?.issues ?? []).filter(issue => {
       if (issue.field === null || !fields.includes(issue.field)) return true;
-      setFormFieldError(
-        form,
-        issue.field,
-        t(
-          isKnownIssue(issue.code)
-            ? `issues.${ISSUE_MESSAGES[issue.code]}`
-            : "issues.invalid",
-        ),
-      );
+      setFormFieldError(form, issue.field, messageOf(issue));
 
       return false;
     });
 
-    if (res.status === 400 && rejection && unmatched.length === 0) return null;
+    if (
+      (res.status === 400 || res.status === 422) &&
+      rejection &&
+      unmatched.length === 0
+    ) {
+      return null;
+    }
 
     const [first] = unmatched;
     fail(
       first && isKnownIssue(first.code)
-        ? t(`issues.${ISSUE_MESSAGES[first.code]}`)
+        ? messageOf(first)
         : isKnownStatus(res.status)
           ? t(STATUS_MESSAGES[res.status])
           : res.status === 400
@@ -245,6 +270,7 @@ export const useContentPublicWrite = <
             size="sm"
             variant="outline"
           >
+            <CheckIcon aria-hidden="true" />
             {t("conflict.keep")}
           </Button>
         ) : null}
@@ -255,6 +281,7 @@ export const useContentPublicWrite = <
           size="sm"
           variant="ghost"
         >
+          <ArrowClockwiseIcon aria-hidden="true" />
           {t("conflict.reload")}
         </Button>
       </div>

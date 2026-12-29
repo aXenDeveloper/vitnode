@@ -1,6 +1,6 @@
 /**
  * One content type whose records the generated sitemap lists, as the VitNode
- * Vite plugin writes it into `src/sitemap-sources.gen.ts`: every content type
+ * Vite plugin writes it into `src/generated/server.gen.ts`: every content type
  * of a configured plugin with a public API, `delivery` and `delivery.sitemap`.
  */
 export interface SeoContentSitemapSource {
@@ -21,7 +21,7 @@ export interface SeoContentSitemapSource {
   pluginId: string;
 }
 
-/** What `src/sitemap-sources.gen.ts` exports. */
+/** `sitemapManifest`, as `src/generated/server.gen.ts` exports it. */
 export interface SeoSitemapManifest {
   /** Changes with every build, so a deployment never serves another's XML. */
   revision: string;

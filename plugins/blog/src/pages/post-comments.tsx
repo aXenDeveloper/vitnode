@@ -5,7 +5,7 @@ import {
 } from "@vitnode/core/tanstack/auto-translate";
 import { ContentComments } from "@vitnode/core/tanstack/comments";
 
-import { blogCommentContentType } from "@/content/comment";
+import { blogCommentRef } from "@/content/refs";
 
 import type { PostComment } from "./post-comments-data";
 
@@ -13,7 +13,7 @@ import { usePostComments } from "./post-comments-data";
 
 const TranslatedCommentBody = ({ comment }: { comment: PostComment }) => {
   const { elementRef, ...translation } = useAutoTranslation({
-    contentTypeId: blogCommentContentType.id,
+    contentTypeId: blogCommentRef.id,
     fields: { body: comment.body },
     id: comment.id,
   });
@@ -49,6 +49,7 @@ export const PostComments = ({
     <ContentComments
       anchorKey={comment => comment.slug}
       authorIds={articleAuthorIds}
+      cardVariant="default"
       comments={comments}
       permalink={anchorId => `${articleHref}#${anchorId}`}
       render={{ body: comment => <TranslatedCommentBody comment={comment} /> }}

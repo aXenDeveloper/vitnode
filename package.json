@@ -2,6 +2,7 @@
   "name": "vitnode",
   "private": true,
   "scripts": {
+    "postinstall": "node packages/vitnode/scripts/icons.ts",
     "release": "tsx ./scripts/bump-version/bump-version.ts",
     "release:commit": "tsx ./scripts/bump-version/commit-version.ts",
     "release:publish": "tsx ./scripts/publish/publish-packages.ts",
@@ -14,9 +15,17 @@
     "build:plugins": "turbo build:plugins",
     "build": "turbo build",
     "start": "turbo start",
-    "dev": "bun run build:scripts && turbo build:plugins && turbo dev -- --no-db-prepare",
+    "dev": "node scripts/dev.mjs all",
+    "dev:memory": "node scripts/dev-memory.mjs",
+    "dev:light": "node scripts/dev.mjs light",
+    "dev:core": "node scripts/dev.mjs core",
+    "dev:blog": "node scripts/dev.mjs blog",
+    "dev:forum": "node scripts/dev.mjs forum",
+    "dev:all": "node scripts/dev.mjs all",
+    "dev:check": "node scripts/dev.mjs check",
     "lint": "turbo lint && bun run format:check",
     "lint:fix": "turbo lint:fix && bun run format",
+    "typecheck": "turbo typecheck",
     "format": "oxfmt \"**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}\"",
     "format:check": "oxfmt --check \"**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}\"",
     "test": "turbo test",
@@ -30,17 +39,15 @@
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@vitnode/config": "workspace:*",
-    "oxfmt": "^0.82.0",
-    "react-doctor": "^0.9.23",
-    "tsx": "^4.23.15",
-    "turbo": "^2.11.14",
-    "typescript": "7.1.1-rc",
-    "zod": "^4.6.6"
+    "oxfmt": "^0.83.0",
+    "tsx": "^4.23.16",
+    "turbo": "^2.11.17",
+    "typescript": "^7.1.2"
   },
   "engines": {
     "node": "^22.22.0 || ^24.15.0 || >=26.0.0"
   },
-  "packageManager": "bun@1.4.5",
+  "packageManager": "bun@1.5.0",
   "workspaces": [
     "apps/*",
     "packages/*",

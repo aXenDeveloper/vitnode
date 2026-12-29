@@ -5,6 +5,7 @@ import type { SearchHiddenAccess } from "@/models/search";
 
 import type { zodSearchTimelineQuery } from "../search.schema";
 
+import { withSearchPreviews } from "./previews";
 import { positiveIntOrUndefined } from "./query-params";
 
 export const searchTimeline = async (
@@ -23,8 +24,8 @@ export const searchTimeline = async (
     /** Only for staff routes - see `SearchQueryParams.skipAccess`. */
     skipAccess?: boolean;
   },
-) =>
-  await c.get("search").search({
+) => {
+  const result = await c.get("search").search({
     authorId,
     cursor: query.cursor,
     first: positiveIntOrUndefined(query.first),
@@ -34,3 +35,9 @@ export const searchTimeline = async (
     skipAccess,
     sort: "newest",
   });
+  if (!query.previews) return result;
+  return {
+    ...result,
+    edges: await withSearchPreviews(c, result.edges, query.lang),
+  };
+};

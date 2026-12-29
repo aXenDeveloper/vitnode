@@ -1,0 +1,1 @@
+ALTER TABLE "core_roles" ADD COLUMN "bypassWordFilter" boolean DEFAULT false NOT NULL;

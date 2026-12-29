@@ -1,17 +1,27 @@
 import { cn } from "cn";
+import React from "react";
 
 export const LogoVitNode = ({
   className,
-  idPrefix = "vitnode-logo",
+  idPrefix: idPrefixProp,
   small,
   wordmarkClassName,
   ...props
 }: React.ComponentProps<"svg"> & {
-  /** Namespace for this instance's gradient ids. See the note above. */
+  /**
+   * Namespace for this instance's gradient ids. Defaults to one unique to the
+   * instance, so the same logo can show twice on a page (a sidebar and a phone
+   * header, say): with shared ids, hiding the first copy blanks the gradients
+   * of every other.
+   */
   idPrefix?: string;
   small?: boolean;
   wordmarkClassName?: string;
 }) => {
+  const autoId = React.useId();
+  const idPrefix =
+    idPrefixProp ?? `vitnode-logo-${autoId.replace(/[^\w-]/g, "")}`;
+
   if (small)
     return (
       <svg
@@ -108,6 +118,4 @@ export const LogoVitNode = ({
 };
 
 /** The VitNode logo at brand size - the default for `logo` in the frontend config. */
-export const LogoVitNodeBrand = () => (
-  <LogoVitNode className="w-34" idPrefix="vitnode-brand" />
-);
+export const LogoVitNodeBrand = () => <LogoVitNode className="w-34" />;

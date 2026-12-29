@@ -44,11 +44,10 @@ const payloadFor = (
   const base = {
     contentId: outcome.row.id,
     revisionId: outcome.revisionId ?? undefined,
-    // Both present only when a schedule caused this. A listener that wants to
-    // know "was this a person, right now?" reads the envelope's actor; these
-    // answer the different questions of who set it up, possibly weeks ago, and
-    // which booking this is - the idempotency key for a listener that must act
-    // once across the effects task's retries.
+    // Both present only when a schedule caused this: who set it up, and which
+    // booking it is - the idempotency key for a listener that must act once
+    // across the effects task's retries. The envelope's actor says who acts
+    // now.
     ...(scheduledBy === undefined ? {} : { scheduledBy }),
     ...(scheduleId === undefined ? {} : { scheduleId }),
     version: outcome.version,
@@ -150,10 +149,9 @@ export const contentEditorialEffects = async (
 
   const action = EVENT_ACTION[outcome.operation];
 
-  // The announcements and the index are independent of each other, so they run
-  // side by side. Inside the announcements the order is kept: a URL moving and a
-  // field moving are two facts, and the delivery events follow the ordinary one,
-  // never replace it.
+  // The announcements and the index are independent, so they run side by side.
+  // Among the announcements order is kept: the delivery events follow the
+  // ordinary one.
   const announce = async (): Promise<{
     delivery: ContentDeliveryEffectsResult | undefined;
     event: EventEmitResult;
@@ -163,10 +161,8 @@ export const contentEditorialEffects = async (
       definition,
       action,
       payloadFor(outcome, { scheduledBy, scheduleId }) as never,
-      // The plugin that owns the content type, not whichever module happens to
-      // be handling the request. Passed on every path, interactive and
-      // scheduled, so the envelope's owner is a property of the event rather
-      // than of how it was triggered.
+      // The plugin that owns the content type, not the module handling the
+      // request, on interactive and scheduled paths alike.
       {
         pluginId,
         publicState: outcome.publicState,
@@ -174,12 +170,9 @@ export const contentEditorialEffects = async (
       },
     );
 
-    // Logged here rather than left to each caller. The scheduled path
-    // additionally records the failure on the schedule row and retries; an
-    // interactive route does neither, and without this a dead listener on a
-    // clicked publish would be invisible everywhere. The write has committed
-    // either way, so the response stays a success - see
-    // `reportContentEventFailures`.
+    // Logged here for every caller: only the scheduled path records the failure
+    // and retries, so a dead listener on a clicked publish would be invisible.
+    // The write has committed, so the response stays a success.
     await reportContentEventFailures(c, {
       action,
       contentTypeId: definition.id,
@@ -205,19 +198,16 @@ export const contentEditorialEffects = async (
       model
         ? (async () =>
             await syncContentLocalizedSearch(c, model, {
-              // A shared field moved, so **every** locale's document is
-              // rewritten - and each rewrite has to carry the shared collections
-              // too, or a title edit would drop the FAQ out of every language at
-              // once.
+              // Each rewrite has to carry the shared collections too, or a
+              // title edit would drop the FAQ out of every language.
               advanced: await contentSearchAdvancedValues(
                 c,
                 model,
                 idOf(definition, outcome.row),
               ),
-              // The base row not moving is not the same as nothing moving. A
-              // record whose languages were still drafts publishes them without
-              // touching a base column, and those documents are exactly the ones
-              // that were missing from the index.
+              // Languages that were still drafts can be published without the
+              // base row moving, and those documents are the ones missing from
+              // the index.
               changed: outcome.changed || (outcome.movedTranslations ?? 0) > 0,
               changedFields: outcome.changedFields,
               operation: outcome.operation,
@@ -239,9 +229,7 @@ export const contentEditorialEffects = async (
     announce(),
     (async () =>
       await syncContentSearch(c, definition, {
-        // Read back only when a document is actually made of collection values,
-        // and only the collections it names. A content type that indexes none -
-        // which is every Stage 1-5 one - pays for nothing here.
+        // Read back only the collections the document is made of.
         advanced: model
           ? await contentSearchAdvancedValues(
               c,

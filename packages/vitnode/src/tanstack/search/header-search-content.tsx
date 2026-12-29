@@ -1,21 +1,20 @@
-import {
-  keepPreviousData,
-  type QueryClient,
-  useQueries,
-  useQuery,
-} from "@tanstack/react-query";
-import { cn } from "cn";
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
+import type { ContentTagSummary } from "@vitnode/api/content";
+
 import {
   ArrowRightIcon,
   ClockIcon,
-  type LucideIcon,
-  SearchIcon,
-} from "lucide-react";
+  HashIcon,
+  MagnifyingGlassIcon,
+} from "@phosphor-icons/react/ssr";
+import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
+import { cn } from "cn";
 import React from "react";
 import { useDebouncedCallback } from "use-debounce";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
+import { contentTagSearchHref } from "@/components/tags/tag-href";
 import { AutoHeight } from "@/components/ui/auto-height";
 import { DynamicIcon } from "@/components/ui/dynamic-icon";
 import { Kbd } from "@/components/ui/kbd";
@@ -38,8 +37,8 @@ import {
 } from "@/views/search/search-suggest-query";
 
 import { useLocale } from "../i18n/locale";
-import { GLOBAL_NAMESPACE, intlQueryOptions } from "../i18n/query";
 import { RouteMessages } from "../i18n/route-messages";
+import { headerSearchNamespaces } from "./header-search-messages";
 import {
   getSearchSources,
   type SearchSource,
@@ -47,33 +46,7 @@ import {
   searchSourceQueryOptions,
 } from "./sources";
 
-const HEADER_SEARCH_NAMESPACES = [GLOBAL_NAMESPACE, "core.search"];
-
-const headerSearchNamespaces = (): string[] => [
-  ...new Set([
-    ...HEADER_SEARCH_NAMESPACES,
-    ...getSearchSources().map(source => source.namespace),
-  ]),
-];
-
-export const prepareHeaderSearch = async ({
-  locale,
-  queryClient,
-}: {
-  locale: string;
-  queryClient: QueryClient;
-}) => {
-  await Promise.allSettled([
-    queryClient.query({
-      ...intlQueryOptions({ locale, namespaces: headerSearchNamespaces() }),
-      staleTime: "static",
-    }),
-    queryClient.query({
-      ...searchPopularQueryOptions({ locale }),
-      staleTime: "static",
-    }),
-  ]);
-};
+export { prepareHeaderSearch } from "./header-search-messages";
 
 type SearchSourceLabelTranslator = (key: string) => string;
 
@@ -97,7 +70,8 @@ interface HeaderSearchItem {
 type HeaderSearchEntry =
   | { id: string; item: HeaderSearchItem; kind: "item" }
   | { id: string; item: SearchSourceItem; kind: "source"; source: SearchSource }
-  | { id: string; kind: "see-all" };
+  | { id: string; kind: "see-all" }
+  | { id: string; kind: "tag"; tag: ContentTagSummary & { count: number } };
 
 interface SearchSourceGroup {
   entries: Extract<HeaderSearchEntry, { kind: "source" }>[];
@@ -143,9 +117,9 @@ const rememberRecentSearch = (term: string) => {
   }
 };
 
-const IconThumbnail = ({ icon: Icon }: { icon: LucideIcon }) => (
+const IconThumbnail = ({ icon: Icon }: { icon: PhosphorIcon }) => (
   <span className="bg-muted text-muted-foreground flex size-10 shrink-0 items-center justify-center rounded-md">
-    <Icon aria-hidden className="size-4" />
+    <Icon aria-hidden className="size-4" weight="duotone" />
   </span>
 );
 
@@ -153,7 +127,7 @@ const SourceItemThumbnail = ({
   fallback: FallbackIcon,
   item,
 }: {
-  fallback: LucideIcon;
+  fallback: PhosphorIcon;
   item: SearchSourceItem;
 }) => {
   if (!item.icon) return <IconThumbnail icon={FallbackIcon} />;
@@ -176,7 +150,9 @@ const SourceItemThumbnail = ({
     >
       <DynamicIcon
         className="size-4"
-        fallback={<FallbackIcon aria-hidden className="size-4" />}
+        fallback={
+          <FallbackIcon aria-hidden className="size-4" weight="duotone" />
+        }
         name={item.icon}
       />
     </span>
@@ -229,7 +205,7 @@ const ItemRow = ({
     <div
       className={cn(
         "flex cursor-pointer items-start gap-3 rounded-lg px-2 py-2",
-        active && "bg-muted",
+        active && "bg-accent text-accent-foreground",
       )}
       {...optionProps}
     >
@@ -309,6 +285,7 @@ const HeaderSearchMorph = ({
 }) => {
   const t = useTranslations("core.search");
   const tGlobal = useTranslations("core.global");
+  const tTags = useTranslations("core.tags");
   const tSource = useTranslations() as unknown as SearchSourceLabelTranslator;
   const locale = useLocale();
   const listId = React.useId();
@@ -347,8 +324,12 @@ const HeaderSearchMorph = ({
   });
 
   const active = isSuggesting ? suggestions : popular;
-  const items: HeaderSearchItem[] = (active.data ?? []).filter(item =>
-    isInternalPath(item.url),
+  const items: HeaderSearchItem[] = (
+    (isSuggesting ? suggestions.data?.items : popular.data) ?? []
+  ).filter(item => isInternalPath(item.url));
+  // Tags in use on what this viewer may read; each opens the filtered search.
+  const tagEntries = (isSuggesting ? (suggestions.data?.tags ?? []) : []).map(
+    tag => ({ id: `tag-${tag.id}`, kind: "tag" as const, tag }),
   );
   const sourceGroups: SearchSourceGroup[] = isSuggesting
     ? sources
@@ -381,7 +362,7 @@ const HeaderSearchMorph = ({
     ? (!suggestions.data && (suggestions.isFetching || !canSuggest)) ||
       (items.length === 0 && sourceEntries.length === 0 && isSourcePending)
     : popular.isPending;
-  const resultCount = items.length + sourceEntries.length;
+  const resultCount = items.length + sourceEntries.length + tagEntries.length;
   const canSeeAll = trimmedQuery.length >= MIN_SEARCH_TERM_LENGTH;
   const pattern = isSuggesting
     ? searchHighlightPattern(searchHighlightWords(trimmedTerm))
@@ -394,6 +375,7 @@ const HeaderSearchMorph = ({
       item,
       kind: "item" as const,
     })),
+    ...tagEntries,
     ...trailingGroups.flatMap(group => group.entries),
     ...(canSeeAll ? [{ id: "see-all", kind: "see-all" as const }] : []),
   ];
@@ -423,17 +405,19 @@ const HeaderSearchMorph = ({
 
       return;
     }
-    if (entry.kind === "source") {
-      onNavigate(entry.item.url);
+    if (entry.kind === "tag") {
+      onNavigate(contentTagSearchHref([entry.tag.slug]));
 
       return;
     }
 
-    void recordSearchPopularity({
-      itemId: entry.item.itemId,
-      itemType: entry.item.itemType,
-      signal: "click",
-    });
+    if (entry.kind === "item") {
+      void recordSearchPopularity({
+        itemId: entry.item.itemId,
+        itemType: entry.item.itemType,
+        signal: "click",
+      });
+    }
     onNavigate(entry.item.url);
   };
 
@@ -451,12 +435,15 @@ const HeaderSearchMorph = ({
 
       return;
     }
-    if (event.key === "ArrowDown") {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
-      setActiveIndex(Math.min(activePosition + 1, entries.length - 1));
-    } else if (event.key === "ArrowUp") {
-      event.preventDefault();
-      setActiveIndex(Math.max(activePosition - 1, 0));
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      const last = entries.length - 1;
+      const next = Math.max(0, Math.min(activePosition + step, last));
+      setActiveIndex(next);
+      document
+        .getElementById(`${listId}-${optionId(entries[next]?.id ?? "")}`)
+        ?.scrollIntoView({ block: "nearest" });
     } else if (event.key === "Enter" && activeEntry) {
       event.preventDefault();
       select(activeEntry);
@@ -502,12 +489,13 @@ const HeaderSearchMorph = ({
   );
 
   return (
-    <div className="bg-muted text-popover-foreground ring-border flex flex-col rounded-xl p-1 shadow-2xl ring-1">
-      <div className="bg-popover ring-border overflow-hidden rounded-lg ring-1">
+    <div className="bg-muted text-popover-foreground ring-border flex flex-col rounded-xl p-1 shadow-xl ring-1">
+      <div className="bg-popover ring-border overflow-hidden rounded-lg shadow-xs ring-1">
         <div className="flex h-14 items-center gap-3 px-4 sm:h-16 sm:px-5">
-          <SearchIcon
+          <MagnifyingGlassIcon
             aria-hidden
             className="text-muted-foreground size-5 shrink-0 sm:size-6"
+            weight="duotone"
           />
           <div className="relative min-w-0 flex-1">
             <span
@@ -559,10 +547,11 @@ const HeaderSearchMorph = ({
               aria-label={t("dialog.recent")}
               className="text-muted-foreground size-3.5"
               role="img"
+              weight="duotone"
             />
             {recent.map(entry => (
               <button
-                className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring h-7 rounded-full px-2.5 text-sm focus-visible:ring-2 focus-visible:outline-none"
+                className="text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring h-7 max-w-full cursor-pointer truncate rounded-full px-2.5 text-sm focus-visible:ring-2 focus-visible:outline-none pointer-coarse:h-11"
                 key={entry}
                 onClick={() => {
                   changeQuery(entry);
@@ -577,7 +566,7 @@ const HeaderSearchMorph = ({
         )}
 
         <AutoHeight open={expanded}>
-          <div className="max-h-[min(28rem,60dvh)] overflow-y-auto overscroll-contain border-t p-2">
+          <div className="max-h-[min(28rem,60dvh,calc(88dvh-8rem))] overflow-y-auto overscroll-contain border-t p-2">
             {isLoading ? (
               <div aria-hidden className="flex flex-col gap-1 p-1">
                 {SKELETON_ROWS.map(id => (
@@ -629,6 +618,21 @@ const HeaderSearchMorph = ({
                   )}
                 </ResultGroup>
               )}
+              {!isLoading && tagEntries.length > 0 && (
+                <ResultGroup label={tTags("search_group")}>
+                  {tagEntries.map(entry => (
+                    <ItemRow
+                      active={activeEntry?.id === entry.id}
+                      context={tTags("search_tag_hint")}
+                      key={entry.id}
+                      optionProps={optionProps(entry, positionOf(entry))}
+                      pattern={pattern}
+                      thumbnail={<IconThumbnail icon={HashIcon} />}
+                      title={entry.tag.label}
+                    />
+                  ))}
+                </ResultGroup>
+              )}
               {!isLoading && trailingGroups.map(renderSourceGroup)}
               {!isLoading &&
                 entries.map(
@@ -636,13 +640,16 @@ const HeaderSearchMorph = ({
                     entry.kind === "see-all" && (
                       <div
                         className={cn(
-                          "text-primary flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium pointer-coarse:min-h-11",
-                          activeEntry?.id === entry.id && "bg-muted",
+                          "text-primary flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium wrap-anywhere pointer-coarse:min-h-11",
+                          activeEntry?.id === entry.id && "bg-accent",
                         )}
                         key={entry.id}
                         {...optionProps(entry, positionOf(entry))}
                       >
-                        <ArrowRightIcon aria-hidden className="size-4" />
+                        <ArrowRightIcon
+                          aria-hidden
+                          className="size-4 shrink-0"
+                        />
                         {t("dialog.see_all", { term: trimmedQuery })}
                       </div>
                     ),

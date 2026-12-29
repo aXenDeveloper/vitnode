@@ -57,12 +57,16 @@ export const usePasswordReset = ({
     setStep({ email, kind: "sent" });
   };
 
+  const showForm = () => {
+    setStep({ kind: "form" });
+  };
+
   const start = async (email: unknown) => {
     rememberEmail(email);
     const address = typeof email === "string" ? email.trim() : "";
 
     if (captcha || !isEmailAddress(address)) {
-      setStep({ kind: "form" });
+      showForm();
 
       return;
     }
@@ -83,6 +87,7 @@ export const usePasswordReset = ({
     canRequest: !!onRequestReset,
     isSending,
     send,
+    showForm,
     start,
     step,
   };

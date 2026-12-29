@@ -1,6 +1,6 @@
 import type { BrowseAnonymouslyPolicy } from "@vitnode/api/lib/user-presence";
 
-import { EyeOffIcon } from "lucide-react";
+import { EyeSlashIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -10,7 +10,7 @@ import { TooltipWithContent } from "@/components/ui/tooltip";
 
 import type { UpdatePrivacy } from "./privacy-update";
 
-import { SETTINGS_ROW, SettingsGroup } from "../settings-group";
+import { SettingsGroup, SettingsRow } from "../settings-group";
 
 const LOCKED_REASON = {
   disallowed: "browseAnonymouslyDisallowed",
@@ -29,13 +29,14 @@ export const PrivacySettings = ({
 }) => {
   const t = useTranslations("core.auth.settings.overview");
   const tErrors = useTranslations("core.global.errors");
-  const [isSaving, setIsSaving] = React.useState(false);
+  const [saving, setSaving] = React.useState<boolean | null>(null);
   const labelId = React.useId();
   const descId = React.useId();
   const reasonId = React.useId();
   const lockedReason = policy === "allowed" ? null : t(LOCKED_REASON[policy]);
   const checked =
-    policy === "forced" || (policy === "allowed" && hideOnlineStatus);
+    policy === "forced" ||
+    (policy === "allowed" && (saving ?? hideOnlineStatus));
 
   const control = (
     <Switch
@@ -43,11 +44,11 @@ export const PrivacySettings = ({
       aria-labelledby={labelId}
       checked={checked}
       className={lockedReason ? "pointer-events-none" : undefined}
-      disabled={isSaving || lockedReason !== null}
+      disabled={saving !== null || lockedReason !== null}
       onCheckedChange={async next => {
-        setIsSaving(true);
+        setSaving(next);
         const result = await onUpdate({ hideOnlineStatus: next });
-        setIsSaving(false);
+        setSaving(null);
 
         if (result.error) {
           toast.error(tErrors("title"), {
@@ -70,23 +71,14 @@ export const PrivacySettings = ({
   );
 
   return (
-    <SettingsGroup title={t("privacyTitle")}>
-      <li className={SETTINGS_ROW}>
-        <EyeOffIcon
-          aria-hidden="true"
-          className="text-muted-foreground size-4 shrink-0"
-        />
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="text-foreground text-sm font-medium" id={labelId}>
-            {t("browseAnonymously")}
-          </span>
-          <span
-            className="text-muted-foreground text-sm leading-relaxed text-pretty"
-            id={descId}
-          >
-            {t("browseAnonymouslyDesc")}
-          </span>
-        </div>
+    <SettingsGroup section="visibility" title={t("privacyTitle")}>
+      <SettingsRow
+        description={t("browseAnonymouslyDesc")}
+        descriptionId={descId}
+        icon={EyeSlashIcon}
+        label={t("browseAnonymously")}
+        labelId={labelId}
+      >
         {lockedReason ? (
           <>
             <span className="sr-only" id={reasonId}>
@@ -108,7 +100,7 @@ export const PrivacySettings = ({
         ) : (
           control
         )}
-      </li>
+      </SettingsRow>
     </SettingsGroup>
   );
 };

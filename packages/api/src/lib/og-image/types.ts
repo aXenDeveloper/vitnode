@@ -18,6 +18,8 @@ export interface OgImageTheme {
   /** The CSS font stack. Its first family must be one of the registered fonts. */
   fontFamily: string;
   foreground: string;
+  /** Opacity multiplier for the accent glow, from 0 to 1. Defaults to 1. */
+  glowOpacity?: number;
   /** Secondary text: the description and the domain. */
   muted: string;
 }

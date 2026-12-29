@@ -5,7 +5,7 @@ import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope"
 
 import { RECORD_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
-import { AdminRequestError } from "@/views/admin/admin-request";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 import {
   nextSearchFeedCursor,
   SEARCH_FEED_FIRST_PAGE,
@@ -38,15 +38,7 @@ export const adminUserTimelineQueryOptions = ({
         path: "/{id}/timeline",
       });
 
-      if (!response.ok) {
-        throw new AdminRequestError(
-          response.status,
-          "a user timeline",
-          `id=${userId}`,
-        );
-      }
-
-      return await response.json();
+      return await readAdminJson(response, "a user timeline", `id=${userId}`);
     },
     queryKey: [
       ...SEARCH_QUERY_ROOT,

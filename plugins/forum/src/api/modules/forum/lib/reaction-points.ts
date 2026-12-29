@@ -1,10 +1,11 @@
+import type { SQLWrapper } from "drizzle-orm";
 import type { Context } from "hono";
 
 import {
   core_reactions,
   core_reactions_counts,
 } from "@vitnode/api/database/reactions";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 
 import { manifest } from "@/manifest.gen";
 
@@ -19,6 +20,7 @@ export const reactionPointsSubquery = (
   c: Context,
   targetType: string,
   alias: string,
+  targetIds?: SQLWrapper,
 ) =>
   c
     .get("db")
@@ -39,6 +41,9 @@ export const reactionPointsSubquery = (
         eq(core_reactions_counts.pluginId, manifest.id),
         eq(core_reactions_counts.targetType, targetType),
         eq(core_reactions.enabled, true),
+        targetIds
+          ? inArray(core_reactions_counts.targetId, targetIds)
+          : undefined,
       ),
     )
     .groupBy(core_reactions_counts.targetId)

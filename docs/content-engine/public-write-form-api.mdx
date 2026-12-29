@@ -1,0 +1,125 @@
+---
+title: Form helpers
+description: Reference for useContentPublicWrite, which sends a public Content Engine create or edit from AutoForm and shows field errors, refusals and conflicts.
+icon: Function
+---
+
+`useContentPublicWrite` from `@vitnode/core/tanstack/content` sends one public create or edit and handles every answer that is not a success. For a guided setup, follow [Create form](/docs/content-engine/public-write-frontend) or [Edit form](/docs/content-engine/public-write-edit).
+
+## Signature
+
+```tsx
+import { useContentPublicWrite } from "@vitnode/core/tanstack/content";
+
+const write = useContentPublicWrite({ fields, latestVersion, uniqueField, version });
+
+const record = await write.submit(form, async expectedVersion => await fetcher(/* ... */));
+
+<>{write.conflict}<AutoForm /* ... */ /></>;
+```
+
+## Options
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `fields` | `readonly string[]` | Yes | | The form's field names. A server issue on one of them shows under that field; an issue on any other field becomes a toast |
+| `uniqueField` | `string` | No | | Where "This is already taken" shows on `409 CONTENT_UNIQUE_CONFLICT`, such as `title` when the slug is derived from it. Without it, the message is a toast |
+| `version` | `number` | No | | The record's `version` when the edit form opened. Leave it out for a create. Read once, on the first render |
+| `latestVersion` | `() => Promise<number \| null>` | No | | Reads the record's current `version`, usually from `GET /{id}/edit`. Enables **Keep my version** on a conflict. Return `null` when it cannot be read |
+
+## Return value
+
+| Name | Type | Behavior |
+| --- | --- | --- |
+| `submit(form, request)` | `Promise<record \| null>` | Calls `request`, then returns the parsed record on a `2xx` and `null` on anything else, after showing the reason |
+| `conflict` | `ReactNode` | The version-conflict alert while a conflict is open, otherwise `null`. Render it above the form |
+
+### `submit`
+
+| Argument | Description |
+| --- | --- |
+| `form` | The form API `AutoForm` passes as the second argument of `onSubmit`. The hook sets field errors on it |
+| `request` | Receives `expectedVersion` and returns the typed `fetcher` response. Put `expectedVersion` in an edit's body; a create ignores it |
+
+The returned record is typed from the response, so `record.slug`, `record.values` and `record.approval` need no annotation. After a success, the hook stores the record's new `version` for the next save and clears an open conflict.
+
+## How answers are handled
+
+| Answer | What the member sees | `submit` returns |
+| --- | --- | --- |
+| `200` or `201` | Nothing; showing success is up to you | The record |
+| `400` or `422` with issues on fields in `fields` | Each message under its field | `null` |
+| `400` or `422` with any other issue, or none | One toast with the first message | `null` |
+| `401`, `403`, `404`, `429` | One toast: session ended, "You don't have permission to change this.", "This no longer exists. Reload the page.", "You're doing that too often. Wait a minute and try again." | `null` |
+| `403` with `edit_window_closed`, `moderators_only` or `closed` | One toast naming that reason | `null` |
+| `409 CONTENT_UNIQUE_CONFLICT` | "This is already taken" under `uniqueField`, or a toast | `null` |
+| `409 CONTENT_VERSION_CONFLICT` | The `conflict` alert; the form keeps every value | `null` |
+| A network error or any other status | "The problem is on our side. Try again in a moment." | `null` |
+
+`not_writable`, `unavailable`, `edit_window_closed`, `moderators_only`, `closed`, `filtered_word` (with the words to remove), `files_too_large` and `too_many_tags` (with the limit) and `new_member_link` have their own messages. Every other code, such as Zod's `too_small`, shows "Check this value." [Write API](/docs/content-engine/public-write-api#codes) lists the codes.
+
+## The conflict alert
+
+`409 CONTENT_VERSION_CONFLICT` means someone saved the record after the form opened. Nothing was written, and the form keeps what the member typed.
+
+| Button | Effect |
+| --- | --- |
+| **Keep my version** | Shown only with `latestVersion`. Reads and stores the current version, then closes the alert with a toast; the next save replaces the other change. If `latestVersion` returns `null` or throws, a toast says so and the alert stays |
+| **Load latest version** | Reloads the page. Unsaved text is lost, and the alert says so |
+
+## What stays your job
+
+The hook never decides what a success means. After `submit` returns a record:
+
+| Task | How |
+| --- | --- |
+| Say what happened | A success toast, or a "waiting for approval" message when `record.approval?.status === "pending"`, because readers still see the old content. See [Approvals](/docs/content-engine/approvals#what-the-author-sees) |
+| Keep the form in step | Call `form.reset(values)` and pass the saved values as the form's defaults on the next render, or `AutoForm` puts the old defaults back. For a pending edit, `record.values` is the live record and the proposal is in `record.approval.values` |
+| Invalidate | The queries that show the record, such as its list or thread |
+| Navigate | When the page should change, such as to the new record after a create |
+
+The hook does not stop double submits; `AutoForm` disables its submit button while `onSubmit` runs.
+
+## Requirements and limits
+
+- **Browser-only.** It uses `use-intl`, `sonner` toasts and `window.location`, which VitNode's root providers mount.
+- **Messages** come from `core.global.content_write`, which the root route always loads, so the plugin needs no error labels.
+- **One record per hook.** `version` is read on the first render. When a component switches records, remount it with a `key`, such as the record id.
+- **Generic field messages** ("Check this value."). For your own text, validate the rule in the form schema, so the request never leaves the browser.
+
+## Example
+
+```tsx title="Excerpt: an edit form"
+import type { AutoFormOnSubmit } from "@vitnode/core/components/form/auto-form";
+
+import { useContentPublicWrite } from "@vitnode/core/tanstack/content";
+import { fetcher } from "@vitnode/core/tanstack/fetcher";
+
+const write = useContentPublicWrite({
+  fields: ["title", "body"],
+  latestVersion: async () => {
+    const res = await fetchEditableTopic(record.id);
+
+    return res.status === 200 ? (await res.json()).version : null;
+  },
+  uniqueField: "title",
+  version: record.version,
+});
+
+const onSubmit: AutoFormOnSubmit<TopicFormSchema> = async (values, form) => {
+  const updated = await write.submit(
+    form,
+    async expectedVersion =>
+      await fetcher({
+        plugin: manifest.id,
+        method: "patch",
+        module: "content/topics",
+        path: "/{id}",
+        args: { params: { id: record.id }, body: { values, expectedVersion } },
+      }),
+  );
+  if (!updated) return;
+
+  form.reset(values);
+};
+```

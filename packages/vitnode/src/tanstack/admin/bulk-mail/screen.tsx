@@ -39,8 +39,8 @@ const ListScreen = ({ description, title }: AdminBulkMailListRouteData) => {
   const query = useQuery(adminBulkMailListQueryOptions({ adminUserId, page }));
 
   return (
-    <div className="flex flex-col gap-4 p-6">
-      <PageTitle desc={description} h1={title}>
+    <div className="flex min-w-0 flex-col gap-4 px-4 py-6 sm:px-6">
+      <PageTitle className="mb-0" desc={description} h1={title}>
         <AdminStaffPermissionGate {...ADMIN_BULK_MAIL_PERMISSIONS.create}>
           <Link className={buttonVariants()} to={`${BULK_MAIL_LIST_HREF}/new`}>
             <PlusIcon aria-hidden="true" />
@@ -103,7 +103,7 @@ const EditorScreen = ({
   const editable = BULK_MAIL_EDITABLE_STATUSES.includes(mail.status);
 
   return (
-    <div className="flex flex-col gap-6 p-6">
+    <div className="flex min-w-0 flex-col gap-6 px-4 py-6 sm:px-6">
       <PageTitle
         desc={editable ? t("edit_desc") : t("sending_desc")}
         h1={title}
@@ -134,8 +134,8 @@ const CreateScreen = ({ title }: AdminBulkMailEditorRouteData) => {
   const router = useRouter();
 
   return (
-    <div className="flex flex-col gap-6 p-6">
-      <PageTitle desc={t("create_desc")} h1={title}>
+    <div className="flex min-w-0 flex-col gap-6 px-4 py-6 sm:px-6">
+      <PageTitle className="mb-0" desc={t("create_desc")} h1={title}>
         <BackLink />
       </PageTitle>
       <BulkMailEditor

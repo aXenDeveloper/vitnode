@@ -15,6 +15,8 @@ import React from "react";
 
 import { useOptionalVitNodeWebSocketContext } from "@/ws/provider";
 
+import type { ReactionSummary } from "./query";
+
 import {
   applyLiveCounts,
   isReactionSummaryKeyOf,
@@ -34,7 +36,7 @@ interface Following {
  * Who this tab follows on one connection. Joins and leaves of every bar on
  * the page are gathered for a tick and sent as one message per target type.
  */
-const createLiveFollower = (
+export const createLiveFollower = (
   send: SocketContext["send"],
   queryClient: QueryClient,
 ) => {
@@ -43,14 +45,14 @@ const createLiveFollower = (
   const joins = new Map<string, Set<string>>();
   const leaves = new Map<string, Set<string>>();
   let scheduled = false;
-  let open = false;
+  let connection: null | string = null;
 
   const keyOf = (target: ContentTarget) =>
     `${target.pluginId}\u0000${target.type}`;
 
   const flush = () => {
     scheduled = false;
-    if (!open) {
+    if (!connection) {
       joins.clear();
       leaves.clear();
 
@@ -107,6 +109,29 @@ const createLiveFollower = (
       queue(joins, target);
     },
     receive: (message: ReactionsLiveServerMessage) => {
+      if (message.type === "joined" && message.clientId === clientId) {
+        const rooms = new Set([...message.rooms, ...message.refused]);
+        void queryClient.invalidateQueries({
+          queryKey: [...REACTIONS_QUERY_ROOT, "summary"],
+          predicate: query => {
+            const [, , , , pluginId, type, id] = query.queryKey;
+            if (
+              typeof pluginId !== "string" ||
+              typeof type !== "string" ||
+              typeof id !== "string"
+            )
+              return false;
+            const room = reactionsLiveRoom({ pluginId, type, id });
+            if (!rooms.has(room) || !following.has(room)) return false;
+            const seq = message.versions?.[room];
+            const summary = query.state.data as ReactionSummary | undefined;
+
+            return seq === undefined || !summary || summary.seq < seq;
+          },
+        });
+
+        return;
+      }
       if (message.type === "counts") {
         const entry = following.get(message.room);
         if (entry) applyLiveCounts(queryClient, entry.target, message);
@@ -132,21 +157,15 @@ const createLiveFollower = (
       joins.get(keyOf(target))?.delete(target.id);
       queue(leaves, target);
     },
-    /**
-     * The connection (re)opened: the server forgot this tab, and nothing sent
-     * meanwhile was replayed. Join everything again and read it once.
-     */
-    reopened: () => {
-      open = true;
+    // Many bars observe one connection. Rejoin once per connection, then
+    // reconcile missed changes from the server's acknowledgement.
+    reopened: (id: string) => {
+      if (connection === id) return;
+      connection = id;
       for (const { target } of following.values()) queue(joins, target);
-      if (following.size > 0) {
-        void queryClient.invalidateQueries({
-          queryKey: [...REACTIONS_QUERY_ROOT, "summary"],
-        });
-      }
     },
     closed: () => {
-      open = false;
+      connection = null;
     },
   };
 };
@@ -186,7 +205,7 @@ export const useReactionsLive = (
   const connectionId = socket?.connectionId ?? null;
   React.useEffect(() => {
     if (!follower) return;
-    if (connectionId) follower.reopened();
+    if (connectionId) follower.reopened(connectionId);
     else follower.closed();
   }, [follower, connectionId]);
 

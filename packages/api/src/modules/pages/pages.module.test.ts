@@ -15,11 +15,28 @@ import {
 } from "@/blocks/registry";
 import { defineEditablePage } from "@/content/editor/define";
 import { field } from "@/content/fields";
+import { core_legal_documents, core_legal_versions } from "@/database/legal";
+import { core_roles } from "@/database/roles";
+import { core_users_secondary_roles } from "@/database/users";
 import { registerEditablePage } from "@/lib/editable-pages";
 import { createTestCache } from "@/tests/cache";
+import { createMemoryDb } from "@/tests/memory-db";
 import { grantStaffPermissions } from "@/tests/staff-permissions";
 
 import { buildPageLayoutRoutes } from "./pages.module";
+
+/** The tables behind the Terms and two-factor policies. */
+const isPolicyTable = (
+  table: unknown,
+): table is
+  | typeof core_legal_documents
+  | typeof core_legal_versions
+  | typeof core_roles
+  | typeof core_users_secondary_roles =>
+  table === core_legal_documents ||
+  table === core_legal_versions ||
+  table === core_roles ||
+  table === core_users_secondary_roles;
 
 const heroBlock = defineBlockSchema({
   fields: { title: field.text({ maxLength: 40, required: true }) },
@@ -167,6 +184,19 @@ const harness = async ({
   const events: EmittedEvent[] = [];
   const writes: string[] = [];
 
+  // The Terms and two-factor guards read the legal and role tables on every
+  // write; they are empty here, so both policies are inactive.
+  const policyReads = createMemoryDb().db;
+  const pageLayoutReads = () => ({
+    where: (condition: unknown) => ({
+      limit: async () => {
+        if (readFails) throw new Error("connection terminated");
+        const row = store.get(pageIdOf(condition));
+
+        return await Promise.resolve(row === undefined ? [] : [row]);
+      },
+    }),
+  });
   const db = {
     execute: async () => await Promise.resolve([]),
     transaction: async <TResult>(
@@ -195,17 +225,11 @@ const harness = async ({
         }),
       }),
     }),
-    select: () => ({
-      from: () => ({
-        where: (condition: unknown) => ({
-          limit: async () => {
-            if (readFails) throw new Error("connection terminated");
-            const row = store.get(pageIdOf(condition));
-
-            return await Promise.resolve(row === undefined ? [] : [row]);
-          },
-        }),
-      }),
+    select: (fields?: Record<string, unknown>) => ({
+      from: (table: unknown) =>
+        isPolicyTable(table)
+          ? policyReads.select(fields).from(table)
+          : pageLayoutReads(),
     }),
   };
 
@@ -258,6 +282,9 @@ describe("GET /layout", () => {
     const response = await read(app, "example:settings");
 
     expect(response.status).toBe(200);
+    expect(response.headers.get("x-vitnode-cache-tags")).toBe(
+      "layout%3Aexample%3Asettings",
+    );
     expect(await response.json()).toEqual({
       pageId: "example:settings",
       updatedAt: STORED_AT.toISOString(),

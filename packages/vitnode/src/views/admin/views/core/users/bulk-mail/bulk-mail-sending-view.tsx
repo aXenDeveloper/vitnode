@@ -16,12 +16,12 @@ import { useAdminStaffPermission } from "@/components/staff-permission/provider"
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
-  Frame,
-  FrameDescription,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@/components/ui/frame";
+  Card,
+  CardDescription,
+  CardHeader,
+  CardContent,
+  CardTitle,
+} from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -137,12 +137,12 @@ const Failures = ({ mail }: { mail: AdminBulkMail }) => {
     : 1;
 
   return (
-    <Frame>
-      <FrameHeader>
-        <FrameTitle render={<h2 />}>{t("title")}</FrameTitle>
-        <FrameDescription>{t("desc")}</FrameDescription>
-      </FrameHeader>
-      <FramePanel aria-busy={query.isFetching} className="flex flex-col gap-3">
+    <Card>
+      <CardHeader>
+        <CardTitle render={<h2 />}>{t("title")}</CardTitle>
+        <CardDescription>{t("desc")}</CardDescription>
+      </CardHeader>
+      <CardContent aria-busy={query.isFetching} className="flex flex-col gap-3">
         {query.isPending ? (
           <TablePendingSkeleton />
         ) : query.isError && !query.data ? (
@@ -208,8 +208,8 @@ const Failures = ({ mail }: { mail: AdminBulkMail }) => {
             </Button>
           </div>
         ) : null}
-      </FramePanel>
-    </Frame>
+      </CardContent>
+    </Card>
   );
 };
 
@@ -232,16 +232,16 @@ export const BulkMailSendingView = ({
         </Alert>
       ) : null}
 
-      <Frame>
-        <FrameHeader className="flex flex-col gap-2">
+      <Card>
+        <CardHeader className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <BulkMailStatusBadge status={mail.status} />
             <BulkMailKindBadge kind={mail.kind} />
           </div>
-          <FrameTitle render={<h2 />}>
+          <CardTitle render={<h2 />}>
             {bulkMailSubjectIn(mail.subject, locale)}
-          </FrameTitle>
-          <FrameDescription>
+          </CardTitle>
+          <CardDescription>
             {mail.startedAt ? (
               <>
                 {t("started")} <DateFormat date={mail.startedAt} />
@@ -256,9 +256,9 @@ export const BulkMailSendingView = ({
                 <DateFormat date={mail.completedAt} />
               </>
             ) : null}
-          </FrameDescription>
-        </FrameHeader>
-        <FramePanel className="flex flex-col gap-4 p-4">
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
           <BulkMailProgress mail={mail} />
           {mail.status === "sending" ? (
             <p className="text-muted-foreground text-sm leading-relaxed">
@@ -274,8 +274,8 @@ export const BulkMailSendingView = ({
             </p>
           ) : null}
           <Controls mail={mail} />
-        </FramePanel>
-      </Frame>
+        </CardContent>
+      </Card>
 
       <Failures mail={mail} />
     </div>

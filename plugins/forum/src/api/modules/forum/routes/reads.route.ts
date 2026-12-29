@@ -9,7 +9,9 @@ import { topicContent } from "@/database/topics";
 import { json } from "../lib/json-response";
 import {
   countPublicComments,
+  loadLastReadAt,
   loadReadCounts,
+  parseTopicIds,
   zodTopicIds,
   zodTopicIdsQuery,
 } from "../lib/reads";
@@ -29,9 +31,11 @@ const zodReadItems = z.object({
 /**
  * The signed-in member's read state for a page of topics: for each topic
  * they have read, how many of its public comments they had read. Topics left
- * out are unread. Private: never shared or cached.
+ * out are unread, or not theirs to read. Private: never shared or cached.
  */
 export const topicReadsRoute = buildRoute({
+  // Passive read markers: a member with a pending Terms acceptance still browses.
+  termsAcceptance: "exempt",
   route: {
     method: "get",
     path: "/reads",
@@ -47,14 +51,15 @@ export const topicReadsRoute = buildRoute({
   handler: async c => {
     const user = c.get("user");
     if (!user) throw new HTTPException(401);
-    const parsed = zodTopicIds.safeParse(
-      c.req.valid("query").ids.split(",").map(Number),
-    );
-    if (!parsed.success) {
-      throw new HTTPException(400, { message: "Invalid topic ids." });
+    const ids = parseTopicIds(c.req.valid("query").ids);
+    const service = topicContent.publicService?.(c);
+    if (!service?.findReadableIds) {
+      throw new HTTPException(500, { message: "Topics have no public API." });
     }
 
-    const counts = await loadReadCounts(c, user.id, parsed.data);
+    // "Mark all read" counts every topic, so ask only about readable ones.
+    const readable = await service.findReadableIds([...new Set(ids)]);
+    const counts = await loadReadCounts(c, user.id, readable);
 
     return c.json(
       {
@@ -67,10 +72,52 @@ export const topicReadsRoute = buildRoute({
 });
 
 /**
+ * When the signed-in member last read one topic, so its page can draw the
+ * **Unread comments** line above what is new since. Read it before the page
+ * marks the topic read again. A topic the member may not read answers like
+ * one never read. Private: never shared or cached.
+ */
+export const topicLastReadRoute = buildRoute({
+  // Passive read markers: a member with a pending Terms acceptance still browses.
+  termsAcceptance: "exempt",
+  route: {
+    method: "get",
+    path: "/topics/{id}/read",
+    description:
+      "When the signed-in member last read the topic, or null when never",
+    request: { params: z.object({ id: z.coerce.number().int().positive() }) },
+    responses: {
+      200: json(
+        z.object({ readAt: z.string().nullable() }),
+        "When the topic was last read",
+      ),
+      401: { description: "Not signed in" },
+    },
+  },
+  handler: async c => {
+    const user = c.get("user");
+    if (!user) throw new HTTPException(401);
+    const { id } = c.req.valid("param");
+    const service = topicContent.publicService?.(c);
+    if (!service?.findReadableIds) {
+      throw new HTTPException(500, { message: "Topics have no public API." });
+    }
+
+    const [readable] = await service.findReadableIds([id]);
+    const readAt =
+      readable === undefined ? null : await loadLastReadAt(c, user.id, id);
+
+    return c.json({ readAt: readAt?.toISOString() ?? null }, 200, PRIVATE);
+  },
+});
+
+/**
  * Marks topics read for the signed-in member, up to their comments now.
  * Topics the member may not read are skipped.
  */
 export const markTopicsReadRoute = buildRoute({
+  // Passive read markers: a member with a pending Terms acceptance still browses.
+  termsAcceptance: "exempt",
   route: {
     method: "post",
     path: "/reads",
@@ -95,14 +142,12 @@ export const markTopicsReadRoute = buildRoute({
     if (!user) throw new HTTPException(401);
     const { ids } = c.req.valid("json");
     const service = topicContent.publicService?.(c);
-    if (!service?.findManyByIds) {
+    if (!service?.findReadableIds) {
       throw new HTTPException(500, { message: "Topics have no public API." });
     }
 
     // Read with the member's access: a topic they may not read is skipped.
-    const readable = (await service.findManyByIds([...new Set(ids)])).map(
-      row => row.id,
-    );
+    const readable = await service.findReadableIds([...new Set(ids)]);
     const counts = await countPublicComments(c, readable);
     const items = readable.map(id => ({ id, readCount: counts.get(id) ?? 0 }));
 
@@ -135,6 +180,8 @@ export const markTopicsReadRoute = buildRoute({
  * until now counts as read, in every forum.
  */
 export const markAllReadRoute = buildRoute({
+  // Passive read markers: a member with a pending Terms acceptance still browses.
+  termsAcceptance: "exempt",
   route: {
     method: "post",
     path: "/reads/all",

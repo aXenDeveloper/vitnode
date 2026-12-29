@@ -1,7 +1,7 @@
 import type { UserPresence } from "@vitnode/api/lib/user-presence";
 
+import { EyeSlashIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { EyeOffIcon } from "lucide-react";
 import { useFormatter, useNow, useTranslations } from "use-intl";
 
 export type PresenceVariant = "compact" | "dot" | "full";
@@ -56,7 +56,11 @@ export const UserPresenceStatus = ({
         )}
         data-status="hidden"
       >
-        <EyeOffIcon aria-hidden="true" className="size-3.5 shrink-0" />
+        <EyeSlashIcon
+          aria-hidden="true"
+          className="size-3.5 shrink-0"
+          weight="duotone"
+        />
         {label}
       </span>
     );

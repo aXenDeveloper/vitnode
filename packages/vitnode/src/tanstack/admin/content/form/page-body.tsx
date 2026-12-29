@@ -11,12 +11,14 @@ import type { TranslationRow } from "@/views/admin/views/content/content-mutatio
 
 import { contentAdminHref, contentEditHrefTemplate } from "@/content/index";
 import { resolveContentFormLayout } from "@/lib/plugin";
+import { contentNounArgs } from "@/views/admin/views/content/content-labels";
 import {
   contentItemQueryOptions,
   contentTranslationsQueryOptions,
 } from "@/views/admin/views/content/form/item-query";
 import { ContentFormPage } from "@/views/admin/views/content/page/content-form-page";
 
+import { sharedPagePart } from "../../../view-transitions/shared";
 import { contentApiTarget } from "../query";
 import { useContentTypeForm } from "./spec";
 import { fetchContentItem, fetchContentTranslations } from "./transport";
@@ -34,7 +36,10 @@ const useFormPage = (entry: RegisteredFrontendContentType) => {
 
   return {
     ...form,
-    back: { href: backHref, label: tPage("back", { name: labels.plural }) },
+    back: {
+      href: backHref,
+      label: tPage("back", contentNounArgs(labels.plural)),
+    },
     backHref,
     labels,
   };
@@ -63,8 +68,8 @@ const ContentCreateScreen = ({
       fieldSkeletons={fieldSkeletons}
       header={{
         back,
-        desc: t("desc", { name: singular }),
-        title: t("title", { name: singular }),
+        desc: t("desc", contentNounArgs(singular)),
+        title: t("title", contentNounArgs(singular)),
       }}
       layout={contentPageLayout(entry, "create")}
       publication={entry.definition.publication.enabled}
@@ -114,7 +119,15 @@ const ContentEditScreen = ({
       data={row}
       fieldOverrides={fieldOverrides}
       fieldSkeletons={fieldSkeletons}
-      header={{ back, desc: title, title: t("title", { name: singular }) }}
+      header={{
+        back,
+        desc: (
+          <span className="w-fit max-w-full" {...sharedPagePart("title")}>
+            {title}
+          </span>
+        ),
+        title: t("title", contentNounArgs(singular)),
+      }}
       layout={contentPageLayout(entry, "edit")}
       publication={entry.definition.publication.enabled}
       singular={singular}

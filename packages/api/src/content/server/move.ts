@@ -5,7 +5,9 @@ import { z } from "@hono/zod-openapi";
 import type { ContentId } from "../ids";
 import type { AnyContentTypeDefinition } from "../types";
 import type { AnyContentModel, ContentModel } from "./model";
+import type { ContentDatabase } from "./service";
 
+import { contentAuthorStanding } from "../../lib/moderation/sanctions/load";
 import { CONTENT_PERMISSIONS } from "../const";
 import {
   canModerateContent,
@@ -20,7 +22,8 @@ import { emitContentEvent } from "./emit";
 import { canEditContentType } from "./hidden-access";
 import { withHttpErrors } from "./http-errors";
 import { contentPublicStateOf } from "./page-cache";
-import { contentSearchAdvancedValues, syncContentSearch } from "./search-sync";
+import { contentPublicWriteOwnerOf } from "./public-write-authorization";
+import { syncContentRecordSearch } from "./search-sync";
 
 /** Where a record is filed: a container id, or a related record's id. */
 export type ContentMoveTarget = number | string;
@@ -128,11 +131,16 @@ export const moveContentRecord = async (
     id,
     pluginId,
     to,
+    transact = async write => await write(),
   }: {
     expectedVersion?: number;
     id: ContentId;
     pluginId: string;
     to: ContentMoveTarget;
+    /** Runs the write in a transaction that also decides whether it may happen. */
+    transact?: <TResult>(
+      write: (tx?: ContentDatabase) => Promise<TResult>,
+    ) => Promise<TResult>;
   },
 ): Promise<ContentMoveResult | null> => {
   const { definition } = model;
@@ -161,14 +169,20 @@ export const moveContentRecord = async (
         const outcome = await withHttpErrors(
           "update",
           async () =>
-            await model
-              .editorialService?.(c, { pluginId })
-              .update(id as never, values as never, {
-                actor,
-                expectedVersion:
-                  expectedVersion ??
-                  (typeof current.version === "number" ? current.version : 1),
-              }),
+            await transact(
+              async tx =>
+                await model
+                  .editorialService?.(c, { pluginId })
+                  .update(id as never, values as never, {
+                    actor,
+                    expectedVersion:
+                      expectedVersion ??
+                      (typeof current.version === "number"
+                        ? current.version
+                        : 1),
+                    tx,
+                  }),
+            ),
           { contentTypeId: definition.id, itemId: id, structured: true },
         );
         if (!outcome) return null;
@@ -183,7 +197,11 @@ export const moveContentRecord = async (
 
       const result = await withHttpErrors(
         "update",
-        async () => await service.update(id as never, values as never),
+        async () =>
+          await transact(
+            async tx =>
+              await service.update(id as never, values as never, { tx }),
+          ),
       );
       if (!result) return null;
 
@@ -200,8 +218,7 @@ export const moveContentRecord = async (
           },
         );
       }
-      await syncContentSearch(c, definition, {
-        advanced: await contentSearchAdvancedValues(c, anyModel, id),
+      await syncContentRecordSearch(c, anyModel, {
         changedFields: result.changedFields,
         operation: "update",
         pluginId,
@@ -231,7 +248,8 @@ export const moveContentRecord = async (
 /**
  * Whether the visitor may move this record to `to` from the site: staff with
  * the AdminCP `can_move`, or a moderator with `can_move` in both the container
- * the record is in and the one it would move to. Server-only.
+ * the record is in and the one it would move to. Nobody moves their own record
+ * while a sanction keeps them from posting. Server-only.
  */
 export const canMoveContentRecord = async (
   c: Context,
@@ -249,7 +267,14 @@ export const canMoveContentRecord = async (
   },
 ): Promise<boolean> => {
   const { definition } = model;
-  if (!c.get("user") || !definition.move.enabled) return false;
+  const user = c.get("user");
+  if (!user || !definition.move.enabled) return false;
+  if (
+    contentPublicWriteOwnerOf(definition, row) === user.id &&
+    (await contentAuthorStanding(c, user.id)) !== "allowed"
+  ) {
+    return false;
+  }
   if (
     await canEditContentType(c, {
       definition,

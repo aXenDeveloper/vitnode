@@ -115,13 +115,11 @@ export type ResolvedDrop =
   | { kind: "insert"; to: EditorContainerRef; toIndex: number; type: string }
   | { kind: "insert-area"; to: EditorContainerRef; toIndex: number };
 
-const encode = (value: string): string => encodeURIComponent(value);
-
 const containerSuffix = ({ areaId, zoneId }: EditorContainerRef): string =>
-  `${encode(zoneId)}/${areaId === null ? "" : encode(areaId)}`;
+  `${encodeURIComponent(zoneId)}/${areaId === null ? "" : encodeURIComponent(areaId)}`;
 
 export const zoneDroppableId = (zoneId: string): string =>
-  `${ZONE_DROPPABLE_PREFIX}${encode(zoneId)}`;
+  `${ZONE_DROPPABLE_PREFIX}${encodeURIComponent(zoneId)}`;
 
 export const isZoneDroppableId = (droppableId: string): boolean =>
   droppableId.startsWith(ZONE_DROPPABLE_PREFIX);
@@ -136,7 +134,7 @@ export const isContainerDroppableId = (droppableId: string): boolean =>
   isZoneDroppableId(droppableId) || isAreaDroppableId(droppableId);
 
 export const catalogDraggableId = (type: string): string =>
-  `${CATALOG_DRAGGABLE_PREFIX}${encode(type)}`;
+  `${CATALOG_DRAGGABLE_PREFIX}${encodeURIComponent(type)}`;
 
 export const nodeDraggableId = ({
   areaId,
@@ -144,7 +142,7 @@ export const nodeDraggableId = ({
   nodeId,
   zoneId,
 }: EditorNodeRef): string =>
-  `${NODE_DRAGGABLE_PREFIX}${encode(kind)}/${containerSuffix({ areaId, zoneId })}/${encode(nodeId)}`;
+  `${NODE_DRAGGABLE_PREFIX}${encodeURIComponent(kind)}/${containerSuffix({ areaId, zoneId })}/${encodeURIComponent(nodeId)}`;
 
 export const nodeRefFromDraggableId = (
   draggableId: string,

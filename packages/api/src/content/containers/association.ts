@@ -72,7 +72,8 @@ const isContainerRelation = (field: ContentFieldDescriptor): boolean =>
   (field as { container?: boolean }).container === true &&
   !field.multiple;
 
-const relationTargetOf = (
+/** A relation's target, or `null` for another kind or one not bound yet. */
+export const contentRelationTargetOf = (
   field: ContentFieldDescriptor,
 ): AnyContentTypeDefinition | null => {
   if (field.kind !== "relation") return null;
@@ -102,7 +103,7 @@ export const contentContainerSourceOf = (
 
   for (const [name, field] of Object.entries(definition.fields)) {
     if (!isContainerRelation(field)) continue;
-    const target = relationTargetOf(field);
+    const target = contentRelationTargetOf(field);
 
     return {
       container: target

@@ -11,10 +11,7 @@ import { adminFilesQuery } from "./query";
  * nothing a route owns.
  */
 
-export const ADMIN_FILES_NAMESPACES = [
-  "admin.system.files",
-  "core.global",
-] as const;
+export { ADMIN_FILES_NAMESPACES } from "../namespaces";
 
 /** What {@link loadAdminFilesRoute} returns, and therefore what `head` receives. */
 export interface AdminFilesRouteData {
@@ -23,13 +20,9 @@ export interface AdminFilesRouteData {
   title: string;
 }
 
-/** The core plugin, named once for the three tuples this screen reads. */
 export const FILES_MODULE = "files";
 
-/**
- * The tuple `<AdminPermissionRequired module="files" permission="can_view">`
- * states, and the one `listFilesAdminRoute` declares.
- */
+/** The tuple `listFilesAdminRoute` declares. */
 const FILES_VIEW_PERMISSION = {
   module: FILES_MODULE,
   permission: "can_view",

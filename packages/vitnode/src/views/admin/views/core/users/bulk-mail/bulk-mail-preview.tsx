@@ -6,11 +6,11 @@ import { useLocale, useTranslations } from "use-intl";
 
 import { useLanguages } from "@/components/languages-provider";
 import {
-  Frame,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@/components/ui/frame";
+  Card,
+  CardHeader,
+  CardContent,
+  CardTitle,
+} from "@/components/ui/card";
 import {
   Select,
   SelectContent,
@@ -62,9 +62,9 @@ export const BulkMailPreview = ({
   });
 
   return (
-    <Frame>
-      <FrameHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-        <FrameTitle render={<h2 />}>{t("title")}</FrameTitle>
+    <Card>
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+        <CardTitle render={<h2 />}>{t("title")}</CardTitle>
         {languages.length > 1 ? (
           <Select
             items={languages.map(language => ({
@@ -88,8 +88,8 @@ export const BulkMailPreview = ({
             </SelectContent>
           </Select>
         ) : null}
-      </FrameHeader>
-      <FramePanel className="flex flex-col gap-3 p-4">
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
         {!hasContent ? (
           <div className="text-muted-foreground flex h-96 flex-col items-center justify-center gap-2 text-sm">
             <EyeIcon aria-hidden="true" className="size-5" />
@@ -119,7 +119,7 @@ export const BulkMailPreview = ({
             />
           </>
         )}
-      </FramePanel>
-    </Frame>
+      </CardContent>
+    </Card>
   );
 };

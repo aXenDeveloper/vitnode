@@ -1,18 +1,15 @@
 import { z } from "@hono/zod-openapi";
 import { eq } from "drizzle-orm";
-import { HTTPException } from "hono/http-exception";
 
 import { buildRoute } from "@/builders";
 import { core_users } from "@/database/users";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
-import {
-  resolveUserImagePolicy,
-  setUserImage,
-  zodUserImageKind,
-} from "@/lib/user-images";
-import { SsoConnectionModel } from "@/models/sso-connection";
+import { uploadManualUserImage } from "@/lib/manual-user-image";
+import { resolveUserImagePolicy, zodUserImageKind } from "@/lib/user-images";
+import { fileBody, json } from "@/modules/openapi";
 
 import { assertCanEditAdminTarget } from "../lib/assert-edit-user-permission";
+import { userNotFoundResponse } from "../lib/target-user";
 
 export const uploadUserImageAdminRoute = buildRoute({
   adminStaffPermission: coreStaffPermissions.admin.users.canEdit,
@@ -26,47 +23,21 @@ export const uploadUserImageAdminRoute = buildRoute({
         id: z.string().openapi({ example: "1" }),
         kind: zodUserImageKind.openapi({ example: "avatar" }),
       }),
-      body: {
-        required: true,
-        content: {
-          "multipart/form-data": {
-            schema: z.object({
-              file: z
-                .instanceof(File)
-                .openapi({ format: "binary", type: "string" }),
-            }),
-          },
-        },
-      },
+      body: fileBody,
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({ url: z.string() }),
-          },
-        },
-        description: "Image stored and attached to the user",
-      },
-      400: {
-        content: {
-          "application/json": {
-            schema: z.object({ error: z.string() }),
-          },
-        },
-        description: "The file failed the size or format rules",
-      },
+      200: json(
+        z.object({ url: z.string() }),
+        "Image stored and attached to the user",
+      ),
+      400: json(
+        z.object({ error: z.string() }),
+        "The file failed the size or format rules",
+      ),
       403: {
         description: "Access Denied",
       },
-      404: {
-        content: {
-          "application/json": {
-            schema: z.object({ error: z.string() }),
-          },
-        },
-        description: "User not found",
-      },
+      404: userNotFoundResponse,
     },
   },
   handler: async c => {
@@ -93,28 +64,11 @@ export const uploadUserImageAdminRoute = buildRoute({
 
     const policy = await resolveUserImagePolicy(c, user, { ignoreAllow: true });
 
-    if (kind === "avatar") {
-      await new SsoConnectionModel(c).clearSourcesAfterManualEdit({
-        fields: ["avatar"],
-        userId: user.id,
-      });
-    }
-
-    try {
-      const stored = await setUserImage(c, {
-        file,
-        kind,
-        maxBytes: policy[kind].maxBytes,
-        userId: user.id,
-      });
-
-      return c.json({ url: stored.url }, 200);
-    } catch (error) {
-      if (error instanceof HTTPException && error.status === 400) {
-        return c.json({ error: error.message }, 400);
-      }
-
-      throw error;
-    }
+    return await uploadManualUserImage(c, {
+      file,
+      kind,
+      maxBytes: policy[kind].maxBytes,
+      userId: user.id,
+    });
   },
 });

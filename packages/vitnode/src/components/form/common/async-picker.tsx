@@ -1,10 +1,7 @@
-import { cn } from "cn";
-import { ChevronsUpDownIcon } from "lucide-react";
 import React from "react";
-import { useDebouncedCallback } from "use-debounce";
 import { useTranslations } from "use-intl";
 
-import { Button } from "@/components/ui/button";
+import { OptionsError } from "@/components/options-error";
 import {
   Command,
   CommandEmpty,
@@ -13,12 +10,10 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { Spinner } from "@/components/ui/spinner";
+import { PickerTrigger } from "@/components/ui/picker-trigger";
+import { Popover, PopoverContent } from "@/components/ui/popover";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useAsyncOptions } from "@/hooks/use-async-options";
 
 /** Anything this picker can offer: an identity and whatever renders it. */
 export interface AsyncPickerOption {
@@ -26,9 +21,12 @@ export interface AsyncPickerOption {
 }
 
 export function AsyncPicker<TOption extends AsyncPickerOption>({
+  "aria-describedby": ariaDescribedBy,
   className,
+  closeOnSelect = true,
   disabled,
   emptyLabel,
+  id,
   invalid,
   onSelect,
   renderOption,
@@ -37,9 +35,14 @@ export function AsyncPicker<TOption extends AsyncPickerOption>({
   selectedIds = [],
   trigger,
 }: {
+  "aria-describedby"?: string;
   className?: string;
+  /** Set to `false` to keep the list open while several options are picked. */
+  closeOnSelect?: boolean;
   disabled?: boolean;
   emptyLabel?: string;
+  /** The trigger's id. An element with the id `${id}-label` names it, next to the picked value. */
+  id?: string;
   invalid?: boolean;
   onSelect: (option: TOption) => void;
   renderOption: (option: TOption) => React.ReactNode;
@@ -50,67 +53,49 @@ export function AsyncPicker<TOption extends AsyncPickerOption>({
 }) {
   const t = useTranslations("core.global");
   const [open, setOpen] = React.useState(false);
-  const [options, setOptions] = React.useState<TOption[]>([]);
-  const [isSearching, setIsSearching] = React.useState(false);
-
-  const runSearch = React.useCallback(
-    async (value: string) => {
-      setIsSearching(true);
-      try {
-        setOptions(await search(value));
-      } catch (error) {
-        // A search that fails is an empty list plus a console line, never a
-        // thrown error: this sits inside a form, and taking the page down
-        // because a lookup timed out loses whatever else was typed.
-        // oxlint-disable-next-line no-console
-        console.error(error);
-        setOptions([]);
-      } finally {
-        setIsSearching(false);
-      }
-    },
-    [search],
-  );
-  const debouncedSearch = useDebouncedCallback(runSearch, 400);
+  const { hasFailed, isSearching, options, ...picker } =
+    useAsyncOptions(search);
   const selected = new Set(selectedIds);
 
   return (
     <Popover
       onOpenChange={next => {
         setOpen(next);
-        if (next) {
-          setOptions([]);
-          void runSearch("");
-        }
+        if (next) picker.open();
       }}
       open={open}
     >
-      <PopoverTrigger
-        render={
-          <Button
-            aria-invalid={invalid}
-            className={cn("w-full justify-start font-normal", className)}
-            disabled={disabled}
-            type="button"
-            variant="outline"
-          />
-        }
+      <PickerTrigger
+        aria-describedby={ariaDescribedBy}
+        aria-invalid={invalid}
+        aria-labelledby={id ? `${id}-label ${id}-value` : undefined}
+        className={className}
+        disabled={disabled}
+        id={id}
       >
-        {trigger}
-        <ChevronsUpDownIcon className="ms-auto opacity-50" />
-      </PopoverTrigger>
+        <span className="contents" id={id ? `${id}-value` : undefined}>
+          {trigger}
+        </span>
+      </PickerTrigger>
 
-      <PopoverContent align="start" className="w-(--anchor-width) min-w-56 p-0">
+      <PopoverContent
+        align="start"
+        className="w-(--anchor-width) min-w-56 rounded-lg p-0"
+      >
         <Command shouldFilter={false}>
           <CommandInput
-            onValueChange={debouncedSearch}
+            onValueChange={picker.search}
             placeholder={searchPlaceholder ?? t("search_placeholder")}
           />
           <CommandList>
             {isSearching && options.length === 0 ? (
-              <div className="flex items-center justify-center py-6">
-                <Spinner />
+              <div aria-busy="true" className="grid gap-4 px-2.5 py-2.5">
+                <Skeleton className="h-4.5 w-2/3" />
+                <Skeleton className="h-4.5 w-1/2" />
+                <Skeleton className="h-4.5 w-3/5" />
               </div>
+            ) : hasFailed ? (
+              <OptionsError onRetry={picker.retry} />
             ) : (
               <>
                 <CommandEmpty>
@@ -123,7 +108,7 @@ export function AsyncPicker<TOption extends AsyncPickerOption>({
                       key={option.id}
                       onSelect={() => {
                         onSelect(option);
-                        setOpen(false);
+                        if (closeOnSelect) setOpen(false);
                       }}
                       value={String(option.id)}
                     >

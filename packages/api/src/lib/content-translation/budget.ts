@@ -14,8 +14,9 @@ import { CONTENT_TRANSLATE_AI_ACTION } from "./action";
  */
 export const contentTranslationSpendUsd = async (
   c: Context,
-): Promise<{ periodEnd: Date; spentUsd: string }> => {
-  const settings = await c.get("ai").ledger().loadSettings();
+  loadedSettings = c.get("ai").ledger().loadSettings(),
+) => {
+  const settings = await loadedSettings;
   const period = periodContaining(new Date(), "month", settings.timeZone);
   const [row] = await c
     .get("db")
@@ -37,6 +38,7 @@ export const contentTranslationSpendUsd = async (
 
   return {
     periodEnd: period.end,
+    periodStart: period.start,
     spentUsd: formatDecimal(parseDecimal(row?.total ?? "0")),
   };
 };

@@ -6,7 +6,8 @@ import { core_roles } from "./roles";
  * One access rule an administrator set on one scope: a container, a blog
  * category, or any other scope a plugin declares. A scope with no row for an
  * action inherits it. `family` is the container collection or content type
- * id, `scopeId` the scope's own id as text.
+ * id, `scopeId` the scope's own id as text. `mode` is read and written only by
+ * `content/access/server/rules.ts`, which stores a guest grant in it.
  */
 export const core_content_access_rules = camelCase.table.withRLS(
   "core_content_access_rules",
@@ -34,8 +35,8 @@ export const core_content_access_rules = camelCase.table.withRLS(
 
 /**
  * The roles a `roles` rule lets in. Deleting a role deletes its rows, and a
- * `roles` rule with no row left lets nobody in - a deleted role never opens a
- * restricted scope.
+ * `roles` rule with no row left lets no member in - a deleted role never opens
+ * a restricted scope.
  */
 export const core_content_access_rule_roles = camelCase.table.withRLS(
   "core_content_access_rule_roles",

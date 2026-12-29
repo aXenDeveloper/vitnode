@@ -1,5 +1,6 @@
-import { Hr, Section, Text } from "react-email";
 import { createTranslator } from "use-intl";
+
+import { Hr, Section, Text } from "@/emails/components";
 
 import DefaultTemplateEmail, {
   type DefaultTemplateEmailProps,
@@ -13,6 +14,7 @@ import {
   EmailCardHeader,
   EmailCardTitle,
 } from "./ui/card";
+import { PREVIEW_USER } from "./ui/preview-user";
 
 interface AccountDeletionScheduledEmailTemplateProps extends DefaultTemplateEmailProps {
   /** `true` when staff scheduled the deletion rather than the member. */
@@ -30,13 +32,7 @@ AccountDeletionScheduledEmailTemplate.PreviewProps = {
   cancelUrl: "https://example.com/settings/privacy",
   name: "John Doe",
   scheduledAt: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
-  user: {
-    id: 1,
-    name: "John Doe",
-    email: "john@example.com",
-    language: "en",
-    nameCode: "john-doe",
-  },
+  user: PREVIEW_USER,
   i18n: {
     ...DefaultTemplateEmail.PreviewProps.i18n,
     messages: {
@@ -46,14 +42,14 @@ AccountDeletionScheduledEmailTemplate.PreviewProps = {
             email: {
               scheduled: {
                 subject: "Your account is scheduled for deletion",
-                greeting: "Hello {name}!",
+                greeting: "Hello, {name}",
                 intro:
                   "We received a request to delete your account. It will be deleted for good on {date}.",
                 button: "Keep my account",
                 instructions:
-                  "Changed your mind? Sign in before that date and confirm that you want to keep your account. Until then you're signed out everywhere, and signing in always asks you to cancel the deletion first.",
+                  "Changed your mind? Sign in before that date and confirm that you want to keep your account. Until then you’re signed out everywhere, and signing in always asks you to cancel the deletion first.",
                 no_action:
-                  "If you didn't ask for this, sign in and cancel the deletion right away, then change your password.",
+                  "If you didn’t ask for this, sign in and cancel the deletion right away, then change your password.",
                 admin_note: "An administrator scheduled this deletion.",
               },
             },

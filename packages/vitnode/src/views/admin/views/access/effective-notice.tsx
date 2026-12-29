@@ -1,22 +1,20 @@
-import type { ContentAccessAudience } from "@vitnode/api/content/access/policy";
 import type { ContentAccessEffectiveResponse } from "@vitnode/api/content/access/schemas";
 
+import {
+  CaretDownIcon,
+  CheckCircleIcon,
+  GlobeIcon,
+  LockIcon,
+  WarningIcon,
+} from "@phosphor-icons/react/ssr";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { CONTENT_ACCESS_ACTIONS } from "@vitnode/api/content/access/const";
 import { sameContentAccessAudience } from "@vitnode/api/content/access/policy";
 import { zodContentAccessEffectiveResponse } from "@vitnode/api/content/access/schemas";
 import { cn } from "cn";
-import {
-  ChevronDownIcon,
-  CircleCheckIcon,
-  GlobeIcon,
-  LockIcon,
-  TriangleAlertIcon,
-} from "lucide-react";
 import React from "react";
-import { useLocale, useTranslations } from "use-intl";
+import { useTranslations } from "use-intl";
 
-import { roleOptionName } from "@/components/form/fields/roles";
 import { ActionSwapIcon, ActionSwapText } from "@/components/ui/action-swap";
 import { Button } from "@/components/ui/button";
 import {
@@ -28,6 +26,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { rawFetcher } from "@/tanstack/fetcher";
 import { RouteMessages } from "@/tanstack/i18n/route-messages";
 
+import { contentAccessEffectiveKey } from "./access-cache";
+import { useContentAccessAudienceText } from "./audience-text";
+
 export interface ContentAccessEffectiveNoticeProps {
   /** The content type's admin module, `definition.permissionModule`. */
   permissionModule: string;
@@ -36,15 +37,15 @@ export interface ContentAccessEffectiveNoticeProps {
   scopeIds: readonly (number | string)[];
 }
 
-const fetchEffective = async ({
-  permissionModule,
-  pluginId,
-  scopeIds,
-}: ContentAccessEffectiveNoticeProps): Promise<ContentAccessEffectiveResponse | null> => {
+const fetchEffective = async (
+  { permissionModule, pluginId, scopeIds }: ContentAccessEffectiveNoticeProps,
+  { signal }: { signal: AbortSignal },
+): Promise<ContentAccessEffectiveResponse | null> => {
   const response = await rawFetcher({
     body: { scopeIds },
     method: "post",
     module: `content/${permissionModule}`,
+    options: { signal },
     path: "/access/effective",
     pluginId,
     prefixPath: "/admin",
@@ -59,22 +60,22 @@ const fetchEffective = async ({
 
 const Notice = (props: ContentAccessEffectiveNoticeProps) => {
   const t = useTranslations("core.access.admin");
-  const locale = useLocale();
   const labelId = React.useId();
   const ids = [...new Set(props.scopeIds.map(String))].sort();
   const query = useQuery({
     placeholderData: keepPreviousData,
-    queryFn: async () => await fetchEffective({ ...props, scopeIds: ids }),
-    queryKey: [
-      "vitnode",
-      "admin",
-      "access-effective",
+    queryFn: async ({ signal }) =>
+      await fetchEffective({ ...props, scopeIds: ids }, { signal }),
+    queryKey: contentAccessEffectiveKey(
       props.pluginId,
       props.permissionModule,
       ids,
-    ],
+    ),
+    refetchOnMount: true,
     staleTime: 0,
   });
+
+  const audienceText = useContentAccessAudienceText(query.data?.roles ?? []);
 
   if (query.isPending) {
     return (
@@ -88,25 +89,7 @@ const Notice = (props: ContentAccessEffectiveNoticeProps) => {
   }
   if (!query.data) return null;
 
-  const { actions, missing, roles } = query.data;
-  const audienceText = (audience: ContentAccessAudience): string => {
-    switch (audience.mode) {
-      case "everyone":
-        return t("audience.everyone");
-      case "members":
-        return t("audience.members");
-      case "roles": {
-        if (audience.roleIds.length === 0) return t("audience.nobody");
-        const names = audience.roleIds.map(id => {
-          const role = roles.find(candidate => candidate.id === id);
-
-          return role ? roleOptionName(role, locale) : t("deleted_role");
-        });
-
-        return t("audience.roles", { roles: names.join(", ") });
-      }
-    }
-  };
+  const { actions, missing } = query.data;
   const rows = CONTENT_ACCESS_ACTIONS.map(action => {
     // One line per distinct audience: a reader has to be in every
     // one of them, whichever category set it.
@@ -120,7 +103,10 @@ const Notice = (props: ContentAccessEffectiveNoticeProps) => {
 
     return { action, audiences };
   });
-  const restricted = rows.some(row => row.audiences.length > 0);
+  // Who may start something new does not change who sees this record.
+  const restricted = rows.some(
+    row => row.action !== "create" && row.audiences.length > 0,
+  );
 
   return (
     <div className="flex flex-col gap-2">
@@ -143,15 +129,15 @@ const Notice = (props: ContentAccessEffectiveNoticeProps) => {
           >
             <ActionSwapIcon value={restricted ? "restricted" : "public"}>
               {restricted ? (
-                <LockIcon aria-hidden="true" />
+                <LockIcon aria-hidden="true" weight="duotone" />
               ) : (
-                <GlobeIcon aria-hidden="true" />
+                <GlobeIcon aria-hidden="true" weight="duotone" />
               )}
             </ActionSwapIcon>
             <ActionSwapText value={restricted ? "restricted" : "public"}>
               {restricted ? t("notice.restricted") : t("notice.public")}
             </ActionSwapText>
-            <ChevronDownIcon aria-hidden="true" />
+            <CaretDownIcon aria-hidden="true" />
           </PopoverTrigger>
           <PopoverContent
             align="start"
@@ -162,14 +148,16 @@ const Notice = (props: ContentAccessEffectiveNoticeProps) => {
               {rows.map(({ action, audiences }) => (
                 <div className="flex items-start gap-2" key={action}>
                   {audiences.length === 0 ? (
-                    <CircleCheckIcon
+                    <CheckCircleIcon
                       aria-hidden="true"
                       className="text-muted-foreground mt-0.5 size-4 shrink-0"
+                      weight="duotone"
                     />
                   ) : (
                     <LockIcon
                       aria-hidden="true"
                       className="mt-0.5 size-4 shrink-0"
+                      weight="duotone"
                     />
                   )}
                   <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">
@@ -203,9 +191,10 @@ const Notice = (props: ContentAccessEffectiveNoticeProps) => {
           className="bg-destructive/10 text-destructive flex items-start gap-2 rounded-md p-3 text-sm leading-relaxed text-pretty"
           role="alert"
         >
-          <TriangleAlertIcon
+          <WarningIcon
             aria-hidden="true"
             className="mt-0.5 size-4 shrink-0"
+            weight="duotone"
           />
           {t("notice.missing")}
         </p>
@@ -218,9 +207,10 @@ const Notice = (props: ContentAccessEffectiveNoticeProps) => {
  * Who may read, comment on and download from a record filed under several
  * scopes (an article in its categories), as the server computes it for the
  * scopes the editor holds right now: a reader has to meet every scope's rule.
- * Renders a Public / Restricted badge that opens the per-action breakdown, and
- * a warning when a selected scope no longer exists. Shown in an editor before
- * saving; the server decides again on every read.
+ * Renders a Public / Restricted badge that opens the per-action breakdown - a
+ * rule on creating alone leaves it Public - and a warning when a selected scope
+ * no longer exists. Shown in an editor before saving; the server decides again
+ * on every read.
  */
 export const ContentAccessEffectiveNotice = (
   props: ContentAccessEffectiveNoticeProps,

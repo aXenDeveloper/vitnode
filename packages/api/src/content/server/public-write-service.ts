@@ -8,8 +8,11 @@ import type { Context } from "hono";
 import { and, eq, getColumns, getColumnTable, inArray } from "drizzle-orm";
 import { getTableConfig } from "drizzle-orm/pg-core";
 
+import type { ContentAuthorStanding } from "../../lib/moderation/sanctions/policy";
+import type { FilterReason } from "../../lib/moderation/spam/const";
 import type { ContentAccessAction } from "../access/policy";
 import type { ContentAccessScopeRef } from "../access/server/source";
+import type { ContentSubmissionRequirement } from "../approvals/const";
 import type { ContentSubmissionRow } from "../approvals/server/submissions";
 import type { EffectiveContentContainerPolicy } from "../containers/policies";
 import type { ContentRecordContainer } from "../containers/server/policy";
@@ -26,6 +29,13 @@ import type { ContentPublicWriteActor } from "./public-write-authorization";
 import type { ContentDatabase } from "./service";
 
 import { core_files } from "../../database/files";
+import { resolveEditorUploadPolicy } from "../../lib/editor-upload-policy";
+import { formatBytes } from "../../lib/format-bytes";
+import {
+  contentAuthorStanding,
+  lockContentAuthorStanding,
+} from "../../lib/moderation/sanctions/load";
+import { resolveContentAccessActor } from "../access/server/actor";
 import { decideContentAccessForScopes } from "../access/server/decide";
 import {
   contentRecordHasFile,
@@ -67,16 +77,28 @@ import {
 import { contentIdKey, requireContentId } from "../ids";
 import { isContentReferenceCollection } from "../paths";
 import {
+  loadAuthorContentTags,
+  readContentTags,
+} from "../tags/server/associations";
+import { assertContentTagChoices } from "../tags/server/author";
+import { CONTENT_TAGS_KEY, contentTagIdsOf } from "../tags/server/store";
+import {
   autoFollowContentThreadRoot,
   emitContentAutoFollow,
 } from "./auto-follow";
 import { contentThreadRootsClosedTo } from "./content-actions-access";
+import { ContentFilteredError, runContentFilters } from "./filters";
 import { canViewHiddenContentRecord } from "./hidden-access";
 import {
   authorizeContentPublicWrite,
+  contentPublicWriteOwnerOf,
   contentPublicWriteRefusal,
   resolveContentPublicWriteActor,
 } from "./public-write-authorization";
+import {
+  contentPublicWriteFields,
+  contentPublicWriteValues,
+} from "./public-write-values";
 import { publicationMethods } from "./publication";
 import { ContentThreadPlacementError } from "./thread";
 import { isContentBaseRowPublic } from "./visibility";
@@ -85,9 +107,68 @@ import {
   contentPlainWriteEffects,
 } from "./write-effects";
 
+/**
+ * A plugin's own rows written together with a public create, in the record's
+ * transaction - a forum poll attached to a new topic. Pass it to
+ * `ContentPublicWriteService.create` from a plugin route; the generated
+ * create route never takes one, so content types without it keep their
+ * schemas and fast path. Server-only.
+ *
+ * @example
+ * ```ts
+ * await createContentPublicWriteService({ c, model, pluginId }).create(values, {
+ *   contribution: {
+ *     texts: { "poll.question": poll.question },
+ *     write: async (tx, { itemId, texts }) => {
+ *       await tx.insert(my_polls).values({ itemId, question: texts["poll.question"] });
+ *
+ *       return { review: { poll: texts["poll.question"] } };
+ *     },
+ *   },
+ * });
+ * ```
+ */
+export interface ContentPublicCreateContribution {
+  /**
+   * Plain text the contribution stores, keyed by the name a filter issue
+   * reports for it (for example `poll.question`). It goes through the word
+   * filter and the new-member link rules with the record's own fields: a
+   * rejected word refuses the whole create with `422`, and a word or link
+   * that needs review holds the whole create for a moderator. `write` gets
+   * the filtered text. A key must not name a field of the content type.
+   */
+  texts?: Readonly<Record<string, string>>;
+  /**
+   * Runs inside the create's transaction once the record row exists, after
+   * every authorization, access and container check and before the record
+   * is published or submitted for review. Throwing rolls the record back
+   * too. Return `review` to show the moderator who reviews the create
+   * plain-text values beside the record's fields, keyed like a field (the
+   * key must not name one); they are labelled from the plugin's
+   * `content.<type>.fields.<key>` message.
+   */
+  write: (
+    tx: ContentDatabase,
+    input: {
+      /** How the record is published: live now, or a draft waiting for review. */
+      decision: ContentPublicationDecision;
+      itemId: ContentId;
+      row: Record<string, unknown>;
+      /** `texts` after the word filter's replacements. */
+      texts: Record<string, string>;
+    },
+  ) => Promise<undefined | { review?: Record<string, string> }>;
+}
+
+export interface ContentPublicCreateOptions {
+  /** Rows a plugin writes in the same transaction. See {@link ContentPublicCreateContribution}. */
+  contribution?: ContentPublicCreateContribution;
+}
+
 export interface ContentPublicWriteService<TDefinition> {
   create: (
     values: ContentPublicCreateInput<TDefinition>,
+    options?: ContentPublicCreateOptions,
   ) => Promise<ContentPublicWriteRecord<TDefinition>>;
   findEditable: (
     id: ContentIdOf<TDefinition>,
@@ -200,44 +281,106 @@ export const createContentPublicWriteService = <
   const columns = model.columns as Record<string, PgColumn>;
   const containerSource = contentContainerSourceOf(definition);
 
-  const readable = [
-    ...new Set([...publicWrite.create.fields, ...publicWrite.update.fields]),
-  ];
-  const collectionFields = readable.filter(name =>
-    isContentReferenceCollection(definition.fields[name]),
-  );
+  const readable = contentPublicWriteFields(definition);
+  // Tags travel with the values like a collection, submissions included.
+  const tagged = definition.tags.enabled;
 
   const deny = (
     reason: ContentPublicWriteDenied["reason"],
     issue: ContentPublicWriteDenied["issue"] = null,
   ) => new ContentPublicWriteDenied({ contentTypeId, issue, reason });
 
+  /**
+   * The filter stage: word filter and new-member link rules, before the
+   * transaction. A refusal throws; `moderation` says the write goes to the
+   * approval queue, and why.
+   */
+  const filterWrite = async (
+    values: Record<string, unknown>,
+    texts: Readonly<Record<string, string>> = {},
+  ): Promise<{
+    moderation: null | { filterReasons: FilterReason[] };
+    texts: Record<string, string>;
+    values: Record<string, unknown>;
+  }> => {
+    const extraTextFields = Object.keys(texts);
+    const outcome = await runContentFilters(c, {
+      definition,
+      extraTextFields,
+      values: { ...values, ...texts },
+    });
+    if (outcome.action === "reject") {
+      throw new ContentFilteredError({ contentTypeId, issues: outcome.issues });
+    }
+
+    const filtered: Record<string, unknown> = { ...outcome.values };
+    const filteredTexts: Record<string, string> = {};
+    for (const key of extraTextFields) {
+      const text = filtered[key];
+      filteredTexts[key] = typeof text === "string" ? text : "";
+      delete filtered[key];
+    }
+
+    return {
+      moderation:
+        outcome.action === "moderate"
+          ? { filterReasons: outcome.reasons }
+          : null,
+      texts: filteredTexts,
+      values: filtered,
+    };
+  };
+
+  /** A contribution's keys must stay out of the record's own fields. */
+  const assertContributionKeys = (keys: readonly string[], label: string) => {
+    const taken = keys.find(key => key in definition.fields);
+    if (taken === undefined) return;
+
+    throw new ContentEngineError(
+      `A public create contribution's ${label} "${taken}" names a field of the content type. Use a key of its own, such as "poll.${taken}".`,
+      { contentTypeId },
+    );
+  };
+
   const accessModel = model as unknown as AnyContentModel;
-  // A reply is written under its parent's `comment` rule; anything else needs
-  // to read the scope it is written into.
-  const writeAction = (): ContentAccessAction =>
-    contentAccessSourceOf(c, accessModel)?.kind === "parent"
-      ? "comment"
-      : "read";
+  // A reply is written - and edited - under its parent's `comment` rule. A
+  // top-level record needs its scopes' `create` rule to start and only their
+  // `read` rule to edit, so closing a forum to new topics leaves old ones alone.
+  const writeAction = (operation: "create" | "update"): ContentAccessAction => {
+    if (contentAccessSourceOf(c, accessModel)?.kind === "parent") {
+      return "comment";
+    }
+
+    return operation === "create" ? "create" : "read";
+  };
 
   /**
    * The access rules of the scopes a write lands in, decided from the
    * database for this request - so a role taken away a moment ago is already
    * gone, whatever form the member still has open. A scope they may not even
-   * see is a 404, like a record that does not exist.
+   * see is a 404, like a record that does not exist. A session whose user is
+   * gone is signed out: what guests are granted never authorizes a write.
    */
   const assertWriteAccess = async (
+    operation: "create" | "update",
     scopes: ContentAccessScopeRef[] | null | undefined,
   ): Promise<void> => {
     if (!scopes) throw deny("notFound");
     if (scopes.length === 0) return;
 
-    const action = writeAction();
-    const decision = await decideContentAccessForScopes(c, { action, scopes });
+    const actor = await resolveContentAccessActor(c);
+    if (actor.kind === "guest") throw deny("unauthenticated");
+
+    const decision = await decideContentAccessForScopes(c, {
+      action: writeAction(operation),
+      actor,
+      scopes,
+    });
     if (decision.allowed) return;
 
     const visible = await decideContentAccessForScopes(c, {
       action: "view",
+      actor,
       scopes,
     });
     throw visible.allowed
@@ -263,6 +406,31 @@ export const createContentPublicWriteService = <
       throw deny("forbidden", CONTENT_PUBLIC_WRITE_ISSUE_CODES.closed);
     }
   };
+
+  /**
+   * What the member's sanctions leave of a write to their own content. `approval`
+   * sends it to another person - through a record that can wait as a draft - and
+   * outranks whatever they may moderate.
+   */
+  const assertMayWrite = (standing: ContentAuthorStanding): void => {
+    if (standing === "refused") {
+      throw deny(
+        "forbidden",
+        CONTENT_PUBLIC_WRITE_ISSUE_CODES.postingRestricted,
+      );
+    }
+    if (standing === "approval" && !definition.publication.enabled) {
+      throw deny(
+        "forbidden",
+        CONTENT_PUBLIC_WRITE_ISSUE_CODES.approvalRequired,
+      );
+    }
+  };
+
+  const requirementOf = (
+    standing: ContentAuthorStanding,
+  ): ContentSubmissionRequirement | null =>
+    standing === "approval" ? "author_sanction" : null;
 
   const requireActor = (): ContentPublicWriteActor => {
     const actor = resolveContentPublicWriteActor(c);
@@ -290,23 +458,46 @@ export const createContentPublicWriteService = <
     const cached = relationTargets.get(field);
     if (cached !== undefined) return cached;
 
-    const fieldValue = definition.fields[field];
-    const junction = model.advancedTables.junctions[field];
-    const own = columns[field] as PgColumn | undefined;
-    const references = getTableConfig(
-      (isContentReferenceCollection(fieldValue) ? junction : table) as never,
-    ).foreignKeys.map(foreignKey => foreignKey.reference());
-    const reference = references.find(candidate =>
-      candidate.columns.some(column =>
-        isContentReferenceCollection(fieldValue)
-          ? column.name === "relatedItemId"
-          : column === own || column.name === own?.name,
-      ),
-    );
-    const resolved = reference?.foreignColumns[0] ?? null;
+    const collection = isContentReferenceCollection(definition.fields[field]);
+    const source = collection ? model.advancedTables.junctions[field] : table;
+    const name = collection ? "relatedItemId" : columns[field]?.name;
+    let resolved: null | PgColumn = null;
+    for (const foreignKey of getTableConfig(source as never).foreignKeys) {
+      const reference = foreignKey.reference();
+      if (reference.columns.some(column => column.name === name)) {
+        resolved = reference.foreignColumns[0] ?? null;
+        break;
+      }
+    }
     relationTargets.set(field, resolved);
 
     return resolved;
+  };
+
+  /**
+   * The tags a write adds must be ones the author may add: a restricted tag
+   * needs one of its roles, another member's waiting suggestion needs
+   * "Suggest new tags". Tags the record already carries always stay.
+   */
+  const assertTagChoices = async (
+    tx: ContentDatabase,
+    values: Record<string, unknown>,
+    itemId: ContentId | null,
+  ): Promise<void> => {
+    if (!tagged || !Array.isArray(values[CONTENT_TAGS_KEY])) return;
+    const ids = contentTagIdsOf(values[CONTENT_TAGS_KEY]);
+    const key = itemId === null ? null : contentIdKey(itemId);
+    const current =
+      key === null
+        ? []
+        : (
+            (
+              await readContentTags(tx, contentTypeId, [key], {
+                includePending: true,
+              })
+            ).get(key) ?? []
+          ).map(tag => tag.id);
+    await assertContentTagChoices(c, tx, { contentTypeId, current, ids });
   };
 
   const assertPublicRelationTargets = async (
@@ -395,39 +586,99 @@ export const createContentPublicWriteService = <
     values: Record<string, unknown>,
     { itemId, userId }: { itemId?: ContentId; userId: number },
   ): Promise<void> => {
+    // Check each file once, preserving the first offending field for errors.
+    const origins = new Map<number, string>();
     for (const [field, value] of Object.entries(values)) {
       if (definition.fields[field]?.kind !== "richText") continue;
-
-      const ids = [...richTextFileIdsOf(value)];
-      if (ids.length === 0) continue;
-
-      const owned = new Set(
-        (
-          await tx
-            .select({ id: core_files.id })
-            .from(core_files)
-            .where(
-              and(inArray(core_files.id, ids), eq(core_files.userId, userId)),
-            )
-        ).map(row => row.id),
-      );
-
-      for (const fileId of ids) {
-        if (owned.has(fileId)) continue;
-        if (
-          itemId !== undefined &&
-          (await contentRecordHasFile(c, accessModel, itemId, fileId))
-        ) {
-          continue;
-        }
-
-        throw new ContentPublicWriteInputError({
-          contentTypeId,
-          field,
-          message: "The document references a file that is not available.",
-        });
+      for (const id of richTextFileIdsOf(value)) {
+        if (!origins.has(id)) origins.set(id, field);
       }
     }
+    if (!origins.size) return;
+
+    const ids = [...origins.keys()];
+    for (let start = 0; start < ids.length; start += 1000) {
+      const owned = await tx
+        .select({ id: core_files.id })
+        .from(core_files)
+        .where(
+          and(
+            inArray(core_files.id, ids.slice(start, start + 1000)),
+            eq(core_files.userId, userId),
+          ),
+        );
+      for (const { id } of owned) origins.delete(id);
+    }
+    for (const [fileId, field] of origins) {
+      if (
+        itemId !== undefined &&
+        (await contentRecordHasFile(c, accessModel, itemId, fileId))
+      )
+        continue;
+      throw new ContentPublicWriteInputError({
+        contentTypeId,
+        field,
+        message: "The document references a file that is not available.",
+      });
+    }
+  };
+
+  /**
+   * Refuses a write that adds files when the member's files in the record's
+   * documents are larger together than their roles let one post hold. A write
+   * that adds none always passes, so a lower limit never locks an older post.
+   */
+  const assertSubmissionSize = async (
+    tx: ContentDatabase,
+    values: Record<string, unknown>,
+    { itemId, userId }: { itemId?: ContentId; userId: number },
+  ): Promise<void> => {
+    const fileFieldsOf = (record: object): Map<number, string> =>
+      new Map(
+        Object.entries(record)
+          .filter(([field]) => definition.fields[field]?.kind === "richText")
+          .flatMap(([field, value]) =>
+            [...richTextFileIdsOf(value)].map(id => [id, field] as const),
+          ),
+      );
+    const named = fileFieldsOf(values);
+    if (named.size === 0) return;
+
+    const { kinds, maxSubmissionBytes } = await resolveEditorUploadPolicy(c);
+    // Without uploads there is nothing new to weigh: files stored before stay
+    // the member's to use.
+    if (maxSubmissionBytes === null || kinds.size === 0) return;
+
+    const [stored = {}] =
+      itemId === undefined
+        ? []
+        : await tx.select().from(table).where(eq(columns.id, itemId)).limit(1);
+    const held = fileFieldsOf(stored);
+    const added = [...named].find(([id]) => !held.has(id));
+    if (!added) return;
+
+    const ids = [...fileFieldsOf({ ...stored, ...values }).keys()];
+    let total = 0;
+    for (let start = 0; start < ids.length; start += 1000) {
+      const owned = await tx
+        .select({ size: core_files.size })
+        .from(core_files)
+        .where(
+          and(
+            inArray(core_files.id, ids.slice(start, start + 1000)),
+            eq(core_files.userId, userId),
+          ),
+        );
+      total += owned.reduce((sum, { size }) => sum + size, 0);
+    }
+    if (total <= maxSubmissionBytes) return;
+
+    throw new ContentPublicWriteInputError({
+      code: CONTENT_PUBLIC_WRITE_ISSUE_CODES.filesTooLarge,
+      contentTypeId,
+      field: added[1],
+      message: formatBytes(maxSubmissionBytes),
+    });
   };
 
   const asInputError = async <T>(run: () => Promise<T>): Promise<T> => {
@@ -480,19 +731,9 @@ export const createContentPublicWriteService = <
 
   const valuesOf = async (
     row: Record<string, unknown>,
-  ): Promise<Record<string, unknown>> => {
-    const id = requireContentId(definition.idStrategy, row.id, contentTypeId);
-    const collections =
-      collectionFields.length > 0
-        ? await model
-            .service(c)
-            .advancedFields(id as ContentIdOf<TDefinition>, collectionFields)
-        : {};
-
-    return Object.fromEntries(
-      readable.map(name => [name, collections[name] ?? row[name] ?? null]),
-    );
-  };
+    tx?: ContentDatabase,
+  ): Promise<Record<string, unknown>> =>
+    await contentPublicWriteValues(c, accessModel, row, tx);
 
   const toRecord = async (
     row: Record<string, unknown>,
@@ -501,14 +742,39 @@ export const createContentPublicWriteService = <
     const id = requireContentId(definition.idStrategy, row.id, contentTypeId);
     const slugField = definition.publicApi.slugField;
     const slug = slugField ? row[slugField] : null;
+    const values = await valuesOf(row);
+    const approvalState = approval ? toContentApprovalState(approval) : null;
+    // The form shows tags as summaries, in order, suggestions waiting for staff
+    // marked `pending`. Submissions keep the bare ids (see `valuesOf`).
+    if (tagged) {
+      const idsIn = (source: null | Record<string, unknown> | undefined) =>
+        Array.isArray(source?.[CONTENT_TAGS_KEY])
+          ? contentTagIdsOf(source[CONTENT_TAGS_KEY])
+          : null;
+      const current = idsIn(values) ?? [];
+      const proposed = idsIn(approvalState?.values);
+      const known = await loadAuthorContentTags(c.get("db"), [
+        ...current,
+        ...(proposed ?? []),
+      ]);
+      const summaries = (ids: number[]) =>
+        ids.flatMap(tagId => known.get(tagId) ?? []);
+      values[CONTENT_TAGS_KEY] = summaries(current);
+      if (approvalState?.values && proposed) {
+        approvalState.values = {
+          ...approvalState.values,
+          [CONTENT_TAGS_KEY]: summaries(proposed),
+        };
+      }
+    }
 
     return {
-      approval: approval ? toContentApprovalState(approval) : null,
+      approval: approvalState,
       id,
       publishedAt: (row.publishedAt as Date | null | undefined) ?? null,
       slug: typeof slug === "string" ? slug : null,
       status: row.status as ContentPublicationStatus,
-      values: await valuesOf(row),
+      values,
       ...(editorial ? { version: row.version as number } : {}),
     } as unknown as ContentPublicWriteRecord<TDefinition>;
   };
@@ -536,6 +802,7 @@ export const createContentPublicWriteService = <
     if (!row) throw deny("notFound");
 
     await assertWriteAccess(
+      "update",
       (
         await contentRecordAccessScopes(c, accessModel, [row.id as ContentId])
       ).get(contentIdKey(row.id as ContentId)),
@@ -553,10 +820,10 @@ export const createContentPublicWriteService = <
       row,
     });
     if (!decision.allowed) {
+      const refusal = contentPublicWriteRefusal(row);
       throw deny(
-        contentPublicWriteRefusal(row),
-        decision.reason === "editWindowClosed" &&
-          contentPublicWriteRefusal(row) === "forbidden"
+        refusal,
+        decision.reason === "editWindowClosed" && refusal === "forbidden"
           ? CONTENT_PUBLIC_WRITE_ISSUE_CODES.editWindowClosed
           : null,
       );
@@ -584,29 +851,55 @@ export const createContentPublicWriteService = <
       actor,
       container,
       policy,
+      moderation,
+      requirement,
       row,
       via,
     }: {
       actor: ContentPublicWriteActor;
       container: ContentRecordContainer | null;
+      moderation: Awaited<ReturnType<typeof filterWrite>>["moderation"];
       policy: EffectiveContentContainerPolicy | null;
+      requirement: ContentSubmissionRequirement | null;
       row: Record<string, unknown>;
       via: "moderator" | "owner";
     },
   ): Promise<null | { replaced: null | number; row: ContentSubmissionRow }> => {
-    if (!policy || row.status === "published") return null;
+    if (row.status === "published") return null;
 
     const id = row.id as ContentId;
     const pending = await findPendingContentSubmission(tx, definition, id, {
       lock: true,
     });
     if (pending) {
-      await refreshContentSubmissionValues(tx, pending.id, await valuesOf(row));
+      await refreshContentSubmissionValues(
+        tx,
+        pending.id,
+        await valuesOf(row, tx),
+        {
+          filter:
+            via === "owner"
+              ? { filterReasons: moderation?.filterReasons ?? null }
+              : undefined,
+          requirement,
+        },
+      );
 
       return null;
     }
-    if (via !== "owner" || policy.policy.publish !== "approve") return null;
-    if (await canApprove(container)) return null;
+    const resubmits =
+      via === "owner" &&
+      policy?.policy.publish === "approve" &&
+      !(await canApprove(container));
+    if (!resubmits) {
+      if (requirement === null) return null;
+      // Without a container that reviews, only a create that was turned down
+      // goes back to the queue. A private draft stays one.
+      const latest = await findLatestContentSubmission(tx, definition, id);
+      if (latest?.status !== "rejected" || latest.kind !== "create") {
+        return null;
+      }
+    }
 
     return await openContentSubmission(c, tx, {
       authorId: actor.userId,
@@ -615,7 +908,9 @@ export const createContentPublicWriteService = <
       itemId: id,
       kind: "create",
       pluginId,
-      values: await valuesOf(row),
+      requirement,
+      values: await valuesOf(row, tx),
+      ...moderation,
     });
   };
 
@@ -626,18 +921,55 @@ export const createContentPublicWriteService = <
   };
 
   return {
-    create: async values => {
+    create: async (values, { contribution } = {}) => {
       if (!publicWrite.create.enabled || ownerField === null) {
         throw deny("notFound");
       }
       const actor = requireActor();
-      const parsed = schemas.create.parse(values) as Record<string, unknown>;
+      if (contribution?.texts) {
+        assertContributionKeys(Object.keys(contribution.texts), "text");
+      }
+      // Before the filters, which count and announce what they match.
+      assertMayWrite(await contentAuthorStanding(c, actor.userId));
+      const {
+        moderation,
+        texts,
+        values: parsed,
+      } = await filterWrite(schemas.create.parse(values), contribution?.texts);
       const stamped = { ...parsed, [ownerField]: actor.userId };
 
+      /** The contribution's rows, beside the new record in the same transaction. */
+      const contribute = async (
+        tx: ContentDatabase,
+        row: Record<string, unknown>,
+        decision: ContentPublicationDecision,
+      ): Promise<Record<string, string>> => {
+        if (!contribution) return {};
+        const result = await contribution.write(tx, {
+          decision,
+          itemId: requireContentId(
+            definition.idStrategy,
+            row.id,
+            contentTypeId,
+          ),
+          row,
+          texts,
+        });
+        const review = result?.review ?? {};
+        assertContributionKeys(Object.keys(review), "review key");
+
+        return review;
+      };
+
       const prepare = async (tx: ContentDatabase) => {
+        const standing = await lockContentAuthorStanding(tx, actor.userId);
+        assertMayWrite(standing);
         await assertPublicRelationTargets(tx, parsed);
+        await assertTagChoices(tx, parsed, null);
         await assertRichTextFileOrigins(tx, parsed, { userId: actor.userId });
+        await assertSubmissionSize(tx, parsed, { userId: actor.userId });
         await assertWriteAccess(
+          "create",
           await contentAccessScopesForValues(c, accessModel, parsed),
         );
         await assertThreadRootOpen(parsed);
@@ -645,7 +977,7 @@ export const createContentPublicWriteService = <
           async () =>
             await resolveContentWriteContainer(c, tx, definition, parsed),
         );
-        const decision = await resolveContentPublicationPolicy({
+        const resolved = await resolveContentPublicationPolicy({
           actor,
           c,
           container,
@@ -653,14 +985,29 @@ export const createContentPublicWriteService = <
           operation: "create",
           pluginId,
         });
+        // A write the filters flagged, or whose author needs approval, waits
+        // for a moderator instead of going live - in the approval queue even
+        // where its container asks for none. One submission, whatever sent it.
+        const decision: ContentPublicationDecision =
+          (moderation ?? standing === "approval") &&
+          resolved.status === "published"
+            ? { ...resolved, approval: true, status: "draft" }
+            : resolved;
 
-        return { container, decision };
+        return { container, decision, requirement: requirementOf(standing) };
       };
 
       const submit = async (
         tx: ContentDatabase,
         row: Record<string, unknown>,
-        container: ContentRecordContainer | null,
+        {
+          container,
+          requirement,
+        }: Pick<
+          Awaited<ReturnType<typeof prepare>>,
+          "container" | "requirement"
+        >,
+        review: Record<string, string>,
       ) =>
         await openContentSubmission(c, tx, {
           authorId: actor.userId,
@@ -669,7 +1016,9 @@ export const createContentPublicWriteService = <
           itemId: row.id as ContentId,
           kind: "create",
           pluginId,
-          values: await valuesOf(row),
+          requirement,
+          values: { ...(await valuesOf(row, tx)), ...review },
+          ...moderation,
         });
 
       if (editorial) {
@@ -677,7 +1026,8 @@ export const createContentPublicWriteService = <
         const { autoFollow, created, opened, published } = await c
           .get("db")
           .transaction(async tx => {
-            const { container, decision } = await prepare(tx);
+            const prepared = await prepare(tx);
+            const { decision } = prepared;
             const created = await asInputError(
               async () =>
                 await service.create(stamped as never, {
@@ -685,12 +1035,13 @@ export const createContentPublicWriteService = <
                   tx,
                 }),
             );
+            const review = await contribute(tx, created.row, decision);
             const published =
               decision.status === "published"
                 ? await service.publish(created.row.id as never, { actor, tx })
                 : null;
             const opened = decision.approval
-              ? await submit(tx, created.row, container)
+              ? await submit(tx, created.row, prepared, review)
               : null;
             const autoFollow =
               published || opened
@@ -718,12 +1069,13 @@ export const createContentPublicWriteService = <
       const { autoFollow, opened, row, status } = await c
         .get("db")
         .transaction(async tx => {
-          const { container, decision } = await prepare(tx);
+          const prepared = await prepare(tx);
+          const { decision } = prepared;
           const created = await asInputError(
             async () => await service.create(stamped as never, { tx }),
           );
-          // A published reply, or one now waiting for a moderator, counts as
-          // replying; a plain draft does not.
+          const review = await contribute(tx, created, decision);
+          // A plain draft does not count as replying.
           const follow = async () =>
             await autoFollowContentThreadRoot(c, tx, {
               definition,
@@ -732,7 +1084,7 @@ export const createContentPublicWriteService = <
             });
           if (decision.status !== "published") {
             const opened = decision.approval
-              ? await submit(tx, created, container)
+              ? await submit(tx, created, prepared, review)
               : null;
 
             return {
@@ -772,27 +1124,54 @@ export const createContentPublicWriteService = <
       if (!publicWrite.update.enabled) throw deny("notFound");
       const actor = requireActor();
 
-      const [row] = await c
-        .get("db")
-        .select(lockSelection())
+      // Authorize and project the same snapshot. Keep the deletion and ownership
+      // columns even when they are not part of the writable fields.
+      const selection = lockSelection();
+      for (const name of [...readable, definition.publicApi.slugField]) {
+        if (columns[name]) selection[name] = columns[name];
+      }
+      const db = c.get("db");
+      const [current] = await db
+        .select(selection)
         .from(table)
         .where(eq(columns.id, id))
         .limit(1);
-      await authorize(c.get("db"), actor, row ?? null);
+      const { row } = await authorize(db, actor, current ?? null);
+      if (contentPublicWriteOwnerOf(definition, row) === actor.userId) {
+        assertMayWrite(await contentAuthorStanding(c, actor.userId));
+      }
 
-      const full = await model.service(c).findById(id);
-      if (!full) throw deny("notFound");
-
-      return await toRecord(full, await visibleSubmission(id));
+      return await toRecord(row, await visibleSubmission(id));
     },
 
     update: async (id, body) => {
       if (!publicWrite.update.enabled) throw deny("notFound");
       const actor = requireActor();
-      const { expectedVersion, values } = schemas.updateBody.parse(body) as {
+      const { expectedVersion, values: submitted } = schemas.updateBody.parse(
+        body,
+      ) as {
         expectedVersion?: number;
         values: Record<string, unknown>;
       };
+      // Refused before the filters count and announce what they match.
+      if (
+        (await contentAuthorStanding(c, actor.userId)) === "refused" &&
+        ownerField !== null
+      ) {
+        const [target] = await c
+          .get("db")
+          .select({ [ownerField]: columns[ownerField] })
+          .from(table)
+          .where(eq(columns.id, id))
+          .limit(1);
+        if (
+          target &&
+          contentPublicWriteOwnerOf(definition, target) === actor.userId
+        ) {
+          assertMayWrite("refused");
+        }
+      }
+      const { moderation, values } = await filterWrite(submitted);
 
       /**
        * An owner's edit of a published record in a container that reviews
@@ -803,9 +1182,11 @@ export const createContentPublicWriteService = <
         tx: ContentDatabase,
         {
           container,
+          requirement,
           row,
         }: {
           container: ContentRecordContainer | null;
+          requirement: ContentSubmissionRequirement | null;
           row: Record<string, unknown>;
         },
       ) => {
@@ -818,11 +1199,14 @@ export const createContentPublicWriteService = <
           });
         }
 
-        const full = await model.service(c).findById(id);
+        const full = await model.service(c).findById(id, { tx });
         if (!full) throw deny("notFound");
-        const base = await valuesOf(full);
+        const base = await valuesOf(full, tx);
         const proposed = Object.fromEntries(
-          publicWrite.update.fields.map(name => [
+          [
+            ...publicWrite.update.fields,
+            ...(tagged ? [CONTENT_TAGS_KEY] : []),
+          ].map(name => [
             name,
             Object.hasOwn(values, name) ? values[name] : (base[name] ?? null),
           ]),
@@ -838,7 +1222,9 @@ export const createContentPublicWriteService = <
           itemId: id,
           kind: "edit",
           pluginId,
+          requirement,
           values: proposed,
+          ...moderation,
         });
 
         return { full, opened };
@@ -847,76 +1233,46 @@ export const createContentPublicWriteService = <
       const needsReview = async ({
         container,
         policy,
+        requirement,
         row,
         via,
-      }: Awaited<ReturnType<typeof authorize>>) =>
-        via === "owner" &&
-        policy?.policy.edits === "approve" &&
+      }: Awaited<ReturnType<typeof authorize>> & {
+        requirement: ContentSubmissionRequirement | null;
+      }) =>
         row.status === "published" &&
-        !(await canApprove(container));
+        // The author's sanction counts whatever else they may do here.
+        (requirement !== null ||
+          (via === "owner" &&
+            // An edit the filters flagged is a proposal wherever it is filed.
+            (moderation !== null ||
+              (policy?.policy.edits === "approve" &&
+                !(await canApprove(container))))));
 
-      if (editorial) {
-        const service = editorialService();
-        const result = await c.get("db").transaction(async tx => {
-          const access = await authorize(tx, actor, await lockRow(tx, id));
-          await assertPublicRelationTargets(tx, values);
-          await assertRichTextFileOrigins(tx, values, {
-            itemId: id,
-            userId: actor.userId,
-          });
-          await assertWriteAccess(
-            await contentAccessScopesForValues(c, accessModel, values),
-          );
-
-          if (await needsReview(access)) {
-            return {
-              kind: "proposal" as const,
-              ...(await propose(tx, access)),
-            };
-          }
-
-          const outcome = await service.update(id, values as never, {
-            actor,
-            expectedVersion: expectedVersion ?? 0,
-            tx,
-          });
-          if (!outcome) throw deny("notFound");
-
-          return {
-            kind: "applied" as const,
-            opened: await syncDraftSubmission(tx, {
-              ...access,
-              actor,
-              row: outcome.row,
-            }),
-            outcome,
-          };
-        });
-
-        if (result.kind === "proposal") {
-          await announce(result.opened);
-
-          return await toRecord(result.full, result.opened.row);
-        }
-
-        await contentEditorialWriteEffects(c, model, {
-          outcomes: [result.outcome],
-          pluginId,
-        });
-        await announce(result.opened);
-
-        return await toRecord(result.outcome.row, await visibleSubmission(id));
-      }
-
-      const service = model.service(c);
+      const workflow = editorial ? editorialService() : null;
       const result = await c.get("db").transaction(async tx => {
-        const access = await authorize(tx, actor, await lockRow(tx, id));
+        const standing = await lockContentAuthorStanding(tx, actor.userId);
+        const authorized = await authorize(tx, actor, await lockRow(tx, id));
+        // A sanction is about the member's own content, not what they moderate.
+        const own =
+          contentPublicWriteOwnerOf(definition, authorized.row) ===
+          actor.userId;
+        if (own) assertMayWrite(standing);
+        const access = {
+          ...authorized,
+          requirement: own ? requirementOf(standing) : null,
+        };
         await assertPublicRelationTargets(tx, values);
+        await assertTagChoices(tx, values, id);
         await assertRichTextFileOrigins(tx, values, {
           itemId: id,
           userId: actor.userId,
         });
+        await assertSubmissionSize(tx, values, {
+          itemId: id,
+          userId: actor.userId,
+        });
         await assertWriteAccess(
+          "update",
           await contentAccessScopesForValues(c, accessModel, values),
         );
 
@@ -924,14 +1280,23 @@ export const createContentPublicWriteService = <
           return { kind: "proposal" as const, ...(await propose(tx, access)) };
         }
 
-        const updated = await service.update(id, values as never, { tx });
+        const outcome = await workflow?.update(id, values as never, {
+          actor,
+          expectedVersion: expectedVersion ?? 0,
+          tx,
+        });
+        const updated = workflow
+          ? outcome
+          : await model.service(c).update(id, values as never, { tx });
         if (!updated) throw deny("notFound");
 
         return {
           kind: "applied" as const,
+          outcome,
           opened: await syncDraftSubmission(tx, {
             ...access,
             actor,
+            moderation,
             row: updated.row,
           }),
           updated,
@@ -944,12 +1309,19 @@ export const createContentPublicWriteService = <
         return await toRecord(result.full, result.opened.row);
       }
 
-      await contentPlainWriteEffects(c, model, {
-        changedFields: result.updated.changedFields,
-        operation: "update",
-        pluginId,
-        row: result.updated.row,
-      });
+      if (result.outcome) {
+        await contentEditorialWriteEffects(c, model, {
+          outcomes: [result.outcome],
+          pluginId,
+        });
+      } else {
+        await contentPlainWriteEffects(c, model, {
+          changedFields: result.updated.changedFields,
+          operation: "update",
+          pluginId,
+          row: result.updated.row,
+        });
+      }
       await announce(result.opened);
 
       return await toRecord(result.updated.row, await visibleSubmission(id));

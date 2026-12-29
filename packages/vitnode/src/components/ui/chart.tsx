@@ -20,25 +20,21 @@ export type ChartConfig = Record<
     | { color?: never; theme: Record<keyof typeof THEMES, string> }
     | { color?: string; theme?: never }
   ) & {
-    icon?: React.ComponentType;
+    icon?: React.ComponentType<{ weight?: "duotone" }>;
     label?: React.ReactNode;
   }
 >;
 
-interface ChartContextProps {
-  config: ChartConfig;
-}
-
-const ChartContext = React.createContext<ChartContextProps | null>(null);
+const ChartContext = React.createContext<ChartConfig | null>(null);
 
 function useChart() {
-  const context = React.use(ChartContext);
+  const config = React.use(ChartContext);
 
-  if (!context) {
+  if (!config) {
     throw new Error("useChart must be used within a <ChartContainer />");
   }
 
-  return context;
+  return config;
 }
 
 const CHART_THEME = {
@@ -48,16 +44,14 @@ const CHART_THEME = {
   "--ts-chart-4": "var(--chart-4)",
   "--ts-chart-5": "var(--chart-5)",
   "--ts-chart-6": "var(--muted-foreground)",
-  "--ts-chart-focus-fill": "var(--background)",
-  "--ts-chart-crosshair-marker-fill": "var(--background)",
+  "--ts-chart-focus-fill": "var(--card)",
+  "--ts-chart-crosshair-marker-fill": "var(--card)",
   "--ts-chart-tooltip-background": "var(--popover)",
   "--ts-chart-tooltip-color": "var(--popover-foreground)",
-  "--ts-chart-tooltip-border":
-    "1px solid color-mix(in oklab, var(--border) 50%, transparent)",
+  "--ts-chart-tooltip-border": "1px solid var(--border)",
   "--ts-chart-tooltip-border-radius": "var(--radius-lg)",
-  "--ts-chart-tooltip-shadow":
-    "0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)",
-  "--ts-chart-tooltip-padding": "0.375rem 0.625rem",
+  "--ts-chart-tooltip-shadow": "var(--shadow-lg)",
+  "--ts-chart-tooltip-padding": "0.625rem 0.75rem",
   "--ts-chart-tooltip-font": "inherit",
   "--ts-chart-tooltip-active-row-background": "transparent",
   "--ts-chart-tooltip-active-row-shadow": "none",
@@ -83,10 +77,10 @@ function ChartContainer({
   const chartId = `chart-${id ?? uniqueId.replace(/:/g, "")}`;
 
   return (
-    <ChartContext.Provider value={{ config }}>
+    <ChartContext.Provider value={config}>
       <div
         className={cn(
-          "text-muted-foreground flex w-full flex-col gap-3 text-xs tabular-nums [&_.ts-chart]:outline-hidden",
+          "text-muted-foreground [&_.ts-chart:focus-visible]:outline-ring flex w-full min-w-0 flex-col gap-4 text-xs tabular-nums [&_.ts-chart]:rounded-sm [&_.ts-chart]:outline-hidden [&_.ts-chart:focus-visible]:outline-2 [&_[data-ts-key=grid]]:[stroke-dasharray:3_3] [&_[data-ts-key=grid]]:[stroke-opacity:0.18]",
           className,
         )}
         data-chart={chartId}
@@ -194,7 +188,7 @@ function ChartTooltipContent({
   nameKey?: string;
   valueKey?: string;
 }) {
-  const { config } = useChart();
+  const config = useChart();
   const locale = useLocale();
 
   if (!points.length) {
@@ -232,7 +226,7 @@ function ChartTooltipContent({
   return (
     <div
       className={cn(
-        "grid min-w-32 items-start gap-1.5 text-xs leading-snug",
+        "bg-popover text-popover-foreground ring-border grid min-w-36 items-start gap-2 rounded-lg px-3 py-2.5 text-xs leading-snug shadow-lg ring-1",
         className,
       )}
     >
@@ -264,14 +258,14 @@ function ChartTooltipContent({
               ) : (
                 <>
                   {itemConfig?.icon ? (
-                    <itemConfig.icon />
+                    <itemConfig.icon aria-hidden weight="duotone" />
                   ) : (
                     !hideIndicator && (
                       <div
                         className={cn(
                           "shrink-0 rounded-xs border-(--color-border) bg-(--color-bg)",
                           {
-                            "size-2.5": indicator === "dot",
+                            "size-2 rounded-full": indicator === "dot",
                             "w-1": indicator === "line",
                             "w-0 border-[1.5px] border-dashed bg-transparent":
                               indicator === "dashed",
@@ -300,7 +294,7 @@ function ChartTooltipContent({
                       ) : null}
                     </div>
                     {value != null && (
-                      <span className="text-foreground font-medium tabular-nums">
+                      <span className="text-popover-foreground font-medium tabular-nums">
                         {formatValue(value, locale)}
                       </span>
                     )}
@@ -329,7 +323,7 @@ function ChartLegend({
   hideIcon?: boolean;
   keys?: readonly string[];
 }) {
-  const { config } = useChart();
+  const config = useChart();
   const items = keys ?? chartColorKeys(config);
 
   if (!items.length) {
@@ -339,7 +333,7 @@ function ChartLegend({
   return (
     <ul
       className={cn(
-        "flex flex-wrap items-center justify-center gap-4",
+        "flex flex-wrap items-center justify-center gap-x-4 gap-y-2 font-medium",
         className,
       )}
       data-slot="chart-legend"
@@ -354,11 +348,11 @@ function ChartLegend({
             key={key}
           >
             {itemConfig?.icon && !hideIcon ? (
-              <itemConfig.icon />
+              <itemConfig.icon aria-hidden weight="duotone" />
             ) : (
               <span
                 aria-hidden
-                className="size-2 shrink-0 rounded-xs"
+                className="size-2 shrink-0 rounded-full"
                 style={{ backgroundColor: `var(--color-${key})` }}
               />
             )}

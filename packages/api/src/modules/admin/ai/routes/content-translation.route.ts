@@ -1,4 +1,4 @@
-import { and, avg, count, eq, gte, isNull, sql } from "drizzle-orm";
+import { and, count, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { buildRoute } from "@/builders";
@@ -7,7 +7,6 @@ import {
   core_content_ai_translations,
 } from "@/database/content-translations";
 import { core_languages } from "@/database/languages";
-import { periodContaining } from "@/lib/ai/periods";
 import { auditDiff } from "@/lib/audit/diff";
 import { writeAuditLog } from "@/lib/audit/write";
 import { contentTranslationSpendUsd } from "@/lib/content-translation/budget";
@@ -17,7 +16,9 @@ import {
   saveContentTranslationSettings,
 } from "@/lib/content-translation/settings";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { json, jsonBody } from "@/modules/openapi";
 
+import { countWhere } from "../../status-counts";
 import { zodDecimalString } from "../ai.schema";
 
 const zodContentTranslationSettings = z.object({
@@ -34,6 +35,8 @@ const zodContentTranslationAdminResponse = zodContentTranslationSettings.extend(
     languages: z.array(z.object({ code: z.string(), name: z.string() })),
     /** A priced model with the needed capabilities can translate now. */
     modelReady: z.boolean(),
+    /** Background AI runs the site may start in a minute, from the AI settings. */
+    requestsPerMinute: z.number().int(),
     stats: z.object({
       averageLatencyMs: z.number().nullable(),
       failed: z.number().int(),
@@ -55,27 +58,33 @@ export const getContentTranslationAdminRoute = buildRoute({
       "Automatic translation settings, and this month's translation usage.",
     path: "/content-translation",
     responses: {
-      200: {
-        content: {
-          "application/json": { schema: zodContentTranslationAdminResponse },
-        },
-        description: "Automatic translation settings and usage",
-      },
+      200: json(
+        zodContentTranslationAdminResponse,
+        "Automatic translation settings and usage",
+      ),
     },
   },
   handler: async c => {
     const db = c.get("db");
-    const [settings, modelReady, { spentUsd }, { timeZone }] =
-      await Promise.all([
-        readContentTranslationSettings(db),
-        contentTranslationModelReady(c),
-        contentTranslationSpendUsd(c),
-        c.get("ai").ledger().loadSettings(),
-      ]);
-    const monthStart = periodContaining(new Date(), "month", timeZone).start;
+    const aiSettings = c.get("ai").ledger().loadSettings();
+    const [
+      settings,
+      modelReady,
+      { spentUsd, periodStart },
+      { systemRequestsPerMinute },
+    ] = await Promise.all([
+      readContentTranslationSettings(db),
+      contentTranslationModelReady(c, aiSettings),
+      contentTranslationSpendUsd(c, aiSettings),
+      aiSettings,
+    ]);
     const jobs = core_content_ai_translation_jobs;
 
-    const [languages, [stored], states, [latency]] = await Promise.all([
+    // Counts follow status updates. Latency follows completion time.
+    const updated = gte(jobs.updatedAt, periodStart);
+    const completed = eq(jobs.status, "completed");
+    const finished = and(completed, gte(jobs.completedAt, periodStart));
+    const [languages, [stored], [states]] = await Promise.all([
       db
         .select({ code: core_languages.code, name: core_languages.name })
         .from(core_languages),
@@ -84,41 +93,35 @@ export const getContentTranslationAdminRoute = buildRoute({
         .from(core_content_ai_translations)
         .where(isNull(core_content_ai_translations.supersededAt)),
       db
-        .select({ status: jobs.status, total: count() })
-        .from(jobs)
-        .where(gte(jobs.updatedAt, monthStart))
-        .groupBy(jobs.status),
-      db
         .select({
-          average: avg(
-            sql<number>`extract(epoch from (${jobs.completedAt} - ${jobs.requestedAt})) * 1000`,
+          averageLatencyMs:
+            sql`avg(extract(epoch from (${jobs.completedAt} - ${jobs.requestedAt})) * 1000) filter (where ${finished})`.mapWith(
+              (value): null | number =>
+                value == null ? null : Math.round(Number(value)),
+            ),
+          failed: countWhere(updated, eq(jobs.status, "failed")),
+          generated: countWhere(updated, completed),
+          pending: countWhere(
+            updated,
+            inArray(jobs.status, ["pending", "running"]),
           ),
+          skipped: countWhere(updated, eq(jobs.status, "skipped")),
+          waitingBudget: countWhere(updated, eq(jobs.status, "waiting_budget")),
         })
         .from(jobs)
-        .where(
-          and(eq(jobs.status, "completed"), gte(jobs.completedAt, monthStart)),
-        ),
+        .where(or(updated, finished)),
     ]);
-    const of = (status: (typeof states)[number]["status"]) =>
-      states.find(row => row.status === status)?.total ?? 0;
 
     return c.json(
       {
         ...settings,
         languages,
         modelReady,
+        requestsPerMinute: systemRequestsPerMinute,
         stats: {
-          averageLatencyMs:
-            latency?.average === null || latency?.average === undefined
-              ? null
-              : Math.round(Number(latency.average)),
-          failed: of("failed"),
-          generated: of("completed"),
-          pending: of("pending") + of("running"),
-          skipped: of("skipped"),
+          ...states,
           spentUsd,
           stored: stored?.total ?? 0,
-          waitingBudget: of("waiting_budget"),
         },
       },
       200,
@@ -133,20 +136,10 @@ export const updateContentTranslationAdminRoute = buildRoute({
     description: "Update the automatic translation settings.",
     path: "/content-translation",
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": { schema: zodContentTranslationSettings },
-        },
-      },
+      body: jsonBody(zodContentTranslationSettings),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": { schema: z.object({ ok: z.literal(true) }) },
-        },
-        description: "Saved",
-      },
+      200: json(z.object({ ok: z.literal(true) }), "Saved"),
     },
   },
   handler: async c => {

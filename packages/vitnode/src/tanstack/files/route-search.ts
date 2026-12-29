@@ -3,11 +3,13 @@ import type {
   MyFilesOrderBy,
   MyFilesParams,
   RawMyFilesParams,
-} from "@/views/files/my-files-query";
+} from "@/views/files/my-files-params";
 
 import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/table/url-state";
 import { asSearchValue } from "@/lib/table-params";
-import { normalizeMyFilesParams } from "@/views/files/my-files-query";
+import { normalizeMyFilesParams } from "@/views/files/my-files-params";
+
+export const MY_FILES_NAMESPACES = ["core.files", "core.global"] as const;
 
 const DEFAULT_PAGE_SIZE = String(DEFAULT_TABLE_PAGE_SIZE);
 
@@ -52,9 +54,8 @@ export const normalizeMyFilesRouteSearch = (
     ...(first === undefined || first === DEFAULT_PAGE_SIZE
       ? {}
       : { first: Number(first) }),
-    // `last` is never dropped: paging *backwards* at the default size is a
-    // different request from not paging at all, and the parameter is what says
-    // so.
+    // `last` is never dropped: paging backwards at the default size is a
+    // different request from not paging at all.
     ...(last === undefined ? {} : { last: Number(last) }),
     ...(order === undefined ? {} : { order }),
     ...(orderBy === undefined ? {} : { orderBy }),

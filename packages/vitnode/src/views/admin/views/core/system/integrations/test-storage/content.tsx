@@ -1,11 +1,11 @@
-import { useMutation } from "@tanstack/react-query";
-import { manifest } from "@vitnode/api/manifest";
 import {
   HardDriveIcon,
   ImageIcon,
-  LoaderCircleIcon,
+  SpinnerGapIcon,
   XIcon,
-} from "lucide-react";
+} from "@phosphor-icons/react/ssr";
+import { useMutation } from "@tanstack/react-query";
+import { manifest } from "@vitnode/api/manifest";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -25,7 +25,6 @@ import { fetcherClient } from "@/lib/fetcher-client";
 
 export const ContentTestStorage = () => {
   const t = useTranslations("admin.system.integrations.storage.test");
-  const tError = useTranslations("core.global.errors");
   const tGlobal = useTranslations("core.global");
   const [fileName, setFileName] = React.useState<string>();
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -41,17 +40,19 @@ export const ContentTestStorage = () => {
         path: "/test-storage-upload",
         method: "post",
         formData,
-        options: { credentials: "include" },
       });
       if (!res.ok) throw new Error(await res.text());
 
       return await res.json();
     },
     onError: () =>
-      toast.error(tError("title"), {
-        description: tError("internal_server_error"),
+      toast.error(t("upload.error_title"), {
+        description: t("upload.error_desc"),
       }),
-    onSuccess: () => toast.success(t("upload.success")),
+    onSuccess: () =>
+      toast.success(t("upload.success"), {
+        description: t("upload.success_desc"),
+      }),
   });
 
   const state = upload.isError
@@ -79,7 +80,10 @@ export const ContentTestStorage = () => {
 
   return (
     <div className="flex flex-col gap-4">
-      <Alert icon={<HardDriveIcon />} variant="info">
+      <Alert
+        icon={<HardDriveIcon aria-hidden weight="duotone" />}
+        variant="info"
+      >
         <AlertTitle>{t("info.title")}</AlertTitle>
         <AlertDescription>{t("info.desc")}</AlertDescription>
       </Alert>
@@ -111,9 +115,13 @@ export const ContentTestStorage = () => {
               width={40}
             />
           ) : upload.isPending ? (
-            <LoaderCircleIcon className="animate-spin" data-slot="spinner" />
+            <SpinnerGapIcon
+              aria-hidden
+              className="motion-safe:animate-spin"
+              data-slot="spinner"
+            />
           ) : (
-            <ImageIcon />
+            <ImageIcon aria-hidden weight="duotone" />
           )}
         </AttachmentMedia>
         <AttachmentContent>

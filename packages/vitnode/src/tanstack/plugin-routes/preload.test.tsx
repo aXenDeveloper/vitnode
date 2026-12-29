@@ -127,6 +127,63 @@ describe("preloading a plugin route on intent", () => {
     expect(load).toHaveBeenCalledTimes(expectedLoads);
   });
 
+  it.each([
+    ["none", 0, 0, 0],
+    ["assets", 1, 0, 0],
+    ["partial", 1, 1, 0],
+    ["full", 1, 0, 1],
+  ] as const)(
+    "limits %s intent and still loads on navigation",
+    async (preload, imports, prefetches, loads) => {
+      const load = vi.fn(() => "ready");
+      const prefetch = vi.fn();
+      const chunk = vi.fn(async () =>
+        Promise.resolve({
+          default: ({ loaderData }: { loaderData: unknown }) => (
+            <p>{String(loaderData)}</p>
+          ),
+          route: { load, prefetch },
+        }),
+      );
+      await mount([page("/page", { component: lazy(chunk), preload })]);
+      fireEvent.mouseEnter(linkTo("/page"));
+      await wait(PRELOAD_DELAY);
+      expect(chunk).toHaveBeenCalledTimes(imports);
+      expect(prefetch).toHaveBeenCalledTimes(prefetches);
+      expect(load).toHaveBeenCalledTimes(loads);
+
+      fireEvent.click(linkTo("/page"));
+      await wait(1000);
+      expect(screen.getByText("ready")).toBeTruthy();
+      expect(chunk).toHaveBeenCalledTimes(1);
+      expect(prefetch).toHaveBeenCalledTimes(prefetches);
+      expect(load).toHaveBeenCalledTimes(loads + 1);
+    },
+  );
+
+  it("keeps a guarded partial read behind the guard", async () => {
+    const prefetch = vi.fn();
+    const { queryClient, router } = await mount([
+      page("/private", {
+        component: lazy(async () =>
+          Promise.resolve({
+            default: () => <p>Private</p>,
+            route: { prefetch },
+          }),
+        ),
+        preload: "partial",
+        requires: "authenticated",
+      }),
+    ]);
+    setSessionData(queryClient, { user: null } as unknown as SessionApi);
+    fireEvent.mouseEnter(linkTo("/private"));
+    await wait(1000);
+    fireEvent.click(linkTo("/private"));
+    await wait(1000);
+    expect(prefetch).not.toHaveBeenCalled();
+    expect(router.state.location.pathname).toBe(LOGIN_PATH);
+  });
+
   it("skips the loader of a route declared `preload: false`, until the click", async () => {
     const load = vi.fn(() => "loaded");
 

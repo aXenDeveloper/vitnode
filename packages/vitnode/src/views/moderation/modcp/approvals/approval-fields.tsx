@@ -1,6 +1,6 @@
+import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 import { isRichTextDocument } from "@vitnode/api/content/rich-text/document";
 import { cn } from "cn";
-import { ChevronDownIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -46,9 +46,11 @@ export const sameValue = (a: unknown, b: unknown): boolean =>
   JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 export const ApprovalFieldValue = ({
+  container,
   kind,
   value,
 }: {
+  container?: ModcpApprovalDetail["container"];
   kind: string;
   value: unknown;
 }) => {
@@ -58,6 +60,17 @@ export const ApprovalFieldValue = ({
     return <p className="text-muted-foreground text-sm italic">{t("empty")}</p>;
   }
 
+  if (
+    kind === "container" &&
+    container &&
+    String(container.id) === String(value)
+  ) {
+    return (
+      <p className="text-sm break-words">
+        {[...container.path, container.name].join(" / ")}
+      </p>
+    );
+  }
   if (kind === "richText") {
     return isRichTextDocument(value) ? (
       <RichTextContent
@@ -134,7 +147,8 @@ const Panel = ({
 );
 
 interface FieldsProps {
-  data: Pick<ModcpApprovalDetail, "contentTypeId" | "fields" | "pluginId">;
+  data: Pick<ModcpApprovalDetail, "contentTypeId" | "fields" | "pluginId"> &
+    Partial<Pick<ModcpApprovalDetail, "container">>;
 }
 
 /** A new record: every proposed value, in the definition's field order. */
@@ -158,7 +172,11 @@ export const ProposedFields = ({
             id={`${baseId}-${field.name}`}
             label={labels.field(data, field.name)}
           />
-          <ApprovalFieldValue kind={field.kind} value={values[field.name]} />
+          <ApprovalFieldValue
+            container={data.container}
+            kind={field.kind}
+            value={values[field.name]}
+          />
         </section>
       ))}
     </div>
@@ -188,16 +206,28 @@ const ComparedField = ({
         label={labels.field(data, field.name)}
       />
       {changed ? (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid gap-3 @2xl/modcp-detail:grid-cols-2">
           <Panel label={t("live")}>
-            <ApprovalFieldValue kind={field.kind} value={current} />
+            <ApprovalFieldValue
+              container={data.container}
+              kind={field.kind}
+              value={current}
+            />
           </Panel>
           <Panel highlight label={t("proposed")}>
-            <ApprovalFieldValue kind={field.kind} value={proposed} />
+            <ApprovalFieldValue
+              container={data.container}
+              kind={field.kind}
+              value={proposed}
+            />
           </Panel>
         </div>
       ) : (
-        <ApprovalFieldValue kind={field.kind} value={proposed} />
+        <ApprovalFieldValue
+          container={data.container}
+          kind={field.kind}
+          value={proposed}
+        />
       )}
     </section>
   );
@@ -242,7 +272,7 @@ export const ComparedFields = ({
         <details className="group ring-border flex flex-col rounded-lg ring-1">
           <summary className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 flex cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-sm font-medium outline-none focus-visible:ring-3">
             {t("unchanged", { count: unchanged.length })}
-            <ChevronDownIcon
+            <CaretDownIcon
               aria-hidden
               className="size-4 shrink-0 transition-transform duration-150 ease-out group-open:rotate-180 motion-reduce:transition-none"
             />

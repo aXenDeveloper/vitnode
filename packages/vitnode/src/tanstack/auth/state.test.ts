@@ -45,9 +45,6 @@ const sessionFor = (user: AuthUser): SessionApi => ({ user });
 
 describe("a session becomes an auth state", () => {
   it("decides on the user and on nothing else", () => {
-    // The union has two members and no third for "we could not find out", which
-    // is why this is total: every session the API can answer with maps to one
-    // of them, and everything else is an error before it gets here.
     expect(authStateFromSession(anonymousSession).isAuthenticated).toBe(false);
     expect(
       authStateFromSession(sessionFor(userFixture())).isAuthenticated,
@@ -68,8 +65,6 @@ describe("a session becomes an auth state", () => {
     const auth = authStateFromSession(session);
 
     expect(auth.isAuthenticated).toBe(true);
-    // The same objects, not clones: a page reads the visitor off this state,
-    // and a copy is a second answer that can drift.
     expect(auth.user).toBe(user);
     expect(auth.session).toBe(session);
   });

@@ -1,4 +1,4 @@
-/** How a reaction looks: an emoji, a Lucide icon or an uploaded image. Browser-safe. */
+/** How a reaction looks: an emoji, a Phosphor icon or an uploaded image. Browser-safe. */
 export const REACTION_KINDS = ["emoji", "icon", "image"] as const;
 
 export type ReactionKind = (typeof REACTION_KINDS)[number];

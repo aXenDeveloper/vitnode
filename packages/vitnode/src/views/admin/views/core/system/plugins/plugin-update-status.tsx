@@ -1,22 +1,26 @@
-import { cn } from "cn";
 import {
-  ArrowUpCircleIcon,
-  CircleCheckIcon,
+  ArrowCircleUpIcon,
+  ArrowSquareOutIcon,
+  CheckCircleIcon,
   CircleDashedIcon,
-  CircleHelpIcon,
-  CircleOffIcon,
-  ClockAlertIcon,
-  ExternalLinkIcon,
-  ShieldAlertIcon,
-  TriangleAlertIcon,
-} from "lucide-react";
+  ClockCountdownIcon,
+  ProhibitIcon,
+  QuestionIcon,
+  ShieldWarningIcon,
+  WarningIcon,
+} from "@phosphor-icons/react/ssr";
+import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
+import { lineIcon } from "@/lib/line-icon";
 
 import type { AdminComponentUpdate } from "./plugin-updates-query";
 
 import { PluginVersion } from "./plugin-version";
+
+const CircleDashedLineIcon = lineIcon(CircleDashedIcon);
+const ClockCountdownLineIcon = lineIcon(ClockCountdownIcon);
 
 /**
  * Publisher data is untrusted: a link is only rendered when it is an absolute
@@ -50,7 +54,7 @@ export const ExternalLink = ({
       target="_blank"
     >
       {children}
-      <ExternalLinkIcon aria-hidden className="size-3.5" />
+      <ArrowSquareOutIcon aria-hidden className="size-3.5" />
     </a>
   );
 };
@@ -93,7 +97,11 @@ export const SecurityUpdates = ({
           className="text-destructive flex items-start gap-1.5 text-sm leading-relaxed"
           key={securityUpdate.id}
         >
-          <ShieldAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+          <ShieldWarningIcon
+            aria-hidden
+            className="mt-0.5 size-4 shrink-0"
+            weight="duotone"
+          />
           <p className="min-w-0 text-pretty">
             <span className="font-medium">
               {t("updates.security.title", { id: securityUpdate.id })}
@@ -130,7 +138,11 @@ const Line = ({
   tone = "muted",
 }: {
   children: React.ReactNode;
-  icon: React.ComponentType<{ "aria-hidden"?: boolean; className?: string }>;
+  icon: React.ComponentType<{
+    "aria-hidden"?: boolean;
+    className?: string;
+    weight?: "duotone";
+  }>;
   tone?: keyof typeof LINE_TONE;
 }) => (
   <p
@@ -139,7 +151,7 @@ const Line = ({
       LINE_TONE[tone],
     )}
   >
-    <Icon aria-hidden className="mt-0.5 size-4 shrink-0" />
+    <Icon aria-hidden className="mt-0.5 size-4 shrink-0" weight="duotone" />
     <span className="min-w-0">{children}</span>
   </p>
 );
@@ -176,7 +188,7 @@ const ResultLines = ({
   switch (result.status) {
     case "channel_missing":
       return (
-        <Line icon={CircleHelpIcon}>
+        <Line icon={QuestionIcon}>
           {t("updates.status.channel_missing", {
             channel: t(`updates.channel.${result.channel ?? "stable"}`),
           })}
@@ -184,17 +196,17 @@ const ResultLines = ({
       );
     case "package_missing":
       return (
-        <Line icon={CircleHelpIcon}>{t("updates.status.package_missing")}</Line>
+        <Line icon={QuestionIcon}>{t("updates.status.package_missing")}</Line>
       );
     case "unknown_channel":
       return (
-        <Line icon={CircleHelpIcon} tone="warn">
+        <Line icon={QuestionIcon} tone="warn">
           {t("updates.status.unknown_channel")}
         </Line>
       );
     case "up_to_date":
       return (
-        <Line icon={CircleCheckIcon} tone="success">
+        <Line icon={CheckCircleIcon} tone="success">
           {t("updates.status.up_to_date", {
             channel: t(`updates.channel.${result.channel ?? "stable"}`),
           })}
@@ -206,7 +218,7 @@ const ResultLines = ({
 
       return (
         <>
-          <Line icon={ArrowUpCircleIcon} tone="primary">
+          <Line icon={ArrowCircleUpIcon} tone="primary">
             <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
               <span className="inline-flex flex-wrap items-center gap-1.5 font-medium">
                 {t.rich("updates.status.update_available", {
@@ -234,7 +246,7 @@ const ResultLines = ({
             </span>
           </Line>
           {result.compatibility === "incompatible" ? (
-            <Line icon={TriangleAlertIcon} tone="warn">
+            <Line icon={WarningIcon} tone="warn">
               {t("updates.compatibility.incompatible", {
                 core: coreVersion,
                 range: latest.requiresCore ?? "",
@@ -242,7 +254,7 @@ const ResultLines = ({
             </Line>
           ) : null}
           {result.compatibility === "unknown" ? (
-            <Line icon={CircleHelpIcon}>
+            <Line icon={QuestionIcon}>
               {t("updates.compatibility.unknown")}
             </Line>
           ) : null}
@@ -273,7 +285,7 @@ const ResultLines = ({
     }
     case "version_unknown":
       return (
-        <Line icon={CircleHelpIcon} tone="warn">
+        <Line icon={QuestionIcon} tone="warn">
           {t("updates.status.version_unknown")}
         </Line>
       );
@@ -298,10 +310,10 @@ export const PluginUpdateStatus = ({
 
   if (update === undefined) return null;
   if (!enabled) {
-    return <Line icon={CircleOffIcon}>{t("updates.status.disabled")}</Line>;
+    return <Line icon={ProhibitIcon}>{t("updates.status.disabled")}</Line>;
   }
   if (update.state === "unavailable") {
-    return <Line icon={CircleOffIcon}>{t("updates.status.unavailable")}</Line>;
+    return <Line icon={ProhibitIcon}>{t("updates.status.unavailable")}</Line>;
   }
 
   const lastError = update.lastError;
@@ -315,13 +327,15 @@ export const PluginUpdateStatus = ({
   return (
     <div className="flex flex-col gap-1">
       {update.state === "not_checked" && lastError === null ? (
-        <Line icon={CircleDashedIcon}>{t("updates.status.not_checked")}</Line>
+        <Line icon={CircleDashedLineIcon}>
+          {t("updates.status.not_checked")}
+        </Line>
       ) : null}
 
       <ResultLines coreVersion={coreVersion} update={update} />
 
       {update.stale && update.lastSuccessAt !== null ? (
-        <Line icon={ClockAlertIcon} tone="warn">
+        <Line icon={ClockCountdownLineIcon} tone="warn">
           {t.rich("updates.stale", {
             date: () => (
               <DateFormat date={update.lastSuccessAt ?? ""} showFullDate />
@@ -331,7 +345,7 @@ export const PluginUpdateStatus = ({
       ) : null}
 
       {lastError === null ? null : (
-        <Line icon={TriangleAlertIcon} tone="warn">
+        <Line icon={WarningIcon} tone="warn">
           {update.state === "checked" && update.lastSuccessAt !== null
             ? t.rich("updates.failed_with_previous", {
                 date: () => (

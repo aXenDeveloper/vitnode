@@ -1,4 +1,4 @@
-import { PauseIcon } from "lucide-react";
+import { PauseIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -24,10 +24,10 @@ export const NotificationsContent = ({
   const t = useTranslations("admin.system.notifications.paused");
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-4">
       {data.settings.paused ? (
         <Alert variant="warning">
-          <PauseIcon aria-hidden />
+          <PauseIcon aria-hidden weight="duotone" />
           <AlertTitle>{t("title")}</AlertTitle>
           <AlertDescription>{t("desc")}</AlertDescription>
         </Alert>

@@ -12,8 +12,9 @@ const KEY_BYTES = 32;
 
 const generate = (): string => crypto.randomBytes(KEY_BYTES).toString("base64");
 
-const read = async (
-  db: SecretsDatabase,
+/** The stored value called `name`, straight from the database. Creates nothing. */
+export const readServerSecret = async (
+  db: Pick<SecretsDatabase, "select">,
   name: string,
 ): Promise<string | undefined> => {
   const [row] = await db
@@ -28,38 +29,51 @@ const read = async (
 const readOrCreate = async (
   db: SecretsDatabase,
   name: string,
+  create: () => Promise<string> | string,
 ): Promise<string> => {
-  const existing = await read(db, name);
+  const existing = await readServerSecret(db, name);
   if (existing !== undefined) return existing;
 
   const [inserted] = await db
     .insert(core_secrets)
-    .values({ name, value: generate() })
+    .values({ name, value: await create() })
     .onConflictDoNothing()
     .returning({ value: core_secrets.value });
   if (inserted) return inserted.value;
 
-  const winner = await read(db, name);
+  const winner = await readServerSecret(db, name);
   if (winner !== undefined) return winner;
 
   throw new Error(`Could not read or create the "${name}" server secret.`);
 };
 
-const cached = new Map<string, SettledMemo<string>>();
+// Per database: a process may open two installations, each with its own secrets.
+let cached = new WeakMap<object, Map<string, SettledMemo<string>>>();
 
+/**
+ * The `core_secrets` value called `name`, created on first use - by `create`,
+ * or as 32 random bytes in base64 - and memoised for the process. Concurrent
+ * first uses across instances agree on one value: the first insert wins.
+ */
 export const ensureServerSecret = async (
   db: SecretsDatabase,
   name: string,
+  create: () => Promise<string> | string = generate,
 ): Promise<string> => {
-  let memo = cached.get(name);
+  let memos = cached.get(db);
+  if (!memos) {
+    memos = new Map();
+    cached.set(db, memos);
+  }
+  let memo = memos.get(name);
   if (!memo) {
     memo = createSettledMemo<string>();
-    cached.set(name, memo);
+    memos.set(name, memo);
   }
 
-  return await memo.get(async () => await readOrCreate(db, name));
+  return await memo.get(async () => await readOrCreate(db, name, create));
 };
 
 export const resetServerSecrets = (): void => {
-  cached.clear();
+  cached = new WeakMap();
 };

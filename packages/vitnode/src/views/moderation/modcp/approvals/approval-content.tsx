@@ -1,7 +1,16 @@
-import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import {
+  ArrowSquareOutIcon,
+  CheckIcon,
+  FolderIcon,
+  XIcon,
+} from "@phosphor-icons/react/ssr";
+import {
+  useQuery,
+  useQueryClient,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
-import { CheckIcon, ExternalLinkIcon, FolderIcon, XIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -9,26 +18,32 @@ import { useTranslations } from "use-intl";
 import { DateFormat } from "@/components/date-format";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { lineIcon } from "@/lib/line-icon";
+import { sharedPagePart } from "@/tanstack/view-transitions/shared";
+import { ModerationDialogCard } from "@/views/moderation/moderation-dialog-card";
 
 import type { ApprovalResult } from "../../approval-mutations";
 import type { ModcpApprovalDetail, ModcpApprovalStatus } from "../modcp-query";
 
 import { approveSubmission } from "../../approval-mutations";
+import { MarkSpammerButton } from "../../spam/mark-spammer-button";
+import { memberStandingQueryOptions } from "../../warnings/warnings-api";
 import { invalidateModcp, modcpApprovalQueryOptions } from "../modcp-query";
 import { ModcpPluginMessages } from "../plugin-messages";
 import { Person, PersonAvatar, PersonName } from "../report-tone";
 import { useApprovalFailure } from "./approval-failure";
 import { ComparedFields, isStaleEdit, ProposedFields } from "./approval-fields";
 import { approvalTypeLabelKey, useApprovalLabels } from "./approval-labels";
-import { ApprovalKindChip, ApprovalStatusChip } from "./approval-tone";
+import {
+  ApprovalFilterReasonChips,
+  ApprovalKindChip,
+  ApprovalRequirementChip,
+  ApprovalStatusChip,
+} from "./approval-tone";
+
+const XLineIcon = lineIcon(XIcon);
 
 const ApprovalRejectForm = React.lazy(
   async () => await import("./approval-reject-form"),
@@ -222,7 +237,7 @@ const Decision = ({ data }: { data: ModcpApprovalDetail }) => {
     result: ApprovalResult,
     decision: "approve" | "reject",
   ) => {
-    if (fail(result)) {
+    if (fail(result, data.kind)) {
       if (
         !result.ok &&
         (result.failure === "forbidden" || result.failure === "notFound")
@@ -246,14 +261,25 @@ const Decision = ({ data }: { data: ModcpApprovalDetail }) => {
 
   return (
     <div className="flex flex-col gap-2">
+      {data.canApprove ? null : (
+        <Alert role="status" variant="warning">
+          <AlertDescription>{t("detail.own")}</AlertDescription>
+        </Alert>
+      )}
       <Button
         className="w-full"
-        disabled={!data.record.exists}
+        disabled={!data.record.exists || !data.canApprove}
         isLoading={approving}
         onClick={async () => {
           setApproving(true);
           try {
-            await settle(await approveSubmission({ id: data.id }), "approve");
+            await settle(
+              await approveSubmission({
+                id: data.id,
+                revision: data.revision,
+              }),
+              "approve",
+            );
           } finally {
             setApproving(false);
           }
@@ -275,36 +301,59 @@ const Decision = ({ data }: { data: ModcpApprovalDetail }) => {
       </Button>
 
       <Dialog onOpenChange={setRejecting} open={rejecting}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="text-balance">
-              {t("reject.title")}
-            </DialogTitle>
-            <DialogDescription className="text-pretty">
-              {t("reject.desc")}
-            </DialogDescription>
-          </DialogHeader>
-          <React.Suspense
-            fallback={
-              <div aria-busy="true" className="flex flex-col gap-3">
-                <span className="sr-only" role="status">
-                  {tGlobal("loading")}
-                </span>
-                <Skeleton className="h-28 w-full" />
-                <Skeleton className="ms-auto h-9 w-32" />
-              </div>
-            }
+        <DialogContent framed>
+          <ModerationDialogCard
+            description={t("reject.desc")}
+            icon={XLineIcon}
+            title={t("reject.title")}
           >
-            <ApprovalRejectForm
-              id={data.id}
-              onSettled={async result => {
-                await settle(result, "reject");
-              }}
-            />
-          </React.Suspense>
+            <React.Suspense
+              fallback={
+                <div aria-busy="true" className="flex flex-col gap-3">
+                  <span className="sr-only" role="status">
+                    {tGlobal("loading")}
+                  </span>
+                  <Skeleton className="h-5 w-32" />
+                  <Skeleton className="h-16 w-full" />
+                  <Skeleton className="h-5 w-3/4" />
+                  <Skeleton className="h-9 w-full" />
+                </div>
+              }
+            >
+              <ApprovalRejectForm
+                id={data.id}
+                onSettled={async result => {
+                  await settle(result, "reject");
+                }}
+              />
+            </React.Suspense>
+          </ModerationDialogCard>
         </DialogContent>
       </Dialog>
     </div>
+  );
+};
+
+/**
+ * Shown only to moderators who may suspend - read from the author's standing,
+ * which also answers whether they are a member the moderator may act on.
+ */
+const MarkAuthorAsSpammer = ({
+  author,
+}: {
+  author: NonNullable<ModcpApprovalDetail["author"]>;
+}) => {
+  const t = useTranslations("core.moderation.spammer");
+  const standing = useQuery(memberStandingQueryOptions(author.id));
+  if (!standing.data?.permissions.manageSanctions) return null;
+
+  return (
+    <MarkSpammerButton
+      label={t("button_author")}
+      name={author.name}
+      size="default"
+      userId={author.id}
+    />
   );
 };
 
@@ -319,7 +368,7 @@ const Sidebar = ({
   const containerPath = containerPathOf(data.container);
 
   return (
-    <div className="flex flex-col gap-4 lg:sticky lg:top-24">
+    <div className="flex flex-col gap-4 @3xl/modcp-detail:sticky @3xl/modcp-detail:top-24">
       {data.status === "pending" ? <Decision data={data} /> : null}
 
       <section
@@ -349,6 +398,7 @@ const Sidebar = ({
                 <FolderIcon
                   aria-hidden
                   className="text-muted-foreground mt-0.5 size-4 shrink-0"
+                  weight="duotone"
                 />
                 <span className="break-words">{containerPath}</span>
               </span>
@@ -390,11 +440,13 @@ const Sidebar = ({
           rel="noopener"
           target="_blank"
         >
-          <ExternalLinkIcon aria-hidden />
+          <ArrowSquareOutIcon aria-hidden />
           {t(data.record.public ? "view_live" : "view_draft")}
           <span className="sr-only">{t("new_tab")}</span>
         </a>
       ) : null}
+      {/* Last, so nothing moves when it appears after the standing loads. */}
+      {data.author ? <MarkAuthorAsSpammer author={data.author} /> : null}
     </div>
   );
 };
@@ -407,11 +459,13 @@ const ApprovalDetailView = ({ id }: { id: number }) => {
   const containerPath = containerPathOf(data.container);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="@container/modcp-detail flex flex-col gap-6">
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <ApprovalKindChip kind={data.kind} />
           <ApprovalStatusChip status={data.status} />
+          <ApprovalRequirementChip requirement={data.requirement} />
+          <ApprovalFilterReasonChips reasons={data.filterReasons} />
         </div>
         <h1
           className={cn(
@@ -419,7 +473,9 @@ const ApprovalDetailView = ({ id }: { id: number }) => {
             data.title ? "text-foreground" : "text-muted-foreground italic",
           )}
         >
-          {data.title ?? t("untitled")}
+          <span {...sharedPagePart("title")}>
+            {data.title ?? t("untitled")}
+          </span>
         </h1>
         <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
           {containerPath
@@ -431,7 +487,7 @@ const ApprovalDetailView = ({ id }: { id: number }) => {
         </p>
       </header>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid items-start gap-6 @3xl/modcp-detail:grid-cols-[minmax(0,1fr)_20rem]">
         <article className="bg-card ring-foreground/5 flex min-w-0 flex-col gap-8 rounded-xl p-4 shadow-xs ring-1 md:p-6 dark:shadow-none">
           <DecisionNotice data={data} />
           <PendingWarnings data={data} />

@@ -4,7 +4,8 @@ import {
   VITNODE_WEBSITE_URL,
 } from "@vitnode/core/lib/docs-links";
 import { GLOBAL_NAMESPACE, RouteMessages } from "@vitnode/core/tanstack/i18n";
-import { Heart } from "lucide-react";
+import { LegalLinks } from "@vitnode/core/tanstack/legal";
+import { HeartIcon as Heart } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 export const FOOTER_NAMESPACES = [GLOBAL_NAMESPACE, "app.footer"] as const;
@@ -36,7 +37,9 @@ const MainFooterContent = () => {
           })}
         </p>
 
-        <nav aria-label="VitNode" className="flex items-center gap-5">
+        <nav aria-label="VitNode" className="flex flex-wrap items-center gap-5">
+          {/* Terms of Service and Privacy Policy, once published in the AdminCP. */}
+          <LegalLinks className="hover:text-foreground transition-colors" />
           <a
             className="hover:text-foreground transition-colors"
             href={VITNODE_DOCS_URL}
@@ -51,7 +54,7 @@ const MainFooterContent = () => {
             rel="noopener noreferrer"
             target="_blank"
           >
-            <Heart className="size-3.5" />
+            <Heart aria-hidden weight="duotone" className="size-3.5" />
             {t("sponsor")}
           </a>
         </nav>

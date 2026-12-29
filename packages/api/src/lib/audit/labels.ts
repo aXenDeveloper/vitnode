@@ -27,12 +27,16 @@ export const multiLangAuditLabel = (
   return pick.value.trim() === "" ? null : pick.value;
 };
 
-/** A role's name as an audit label, read from its stored translations. */
+/**
+ * A role's name as an audit label, read from its stored translations. Pass the
+ * open transaction as `db` for a role written in it.
+ */
 export const roleAuditLabel = async (
   c: Context,
   roleId: number,
+  db?: Pick<Context["var"]["db"], "select">,
 ): Promise<null | string> => {
-  const names = (await resolveRoleNames(c, [roleId])).get(roleId) ?? [];
+  const names = (await resolveRoleNames(c, [roleId], db)).get(roleId) ?? [];
 
   return multiLangAuditLabel(
     names.map(entry => ({

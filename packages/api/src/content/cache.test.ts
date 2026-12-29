@@ -47,8 +47,6 @@ describe("cache tags", () => {
   });
 
   describe("length", () => {
-    // A slug can be 160 characters and a content type id is unbounded, so the
-    // 256-character cap Next imposes is reachable.
     const long = "a".repeat(400);
 
     it("stays inside the limit", () => {
@@ -61,8 +59,6 @@ describe("cache tags", () => {
     });
 
     it("keeps two long values distinct", () => {
-      // Plain truncation would collapse these onto one tag, and publishing one
-      // article would expire another.
       expect(contentPublicSlugTag(ID, `${long}-one`)).not.toBe(
         contentPublicSlugTag(ID, `${long}-two`),
       );
@@ -185,8 +181,6 @@ describe("the invalidation matrix", () => {
   });
 
   it("updates a changed slug: both the old URL and the new one", () => {
-    // The old one has to stop resolving and the new one has to start, so both
-    // are expired in the same pass.
     expect(
       tags({ isPublic: true, slugs: ["old", "new"], wasPublic: true }),
     ).toEqual([
@@ -230,8 +224,6 @@ describe("the invalidation matrix", () => {
   });
 
   it("skips a slug it does not know", () => {
-    // A content type with no public API has no slug field, so the empty string
-    // must not become `content:...:slug:`.
     expect(
       tags({ isPublic: true, slugs: ["", "hello"], wasPublic: true }),
     ).toEqual([LIST, ITEM, SLUG]);

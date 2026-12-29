@@ -15,7 +15,7 @@ export const route = defineRoute<undefined, AdminSignInSearch>({
   load: async ({ context }) => {
     await loadAuthCard(context);
   },
-  head: ({ t }) => ({ title: t("core.global.login") }),
+  head: ({ t }) => ({ title: t("core.auth.sign_in.admin.title") }),
 });
 
 export default AdminSignInPage;

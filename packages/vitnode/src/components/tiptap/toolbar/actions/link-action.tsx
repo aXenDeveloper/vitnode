@@ -1,5 +1,5 @@
+import { CheckIcon, LinkBreakIcon, LinkIcon } from "@phosphor-icons/react/ssr";
 import { useEditorState } from "@tiptap/react";
-import { LinkIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -60,7 +60,7 @@ export const LinkAction = () => {
             />
           }
         >
-          <LinkIcon />
+          <LinkIcon aria-hidden />
         </PopoverTrigger>
       </TooltipWithContent>
 
@@ -89,10 +89,12 @@ export const LinkAction = () => {
           <div className="flex items-center justify-end gap-2">
             {isLink && (
               <Button onClick={remove} size="sm" type="button" variant="ghost">
+                <LinkBreakIcon aria-hidden weight="duotone" />
                 {t("remove")}
               </Button>
             )}
             <Button size="sm" type="submit">
+              <CheckIcon aria-hidden />
               {t("save")}
             </Button>
           </div>

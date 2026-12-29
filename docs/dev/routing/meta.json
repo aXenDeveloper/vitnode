@@ -1,0 +1,18 @@
+{
+  "title": "Routing",
+  "description": "Claim a URL, name the page, and let the router handle locales",
+  "icon": "Path",
+  "pages": [
+    "index",
+    "first-route",
+    "route-module",
+    "layouts",
+    "url-parameters",
+    "protected-routes",
+    "navigation",
+    "preloading",
+    "breadcrumbs",
+    "loading",
+    "not-found"
+  ]
+}

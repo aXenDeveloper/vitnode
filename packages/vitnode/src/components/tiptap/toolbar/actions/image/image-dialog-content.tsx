@@ -1,3 +1,4 @@
+import { ImageIcon } from "@phosphor-icons/react/ssr";
 import { formatBytes } from "@vitnode/api/lib/format-bytes";
 import {
   EDITOR_IMAGE_MAX_ALT_LENGTH,
@@ -5,7 +6,6 @@ import {
   EDITOR_IMAGE_MIME_TYPES,
   isRemoteEditorImageUrl,
 } from "@vitnode/api/lib/shared/editor-uploads";
-import { ImageUpIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 import z from "zod";
@@ -68,7 +68,7 @@ const UploadPanel = ({ runtime }: { runtime: EditorUploadRuntime }) => {
         type="button"
       >
         <span className="bg-muted text-muted-foreground flex size-10 items-center justify-center rounded-full">
-          <ImageUpIcon className="size-5" />
+          <ImageIcon aria-hidden className="size-5" weight="duotone" />
         </span>
         <span className="text-foreground text-sm font-medium">
           {t("dropzone")}

@@ -5,8 +5,8 @@ import { manifest } from "@vitnode/api/manifest";
 
 import { OPERATIONAL_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
-import { AdminRequestError } from "@/views/admin/admin-request";
 import { adminQueryRoot } from "@/views/admin/table/query";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 
 export interface AdminNotificationSettings {
   paused: boolean;
@@ -35,7 +35,7 @@ export interface AdminNotificationType {
   emailAvailable: boolean;
   emailSupported: boolean;
   grouped: boolean;
-  /** Lucide icon name in kebab case, or `null` when the type sets none. */
+  /** Phosphor icon name in kebab case, or `null` when the type sets none. */
   icon: null | string;
   id: string;
   label: string;
@@ -74,14 +74,7 @@ export const fetchNotificationsOverview =
       path: "/overview",
     });
 
-    if (!response.ok) {
-      throw new AdminRequestError(
-        response.status,
-        "the notifications overview",
-      );
-    }
-
-    return await response.json();
+    return await readAdminJson(response, "the notifications overview");
   };
 
 export const notificationsAdminQueryRoot = adminQueryRoot("notifications");

@@ -2,13 +2,15 @@
 import type { Context } from "hono";
 
 import { core_logs } from "@/database/logs";
+import { requestOf } from "@/lib/request-scope";
 
 type CoreLogsType = "debug" | "error" | "warn";
 
 /**
  * `c.get("log")`: each method writes an entry to the `core_logs` table (shown
  * in AdminCP debug logs) with the request's plugin, path, IP and user, and
- * echoes it to the console.
+ * echoes it to the console. A script has no request: its entries say `SCRIPT`
+ * and carry status `0`.
  */
 export interface LoggerMiddlewareType {
   debug: (content: string) => Promise<void>;
@@ -36,6 +38,7 @@ export const loggerMiddleware = (c: Context): LoggerMiddlewareType => {
         ),
     };
     (loggers[type] ?? loggers.debug)(content);
+    const request = requestOf(c);
 
     await c
       .get("db")
@@ -45,10 +48,10 @@ export const loggerMiddleware = (c: Context): LoggerMiddlewareType => {
         type,
         content,
         ipAddress,
-        method: c.req.method.toUpperCase(),
-        path: c.req.path,
-        userAgent: c.req.header("User-Agent"),
-        statusCode: c.res.status,
+        method: request?.method.toUpperCase() ?? "SCRIPT",
+        path: request?.path ?? "script",
+        userAgent: request?.header("User-Agent"),
+        statusCode: request ? c.res.status : 0,
         userId: c.get("user")?.id,
       });
   };

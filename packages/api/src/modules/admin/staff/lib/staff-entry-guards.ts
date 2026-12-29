@@ -22,7 +22,7 @@ interface StaffEntryTarget {
   userId?: null | number;
 }
 
-const currentAdminUser = (c: Context) => {
+export const currentAdminUser = (c: Context) => {
   const user = c.get("admin")?.user;
   if (!user) {
     throw new HTTPException(403, { message: "Forbidden" });

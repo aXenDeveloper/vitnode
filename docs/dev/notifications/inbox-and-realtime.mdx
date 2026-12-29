@@ -1,0 +1,81 @@
+---
+title: Inbox and realtime
+description: How the VitNode notification inbox tracks read state, groups notifications and keeps the unread count exact and live over the WebSocket.
+icon: Tray
+---
+
+Every recipient gets their own inbox items and one stored unread count. Each inbox change updates the count in the same transaction, then pushes the new value to the member's open tabs.
+
+## Read and unread
+
+An inbox item is unread while it is not archived and the member has not read its latest activity. Each item has two counters:
+
+| Counter       | Meaning                                                                   |
+| ------------- | ------------------------------------------------------------------------- |
+| `activitySeq` | Starts at 1 and increases each time a grouped notification joins the item |
+| `readSeq`     | How far the member has read                                               |
+
+Opening an item, marking it read or **Mark all as read** marks it read. Opening the bell or switching its tabs does not.
+
+The browser sends the `activitySeq` it displayed as `throughSeq`. If a fourth reply joined the item after the bell rendered it, the item stays unread.
+
+**Mark all as read** covers everything that exists when the request takes the member's lock. A notification delivered a moment later stays unread.
+
+## Grouping
+
+Types with [`grouping`](/docs/dev/notifications/notification-types#grouping) merge related notifications into one item per member, type, group key and time window.
+
+- Windows are fixed UTC slots, not sliding ones. With a 60-minute window, 14:00 to 14:59 UTC share an item, and 15:00 starts a new one.
+- A new notification in a read item makes it unread again, and one in an archived item brings it back to the inbox.
+- Items sort by their latest activity, so a grouped item moves to the top when it grows.
+- The unread count counts items: ten replies in one grouped item add 1.
+
+## Items that are no longer available
+
+Before returning an inbox page, core checks every item again:
+
+| Check fails                        | Result                                                              |
+| ---------------------------------- | ------------------------------------------------------------------- |
+| The type is no longer registered   | The item is deleted for good and the unread count drops             |
+| The stored data no longer parses   | Same                                                                |
+| `access` rejects the member        | Same. Showing the content again does not bring the item back        |
+| `access` throws or `present` fails | The item is left out of that page but kept, and the error is logged |
+
+## The live unread count
+
+The browser receives the same `{ unread, revision }` pair from three places:
+
+| Source                                                         | When                                                                       |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `user.notifications` in `GET /api/@vitnode/core/users/session` | Read fresh on every request                                                |
+| WebSocket message `notificationsStateChannel`                  | After every committed inbox change, and once when a signed-in socket opens |
+| `GET /api/@vitnode/core/notifications/state`                   | Only when there is no socket                                               |
+
+`unread` is always the absolute count. `revision` increases with every change, and the browser keeps the highest, so a slow response never undoes a newer update. Messages go out only after commit.
+
+Missed WebSocket messages are not replayed: the first message on every connection carries the current count. Without a socket (no `webSocket: true`, or the connection is down), the browser reads `/state` every 60 seconds while the tab is visible, and right away when a tab returns after more than 30 seconds in the background.
+
+Open notification lists refresh once per burst of changes: 1 second after the last change, at most 5 seconds after the first.
+
+## Toasts for new notifications
+
+A new notification also pops up as a toast in every open tab: the sender's avatar with a badge for the kind (@ for a mention, an arrow for a reply, a smile for a reaction), their name and the text. Clicking the toast opens the notification and marks it read.
+
+The server adds the member's `notificationId` to the `created` message, and the browser shows the item if it is still unread. Admin messages get no toast here, because the AdminCP sends its own. Without a socket there are no toasts.
+
+<Callout type="warn" title="Several API instances need Redis for realtime">
+  With `REDIS_URL` set, realtime messages travel between API instances over
+  Redis. Without it, only tabs connected to the delivering instance update live;
+  others catch up on reconnect or page load. See [Redis](/docs/dev/advanced/redis).
+</Callout>
+
+## What core ships in the UI
+
+| Piece                  | Where                                                                                                                       |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Bell with unread badge | Site header on every screen size. Loads nothing until opened. Each item shows the same kind badge as the toast              |
+| Bell dropdown          | **Unread** (default), **All** and **Mentions** tabs. Scrolls through the whole inbox, 20 items at a time, as a virtual list |
+| Row actions            | Mark read or unread and archive, on hover or focus, always visible on touch screens                                         |
+| Preferences            | `/settings/notifications`, see [Preferences](/docs/dev/notifications/preferences)                                           |
+
+The dropdown is the only inbox screen. To build your own bell, call the [member endpoints](/docs/dev/notifications/reference#member-endpoints) and listen to the [realtime channel](/docs/dev/notifications/reference#realtime-channel).

@@ -1,26 +1,28 @@
+import type { PhosphorIconWeight } from "@vitnode/api/lib/emoji-icon";
+
 import { cn } from "cn";
-import { Icon } from "lucide-react";
 import React from "react";
 
 import {
-  loadLucideIcon,
-  LucideIconCollectorContext,
-  readLucideIcon,
-  subscribeLucideIcons,
+  loadPhosphorIcon,
+  PhosphorIconCollectorContext,
+  readPhosphorIcon,
+  subscribePhosphorIcons,
 } from "./icon-registry";
+import { renderIcon } from "./phosphor";
 
-/** Props of {@link DynamicIcon}, passed to Lucide's `Icon`. */
+/** Props of {@link DynamicIcon}. */
 export interface DynamicIconProps {
-  absoluteStrokeWidth?: boolean;
   className?: string;
-  /** The Lucide icon name in kebab case, e.g. `"newspaper"`. */
+  /** The Phosphor icon name in kebab case, e.g. `"newspaper"`. */
   name: string;
   size?: number | string;
-  strokeWidth?: number | string;
+  /** `duotone` (default) or `regular`, the outline without the fill. */
+  weight?: PhosphorIconWeight;
 }
 
 /**
- * A Lucide icon chosen by name at runtime, loaded on demand. Shows `fallback`
+ * A Phosphor icon chosen by name at runtime, loaded on demand. Shows `fallback`
  * (a blank, hidden placeholder by default) while it loads and `missing`
  * (nothing by default) for an unknown name.
  */
@@ -29,20 +31,21 @@ export const DynamicIcon = ({
   fallback,
   missing = null,
   name,
+  weight,
   ...props
 }: DynamicIconProps & {
   fallback?: React.ReactNode;
   missing?: React.ReactNode;
 }) => {
-  const collector = React.use(LucideIconCollectorContext);
+  const collector = React.use(PhosphorIconCollectorContext);
   const icon = React.useSyncExternalStore(
-    subscribeLucideIcons,
-    () => readLucideIcon(name),
-    () => (collector ? readLucideIcon(name) : undefined),
+    subscribePhosphorIcons,
+    () => readPhosphorIcon(name),
+    () => (collector ? readPhosphorIcon(name) : undefined),
   );
 
   React.useEffect(() => {
-    if (icon === undefined) void loadLucideIcon(name);
+    if (icon === undefined) void loadPhosphorIcon(name);
   }, [icon, name]);
 
   if (icon === undefined) {
@@ -59,5 +62,5 @@ export const DynamicIcon = ({
 
   if (icon === null) return <>{missing}</>;
 
-  return <Icon className={className} icon={icon} {...props} />;
+  return renderIcon(icon, { className, ...props }, weight);
 };

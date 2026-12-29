@@ -48,14 +48,18 @@ export const translationFreshness = ({
   records: readonly TranslationSourceRecord[];
   sourceLocale: string;
   values: Record<string, unknown>;
-}): Record<string, TranslationFreshness> =>
-  Object.fromEntries(
+}): Record<string, TranslationFreshness> => {
+  const byField = new Map<string, TranslationSourceRecord>();
+  for (const record of records) {
+    if (record.locale === locale && !byField.has(record.field))
+      byField.set(record.field, record);
+  }
+
+  return Object.fromEntries(
     fields.map(field => {
-      if (textOf(values[field], locale).trim() === "")
-        return [field, "missing"];
-      const record = records.find(
-        entry => entry.locale === locale && entry.field === field,
-      );
+      const target = textOf(values[field], locale);
+      if (target.trim() === "") return [field, "missing"];
+      const record = byField.get(field);
       if (!record) return [field, "untracked"];
       if (
         fieldFingerprint(values[field], sourceLocale) !==
@@ -66,12 +70,11 @@ export const translationFreshness = ({
 
       return [
         field,
-        fieldFingerprint(values[field], locale) === record.targetFingerprint
-          ? "fresh"
-          : "edited",
+        fingerprint(target) === record.targetFingerprint ? "fresh" : "edited",
       ];
     }),
   );
+};
 
 export const outdatedTranslationFields = (
   freshness: Record<string, TranslationFreshness>,

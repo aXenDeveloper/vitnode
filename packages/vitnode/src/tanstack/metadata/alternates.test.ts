@@ -205,12 +205,23 @@ describe("routeHead alternates", () => {
     });
     vi.stubEnv("VITNODE_WEB_URL", "https://web.example");
 
-    expect(
-      routeHead(METADATA, { alternates: ALTERNATES, locale: "en" }).links?.[0],
-    ).toEqual({
+    const { links, meta } = routeHead(METADATA, {
+      alternates: ALTERNATES,
+      locale: "en",
+      title: "Guide",
+    });
+    expect(links?.[0]).toEqual({
       href: "https://web.example/articles/hello-world",
       rel: "canonical",
     });
+    expect(
+      meta.flatMap(tag =>
+        "property" in tag && tag.property === "og:locale:alternate"
+          ? [tag.content]
+          : [],
+      ),
+    ).toEqual(["pl_PL"]);
+    expect(meta).toContainEqual({ content: "en_US", property: "og:locale" });
   });
 });
 

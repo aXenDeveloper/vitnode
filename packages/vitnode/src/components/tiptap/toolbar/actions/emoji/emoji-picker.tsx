@@ -7,8 +7,8 @@ import { useEditorConfig } from "@/components/editor-provider";
 import {
   EMOJI_PICKER_EMOJI_SIZE,
   EMOJI_PICKER_EMOJIS_PER_ROW,
-  EMOJI_PICKER_INPUT_CLASS,
   EMOJI_PICKER_LIST_HEIGHT,
+  EmojiPickerSearch,
 } from "@/components/ui/emoji-picker";
 import { isCoarsePointer } from "@/lib/coarse-pointer";
 
@@ -58,20 +58,17 @@ export const EmojiPicker = ({ onSelect }: { onSelect: () => void }) => {
         onSelect();
       }}
     >
-      <Picker.Header className="px-2 pt-2 pb-1">
-        <Picker.Input
-          autoFocus={!isCoarsePointer()}
-          className={EMOJI_PICKER_INPUT_CLASS}
-          placeholder={t("search")}
-        />
-      </Picker.Header>
+      <EmojiPickerSearch
+        autoFocus={!isCoarsePointer()}
+        placeholder={t("search")}
+      />
 
       <Picker.Group>
         <Picker.List containerHeight={EMOJI_PICKER_LIST_HEIGHT} />
       </Picker.Group>
 
-      <div className="flex min-h-11 items-center gap-1 border-t px-2 py-1">
-        <Picker.Preview className="min-w-0 flex-1 border-0 bg-transparent p-0">
+      <div className="bg-muted/50 text-foreground flex h-11 items-center gap-1 border-t px-3">
+        <Picker.Preview className="min-w-0 flex-1 border-0 bg-transparent p-0 dark:bg-transparent">
           {({ previewedEmoji }) => {
             if (!previewedEmoji) {
               return (

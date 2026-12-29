@@ -1,0 +1,43 @@
+---
+title: Editorial
+description: The editorial and liveEditing options of defineContentType, for revisions, preview links, scheduling and live co-editing.
+icon: NotePencil
+---
+
+These options add an editorial workflow to a content type in the AdminCP. Guides: [Revisions](/docs/content-engine/editorial), [Previews](/docs/content-engine/editorial-previews) and [Scheduling](/docs/content-engine/editorial-scheduling).
+
+## `editorial`
+
+Adds a `version` column, revision history and the `can_restore` permission. Pass `true`, or an object:
+
+```ts title="plugins/newsroom/src/content/story.ts"
+editorial: {
+  revisions: { retention: 20 },
+  preview: { expiresInMinutes: 30 },
+  scheduling: true,
+},
+```
+
+| Name                       | Type                                           | Default | Description                                                                                                             |
+| -------------------------- | ---------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `revisions.retention`      | `number`                                       | `50`    | Newest revisions kept per record. A whole number from 1 to 500                                                          |
+| `preview`                  | `true` \| `{ expiresInMinutes, pathTemplate }` | off     | Signed [preview links](/docs/content-engine/editorial-previews) for drafts. Needs `publicApi`                           |
+| `preview.expiresInMinutes` | `number`                                       | `15`    | Link lifetime. A whole number from 1 to 1440                                                                            |
+| `preview.pathTemplate`     | `string`                                       |         | Your own preview URL. Starts with `/`, contains `{token}` exactly once and no other placeholder, at most 512 characters |
+| `scheduling`               | `boolean`                                      | off     | Publish or unpublish at a chosen time. Needs `publication`                                                              |
+
+## `liveEditing`
+
+`liveEditing: true` lets several editors work on one record at once in the AdminCP edit form, with field locks, an autosaved shared draft, presence and rich text co-editing. Guide: [Live editing](/docs/content-engine/live-editing).
+
+```ts title="plugins/newsroom/src/content/story.ts"
+editorial: {
+  revisions: { retention: 20 },
+  preview: { expiresInMinutes: 30 },
+  scheduling: true,
+},
+liveEditing: true,
+```
+
+- It needs `editorial`, because locks and drafts are measured against the record version.
+- It adds the `/{id}/locks` and `/{id}/draft` staff routes.

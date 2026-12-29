@@ -18,6 +18,7 @@ import type {
 import {
   getStaffFlags,
   isStaff,
+  loadStaffPermissionsOfUsers,
   resolveStaffPermissions,
 } from "./check-staff-permission";
 import { normalizePermissionStaffModules } from "./permission-staff";
@@ -53,6 +54,7 @@ const contextWith = ({
   cache = createTestCache(),
   catalog,
   moderator = [],
+  users = [USER],
   secondaryRoleIds = [],
 }: {
   admin?: ReturnType<typeof staffEntry>[];
@@ -60,9 +62,10 @@ const contextWith = ({
   catalog?: PermissionStaffCatalogEntry[];
   moderator?: ReturnType<typeof staffEntry>[];
   secondaryRoleIds?: number[];
+  users?: (typeof USER)[];
 }) => {
   const { db } = createMemoryDb([
-    [core_users, [USER]],
+    [core_users, users],
     [
       core_users_secondary_roles,
       secondaryRoleIds.map(roleId => ({ roleId, userId: USER.id })),
@@ -89,6 +92,39 @@ const contextWith = ({
     { db },
   );
 };
+
+it("matches direct and shared grants without leaking access across the batch", async () => {
+  const c = contextWith({
+    admin: [
+      staffEntry({ permissions: [DELETE_POSTS], userId: 8 }),
+      staffEntry({ roleId: STAFF_ROLE }),
+      staffEntry({ userId: 9, unrestricted: true }),
+    ],
+    secondaryRoleIds: [STAFF_ROLE, ROOT_ROLE],
+    users: [
+      USER,
+      { id: 8, roleId: STAFF_ROLE },
+      { id: 9, roleId: MEMBER_ROLE },
+      { id: 10, roleId: MEMBER_ROLE },
+    ],
+  });
+  const select = vi.spyOn(c.db, "select");
+  const sets = await loadStaffPermissionsOfUsers(c, {
+    type: "admin",
+    userIds: [USER.id, 8, 8, 9, 10, 404],
+  });
+
+  expect(select).toHaveBeenCalledTimes(2);
+  expect(sets.size).toBe(4);
+  expect(sets.get(USER.id)?.root).toBe(true);
+  expect(sets.get(8)).toEqual({
+    permissions: [DELETE_POSTS],
+    root: false,
+    staff: true,
+  });
+  expect(sets.get(9)?.root).toBe(true);
+  expect(sets.get(10)).toEqual({ permissions: [], root: false, staff: false });
+});
 
 describe("isStaff", () => {
   it("is false for a member with no staff entry", async () => {
@@ -362,4 +398,20 @@ describe("resolveStaffPermissions with scoped grants", () => {
     await invalidateAllStaffPermissions(c);
     expect(await resolve()).toEqual([reports("can_view_reports", ["b"])]);
   });
+});
+
+it("shares an uncached staff read across the comments of one permissions request", async () => {
+  const single = contextWith({});
+  const batch = contextWith({});
+  const one = vi.spyOn(single.db, "select");
+  const many = vi.spyOn(batch.db, "select");
+  const check = async (c: Context) =>
+    resolveStaffPermissions(c, { type: "admin", user: USER });
+  const expected = await check(single);
+  const results = await Promise.all(
+    Array.from({ length: 40 }, async () => check(batch)),
+  );
+  expect(results).toEqual(Array.from({ length: 40 }, () => expected));
+  expect(one.mock.calls.length).toBeGreaterThan(0);
+  expect(many.mock.calls.length).toBe(one.mock.calls.length);
 });

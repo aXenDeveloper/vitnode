@@ -1,0 +1,124 @@
+---
+title: Namespaces
+description: How VitNode splits its message tree per plugin, how a route asks for only the branches it renders, and the limits a namespace must meet.
+icon: Stack
+---
+
+import { TypeTable } from 'fumadocs-ui/components/type-table'
+
+A namespace is a dotted path into the merged message tree, such as `core.global` or `@vitnode/blog.admin.article`. `useTranslations` reads from a namespace, and a page downloads only the namespaces its route declares.
+
+## Example
+
+```json title="plugins/my-plugin/src/locales/en.json"
+{
+  "my-plugin": {
+    "home": { "title": "Hello World" },
+    "admin": { "overview": { "title": "My plugin" } }
+  }
+}
+```
+
+```tsx
+const t = useTranslations('my-plugin.home')
+```
+
+This file has two namespaces, `my-plugin.home` and `my-plugin.admin.overview`. A page that renders the public one never downloads the admin one.
+
+## The tree
+
+Everything sits under the id of the package that owns it. Core owns three branches; a plugin owns one, named after itself.
+
+| Namespace         | Owner           | Holds                                                       |
+| ----------------- | --------------- | ----------------------------------------------------------- |
+| `core.global`     | core            | Design-system strings, provided above every route           |
+| `core.*`          | core            | Auth, files, search, content: the public site               |
+| `admin.*`         | core            | The AdminCP: `admin.global`, `admin.user`, `admin.staff`, … |
+| `@vitnode/blog.*` | `@vitnode/blog` | Everything that plugin ships                                |
+| `{your-plugin}.*` | your plugin     | Everything yours ships                                      |
+
+Because `core.global` is always loaded, a shared component can translate itself wherever it is mounted. Every other namespace has to be declared.
+
+## The per-plugin prefix rule
+
+**Keep everything a plugin ships under the plugin's own id.** VitNode merges every package's locale file into one tree without filtering keys, so a top-level key outside your id can collide with core or another plugin, and the last package loaded wins.
+
+```json title="plugins/my-plugin/src/locales/en.json"
+{
+  "my-plugin": {
+    "hello": "Hello World" // [!code ++]
+  },
+  "world": "World" // [!code --]
+}
+```
+
+A scoped id such as `@vitnode/blog` is one segment despite the slash, so `@vitnode/blog.admin` is a two-segment namespace.
+
+Two kinds of top-level keys belong outside your id, because core looks them up by a fixed name:
+
+| Key | Example |
+| :--- | :--- |
+| AI action labels, `ai_actions.<pluginId>.*` | `ai_actions.@vitnode/core.alt_generate.title` |
+| Staff permission labels, one flat key each | `@vitnode/blog:posts:can_view`. See [Staff permissions](/docs/dev/working-with-users/staff-permissions) |
+
+Permission labels are flat keys, not branches, so the AdminCP requests each one as a namespace and splits the request to stay under the limit below.
+
+## Route namespaces
+
+Declare the exact branches a plugin page renders as the route's `messages`. VitNode loads them with the route chunk, so a public page never downloads the plugin's AdminCP copy.
+
+```ts title="plugins/my-plugin/src/routes.ts"
+import { definePluginRoutes, lazy, page } from '@vitnode/core/routing'
+
+export const routes = definePluginRoutes([
+  page('/reports', {
+    component: lazy(() => import('./pages/reports-page')),
+    // [!code ++]
+    messages: ['my-plugin.reports'],
+  }),
+])
+```
+
+A route inherits every namespace its layouts declare, so a shared layout can name them once for its subtree. Name what the page renders: declaring your whole tree on every route puts AdminCP copy in public pages.
+
+## Limits
+
+A namespace list reaches the server through a server function, a public `POST` endpoint once built. The server enforces these limits, and plugin route declarations are validated against the same rules from `@vitnode/core/routing`.
+
+<TypeTable
+  type={{
+    MAX_NAMESPACES: {
+      description:
+        'Namespaces per request. More throws "At most 16 namespaces may be requested." instead of truncating.',
+      type: 'number',
+      default: '16',
+    },
+    MAX_NAMESPACE_DEPTH: {
+      description:
+        'Dot-separated segments in one namespace. "@vitnode/blog.a.b.c" is four.',
+      type: 'number',
+      default: '8',
+    },
+    MAX_NAMESPACE_LENGTH: {
+      description: 'Characters in one namespace.',
+      type: 'number',
+      default: '128',
+    },
+  }}
+/>
+
+A namespace must also be a non-empty string with no empty segment (`core..global`, a leading or trailing dot) and no `__proto__`, `constructor` or `prototype` segment. These are rejected, not filtered.
+
+To budget against the limits, import the constants:
+
+```ts
+import { MAX_NAMESPACES } from '@vitnode/core/tanstack/i18n'
+```
+
+## Troubleshooting
+
+| Problem | Cause and fix |
+| :--- | :--- |
+| Every string renders as its own key | The route never asked for the namespace. Declare it in the plugin's `routes.ts` |
+| `At most 16 namespaces may be requested.` | Don't raise the cap. Split the request and merge the results, as the staff screens do |
+| A layout's `pendingComponent` shows raw keys | It renders in place of the layout, outside the `RouteMessages` the layout mounts. Keep it free of translated text or mount a provider inside it. A child route's `pendingComponent` is fine |

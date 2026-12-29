@@ -8,10 +8,12 @@ import {
   EmailVerificationModel,
   isEmailVerificationRequired,
 } from "@/models/email-verification";
+import { jsonBody } from "@/modules/openapi";
 
 import { USER_EMAIL_MAX_LENGTH } from "../lib/credential-limits";
 
 export const resendVerificationRoute = buildRoute({
+  termsAcceptance: "exempt",
   allowWhenOffline: true,
   route: {
     method: "post",
@@ -20,22 +22,13 @@ export const resendVerificationRoute = buildRoute({
     path: "/verify-email/resend",
     withCaptcha: true,
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: z.object({
-              email: z
-                .email()
-                .max(USER_EMAIL_MAX_LENGTH)
-                .toLowerCase()
-                .openapi({
-                  example: "test@test.com",
-                }),
-            }),
-          },
-        },
-      },
+      body: jsonBody(
+        z.object({
+          email: z.email().max(USER_EMAIL_MAX_LENGTH).toLowerCase().openapi({
+            example: "test@test.com",
+          }),
+        }),
+      ),
     },
     responses: {
       201: {

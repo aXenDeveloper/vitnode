@@ -22,16 +22,14 @@ const readCookieLocale = createIsomorphicFn()
     try {
       return readLocaleCookie(getRequestHeader("cookie"));
     } catch {
-      // `getRequestHeader` throws outside a request scope, which is where a
-      // prerender pass and a test both build links from. No request means no
-      // stored preference, which is exactly what the default locale is for.
+      // `getRequestHeader` throws outside a request scope (a prerender pass, a
+      // test). No request means no stored preference.
       return undefined;
     }
   })
-  // The locale cookie is deliberately not `HttpOnly`, so this read works: the
-  // switcher writes it in the browser and the server reads the same one back.
-  // `globalThis.document?.` rather than `document.`, because this branch is
-  // bundled into the server too - only the client build ever drops one.
+  // The locale cookie is not `HttpOnly`, because the switcher writes it in the
+  // browser. `globalThis.document?.` because this branch is bundled into the
+  // server too.
   .client(() => readLocaleCookie(globalThis.document?.cookie));
 
 export const readRequestHost: LocaleHostReader = createIsomorphicFn()
@@ -43,6 +41,28 @@ export const readRequestHost: LocaleHostReader = createIsomorphicFn()
     }
   })
   .client(() => browserHostOf(globalThis.location));
+
+// A page can render hundreds of links. Read the host only for domain routing,
+// once for both the current locale and the link destination.
+const routingFor = (readHost: LocaleHostReader) => {
+  const { localeRouting } = getIntlRuntime();
+  return {
+    localeRouting,
+    host: localeRouting.domains.length ? readHost() : undefined,
+  };
+};
+
+const localeFor = (
+  pathname: string,
+  { localeRouting, host }: ReturnType<typeof routingFor>,
+) =>
+  localeRouting.resolveLocale(pathname, {
+    // Only ignored paths such as /admin need the cookie.
+    get cookieLocale() {
+      return readCookieLocale();
+    },
+    host,
+  });
 
 /**
  * The locale a request renders in. On a public path: the locale prefix, else
@@ -56,18 +76,7 @@ export const readRequestHost: LocaleHostReader = createIsomorphicFn()
 export const resolveLocale = <TLocale extends string = string>(
   publicPathname: string,
   { readHost = readRequestHost }: LocaleHostOptions = {},
-): TLocale => {
-  const { localeRouting } = getIntlRuntime();
-
-  return localeRouting.resolveLocale(publicPathname, {
-    // A getter, so a public path - which is most of what an app serves - never
-    // reads a cookie at all.
-    get cookieLocale() {
-      return readCookieLocale();
-    },
-    host: readHost(),
-  }) as TLocale;
-};
+): TLocale => localeFor(publicPathname, routingFor(readHost)) as TLocale;
 
 /** The pathname of a public href - prefix included, search and hash dropped. */
 export const publicPathnameOf = ({
@@ -85,9 +94,9 @@ export const localizeHref = (
   locale: string,
   { readHost = readRequestHost }: LocaleHostOptions = {},
 ): string => {
-  const { localeRouting } = getIntlRuntime();
+  const { localeRouting, host } = routingFor(readHost);
   const url = localeRouting.localizeUrl(new URL(href, RELATIVE_BASE), locale, {
-    host: readHost(),
+    host,
   });
 
   return url.origin === RELATIVE_BASE
@@ -101,48 +110,43 @@ export const localizeHref = (
  *     browser  /pl/discover  --input-->  /discover      route tree
  *     <Link to="/discover">  --output->  /pl/discover   rendered href
  *
- * `input` is why no route file ever mentions a locale. It is also why an unknown
- * first segment still 404s: only a prefix the app actually writes gets stripped,
- * so `/xx/discover` reaches the route tree intact and matches nothing.
+ * `input` strips only a prefix the app actually writes, so `/xx/discover` still
+ * 404s.
  *
- * `output` reads the locale from the router's own current location rather than
- * from `window` or a module variable. That is the same value on the server (a
- * memory history seeded with the request) as in the browser (the address bar),
- * which is what keeps the `href` React renders during SSR identical to the one
- * it renders after hydration.
+ * `output` reads the locale from the router's own current location, which is
+ * the same on the server and in the browser, so an `href` hydrates as it was
+ * rendered.
  */
 export const createLocaleRewrite = (
   getRouter: () => AnyRouter | undefined,
   { readHost = readRequestHost }: LocaleHostOptions = {},
 ): LocationRewrite => ({
-  input: ({ url }) =>
-    getIntlRuntime().localeRouting.deLocalizeUrl(url, { host: readHost() }),
+  input: ({ url }) => {
+    const { localeRouting, host } = routingFor(readHost);
+
+    return localeRouting.deLocalizeUrl(url, { host });
+  },
   output: ({ url }) => {
     const location = getRouter()?.latestLocation;
-    // Before the router has parsed a location there is nothing to read a locale
-    // from - and no link has been built yet either.
+    // Before the router has parsed a location, no link has been built either.
     if (!location) return url;
 
-    return getIntlRuntime().localeRouting.localizeUrl(
-      url,
-      resolveLocale(publicPathnameOf(location), { readHost }),
-      { host: readHost() },
-    );
+    const routing = routingFor(readHost);
+    const locale = localeFor(publicPathnameOf(location), routing);
+
+    return routing.localeRouting.localizeUrl(url, locale, {
+      host: routing.host,
+    });
   },
 });
 
 /**
- * The language the page is currently in, as reactive state.
- *
- * Subscribed to the router's location rather than read off `window`, so a
- * language switch re-renders everything downstream of it - the provider, the
- * message query, `<html lang>` - with no reload and no second source of truth.
+ * The language the page is currently in, as reactive state: subscribed to the
+ * router's location, so a language switch re-renders everything downstream.
  */
 export const useLocale = <TLocale extends string = string>(): TLocale =>
-  // `useRouterState` describes its result through its own generic, which cannot
-  // be proven equal to a caller-supplied `TLocale`. The selector above is the
-  // one that produces the value, so the assertion re-states what it already
-  // guarantees rather than widening anything.
+  // `useRouterState`'s own generic cannot be proven equal to `TLocale`; the
+  // selector above guarantees it.
   useRouterState({
     select: state => resolveLocale<TLocale>(publicPathnameOf(state.location)),
   }) as TLocale;

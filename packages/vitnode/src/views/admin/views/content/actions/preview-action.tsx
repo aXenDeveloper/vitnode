@@ -1,8 +1,10 @@
 import type { ContentId } from "@vitnode/api/content/ids";
 
-import { ExternalLinkIcon } from "lucide-react";
+import {
+  ArrowClockwiseIcon,
+  ArrowSquareOutIcon,
+} from "@phosphor-icons/react/ssr";
 import React from "react";
-import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
@@ -13,7 +15,7 @@ import type { ContentPanelProps } from "./content-panel";
 import type { ContentPreviewLink } from "./editorial-api";
 
 import { contentErrorKey } from "../lib/mutation-feedback";
-import { ContentPanel } from "./content-panel";
+import { ContentPanel, ContentPanelSkeleton } from "./content-panel";
 import { useContentEditorialTransport } from "./editorial-transport";
 
 const PreviewLink = ({
@@ -28,6 +30,8 @@ const PreviewLink = ({
   const tContentErrors = useTranslations("core.content.errors");
   const transport = useContentEditorialTransport();
   const [preview, setPreview] = React.useState<ContentPreviewLink | null>(null);
+  const [error, setError] = React.useState<null | string>(null);
+  const [attempt, setAttempt] = React.useState(0);
 
   React.useEffect(() => {
     let current = true;
@@ -42,34 +46,52 @@ const PreviewLink = ({
       }
 
       if (result.status === 503) {
-        toast.error(tErrors("title"), { description: t("unavailable") });
+        setError(t("unavailable"));
 
         return;
       }
 
       const errorKey = contentErrorKey(result.status);
-      toast.error(tErrors("title"), {
-        description: errorKey
-          ? tContentErrors(errorKey)
-          : tErrors("internal_server_error"),
-      });
+      setError(
+        errorKey ? tContentErrors(errorKey) : tErrors("internal_server_error"),
+      );
     });
 
     return () => {
       current = false;
     };
-  }, [contentTypeId, id, t, tContentErrors, tErrors, transport]);
+  }, [attempt, contentTypeId, id, t, tContentErrors, tErrors, transport]);
 
-  if (!preview) {
-    return <p className="text-muted-foreground text-sm">{t("loading")}</p>;
+  if (error !== null) {
+    return (
+      <div className="flex flex-col items-start gap-3" role="alert">
+        <p className="text-destructive text-sm leading-relaxed text-pretty">
+          {error}
+        </p>
+        <Button
+          onClick={() => {
+            setError(null);
+            setAttempt(current => current + 1);
+          }}
+          size="sm"
+          type="button"
+          variant="outline"
+        >
+          <ArrowClockwiseIcon aria-hidden />
+          {tErrors("try_again")}
+        </Button>
+      </div>
+    );
   }
+
+  if (!preview) return <ContentPanelSkeleton label={t("loading")} />;
 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
         <input
           aria-label={t("link")}
-          className="border-input bg-muted text-muted-foreground min-w-0 flex-1 rounded-md border px-2 py-1 text-xs"
+          className="border-input bg-muted text-muted-foreground min-w-0 flex-1 rounded-md border px-2 py-1 text-base pointer-fine:text-xs"
           readOnly
           value={preview.url}
         />
@@ -87,7 +109,7 @@ const PreviewLink = ({
           nativeButton={false}
           render={
             <a href={preview.url} rel="noopener noreferrer" target="_blank">
-              <ExternalLinkIcon className="size-4" />
+              <ArrowSquareOutIcon aria-hidden className="size-4" />
               {t("open")}
             </a>
           }

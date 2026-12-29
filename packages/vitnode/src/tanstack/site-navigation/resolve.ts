@@ -5,7 +5,10 @@ import type {
   SiteNavigationLink,
 } from "@vitnode/api/lib/site-navigation";
 
-import { resolveSiteNavigationText } from "@vitnode/api/lib/site-navigation";
+import {
+  isSiteNavigationIconId,
+  resolveSiteNavigationText,
+} from "@vitnode/api/lib/site-navigation-display";
 
 import type { NavItemDefinition } from "@/lib/nav-items";
 import type { NavigationConfig } from "@/lib/navigation";
@@ -18,8 +21,10 @@ import type {
 } from "@/views/layouts/theme/header/header-nav";
 
 import { isNavActionItem } from "@/lib/nav-items";
-import { isNavigationItemConfig } from "@/lib/navigation";
-import { navigationIconOf } from "@/lib/navigation-icons";
+import {
+  isNavigationItemConfig,
+  isValidNavigationHref,
+} from "@/lib/navigation";
 import { headerNavItemsFrom } from "@/views/layouts/theme/header/header-nav";
 
 /** Both menus as the header, the mobile bar and its menu render them. */
@@ -39,7 +44,7 @@ const childOf = (
   link: SiteNavigationDropdownLink,
   language: Language,
 ): HeaderNavChildItem => {
-  const icon = navigationIconOf(link.icon);
+  const icon = isSiteNavigationIconId(link.icon) ? link.icon : undefined;
   const description = resolveSiteNavigationText(link.description, language);
 
   return {
@@ -78,7 +83,7 @@ const entryOf = (
   if (!link.item) return childOf(link, language);
   const item = items.find(link.item);
   if (!item) return null;
-  const icon = navigationIconOf(link.icon) ?? item.icon;
+  const icon = isSiteNavigationIconId(link.icon) ? link.icon : item.icon;
   const label =
     resolveSiteNavigationText(link.label, language) ||
     (items.translate(item.title) ?? item.title);
@@ -107,14 +112,28 @@ const entryOf = (
 };
 
 /** A header row or dropdown link: actions and missing items render nothing. */
-const linkOf = (
+export const resolveHeaderNavLink = (
   link: SiteNavigationDropdownLink,
   language: Language,
   items: NavItemResolver,
 ): HeaderNavChildItem | null => {
   const entry = entryOf(link, language, items);
 
-  return entry && !("action" in entry) ? entry : null;
+  if (!entry || "action" in entry) return null;
+  const layout = link.presentation;
+  if (!layout) return entry;
+  if (layout.type === "group") {
+    const heading = resolveSiteNavigationText(layout.heading, language);
+    return heading
+      ? { ...entry, presentation: { type: "group", heading } }
+      : entry;
+  }
+  // Drafts can contain incomplete or unsafe addresses while typing.
+  const image =
+    layout.image && isValidNavigationHref(layout.image)
+      ? layout.image
+      : undefined;
+  return { ...entry, presentation: { type: "featured", image } };
 };
 
 /**
@@ -133,10 +152,10 @@ export const publishedNavigationModel = (
     link => entryOf(link, language, items) ?? [],
   ),
   header: navigation.header.flatMap(item => {
-    const entry = linkOf(item, language, items);
+    const entry = resolveHeaderNavLink(item, language, items);
     if (!entry) return [];
     const children = (item.items ?? []).flatMap(
-      child => linkOf(child, language, items) ?? [],
+      child => resolveHeaderNavLink(child, language, items) ?? [],
     );
 
     return [children.length > 0 ? { ...entry, items: children } : entry];
@@ -183,7 +202,7 @@ export const configNavigationModel = (
   header: headerNavItemsFrom({
     items: config?.header,
     resolveItem: (ref, id) =>
-      linkOf(configuredItem(ref, id), NO_LANGUAGE, items),
+      resolveHeaderNavLink(configuredItem(ref, id), NO_LANGUAGE, items),
     translate,
   }),
 });

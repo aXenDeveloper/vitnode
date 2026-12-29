@@ -73,6 +73,38 @@ describe("sanitizeEditorHtml", () => {
     expect(sanitizeEditorHtml('<input type="text" value="x">')).toBe("");
   });
 
+  it.each([
+    "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0&start=43",
+    "https://www.youtube.com/embed/dQw4w9WgXcQ?start=43",
+  ])("rebuilds the editor's YouTube embed from its video id: %s", src => {
+    const template = document.createElement("template");
+    template.innerHTML = sanitizeEditorHtml(
+      `<div data-youtube-video=""><iframe class="tiptap-youtube" onload="x()" src="${src}"></iframe></div>`,
+    );
+    const iframe = template.content.querySelector(
+      "[data-youtube-video] > iframe",
+    );
+
+    expect(iframe?.getAttribute("src")).toBe(
+      "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0&start=43",
+    );
+    expect(iframe?.hasAttribute("sandbox")).toBe(true);
+    expect(iframe?.hasAttribute("onload")).toBe(false);
+  });
+
+  it.each([
+    "https://www.youtube.com.evil.example/embed/dQw4w9WgXcQ",
+    "https://evil.example/embed/dQw4w9WgXcQ",
+    "https://www.youtube.com@evil.example/embed/dQw4w9WgXcQ",
+    "https://www.youtube.com/redirect?q=https://evil.example",
+    "//www.youtube.com/embed/dQw4w9WgXcQ",
+    "javascript:alert(1)//www.youtube.com/embed/dQw4w9WgXcQ",
+  ])("drops any other iframe: %s", src => {
+    expect(
+      sanitizeEditorHtml(`<iframe src="${src}" srcdoc="<b>x</b>"></iframe>`),
+    ).toBe("");
+  });
+
   it("stops a new-tab link from reaching back into the page", () => {
     expect(
       sanitizeEditorHtml('<a href="https://vitnode.com" target="_blank">x</a>'),

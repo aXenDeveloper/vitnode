@@ -1,14 +1,14 @@
-import { cn } from "cn";
 import {
   CheckIcon,
   CopyIcon,
   EraserIcon,
   LinkIcon,
-  PanelBottomOpenIcon,
+  MagnifyingGlassIcon,
   PencilLineIcon,
   PlusIcon,
-  SearchIcon,
-} from "lucide-react";
+  RowsIcon,
+} from "@phosphor-icons/react/ssr";
+import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -30,10 +30,13 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { SlidingNumber } from "@/components/ui/sliding-number";
+import { lineIcon } from "@/lib/line-icon";
 
 import type { AddPick } from "./navigation-model";
 
 import { useNavItemCatalog } from "./navigation-items";
+
+const LinkLineIcon = lineIcon(LinkIcon);
 
 /** A header row the bottom bar's dialog can copy as a shortcut. */
 export interface CopyableHeaderLink {
@@ -70,6 +73,11 @@ const matches = (card: Card, query: string) => {
   );
 };
 
+const unpickedCardStyle = (card: Card, disabled: boolean) =>
+  card.isCustom
+    ? cn("border-dashed", !disabled && "hover:bg-accent")
+    : cn("bg-card", !disabled && "hover:border-foreground/15");
+
 const PickCard = ({
   card,
   isDisabled,
@@ -90,13 +98,11 @@ const PickCard = ({
       aria-pressed={isPicked}
       className={cn(
         "relative flex min-h-20 items-start gap-3 rounded-xl border p-3 text-start",
-        "transition-[background-color,border-color,box-shadow,opacity,scale] duration-150 ease-out",
+        "transition-[background-color,border-color,scale] duration-150 ease-out",
         "focus-visible:outline-ring focus-visible:outline-2 focus-visible:outline-offset-2",
-        isPicked && "border-primary bg-primary/5 ring-primary ring-1",
-        !isPicked &&
-          (card.isCustom
-            ? "hover:bg-accent border-dashed"
-            : "bg-card hover:border-foreground/15"),
+        isPicked
+          ? "border-primary bg-primary/5 ring-primary ring-1"
+          : unpickedCardStyle(card, isDisabled),
         isDisabled
           ? "cursor-not-allowed opacity-50"
           : "motion-safe:active:scale-97",
@@ -114,14 +120,14 @@ const PickCard = ({
             (card.isCustom ? "bg-primary/10 text-primary" : "bg-muted"),
         )}
       >
-        <Icon aria-hidden="true" className="size-4" />
+        <Icon aria-hidden="true" className="size-4" weight="duotone" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5 pe-6">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="text-sm font-medium">{card.title}</span>
           {card.isAction ? (
             <Badge variant="secondary">
-              <PanelBottomOpenIcon aria-hidden="true" />
+              <RowsIcon aria-hidden="true" weight="duotone" />
               {t("action")}
             </Badge>
           ) : null}
@@ -148,7 +154,10 @@ const PickCard = ({
         )}
       >
         {isPicked ? (
-          <CheckIcon className="motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-60 ease-fluid size-3 motion-safe:duration-150" />
+          <CheckIcon
+            aria-hidden
+            className="motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-60 ease-fluid size-3 motion-safe:duration-150"
+          />
         ) : null}
       </span>
     </button>
@@ -216,7 +225,7 @@ export const AddDialog = ({
         .filter(option => includeActions || !option.isAction)
         .map((option): Card => ({
           ...(option.description ? { description: option.description } : {}),
-          icon: option.icon ?? LinkIcon,
+          icon: option.icon ?? LinkLineIcon,
           id: option.key,
           isAction: option.isAction,
           isUsed: usedKeys.has(option.key),
@@ -294,18 +303,18 @@ export const AddDialog = ({
         {children}
       </DialogTrigger>
       <DialogContent
-        className="gap-0 p-0 sm:max-w-2xl"
+        className="flex flex-col gap-0 p-0 sm:max-w-2xl"
         finalFocus={() => added.current === null}
       >
-        <DialogHeader className="p-5 pe-14 pb-4">
+        <DialogHeader className="shrink-0 p-5 pe-14 pb-4">
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{t("dialog_desc")}</DialogDescription>
         </DialogHeader>
 
-        <div className="border-b px-5 pb-4">
+        <div className="shrink-0 border-b px-5 pb-4">
           <InputGroup>
             <InputGroupAddon>
-              <SearchIcon aria-hidden="true" />
+              <MagnifyingGlassIcon aria-hidden="true" weight="duotone" />
             </InputGroupAddon>
             <InputGroupInput
               aria-label={t("search")}
@@ -320,7 +329,7 @@ export const AddDialog = ({
           </InputGroup>
         </div>
 
-        <div className="flex max-h-[min(28rem,58dvh)] flex-col gap-5 overflow-y-auto overscroll-contain p-5">
+        <div className="flex max-h-112 min-h-40 flex-col gap-5 overflow-y-auto overscroll-contain p-5">
           {shown.map(section => (
             <section
               aria-label={section.title}
@@ -366,14 +375,14 @@ export const AddDialog = ({
           )}
         </div>
 
-        <div className="bg-muted/40 flex items-center justify-between gap-3 rounded-b-md border-t px-5 py-3">
+        <div className="bg-muted/40 flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-b-md border-t px-5 py-3">
           <p
             aria-live="polite"
             className="text-muted-foreground text-sm tabular-nums"
           >
             {status}
           </p>
-          <div className="flex items-center gap-2">
+          <div className="ms-auto flex items-center gap-2">
             {picked.length > 0 ? (
               <Button
                 onClick={() => {
@@ -383,7 +392,7 @@ export const AddDialog = ({
                 type="button"
                 variant="ghost"
               >
-                <EraserIcon aria-hidden="true" />
+                <EraserIcon aria-hidden="true" weight="duotone" />
                 {t("clear")}
               </Button>
             ) : null}

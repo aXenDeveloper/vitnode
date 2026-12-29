@@ -7,18 +7,21 @@ import * as bulkMail from "./bulk-mail";
 import * as content from "./content";
 import * as contentAccess from "./content-access";
 import * as contentContainers from "./content-containers";
+import * as contentFilters from "./content-filters";
 import * as contentSubmissions from "./content-submissions";
 import * as cron from "./cron";
 import * as dashboard from "./dashboard";
 import * as files from "./files";
 import * as languages from "./languages";
 import * as logs from "./logs";
+import * as mfa from "./mfa";
 import * as moderation from "./moderation";
 import * as moderators from "./moderators";
 import * as notifications from "./notifications";
 import * as passkeys from "./passkeys";
 import * as payments from "./payments";
 import * as queue from "./queue";
+import * as roleAutomation from "./role-automation";
 import * as roles from "./roles";
 import * as search from "./search";
 import * as secrets from "./secrets";
@@ -33,6 +36,7 @@ export const coreSchema = {
   ...bulkMail,
   ...content,
   ...contentAccess,
+  ...contentFilters,
   ...contentContainers,
   ...contentSubmissions,
   ...cron,
@@ -40,12 +44,14 @@ export const coreSchema = {
   ...files,
   ...languages,
   ...logs,
+  ...mfa,
   ...moderation,
   ...moderators,
   ...notifications,
   ...passkeys,
   ...payments,
   ...queue,
+  ...roleAutomation,
   ...roles,
   ...search,
   ...secrets,

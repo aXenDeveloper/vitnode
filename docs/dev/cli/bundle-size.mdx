@@ -1,0 +1,98 @@
+---
+title: Bundle size report
+description: Read the bundle size report from vitnode build, including size thresholds, warnings, the comparison with your previous build and --analyze.
+icon: Gauge
+---
+
+After an app build, `vitnode build` lists every file it wrote, warns about oversized client bundles and compares the result with your previous build. The report prints **Output**, **Bundle changes**, **Bundle analysis** (with `--analyze`) and **Warnings**, in that order.
+
+## Output
+
+Files are grouped as client JavaScript, CSS, assets, server files and other files. Each group shows its 10 (client JavaScript) or 5 largest files; `--verbose` lists all.
+
+| Column | Meaning                                                                     |
+| ------ | --------------------------------------------------------------------------- |
+| Size   | The file on disk, after minification                                        |
+| gzip   | What a browser downloads with gzip, for client JavaScript and CSS only      |
+| brotli | Brotli at quality 11, with `--analyze`, for the 25 largest JS and CSS files |
+
+Sizes use decimal units (`1 kB` = 1000 bytes), like Vite and browser dev tools.
+
+## Size thresholds
+
+Every file gets a symbol from its type and size. Client JavaScript has the strictest budget, because every visitor downloads and runs it. Server files are read once at boot.
+
+| File type     | `✓` good | `✓` normal | `!` warning | `▲` large |
+| ------------- | -------- | ---------- | ----------- | --------- |
+| Client JS     | ≤ 100 kB | ≤ 250 kB   | ≤ 500 kB    | > 500 kB  |
+| CSS           | ≤ 50 kB  | ≤ 100 kB   | ≤ 250 kB    | > 250 kB  |
+| Assets, other | ≤ 100 kB | ≤ 500 kB   | ≤ 1 MB      | > 1 MB    |
+| Server        | ≤ 1 MB   | ≤ 5 MB     | ≤ 20 MB     | > 20 MB   |
+
+The 500 kB client limit matches Vite's chunk size warning.
+
+## Warnings
+
+Client chunks get a warning from 250 kB, CSS and assets only when large, and server files never. Each warning says what to try:
+
+```txt
+Warnings
+▲ admin-D2kL8aQ1.js is larger than the recommended 500.0 kB for a client chunk.
+    assets/admin-D2kL8aQ1.js  612.4 kB
+  Consider:
+  • @tiptap/core makes up 41.2% of admin-D2kL8aQ1.js - import it with import() where it is needed
+  • load heavy libraries with dynamic import() where they are used
+  • give pages their own chunk: component: lazy(() => import(...)) in routes.ts
+  • lazy-load heavy UI such as editors and dialogs with React.lazy + Suspense
+```
+
+Size warnings never fail a build. For fixes, see [Performance](/docs/dev/performance).
+
+## Bundle changes
+
+From the second build on, the report shows how client JavaScript, CSS and assets changed:
+
+```txt
+Bundle changes
+  File                         Size       Change
+  ──────────────────────────────────────────────────────
+  assets/editor-H2kq9ZZ1.js    428.6 kB   +86.1 kB   +25.1%   ▲
+  assets/admin-Dk2L8aQ1.js     612.4 kB   -12.8 kB    -2.0%
+  assets/new-page-Ab12cdEf.js    4.1 kB    +4.1 kB            new
+  Client JS total 18.1 MB (+77.4 kB)
+```
+
+- `▲` marks a file that grew by more than 10% and more than 10 kB.
+- Changes under 1 kB are left out. New and removed files are always listed.
+- The 10 biggest changes show; `--verbose` shows all.
+
+Files are matched by content, not name, so a new content hash doesn't break the comparison:
+
+| File         | Matched by                                                 |
+| ------------ | ---------------------------------------------------------- |
+| Entry chunk  | The module it's built from, such as `src/pages/editor.tsx` |
+| Shared chunk | Its name and the module that makes up most of it           |
+| Asset        | Its source file                                            |
+
+A shared chunk with no entry module can show as one removed and one added file when a refactor changes its largest module.
+
+Previous sizes live in `node_modules/.cache/vitnode/build-snapshot.json`, outside your repository. A missing or unreadable snapshot only skips the comparison.
+
+## Analyze a bundle
+
+```bash
+vitnode build --analyze
+```
+
+```txt
+Bundle analysis
+
+  assets/custom-emoji-BPTfd_f5.js  820.6 kB
+    @tiptap/extension-emoji     ≈ 422.3 kB    51.5%
+    @tiptap/core                ≈ 120.7 kB    14.7%
+    prosemirror-view            ≈ 117.9 kB    14.4%
+    application code             ≈ 50.8 kB     6.2%
+    other                        ≈ 57.9 kB     7.1%
+```
+
+`--analyze` breaks the five largest client chunks down by package, up to six contributors each, in the terminal. Percentages come from the bundler's module sizes before minification; each `≈` size is that share of the file on disk. Workspace packages show by name, your app's files as `application code`. A package with at least 30% of a chunk is also named in that chunk's warning.

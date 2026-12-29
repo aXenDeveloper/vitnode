@@ -98,12 +98,8 @@ export const describeContentList = (request: ContentListRequest): string =>
   `the ${request.contentTypeId} list`;
 
 /**
- * One page, over whichever transport carries the content request.
- *
- * `readContentApiJson` throws on a refusal and on a schema mismatch, and an
- * abort throws earlier still - `fetch` rejects before there is a response to
- * parse. So a cancelled sort cannot reach the table as a content type with no
- * records in it, which is the one thing a list must never look like.
+ * One page. Throws on a refusal, a schema mismatch and an abort, so a cancelled
+ * read never reaches the table as an empty list.
  */
 export const fetchContentListPage: ContentListPageFetcher = async (
   request,
@@ -118,18 +114,11 @@ export const fetchContentListPage: ContentListPageFetcher = async (
   );
 
 /**
- * The list, as the query definition a loader warms and a component reads back.
+ * The list. A loader and the component must build it with the same request, or
+ * the warmed entry is never read.
  *
- * Both sides **must** build it from this function with the same request, or the
- * loader fills an entry the component never looks at and the first paint costs a
- * round trip that was already paid for.
- *
- * `retry: false`, which is the rule every other AdminCP read follows and the one
- * the Content Engine was missing. A `403` - this administrator lost `can_view`
- * while the table was open - will not become a `200` because we asked twice
- * more, and a `429` answered with two more requests is precisely what the
- * limiter asked the application to stop doing. The failure belongs on screen
- * immediately, not after three attempts and exponential backoff.
+ * `retry: false`: a `403` will not become a `200`, and a `429` asks for fewer
+ * requests, so a failure belongs on screen at once.
  */
 export const contentListQueryOptions = ({
   fetchPage,
@@ -139,10 +128,8 @@ export const contentListQueryOptions = ({
   request: ContentListRequest;
 }) =>
   queryOptions({
-    // Reads `signal`, which is the only thing that marks a query cancellable.
-    // Typing in the table's search box, or paging through it, leaves one request
-    // in flight rather than one per keystroke - and the abandoned ones reject
-    // rather than landing late over the rows being read.
+    // Reading `signal` is what makes the query cancellable, so typing in the
+    // search box leaves one request in flight rather than one per keystroke.
     queryFn: async ({ signal }) => await fetchPage(request, { signal }),
     queryKey: contentListRequestKey(request),
     retry: false,

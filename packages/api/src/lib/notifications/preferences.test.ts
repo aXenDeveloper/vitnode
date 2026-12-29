@@ -30,6 +30,7 @@ const resolve = (
   resolveNotificationChannels({
     definition: type,
     emailConfigured: true,
+    pushConfigured: true,
     ...args,
   });
 
@@ -117,6 +118,15 @@ describe("resolveNotificationChannels", () => {
         .push,
     ).toBe(true);
   });
+
+  it("never offers push while push is not configured", () => {
+    expect(
+      resolve({ preference: { push: true }, pushConfigured: false }).push,
+    ).toBe(false);
+    expect(resolve({ definition: mandatory, pushConfigured: false }).push).toBe(
+      false,
+    );
+  });
 });
 
 describe("resolveRecipientNotificationChannels", () => {
@@ -168,6 +178,7 @@ describe("resolveRecipientNotificationChannels", () => {
       },
       policy,
       preference,
+      pushConfigured: true,
     });
   };
 
@@ -176,6 +187,7 @@ describe("resolveRecipientNotificationChannels", () => {
       definition: followable,
       emailConfigured: true,
       preference: { email: "weekly", inApp: false },
+      pushConfigured: true,
     } as const;
 
     expect(resolveRecipientNotificationChannels(args)).toEqual(

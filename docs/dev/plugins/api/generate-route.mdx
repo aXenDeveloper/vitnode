@@ -1,0 +1,178 @@
+---
+title: Generate an endpoint
+description: Add typed plugin API routes with vitnode generate route, from a GET starter to a path parameter and a write scaffold, then call one.
+icon: Path
+---
+
+`vitnode g route` creates a typed route file and adds it to its module's `routes`. Here you add three endpoints to the `notes` module of `site-notes` and call one from a page.
+
+## Before you begin
+
+- The `notes` module from [Generate a module](/docs/dev/plugins/api/generate-module), and `pnpm dev` running at the workspace root.
+- A terminal in `plugins/site-notes`.
+
+The file name and the URL are separate. Five names imply a method and path; any other name needs `--method` and `--path`:
+
+| Name | Method and path |
+| --- | --- |
+| `list` | `GET /` |
+| `show` | `GET /{id}` |
+| `create` | `POST /` |
+| `update` | `PATCH /{id}` |
+| `delete` | `DELETE /{id}` |
+
+<Steps>
+
+<Step>
+
+### Add a list endpoint
+
+```bash
+pnpm vitnode g route notes/list
+```
+
+The new `src/api/modules/notes/routes/list.route.ts` answers with sample data, marked `sample: true`, that its schema describes exactly:
+
+```ts title="plugins/site-notes/src/api/modules/notes/routes/list.route.ts"
+import { z } from "@hono/zod-openapi";
+
+import { buildRoute } from "@/api/builders";
+
+/**
+ * GET /notes - a generated starter that answers with sample data.
+ *
+ * Replace the 200 schema and the handler with the real response.
+ */
+export const listNotesRoute = buildRoute({
+  route: {
+    method: "get",
+    path: "/",
+    responses: {
+      200: {
+        content: {
+          "application/json": {
+            schema: z.object({ sample: z.literal(true), message: z.string() }),
+          },
+        },
+        description: "Sample data from a generated route.",
+      },
+    },
+  },
+  handler: c =>
+    c.json(
+      {
+        sample: true as const,
+        message:
+          "Sample data from list.route.ts. Replace it with the real response.",
+      },
+      200,
+    ),
+});
+```
+
+`notes.module.ts` now imports and lists it: `routes: [listNotesRoute]`.
+
+</Step>
+
+<Step>
+
+### Add a route with a path parameter
+
+```bash
+pnpm vitnode g route notes/show --id-type number
+```
+
+Path parameters are strings by default. `--id-type number` validates them as positive integers (`z.coerce.number().int().positive()`), so `/notes/abc` gets `400` before the handler runs.
+
+For another path, pass `--path` in OpenAPI syntax, quoted for your shell: `--path '/{id}/archive'`.
+
+</Step>
+
+<Step>
+
+### Add a write scaffold
+
+```bash
+pnpm vitnode g route notes/create
+```
+
+A write route validates its input but has no operation yet, so it answers `501 Not Implemented`:
+
+```ts title="plugins/site-notes/src/api/modules/notes/routes/create.route.ts"
+handler: () => {
+  throw new HTTPException(501, {
+    message: "POST /notes is not implemented yet. Implement it in create.route.ts.",
+  });
+},
+```
+
+To implement it, fill in the body schema (an empty `z.object({})`), add the success response to `responses`, and replace the `throw` with the insert. [Permissions](/docs/dev/working-with-users/staff-permissions#guard-the-create-route) shows a finished create route.
+
+</Step>
+
+<Step>
+
+### Call it from a page
+
+The generator prints a matching `fetcher` call after each route. Put the one for `show` in a temporary component:
+
+```tsx title="plugins/site-notes/src/pages/check-notes.tsx"
+import { Button } from "@vitnode/core/components/ui/button";
+import { fetcher } from "@vitnode/core/tanstack/fetcher";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
+import { useState } from "react";
+
+export const CheckNotes = () => {
+  const [result, setResult] = useState<string>();
+  const [isPending, setIsPending] = useState(false);
+
+  const onClick = async () => {
+    setIsPending(true);
+    try {
+      const response = await fetcher({
+        plugin: "site-notes",
+        method: "get",
+        module: "notes",
+        path: "/{id}",
+        args: { params: { id: 7 } },
+      });
+      setResult(JSON.stringify(await response.json()));
+    } finally {
+      setIsPending(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Button isLoading={isPending} onClick={onClick}>
+        <MagnifyingGlassIcon aria-hidden="true" weight="duotone" />
+        Show note 7
+      </Button>
+      {result ? <output className="text-sm">{result}</output> : null}
+    </div>
+  );
+};
+```
+
+Render `<CheckNotes />` in `src/pages/home-page.tsx`. TypeScript checks the call: `id` must be a number, and a path the module lacks, such as `/missing`, is a compile error.
+
+</Step>
+
+</Steps>
+
+## Check the result
+
+Open `/site-notes` and press **Show note 7**:
+
+```json
+{ "sample": true, "id": 7, "message": "Sample data from show.route.ts. Replace it with the real response." }
+```
+
+Then remove `CheckNotes`.
+
+The plugin's own pages see new routes at once. An app sees them after the plugin's declarations rebuild, which `pnpm dev` does on save.
+
+## Safety checks
+
+- A route the plugin already answers is refused. `pnpm vitnode g route notes/all --method get --path /` stops with `✖ GET /notes already exists.`, names `listNotesRoute` as the owner and writes nothing. The check spans the whole plugin, so a parent and a child module on the same URL collide too.
+- A name without a default, such as `notes/archive`, needs `--method` and `--path` in CI. An interactive terminal asks for them.

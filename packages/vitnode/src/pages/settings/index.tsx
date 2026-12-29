@@ -1,9 +1,11 @@
 import type { PluginRoutePageProps } from "@/routing";
 
+import { autoTranslateSettingsQueryOptions } from "@/tanstack/auto-translate/query";
 import { defineAuthenticatedRoute } from "@/tanstack/plugin-routes";
 import { userProfileQuery } from "@/tanstack/profile/query";
 import { OverviewSettings } from "@/tanstack/settings/overview";
 import { personalInfoPolicyQuery } from "@/tanstack/settings/personal-policy";
+import { myProfileFieldsQueryOptions } from "@/views/profile-fields/profile-fields-query";
 import { userImagePolicyQueryOptions } from "@/views/profile/images/self-images-query";
 
 interface OverviewData {
@@ -24,11 +26,19 @@ export const route = defineAuthenticatedRoute<OverviewData>({
         staleTime: "static",
       }),
       context.queryClient.query(personalInfoPolicyQuery()),
-      // The "Edit avatar" button depends on it: loaded here, it is in the
-      // first paint instead of pushing "Edit profile" aside. Optional: the
-      // page still renders without it.
+      context.queryClient.query(
+        myProfileFieldsQueryOptions(context.auth.user.id),
+      ),
+      // The avatar action is optional, but reserve its place at first paint.
       context.queryClient
         .query(userImagePolicyQueryOptions())
+        .catch(() => undefined),
+      // Optional too: the Translation section would push AI points down.
+      context.queryClient
+        .query({
+          ...autoTranslateSettingsQueryOptions(context.auth.user.id),
+          staleTime: "static",
+        })
         .catch(() => undefined),
     ]);
 

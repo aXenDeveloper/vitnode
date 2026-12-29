@@ -3,65 +3,76 @@ import { describe, expect, it } from "vitest";
 import { visibleSettingsNavItems } from "./settings-nav";
 
 describe("visibleSettingsNavItems", () => {
-  it("shows Security while passkeys are on", () => {
-    expect(
-      visibleSettingsNavItems({ passkeys: true }).map(item => item.key),
-    ).toEqual([
+  it("always shows Security, which hosts two-factor sign-in", () => {
+    expect(visibleSettingsNavItems({}).map(item => item.key)).toEqual([
       "overview",
       "notifications",
       "devices",
+      "memberships",
       "security",
       "standing",
       "privacy",
     ]);
   });
 
-  it("hides Security when passkeys are switched off", () => {
+  it("shows Connected accounts for integrations without SSO", () => {
     expect(
-      visibleSettingsNavItems({ passkeys: false }).map(item => item.key),
-    ).toEqual(["overview", "notifications", "devices", "standing", "privacy"]);
+      visibleSettingsNavItems({ integrations: true }).map(item => item.key),
+    ).toContain("sso");
   });
 
-  it("shows Connected accounts only while an SSO provider is configured", () => {
+  it("shows Connected accounts when an SSO provider is configured", () => {
     expect(
       visibleSettingsNavItems({
-        passkeys: false,
         sso: [{ id: "google", name: "Google" }],
       }).map(item => item.key),
     ).toEqual([
       "overview",
       "notifications",
       "devices",
+      "memberships",
+      "security",
       "sso",
       "standing",
       "privacy",
     ]);
-    expect(
-      visibleSettingsNavItems({ passkeys: false, sso: [] }).map(
-        item => item.key,
-      ),
-    ).toEqual(["overview", "notifications", "devices", "standing", "privacy"]);
+    expect(visibleSettingsNavItems({ sso: [] }).map(item => item.key)).toEqual([
+      "overview",
+      "notifications",
+      "devices",
+      "memberships",
+      "security",
+      "standing",
+      "privacy",
+    ]);
   });
 
   it("shows AI usage only while the site has an AI model configured", () => {
     expect(
       visibleSettingsNavItems({
         ai: { models: [{ id: "fast" }] },
-        passkeys: false,
       }).map(item => item.key),
     ).toEqual([
       "overview",
       "notifications",
       "devices",
+      "memberships",
+      "security",
       "ai",
       "standing",
       "privacy",
     ]);
     expect(
-      visibleSettingsNavItems({ ai: { models: [] }, passkeys: false }).map(
-        item => item.key,
-      ),
-    ).toEqual(["overview", "notifications", "devices", "standing", "privacy"]);
+      visibleSettingsNavItems({ ai: { models: [] } }).map(item => item.key),
+    ).toEqual([
+      "overview",
+      "notifications",
+      "devices",
+      "memberships",
+      "security",
+      "standing",
+      "privacy",
+    ]);
   });
 
   it("hides AI usage from a member without any AI feature", () => {
@@ -69,8 +80,15 @@ describe("visibleSettingsNavItems", () => {
       visibleSettingsNavItems({
         ai: { models: [{ id: "fast" }] },
         aiFeatures: false,
-        passkeys: false,
       }).map(item => item.key),
-    ).toEqual(["overview", "notifications", "devices", "standing", "privacy"]);
+    ).toEqual([
+      "overview",
+      "notifications",
+      "devices",
+      "memberships",
+      "security",
+      "standing",
+      "privacy",
+    ]);
   });
 });

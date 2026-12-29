@@ -1,5 +1,5 @@
+import { BellSlashIcon } from "@phosphor-icons/react/ssr";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BellOffIcon, RotateCwIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -7,16 +7,8 @@ import { useTranslations } from "use-intl";
 import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope";
 import type { NotificationPreferenceTypeView } from "@/views/notifications/notifications-query";
 
-import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 import { NotificationTypeItem } from "@/views/notifications/settings/type-item";
 
 import type { AdminUserNotificationPatch } from "./user-account-mutations";
@@ -27,6 +19,7 @@ import { updateAdminUserNotificationPreferences } from "./user-account-mutations
 import {
   adminUserNotificationsQueryKey,
   adminUserNotificationsQueryOptions,
+  adminUserPushQueryOptions,
 } from "./user-account-query";
 
 interface NotificationGroup {
@@ -68,6 +61,7 @@ export const UserNotificationsPanel = ({
   const { data, isError, isFetching, isPending, refetch } = useQuery(
     adminUserNotificationsQueryOptions(key),
   );
+  const { data: push } = useQuery(adminUserPushQueryOptions(key));
   const [openId, setOpenId] = React.useState<null | string>(null);
 
   const save = async (typeId: string, patch: AdminUserNotificationPatch) => {
@@ -111,28 +105,18 @@ export const UserNotificationsPanel = ({
 
   if (isError) {
     return (
-      <Empty className="md:p-6" role="alert">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <BellOffIcon aria-hidden="true" />
-          </EmptyMedia>
-          <EmptyTitle>{t("loadError.title")}</EmptyTitle>
-          <EmptyDescription>{t("loadError.desc")}</EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
-          <Button
-            isLoading={isFetching}
-            onClick={() => {
-              void refetch();
-            }}
-            size="sm"
-            variant="outline"
-          >
-            <RotateCwIcon aria-hidden="true" />
-            {tError("try_again")}
-          </Button>
-        </EmptyContent>
-      </Empty>
+      <LoadErrorEmpty
+        className="md:p-6"
+        description={t("loadError.desc")}
+        icon={<BellSlashIcon aria-hidden="true" weight="duotone" />}
+        retry={{
+          isLoading: isFetching,
+          label: tError("try_again"),
+          onClick: () => void refetch(),
+          size: "sm",
+        }}
+        title={t("loadError.title")}
+      />
     );
   }
 
@@ -142,6 +126,9 @@ export const UserNotificationsPanel = ({
     <div className="flex flex-col gap-4">
       <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
         {t("desc", { name: user.name })}
+        {push?.enabled ? (
+          <> {t("push_devices", { count: push.devices })}</>
+        ) : null}
       </p>
       {groups.length === 0 ? (
         <p className="text-muted-foreground text-sm">{t("empty")}</p>

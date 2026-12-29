@@ -1,0 +1,329 @@
+---
+title: Storage
+description: Upload, validate and delete files in a VitNode plugin route with c.get("storage"), on local disk, S3, R2 or Supabase.
+icon: HardDrive
+---
+
+`c.get("storage")` stores an uploaded file through your storage adapter, records it in the `core_files` table and returns its public URL. Here the `site-notes` plugin gets admin routes that upload and delete a note image.
+
+## Before you begin
+
+- `storage.adapter` set in `vitnode.api.config.ts`: [Local disk](/docs/dev/storage/local) for development, [S3 / R2](/docs/dev/storage/s3-r2) or [Supabase](/docs/dev/storage/supabase) in production. Without one, uploads fail with `500`.
+- The `site-notes` plugin up to [Permissions](/docs/dev/working-with-users/staff-permissions), with its **Create notes** permission, or any plugin with an admin route.
+
+<Steps>
+
+<Step>
+
+### Create the upload route
+
+Create `src/api/modules/admin/notes/routes/upload-image.route.ts`:
+
+```ts title="plugins/site-notes/src/api/modules/admin/notes/routes/upload-image.route.ts"
+import { z } from '@hono/zod-openapi'
+
+import { buildRoute } from '@/api/builders'
+import { staffPermissions } from '@/staff-permissions'
+
+export const uploadNoteImageRoute = buildRoute({
+  adminStaffPermission: staffPermissions.admin.notes.canCreate,
+  route: {
+    method: 'post',
+    path: '/images',
+    request: {
+      body: {
+        required: true,
+        content: {
+          'multipart/form-data': {
+            schema: z.object({
+              file: z
+                .instanceof(File)
+                .openapi({ type: 'string', format: 'binary' }),
+            }),
+          },
+        },
+      },
+    },
+    responses: {
+      201: {
+        content: {
+          'application/json': {
+            schema: z.object({
+              id: z.number(),
+              url: z.string(),
+              width: z.number().nullable(),
+              height: z.number().nullable(),
+            }),
+          },
+        },
+        description: 'The stored image.',
+      },
+    },
+  },
+  handler: async (c) => {
+    const { file } = c.req.valid('form')
+    const image = await c.get('storage').upload({
+      file,
+      folder: 'site-notes',
+      maxBytes: 2 * 1024 * 1024,
+      allowedMimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
+    })
+
+    return c.json(
+      {
+        id: image.id,
+        url: image.url,
+        width: image.dimensions?.width ?? null,
+        height: image.dimensions?.height ?? null,
+      },
+      201,
+    )
+  },
+})
+```
+
+- `adminStaffPermission` limits uploads to administrators with **Create notes**. An unguarded upload route lets any visitor fill your bucket.
+- A request without a file fails the route schema and never reaches the handler.
+- The [`upload()` options](#upload-options) refuse a file that is too large or of another type with `400`.
+
+</Step>
+
+<Step>
+
+### Create the delete route
+
+Create `src/api/modules/admin/notes/routes/delete-image.route.ts`. It deletes by the file `id` that `upload()` returned:
+
+```ts title="plugins/site-notes/src/api/modules/admin/notes/routes/delete-image.route.ts"
+import { z } from '@hono/zod-openapi'
+
+import { buildRoute } from '@/api/builders'
+import { staffPermissions } from '@/staff-permissions'
+
+export const deleteNoteImageRoute = buildRoute({
+  adminStaffPermission: staffPermissions.admin.notes.canCreate,
+  route: {
+    method: 'delete',
+    path: '/images/{id}',
+    request: {
+      params: z.object({ id: z.coerce.number().int().positive() }),
+    },
+    responses: {
+      204: { description: 'The image and its file record are gone.' },
+      404: { description: 'No file has this id.' },
+      409: { description: 'Content still uses the file.' },
+    },
+  },
+  handler: async (c) => {
+    const { id } = c.req.valid('param')
+    await c.get('storage').deleteFile(id)
+
+    return c.body(null, 204)
+  },
+})
+```
+
+Add both routes to the `routes` of `adminNotesModule` in `src/api/modules/admin/notes/notes.module.ts`.
+
+</Step>
+
+</Steps>
+
+## Check the result
+
+Create a temporary component, `src/pages/check-note-image.tsx`, that uploads a picked image with `fetcher`, shows it and deletes it:
+
+```tsx title="plugins/site-notes/src/pages/check-note-image.tsx"
+import { Button } from '@vitnode/core/components/ui/button'
+import { fetcher } from '@vitnode/core/tanstack/fetcher'
+import { useState } from 'react'
+
+import { manifest } from '@/manifest.gen'
+
+export const CheckNoteImage = () => {
+  const [image, setImage] = useState<{ id: number; url: string }>()
+  const [status, setStatus] = useState<number>()
+  const [isPending, setIsPending] = useState(false)
+
+  const upload = async (file: File) => {
+    const formData = new FormData()
+    formData.append('file', file)
+
+    setIsPending(true)
+    try {
+      const response = await fetcher({
+        plugin: manifest.id,
+        method: 'post',
+        module: 'admin/notes',
+        path: '/images',
+        formData,
+      })
+      setStatus(response.status)
+      if (response.status === 201) setImage(await response.json())
+    } finally {
+      setIsPending(false)
+    }
+  }
+
+  const remove = async (id: number) => {
+    setIsPending(true)
+    try {
+      const response = await fetcher({
+        plugin: manifest.id,
+        method: 'delete',
+        module: 'admin/notes',
+        path: '/images/{id}',
+        args: { params: { id } },
+      })
+      setStatus(response.status)
+    } finally {
+      setIsPending(false)
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <input
+        accept="image/*"
+        aria-label="Image to upload"
+        disabled={isPending}
+        onChange={(event) => {
+          const file = event.target.files?.[0]
+          if (file) void upload(file)
+        }}
+        type="file"
+      />
+      {status ? <output>{status}</output> : null}
+      {image ? (
+        <>
+          <img
+            alt="Uploaded test"
+            className="max-w-xs rounded-md"
+            src={image.url}
+          />
+          <Button
+            isLoading={isPending}
+            onClick={() => remove(image.id)}
+            variant="destructive"
+          >
+            Delete it
+          </Button>
+        </>
+      ) : null}
+    </div>
+  )
+}
+```
+
+For a multipart route, pass `formData` instead of `args`. Render `<CheckNoteImage />` in `src/pages/notes-page.tsx`, sign in to the AdminCP in the same browser and open `/site-notes/notes`:
+
+1. Pick a PNG. The status reads `201` and the image appears, served from a URL such as `http://localhost:3000/api/uploads/2026/10/site-notes/cf8e….webp`.
+2. Press **Delete it**. The status reads `204`, and reloading the image URL now answers `404`.
+3. Sign out of the AdminCP and pick the image again. The status reads `403`. A PDF answers `400`.
+
+`width`, `height` and the `.webp` extension need [image processing](#image-processing); without it the sizes are `null`. Remove `CheckNoteImage` afterwards.
+
+To test the adapter alone, open **Debug Panel → Services** (`/admin/core/debug/services`) and use **Test storage** on the **File storage** row. It uploads an image to the `admin-storage-test` folder and shows it back. **System → Files** (`/admin/core/system/files`) lists every uploaded file.
+
+## Upload options
+
+| Option             | Type                      | Default        | Description                                                                                        |
+| ------------------ | ------------------------- | -------------- | -------------------------------------------------------------------------------------------------- |
+| `file`             | `File`                    | required       | The uploaded file, such as from `c.req.valid("form")`                                              |
+| `folder`           | `string`                  | required       | Groups the uploads in the bucket. See [Storage keys](#storage-keys)                                |
+| `maxBytes`         | `number`                  | no limit       | Larger files are refused with `400`                                                                |
+| `allowedMimeTypes` | `string[]`                | any type       | Other types are refused with `400`. An image whose first bytes don't match its type is refused too |
+| `keepFormat`       | `boolean`                 | `false`        | Store the bytes as uploaded and skip image processing, such as for a PNG icon or `.ico` favicon    |
+| `visibility`       | `"public"` \| `"private"` | `"public"`     | `private` needs an adapter with a private store, otherwise `409`                                   |
+| `metadata`         | `Record<string, unknown>` |                | Extra data in `core_files.metadata`                                                                |
+| `userId`           | `number` \| `null`        | signed-in user | The owner recorded on the file. `null` for none                                                    |
+
+## What `upload()` returns
+
+| Field         | What it is                                                                                                                                                        |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`          | The `core_files` row. Store this, not the URL, and pass it to `deleteFile()`. The URL changes when you move to another bucket or domain.                          |
+| `key`         | Where the adapter stored the bytes, such as `2026/10/site-notes/cf8e….webp`.                                                                                      |
+| `url`         | The public URL of those bytes, for `<img src>`.                                                                                                                   |
+| `name`        | The file name, changed to `.webp` when the image was converted.                                                                                                   |
+| `mimeType`    | The stored type, after any conversion.                                                                                                                            |
+| `size`        | Bytes stored, after any processing.                                                                                                                               |
+| `dimensions`  | `{ width, height }`, or `null` when image processing did not read the file.                                                                                       |
+| `variants`    | Smaller copies of a public image as `{ url, width, height }`, for `srcset`. Empty without image processing, for private files and for images 356 px wide or less. |
+| `placeholder` | A ThumbHash of the image (about 30 characters of base64) for a blurred preview, or `null` without image processing.                                               |
+
+## Deleting files
+
+| Call             | What it removes                                                                                    |
+| ---------------- | -------------------------------------------------------------------------------------------------- |
+| `deleteFile(id)` | The `core_files` row and the stored bytes. Use this for anything `upload()` created.               |
+| `delete(key)`    | Only the bytes in the bucket. The row stays, pointing at nothing. Meant for adapter-level cleanup. |
+
+`deleteFile()` protects files that are still in use:
+
+| File state                                                 | Result                                                                                                     |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Unused                                                     | Deleted                                                                                                    |
+| Referenced by content, such as a Content Engine file field | `409` with `{ code: "FILE_IN_USE", content: true }`. Remove it from that content first                     |
+| Pinned only by old content revisions                       | `409` with `content: false` and the number of `revisions`. `{ force: true }` releases the pins and deletes |
+| A member's avatar or cover                                 | Deleted, and the avatar or cover is cleared                                                                |
+| Unknown id                                                 | `404`. Pass `ownerId` to delete only that user's upload                                                    |
+
+VitNode never deletes unused uploads by itself. Call `deleteFile()` when your plugin stops needing a file, such as when a note is deleted.
+
+## Storage keys
+
+Every upload is stored under a key built from the date, your `folder` and a random name:
+
+```
+{year}/{month}/{folder}/{uuid}{extension}
+2026/10/site-notes/cf8e90c3-49a4-4e21-abb5-27990e6459a3.webp
+```
+
+- `folder` may be nested, such as `site-notes/covers`. Each segment starts with a letter or digit and holds only letters, digits, `-` and `_`. Anything else, including `..`, throws.
+- The extension follows the stored type, so a converted image ends in `.webp`.
+- The adapter turns the key into the public URL, such as `{baseUrl}/api/uploads/{key}` on local disk.
+
+## Image processing
+
+With `storage.image` set, VitNode re-encodes JPEG, PNG, AVIF, TIFF and WebP uploads with [sharp](https://sharp.pixelplumbing.com/), converts them to WebP and records their dimensions. sharp is a native module, so leave `image` unset on Cloudflare Workers.
+
+```ts title="vitnode.api.config.ts"
+storage: {
+  adapter: LocalStorageAdapter(),
+  // [!code ++:5]
+  image: {
+    quality: 85, // 1-100, defaults to 85
+    webp: true, // false keeps the original format
+    maxPixels: 40_000_000, // width x height, defaults to 40 million
+  },
+},
+```
+
+- Without `image`, files are stored as uploaded and `dimensions` is `null`.
+- GIF and SVG are never converted. An image wider or taller than 16,383 px keeps its format, because WebP cannot hold it.
+- `maxPixels` guards against image bombs: tiny files that claim huge dimensions. VitNode refuses them with `400` before decoding.
+
+### Smaller sizes and placeholders
+
+Image processing also stores copies of each public image 320, 640, 1080 and 1920 px wide, keeping only those under 90% of its width. A 900 px photo gets 320 and 640. Copies share the original's format and quality: `cf8e….webp` gets `cf8e…-w640.webp`.
+
+Every processed image, private ones included, also gets a [ThumbHash](https://evanw.github.io/thumbhash/) placeholder. Both land in `core_files.metadata` as `variants` and `placeholder`. `RichTextContent` uses them for `srcset` and a blur-in. Show your own uploads the same way with `Img`:
+
+```tsx
+import { Img } from '@vitnode/core/components/ui/img'
+
+;<Img
+  alt={note.imageAlt}
+  height={image.height}
+  placeholder={image.placeholder}
+  sizes="(min-width: 48rem) 40rem, 100vw"
+  src={image.url}
+  variants={image.variants.map(({ url, width }) => ({ src: url, width }))}
+  width={image.width}
+/>
+```
+
+`deleteFile()` removes the copies with the original, and making a file private deletes its public copies. Copies are best-effort: if one fails, the upload still succeeds without it.
+
+To store files somewhere other than the built-in adapters, write a [custom adapter](/docs/dev/storage/custom-adapter).

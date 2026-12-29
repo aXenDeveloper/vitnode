@@ -1,12 +1,9 @@
-const UNSAFE_SEGMENTS: ReadonlySet<string> = new Set([
-  "__proto__",
-  "constructor",
-  "prototype",
-]);
+const isUnsafeSegment = (key: string) =>
+  key === "__proto__" || key === "constructor" || key === "prototype";
 
 /** Whether any segment of a dotted message path is one of the unsafe three. */
 export const isUnsafeMessagePath = (path: string): boolean =>
-  path.split(".").some(segment => UNSAFE_SEGMENTS.has(segment));
+  path.split(".").some(isUnsafeSegment);
 
 const defineOwn = (
   target: Record<string, unknown>,
@@ -28,9 +25,10 @@ export const pickMessages = (
   const result: Record<string, unknown> = {};
 
   for (const path of paths) {
-    if (typeof path !== "string" || isUnsafeMessagePath(path)) continue;
+    if (typeof path !== "string") continue;
 
     const keys = path.split(".");
+    if (keys.some(isUnsafeSegment)) continue;
     let src: Record<string, unknown> = obj as Record<string, unknown>;
     let dest = result;
 
@@ -52,8 +50,8 @@ export const pickMessages = (
 
       if (!Object.hasOwn(dest, key)) defineOwn(dest, key, {});
       const nextDest = dest[key];
-      // Only when an earlier path already put a leaf here. Overwriting it with
-      // a branch would silently drop the string that was picked first.
+      // An earlier path already included the entire branch. Never write into it.
+      if (nextDest === nextSrc) break;
       if (typeof nextDest !== "object" || nextDest === null) break;
 
       dest = nextDest as Record<string, unknown>;

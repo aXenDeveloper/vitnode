@@ -1,7 +1,12 @@
 import type { Editor } from "@tiptap/react";
 
+import {
+  ArrowsClockwiseIcon,
+  ArrowUUpLeftIcon,
+  CheckIcon,
+  SquareIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { CheckIcon, RefreshCwIcon, SquareIcon, Undo2Icon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -178,6 +183,7 @@ export const useQuickAskReview = ({
       quickAsk.close({ restoreFocus: true });
     },
     write: async (request: QuickAskRequest) => {
+      quickAsk.hold();
       await settle(runner.run(request));
     },
   };
@@ -197,7 +203,7 @@ export const QuickAskStreamingRow = ({
   return (
     <div className="flex items-center gap-3 ps-2" role="status">
       <Spinner className="text-primary size-4" />
-      <span className="max-w-64 truncate text-sm">{label}</span>
+      <span className="max-w-64 min-w-0 truncate text-sm">{label}</span>
       <Button
         aria-label={t("stop")}
         onClick={onStop}
@@ -205,7 +211,7 @@ export const QuickAskStreamingRow = ({
         type="button"
         variant="ghost"
       >
-        <SquareIcon aria-hidden="true" />
+        <SquareIcon aria-hidden="true" weight="duotone" />
       </Button>
     </div>
   );
@@ -267,11 +273,11 @@ export const QuickAskReviewBar = ({
         type="button"
         variant="ghost"
       >
-        <RefreshCwIcon aria-hidden="true" />
+        <ArrowsClockwiseIcon aria-hidden="true" />
         {t("retry")}
       </Button>
       <Button onClick={review.undo} size="sm" type="button" variant="ghost">
-        <Undo2Icon aria-hidden="true" />
+        <ArrowUUpLeftIcon aria-hidden="true" />
         {t("undo")}
       </Button>
       <Button autoFocus onClick={review.done} size="sm" type="button">

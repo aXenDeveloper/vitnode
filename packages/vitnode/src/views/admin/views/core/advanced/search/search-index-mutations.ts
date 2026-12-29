@@ -31,7 +31,6 @@ export const rebuildSearchIndexInBrowser: RebuildSearchIndex =
         args: { body: itemType ? { itemType } : {} },
         method: "post",
         module: "admin/debug",
-        options: { credentials: "include" },
         path: "/search/rebuild",
       });
 
@@ -52,7 +51,6 @@ export const clearSearchCollectionInBrowser: ClearSearchCollection =
         args: { body: { itemType } },
         method: "post",
         module: "admin/debug",
-        options: { credentials: "include" },
         path: "/search/clear",
       });
 

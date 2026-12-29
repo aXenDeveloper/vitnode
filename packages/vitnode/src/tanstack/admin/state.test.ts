@@ -65,9 +65,8 @@ describe("the status policy", () => {
   );
 
   it("refuses a 200 that carried no body", () => {
-    // The route's `200` is declared with a schema, so an empty one is a reply
-    // this layer cannot honour. Calling it a grant would hand `undefined` to
-    // everything that reads `session.permissions`.
+    // Calling it a grant would hand `undefined` to everything that reads
+    // `session.permissions`.
     expect(adminSessionReadFromStatus(200)).toEqual({
       httpStatus: 200,
       status: "api_error",
@@ -75,8 +74,7 @@ describe("the status policy", () => {
   });
 
   it("agrees with the no-body helper on every refusal", () => {
-    // Both reads go through the full mapper now, and plenty of callers still
-    // reach for the failure-only one - so the two must not be able to drift.
+    // Callers still use the failure-only mapper, so the two must not drift.
     for (const status of [401, 403, 429, 500]) {
       expect(adminSessionFailureFromStatus(status)).toEqual(
         adminSessionReadFromStatus(status),
@@ -127,10 +125,8 @@ describe("entering the AdminCP", () => {
   });
 
   it("lets an administrator with no permissions in", () => {
-    // Being *inside* the AdminCP and being able to *do* anything in it are
-    // different questions. Every core screen is reachable by URL to any
-    // administrator and gates its content instead; the nav hides the link and
-    // Hono refuses the data.
+    // Core screens are reachable by URL to any administrator and gate their
+    // content instead; Hono refuses the data.
     expect(canEnterAdmin(granted(EMPTY_STAFF_PERMISSION_SET))).toBe(true);
   });
 });
@@ -211,7 +207,6 @@ describe("checking one permission", () => {
     ).toBe(false);
   });
 
-  /** Root short-circuits, in every plugin and for every module. */
   it("grants everything to root", () => {
     const rootSet: StaffPermissionSet = { permissions: [], root: true };
 
@@ -225,8 +220,6 @@ describe("checking one permission", () => {
   });
 
   it("does not grant root to a denied session", () => {
-    // There is no session to be root *of*. The empty set is `root: false`, and
-    // this is the assertion that keeps it that way.
     expect(EMPTY_STAFF_PERMISSION_SET.root).toBe(false);
     expect(hasAdminPermission(denied, { module: "m", permission: "p" })).toBe(
       false,

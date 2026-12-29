@@ -1,5 +1,5 @@
+import { InfinityIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { InfinityIcon } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
 
 import {
@@ -24,12 +24,12 @@ export const AiUnlimitedPointsSummary = ({ usage }: { usage: AiUsage }) => {
   const format = useFormatter();
 
   return (
-    <div className="flex w-full items-start gap-3">
+    <div className="grid w-full grid-cols-[auto_minmax(0,1fr)] items-start gap-3 @sm:flex">
       <span
         aria-hidden
         className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-md"
       >
-        <InfinityIcon className="size-5" />
+        <InfinityIcon aria-hidden className="size-5" />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-sm font-medium">{t("unlimited")}</span>
@@ -42,7 +42,7 @@ export const AiUnlimitedPointsSummary = ({ usage }: { usage: AiUsage }) => {
           })}
         </span>
       </div>
-      <div className="flex shrink-0 flex-col items-end gap-0.5">
+      <div className="col-start-2 flex shrink-0 items-baseline gap-1.5 @sm:flex-col @sm:items-end @sm:gap-0.5">
         <span className="text-lg leading-none font-semibold tabular-nums">
           {formatAiPoints(usage.points.used, locale)}
         </span>

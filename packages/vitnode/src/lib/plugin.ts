@@ -24,8 +24,10 @@ import type { PluginRoutes } from "../routing/tree";
 import type { AdminNavItem as ResolvedAdminNavItem } from "../views/admin/layouts/sidebar/nav/nav-model";
 import type { ContentFormSkeletonControl } from "../views/admin/views/content/form/skeleton";
 import type { PluginNavigation } from "./nav-items";
+import type { PluginProfile } from "./profile-menu";
 
 import { assertPluginNavigation } from "./nav-items";
+import { assertPluginProfile } from "./profile-menu";
 
 export type {
   NavActionItemDefinition,
@@ -37,6 +39,24 @@ export type {
   PluginNavigation,
 } from "./nav-items";
 export { defineNavItem } from "./nav-items";
+export type {
+  PluginProfile,
+  ProfileComponentLoader,
+  ProfileExtensionProps,
+  ProfileMenuActionItem,
+  ProfileMenuContext,
+  ProfileMenuDialogItem,
+  ProfileMenuDialogProps,
+  ProfileMenuItemDefinition,
+  ProfileMenuLinkItem,
+  ProfileSlotDefinition,
+  ProfileTabDefinition,
+} from "./profile-menu";
+export {
+  defineProfileMenuItem,
+  defineProfileSlot,
+  defineProfileTab,
+} from "./profile-menu";
 
 interface AdminNavItem extends Pick<
   ResolvedAdminNavItem,
@@ -75,10 +95,10 @@ interface AdminNavItem extends Pick<
  * },
  * ```
  */
-export type AdminNavDeclaration = AdminNavItem & {
-  /** Nested links. Sub-items have no icon. */
-  items?: Omit<AdminNavItem, "icon">[];
-};
+export type AdminNavDeclaration = {
+  /** Nested links inherit the parent’s icon in the sidebar and search unless they supply their own. */
+  items?: AdminNavItem[];
+} & AdminNavItem;
 
 /** A content type, as much of it as the sidebar reads: what it is, and its icon. */
 export type AdminNavContentType = Pick<
@@ -99,7 +119,7 @@ export interface ContentContainerFrontendRegistration {
  * links - plus the widgets it offers on the AdminCP dashboard. A plugin exports
  * it as `adminNav` from its `admin/nav` module; the VitNode Vite plugin
  * discovers that export and lists it in the app's generated
- * `src/admin-nav.gen.ts`, which the AdminCP shell loads. Browser-safe.
+ * `src/generated/admin-nav.gen.ts`, which the AdminCP shell loads. Browser-safe.
  *
  * @example
  * ```tsx
@@ -166,7 +186,7 @@ export interface AdminDashboardWidget {
   defaultEnabled?: boolean;
   /** Height when first placed. Defaults to `1`. */
   defaultRows?: AdminDashboardWidgetRows;
-  /** Width when first placed. Defaults to `minSpan`. */
+  /** Initial width in thirds. Medium widgets can share a fresh board equally. Defaults to `minSpan`. */
   defaultSpan?: AdminDashboardWidgetSpan;
   /**
    * Renders the body edge to edge inside the widget's panel, without its
@@ -176,7 +196,7 @@ export interface AdminDashboardWidget {
   icon?: React.ReactNode;
   /** Unique within the plugin; the board namespaces it as `{pluginId}:{id}`. */
   id: string;
-  /** The narrowest the admin can resize it to. Defaults to `1`. */
+  /** Minimum width. Values 1, 2 and 3 allow a quarter, two thirds and full width respectively. Defaults to `1`. */
   minSpan?: AdminDashboardWidgetSpan;
   /**
    * Hides the widget from admins without this admin permission - a reference
@@ -261,7 +281,7 @@ export interface ContentTypeFrontendRegistration {
  * A plugin's Content Engine AdminCP screens: custom cells, fields and form
  * layouts per content type. A plugin exports it as `adminContent` from its
  * `admin/content` module; the VitNode Vite plugin lists it in the app's
- * generated `src/content-registry.gen.ts`, which the app loads lazily before an
+ * generated `src/generated/content-registry.gen.ts`, which the app loads lazily before an
  * `/admin/content` route runs. Browser-safe, but heavy - it carries editor code.
  */
 export interface ContentFrontendPluginSource {
@@ -369,14 +389,9 @@ export interface BuildPluginReturn<P extends string = string> {
    * Every locale file this plugin ships, as literal `*.json` specifiers an
    * app's bundler can resolve - `{ en: "@acme/blog/locales/en.json" }`.
    *
-   * Declared rather than derived from `pluginId`, because where a package keeps
-   * its JSON is the package's own business and its `exports` map is what
-   * decides whether a path resolves at all.
-   *
-   * This is what an app's translations are actually loaded from. `messages`
-   * below is the plugin's own barrel, whose `import("./en.json")` is relative
-   * to the plugin's build output and so is a specifier no host bundler can
-   * follow.
+   * An app's translations are loaded from this. `messages` below is the
+   * plugin's own barrel, whose `import("./en.json")` is relative to the
+   * plugin's build output, which no host bundler can follow.
    */
   localeFiles?: LocaleFilesMap;
   /** The plugin's generated manifest (`src/manifest.gen.ts`). */
@@ -404,6 +419,23 @@ export interface BuildPluginReturn<P extends string = string> {
   navigation?: PluginNavigation;
   /** The plugin's npm package name, taken from `manifest.id`. */
   pluginId: P;
+  /**
+   * What the plugin adds to member profiles: items in the "…" menu
+   * (`defineProfileMenuItem`), tabs after **Timeline** (`defineProfileTab`),
+   * and blocks beside the name, above the timeline or in the profile card
+   * (`defineProfileSlot`).
+   *
+   * @example
+   * ```ts
+   * profile: {
+   *   menuItems: [reportMemberItem],
+   *   tabs: [reviewsTab],
+   *   sidebar: [ratingSlot],
+   *   title: [writeReviewSlot],
+   * },
+   * ```
+   */
+  profile?: PluginProfile;
 
   /** The plugin's pages, mounted into the app's router. */
   routes?: PluginRoutes;
@@ -426,8 +458,8 @@ export type BuildPluginOptions<P extends string> = Omit<
  * code out of everything it references.
  *
  * @throws When `manifest` is malformed (an invalid icon name or update source
- * URL), or `navigation` lists an item twice or a header action that is not
- * one of its action items.
+ * URL), `navigation` lists an item twice or a header action that is not
+ * one of its action items, or `profile.menuItems` lists an id twice.
  *
  * @example
  * ```ts
@@ -453,6 +485,7 @@ export function buildPlugin<const P extends string>({
 }: BuildPluginOptions<P>): BuildPluginReturn<P> {
   assertPluginManifest(manifest.id, manifest, "buildPlugin()");
   assertPluginNavigation(manifest.id, props.navigation);
+  assertPluginProfile(manifest.id, props.profile);
 
   return { ...props, manifest, pluginId: manifest.id };
 }

@@ -1,25 +1,27 @@
 import type { Editor } from "@tiptap/react";
 
 import {
-  CircleCheckIcon,
-  CodeSquareIcon,
-  Heading1Icon,
-  Heading2Icon,
-  Heading3Icon,
+  CheckCircleIcon,
+  CodeBlockIcon,
+  EyeSlashIcon,
   InfoIcon,
   ListChecksIcon,
   ListIcon,
-  ListOrderedIcon,
+  ListNumbersIcon,
   MinusIcon,
-  OctagonAlertIcon,
-  PilcrowIcon,
-  QuoteIcon,
-  SmileIcon,
+  ParagraphIcon,
+  QuotesIcon,
+  SmileyIcon,
   TableIcon,
-  TriangleAlertIcon,
-} from "lucide-react";
+  TextHOneIcon,
+  TextHThreeIcon,
+  TextHTwoIcon,
+  WarningIcon,
+  WarningOctagonIcon,
+} from "@phosphor-icons/react/ssr";
 
 import { togglePanel } from "./panel";
+import { toggleSpoiler } from "./spoiler/commands";
 
 export const BLOCK_COMMAND_GROUPS = ["text", "lists", "insert"] as const;
 
@@ -40,6 +42,7 @@ export type BlockCommandId =
   | "panel_warning"
   | "paragraph"
   | "quote"
+  | "spoiler"
   | "table"
   | "task_list";
 
@@ -55,70 +58,70 @@ export const BLOCK_COMMANDS: BlockCommand[] = [
   {
     id: "paragraph",
     group: "text",
-    icon: <PilcrowIcon />,
+    icon: <ParagraphIcon aria-hidden weight="duotone" />,
     keywords: ["text", "normal", "paragraph"],
     run: editor => editor.chain().focus().setParagraph().run(),
   },
   {
     id: "heading_1",
     group: "text",
-    icon: <Heading1Icon />,
+    icon: <TextHOneIcon aria-hidden />,
     keywords: ["h1", "heading", "title"],
     run: editor => editor.chain().focus().setHeading({ level: 1 }).run(),
   },
   {
     id: "heading_2",
     group: "text",
-    icon: <Heading2Icon />,
+    icon: <TextHTwoIcon aria-hidden />,
     keywords: ["h2", "heading", "subtitle"],
     run: editor => editor.chain().focus().setHeading({ level: 2 }).run(),
   },
   {
     id: "heading_3",
     group: "text",
-    icon: <Heading3Icon />,
+    icon: <TextHThreeIcon aria-hidden />,
     keywords: ["h3", "heading"],
     run: editor => editor.chain().focus().setHeading({ level: 3 }).run(),
   },
   {
     id: "quote",
     group: "text",
-    icon: <QuoteIcon />,
+    icon: <QuotesIcon aria-hidden weight="duotone" />,
     keywords: ["quote", "blockquote", "citation"],
     run: editor => editor.chain().focus().toggleBlockquote().run(),
   },
   {
     id: "bullet_list",
     group: "lists",
-    icon: <ListIcon />,
+    icon: <ListIcon aria-hidden />,
     keywords: ["bullet", "list", "ul", "unordered"],
     run: editor => editor.chain().focus().toggleBulletList().run(),
   },
   {
     id: "ordered_list",
     group: "lists",
-    icon: <ListOrderedIcon />,
+    icon: <ListNumbersIcon aria-hidden />,
     keywords: ["numbered", "list", "ol", "ordered"],
     run: editor => editor.chain().focus().toggleOrderedList().run(),
   },
   {
     id: "task_list",
     group: "lists",
-    icon: <ListChecksIcon />,
+    icon: <ListChecksIcon aria-hidden />,
     keywords: ["task", "todo", "checkbox", "list"],
     run: editor => editor.chain().focus().toggleTaskList().run(),
   },
   {
     id: "code_block",
     group: "insert",
-    icon: <CodeSquareIcon />,
+    icon: <CodeBlockIcon aria-hidden />,
     keywords: ["code", "snippet", "pre"],
     run: editor => editor.chain().focus().toggleCodeBlock().run(),
   },
   {
     id: "table",
     group: "insert",
-    icon: <TableIcon />,
+    icon: <TableIcon aria-hidden weight="duotone" />,
     keywords: ["table", "grid", "rows"],
     run: editor =>
       editor
@@ -130,42 +133,49 @@ export const BLOCK_COMMANDS: BlockCommand[] = [
   {
     id: "divider",
     group: "insert",
-    icon: <MinusIcon />,
+    icon: <MinusIcon aria-hidden />,
     keywords: ["divider", "hr", "line", "separator"],
     run: editor => editor.chain().focus().setHorizontalRule().run(),
   },
   {
     id: "emoji",
     group: "insert",
-    icon: <SmileIcon />,
+    icon: <SmileyIcon aria-hidden weight="duotone" />,
     keywords: ["emoji", "smile", "reaction"],
     run: editor => editor.chain().focus().insertContent(":").run(),
   },
   {
+    id: "spoiler",
+    group: "insert",
+    icon: <EyeSlashIcon aria-hidden weight="duotone" />,
+    keywords: ["spoiler", "hide", "hidden", "collapse"],
+    run: toggleSpoiler,
+  },
+  {
     id: "panel_info",
     group: "insert",
-    icon: <InfoIcon />,
+    icon: <InfoIcon aria-hidden weight="duotone" />,
     keywords: ["panel", "info", "note", "callout"],
     run: editor => togglePanel(editor, "info"),
   },
   {
     id: "panel_warning",
     group: "insert",
-    icon: <TriangleAlertIcon />,
+    icon: <WarningIcon aria-hidden weight="duotone" />,
     keywords: ["panel", "warning", "caution", "callout"],
     run: editor => togglePanel(editor, "warning"),
   },
   {
     id: "panel_success",
     group: "insert",
-    icon: <CircleCheckIcon />,
+    icon: <CheckCircleIcon aria-hidden weight="duotone" />,
     keywords: ["panel", "success", "done", "callout"],
     run: editor => togglePanel(editor, "success"),
   },
   {
     id: "panel_error",
     group: "insert",
-    icon: <OctagonAlertIcon />,
+    icon: <WarningOctagonIcon aria-hidden weight="duotone" />,
     keywords: ["panel", "error", "danger", "callout"],
     run: editor => togglePanel(editor, "error"),
   },

@@ -35,6 +35,7 @@ export const SESSION_AUTHORIZATION = {
   passkeys: { enabled: false, problems: [] },
   password: { enabled: true },
   ssoAdapters: [],
+  twoFactor: { passkeysCount: true, requireForAdmins: false },
 } satisfies EnvVariablesVitNode["core"]["authorization"];
 
 const MEMBER_ROLE_ID = 2;

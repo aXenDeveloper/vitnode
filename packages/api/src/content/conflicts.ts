@@ -272,6 +272,7 @@ export const parseContentDuplicateRejection = (
  */
 export const zodContentPublicWriteRejection = z.object({
   code: z.enum([
+    CONTENT_PUBLIC_WRITE_CODES.filtered,
     CONTENT_PUBLIC_WRITE_CODES.forbidden,
     CONTENT_PUBLIC_WRITE_CODES.invalidInput,
     CONTENT_PUBLIC_WRITE_CODES.notFound,

@@ -1,6 +1,6 @@
+import { EyeSlashIcon, ShieldIcon } from "@phosphor-icons/react/ssr";
 import { CONTENT_HIDDEN_REASON_MAX_LENGTH } from "@vitnode/api/content/const";
 import { cn } from "cn";
-import { EyeOffIcon, ShieldIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
 
@@ -85,6 +85,7 @@ const ContentCommentHideForm = ({
                   <ShieldIcon
                     aria-hidden="true"
                     className="mt-1 size-3.5 shrink-0"
+                    weight="duotone"
                   />
                   <PopoverDescription
                     className="flex-1 text-pretty"
@@ -116,7 +117,7 @@ const ContentCommentHideForm = ({
           {t("form.cancel")}
         </Button>
         <AutoFormSubmitButton>
-          <EyeOffIcon aria-hidden="true" />
+          <EyeSlashIcon aria-hidden="true" weight="duotone" />
           {t("visibility.hide.action")}
         </AutoFormSubmitButton>
       </div>

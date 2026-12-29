@@ -1,10 +1,11 @@
-import { Link } from "@tanstack/react-router";
 import {
-  BadgeCheckIcon,
-  ExternalLinkIcon,
-  MailWarningIcon,
+  ArrowSquareOutIcon,
+  EnvelopeSimpleIcon,
+  LockKeyIcon,
+  SealCheckIcon,
   ShieldIcon,
-} from "lucide-react";
+} from "@phosphor-icons/react/ssr";
+import { Link } from "@tanstack/react-router";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -17,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { UserCoverImage } from "@/components/user-cover-image";
+import { sharedPagePart } from "@/tanstack/view-transitions/shared";
 
 import type { UpdateAdminUser } from "./user-fields-content";
 import type {
@@ -62,6 +64,7 @@ const VerifyEmailButton = ({
       }}
       variant="outline"
     >
+      <SealCheckIcon aria-hidden weight="duotone" />
       {t("action")}
     </Button>
   );
@@ -114,6 +117,7 @@ export const UserIdentityCard = ({
             loading="eager"
             size={112}
             user={user}
+            {...sharedPagePart("avatar")}
           />
           {canEdit && (
             <div className="absolute inset-e-0 bottom-0">
@@ -139,6 +143,7 @@ export const UserIdentityCard = ({
             label={t("editName")}
             onUpdate={onUpdate}
             value={user.name}
+            valueAttributes={sharedPagePart("title")}
             valueClassName="text-foreground inline text-2xl font-semibold"
           />
           <div className="flex min-w-0 items-center gap-1">
@@ -156,18 +161,24 @@ export const UserIdentityCard = ({
           <div className="flex flex-wrap justify-center gap-1.5 pt-1">
             {user.isStaff && (
               <Badge variant="secondary">
-                <ShieldIcon />
+                <ShieldIcon aria-hidden weight="duotone" />
                 {t("badges.staff")}
               </Badge>
             )}
+            {user.isHeld ? (
+              <Badge variant="warning">
+                <LockKeyIcon aria-hidden weight="duotone" />
+                {t("badges.held")}
+              </Badge>
+            ) : null}
             {user.emailVerified ? (
               <Badge variant="success">
-                <BadgeCheckIcon />
+                <SealCheckIcon aria-hidden weight="duotone" />
                 {t("badges.verified")}
               </Badge>
             ) : (
               <Badge variant="warning">
-                <MailWarningIcon />
+                <EnvelopeSimpleIcon aria-hidden weight="duotone" />
                 {t("badges.unverified")}
               </Badge>
             )}
@@ -202,7 +213,7 @@ export const UserIdentityCard = ({
                 render={<Link target="_blank" to={`/users/${user.nameCode}`} />}
                 variant="outline"
               >
-                {t("goToProfile")} <ExternalLinkIcon />
+                {t("goToProfile")} <ArrowSquareOutIcon aria-hidden />
               </Button>
             ) : null}
           </div>

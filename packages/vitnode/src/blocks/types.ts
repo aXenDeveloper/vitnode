@@ -57,7 +57,10 @@ export type BlockComponent<
   TVariant extends string = string,
 > = ComponentType<BlockComponentProps<TData, TVariant>>;
 
-export type BlockIcon = ComponentType<{ className?: string }>;
+export type BlockIcon = ComponentType<{
+  className?: string;
+  weight?: "duotone";
+}>;
 
 /**
  * A widget as the browser registers it: the schema the API validates against
@@ -78,7 +81,7 @@ export type AnyBlockDefinition = BlockDefinition;
 
 /**
  * A plugin's widgets as the browser registers them, collected into the app's
- * generated `src/blocks.gen.ts`. The API registers the same ids from schemas
+ * generated `src/generated/blocks.gen.ts`. The API registers the same ids from schemas
  * (`buildApiPlugin({ blocks })`), so both sides namespace them identically.
  */
 export type BlockPluginSource<

@@ -23,12 +23,9 @@ export interface ContentUploadRejection {
   code: string;
   message: string;
   /**
-   * The rule that refused it, when the browser can say it better.
-   *
-   * Present only for the three codes the uploader can render itself from the
-   * field's own limits, in the reader's own language. Absent for everything else
-   * - a misconfigured adapter, a corrupt file, a permission problem - where the
-   * server's own sentence is the most useful thing anybody has.
+   * The rule that refused it, for the three codes the uploader words itself from
+   * the field's own limits. Absent for everything else, where the server's own
+   * message is shown.
    */
   reason?: FileRejectionReason;
 }
@@ -55,12 +52,8 @@ const clamp = (value: string): string =>
     : value;
 
 /**
- * What a status alone is worth saying, when the body said nothing usable.
- *
- * A last resort, and each one still names something actionable. `413` is the
- * important one: a body rejected by the platform - a proxy, a serverless
- * function's own limit - never reaches the route, so no `maxBytes` check ran and
- * there is no JSON to read. "Too large for this server" is the honest reading.
+ * The message when the body said nothing usable. A `413` comes from the platform
+ * (a proxy, a serverless limit) before the route's own `maxBytes` check runs.
  */
 const fromStatus = (status: number): string => {
   if (status === 413) {
@@ -81,21 +74,13 @@ const fromStatus = (status: number): string => {
 };
 
 /**
- * Reads whatever the route actually said.
+ * Reads the reason out of a failed upload, which can answer in three shapes:
  *
- * Three layers, in order, because a failing upload can answer in three shapes
- * and the *first* version of this only understood one of them:
- *
- * 1. **JSON `{ code, message }`** - what the generated route answers with.
- * 2. **Plain text** - what Hono renders an `HTTPException` message as, which is
- *    every guard outside the route's own body: rate limiting, CSRF, the admin
- *    session gate. Discarding it is what turned "Storage provider not found"
- *    into "please try again", and left an admin retrying a misconfiguration.
- * 3. **The status** - for an HTML error page from a proxy, or an empty body.
- *
- * `error` is read as well as `message`: the core error middleware answers with
- * `{ error }`, and a body that names the problem should be shown whichever key
- * it arrived under.
+ * 1. **JSON `{ code, message }`** from the generated route, or `{ error }` from
+ *    the core error middleware.
+ * 2. **Plain text**, how Hono renders an `HTTPException` from a guard outside
+ *    the route's body: rate limiting, CSRF, the admin session gate.
+ * 3. **The status** alone, for a proxy's HTML error page or an empty body.
  */
 const readRejection = async (
   response: Response,
@@ -120,23 +105,21 @@ const readRejection = async (
 
       if (message !== null) {
         const code = typeof body.code === "string" ? body.code : fallback.code;
+        const reason = contentFileRejectionReason(code);
 
         return {
           code,
           message: clamp(message),
-          ...(contentFileRejectionReason(code) === undefined
-            ? {}
-            : { reason: contentFileRejectionReason(code) }),
+          ...(reason === undefined ? {} : { reason }),
         };
       }
     }
   } catch {
-    // Not JSON. The text branch below is the interesting one.
+    // Not JSON: read as text below.
   }
 
   const text = raw.trim();
-  // An HTML error page is a proxy talking, not the API - showing its markup
-  // would be worse than saying nothing about it.
+  // An HTML error page comes from a proxy, not the API: don't show its markup.
   if (text !== "" && !text.startsWith("<") && text.length < 2000) {
     return { ...fallback, message: clamp(text) };
   }
@@ -147,15 +130,11 @@ const readRejection = async (
 /**
  * Uploads one file for one `file` field and returns its descriptor.
  *
- * **This is the only path binary data takes.** It is a `multipart/form-data`
- * `POST` from the browser to the generated API route, driven by TanStack Query.
- * Nothing is base64-encoded into a mutation body, where an image would be
- * buffered whole and capped by a platform body limit that has nothing to do
- * with the field's `maxBytes`. The content mutation that follows is ordinary
- * JSON carrying the identifier this returns.
+ * **This is the only path binary data takes**: a `multipart/form-data` `POST` to
+ * the generated API route. The content mutation that follows is JSON carrying
+ * the identifier this returns.
  *
- * A failure becomes a {@link ContentUploadError} carrying the reason the server
- * gave - never a generic sentence when the server wrote a specific one.
+ * @throws {@link ContentUploadError} with the reason the server gave.
  */
 export const uploadContentFile = async ({
   field,
@@ -180,9 +159,8 @@ export const uploadContentFile = async ({
       prefixPath: "/admin",
     });
   } catch (error) {
-    // `rawApiFetch` throws rather than returning on a 500, and its message
-    // carries the response body after a newline. The body is the part worth
-    // reading - the URL in front of it is not something to show an editor.
+    // `rawApiFetch` throws on a 500, with the URL and then, after a newline, the
+    // response body in its message. Only the body is worth showing.
     const detail =
       error instanceof Error ? error.message.split("\n").pop() : "";
 
@@ -197,7 +175,5 @@ export const uploadContentFile = async ({
 
   if (!response.ok) throw new ContentUploadError(await readRejection(response));
 
-  // Parsed rather than cast: this value goes straight into the form, and the
-  // descriptor is the one shape every surface agrees on.
   return zodContentFileDescriptor.parse(await response.json());
 };

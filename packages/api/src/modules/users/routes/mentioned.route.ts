@@ -6,6 +6,7 @@ import {
   loadMentionedUsers,
   MENTIONED_USERS_MAX_IDS,
 } from "@/models/mentions/users";
+import { json } from "@/modules/openapi";
 
 const parseIds = (value: string): number[] => [
   ...new Set(
@@ -34,22 +35,18 @@ export const mentionedUsersRoute = buildRoute({
       400: {
         description: `No valid id, or more than ${MENTIONED_USERS_MAX_IDS}`,
       },
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              users: z.array(
-                z.object({
-                  id: z.number(),
-                  name: z.string(),
-                  nameCode: z.string(),
-                }),
-              ),
+      200: json(
+        z.object({
+          users: z.array(
+            z.object({
+              id: z.number(),
+              name: z.string(),
+              nameCode: z.string(),
             }),
-          },
-        },
-        description: "Members found",
-      },
+          ),
+        }),
+        "Members found",
+      ),
     },
   },
   handler: async c => {

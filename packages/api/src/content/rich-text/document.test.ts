@@ -157,6 +157,12 @@ describe("zodRichTextDocument", () => {
 });
 
 describe("isRichTextEmpty", () => {
+  it("handles more children than can be passed as function arguments", () => {
+    const content = Array<RichTextNode>(150_000).fill({ type: "paragraph" });
+    content[0] = { type: "text", text: "visible" };
+    expect(isRichTextEmpty({ type: "doc", content })).toBe(false);
+  });
+
   it.each<[string, null | RichTextDocument]>([
     ["nothing", null],
     ["a bare document", { type: "doc" }],

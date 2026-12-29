@@ -1,0 +1,139 @@
+---
+title: Development server
+description: Start a VitNode app, API app or plugin package in development with vitnode dev, including database setup, ports, hosts and shortcuts.
+icon: Play
+---
+
+`vitnode dev` starts the project in the current folder in development: a Vite dev server for an app, a watching process for an API app, and tsdown plus the type checker for a plugin. Run it through the `dev` script:
+
+```bash
+pnpm dev
+```
+
+In a Turborepo workspace, `pnpm dev` at the root builds every plugin, prepares the database and starts each package's own `dev` script.
+
+## Start an app
+
+```txt
+◆ VitNode
+  Development
+
+  ✓ Loading configuration  31ms
+  ✓ Checking database schema  1.2s
+  ✓ Database connected  up to date
+  ✓ 2 plugins loaded
+  ✓ Starting dev server  2.6s
+
+  Web       http://localhost:3000
+  AdminCP   http://localhost:3000/admin
+  API       http://localhost:3000/api
+────────────────────────────────────────
+GET   /                                   200   180ms
+GET   /api/@vitnode/core/users/session    200     6ms
+HMR   src/routes/_main/index.tsx
+```
+
+The URLs are the ones Vite bound; `API` appears when the app also serves the API. Below the line, the CLI logs page loads, API calls, server functions, non-GET requests and hot updates (`HMR`). Requests for scripts, styles and images are left out.
+
+### Choose the port and host
+
+The port is the first one set of: `--port`, `PORT`, `server.port` in `vite.config.ts`, then `3000`.
+
+```bash
+vitnode dev --port 4000
+vitnode dev --host              # listen on every address
+vitnode dev --host 127.0.0.1    # listen on one address
+```
+
+With `--host`, a `Network` row shows the address other devices, such as your phone, can open.
+
+### Keyboard shortcuts
+
+In an interactive terminal, type a key and press <kbd>Enter</kbd>:
+
+| Key | Action        |
+| --- | ------------- |
+| `o` | Open the site |
+| `a` | Open AdminCP  |
+| `r` | Restart       |
+| `q` | Quit          |
+
+<kbd>Ctrl</kbd>+<kbd>C</kbd> closes the dev server and every watcher it started.
+
+## Database setup before the server starts
+
+When the app owns the database (it has `drizzle.config.ts` and `src/vitnode.api.config.ts`), `vitnode dev` prepares it before serving any request:
+
+1. Generates a migration when the schema differs from the last one.
+2. Applies pending migrations.
+3. Seeds what every installation needs: languages, roles and permissions.
+
+When drizzle-kit needs to ask whether a column was renamed and the terminal isn't interactive, the CLI skips generation with a warning. Run `vitnode db generate` yourself to answer it. See [Database commands](/docs/dev/cli/database).
+
+In a Turborepo workspace, the root `dev` script is `turbo dev -- --no-db-prepare`. Turborepo runs the database owner's `db:prepare` once before every `dev` task, and `--no-db-prepare` stops each `vitnode dev` from repeating it.
+
+## Start an API app
+
+In a folder with `src/vitnode.api.config.ts` and no Vite config, `vitnode dev` runs your API with a file watcher:
+
+```txt
+  API       http://localhost:8000/api
+  Runtime   Node (tsx watch)
+```
+
+The port is `--port`, then `PORT`, then `8000`, passed to your API as `PORT`. `--host` is passed as `HOST`; a bare `--host` means `0.0.0.0`.
+
+The API runs on Bun with `bun --watch` when any of these is true, and otherwise on Node with `tsx watch`:
+
+- `package.json` has `"vitnode": { "runtime": "bun" }`. `"node"` there forces Node.
+- You started the script with Bun (`bun run dev`).
+- The nearest `packageManager` field says `bun@...`.
+- The nearest lockfile is `bun.lock` or `bun.lockb`.
+
+## Develop a plugin package
+
+In a plugin package, `vitnode dev` regenerates `types/api-registry.gen.d.ts` (when there is a `src/config.api.ts`) and `src/manifest.gen.ts`. It then watches `src` with tsdown and runs `tsc` in watch mode for type errors and declarations. Apps import the plugin's `dist`, so they reload as you save.
+
+```txt
+◆ VitNode
+  Plugin development - site-notes
+
+  ✓ API registry generated
+  ✓ Plugin manifest generated
+  ● Watching sources - apps using this plugin reload as dist/ changes
+
+tsdown js    Rebuilt in 71ms.
+4:12:07 PM - Found 0 errors. Watching for file changes.
+tsc    types 2 declarations updated in 9ms.
+```
+
+JavaScript is rebuilt within milliseconds of a save. Declarations follow once `tsc` has checked the change, and only changed ones are written. A syntax error is printed and the next save rebuilds. If a watcher fails to start, such as when tsdown isn't installed, the CLI stops the others and exits with `1`. See [Build and watch a plugin](/docs/dev/plugins/build) for what your app sees during a rebuild.
+
+### Run without the type checker
+
+`tsc --watch` is the largest part of a plugin watcher's memory. Turn it off when memory runs short. tsdown still writes the JavaScript and a short `tsc --noCheck` after each save writes the declarations, so apps reload as before.
+
+| Scope | How |
+| --- | --- |
+| One package | `vitnode dev --no-typecheck` |
+| Every package the workspace starts | `VITNODE_DEV_TYPECHECK=0 pnpm dev` (`0` or `false`). In PowerShell, run `$env:VITNODE_DEV_TYPECHECK = "0"` first |
+
+The CLI confirms the mode on start:
+
+```txt
+  ● Watching sources - apps using this plugin reload as dist/ changes
+  Type checking is off - your editor and `vitnode build` still report type errors
+```
+
+Your editor still shows type errors, and `vitnode build` always type checks, so a build or CI run still fails on them. The option affects only plugin packages.
+
+With type checking off, the watcher waits 750 ms after an edit and runs at most two declaration builds at a time across the workspace. Changes to a dependency's generated JavaScript or source maps don't start one. None of these settings changes the production build:
+
+| Variable | Effect |
+| --- | --- |
+| `VITNODE_DEV_DECLARATION_JOBS=1` | One declaration build at a time, for less memory |
+| `VITNODE_DEV_SOURCEMAPS=0` | Skip package JavaScript source maps while watching |
+
+<Callout type="info" title="Turborepo passes only the variables it knows">
+  A workspace from `create-vitnode-app` lists `VITNODE_DEV_TYPECHECK`, `VITNODE_DEV_DECLARATION_JOBS` and `VITNODE_DEV_SOURCEMAPS` under `passThroughEnv` of the `dev` task in `turbo.json`. In an older workspace, add them there.
+</Callout>

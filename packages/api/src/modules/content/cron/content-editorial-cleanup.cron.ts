@@ -3,7 +3,6 @@ import {
   CONTENT_SCHEDULE_RETENTION_DAYS,
 } from "@/content/const";
 import { cleanupStaleContentDrafts } from "@/content/server/live-store";
-import { cleanupStaleContentDocuments } from "@/content/server/live/document-store";
 import { pruneContentRevisions } from "@/content/server/revisions-model";
 import { pruneContentSchedules } from "@/content/server/schedules-model";
 import { buildCron } from "@/lib/cron";
@@ -35,6 +34,8 @@ export const contentEditorialCleanupCron = buildCron({
       knownContentTypeIds: known,
     });
 
+    const { cleanupStaleContentDocuments } =
+      await import("@/content/server/live/document-store");
     const live = await cleanupStaleContentDrafts(c);
     const documents = await cleanupStaleContentDocuments(c);
 

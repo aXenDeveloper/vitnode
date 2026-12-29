@@ -1,9 +1,11 @@
+import type { SiteNavigationIconId } from "@vitnode/api/lib/site-navigation-display";
+
 import type { NavItemAction } from "@/lib/nav-items";
 import type {
   NavigationHeaderItemConfig,
   NavigationIcon,
   NavigationItemConfig,
-  NavigationLinkConfig,
+  NavigationDropdownLinkConfig,
 } from "@/lib/navigation";
 
 import { isNavigationItemConfig } from "@/lib/navigation";
@@ -12,10 +14,17 @@ export const HEADER_HREF = {
   home: "/",
 } as const;
 
+/** Keep published menu IDs lazy. Configured menus provide their own components. */
+export type HeaderNavIcon = NavigationIcon | SiteNavigationIconId;
+
 export interface HeaderNavChildItem {
+  /** Optional heading starting a group or the single card beside the link groups. */
+  presentation?:
+    | { type: "group"; heading: string }
+    | { type: "featured"; image?: string };
   description?: string;
   href: string;
-  icon?: NavigationIcon;
+  icon?: HeaderNavIcon;
   id: string;
   isOpenInNewTab?: boolean;
   label: string;
@@ -28,7 +37,7 @@ export interface HeaderNavItem extends HeaderNavChildItem {
 /** A bottom-bar tab that opens a plugin's panel instead of a page. */
 export interface HeaderNavActionItem {
   action: NavItemAction;
-  icon?: NavigationIcon;
+  icon?: HeaderNavIcon;
   id: string;
   label: string;
 }
@@ -50,14 +59,21 @@ export const bottomBarLinks = (
 export type HeaderNavTranslate = (key: string) => string | undefined;
 
 const headerNavChildFrom = (
-  link: NavigationLinkConfig,
+  link: NavigationDropdownLinkConfig,
   id: string,
   translate: HeaderNavTranslate,
 ): HeaderNavChildItem => {
   const description =
     link.description === undefined ? undefined : translate(link.description);
 
+  const layout = link.presentation;
+  const presentation =
+    layout?.type === "group"
+      ? { ...layout, heading: translate(layout.heading) ?? layout.heading }
+      : layout;
+
   return {
+    ...(presentation ? { presentation } : {}),
     href: link.href,
     id,
     label: translate(link.title) ?? link.title,
@@ -87,7 +103,7 @@ export const headerNavItemsFrom = ({
   translate: HeaderNavTranslate;
 }): HeaderNavItem[] => {
   const entryOf = (
-    link: NavigationItemConfig | NavigationLinkConfig,
+    link: NavigationItemConfig | NavigationDropdownLinkConfig,
     id: string,
   ): HeaderNavChildItem[] => {
     if (!isNavigationItemConfig(link)) {

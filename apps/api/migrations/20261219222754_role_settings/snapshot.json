@@ -1,0 +1,180 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f8a34a49-3422-4965-a15f-63a6e3c9ec68",
+  "prevIds": [
+    "bd3ea64b-f232-4736-9b55-a3f150c14192",
+    "04d93f40-c524-4447-a730-14bc48cbdbbb"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_role_settings"
+      ],
+      "writes": [
+        "s|tbl|public.core_role_settings",
+        "n|tbl|public.core_role_settings",
+        "e|tbl|public.core_role_settings",
+        "n|rel|public.core_role_settings",
+        "n|type|public.core_role_settings",
+        "n|rel|public.core_role_settings_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_role_settings"
+      ],
+      "writes": [
+        "s|fk|public.core_role_settings.core_role_settings_roleId_core_roles_id_fkey",
+        "n|fk|public.core_role_settings.core_role_settings_roleId_core_roles_id_fkey",
+        "e|fk|public.core_role_settings.core_role_settings_roleId_core_roles_id_fkey",
+        "n|con|public.core_role_settings.core_role_settings_roleId_core_roles_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_role_settings",
+        "n|sch|public",
+        "n|tbl|public.core_roles",
+        "n|sch|public",
+        "n|col|public.core_role_settings.roleId",
+        "n|col|public.core_roles.id",
+        "e|uniqueness|public.core_roles.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "core_role_settings",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_settings",
+        "name": "roleId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_settings",
+        "name": "pluginId",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_settings",
+        "name": "key",
+        "type": "varchar(100)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_settings",
+        "name": "value",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_settings",
+        "name": "updatedAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_settings",
+        "name": "core_role_settings_roleId_core_roles_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "roleId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_roles",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_settings",
+        "name": "core_role_settings_pkey",
+        "columns": [
+          "roleId",
+          "pluginId",
+          "key"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

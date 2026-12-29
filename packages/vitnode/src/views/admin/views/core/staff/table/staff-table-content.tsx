@@ -1,9 +1,14 @@
 import type { PermissionStaffType } from "@vitnode/api/lib/permission-staff";
 
+import {
+  LockIcon,
+  PencilIcon,
+  ShieldStarIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
-import { LockIcon, PencilIcon, ShieldUserIcon, Trash2Icon } from "lucide-react";
 import { toast } from "sonner";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
 
 import type { AdminMutationResult } from "@/views/admin/views/core/shared/admin-mutation";
 import type {
@@ -14,11 +19,14 @@ import type {
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { DateFormat } from "@/components/date-format";
 import { RoleFormat } from "@/components/role-format";
+import { resolveRoleName } from "@/components/role-name";
 import { useAdminStaffPermission } from "@/components/staff-permission/provider";
 import { ContentDataTable } from "@/components/table/content";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { sharedItemPart } from "@/tanstack/view-transitions/shared";
+import { isAdminConfirmationCancelled } from "@/views/admin/views/core/shared/admin-mutation";
 import { adminStaffPermissions } from "@/views/admin/views/core/shared/admin-permissions";
 import {
   STAFF_TYPE_SEGMENT,
@@ -51,16 +59,20 @@ const StaffRowActions = ({
 }) => {
   const t = useTranslations("admin.staff");
   const tGlobal = useTranslations("core.global");
+  const locale = useLocale();
   const permissions = adminStaffPermissions(type);
   const canEdit = useAdminStaffPermission(permissions.edit);
   const canDelete = useAdminStaffPermission(permissions.delete);
 
   if (row.protected || row.self) {
+    const reason = row.protected ? t("protected") : t("self");
+
     return (
       <div className="flex justify-end">
-        <TooltipWithContent text={row.protected ? t("protected") : t("self")}>
+        <TooltipWithContent text={reason}>
           <span className="text-muted-foreground inline-flex p-2">
-            <LockIcon className="size-4" />
+            <LockIcon aria-hidden className="size-4" weight="duotone" />
+            <span className="sr-only">{reason}</span>
           </span>
         </TooltipWithContent>
       </div>
@@ -68,6 +80,10 @@ const StaffRowActions = ({
   }
 
   if (!canEdit && !canDelete) return null;
+
+  const name = row.role
+    ? resolveRoleName(row.role, locale)
+    : (row.user?.name ?? "");
 
   return (
     <div className="flex items-center justify-end gap-1">
@@ -77,17 +93,19 @@ const StaffRowActions = ({
           className={buttonVariants({ size: "icon-sm", variant: "ghost" })}
           to={staffEditHref(type, row.id)}
         >
-          <PencilIcon />
+          <PencilIcon aria-hidden weight="duotone" />
         </Link>
       )}
 
       {canDelete && (
         <ConfirmActionAlertDialog
           description={t("delete.desc")}
-          icon={<Trash2Icon />}
+          icon={<TrashIcon aria-hidden weight="duotone" />}
           onSubmit={async ({ onClose }) => {
             const result = await onDelete({ id: row.id, type });
             if ("error" in result) {
+              if (isAdminConfirmationCancelled(result.error)) return;
+
               toast.error(tGlobal("errors.title"), {
                 description: tGlobal("errors.internal_server_error"),
               });
@@ -95,19 +113,21 @@ const StaffRowActions = ({
               return;
             }
 
-            toast.success(t("delete.success"));
+            toast.success(t("delete.success"), {
+              description: t("delete.success_desc", { name }),
+            });
             onClose();
             onDeleted?.();
           }}
           textSubmit={t("delete.confirm")}
-          title={t("delete.title")}
+          title={t("delete.title", { name })}
         >
           <Button
-            aria-label={t("delete.title")}
+            aria-label={t("delete.title", { name })}
             size="icon-sm"
             variant="destructive"
           >
-            <Trash2Icon />
+            <TrashIcon aria-hidden weight="duotone" />
           </Button>
         </ConfirmActionAlertDialog>
       )}
@@ -133,7 +153,10 @@ export const StaffTableContent = ({
           accessorKey: "role",
           cell: ({ row }) =>
             row.role ? (
-              <RoleFormat role={row.role} />
+              <RoleFormat
+                role={row.role}
+                {...sharedItemPart(staffEditHref(type, row.id), "title")}
+              />
             ) : (
               <span className="text-muted-foreground">—</span>
             ),
@@ -143,7 +166,12 @@ export const StaffTableContent = ({
           accessorKey: "user",
           cell: ({ row }) =>
             row.user ? (
-              <StaffUserFormatContent user={row.user} />
+              <StaffUserFormatContent
+                shared={part =>
+                  sharedItemPart(staffEditHref(type, row.id), part)
+                }
+                user={row.user}
+              />
             ) : (
               <span className="text-muted-foreground">—</span>
             ),
@@ -181,7 +209,7 @@ export const StaffTableContent = ({
       ]}
       customNoResults={{
         description: tType("noResults.description"),
-        icon: <ShieldUserIcon />,
+        icon: <ShieldStarIcon aria-hidden weight="duotone" />,
         title: tType("noResults.title"),
       }}
       edges={data.edges}

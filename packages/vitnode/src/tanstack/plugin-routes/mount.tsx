@@ -13,13 +13,13 @@ import type { PluginRouteArea } from "@/routing";
 import { PLUGIN_ROUTE_AREAS } from "@/routing";
 
 import type { RouteHeadOptions, RouteHeadResult } from "../metadata";
+import type { PluginRouteGuardArgs } from "./guard";
 import type { PluginRouteLoaderData } from "./loader-data";
 import type { PluginRouteSpec } from "./specs";
 
-// Loaded for its `declare module` augmentation, which is what puts `breadcrumb`
-// on a route's `staticData` - see `../breadcrumb/model`.
+// Loaded for its `declare module` augmentation, which puts `breadcrumb` on a
+// route's `staticData`.
 import "../breadcrumb/model";
-import { intlQueryOptions } from "../i18n/query";
 import { pageHead as defaultPageHead } from "../metadata";
 import {
   assertNoAppCollision,
@@ -62,12 +62,47 @@ export interface PluginRoutesMountOptions {
    */
   mountUnder?: PluginRouteAreaRoutes;
   /**
-   * Optional, and only for an application that formats its titles differently:
-   * `pageHead` reads the site's own metadata from the VitNode config itself, so
-   * the default is already this application's.
+   * Only for an application that formats its titles differently: the default
+   * `pageHead` already reads the site's metadata from the VitNode config.
    */
   pageHead?: PluginRoutePageHead;
 }
+
+// Keep the host's private fields out of both load and prefetch. The shell
+// or route guard contributes adminAccess and auth only when applicable.
+const routeLoadContext = (context: PluginRouteRuntimeContext) => ({
+  ...(context.adminAccess === undefined
+    ? {}
+    : { adminAccess: context.adminAccess }),
+  ...(context.auth === undefined ? {} : { auth: context.auth }),
+  locale: context.locale,
+  queryClient: context.queryClient,
+});
+
+// Keep partial reads outside the loader. The router can share an in-flight
+// loader with a click, but a prefetch never yields renderable page data.
+const pluginRouteBeforeLoad = (spec: PluginRouteSpec) => {
+  const guard = pluginRouteGuard(spec.route.requires);
+  if (spec.route.preload !== "partial") return guard;
+
+  return async (
+    args: PluginRouteGuardArgs & {
+      context: PluginRouteRuntimeContext;
+      params: Readonly<Record<string, string>>;
+      preload: boolean;
+    },
+  ) => {
+    const guarded = await guard?.(args);
+    if (args.preload) {
+      const { route } = await spec.module();
+      await route.prefetch?.({
+        context: routeLoadContext({ ...args.context, ...guarded }),
+        params: args.params,
+      });
+    }
+    return guarded;
+  };
+};
 
 const pluginRouteHead =
   (spec: PluginRouteSpec, pageHead: PluginRoutePageHead) =>
@@ -78,9 +113,12 @@ const pluginRouteHead =
   }: {
     loaderData?: unknown;
     /** The router hands `head` the match, and a match carries its context. */
-    match: { context: PluginRouteRuntimeContext };
+    match: { context: PluginRouteRuntimeContext; status?: string };
     params: Readonly<Record<string, string>>;
   }): Promise<Partial<RouteHeadResult>> => {
+    // A skipped loader leaves a pending match. Asking its head for translations
+    // would still download the module and messages on a hover.
+    if (match.status === "pending") return {};
     const { route } = await spec.module();
 
     if (!route.head) return {};
@@ -92,9 +130,8 @@ const pluginRouteHead =
         loaderData: envelope.data,
         params,
         search: envelope.search ?? {},
-        // `head` runs outside the React tree, so `useTranslations` cannot
-        // reach it. The namespaces are already cached by the loader, so this
-        // resolves without a request.
+        // `head` runs outside the React tree, so `useTranslations` cannot reach
+        // it. The loader has already cached the namespaces.
         t: await pluginRouteTranslator(spec, match.context),
       }),
     );
@@ -113,20 +150,12 @@ const pluginRouteLoader =
     deps: Record<string, unknown>;
     params: Readonly<Record<string, string>>;
   }): Promise<PluginRouteLoaderData> => {
-    const [{ route }] = await Promise.all([
+    // Fetch messages alongside the module. The translator's query also warms
+    // RouteMessages, even when the page doesn't declare a loader.
+    const [{ route }, t] = await Promise.all([
       spec.module(),
-      spec.namespaces.length === 0
-        ? undefined
-        : context.queryClient.query({
-            ...intlQueryOptions({
-              locale: context.locale,
-              namespaces: spec.namespaces,
-            }),
-            staleTime: "static",
-          }),
+      pluginRouteTranslator(spec, context),
     ]);
-    // Built from the query the line above just warmed, so it costs a cache read.
-    const t = await pluginRouteTranslator(spec, context);
 
     const search = spec.validateSearch
       ? deps
@@ -136,27 +165,9 @@ const pluginRouteLoader =
 
     return {
       data: route.load
-        ? // Projected, never forwarded. `context` here is the host's, and handing
-          // it over whole would make every field on it public API by accident -
-          // compiling today and arriving `undefined` on a host that has no such
-          // field. What crosses the boundary is the four fields below and
-          // nothing else, which is what `RouteLoadContext` and its two narrower
-          // spellings describe.
-          //
-          // `auth` and `adminAccess` are copied across only when the host put
-          // them there, so a route that declared neither `requires` nor the
-          // `admin` area cannot observe one - and the type it is authored
-          // against says the same.
-          await route.load({
+        ? await route.load({
             t,
-            context: {
-              ...(context.adminAccess === undefined
-                ? {}
-                : { adminAccess: context.adminAccess }),
-              ...(context.auth === undefined ? {} : { auth: context.auth }),
-              locale: context.locale,
-              queryClient: context.queryClient,
-            },
+            context: routeLoadContext(context),
             params,
             search,
           })
@@ -166,18 +177,12 @@ const pluginRouteLoader =
   };
 
 /**
- * The screen a route shows when it - or its loader - answers `notFound()`.
+ * The screen a route shows when it, or its loader, answers `notFound()`. Lazy,
+ * because it is only rendered after the route has been matched.
  *
- * Lazy, and deliberately so: unlike the pending skeleton, which has to exist
- * before the module does, a not-found screen is only ever rendered after the
- * route has been matched. It can live in the module's own chunk and cost an
- * unvisited route nothing.
- *
- * Every route gets one, because whether a module declares `notFound` is not
- * knowable until the module has loaded and a route's options are fixed when the
- * route is built. A module that declares none falls through to the application's
- * own `defaultNotFoundComponent`, which is what the route would have reached had
- * it declared nothing at all - so the fallback is the default, not a blank page.
+ * Every route gets one: a route's options are fixed before its module has
+ * loaded and could declare `notFound`. A module that declares none falls
+ * through to the application's own `defaultNotFoundComponent`.
  */
 const pluginRouteNotFound = (spec: PluginRouteSpec) =>
   lazyRouteComponent(async () => {
@@ -198,27 +203,30 @@ const pluginRouteOptions = (
   spec: PluginRouteSpec,
   pageHead: PluginRoutePageHead,
 ) => {
-  const beforeLoad = pluginRouteGuard(spec.route.requires);
+  const beforeLoad = pluginRouteBeforeLoad(spec);
+  const policy = spec.route.preload;
+  const Page = lazyRouteComponent(async () => ({
+    default: (spec.route.kind === "layout"
+      ? pluginLayoutComponent
+      : pluginPageComponent)(await spec.module(), spec.namespaces),
+  }));
 
   return {
     ...(beforeLoad ? { beforeLoad } : {}),
 
     ...(spec.validateSearch ? { validateSearch: spec.validateSearch } : {}),
-    ...(spec.route.preload === undefined
+    ...(policy === undefined
       ? {}
-      : { preload: spec.route.preload }),
-    // Absent rather than `undefined`, so a route that declares none leaves the
-    // router's own `defaultPendingComponent` in place instead of overriding it
-    // with nothing.
+      : { preload: policy === true || policy === "full" }),
+    // Absent rather than `undefined`, so the router's own
+    // `defaultPendingComponent` stays in place.
     ...(spec.pendingComponent
       ? { pendingComponent: spec.pendingComponent }
       : {}),
     notFoundComponent: pluginRouteNotFound(spec),
-    component: lazyRouteComponent(async () => ({
-      default: (spec.route.kind === "layout"
-        ? pluginLayoutComponent
-        : pluginPageComponent)(await spec.module(), spec.namespaces),
-    })),
+    // TanStack still calls a lazy component's preload method when its
+    // loader is disabled. A plain wrapper defers that import until navigation.
+    component: policy === "none" ? () => <Page /> : Page,
     head: pluginRouteHead(spec, pageHead),
     loader: pluginRouteLoader(spec),
 
@@ -255,10 +263,8 @@ const specsByMountPoint = (
       );
     }
 
-    // Read-modify-write rather than `get(...)?.push(...)`: the loop above has
-    // already created a bucket for every named area, so the optional call could
-    // only ever be a no-op - and a no-op here is a route that vanishes from the
-    // tree without anybody being told.
+    // The loop above created a bucket for every named area.
+    // `get(...)?.push(...)` would silently drop a route if that ever changed.
     const mounted = byMountPoint.get(mountPoint) ?? [];
 
     mounted.push(spec);
@@ -290,9 +296,8 @@ const mountPluginSubtree = (
   });
 
   const routes = new Map<string, AnyRoute>();
-  // Keyed by parent id, with `null` for the roots - a real `null` key rather
-  // than the container's id, so nothing depends on a plugin route being unable
-  // to be called `_plugins`.
+  // Keyed by parent id, with a real `null` key for the roots, so no plugin
+  // route id can collide with the container's.
   const children = new Map<null | string, AnyRoute[]>();
 
   for (const spec of specs) {
@@ -301,9 +306,7 @@ const mountPluginSubtree = (
 
     if (!parent) {
       // Unreachable: the graph orders parents before children, and a child is
-      // in its parent's area so it is in this group. Stated rather than asserted
-      // away, because the alternative is a `!` that would hide a future ordering
-      // change behind a null-pointer error at import time.
+      // in its parent's area. Thrown so a future ordering change fails loudly.
       throw new Error(
         `[VitNode plugin routes] Plugin route "${spec.route.id}" is nested inside "${spec.parentId}", which has not been built yet.`,
       );
@@ -315,10 +318,10 @@ const mountPluginSubtree = (
     });
 
     routes.set(spec.route.id, route);
-    children.set(spec.parentId, [
-      ...(children.get(spec.parentId) ?? []),
-      route,
-    ]);
+    const siblingsOfRoute = children.get(spec.parentId);
+
+    if (siblingsOfRoute) siblingsOfRoute.push(route);
+    else children.set(spec.parentId, [route]);
   }
 
   for (const [parentId, kids] of children) {
@@ -332,13 +335,8 @@ const mountPluginSubtree = (
 };
 
 /**
- * Mounts every declared route - core's own and every configured plugin's - into
+ * Mounts every declared route, core's own and every configured plugin's, into
  * an application's route tree.
- *
- * One call, because there is one kind of route now. `@vitnode/core` reaches this
- * through the same registry a plugin does, so an application no longer composes
- * `withCoreRootRoutes(withCoreAdminRoutes(withCoreMainRoutes(…)))` around it
- * and can no longer get that nesting wrong.
  *
  * @throws When a route's area has no mount point, or a plugin route claims a
  * URL the app's own file routes already answer.
@@ -348,7 +346,7 @@ const mountPluginSubtree = (
  * // src/router.tsx
  * import { pluginRouteSpecs, withVitNodeRoutes } from "@vitnode/core/tanstack/plugin-routes";
  *
- * import { pluginRouteSources } from "./plugin-routes.gen";
+ * import { pluginRouteSources } from "./generated/plugin-routes.gen";
  * import { Route as adminShellRoute } from "./routes/_admin";
  * import { Route as mainShellRoute } from "./routes/_main";
  * import { routeTree as fileRouteTree } from "./routeTree.gen";
@@ -363,20 +361,17 @@ export const withVitNodeRoutes = <TRouteTree extends AnyRoute>(
   specs: PluginRouteSpec[],
   { mountUnder, pageHead = defaultPageHead }: PluginRoutesMountOptions,
 ): TRouteTree => {
-  // Stage 11's default, kept: an application that names no shell has its plugin
-  // pages hang from the tree's root, which is what a host with no chrome wants.
-  // It applies only when the option is absent entirely - a host that passes the
-  // record has answered the question, and an area missing from its answer is
-  // missing rather than defaulted somewhere else.
+  // Without the option, plugin pages hang from the tree's root. A host that
+  // passes the record has answered for every area, so one missing from it is
+  // missing rather than defaulted.
   const areaRoutes: PluginRouteAreaRoutes = mountUnder ?? {
     blank: routeTree,
     main: routeTree,
   };
   const byMountPoint = specsByMountPoint(areaRoutes, specs);
 
-  // Once, over every spec and against the whole tree from its root - a plugin
-  // route may not shadow a URL this app answers, whichever shell either of them
-  // renders in.
+  // Against the whole tree: a plugin route may not shadow a URL this app
+  // answers, whichever shell either of them renders in.
   if (specs.length > 0) assertNoAppCollision(specs, fileRoutePaths(routeTree));
 
   for (const [mountPoint, mountedSpecs] of byMountPoint) {

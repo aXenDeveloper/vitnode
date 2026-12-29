@@ -1,39 +1,61 @@
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
+
 import {
-  AtSignIcon,
-  BanIcon,
+  ArrowBendUpLeftIcon,
+  AtIcon,
   BellIcon,
-  ClipboardCheckIcon,
+  ClipboardTextIcon,
   ClockIcon,
+  DeviceMobileIcon,
+  DevicesIcon,
   FileTextIcon,
-  type LucideIcon,
+  FingerprintIcon,
+  KeyIcon,
+  LinkBreakIcon,
+  LinkIcon,
+  LockIcon,
   MegaphoneIcon,
-  ReplyIcon,
-  ShieldAlertIcon,
+  ProhibitIcon,
   ShieldCheckIcon,
   ShieldIcon,
-  SmilePlusIcon,
-  UserRoundIcon,
+  ShieldSlashIcon,
+  ShieldWarningIcon,
+  SmileyStickerIcon,
+  UserIcon,
   UsersIcon,
-} from "lucide-react";
+} from "@phosphor-icons/react/ssr";
 
-const TYPE_ICONS: Record<string, LucideIcon> = {
-  "core.account_suspended": BanIcon,
+import { lineIcon } from "@/lib/line-icon";
+
+const TYPE_ICONS: Record<string, PhosphorIcon> = {
+  "core.account_suspended": ProhibitIcon,
   "core.admin_message": MegaphoneIcon,
-  "core.mention": AtSignIcon,
-  "core.reaction_received": SmilePlusIcon,
+  "core.mention": AtIcon,
+  "core.mfa_app_changed": DeviceMobileIcon,
+  "core.mfa_disabled": ShieldSlashIcon,
+  "core.mfa_enabled": ShieldCheckIcon,
+  "core.mfa_locked": LockIcon,
+  "core.mfa_recovery_code_used": KeyIcon,
+  "core.new_device_sign_in": DevicesIcon,
+  "core.passkey_added": lineIcon(FingerprintIcon),
+  "core.passkey_removed": lineIcon(FingerprintIcon),
+  "core.password_changed": KeyIcon,
+  "core.reaction_received": SmileyStickerIcon,
+  "core.sso_connected": lineIcon(LinkIcon),
+  "core.sso_disconnected": lineIcon(LinkBreakIcon),
   "core.suspension_revoked": ShieldCheckIcon,
-  "core.warning_issued": ShieldAlertIcon,
+  "core.warning_issued": ShieldWarningIcon,
   "core.warning_revoked": ShieldCheckIcon,
 };
 
-const SUFFIX_ICONS: [suffix: string, icon: LucideIcon][] = [
-  ["_reply", ReplyIcon],
+const SUFFIX_ICONS: [suffix: string, icon: PhosphorIcon][] = [
+  ["_reply", lineIcon(ArrowBendUpLeftIcon)],
   ["_pending", ClockIcon],
-  ["_decision", ClipboardCheckIcon],
+  ["_decision", ClipboardTextIcon],
 ];
 
-const CATEGORY_ICONS: Record<string, LucideIcon> = {
-  account: UserRoundIcon,
+const CATEGORY_ICONS: Record<string, PhosphorIcon> = {
+  account: UserIcon,
   content: FileTextIcon,
   moderation: ShieldIcon,
   social: UsersIcon,
@@ -46,7 +68,7 @@ export const notificationTypeIcon = ({
 }: {
   category: string;
   type: string;
-}): LucideIcon =>
+}): PhosphorIcon =>
   TYPE_ICONS[type] ??
   SUFFIX_ICONS.find(([suffix]) => type.endsWith(suffix))?.[1] ??
   CATEGORY_ICONS[category] ??

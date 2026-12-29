@@ -1,13 +1,15 @@
-import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
 import { Badge } from "@/components/ui/badge";
+import { SlidingNumber } from "@/components/ui/sliding-number";
 
 import type { Device } from "./devices-query";
 import type { RevokeDevice } from "./devices-revoke";
 
-import { SETTINGS_ROW, SettingsGroup } from "../settings-group";
-import { DeviceItem } from "./device-item";
+import { SettingsGroup } from "../settings-group";
+import { CurrentDevice } from "./device-item";
+import { isRevokableDevice } from "./devices-revoke";
+import { OtherDevicesTable } from "./other-devices-table";
 
 export const DevicesContent = ({
   devices,
@@ -17,53 +19,43 @@ export const DevicesContent = ({
   onRevoke: RevokeDevice;
 }) => {
   const t = useTranslations("core.auth.settings.devices");
-
   if (devices.length === 0) {
     return <p className="text-muted-foreground text-sm">{t("empty")}</p>;
   }
 
   const current = devices.filter(device => device.isCurrent);
-  const others = devices.filter(device => !device.isCurrent);
+  const others = devices.filter(isRevokableDevice);
 
   return (
     <>
       {current.length === 0 ? null : (
-        <SettingsGroup title={t("current_device")}>
+        <SettingsGroup section="this-device" title={t("current_device")}>
           {current.map(device => (
-            <DeviceItem
-              device={device}
-              key={device.publicId}
-              onRevoke={onRevoke}
-            />
+            <CurrentDevice device={device} key={device.publicId} />
           ))}
         </SettingsGroup>
       )}
 
       <SettingsGroup
-        footer={others.length === 0 ? undefined : t("others_desc")}
+        list={false}
+        section="other-devices"
         title={
           <>
             {t("other_devices")}
             {others.length === 0 ? null : (
               <Badge className="tabular-nums" variant="secondary">
-                {others.length}
+                <SlidingNumber value={others.length} />
               </Badge>
             )}
           </>
         }
       >
         {others.length === 0 ? (
-          <li className={cn(SETTINGS_ROW, "text-muted-foreground text-sm")}>
+          <p className="text-muted-foreground py-3 text-sm">
             {t("others_empty")}
-          </li>
+          </p>
         ) : (
-          others.map(device => (
-            <DeviceItem
-              device={device}
-              key={device.publicId}
-              onRevoke={onRevoke}
-            />
-          ))
+          <OtherDevicesTable devices={others} onRevoke={onRevoke} />
         )}
       </SettingsGroup>
     </>

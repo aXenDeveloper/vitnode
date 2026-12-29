@@ -17,12 +17,12 @@ import { AutoFormTextarea } from "@/components/form/fields/textarea";
 import { useAdminStaffPermission } from "@/components/staff-permission/provider";
 import { useFormApi } from "@/components/ui/form";
 import {
-  Frame,
-  FrameDescription,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@/components/ui/frame";
+  Card,
+  CardDescription,
+  CardHeader,
+  CardContent,
+  CardTitle,
+} from "@/components/ui/card";
 import { isAdminMutationError } from "@/views/admin/views/core/shared/admin-mutation";
 import { ADMIN_BULK_MAIL_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
 import { searchAdminRolesInBrowser } from "@/views/admin/views/core/users/roles/roles-query";
@@ -105,19 +105,19 @@ const SidePanel = ({
     <div className="flex flex-col gap-6 lg:sticky lg:top-4">
       <BulkMailAudienceCount kind={values.kind} query={countQuery} />
       {mail ? (
-        <Frame>
-          <FrameHeader>
-            <FrameTitle render={<h2 />}>{t("actions_title")}</FrameTitle>
-          </FrameHeader>
-          <FramePanel className="p-4">
+        <Card>
+          <CardHeader>
+            <CardTitle render={<h2 />}>{t("actions_title")}</CardTitle>
+          </CardHeader>
+          <CardContent>
             <BulkMailActions
               audienceCount={countQuery.data ?? null}
               isDirty={isDirty}
               mail={mail}
               onDeleted={onDeleted}
             />
-          </FramePanel>
-        </Frame>
+          </CardContent>
+        </Card>
       ) : (
         <p className="text-muted-foreground text-sm leading-relaxed">
           {t("save_to_send")}
@@ -280,25 +280,25 @@ export const BulkMailEditor = ({
       layout={rendered => (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
           <div className="flex min-w-0 flex-col gap-6">
-            <Frame>
-              <FrameHeader>
-                <FrameTitle render={<h2 />}>{t("message_title")}</FrameTitle>
-                <FrameDescription>{t("message_desc")}</FrameDescription>
-              </FrameHeader>
-              <FramePanel className="flex flex-col gap-6 p-4">
+            <Card>
+              <CardHeader>
+                <CardTitle render={<h2 />}>{t("message_title")}</CardTitle>
+                <CardDescription>{t("message_desc")}</CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-6">
                 {rendered.kind}
                 {rendered.noticeReason}
                 {rendered.subject}
                 {rendered.body}
                 <PlaceholdersHelp />
-              </FramePanel>
-            </Frame>
-            <Frame>
-              <FrameHeader>
-                <FrameTitle render={<h2 />}>{t("audience_title")}</FrameTitle>
-                <FrameDescription>{t("audience_desc")}</FrameDescription>
-              </FrameHeader>
-              <FramePanel className="flex flex-col gap-6 p-4">
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle render={<h2 />}>{t("audience_title")}</CardTitle>
+                <CardDescription>{t("audience_desc")}</CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-6">
                 {rendered.roleIds}
                 {rendered.languages}
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -308,8 +308,8 @@ export const BulkMailEditor = ({
                   {rendered.lastSeenBefore}
                 </div>
                 {rendered.emailVerifiedOnly}
-              </FramePanel>
-            </Frame>
+              </CardContent>
+            </Card>
           </div>
           <SidePanel mail={mail} onDeleted={onDeleted} />
         </div>

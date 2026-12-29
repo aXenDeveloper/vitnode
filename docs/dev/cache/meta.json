@@ -1,0 +1,15 @@
+{
+  "title": "Cache",
+  "description": "Cache API responses in the app, expensive reads in the API, and public server-rendered pages",
+  "icon": "Lightning",
+  "pages": [
+    "index",
+    "app",
+    "api",
+    "typed-entries",
+    "pages",
+    "pages-invalidation",
+    "reference",
+    "pages-reference"
+  ]
+}

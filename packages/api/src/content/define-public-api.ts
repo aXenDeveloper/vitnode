@@ -18,6 +18,7 @@ import {
   EXPLICIT_SEARCHABLE_KINDS,
   publicationFields,
   resolveFieldTarget,
+  uniqueFieldSet,
 } from "./define-shared";
 import { ContentEngineError } from "./errors";
 import { isContentReferenceCollection, splitContentFieldPath } from "./paths";
@@ -94,7 +95,7 @@ const resolvePublicPeople = (
   id: string,
   fields: ContentFieldMap,
   people: unknown,
-  { exposed, localized }: { exposed: readonly string[]; localized: boolean },
+  { exposed, localized }: { exposed: ReadonlySet<string>; localized: boolean },
 ): string[] => {
   if (people === undefined) return [];
   if (!Array.isArray(people)) {
@@ -105,21 +106,7 @@ const resolvePublicPeople = (
   }
 
   const names = people.map(String);
-  const seen = new Set<string>();
-  const duplicate = names.find(name => {
-    if (seen.has(name)) return true;
-    seen.add(name);
-
-    return false;
-  });
-  if (duplicate !== undefined) {
-    throw new ContentEngineError(
-      `publicApi.people lists "${duplicate}" twice.`,
-      {
-        contentTypeId: id,
-      },
-    );
-  }
+  uniqueFieldSet(id, "publicApi.people", names);
 
   for (const name of names) {
     const fieldValue = fields[name];
@@ -144,7 +131,7 @@ const resolvePublicPeople = (
       );
     }
 
-    if (exposed.includes(name) || (localized && name === "locale")) {
+    if (exposed.has(name) || (localized && name === "locale")) {
       throw new ContentEngineError(
         `publicApi.people includes "${name}", which the public response already uses for something else. Rename the field.`,
         { contentTypeId: id },
@@ -161,7 +148,7 @@ const resolvePublicPeople = (
  */
 const resolvePublicListFields = (
   id: string,
-  exposed: readonly string[],
+  exposed: ReadonlySet<string>,
   listFields: readonly string[] | undefined,
 ): string[] | undefined => {
   if (listFields === undefined) return undefined;
@@ -174,22 +161,8 @@ const resolvePublicListFields = (
     );
   }
 
-  const seen = new Set<string>();
-  const duplicate = names.find(name => {
-    if (seen.has(name)) return true;
-    seen.add(name);
-
-    return false;
-  });
-  if (duplicate !== undefined) {
-    throw new ContentEngineError(
-      `publicApi.listFields lists "${duplicate}" twice.`,
-      { contentTypeId: id },
-    );
-  }
-
-  const exposedSet = new Set<string>(exposed);
-  const missing = names.find(name => !exposedSet.has(name));
+  uniqueFieldSet(id, "publicApi.listFields", names);
+  const missing = names.find(name => !exposed.has(name));
   if (missing !== undefined) {
     throw new ContentEngineError(
       `publicApi.listFields includes "${missing}", which is not in publicApi.fields. A list row can only carry fields the detail response already publishes.`,
@@ -239,21 +212,12 @@ export const resolvePublicApi = <TField extends string>(
     );
   }
 
-  const duplicate = exposed.find(
-    (name, position) => exposed.indexOf(name) !== position,
-  );
-  if (duplicate !== undefined) {
-    throw new ContentEngineError(
-      `publicApi.fields lists "${duplicate}" twice.`,
-      { contentTypeId: id },
-    );
-  }
+  const exposedSet = uniqueFieldSet(id, "publicApi.fields", exposed);
+  const localized = Object.keys(localizedFields).length > 0;
 
-  // The localized public response carries the language it was actually served
-  // in, under `locale`. A declared field of that name would shadow it, and the
-  // reader would have no way to tell a Polish article from an English one served
-  // through the fallback - which is the one thing that response has to say.
-  if (Object.keys(localizedFields).length > 0 && exposed.includes("locale")) {
+  // The localized response reports the language it was served in as `locale`; a
+  // field of that name would hide that a reader got the fallback language.
+  if (localized && exposedSet.has("locale")) {
     throw new ContentEngineError(
       'publicApi.fields includes "locale", which a localized content type reserves: every public localized response carries the language it resolved to under that name. Rename the field.',
       { contentTypeId: id },
@@ -291,11 +255,9 @@ export const resolvePublicApi = <TField extends string>(
       );
     }
 
-    // A group or a repeatable is never exposed whole. Naming `seo` would
-    // publish `seo.indexable` because somebody wanted `seo.title`, and a field
-    // added to the group later would become public without anyone deciding it
-    // should - which is precisely what an allowlist with no wildcard exists to
-    // stop. Its leaves are named one at a time.
+    // A group or a repeatable is never exposed whole: a leaf added to it later
+    // would become public without anyone deciding so. Its leaves are named one
+    // at a time.
     if (fieldValue.kind === "group" || fieldValue.kind === "repeatable") {
       const leaves = Object.keys(
         (fieldValue as { fields: ContentFieldMap }).fields,
@@ -315,7 +277,6 @@ export const resolvePublicApi = <TField extends string>(
     }
   }
 
-  const exposedSet = new Set(exposed);
   const assertExposed = (label: string, names: readonly string[]): void => {
     const missing = names.find(name => !exposedSet.has(name));
     if (missing !== undefined) {
@@ -326,7 +287,11 @@ export const resolvePublicApi = <TField extends string>(
     }
   };
 
-  const listFields = resolvePublicListFields(id, exposed, publicApi.listFields);
+  const listFields = resolvePublicListFields(
+    id,
+    exposedSet,
+    publicApi.listFields,
+  );
 
   const searchableFields = (publicApi.searchableFields ?? []).map(String);
   assertExposed("publicApi.searchableFields", searchableFields);
@@ -354,8 +319,7 @@ export const resolvePublicApi = <TField extends string>(
     const target = resolveFieldTarget(fields, name);
     if (target === null || target.container === "repeatable") return true;
     // A to-many relation filters through an indexed EXISTS over its junction
-    // table rather than by equality, but it is still a `relation` kind - so the
-    // ordinary kind check accepts it and the query builder branches on `multiple`.
+    // table; the query builder branches on `multiple`.
 
     return !isFilterableFieldKind(target.descriptor.kind);
   });
@@ -370,11 +334,9 @@ export const resolvePublicApi = <TField extends string>(
 
   const declaredOrderable = (publicApi.orderableFields ?? []).map(String);
   assertExposed("publicApi.orderableFields", declaredOrderable);
-  // Before the generic collection check below, so a file field hears why *it* is
-  // not orderable rather than being told it is a set. A file column holds a
-  // `core_files.id`, so ordering by one orders by upload order - a fact about the
-  // files table rather than about the records, and one that changes meaning the
-  // moment a file is replaced. Order by `publishedAt`.
+  // Before the generic collection check, so a file field hears its own reason:
+  // it holds a `core_files.id`, so ordering by it follows upload order and
+  // moves when a file is replaced.
   const fileOrderable = declaredOrderable.find(
     name => resolveFieldTarget(fields, name)?.descriptor.kind === "file",
   );
@@ -399,14 +361,10 @@ export const resolvePublicApi = <TField extends string>(
       { contentTypeId: id },
     );
   }
-  // A localized column is not on the base table, and ordering by one would not
-  // just be awkward to generate - it would be wrong. The list a reader pages
-  // through would reshuffle itself for every language, and a fallback set would
-  // interleave two collations, so the same cursor would mean two different
-  // positions. Order by something the record has one of.
+  // A localized column is not on the base table, and ordering by one would
+  // reshuffle the list per language, so one cursor would mean two positions.
   const localizedOrderable = declaredOrderable.find(name => {
-    // A leaf of a localized group is on the translation table, so it is exactly
-    // as unorderable as the localized field it belongs to.
+    // A leaf of a localized group is on the translation table too.
     const path = splitContentFieldPath(name);
 
     return localizedFields[path ? path[0] : name] !== undefined;
@@ -417,13 +375,12 @@ export const resolvePublicApi = <TField extends string>(
       { contentTypeId: id },
     );
   }
-  const orderableFields = [
-    ...new Set([...declaredOrderable, CONTENT_PUBLIC_ALWAYS_ORDERABLE]),
-  ];
+  const orderableFields = new Set(declaredOrderable);
+  orderableFields.add(CONTENT_PUBLIC_ALWAYS_ORDERABLE);
 
   const defaultOrderBy =
     publicApi.defaultOrderBy ?? CONTENT_PUBLIC_ALWAYS_ORDERABLE;
-  if (!orderableFields.includes(defaultOrderBy)) {
+  if (!orderableFields.has(defaultOrderBy)) {
     throw new ContentEngineError(
       `publicApi.defaultOrderBy is "${defaultOrderBy}", which is not in publicApi.orderableFields.`,
       { contentTypeId: id },
@@ -447,11 +404,11 @@ export const resolvePublicApi = <TField extends string>(
     fields: exposed,
     filterableFields,
     ...(listFields ? { listFields } : {}),
-    orderableFields,
+    orderableFields: [...orderableFields],
     path: publicApi.path,
     people: resolvePublicPeople(id, fields, publicApi.people, {
-      exposed,
-      localized: Object.keys(localizedFields).length > 0,
+      exposed: exposedSet,
+      localized,
     }),
     searchableFields,
     slugField: slugFields[0],

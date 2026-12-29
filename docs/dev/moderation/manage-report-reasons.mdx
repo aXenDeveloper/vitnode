@@ -1,0 +1,30 @@
+---
+title: Manage report reasons
+description: Choose what members can report and when they need to explain the problem.
+icon: Flag
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import reasons from './moderation-report-reasons.webp'
+import editor from './moderation-report-reason-sheet.webp'
+
+Open **AdminCP → Core → Moderation → Report reasons**. You need **View report reasons** and the permission for your action. Keep between one and ten reasons.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={reasons} alt="Report reasons in display order with details required only for Other" />
+
+## Add or edit a reason
+
+1. Choose **Add reason** or the pencil beside **Other**.
+2. Enter a **Title** of up to 100 characters and a **Description** of up to 255. Use the language picker to translate them. Missing translations use the default language.
+3. Turn on **Require details** if moderators need more context. Members must then enter at least ten characters.
+4. Choose **Add reason** or **Save changes**. Existing reports also show the updated title.
+
+<ImgDocs className="*:max-w-full sm:max-w-sm" src={editor} alt="Editing Other with Require details enabled" />
+
+## Reorder or remove reasons
+
+Drag a row by its handle. With a keyboard, focus the handle, press **Space**, move with the arrow keys and press **Space** again. The order saves on drop.
+
+Select the bin to delete a reason. [Existing reports](/docs/dev/moderation/process-reports) stay in the queue under **Removed reason**.
+
+To check the list, open a published article as a member and choose **Report → Other**. The form should ask **What should moderators know?**

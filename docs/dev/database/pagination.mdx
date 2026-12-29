@@ -1,0 +1,358 @@
+---
+title: Pagination
+description: Page a plugin API route by cursor or page number with withPagination, and step through the results from a typed plugin page.
+icon: CaretDoubleRight
+---
+
+import { TypeTable } from 'fumadocs-ui/components/type-table'
+
+`withPagination` turns a Drizzle select into a paged list route that returns `{ edges, pageInfo }`. One route serves both stable cursor pages and numbered pages (`?page=`), so you don't choose up front.
+
+## Before you begin
+
+- The `site-notes` plugin with its `site_notes` table, `notes` module and `zodNote` schema from [Database](/docs/dev/database). Any table with a unique integer, bigint or UUID id works the same way.
+
+## Add a paginated route
+
+Create `src/api/modules/notes/routes/paged.route.ts`. Validate the query with `zodPaginationQuery`, describe the response with `zodPaginationPageInfo`, and let `withPagination` build the page:
+
+```ts title="plugins/site-notes/src/api/modules/notes/routes/paged.route.ts"
+import { z } from '@hono/zod-openapi'
+import {
+  withPagination,
+  zodPaginationPageInfo,
+  zodPaginationQuery,
+} from '@vitnode/api/lib/with-pagination'
+
+import { buildRoute } from '@/api/builders'
+import { site_notes } from '@/database/notes'
+
+import { zodNote } from '../notes.schema'
+
+export const pagedNotesRoute = buildRoute({
+  route: {
+    method: 'get',
+    path: '/paged',
+    request: { query: zodPaginationQuery },
+    responses: {
+      200: {
+        content: {
+          'application/json': {
+            schema: z.object({
+              edges: z.array(zodNote),
+              pageInfo: zodPaginationPageInfo,
+            }),
+          },
+        },
+        description: 'One page of notes, newest first.',
+      },
+    },
+  },
+  handler: async c => {
+    const data = await withPagination({
+      c,
+      params: { query: c.req.valid('query') },
+      primaryCursor: site_notes.id,
+      table: site_notes,
+      orderBy: { column: site_notes.createdAt, order: 'desc' },
+      query: async ({ cursorSelection, limit, offset, where, orderBy }) =>
+        await c
+          .get('db')
+          .select({
+            ...cursorSelection,
+            id: site_notes.id,
+            title: site_notes.title,
+            body: site_notes.body,
+          })
+          .from(site_notes)
+          .where(where)
+          .orderBy(orderBy)
+          .limit(limit)
+          .offset(offset),
+    })
+
+    return c.json(data, 200)
+  },
+})
+```
+
+Add `pagedNotesRoute` to the `routes` of `notesModule` before `showNoteRoute`: `routes: [listNotesRoute, pagedNotesRoute, showNoteRoute]`. Routes match in order, so after `/{id}` the path `/paged` would be read as an id and answer `400`.
+
+`GET /api/site-notes/notes/paged` now accepts `?first=10&cursor=...` (cursor walk) or `?page=3&first=10` (numbered page). The page size defaults to 50 and is capped at 100.
+
+<Callout type="warn" title="Pass every callback argument to Drizzle">
+  `withPagination` puts the cursor conditions into `where` and `orderBy`, and
+  the page offset into `offset`. Pass them to the query unchanged. Without
+  `offset`, `?page=` returns the first page every time.
+</Callout>
+
+## Step through pages in the browser
+
+<Steps>
+<Step>
+
+### Create the page
+
+A plugin page parses its query string with `parseSearch` and loads data with `load`. It receives typed `search`, `loaderData` and a same-page `navigate`. The loader calls the route with `fetcher`, passing the cursor as a query parameter:
+
+```tsx title="plugins/site-notes/src/pages/browse-page.tsx"
+import type { PluginRoutePageProps } from '@vitnode/core/routing'
+
+import { definePluginRoute } from '@vitnode/core/routing'
+import { fetcher } from '@vitnode/core/tanstack/fetcher'
+
+import { manifest } from '@/manifest.gen'
+
+interface BrowseSearch {
+  cursor?: string
+}
+
+const loadPage = async (search: BrowseSearch) => {
+  const response = await fetcher({
+    plugin: manifest.id,
+    method: 'get',
+    module: 'notes',
+    path: '/paged',
+    args: { query: { first: '10', cursor: search.cursor } },
+  })
+  if (!response.ok) throw new Error('Could not load notes.')
+
+  return await response.json()
+}
+
+type BrowseData = Awaited<ReturnType<typeof loadPage>>
+
+export const route = definePluginRoute<BrowseData, BrowseSearch>({
+  parseSearch: input => {
+    const { cursor } = input as Record<string, unknown>
+
+    return { cursor: typeof cursor === 'string' ? cursor : undefined }
+  },
+  load: async ({ search }) => await loadPage(search),
+})
+
+const BrowsePage = ({
+  loaderData,
+  navigate,
+  search,
+}: PluginRoutePageProps<BrowseData, BrowseSearch>) => (
+  <main className="container mx-auto flex max-w-2xl flex-col gap-4 p-4">
+    <ul className="flex flex-col gap-2">
+      {loaderData.edges.map(note => (
+        <li key={note.id}>{note.title}</li>
+      ))}
+    </ul>
+    <button
+      disabled={!loaderData.pageInfo.hasNextPage}
+      onClick={() =>
+        void navigate({
+          resetScroll: false,
+          search: { ...search, cursor: loaderData.pageInfo.endCursor ?? undefined }, // [!code ++]
+        })
+      }
+      type="button"
+    >
+      Next page
+    </button>
+  </main>
+)
+
+export default BrowsePage
+```
+
+</Step>
+<Step>
+
+### Register the page
+
+Add the page to the plugin's `src/routes.ts`:
+
+```ts title="plugins/site-notes/src/routes.ts"
+page('/site-notes/browse', {
+  component: lazy(() => import('./pages/browse-page')),
+}),
+```
+
+</Step>
+<Step>
+
+### Check the result
+
+Open `/site-notes/browse`. The page lists up to 10 notes, newest first. With more than 10 notes, **Next page** adds `?cursor=...` to the URL and shows the next 10. On the last page the button is disabled.
+
+</Step>
+</Steps>
+
+## Cursors or numbered pages
+
+|                                 | `?page=` (offset)              | `?cursor=` (keyset)           |
+| ------------------------------- | ------------------------------ | ----------------------------- |
+| Rows inserted or deleted mid-walk | Rows shift, repeat or are skipped | Unaffected                 |
+| Deep pages (page 10,000)        | Walks every skipped row        | One indexed lookup            |
+| Jump to any page                | Yes                            | No, only step                 |
+| "Page 4 of 38"                  | Yes                            | No page number                |
+
+Use numbered pages for admin tables, where lists are short and people want page 7. Use cursors for public feeds and infinite scroll.
+
+When the filters or sort order change, reset the cursor to `undefined`. A cursor encodes one ordering and means nothing in another.
+
+### Index the ordered columns
+
+Both modes need an index on the ordered columns plus the id:
+
+```ts title="plugins/site-notes/src/database/notes.ts"
+import { camelCase, index } from 'drizzle-orm/pg-core'
+
+export const site_notes = camelCase.table.withRLS(
+  'site_notes',
+  t => ({
+    // columns unchanged
+  }),
+  t => [index('site_notes_created_at_id_idx').on(t.createdAt, t.id)], // [!code ++]
+)
+```
+
+Then generate and apply a migration, as in [Database](/docs/dev/database). `withPagination` emits the cursor condition as a row comparison, `(createdAt, id) < ($1, $2)`, so Postgres seeks straight to the boundary on this index. Without it, every page scans and sorts the whole table.
+
+## Filter the list
+
+`where` adds any condition, and `search` matches text columns against `?search=` (see [Search](/docs/dev/database/search)). `zodPaginationQuery` has neither parameter, so extend it with the ones your route accepts:
+
+```ts title="plugins/site-notes/src/api/modules/notes/routes/paged.route.ts (excerpt)"
+import { gte } from 'drizzle-orm'
+
+// in route.request
+query: zodPaginationQuery.extend({
+  since: z.iso.datetime().optional(), // [!code ++]
+}),
+
+// in the handler, next to the other withPagination options
+const query = c.req.valid('query')
+const data = await withPagination({
+  c,
+  params: { query },
+  where: query.since ? gte(site_notes.createdAt, new Date(query.since)) : undefined, // [!code ++]
+  // table, primaryCursor, orderBy and query unchanged
+})
+```
+
+`GET /api/site-notes/notes/paged?since=2026-01-01T00:00:00Z` returns only newer notes, and `totalCount` counts only the filtered rows.
+
+## `withPagination` options
+
+<TypeTable
+  type={{
+    c: {
+      description: 'Hono request context.',
+      required: true,
+      type: 'Context',
+    },
+    params: {
+      description:
+        'Validated query parameters: { query: { cursor?, first?, last?, page?, search? } }, all strings. search is read only when the search option is set.',
+      required: true,
+      type: 'object',
+    },
+    table: {
+      description: 'The table being paged, for the total count and the cursor columns.',
+      required: true,
+      type: 'PgTable',
+    },
+    primaryCursor: {
+      description:
+        'Unique integer, bigint or UUID column, the ordering tiebreaker.',
+      required: true,
+      type: 'PaginationCursorColumn',
+    },
+    orderBy: {
+      description: 'Sort column and direction.',
+      required: true,
+      type: "{ column: PgColumn; order: 'asc' | 'desc' }",
+    },
+    query: {
+      description:
+        'Runs the page query with the cursorSelection, where, orderBy, limit and offset it receives.',
+      required: true,
+      type: '(args) => Promise<Row[]>',
+    },
+    where: {
+      description: 'Your own filter, applied to the page and to totalCount.',
+      required: false,
+      type: 'SQL',
+    },
+    search: {
+      description:
+        'Text columns matched against params.query.search, case-insensitive. Add search to the query schema yourself.',
+      required: false,
+      type: 'PgColumn[]',
+    },
+    includeTotal: {
+      description:
+        'false skips the count query for a cursor-only feed. totalCount, totalPages and currentPage are then null (response schema zodCursorPageInfo), and ?page= answers 400.',
+      required: false,
+      type: 'boolean',
+      default: 'true',
+    },
+  }}
+/>
+
+`withPagination` throws `HTTPException(400)` for invalid or conflicting parameters (`first` with `last`, `page` with `last` or `cursor`), a tampered or stale cursor, a `primaryCursor` that isn't an integer, bigint or UUID column, or an order column that can't be paged.
+
+`primaryCursor` and the order column may have different types, such as a bigint `sequence` ordered with a UUID `id` as tiebreaker. Bigints travel as decimal strings inside the cursor, so values above JavaScript's safe-integer limit keep their precision. UUIDs are validated before they reach PostgreSQL.
+
+## Response
+
+```json
+{
+  "edges": [
+    { "id": 12, "title": "Welcome", "body": "Our first note." }
+  ],
+  "pageInfo": {
+    "totalCount": 120,
+    "totalPages": 12,
+    "currentPage": 1,
+    "pageSize": 10,
+    "count": 10,
+    "hasNextPage": true,
+    "hasPreviousPage": false,
+    "startCursor": "eyJjIjoiY3Jl...",
+    "endCursor": "eyJjIjoiY3Jl..."
+  }
+}
+```
+
+<TypeTable
+  type={{
+    totalCount: {
+      description: 'Rows matching the filters across all pages.',
+      type: 'number',
+    },
+    totalPages: {
+      description: 'How many numbered pages totalCount divides into.',
+      type: 'number',
+    },
+    currentPage: {
+      description:
+        'The page shown, clamped to the last page if you ask past the end. Null for a cursor walk.',
+      type: 'number | null',
+    },
+    pageSize: { description: 'The page size used: first or last, 50 by default.', type: 'number' },
+    count: { description: 'Rows on this page.', type: 'number' },
+    hasNextPage: {
+      description: 'Another page exists forward.',
+      type: 'boolean',
+    },
+    hasPreviousPage: {
+      description: 'A previous page exists.',
+      type: 'boolean',
+    },
+    startCursor: {
+      description: 'Opaque cursor of the first row, null when the page is empty. Hand it back unchanged.',
+      type: 'string | null',
+    },
+    endCursor: {
+      description: 'Opaque cursor of the last row, null when the page is empty. Hand it back unchanged.',
+      type: 'string | null',
+    },
+  }}
+/>

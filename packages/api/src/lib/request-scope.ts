@@ -1,4 +1,4 @@
-import type { Context } from "hono";
+import type { Context, HonoRequest } from "hono";
 
 /**
  * Where the server-side fetcher puts the page request an in-process API call
@@ -9,6 +9,25 @@ export const IN_PROCESS_REQUEST_SCOPE = Symbol.for(
   "vitnode.fetcher.request-scope",
 );
 
+/**
+ * Marks a context that belongs to no HTTP request, such as the one
+ * `withServerContext` opens for a script. A symbol from the registry, so a
+ * second copy of this module still recognises it.
+ */
+export const NO_REQUEST = Symbol.for("vitnode.context.no-request");
+
+/** Whether `c` was opened outside any HTTP request. */
+export const hasNoRequest = (c: Context): boolean =>
+  Reflect.get(c, NO_REQUEST) === true;
+
+/**
+ * The request behind `c`, or `undefined` in a script. For shared services that
+ * only use a request as a hint (a language, a user agent) - code that needs one
+ * reads `c.req`, which throws a clear error in a script.
+ */
+export const requestOf = (c: Context): HonoRequest | undefined =>
+  hasNoRequest(c) ? undefined : c.req;
+
 const SHARED_METHODS = new Set(["GET", "HEAD"]);
 
 /**
@@ -17,7 +36,7 @@ const SHARED_METHODS = new Set(["GET", "HEAD"]);
  */
 export const isReadRequest = (c: Context): boolean => {
   // Contexts built for background work (and tests) may carry no request.
-  const method = (c as { req?: { method?: string } }).req?.method;
+  const method = requestOf(c)?.method;
 
   return method !== undefined && SHARED_METHODS.has(method);
 };
@@ -72,5 +91,19 @@ export const createRequestMemo = <T>() => {
     forget: (c: Context): void => {
       scopes.delete(requestScopeOf(c));
     },
+  };
+};
+
+/**
+ * One viewer-independent value for all reads of a page. Authorization must
+ * still run in each caller. Writes have their own scope and can invalidate
+ * a snapshot after commit. Server-only.
+ */
+export const createRequestSnapshot = <T>(load: (c: Context) => Promise<T>) => {
+  const memo = createRequestMemo<T>();
+
+  return {
+    forget: memo.forget,
+    get: async (c: Context) => await memo.get(c, "", async () => load(c)),
   };
 };

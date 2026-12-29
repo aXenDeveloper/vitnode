@@ -1,8 +1,10 @@
-import { PlusCircleIcon, Trash2 } from "lucide-react";
+import { FunnelSimpleIcon, XIcon } from "@phosphor-icons/react/ssr";
+import { cn } from "cn";
 import React from "react";
-import { useDebouncedCallback } from "use-debounce";
 import { useTranslations } from "use-intl";
 
+import { useAsyncOptions } from "../../hooks/use-async-options";
+import { OptionsError } from "../options-error";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
@@ -17,10 +19,15 @@ import {
 } from "../ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import { Separator } from "../ui/separator";
+import { SlidingNumber } from "../ui/sliding-number";
 import { Spinner } from "../ui/spinner";
 import { ValueSwap } from "../ui/value-swap";
 import { useDataTableUrl } from "./navigation";
-import { readTableFilter, withTableFilter } from "./url-state";
+import {
+  readTableFilter,
+  type TableSearch,
+  withTableFilter,
+} from "./url-state";
 
 /** One choice in a faceted filter. */
 export interface FilterOption {
@@ -53,10 +60,49 @@ export interface FilterDataTable {
   options?: FilterOption[];
   /**
    * Allows one value at a time and adds an "all" entry with this label that
-   * clears it. Picking the selected value again also clears it.
+   * clears it. Picking the selected value again also clears it. With
+   * `defaultValues`, a cleared filter is `?{id}=all`: the page's query must
+   * read that as no filter.
    */
   single?: { allLabel: string };
+  /** Extra classes for the filter button in an inline toolbar. */
+  triggerClassName?: string;
+  /** Decorative icon before the inline filter label. Defaults to a simple funnel. */
+  triggerIcon?: React.ReactNode;
 }
+
+/** What a cleared `single` filter writes when an absent parameter means its default. */
+const EVERY_VALUE = "all";
+
+const clearsToEveryValue = (filter: FilterDataTable): boolean =>
+  Boolean(filter.single && filter.defaultValues?.length);
+
+/** The values `filter` has selected in the URL, its defaults included. */
+export const filterSelectionOf = (
+  filter: FilterDataTable,
+  searchParams: URLSearchParams,
+): string[] => {
+  if (!searchParams.has(filter.id)) return [...(filter.defaultValues ?? [])];
+  const values = readTableFilter(searchParams, filter.id);
+
+  return clearsToEveryValue(filter)
+    ? values.filter(value => value !== EVERY_VALUE)
+    : values;
+};
+
+/** The query string with `values` selected for `filter`, back on page one. */
+export const withFilterSelection = (
+  filter: FilterDataTable,
+  search: TableSearch,
+  values: string[],
+): string =>
+  withTableFilter(search, {
+    id: filter.id,
+    values:
+      values.length === 0 && clearsToEveryValue(filter)
+        ? [EVERY_VALUE]
+        : values,
+  });
 
 /** The selection after toggling `value`; with `single`, at most that one value. */
 export const nextFilterSelection = (
@@ -76,38 +122,18 @@ function FilterItem({ filter }: { filter: FilterDataTable }) {
   const { isPending, navigate, searchParams } = useDataTableUrl();
 
   const isAsync = Boolean(filter.onSearch);
-  const [asyncOptions, setAsyncOptions] = React.useState<FilterOption[]>([]);
-  const [isSearching, setIsSearching] = React.useState(false);
+  const picker = useAsyncOptions(filter.onSearch);
 
-  const selected = searchParams.has(filter.id)
-    ? readTableFilter(searchParams, filter.id)
-    : [...(filter.defaultValues ?? [])];
+  const selected = filterSelectionOf(filter, searchParams);
   const selectedSet = new Set(selected);
-  const options = isAsync ? asyncOptions : (filter.options ?? []);
-
-  const runSearch = React.useCallback(
-    async (value: string) => {
-      if (!filter.onSearch) return;
-      setIsSearching(true);
-      try {
-        setAsyncOptions(await filter.onSearch(value));
-      } finally {
-        setIsSearching(false);
-      }
-    },
-    [filter],
-  );
-  const debouncedSearch = useDebouncedCallback(runSearch, 400);
+  const options = isAsync ? picker.options : (filter.options ?? []);
 
   const handleOpenChange = (open: boolean) => {
-    if (open && isAsync) {
-      setAsyncOptions([]);
-      void runSearch("");
-    }
+    if (open && isAsync) picker.open();
   };
 
   const applySelection = (values: string[]) => {
-    navigate(withTableFilter(searchParams, { id: filter.id, values }));
+    navigate(withFilterSelection(filter, searchParams, values));
   };
 
   const toggle = (value: string) => {
@@ -126,50 +152,63 @@ function FilterItem({ filter }: { filter: FilterDataTable }) {
         render={
           <Button
             aria-busy={isPending}
-            className="border-dashed"
+            className={cn("max-w-full", filter.triggerClassName)}
             variant="outline"
           />
         }
       >
-        <PlusCircleIcon />
+        {filter.triggerIcon ?? <FunnelSimpleIcon aria-hidden />}
         {filter.label}
-        <ValueSwap className="-ms-1.5" swapKey={selected.join(",")}>
+        <ValueSwap className="-ms-1.5 min-w-0" swapKey={selected.join(",")}>
           {selected.length > 0 && (
-            <span className="flex items-center gap-2 ps-2">
+            <span className="flex min-w-0 items-center gap-2 ps-2">
               <Separator
                 className="data-[orientation=vertical]:h-4"
                 orientation="vertical"
               />
               {isAsync || selectedStaticOptions.length > 2 ? (
-                <Badge>
+                <Badge variant="secondary">
                   {t.rich("selected_count", {
                     count: selected.length,
-                    number: chunks => <>{chunks}</>,
+                    number: () => <SlidingNumber value={selected.length} />,
                   })}
                 </Badge>
               ) : (
                 selectedStaticOptions.map(option => (
-                  <Badge key={option.value}>{option.label}</Badge>
+                  <Badge
+                    className="min-w-0 shrink"
+                    key={option.value}
+                    variant="secondary"
+                  >
+                    <span className="truncate">{option.label}</span>
+                  </Badge>
                 ))
               )}
             </span>
           )}
         </ValueSwap>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-max max-w-sm min-w-56 p-0">
+      <PopoverContent
+        align="start"
+        className="w-max max-w-[min(--spacing(96),var(--available-width))] min-w-56 p-0"
+      >
         <Command shouldFilter={!isAsync}>
           <CommandInput
-            onValueChange={isAsync ? debouncedSearch : undefined}
+            onValueChange={isAsync ? picker.search : undefined}
             placeholder={filter.label}
           />
           <CommandList>
-            {isSearching && options.length === 0 ? (
+            {picker.isSearching && options.length === 0 ? (
               <div className="flex items-center justify-center py-6">
                 <Spinner />
               </div>
             ) : (
               <>
-                <CommandEmpty>{t("results_not_found")}</CommandEmpty>
+                {picker.hasFailed ? (
+                  <OptionsError onRetry={picker.retry} />
+                ) : (
+                  <CommandEmpty>{t("results_not_found")}</CommandEmpty>
+                )}
                 <CommandGroup>
                   {filter.single ? (
                     <CommandItem
@@ -215,7 +254,7 @@ function FilterItem({ filter }: { filter: FilterDataTable }) {
                     className="justify-center text-center"
                     onSelect={() => applySelection([])}
                   >
-                    <Trash2 /> {t("clear_filters")}
+                    <XIcon aria-hidden /> {t("clear_filters")}
                   </CommandItem>
                 </CommandGroup>
               </>

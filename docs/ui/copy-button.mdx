@@ -1,0 +1,150 @@
+---
+title: Copy Button
+description: A button that copies text to the clipboard, morphs its "Copy" label into "Copied" and shows a check mark.
+icon: Copy
+---
+
+## Preview
+
+<Playground
+  name="copy-button"
+  type={{
+    content: {
+      description:
+        'Text written to the clipboard, or an async function that resolves it on click.',
+      type: 'string | (() => Promise<string>)',
+      required: true,
+    },
+    children: {
+      description:
+        'Replaces the "Copy" / "Copied" label and becomes the accessible name. A string label morphs whenever it changes.',
+      type: 'ReactNode',
+    },
+    animation: {
+      description:
+        '`morph` shows a label that morphs from "Copy" to "Copied" and tints the button while copied. Icon sizes skip the label. `icon` swaps only the icon.',
+      type: 'icon | morph',
+      default: 'morph',
+    },
+    copied: { description: 'Controls the copied state.', type: 'boolean' },
+    onCopiedChange: {
+      description: '`true` after a copy, `false` when the button resets.',
+      type: '(copied: boolean) => void',
+    },
+    delay: {
+      description: 'How long the check stays, in ms. Restarts on each copy.',
+      type: 'number',
+      default: '2000',
+    },
+    variant: {
+      description: 'Button variant.',
+      type: 'default | secondary | outline | ghost | link | success | warning | destructive',
+      default: 'outline',
+    },
+    size: {
+      description:
+        'Button size. Default: `default`, or `icon` with `animation="icon"` and no children.',
+      type: 'default | xs | sm | lg | icon | icon-xs | icon-sm | icon-lg',
+    },
+    'aria-label': {
+      description:
+        'Accessible name. Defaults to the visible label, or "Copy" / "Copied" on icon buttons.',
+      type: 'string',
+    },
+  }}
+/>
+
+## Usage
+
+```ts
+import { CopyButton } from '@vitnode/core/components/ui/copy-button'
+```
+
+On click the "Copy" label morphs into "Copied" and the button tints. Shared
+letters stay in place; the others rise in or drop out. The copied state lasts
+for `delay` (2000ms), and each new copy restarts the timer.
+
+## With your own label
+
+A string label morphs whenever it changes. Pair it with `copied` to morph your
+own wording.
+
+```tsx
+<CopyButton content={inviteLink} variant="secondary">
+  Copy invite link
+</CopyButton>
+```
+
+## Icon only
+
+Icon sizes (`icon`, `icon-xs`, `icon-sm`, `icon-lg`) show only the icon and
+still tint while copied. Screen readers hear "Copy" / "Copied". With several on
+a screen, give each its own `aria-label`.
+
+```tsx
+<CopyButton
+  aria-label="Copy install command"
+  content={command}
+  size="icon-sm"
+  variant="ghost"
+/>
+```
+
+## Icon animation
+
+`animation="icon"` drops the label and the tint and keeps only the icon swap.
+Without children it renders as an icon button.
+
+```tsx
+<CopyButton animation="icon" content={inviteLink} />
+```
+
+## Controlled
+
+<Preview name="copy-button-controlled" />
+
+Use `copied` and `onCopiedChange` when the page should react.
+
+```tsx
+const [copied, setCopied] = React.useState(false)
+
+<CopyButton content={inviteLink} copied={copied} onCopiedChange={setCopied} />
+```
+
+## Async content
+
+For text that has to be fetched first, pass a function instead of a string. It
+runs on click. The button is `aria-busy` while it waits and ignores extra
+clicks until it settles.
+
+```tsx
+<CopyButton
+  content={async () => {
+    const res = await fetch('/docs/dev.md')
+    if (!res.ok) throw new Error(`Failed to load ${res.url}`)
+
+    return await res.text()
+  }}
+  size="sm"
+  variant="secondary"
+>
+  Copy Markdown
+</CopyButton>
+```
+
+Safari allows clipboard writes only during the click itself, so the pending
+text goes in as a `ClipboardItem` promise. Browsers without `ClipboardItem`
+wait for the text, then copy it. A rejected promise shows the same error toast
+as a blocked clipboard.
+
+## Accessibility
+
+- A polite live region announces "Copied".
+- With reduced motion, icons and the morph label only fade, and the check
+  appears fully drawn.
+- A blocked clipboard (say, on plain HTTP) shows an error toast.
+- `event.preventDefault()` in your own `onClick` skips the copy.
+
+## API Reference
+
+[Base UI - Button](https://base-ui.com/react/components/button#api-reference)

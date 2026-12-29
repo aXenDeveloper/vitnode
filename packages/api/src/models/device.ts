@@ -51,6 +51,10 @@ const existingDeviceByRequest = new WeakMap<
   Promise<KnownDevice | null>
 >();
 
+// A device created by this request. Its cookie is only on the response, so
+// without this a second call would create another one.
+const createdDeviceByRequest = new WeakMap<Context, Promise<KnownDevice>>();
+
 export class DeviceModel {
   constructor(c: Context) {
     this.c = c;
@@ -172,13 +176,10 @@ export class DeviceModel {
   /**
    * The device this request already has a record for, or `null`.
    *
-   * Reads only - and that distinction is the point. A session row is tied to a
-   * device row, so a request with no device on file cannot be carrying a valid
-   * session, and *reading* one is the only thing session resolution needs. It
-   * used to call {@link getOrCreateDeviceId} instead, which meant any request
-   * with a made-up `vitnode_auth` cookie inserted a `core_sessions_known_devices`
-   * row before discovering the session did not exist. Unauthenticated, and one
-   * row per request, for as long as anybody cared to keep sending them.
+   * Reads only. A session row is tied to a device row, so a request with no
+   * device on file cannot carry a valid session. Session resolution must use
+   * this and not {@link getOrCreateDeviceId}, or any unauthenticated request with
+   * a made-up `vitnode_auth` cookie inserts a `core_sessions_known_devices` row.
    */
   async getExistingDeviceId(): Promise<KnownDevice | null> {
     const remembered = existingDeviceByRequest.get(this.c);
@@ -200,11 +201,21 @@ export class DeviceModel {
    * where a new device record is the correct outcome rather than a side effect.
    */
   async getOrCreateDeviceId(): Promise<KnownDevice> {
+    const created = createdDeviceByRequest.get(this.c);
+    if (created) return await created;
+
     const publicId = this.getDeviceCookie();
     const existing = publicId
       ? await this.resolveDevice(publicId, new Date())
       : null;
 
-    return existing ?? (await this.createDevice());
+    if (existing) return existing;
+
+    const creation = createdDeviceByRequest.get(this.c) ?? this.createDevice();
+    createdDeviceByRequest.set(this.c, creation);
+    // A failed insert is not remembered, so a retry can still succeed.
+    void creation.catch(() => createdDeviceByRequest.delete(this.c));
+
+    return await creation;
   }
 }

@@ -13,6 +13,8 @@ import { MotionFeatures } from "@/components/motion-features";
 import { Button } from "@/components/ui/button";
 import { toGraphemes } from "@/lib/graphemes";
 
+import type { FollowMessages } from "./query";
+
 const EASE_OUT = [0.16, 1, 0.3, 1] as const;
 const SPRING_SWAP: Transition = {
   type: "spring",
@@ -142,7 +144,7 @@ export const useFollowBeat = () => {
 
 const SpinnerGlyph = () => (
   <svg
-    className="size-4 animate-spin"
+    className="size-4 motion-safe:animate-spin"
     fill="none"
     stroke="currentColor"
     strokeLinecap="round"
@@ -410,8 +412,10 @@ export const FollowToggle = ({
   disabled,
   following,
   iconOnly,
+  messages = "core.follow",
   onToggle,
   pending,
+  size = "sm",
   variant,
 }: {
   beat: FollowBeat;
@@ -420,12 +424,16 @@ export const FollowToggle = ({
   disabled: boolean;
   following: boolean;
   iconOnly?: boolean;
+  /** The namespace with `follow`, `following` and `unfollow`. */
+  messages?: FollowMessages;
   onToggle: () => void;
   /** The toggle's own request in flight, if any. */
   pending: "follow" | "unfollow" | null;
+  /** Button height: `"sm"` (32px, default) or `"default"` (36px). */
+  size?: "default" | "sm";
   variant: "default" | "outline";
 }) => {
-  const t = useTranslations("core.follow");
+  const t = useTranslations(messages);
   const [hovered, setHovered] = React.useState(false);
   // Off after a follow, until the pointer leaves: the cursor that just
   // followed shouldn't land on Unfollow.
@@ -493,8 +501,12 @@ export const FollowToggle = ({
       {...props}
       aria-label={following ? t("following") : t("follow")}
       // The label carries its own spacing, so an empty one leaves a square.
-      className={cn("gap-0 px-1.75", props.className)}
-      size="sm"
+      className={cn(
+        "gap-0",
+        size === "default" ? "px-2.5" : "px-1.75",
+        props.className,
+      )}
+      size={size}
     >
       <MotionFeatures withLayoutAndDrag>
         {glyphNode}

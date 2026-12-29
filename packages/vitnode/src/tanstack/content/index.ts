@@ -47,6 +47,11 @@ export type {
 export { queryContentPermissions, useContentPermissions } from "./permissions";
 export { useContentPublicWrite } from "./public-write";
 export {
+  ContentRestrictionNotice,
+  useContentRestriction,
+  useIsPostingRestricted,
+} from "./restriction";
+export {
   CONTENT_VIEWS_NAMESPACES,
   ContentViewCount,
   contentViewCountsQueryOptions,

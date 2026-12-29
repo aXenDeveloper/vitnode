@@ -5,10 +5,11 @@ import type { CronJobConfig } from "@/lib/cron";
 
 import { buildRoute } from "@/builders";
 import { core_cron } from "@/database/cron";
-import { getNextCronRunDate } from "@/lib/api/get-next-cron-run-date";
 import { AUDIT_SYSTEM_ACTOR, withAuditContext } from "@/lib/audit/context";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { describeError } from "@/lib/error-details";
+import { json } from "@/modules/openapi";
 
 export const runCronRoute = buildRoute({
   adminStaffPermission: coreStaffPermissions.admin.cron.canRun,
@@ -22,39 +23,27 @@ export const runCronRoute = buildRoute({
       }),
     },
     responses: {
-      201: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              message: z.string().optional(),
-              error: z.string().optional(),
-            }),
-          },
-        },
-        description: "Cron job executed successfully",
-      },
-      404: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              message: z.string().optional(),
-              error: z.string().optional(),
-            }),
-          },
-        },
-        description: "Cron job not found",
-      },
-      500: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              message: z.string().optional(),
-              error: z.string().optional(),
-            }),
-          },
-        },
-        description: "Internal server error",
-      },
+      201: json(
+        z.object({
+          message: z.string().optional(),
+          error: z.string().optional(),
+        }),
+        "Cron job executed successfully",
+      ),
+      404: json(
+        z.object({
+          message: z.string().optional(),
+          error: z.string().optional(),
+        }),
+        "Cron job not found",
+      ),
+      500: json(
+        z.object({
+          message: z.string().optional(),
+          error: z.string().optional(),
+        }),
+        "Internal server error",
+      ),
     },
   },
   handler: async c => {
@@ -86,6 +75,8 @@ export const runCronRoute = buildRoute({
         return c.json({ error: "Cron job configuration not found" }, 404);
       }
 
+      const { getNextCronRunDate } =
+        await import("@/lib/api/get-next-cron-run-date");
       const now = new Date();
 
       try {
@@ -130,12 +121,16 @@ export const runCronRoute = buildRoute({
           201,
         );
       } catch (error) {
-        await c.get("log").error(`Error executing cron job: ${error}`);
+        await c
+          .get("log")
+          .error(`Error executing cron job: ${describeError(error)}`);
 
         return c.json({ error: "Failed to execute cron job" }, 500);
       }
     } catch (error) {
-      await c.get("log").error(`Error running cron job: ${error}`);
+      await c
+        .get("log")
+        .error(`Error running cron job: ${describeError(error)}`);
 
       return c.json({ error: "Internal server error" }, 500);
     }

@@ -1,5 +1,5 @@
+import { KeyIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { KeyRoundIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -27,14 +27,11 @@ export type PasskeySignInSubmit = () => Promise<
 export const PasskeySignInButton = ({
   isLastUsed = false,
   onSignIn,
-  showDivider = true,
 }: {
   isLastUsed?: boolean;
   onSignIn: PasskeySignInSubmit;
-  showDivider?: boolean;
 }) => {
   const t = useTranslations("core.auth.sign_in.passkey");
-  const tGlobal = useTranslations("core.global");
   const tErrors = useTranslations("core.global.errors");
   const isSupported = usePasskeySupport();
   const [isPending, setIsPending] = React.useState(false);
@@ -75,32 +72,26 @@ export const PasskeySignInButton = ({
   };
 
   return (
-    <div className={cn("flex flex-col gap-4", showDivider && "pt-6")}>
-      {showDivider ? (
-        <div className="flex items-center gap-4" role="presentation">
-          <span className="flex-1 border-t" />
-          <span className="text-muted-foreground text-xs">{tGlobal("or")}</span>
-          <span className="flex-1 border-t" />
-        </div>
-      ) : null}
-
-      <Button
-        aria-describedby={
-          [!isSupported && hintId, isLastUsed && lastUsedBadgeId]
-            .filter(Boolean)
-            .join(" ") || undefined
-        }
-        className="w-full"
-        disabled={!isSupported || isPending}
-        isLoading={isPending}
-        onClick={onClick}
-        type="button"
-        variant="outline"
-      >
-        <KeyRoundIcon aria-hidden="true" />
-        {t("action")}
+    <div className="flex flex-col gap-4">
+      <div className={cn("relative", isLastUsed && "mt-1")}>
+        <Button
+          aria-describedby={
+            [!isSupported && hintId, isLastUsed && lastUsedBadgeId]
+              .filter(Boolean)
+              .join(" ") || undefined
+          }
+          className="h-auto min-h-9 w-full py-1.5 whitespace-normal"
+          disabled={!isSupported || isPending}
+          isLoading={isPending}
+          onClick={onClick}
+          type="button"
+          variant="outline"
+        >
+          <KeyIcon aria-hidden="true" weight="duotone" />
+          {t("action")}
+        </Button>
         {isLastUsed ? <LastUsedBadge id={lastUsedBadgeId} /> : null}
-      </Button>
+      </div>
 
       {isSupported ? null : (
         <p

@@ -6,7 +6,7 @@ import {
   listReportReasons,
   reportReasonSchema,
 } from "@/lib/moderation/report-reasons";
-import { json } from "@/modules/moderation/moderation.schema";
+import { json } from "@/modules/openapi";
 
 export const listReportReasonsAdminRoute = buildRoute({
   adminStaffPermission: coreStaffPermissions.admin.report_reasons.canView,

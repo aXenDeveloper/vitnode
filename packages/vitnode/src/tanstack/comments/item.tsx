@@ -1,17 +1,18 @@
-import { cn } from "cn";
 import {
-  EllipsisIcon,
+  DotsThreeOutlineIcon,
   EyeIcon,
-  EyeOffIcon,
+  EyeSlashIcon,
   FlagIcon,
   PencilIcon,
-  Trash2Icon,
-  TriangleAlertIcon,
-} from "lucide-react";
+  TrashIcon,
+  WarningIcon,
+} from "@phosphor-icons/react/ssr";
+import { cn } from "cn";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
+import { useAuthorAttributionName } from "@/components/author-attribution";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -27,11 +28,16 @@ import { trackPromise } from "@/lib/track-promise";
 
 import type * as ComposerModule from "./composer-form";
 import type { ContentCommentComposerFormProps } from "./composer-form";
+import type * as HideFormModule from "./hide-form";
 import type { ContentCommentHideFormProps } from "./hide-form";
 import type { ContentCommentNode } from "./thread";
 import type { ContentCommentEditable } from "./use-content-comments";
 
-import { contentCommentAuthor, contentCommentAuthorName } from "./author";
+import {
+  contentCommentAttribution,
+  contentCommentAuthor,
+  contentCommentAuthorName,
+} from "./author";
 import { ContentCommentsClosedNote } from "./closed-note";
 import { useContentCommentErrorToast, useContentCommentsContext } from "./root";
 
@@ -93,10 +99,26 @@ export const ContentCommentComposer = (
   </div>
 );
 
-export const loadHideForm = async () => await import("./hide-form");
-const HideForm = React.lazy(loadHideForm);
+let hideFormModule: React.ReactPromise<typeof HideFormModule> | undefined;
 
-/** The hide reason form, loaded on first use with a skeleton of its size. */
+/**
+ * Starts loading the hide reason form, e.g. when the pointer reaches its menu.
+ * Once it settles, the form renders at once, without its skeleton.
+ */
+export const loadHideForm = () =>
+  (hideFormModule ??= trackPromise(import("./hide-form")));
+
+const HideForm = (props: ContentCommentHideFormProps) => {
+  const { default: Form } = React.use(loadHideForm());
+
+  return <Form {...props} />;
+};
+
+/**
+ * The hide reason form, loaded on first use with a skeleton of its size. Put
+ * it in a popover under a `PopoverTitle`; it also fits a record that is not a
+ * comment, such as a forum topic. Needs `CONTENT_COMMENTS_NAMESPACES`.
+ */
 export const LazyHideForm = (props: ContentCommentHideFormProps) => (
   <React.Suspense
     fallback={
@@ -192,7 +214,7 @@ interface MenuOrigin {
 }
 
 const HIDE_PROMPT_MORPH_CLASS =
-  "[clip-path:inset(-2rem_round_var(--radius-lg))] transition-[opacity,scale,clip-path] duration-200 data-starting-style:scale-100 data-starting-style:[clip-path:inset(0_calc(100%-var(--menu-width,100%))_calc(100%-var(--menu-height,100%))_0_round_var(--radius-lg))] data-[side=top]:data-starting-style:[clip-path:inset(calc(100%-var(--menu-height,100%))_calc(100%-var(--menu-width,100%))_0_0_round_var(--radius-lg))]";
+  "[clip-path:inset(-2rem_round_var(--radius-lg))] transition-[opacity,scale,translate,clip-path] data-starting-style:translate-none data-starting-style:scale-100 data-starting-style:[clip-path:inset(0_calc(100%-var(--menu-width,100%))_calc(100%-var(--menu-height,100%))_0_round_var(--radius-lg))] data-[side=top]:data-starting-style:[clip-path:inset(calc(100%-var(--menu-height,100%))_calc(100%-var(--menu-width,100%))_0_0_round_var(--radius-lg))]";
 
 /**
  * The **More actions** menu of one comment: Edit, Report, Warn author, Hide or Unhide and
@@ -225,8 +247,10 @@ export const ContentCommentActions = ({
     React.useState<MenuOrigin | null>(null);
   const { canDelete, canEdit, canHide, canReport, canWarn } = item.permissions;
   const isHidden = node.hidden;
+  const attributionName = useAuthorAttributionName();
   const name =
     contentCommentAuthorName(contentCommentAuthor(node.record)) ??
+    attributionName(contentCommentAttribution(node.record)) ??
     t("deleted_user");
 
   if (
@@ -284,7 +308,7 @@ export const ContentCommentActions = ({
             />
           }
         >
-          <EllipsisIcon aria-hidden="true" />
+          <DotsThreeOutlineIcon aria-hidden="true" weight="duotone" />
         </DropdownMenuTrigger>
         <DropdownMenuContent className="min-w-44" ref={menuRef}>
           {children}
@@ -294,7 +318,7 @@ export const ContentCommentActions = ({
                 void item.startEditing();
               }}
             >
-              <PencilIcon aria-hidden="true" />
+              <PencilIcon aria-hidden="true" weight="duotone" />
               {t("edit")}
             </DropdownMenuItem>
           ) : null}
@@ -304,7 +328,7 @@ export const ContentCommentActions = ({
                 requestReport(node);
               }}
             >
-              <FlagIcon aria-hidden="true" />
+              <FlagIcon aria-hidden="true" weight="duotone" />
               {t("report")}
             </DropdownMenuItem>
           ) : null}
@@ -314,7 +338,7 @@ export const ContentCommentActions = ({
                 requestWarn(node);
               }}
             >
-              <TriangleAlertIcon aria-hidden="true" />
+              <WarningIcon aria-hidden="true" weight="duotone" />
               {t("warn")}
             </DropdownMenuItem>
           ) : null}
@@ -338,9 +362,9 @@ export const ContentCommentActions = ({
               }}
             >
               {isHidden ? (
-                <EyeIcon aria-hidden="true" />
+                <EyeIcon aria-hidden="true" weight="duotone" />
               ) : (
-                <EyeOffIcon aria-hidden="true" />
+                <EyeSlashIcon aria-hidden="true" weight="duotone" />
               )}
               {isHidden
                 ? t("visibility.unhide.action")
@@ -354,7 +378,7 @@ export const ContentCommentActions = ({
               }}
               variant="destructive"
             >
-              <Trash2Icon aria-hidden="true" />
+              <TrashIcon aria-hidden="true" weight="duotone" />
               {t("delete.action")}
             </DropdownMenuItem>
           ) : null}
@@ -419,7 +443,7 @@ const DropdownMenuShell = ({
         />
       }
     >
-      <EllipsisIcon aria-hidden="true" />
+      <DotsThreeOutlineIcon aria-hidden="true" weight="duotone" />
     </DropdownMenuTrigger>
     <DropdownMenuContent className="min-w-44">{children}</DropdownMenuContent>
   </DropdownMenu>

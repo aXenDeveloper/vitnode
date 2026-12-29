@@ -24,7 +24,7 @@ import {
  *
  * So does a prompt whose input ends - stdin closed, or piped answers that ran
  * out. clack would wait for a key that can no longer come and Node would exit
- * on the unsettled promise, so the end of stdin cancels the prompt instead.
+ * on the unsettled promise, so abort and report incomplete input to the calling script.
  */
 const ask = async <T>(
   prompt: (signal: AbortSignal) => Promise<T | typeof CANCEL_SYMBOL>,
@@ -42,6 +42,13 @@ const ask = async <T>(
 
   const answer = await prompt(input.signal);
   process.stdin.off("end", onEnd);
+
+  if (input.signal.aborted) {
+    cancel(
+      "Input ended before setup was complete. Run setup again and answer all prompts.",
+    );
+    process.exit(1);
+  }
 
   if (isCancel(answer)) {
     cancel("👋 VitNode setup cancelled - see you next time!");

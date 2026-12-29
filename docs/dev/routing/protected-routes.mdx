@@ -1,0 +1,63 @@
+---
+title: Protected routes
+description: Limit a plugin page to signed-in visitors or guests with requires, and read the signed-in user in the loader with defineAuthenticatedRoute.
+icon: Lock
+---
+
+Declare `requires` on a route to limit it to signed-in visitors or to guests. VitNode checks the session before the page chunk downloads and redirects everyone else.
+
+## Declare who may open the page
+
+Add `requires` to the route in `routes.ts`:
+
+```ts title="plugins/site-notes/src/routes.ts"
+page('/site-notes/my-notes', {
+  component: lazy(() => import('./pages/my-notes-page')),
+  requires: 'authenticated', // [!code ++]
+}),
+```
+
+| `requires`        | Who may open the page          | Everyone else                                                                   |
+| :---------------- | :----------------------------- | :------------------------------------------------------------------------------ |
+| `'authenticated'` | Signed-in visitors             | Guests go to `/login`, with `returnTo` set so they come back after signing in    |
+| `'guest'`         | Visitors who are not signed in | Signed-in visitors go to their `returnTo` destination, or the home page          |
+| `'admin-guest'`   | Visitors without an AdminCP session | Staff with an AdminCP session go into the AdminCP. Meant for an AdminCP sign-in screen |
+
+On a `layout()`, `requires` covers every page inside it. A child with a different requirement than its layout fails the build, because no visitor could reach it.
+
+## Read the user in the loader
+
+Write the page module with `defineAuthenticatedRoute` from `@vitnode/core/tanstack/plugin-routes`. Its loader context has `auth`, already checked by the guard, so `auth.user` is never `null`:
+
+```tsx title="plugins/site-notes/src/pages/my-notes-page.tsx"
+import type { PluginRoutePageProps } from '@vitnode/core/routing'
+
+import { defineAuthenticatedRoute } from '@vitnode/core/tanstack/plugin-routes'
+
+export const route = defineAuthenticatedRoute({
+  load: ({ context }) => ({ userId: context.auth.user.id }),
+})
+
+const MyNotesPage = ({ loaderData }: PluginRoutePageProps<{ userId: number }>) => (
+  <p className="leading-relaxed">Notes for user {loaderData.userId}</p>
+)
+
+export default MyNotesPage
+```
+
+Use it only on a route with `requires: 'authenticated'`, directly or through its layout. The `'guest'` and `'admin-guest'` guards give the loader no session.
+
+<Callout type="warn" title="The guard is not your API's permission check">
+  `requires` only decides which page a visitor sees. Every API route the page
+  calls must still check the session and permissions, because anyone can call
+  it directly.
+</Callout>
+
+## Limits
+
+- A route with `requires` cannot declare `cache`, because its HTML depends on who asks. See [Cache pages](/docs/dev/cache/pages).
+- An AdminCP route (`area: 'admin'`) cannot declare `requires`. It has its own staff session guard; see [Layouts](/docs/dev/routing/layouts#add-an-admincp-page).
+
+## Check the result
+
+Sign out and open the protected page. You land on `/login` with `returnTo` in the URL. Sign in, and you come back to the page.

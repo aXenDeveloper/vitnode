@@ -89,7 +89,9 @@ const SHARED_DOCUMENT_CACHE_CONTROL = "no-cache";
 /** The same, for a response that also sets this visitor's locale cookie. */
 const PERSONAL_SHARED_DOCUMENT_CACHE_CONTROL = "private, no-cache";
 
+// Several requests may buffer a render in the same isolate, even with Redis.
 const LARGEST_PAGE_BYTES = 2 * 1024 * 1024;
+const LARGEST_WORKER_PAGE_BYTES = 512 * 1024;
 
 /**
  * How long a visitor with cookies skips the shared render of a page whose last
@@ -107,13 +109,13 @@ export type PageCacheRender = (
 export interface PageCacheHandlerOptions<
   AppLocales extends LocaleConfig[] = LocaleConfig[],
 > {
-  /** `pageCacheBuildId` from `src/page-cache.gen.ts`; a new build never serves an old build's pages. */
+  /** `pageCacheBuildId` from `src/generated/server.gen.ts`; a new build never serves an old build's pages. */
   buildId: string;
   /** The app's `vitNodeConfig`; `pageCache` and `i18n` are read from it. */
   config: VitNodeConfig<AppLocales>;
   /** Overrides the default (on outside development). For tests. */
   enabled?: boolean;
-  /** `pageCacheRoutes` from `src/page-cache.gen.ts`. */
+  /** `pageCacheRoutes` from `src/generated/server.gen.ts`. */
   routes: PageCacheRouteTable;
   /** Overrides the store `config.pageCache.storage` names. For tests. */
   store?: PageCacheStore;
@@ -252,7 +254,13 @@ export const createPageCacheHandler = <AppLocales extends LocaleConfig[]>(
       (PRERENDERED_PAGE_CACHE_POLICY.staleWhileRevalidate ?? 0),
   );
 
-  if (!enabled || !settings.enabled || maxLifetime === 0) {
+  // Sharing the HTML would also share the nonce authorizing its scripts.
+  if (
+    config.documentSecurity?.strictCsp ||
+    !enabled ||
+    !settings.enabled ||
+    maxLifetime === 0
+  ) {
     return async (request, ...rest) =>
       await render(withoutRenderMarker(request), ...rest);
   }
@@ -381,9 +389,15 @@ export const createPageCacheHandler = <AppLocales extends LocaleConfig[]>(
         group: "vitnode/pages",
         integrity: `${buildId}:${key}`,
         maxAge,
-        maxBodySize: LARGEST_PAGE_BYTES,
+        maxBodySize: isWorkerdRuntime()
+          ? LARGEST_WORKER_PAGE_BYTES
+          : LARGEST_PAGE_BYTES,
         name: `pages:${buildId}`,
         onError: error => {
+          // A configured size cutoff is normal passthrough. Logging a stack
+          // on every oversized response would make those pages costlier.
+          if (error instanceof Error && error.name === "ResponseTooLargeError")
+            return;
           log("Cache error; the page was rendered without it.", error);
         },
         sendCacheControl: false,
@@ -429,7 +443,7 @@ export const createPageCacheHandler = <AppLocales extends LocaleConfig[]>(
     const cacheUrl = shareableUrl(url);
     if (cacheUrl === null) return await bypass();
 
-    const plan = handleLocaleRequest(request, localeRouting);
+    const plan = handleLocaleRequest(request, localeRouting, url);
     if (plan.redirect) return await render(request, ...rest);
 
     if ((pageCacheRuntime()?.bypassUntil ?? 0) > Date.now()) {
@@ -561,7 +575,7 @@ export interface StartServerEntry {
  * import handler from '@tanstack/react-start/server-entry'
  * import { withPageCache } from '@vitnode/core/tanstack/page-cache/server'
  *
- * import { pageCacheBuildId, pageCacheRoutes } from './page-cache.gen'
+ * import { pageCacheBuildId, pageCacheRoutes } from './generated/server.gen'
  * import { vitNodeConfig } from './vitnode.config'
  *
  * export default withPageCache(handler, {

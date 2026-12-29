@@ -3,7 +3,9 @@ import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { describe, expect, it, vi } from "vitest";
 
+import { onContentLiveFileDeleted } from "@/content/server/live/hooks";
 import { core_content_file_refs } from "@/database/content";
+import { core_files } from "@/database/files";
 import { userAvatarUpdatedEvent, userCoverUpdatedEvent } from "@/events/users";
 
 import { STORAGE_FILE_IN_USE, StorageModel } from "./storage";
@@ -72,15 +74,18 @@ const makeCtx = (
 const makeDeleteCtx = (
   row: undefined | { key: string },
   overrides: {
+    files?: number[];
     holders?: { avatarId: null | number; coverId: null | number; id: number }[];
     pins?: number;
     referenceError?: unknown;
     storage?: unknown;
   } = {},
 ): {
+  acknowledge: ReturnType<typeof vi.fn>;
   ctx: Context;
   del: ReturnType<typeof vi.fn>;
   deleteReturning: ReturnType<typeof vi.fn>;
+  dispatch: ReturnType<typeof vi.fn>;
   emit: ReturnType<typeof vi.fn>;
   holdersWhere: ReturnType<typeof vi.fn>;
   pinsReturning: ReturnType<typeof vi.fn>;
@@ -100,6 +105,8 @@ const makeDeleteCtx = (
   );
 
   let rolledBack = false;
+  const dispatch = vi.fn().mockResolvedValue({ id: 42 });
+  const acknowledge = vi.fn();
   const tx = {
     delete: vi.fn((table: unknown) => ({
       where: vi.fn(() => ({
@@ -125,9 +132,21 @@ const makeDeleteCtx = (
               },
             },
     },
+    queue: { dispatch },
     db: {
+      delete: () => ({ where: acknowledge }),
       select: () => ({
-        from: () => ({ where: async () => await Promise.resolve([]) }),
+        from: (table: unknown) => ({
+          where: () =>
+            Object.assign([], {
+              orderBy: () => ({
+                limit: () =>
+                  table === core_files
+                    ? (overrides.files?.map(id => ({ id })) ?? [])
+                    : [],
+              }),
+            }),
+        }),
       }),
       transaction: async (body: (handle: typeof tx) => Promise<unknown>) => {
         try {
@@ -149,6 +168,8 @@ const makeDeleteCtx = (
     holdersWhere,
     pinsReturning,
     rolledBack: () => rolledBack,
+    dispatch,
+    acknowledge,
   };
 };
 
@@ -268,10 +289,53 @@ describe("StorageModel.delete", () => {
   });
 });
 
+describe("StorageModel.deleteAccountFiles", () => {
+  it.each([false, true])(
+    "releases only committed files, even after an interrupted batch (interrupted=%s)",
+    async interrupted => {
+      const { ctx, deleteReturning } = makeDeleteCtx(
+        { key: "file" },
+        { files: [1, 2, 3, 4, 5] },
+      );
+      deleteReturning
+        .mockResolvedValueOnce([{ key: "a" }])
+        .mockResolvedValueOnce([])
+        .mockRejectedValueOnce(new HTTPException(409))
+        .mockResolvedValueOnce([{ key: "b" }]);
+      if (interrupted)
+        deleteReturning.mockRejectedValueOnce(new Error("interrupted"));
+      const released: number[] = [];
+      const unsubscribe = onContentLiveFileDeleted(({ fileId }) => {
+        released.push(fileId);
+      });
+      try {
+        const deletion = new StorageModel(ctx).deleteAccountFiles(7);
+        if (interrupted) await expect(deletion).rejects.toThrow("interrupted");
+        else await expect(deletion).resolves.toEqual({ deleted: 3, kept: 1 });
+        expect(released).toEqual(interrupted ? [1, 4] : [1, 4, 5]);
+      } finally {
+        unsubscribe();
+      }
+    },
+  );
+});
+
 describe("StorageModel.deleteFile", () => {
+  it("rolls the deletion back if recovery cannot be made durable", async () => {
+    const { ctx, del, dispatch, rolledBack } = makeDeleteCtx({ key: "file" });
+    dispatch.mockRejectedValueOnce(new Error("queue down"));
+    await expect(new StorageModel(ctx).deleteFile(1)).rejects.toThrow(
+      "queue down",
+    );
+    expect(rolledBack()).toBe(true);
+    expect(del).not.toHaveBeenCalled();
+  });
+
   it("deletes the database row first, then the storage object", async () => {
     const key = "2026/07/avatars/x.png";
-    const { ctx, del, deleteReturning } = makeDeleteCtx({ key });
+    const { ctx, del, deleteReturning, dispatch, acknowledge } = makeDeleteCtx({
+      key,
+    });
 
     await new StorageModel(ctx).deleteFile(1);
 
@@ -280,6 +344,15 @@ describe("StorageModel.deleteFile", () => {
     // it is gone.
     expect(deleteReturning).toHaveBeenCalledTimes(1);
     expect(del).toHaveBeenCalledWith(key);
+    expect(dispatch).toHaveBeenCalledWith(
+      expect.anything(),
+      { action: "delete-public", id: 1, key, variants: [] },
+      expect.objectContaining({ tx: expect.anything() }),
+    );
+    expect(dispatch.mock.invocationCallOrder[0]).toBeLessThan(
+      del.mock.invocationCallOrder[0],
+    );
+    expect(acknowledge).toHaveBeenCalledOnce();
     expect(deleteReturning.mock.invocationCallOrder[0]).toBeLessThan(
       del.mock.invocationCallOrder[0],
     );
@@ -520,7 +593,7 @@ describe("StorageModel.deleteFile", () => {
 
   it("keeps the row removed even when the storage delete fails", async () => {
     const failing = vi.fn().mockRejectedValue(new Error("gone"));
-    const { ctx, deleteReturning } = makeDeleteCtx(
+    const { ctx, deleteReturning, acknowledge } = makeDeleteCtx(
       { key: "a/b.png" },
       {
         storage: {
@@ -536,6 +609,7 @@ describe("StorageModel.deleteFile", () => {
     await new StorageModel(ctx).deleteFile(1);
 
     expect(failing).toHaveBeenCalledWith("a/b.png");
+    expect(acknowledge).not.toHaveBeenCalled();
     // The row is already gone, so an unreachable provider leaves an orphaned
     // object rather than a file record nobody can remove.
     expect(deleteReturning).toHaveBeenCalledTimes(1);

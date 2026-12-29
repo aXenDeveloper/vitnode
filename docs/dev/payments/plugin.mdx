@@ -1,0 +1,230 @@
+---
+title: Plugin checkout
+description: Charge a signed-in member a fixed server-side price from a plugin, redirect to a hosted checkout and show the payment once confirmed.
+icon: ShoppingCart
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+
+import paidScreenshot from './payments-demo-paid.webp'
+import pendingScreenshot from './payments-demo-pending.webp'
+
+This guide builds the checkout of an example plugin, `payments-demo`, which
+sells one $5.00 sticker pack. Copy the pattern for your own item.
+
+## Before you begin
+
+- A provider instance in `payments.providers`, for example
+  [Stripe](/docs/dev/payments/stripe).
+- A plugin with an API module and a page. See
+  [create a plugin](/docs/dev/plugins/create).
+
+## Build the purchase flow
+
+<Steps>
+<Step>
+
+### Keep the price on the server
+
+The browser sends an item id, never an amount. Amounts are integers in the
+currency's smallest unit: `500` cents is $5.00, and `500` yen is ¥500.
+
+```ts title="plugins/payments-demo/src/catalog.ts"
+export const DEMO_ITEMS = {
+  'sticker-pack': {
+    amount: 500,
+    currency: 'usd',
+    title: 'payments-demo.items.sticker_pack.title',
+  },
+} as const
+
+/** The payment reference of a purchase: what core stores as `reference`. */
+export const purchaseReference = (purchaseId: number) =>
+  `purchase:${purchaseId}`
+```
+
+The `reference` is your plugin's id for what is being paid for. Core keeps at
+most one open payment per reference. A retry after an expired checkout creates
+a new payment with the same reference.
+
+</Step>
+<Step>
+
+### Store the purchase without a "paid" flag
+
+The plugin's table records who bought which item. Paid isn't a column: core's
+stored payment already says so, and two copies of that fact could disagree
+after a crash.
+
+```ts title="plugins/payments-demo/src/database/purchases.ts"
+export const payments_demo_purchases = camelCase.table.withRLS(
+  'payments_demo_purchases',
+  t => ({
+    id: t.serial().primaryKey(),
+    userId: t
+      .integer()
+      .notNull()
+      .references(() => core_users.id, { onDelete: 'cascade' }),
+    itemId: t.varchar({ length: 50 }).notNull(),
+    createdAt: t.timestamp().notNull().defaultNow(),
+  }),
+  t => [
+    uniqueIndex('payments_demo_purchases_user_item_unique').on(t.userId, t.itemId),
+  ],
+)
+```
+
+</Step>
+<Step>
+
+### Create the checkout on the server
+
+The route checks the member, looks up the price and calls
+`c.get("payments").createCheckout()`. Return paths are same-site paths: core
+turns them into absolute URLs on `VITNODE_WEB_URL` and refuses anything else.
+
+```ts title="plugins/payments-demo/src/api/modules/purchases/routes/checkout.route.ts"
+handler: async c => {
+  const user = c.get('user')
+  if (!user) throw new HTTPException(401)
+  const { itemId, providerId } = c.req.valid('json')
+  const item = DEMO_ITEMS[itemId]
+
+  // ...insert or find the member's purchase row...
+
+  const payments = c.get('payments')
+  const reference = purchaseReference(purchase.id)
+  const attempts = await payments.listByReference(reference)
+  if (attempts.some(attempt => attempt.status === 'succeeded')) {
+    return c.json({ error: 'already_owned' }, 409)
+  }
+
+  try {
+    const checkout = await payments.createCheckout({
+      amount: item.amount,
+      currency: item.currency,
+      description: 'VitNode demo sticker pack',
+      providerId,
+      reference,
+      userId: user.id,
+      successPath: `/payments-demo/purchases/${purchase.id}`,
+      cancelPath: `/payments-demo/purchases/${purchase.id}`,
+    })
+
+    return c.json(
+      { paymentId: checkout.paymentId, purchaseId: purchase.id, redirectUrl: checkout.redirectUrl },
+      200,
+    )
+  } catch (error) {
+    if (!(error instanceof PaymentError)) throw error
+    // `error.code` is safe to show; `error.status` is the HTTP status to use.
+    // ...
+  }
+},
+```
+
+`createCheckout()` stores the payment before calling the provider, so a
+timeout never loses track of it. Calling it again for the same reference
+depends on the open payment:
+
+| Situation                                                                       | Result                                          |
+| ------------------------------------------------------------------------------- | ----------------------------------------------- |
+| The open checkout still matches and has more than 5 minutes left               | Returns it with `resumed: true`                 |
+| The provider, amount, currency or description changed, or the checkout is about to close | Closes it at the provider and starts a new one |
+| Closing finds it already paid, because its webhook hasn't arrived yet           | `already_paid`, instead of charging again       |
+| Another member's payment is open for the reference                              | `reference_in_use`                              |
+| The open payment is still settling                                              | `payment_processing`                            |
+
+Errors are `PaymentError`s from `@vitnode/api/lib/payments/errors`, and
+`provider_unavailable` is safe to retry. The browser's `providerId` is only a
+choice among configured instances: an unknown id fails with
+`provider_not_found`.
+
+</Step>
+<Step>
+
+### Send the browser to the checkout
+
+Call the route with the typed `fetcher`, follow `redirectUrl` and keep the
+button loading until the browser leaves.
+
+```ts title="plugins/payments-demo/src/pages/start-checkout.ts"
+const res = await fetcher({
+  plugin: manifest.id,
+  method: 'post',
+  module: 'purchases',
+  path: '/checkout',
+  args: { body: { itemId, providerId } },
+})
+
+if (res.status === 200) {
+  const { redirectUrl } = await res.json()
+  window.location.assign(redirectUrl)
+}
+```
+
+Show a provider picker only when `c.get("payments").providers()` returns more
+than one instance. The demo's `GET /catalog` route returns that list.
+
+</Step>
+<Step>
+
+### Show the confirmed status
+
+Arriving at `successPath` proves nothing. The status route reads core's
+payment and, while it is open, asks the provider for news at most every 15
+seconds:
+
+```ts title="plugins/payments-demo/src/api/modules/purchases/lib/describe-purchase.ts"
+const attempts = await payments.listByReference(purchaseReference(purchase.id))
+let latest = attempts[0]
+
+if (latest && (latest.status === 'pending' || latest.status === 'processing')) {
+  latest = await payments.getForUser({ paymentId: latest.id, refresh: true, userId })
+}
+
+const paid = attempts.some(attempt => attempt.status === 'succeeded') || latest?.status === 'succeeded'
+```
+
+`getForUser()` answers `payment_not_found` unless the payment belongs to this
+plugin and user, and the route only loads the member's own purchase. The page
+polls every 5 seconds while the status is `pending` or `processing`
+(`refetchInterval` in `pages/queries.ts`). It shows **Payment confirmed** only
+when `paid` is `true`.
+
+</Step>
+</Steps>
+
+## Check the result
+
+1. Sign in, open `/payments-demo` and buy the item. You return to
+   `/payments-demo/purchases/{id}`, which shows **Waiting for payment** until
+   the webhook arrives, then **Payment confirmed**.
+
+<ImgDocs
+  src={pendingScreenshot}
+  alt="Purchase page for the Demo sticker pack at $5.00 with an info alert reading Waiting for payment and a Continue to checkout button"
+  withoutBackground
+/>
+
+<ImgDocs
+  src={paidScreenshot}
+  alt="The same purchase page after the webhook, with a green alert reading Payment confirmed and no checkout button"
+  withoutBackground
+/>
+
+2. Reload `/payments-demo`: the card shows **You own this item**, and
+   **Buy sticker pack** is gone. Buying again answers `409 already_owned`.
+3. Open the purchase URL as another member: it answers `404`.
+
+## Why ownership survives crashes
+
+Ownership is computed from `core_payments` on every read. The webhook commits
+the payment status and the event id in one transaction: a crash before the
+commit gets a redelivery, and a crash after it has the status stored. A
+duplicate webhook changes nothing, and two `succeeded` payments for one
+reference still mean one purchase.
+
+The demo also writes a log line from a `payment.succeeded` listener. Use events
+only for side effects: the default events adapter never retries a failing
+listener, so an event can't be the only record of a sale.

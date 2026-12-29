@@ -59,3 +59,8 @@ export const SITE_OG_IMAGE_CATEGORY_MAX = 60;
 export const SITE_OG_IMAGE_ACCENT_PATTERN = /^#[\da-f]{6}$/i;
 
 export const SITE_OG_IMAGE_LAYOUTS = ["headline", "quote"] as const;
+
+/** Optional colour presets for generated site images. */
+export const SITE_OG_IMAGE_THEMES = ["light", "dark"] as const;
+
+export type SiteOgImageTheme = (typeof SITE_OG_IMAGE_THEMES)[number];

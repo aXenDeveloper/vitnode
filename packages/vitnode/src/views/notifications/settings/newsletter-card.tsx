@@ -6,11 +6,11 @@ import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import {
-  Frame,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@/components/ui/frame";
+  Card,
+  CardHeader,
+  CardContent,
+  CardTitle,
+} from "@/components/ui/card";
 import { ItemMedia } from "@/components/ui/item";
 import { Switch } from "@/components/ui/switch";
 import { fetcherClient } from "@/lib/fetcher-client";
@@ -58,11 +58,11 @@ export const NewsletterCard = ({ subscribed }: { subscribed: boolean }) => {
   const checked = mutation.isPending ? mutation.variables : subscribed;
 
   return (
-    <Frame>
-      <FrameHeader>
-        <FrameTitle render={<h2 />}>{t("title")}</FrameTitle>
-      </FrameHeader>
-      <FramePanel render={<ul />}>
+    <Card>
+      <CardHeader>
+        <CardTitle render={<h2 />}>{t("title")}</CardTitle>
+      </CardHeader>
+      <CardContent render={<ul />}>
         <li className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3.5">
           <ItemMedia aria-hidden variant="tile">
             <NewspaperIcon />
@@ -89,7 +89,7 @@ export const NewsletterCard = ({ subscribed }: { subscribed: boolean }) => {
             />
           </div>
         </li>
-      </FramePanel>
-    </Frame>
+      </CardContent>
+    </Card>
   );
 };

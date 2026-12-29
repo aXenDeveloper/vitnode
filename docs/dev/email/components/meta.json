@@ -1,0 +1,10 @@
+{
+  "title": "Components",
+  "description": "Buttons and cards for VitNode email templates",
+  "icon": "Shapes",
+  "pages": [
+    "button",
+    "card",
+    "[More Components](https://react.email/components)"
+  ]
+}

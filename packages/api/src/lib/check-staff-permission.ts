@@ -15,6 +15,7 @@ import type {
 } from "./permission-staff";
 import type { StaffPermissionCheck } from "./staff-permission";
 
+import { forEachSqlBatch } from "./sql-batches";
 import {
   applyScopedStaffDependencies,
   hasStaffPermission,
@@ -26,6 +27,7 @@ import {
   readStaffPermissionsGeneration,
   readStaffPermissionsOfUser,
   rememberRequestStaffPermissions,
+  resolveRequestStaffPermissions,
   STAFF_TYPES,
   writeStaffPermissionsInGeneration,
 } from "./staff-permission-cache";
@@ -65,19 +67,21 @@ const findStaffEntries = async (
   {
     roleIds,
     type,
-    userId,
-  }: { roleIds: number[]; type: PermissionStaffType; userId: number },
+    userIds,
+  }: { roleIds: number[]; type: PermissionStaffType; userIds: number[] },
+  db: Pick<Context["var"]["db"], "select"> = c.get("db"),
 ) => {
   const table = tableByType[type];
 
-  return await c
-    .get("db")
+  return await db
     .select({
+      roleId: table.roleId,
+      userId: table.userId,
       unrestricted: table.unrestricted,
       permissions: table.permissions,
     })
     .from(table)
-    .where(or(eq(table.userId, userId), inArray(table.roleId, roleIds)));
+    .where(or(inArray(table.userId, userIds), inArray(table.roleId, roleIds)));
 };
 
 const toStaffPermissionSet = (
@@ -99,36 +103,15 @@ const toStaffPermissionSet = (
   return { root: false, permissions, staff: entries.length > 0 };
 };
 
-const loadStaffPermissionsForRoles = async (
-  c: Context,
-  args: { roleIds: number[]; type: PermissionStaffType; userId: number },
-): Promise<ResolvedStaffPermissionSet> => {
-  // Both at once: the entries query is wasted for a root user, but a root user
-  // is the rare case and the two round trips don't queue behind each other.
-  const [root, entries] = await Promise.all([
-    hasRootRole(c, args.roleIds),
-    findStaffEntries(c, args),
-  ]);
-
-  return root ? rootStaffPermissions() : toStaffPermissionSet(c, entries);
-};
-
-const loadStaffPermissions = async (
-  c: Context,
-  { type, user }: { type: PermissionStaffType; user: StaffUser },
-): Promise<ResolvedStaffPermissionSet> =>
-  await loadStaffPermissionsForRoles(c, {
-    roleIds: await getUserRoleIds(c, user),
-    type,
-    userId: user.id,
-  });
-
 const loadAndCacheStaffPermissions = async (
   c: Context,
   args: { type: PermissionStaffType; user: StaffUser },
 ): Promise<ResolvedStaffPermissionSet> => {
   const generation = await readStaffPermissionsGeneration(c);
-  const resolved = await loadStaffPermissions(c, args);
+  const [[, resolved]] = await loadMissingStaffPermissions(c, {
+    types: [args.type],
+    user: args.user,
+  });
   await writeStaffPermissionsInGeneration(
     c,
     generation,
@@ -149,44 +132,13 @@ export const resolveStaffPermissions = async (
   { type, user }: { type: PermissionStaffType; user: StaffUser },
 ): Promise<ResolvedStaffPermissionSet> => {
   const args = { type, userId: user.id };
-  const remembered = readRequestStaffPermissions(c, args);
-  if (remembered) return remembered;
-
-  const resolved =
-    (await readStaffPermissions(c, args)) ??
-    (await loadAndCacheStaffPermissions(c, { type, user }));
-  rememberRequestStaffPermissions(c, args, resolved, { live: false });
-
-  return resolved;
-};
-
-/** The user's role ids - primary and secondary - in one query, or `null`. */
-const findStaffUserRoleIds = async (
-  c: Context,
-  userId: number,
-): Promise<null | number[]> => {
-  const rows = await c
-    .get("db")
-    .select({
-      roleId: core_users.roleId,
-      secondaryRoleId: core_users_secondary_roles.roleId,
-    })
-    .from(core_users)
-    .leftJoin(
-      core_users_secondary_roles,
-      eq(core_users_secondary_roles.userId, core_users.id),
-    )
-    .where(eq(core_users.id, userId));
-
-  const [first] = rows;
-  if (!first) return null;
-
-  const roleIds = new Set([first.roleId]);
-  for (const { secondaryRoleId } of rows) {
-    if (typeof secondaryRoleId === "number") roleIds.add(secondaryRoleId);
-  }
-
-  return [...roleIds];
+  return await resolveRequestStaffPermissions(
+    c,
+    args,
+    async () =>
+      (await readStaffPermissions(c, args)) ??
+      (await loadAndCacheStaffPermissions(c, { type, user })),
+  );
 };
 
 /**
@@ -217,14 +169,11 @@ export const isStaff = async (
   }
 
   const generation = live ? null : await readStaffPermissionsGeneration(c);
-  const roleIds = await findStaffUserRoleIds(c, userId);
-  if (!roleIds) return false;
+  const resolved = (
+    await loadStaffPermissionsOfUsers(c, { type, userIds: [userId] })
+  ).get(userId);
+  if (!resolved) return false;
 
-  const resolved = await loadStaffPermissionsForRoles(c, {
-    roleIds,
-    type,
-    userId,
-  });
   if (generation !== null) {
     await writeStaffPermissionsInGeneration(c, generation, args, resolved);
   }
@@ -233,31 +182,29 @@ export const isStaff = async (
   return resolved.staff;
 };
 
-const USERS_PER_PERMISSION_BATCH = 500;
-
 /**
  * The effective staff permission sets of many users, read from the database in
- * three queries per 500 users rather than one round trip per user. Resolves
+ * at most two queries per 500 users rather than one round trip per user. Resolves
  * exactly like {@link resolveStaffPermissions} - root roles, unrestricted
  * entries, merged role and user grants, scoped dependencies - but skips the
  * cache, so a grant revoked a moment ago no longer counts. For background work
- * that checks one permission for a list of recipients. Server-only.
+ * that checks one permission for a list of recipients, and inside a transaction
+ * with its `db`. Server-only.
  *
  * Users that do not exist are missing from the map.
  */
 export const loadStaffPermissionsOfUsers = async (
   c: Context,
   { type, userIds }: { type: PermissionStaffType; userIds: readonly number[] },
+  db: Pick<Context["var"]["db"], "select"> = c.get("db"),
 ): Promise<Map<number, ResolvedStaffPermissionSet>> => {
-  const db = c.get("db");
-  const table = tableByType[type];
   const result = new Map<number, ResolvedStaffPermissionSet>();
   const ids = [...new Set(userIds)];
 
-  for (let start = 0; start < ids.length; start += USERS_PER_PERMISSION_BATCH) {
-    const chunk = ids.slice(start, start + USERS_PER_PERMISSION_BATCH);
+  await forEachSqlBatch(ids, 1, async chunk => {
     const rows = await db
       .select({
+        root: core_roles.root,
         roleId: core_users.roleId,
         secondaryRoleId: core_users_secondary_roles.roleId,
         userId: core_users.id,
@@ -267,59 +214,63 @@ export const loadStaffPermissionsOfUsers = async (
         core_users_secondary_roles,
         eq(core_users_secondary_roles.userId, core_users.id),
       )
-      .where(inArray(core_users.id, chunk));
-
-    const rolesOf = new Map<number, Set<number>>();
-    for (const row of rows) {
-      const roles = rolesOf.get(row.userId) ?? new Set([row.roleId]);
-      if (typeof row.secondaryRoleId === "number") {
-        roles.add(row.secondaryRoleId);
-      }
-      rolesOf.set(row.userId, roles);
-    }
-    if (rolesOf.size === 0) continue;
-
-    const roleIds = [
-      ...new Set([...rolesOf.values()].flatMap(roles => [...roles])),
-    ];
-    const [rootRoles, entries] = await Promise.all([
-      db
-        .select({ id: core_roles.id })
-        .from(core_roles)
-        .where(and(inArray(core_roles.id, roleIds), eq(core_roles.root, true))),
-      db
-        .select({
-          permissions: table.permissions,
-          roleId: table.roleId,
-          unrestricted: table.unrestricted,
-          userId: table.userId,
-        })
-        .from(table)
-        .where(
+      .leftJoin(
+        core_roles,
+        and(
+          eq(core_roles.root, true),
           or(
-            inArray(table.userId, [...rolesOf.keys()]),
-            inArray(table.roleId, roleIds),
+            eq(core_roles.id, core_users.roleId),
+            eq(core_roles.id, core_users_secondary_roles.roleId),
           ),
         ),
-    ]);
-    const root = new Set(rootRoles.map(row => row.id));
+      )
+      .where(inArray(core_users.id, chunk));
 
-    for (const [userId, roles] of rolesOf) {
+    const roots = new Set<number>();
+    const byUser = new Map<
+      number,
+      Awaited<ReturnType<typeof findStaffEntries>>
+    >();
+    const byRole = new Map<number, Set<number>>();
+    for (const { userId, root, roleId, secondaryRoleId } of rows) {
+      if (!byUser.has(userId)) byUser.set(userId, []);
+      if (root) roots.add(userId);
+      for (const id of [roleId, secondaryRoleId]) {
+        if (typeof id !== "number") continue;
+        const members = byRole.get(id) ?? new Set<number>();
+        members.add(userId);
+        byRole.set(id, members);
+      }
+    }
+
+    // Distribute in query order. A grant matching both user and role counts once.
+    if (roots.size < byUser.size) {
+      const entries = await findStaffEntries(
+        c,
+        {
+          type,
+          userIds: [...byUser.keys()],
+          roleIds: [...byRole.keys()],
+        },
+        db,
+      );
+      for (const entry of entries) {
+        const members =
+          entry.roleId === null ? undefined : byRole.get(entry.roleId);
+        for (const id of members ?? []) byUser.get(id)?.push(entry);
+        if (entry.userId !== null && !members?.has(entry.userId))
+          byUser.get(entry.userId)?.push(entry);
+      }
+    }
+    for (const [userId, entries] of byUser) {
       result.set(
         userId,
-        [...roles].some(id => root.has(id))
+        roots.has(userId)
           ? rootStaffPermissions()
-          : toStaffPermissionSet(
-              c,
-              entries.filter(
-                entry =>
-                  entry.userId === userId ||
-                  (entry.roleId !== null && roles.has(entry.roleId)),
-              ),
-            ),
+          : toStaffPermissionSet(c, entries),
       );
     }
-  }
+  });
 
   return result;
 };
@@ -411,7 +362,7 @@ const loadMissingStaffPermissions = async (
         async type =>
           [
             type,
-            await findStaffEntries(c, { roleIds, type, userId: user.id }),
+            await findStaffEntries(c, { roleIds, type, userIds: [user.id] }),
           ] as const,
       ),
     ),

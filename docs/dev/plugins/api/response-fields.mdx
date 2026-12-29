@@ -1,0 +1,90 @@
+---
+title: Return only allowed fields
+description: Send only the fields a route's response schema declares with respondJson, so extra database columns never reach the client.
+icon: Funnel
+implementation:
+  objective: Make API routes answer with only the fields their response schema declares.
+  decisions:
+    - Which plugin? Offer plugins in the project with a `src/config.api.ts`.
+    - Which routes? Offer handlers in the chosen plugin that pass database rows or other wide objects to `c.json`.
+  constraints:
+    - Answer with `respondJson(c, status, schema, value)` from `@vitnode/api/lib/respond-json`, using the same schema the route declares for that status.
+    - Response schemas must be plain JSON schemas, without transforms, pipes, defaults, catch, lazy or intersections.
+    - Check access before building the value. Projection removes undeclared fields; it does not authorize declared ones.
+  related:
+    - title: API routes
+      href: /docs/dev/plugins/api/routes
+---
+
+`c.json(row, 200)` sends every property of `row`, even columns the response schema never mentions. `respondJson` from `@vitnode/api/lib/respond-json` copies only the declared fields, at every depth, then validates the result.
+
+## Before you begin
+
+- The `GET /notes/{id}` route reading the `site_notes` table, from [Database](/docs/dev/database).
+
+<Steps>
+
+<Step>
+
+### Answer with `respondJson`
+
+In `src/api/modules/notes/routes/show.route.ts`, select the whole row and pass the schema the route declares for `200`:
+
+```ts title="plugins/site-notes/src/api/modules/notes/routes/show.route.ts"
+import { respondJson } from "@vitnode/api/lib/respond-json"; // [!code ++]
+
+  handler: async c => {
+    const { id } = c.req.valid("param");
+    const [note] = await c
+      .get("db")
+      .select({ id: site_notes.id, title: site_notes.title, body: site_notes.body }) // [!code --]
+      .select() // [!code ++]
+      .from(site_notes)
+      .where(eq(site_notes.id, id));
+    if (!note) return c.body(null, 404);
+
+    return c.json(note, 200); // [!code --]
+    return respondJson(c, 200, zodNote, note); // [!code ++]
+  },
+```
+
+The row now carries `createdAt`, which `zodNote` does not declare, so `respondJson` leaves it out. With the same schema as `responses[200]`, the return type stays what `c.json(note, 200)` gave, so `fetcher` callers infer the same body. Headers and cookies set on `c` are sent as usual.
+
+</Step>
+
+</Steps>
+
+## Check the result
+
+Open `http://localhost:3000/api/site-notes/notes/2` in the browser. The body is `{"id":2,"title":"Office closed on Friday","body":"..."}`, without `createdAt`. A column added to `site_notes` later stays out until you add it to `zodNote`.
+
+## How fields are chosen
+
+| Schema | Projection |
+| --- | --- |
+| Object | Keeps only the keys in its shape, even with `z.looseObject()` or `.catchall()`. Accepts plain and `Object.create(null)` objects; a class instance is refused, so map it first. |
+| Nested object, array, record, tuple | Projected the same way at every depth. |
+| Optional, nullable | A missing or `undefined` value stays missing, `null` stays `null`. Nothing is filled in. |
+| Union | Uses the first option that accepts the projected value, so a discriminated union keeps only the matching branch. If none accepts it, the response is refused; the original is never sent. |
+| `z.date()` | Sent as an ISO string, as with `c.json`. |
+| `.transform()`, `.pipe()`, `.default()`, `.catch()`, `z.lazy()`, intersection, `bigint`, `map`, `set` | Refused, because the output is computed rather than copied. |
+
+## When the value does not match
+
+A required field that is missing or has the wrong type after projection throws `ResponseProjectionError`, and VitNode answers `500`, since the server broke its own contract. The log names the path and issue code, such as `response.title: invalid_type (expected string)`, never the value.
+
+<Callout type="warn" title="Projection is not authorization">
+  `respondJson` removes fields the schema does not declare. It does not decide
+  who may see the fields it does declare. Check access first, and give viewers
+  who may see less their own response schema.
+</Callout>
+
+## Reference
+
+Exports of `@vitnode/api/lib/respond-json`:
+
+| Export                    | Signature                                     | Behavior                                                                               |
+| ------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `respondJson`             | `(c, status, schema, value) => TypedResponse` | `c.json(projectResponse(schema, value), status)`, typed like `c.json` for that status. |
+| `projectResponse`         | `(schema, value) => z.output<typeof schema>`  | Projects and validates without sending, for example inside a service. Universal.       |
+| `ResponseProjectionError` | `Error` with `reason`                         | Thrown for a mismatch or an unsupported schema.                                        |

@@ -80,14 +80,11 @@ export const normalizeAdminTableParams = <TOrderBy extends string>(
     ADMIN_TABLE_MAX_PAGE_SIZE,
   );
 
-  if (first !== undefined) {
-    params.first = first;
-  } else if (params.page !== undefined) {
-    params.first = String(contract.defaultPageSize ?? DEFAULT_TABLE_PAGE_SIZE);
-  } else if (last === undefined) {
-    params.first = String(contract.defaultPageSize ?? DEFAULT_TABLE_PAGE_SIZE);
-  } else {
+  if (first === undefined && last !== undefined && params.page === undefined) {
     params.last = last;
+  } else {
+    params.first =
+      first ?? String(contract.defaultPageSize ?? DEFAULT_TABLE_PAGE_SIZE);
   }
 
   const orderBy = readFirstValue(raw.orderBy) as TOrderBy;

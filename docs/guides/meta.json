@@ -1,0 +1,18 @@
+{
+  "title": "Guides",
+  "description": "Manage a site, moderate discussions, publish articles and set up your account.",
+  "icon": "BookOpenText",
+  "root": true,
+  "pages": [
+    "index",
+    "users",
+    "moderation",
+    "site",
+    "---Plugins---",
+    "blog",
+    "forum",
+    "---Member settings---",
+    "account",
+    "..."
+  ]
+}

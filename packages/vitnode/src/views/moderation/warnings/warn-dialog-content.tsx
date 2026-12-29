@@ -1,5 +1,6 @@
 import type { ContentTarget } from "@vitnode/api/content/target";
 
+import { ShieldWarningIcon, WarningIcon } from "@phosphor-icons/react/ssr";
 import { useSelector } from "@tanstack/react-form";
 import {
   keepPreviousData,
@@ -12,8 +13,6 @@ import {
 } from "@vitnode/api/content/rich-text/document";
 import { richTextToPlainText } from "@vitnode/api/content/rich-text/plain-text";
 import { WARNING_LIMITS } from "@vitnode/api/lib/moderation/warnings";
-import { cn } from "cn";
-import { ShieldAlertIcon, TriangleAlertIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useFormatter, useTranslations } from "use-intl";
@@ -30,15 +29,9 @@ import { AutoFormSwitch } from "@/components/form/fields/switch";
 import { AutoFormTextarea } from "@/components/form/fields/textarea";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import {
-  DialogClose,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { DialogClose } from "@/components/ui/dialog";
 import { useFormApi } from "@/components/ui/form";
-import { Skeleton } from "@/components/ui/skeleton";
+import { modalActionsClassName } from "@/components/ui/modal-scrim";
 
 import type { DocumentDraft, MessageDraft } from "./warn-dialog-parts";
 import type {
@@ -50,6 +43,8 @@ import type {
 } from "./warnings-api";
 
 import { ModcpRequestError } from "../modcp/modcp-query";
+import { ModerationDialogCard } from "../moderation-dialog-card";
+import { WarnDialogFrame, WarnDialogSkeleton } from "./warn-dialog-frame";
 import {
   filledMessage,
   MemberPanel,
@@ -206,6 +201,7 @@ const WarnForm = ({
   reasons: ModcpWarningReason[];
 }) => {
   const t = useTranslations("core.moderation.warn");
+  const tConfirm = useTranslations("core.moderation.profile_card.confirm");
   const format = useFormatter();
   const queryClient = useQueryClient();
   const failure = useFailureMessage();
@@ -229,23 +225,29 @@ const WarnForm = ({
         .enum([NO_REASON, ...reasons.map(reason => String(reason.id))])
         .default(first ? String(first.id) : NO_REASON),
       points: z
-        .number()
-        .int()
-        .min(0)
-        .max(WARNING_LIMITS.maxPoints)
+        .number({ error: t("errors.invalid_points") })
+        .int({ error: t("errors.invalid_points") })
+        .min(0, { error: t("errors.invalid_points") })
+        .max(WARNING_LIMITS.maxPoints, { error: t("errors.invalid_points") })
         .default(first?.points ?? 0),
       expirationMode: z.enum(EXPIRATION_MODES).default("default"),
       expirationHours: z
-        .number()
-        .int()
-        .min(1)
-        .max(WARNING_LIMITS.maxDurationHours)
+        .number({ error: t("errors.invalid_expiration") })
+        .int({ error: t("errors.invalid_expiration") })
+        .min(1, { error: t("errors.invalid_expiration") })
+        .max(WARNING_LIMITS.maxDurationHours, {
+          error: t("errors.invalid_expiration"),
+        })
         .default(24),
       expirationAt: z.string().nullable().default(null),
       overrideNote: z
         .string()
         .trim()
-        .max(WARNING_LIMITS.noteMaxLength)
+        .max(WARNING_LIMITS.noteMaxLength, {
+          error: tConfirm("reason_max", {
+            count: WARNING_LIMITS.noteMaxLength,
+          }),
+        })
         .default(""),
       message: z
         .array(z.object({ languageCode: z.string(), value: documentSchema }))
@@ -482,69 +484,62 @@ const WarnForm = ({
       ]}
       formSchema={formSchema}
       layout={rendered => (
-        <>
-          <div className="grid min-h-0 flex-1 overflow-y-auto overscroll-contain md:grid-cols-[17rem_minmax(0,1fr)]">
-            <MemberPanel preview={initial} />
-            <div className="flex min-w-0 flex-col gap-5 p-6">
-              <DialogHeader>
-                <DialogTitle className="pe-10 text-balance">
-                  {t("title", { name: initial.user.name })}
-                </DialogTitle>
-                <DialogDescription className="text-pretty">
-                  {t("desc")}
-                  {first ? null : ` ${t("no_reasons")}`}
-                </DialogDescription>
-              </DialogHeader>
-              {base.content || base.reportId ? (
-                <Alert icon={<ShieldAlertIcon />} variant="warning">
-                  <AlertTitle>{t("global.title")}</AlertTitle>
-                  <AlertDescription className="text-pretty">
-                    {t("global.desc")}
-                  </AlertDescription>
-                </Alert>
-              ) : null}
-              {rendered.reasonId}
-              {permissions.overridePoints || permissions.overrideExpiration ? (
-                <div className="flex flex-col">
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    {rendered.points}
-                    {rendered.expirationMode}
-                  </div>
-                  <RevealWhen
-                    when={values => values.expirationMode === "hours"}
-                  >
-                    {rendered.expirationHours}
-                  </RevealWhen>
-                  <RevealWhen when={values => values.expirationMode === "at"}>
-                    {rendered.expirationAt}
-                  </RevealWhen>
-                  <RevealWhen when={isOverridden}>
-                    {rendered.overrideNote}
-                  </RevealWhen>
-                </div>
-              ) : null}
-              {rendered.message}
-              {rendered.staffNote}
-              {rendered.resolveReport}
+        <WarnDialogFrame
+          description={first ? t("desc") : `${t("desc")} ${t("no_reasons")}`}
+          footer={
+            <>
+              <LiveOutcome
+                base={base}
+                canOverridePoints={permissions.overridePoints}
+                initial={initial}
+              />
+              <div className={modalActionsClassName}>
+                <DialogClose render={<Button type="button" variant="link" />}>
+                  {t("cancel")}
+                </DialogClose>
+                <AutoFormSubmitButton variant="destructive">
+                  <WarningIcon aria-hidden="true" weight="duotone" />
+                  {t("submit")}
+                </AutoFormSubmitButton>
+              </div>
+            </>
+          }
+          member={<MemberPanel preview={initial} />}
+          title={t("title", { name: initial.user.name })}
+        >
+          {base.content || base.reportId ? (
+            <Alert
+              icon={<ShieldWarningIcon aria-hidden weight="duotone" />}
+              variant="warning"
+            >
+              <AlertTitle>{t("global.title")}</AlertTitle>
+              <AlertDescription className="text-pretty">
+                {t("global.desc")}
+              </AlertDescription>
+            </Alert>
+          ) : null}
+          {rendered.reasonId}
+          {permissions.overridePoints || permissions.overrideExpiration ? (
+            <div className="flex flex-col">
+              <div className="grid gap-4 sm:grid-cols-2">
+                {rendered.points}
+                {rendered.expirationMode}
+              </div>
+              <RevealWhen when={values => values.expirationMode === "hours"}>
+                {rendered.expirationHours}
+              </RevealWhen>
+              <RevealWhen when={values => values.expirationMode === "at"}>
+                {rendered.expirationAt}
+              </RevealWhen>
+              <RevealWhen when={isOverridden}>
+                {rendered.overrideNote}
+              </RevealWhen>
             </div>
-          </div>
-          <DialogFooter className="m-0 flex-col items-stretch gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <LiveOutcome
-              base={base}
-              canOverridePoints={permissions.overridePoints}
-              initial={initial}
-            />
-            <div className="flex flex-col-reverse gap-2 sm:flex-row">
-              <DialogClose render={<Button variant="ghost" />}>
-                {t("cancel")}
-              </DialogClose>
-              <AutoFormSubmitButton variant="destructive">
-                <TriangleAlertIcon aria-hidden="true" />
-                {t("submit")}
-              </AutoFormSubmitButton>
-            </div>
-          </DialogFooter>
-        </>
+          ) : null}
+          {rendered.message}
+          {rendered.staffNote}
+          {rendered.resolveReport}
+        </WarnDialogFrame>
       )}
       onSubmit={onSubmit}
     />
@@ -591,66 +586,6 @@ const ReasonPickerField = ({
     />
   );
 };
-
-const FieldSkeleton = ({
-  className,
-  description = false,
-}: {
-  className: string;
-  description?: boolean;
-}) => (
-  <div className="flex flex-col gap-3">
-    <Skeleton className="h-5 w-24" />
-    <Skeleton className={cn("w-full", className)} />
-    {description ? <Skeleton className="h-5 w-3/4" /> : null}
-  </div>
-);
-
-/** Mirrors the loaded form block for block, footer included, so the dialog opens at its final size. */
-const DialogSkeleton = ({ withAlert }: { withAlert: boolean }) => (
-  <div aria-busy="true" className="flex min-h-0 flex-1 flex-col" role="status">
-    <div className="grid min-h-0 flex-1 overflow-hidden md:grid-cols-[17rem_minmax(0,1fr)]">
-      <div className="bg-muted/50 flex flex-col gap-6 border-b p-6 md:border-e md:border-b-0">
-        <div className="flex items-center gap-3">
-          <Skeleton className="size-12 rounded-full" />
-          <div className="flex flex-1 flex-col gap-1.5">
-            <Skeleton className="h-4 w-24" />
-            <Skeleton className="h-3 w-16" />
-          </div>
-        </div>
-        <div className="flex flex-col gap-1">
-          <Skeleton className="h-8 w-40" />
-          <Skeleton className="h-5 w-36" />
-        </div>
-        <Skeleton className="h-12 w-full" />
-      </div>
-      <div className="flex flex-col gap-5 p-6">
-        <div className="flex flex-col gap-2">
-          <Skeleton className="h-7 w-1/2" />
-          <Skeleton className="h-4 w-3/4" />
-        </div>
-        {withAlert ? <Skeleton className="h-24 w-full" /> : null}
-        <FieldSkeleton className="h-15" />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <FieldSkeleton className="h-9" />
-          <FieldSkeleton className="h-9" />
-        </div>
-        <FieldSkeleton className="h-16.5" description />
-        <FieldSkeleton className="h-11" description />
-      </div>
-    </div>
-    <DialogFooter className="m-0 flex-col items-stretch gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex flex-col gap-1">
-        <Skeleton className="bg-muted-foreground/15 h-5 w-24" />
-        <Skeleton className="bg-muted-foreground/15 h-4 w-32" />
-      </div>
-      <div className="flex flex-col-reverse gap-2 sm:flex-row">
-        <Skeleton className="bg-muted-foreground/15 h-9 w-20" />
-        <Skeleton className="bg-muted-foreground/15 h-9 w-36" />
-      </div>
-    </DialogFooter>
-  </div>
-);
 
 /**
  * The shared warn form: who the member is and their recent warnings, the
@@ -703,33 +638,18 @@ export const WarnDialogContent = ({
 
   if (reasons.isPending || (reasons.isSuccess && initial.isPending)) {
     return (
-      <>
-        <DialogHeader className="sr-only">
-          <DialogTitle>{t("title_loading")}</DialogTitle>
-        </DialogHeader>
-        <DialogSkeleton withAlert={content !== null || reportId !== null} />
-      </>
+      <WarnDialogSkeleton withAlert={content !== null || reportId !== null} />
     );
   }
 
   const error = reasons.error ?? initial.error;
   if (error || !initial.data || !reasons.data) {
     return (
-      <div className="flex flex-col gap-4 p-6">
-        <DialogHeader>
-          <DialogTitle className="pe-10 text-balance">
-            {t("title_loading")}
-          </DialogTitle>
-          <DialogDescription className="text-pretty" role="alert">
-            {failure(failureOfError(error))}
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <DialogClose render={<Button variant="ghost" />}>
-            {t("cancel")}
-          </DialogClose>
-        </DialogFooter>
-      </div>
+      <ModerationDialogCard
+        description={<span role="alert">{failure(failureOfError(error))}</span>}
+        icon={ShieldWarningIcon}
+        title={t("load_error_title")}
+      />
     );
   }
 

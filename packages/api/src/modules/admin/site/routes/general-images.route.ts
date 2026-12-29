@@ -5,6 +5,7 @@ import { buildRoute } from "@/builders";
 import { core_files } from "@/database/files";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { SITE_SETTINGS_UPLOAD_MIME_TYPES } from "@/lib/site-settings";
+import { json } from "@/modules/openapi";
 
 import { zodSiteSettingsAdminImage } from "../general.schema";
 import { adminImageOf } from "../lib/images";
@@ -22,14 +23,10 @@ export const listSiteSettingsImagesAdminRoute = buildRoute({
       query: z.object({ search: z.string().max(100).optional() }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({ items: z.array(zodSiteSettingsAdminImage) }),
-          },
-        },
-        description: "Eligible images",
-      },
+      200: json(
+        z.object({ items: z.array(zodSiteSettingsAdminImage) }),
+        "Eligible images",
+      ),
     },
   },
   handler: async c => {

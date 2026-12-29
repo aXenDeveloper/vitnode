@@ -1,0 +1,267 @@
+---
+title: Command
+description: A command menu with search, groups and keyboard navigation, for finding and running actions by typing.
+icon: Command
+---
+
+Use a command menu to find an action by name. Try typing `profile`, then press
+<kbd>Enter</kbd> to select it. With the search field focused, <kbd>Alt</kbd> +
+<kbd>1</kbd> selects **New topic** when it’s visible.
+
+## Preview
+
+<Playground
+  name="command"
+  type={{
+    label: {
+      description: 'Accessible label for the command menu input.',
+      type: 'string',
+    },
+    shouldFilter: {
+      description:
+        'Turn off the built-in filtering and sorting when you filter the items yourself.',
+      type: 'boolean',
+      default: 'true',
+    },
+    filter: {
+      description:
+        'Custom ranking function. Return `0` to hide an item and a higher number to rank it higher.',
+      type: '(value: string, search: string, keywords?: string[]) => number',
+    },
+    value: {
+      description: 'Controls the highlighted item.',
+      type: 'string',
+    },
+    onValueChange: {
+      description: 'Called when the highlighted item changes.',
+      type: '(value: string) => void',
+    },
+    loop: {
+      description: 'Wrap the keyboard selection around at the top and bottom.',
+      type: 'boolean',
+      default: 'false',
+    },
+    vimBindings: {
+      description: 'Enable the `Ctrl+N/J/P/K` navigation shortcuts.',
+      type: 'boolean',
+      default: 'true',
+    },
+  }}
+/>
+
+## Usage
+
+```ts
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  CommandSeparator,
+  CommandShortcut,
+} from '@vitnode/core/components/ui/command'
+```
+
+Typing filters the list, best matches first, and hides empty groups. Command is
+built on [cmdk](https://cmdk.paco.me), so every cmdk prop works.
+
+Results update immediately as you type. Long lists scroll inside the menu,
+keeping the input in place.
+
+## Groups, icons and shortcuts
+
+`CommandGroup` takes a `heading`, and `CommandSeparator` splits groups. Icons go
+first. A leading SVG gets its own tile. Use `CommandShortcut` with a
+[`Kbd`](/docs/ui/kbd) for each key. Bind the shortcut yourself.
+
+Set `value` to the action name so the key labels stay out of search results.
+
+```tsx
+import { UserIcon } from '@phosphor-icons/react/ssr'
+import { Kbd } from '@vitnode/core/components/ui/kbd'
+
+<CommandGroup heading="Settings">
+  <CommandItem value="Profile">
+    <UserIcon aria-hidden weight="duotone" />
+    <span>Profile</span>
+    <CommandShortcut>
+      <Kbd>Alt</Kbd>
+      <Kbd>3</Kbd>
+    </CommandShortcut>
+  </CommandItem>
+</CommandGroup>
+<CommandSeparator />
+```
+
+`CommandEmpty` shows only when nothing matches.
+
+## Selecting items
+
+Items match by their text. Add `value` when the text isn't unique, and
+`keywords` for other names people might type.
+
+```tsx
+<CommandItem onSelect={() => router.navigate({ to: '/settings' })}>
+  Settings
+</CommandItem>
+<CommandItem keywords={['theme', 'night']} value="toggle-dark-mode">
+  Toggle dark mode
+</CommandItem>
+```
+
+## Dialog
+
+<Preview name="command-dialog" />
+
+`CommandDialog` wraps a `Command` in a [Dialog](/docs/ui/dialog) with a
+screen-reader-only title and description. Control it with `open` and
+`onOpenChange`, and bind a shortcut yourself.
+
+```tsx
+const [open, setOpen] = React.useState(false)
+
+React.useEffect(() => {
+  const handleKeyDown = (event: KeyboardEvent) => {
+    if (event.key.toLowerCase() !== 'j') return
+    if (!event.metaKey && !event.ctrlKey) return
+    if (event.altKey || event.shiftKey || event.defaultPrevented) return
+
+    event.preventDefault()
+    setOpen(prev => !prev)
+  }
+
+  window.addEventListener('keydown', handleKeyDown)
+
+  return () => window.removeEventListener('keydown', handleKeyDown)
+}, [])
+
+<CommandDialog onOpenChange={setOpen} open={open}>
+  <Command label="Search commands">
+    <CommandInput hint="↵ Enter" placeholder="What do you need?" />
+    <CommandList>
+      <CommandEmpty>No commands match. Try fewer letters.</CommandEmpty>
+      <CommandItem onSelect={() => setOpen(false)}>Close menu</CommandItem>
+    </CommandList>
+  </Command>
+</CommandDialog>
+```
+
+<Callout title="Why ⌘J and not ⌘K?">
+  The docs search and the AdminCP already use <kbd>⌘K</kbd> / <kbd>Ctrl+K</kbd>,
+  so the demo uses <kbd>⌘J</kbd> / <kbd>Ctrl+J</kbd>. Pick a free key and remove
+  the listener on unmount. Inside the open palette <kbd>Ctrl+J</kbd> moves down
+  a row, so <kbd>Escape</kbd> closes it.
+</Callout>
+
+Show the shortcut next to the trigger with [`Kbd`](/docs/ui/kbd), like the demo.
+
+## Your own filtering
+
+<Preview name="command-async" />
+
+To search an API, set `shouldFilter={false}` and render what your query
+returns. Keep the current query in the input while results load.
+
+```tsx
+<Command label="Search members" shouldFilter={false}>
+  <CommandInput onValueChange={setSearch} value={search} />
+  <CommandList>
+    {members.map((member) => (
+      <CommandItem key={member.id} value={member.id}>
+        {member.name}
+      </CommandItem>
+    ))}
+  </CommandList>
+</Command>
+```
+
+## Accessibility
+
+- The input is a `combobox` and the list a `listbox`, so screen readers announce
+  the highlighted option.
+- <kbd>↑</kbd> / <kbd>↓</kbd> move, <kbd>Home</kbd> / <kbd>End</kbd> jump to the
+  ends, <kbd>Enter</kbd> selects. `loop` wraps at the edges.
+- <kbd>Ctrl+N</kbd> / <kbd>Ctrl+J</kbd> and <kbd>Ctrl+P</kbd> /<kbd>Ctrl+K</kbd>
+  also move. Turn them off with `vimBindings={false}`.
+- Give a standalone `Command` a `label` so the input has a name.
+  `CommandDialog` traps focus and closes on <kbd>Escape</kbd>.
+
+## Props
+
+import { TypeTable } from 'fumadocs-ui/components/type-table'
+
+### CommandDialog
+
+<TypeTable
+  type={{
+    open: {
+      description: 'Controls whether the dialog is open.',
+      type: 'boolean',
+    },
+    onOpenChange: {
+      description: 'Called when the dialog opens or closes.',
+      type: '(open: boolean) => void',
+    },
+    title: {
+      description: 'Screen-reader-only dialog title.',
+      type: 'string',
+      default: '"Command palette", translated',
+    },
+    description: {
+      description: 'Screen-reader-only dialog description.',
+      type: 'string',
+      default: '"Search for a command to run…", translated',
+    },
+    showCloseButton: {
+      description: 'Show the close button in the corner.',
+      type: 'boolean',
+      default: 'false',
+    },
+    className: {
+      description: 'Classes for the dialog content.',
+      type: 'string',
+    },
+  }}
+/>
+
+### CommandInput
+
+`CommandInput` accepts the input props from cmdk. Pass a short keyboard cue
+as `hint` (a React node). It’s hidden on touchscreens and when the field is
+narrow. Give the input an accessible name with `label` on `Command`.
+
+### CommandItem
+
+<TypeTable
+  type={{
+    onSelect: {
+      description: 'Called when the item is clicked or chosen with Enter.',
+      type: '(value: string) => void',
+    },
+    value: {
+      description:
+        'A unique value used for filtering and selection. Defaults to the text content.',
+      type: 'string',
+    },
+    keywords: {
+      description: 'Extra words the item should match.',
+      type: 'string[]',
+    },
+    disabled: {
+      description: 'Keep the item visible but not selectable.',
+      type: 'boolean',
+      default: 'false',
+    },
+    forceMount: {
+      description: 'Always render the item, even when it does not match.',
+      type: 'boolean',
+      default: 'false',
+    },
+  }}
+/>
+
+## API Reference
+
+[cmdk](https://github.com/pacocoursey/cmdk#parts-and-styling)

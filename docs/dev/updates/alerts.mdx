@@ -1,0 +1,31 @@
+---
+title: Read update alerts
+description: Check what the plugin count, security alert and dashboard widget mean.
+icon: BellRinging
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import alerts from './admin-update-alerts.webp'
+import widget from './update-widget.webp'
+
+With **View installed plugins and their versions**, you can see the results of the last [update check](/docs/dev/updates/admin) in three places.
+
+## The count next to System → Plugins
+
+The number counts packages with newer releases. Core counts once, and each plugin counts once even if its API and web app both need updating. When **System** is collapsed, its label shows the count.
+
+## The security alert in the header
+
+Open the red badge beside search. **Security fixes** lists affected packages and the versions that fix them. **Other updates** lists releases without a security warning. Select a package or **Open Plugins** to see details.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={alerts} alt="Example security alert listing fixes separately from other updates" />
+
+If a publisher is unreachable, **These are the last known results** means the previous warnings still apply.
+
+## The System updates widget
+
+Open **Dashboard → System updates**. If the widget is missing, add it with **Edit layout**.
+
+<ImgDocs className="*:max-w-full" src={widget} alt="No updates found for two checked packages with three more listed under No update info" />
+
+**No updates found** can mean some packages have no update information. Check **No update info** for the count. The date shows the oldest successful result across packages. Use **View plugins** to check a specific package.

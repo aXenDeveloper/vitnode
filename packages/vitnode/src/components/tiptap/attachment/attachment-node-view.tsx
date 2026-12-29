@@ -1,3 +1,10 @@
+import {
+  ArrowSquareOutIcon,
+  FileArchiveIcon,
+  FileDocIcon,
+  FileTextIcon,
+  PresentationIcon,
+} from "@phosphor-icons/react/ssr";
 import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
 import { sanitizeRichTextHref } from "@vitnode/api/content/rich-text/elements";
 import {
@@ -5,27 +12,20 @@ import {
   editorAttachmentKindOf,
   editorAttachmentMeta,
 } from "@vitnode/api/lib/shared/editor-uploads";
-import {
-  ExternalLinkIcon,
-  FileArchiveIcon,
-  FileTextIcon,
-  FileTypeIcon,
-  PresentationIcon,
-} from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
-import { DeletedUpload } from "@/components/rich-text/deleted-upload";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 
+import { DeletedUploadNodeView } from "../uploads/deleted-upload-node-view";
 import { finishedEditorUpload } from "../uploads/flow";
 
 const KIND_ICONS: Record<EditorAttachmentKind, React.ReactElement> = {
-  archive: <FileArchiveIcon />,
-  pdf: <FileTextIcon />,
-  slides: <PresentationIcon />,
-  word: <FileTypeIcon />,
+  archive: <FileArchiveIcon aria-hidden weight="duotone" />,
+  pdf: <FileTextIcon aria-hidden weight="duotone" />,
+  slides: <PresentationIcon aria-hidden weight="duotone" />,
+  word: <FileDocIcon aria-hidden weight="duotone" />,
 };
 
 export const EditorAttachmentKindIcon = ({
@@ -49,14 +49,7 @@ export const EditorAttachmentNodeView = ({
   const kind = editorAttachmentKindOf(node.attrs.mimeType) ?? "pdf";
 
   if (node.attrs.deleted === true) {
-    return (
-      <NodeViewWrapper
-        data-drag-handle=""
-        data-selected={selected ? "" : undefined}
-      >
-        <DeletedUpload attrs={node.attrs} type={node.type.name} />
-      </NodeViewWrapper>
-    );
+    return <DeletedUploadNodeView node={node} selected={selected} />;
   }
 
   return (
@@ -90,7 +83,7 @@ export const EditorAttachmentNodeView = ({
           size="icon-sm"
           variant="ghost"
         >
-          <ExternalLinkIcon />
+          <ArrowSquareOutIcon aria-hidden />
         </Button>
       )}
     </NodeViewWrapper>

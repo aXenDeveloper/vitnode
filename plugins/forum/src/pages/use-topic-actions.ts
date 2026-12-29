@@ -1,50 +1,32 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
-import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
-import { manifest } from "@/manifest.gen";
-
 import {
+  deleteTopic,
   forumQueryKeys,
   invalidateForumTopics,
+  invalidateTopicActivity,
+  saveTopicClosed,
+  saveTopicHidden,
   saveTopicPin,
   topicPinnedQueryOptions,
   topicPinQueryOptions,
 } from "./forum-queries";
 
-/** Closes the topic to new comments, or reopens it; resolves to `close`. */
-const saveTopicClosed = async (topicId: number, close: boolean) => {
-  const res = close
-    ? await fetcher({
-        plugin: manifest.id,
-        method: "post",
-        module: "content/topics",
-        path: "/{id}/close",
-        args: { params: { id: topicId } },
-      })
-    : await fetcher({
-        plugin: manifest.id,
-        method: "post",
-        module: "content/topics",
-        path: "/{id}/reopen",
-        args: { params: { id: topicId } },
-      });
-  if (res.status !== 200) throw new Error(String(res.status));
-
-  return close;
-};
-
 /**
  * The moderator actions of the topic's **More actions** menu: whether the
- * viewer may pin it and whether it is pinned, and the Pin and Close mutations,
- * each with its toast and the lists it refreshes.
+ * viewer may pin it and whether it is pinned, and the Pin, Close, Hide and
+ * Delete mutations, each with its toast and the lists it refreshes. Deleting
+ * leaves for `afterDelete`, the topic's forum.
  */
-export const useTopicActions = (topicId: number) => {
+export const useTopicActions = (
+  topicId: number,
+  { afterDelete }: { afterDelete: string },
+) => {
   const t = useTranslations("@vitnode/forum.topics.detail");
-  const tErrors = useTranslations("core.global.errors");
   const queryClient = useQueryClient();
   const user = useSessionQuery().data?.user;
   const router = useRouter();
@@ -69,17 +51,20 @@ export const useTopicActions = (topicId: number) => {
     },
     onError: (_error, pinned) => {
       setPinned(!pinned);
-      toast.error(tErrors("title"), {
-        description: tErrors("internal_server_error"),
+      toast.error(t("close_failed.title"), {
+        description: t("close_failed.desc"),
       });
     },
     onSuccess: async pinned => {
       toast.success(t(pinned ? "pin.pinned.title" : "pin.unpinned.title"), {
         description: t(pinned ? "pin.pinned.desc" : "pin.unpinned.desc"),
       });
-      await queryClient.invalidateQueries({
-        queryKey: forumQueryKeys.topicLists(),
-      });
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: forumQueryKeys.topicLists(),
+        }),
+        invalidateTopicActivity(queryClient),
+      ]);
     },
   });
 
@@ -98,9 +83,47 @@ export const useTopicActions = (topicId: number) => {
     },
   });
 
+  const hideMutation = useMutation({
+    mutationFn: async (hide: false | { reason: null | string }) =>
+      await saveTopicHidden(topicId, hide),
+    onError: () => {
+      toast.error(t("close_failed.title"), {
+        description: t("close_failed.desc"),
+      });
+    },
+    onSuccess: async hidden => {
+      await invalidateForumTopics(queryClient);
+      await router.invalidate();
+      const done = hidden ? "hidden" : "unhidden";
+      toast.success(t(`${done}.title`), { description: t(`${done}.desc`) });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async () => {
+      await deleteTopic(topicId);
+    },
+    onError: () => {
+      toast.error(t("delete.failed.title"), {
+        description: t("delete.failed.desc"),
+      });
+    },
+    // Leave first: refreshed in place, the page would ask for a topic that
+    // is gone.
+    onSuccess: async () => {
+      await router.navigate({ href: afterDelete });
+      toast.success(t("delete.done.title"), {
+        description: t("delete.done.desc"),
+      });
+      await invalidateForumTopics(queryClient);
+    },
+  });
+
   return {
     canPin: pin.data?.canPin === true,
     closeMutation,
+    deleteMutation,
+    hideMutation,
     pinMutation,
     pinned: pin.data?.pinned === true,
   };

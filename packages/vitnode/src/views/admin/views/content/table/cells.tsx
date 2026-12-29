@@ -6,17 +6,17 @@ import type { ContentId } from "@vitnode/api/content/ids";
 import type { ContentReferenceListItem } from "@vitnode/api/content/server/list-references";
 import type { ContentLabels } from "@vitnode/api/content/server/service";
 
-import { isContentPublished } from "@vitnode/api/content/publication";
-import { isRichTextDocument } from "@vitnode/api/content/rich-text/document";
-import { richTextToPlainText } from "@vitnode/api/content/rich-text/plain-text";
 import {
+  CheckCircleIcon,
   CheckIcon,
-  CircleCheckIcon,
-  FileClockIcon,
   FileIcon,
   ImageIcon,
   MinusIcon,
-} from "lucide-react";
+  NotePencilIcon,
+} from "@phosphor-icons/react/ssr";
+import { isContentPublished } from "@vitnode/api/content/publication";
+import { isRichTextDocument } from "@vitnode/api/content/rich-text/document";
+import { richTextToPlainText } from "@vitnode/api/content/rich-text/plain-text";
 
 import type { ContentColumnSpec } from "@/content/admin/spec";
 
@@ -24,6 +24,7 @@ import { DateFormat } from "@/components/date-format";
 import { Badge } from "@/components/ui/badge";
 import { ValueSwap } from "@/components/ui/value-swap";
 import { UserFormat } from "@/components/user-format";
+import { sharedItemPart } from "@/tanstack/view-transitions/shared";
 
 import { useContentContainerOptions } from "../lib/container-field";
 import { ContentHiddenIcon } from "../lib/hidden-badge";
@@ -48,13 +49,15 @@ const Empty = ({ label }: { label: string }) => (
 
 /** Only the shapes a column can actually hold - never "[object Object]". */
 const asText = (value: unknown): string => {
-  if (typeof value === "string") return value;
-  if (typeof value === "number" || typeof value === "bigint") {
-    return value.toString();
+  switch (typeof value) {
+    case "bigint":
+    case "boolean":
+    case "number":
+    case "string":
+      return String(value);
+    default:
+      return "";
   }
-  if (typeof value === "boolean") return String(value);
-
-  return "";
 };
 
 const singleFileOf = (
@@ -93,9 +96,9 @@ const ContentFileThumbnail = ({
           src={file.url}
         />
       ) : file ? (
-        <FileIcon className="size-4" />
+        <FileIcon aria-hidden className="size-4" weight="duotone" />
       ) : (
-        <ImageIcon className="size-4" />
+        <ImageIcon aria-hidden className="size-4" weight="duotone" />
       )}
     </span>
   );
@@ -180,6 +183,8 @@ export interface ContentStatusLabels {
 interface ContentCellProps {
   emptyLabel: string;
   hiddenLabel?: string;
+  /** The record's own page, when the list opens one. */
+  href?: string;
   row: ContentRowData;
   spec: ContentColumnSpec;
   statusLabels: ContentStatusLabels;
@@ -187,6 +192,7 @@ interface ContentCellProps {
 
 const ContentCellValue = ({
   emptyLabel,
+  href,
   row,
   spec,
   statusLabels,
@@ -273,9 +279,17 @@ const ContentCellValue = ({
           <ValueSwap swapKey={published ? "published" : "draft"}>
             <span className="flex items-center gap-1">
               {published ? (
-                <CircleCheckIcon aria-hidden className="size-3" />
+                <CheckCircleIcon
+                  aria-hidden
+                  className="size-3"
+                  weight="duotone"
+                />
               ) : (
-                <FileClockIcon aria-hidden className="size-3" />
+                <NotePencilIcon
+                  aria-hidden
+                  className="size-3"
+                  weight="duotone"
+                />
               )}
               {published ? statusLabels.published : statusLabels.draft}
             </span>
@@ -300,7 +314,10 @@ const ContentCellValue = ({
 
     default:
       return (
-        <span className="line-clamp-2 max-w-sm whitespace-normal">
+        <span
+          className="line-clamp-2 w-fit max-w-sm whitespace-normal"
+          {...(href && spec.title ? sharedItemPart(href, "title") : {})}
+        >
           {asText(value)}
         </span>
       );

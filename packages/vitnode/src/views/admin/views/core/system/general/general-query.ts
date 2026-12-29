@@ -12,12 +12,12 @@ import { manifest } from "@vitnode/api/manifest";
 import { fetcherClient } from "@/lib/fetcher-client";
 import { RECORD_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
-import { AdminRequestError } from "@/views/admin/admin-request";
 import { adminQueryRoot } from "@/views/admin/table/query";
 import {
   type AdminMutationResult,
-  runAdminApiMutation,
+  runAdminJsonAction,
 } from "@/views/admin/views/core/shared/admin-mutation";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 
 export type { SiteSettingsAdmin, SiteSettingsAdminImage };
 
@@ -25,8 +25,6 @@ export type { SiteSettingsAdmin, SiteSettingsAdminImage };
 export type SiteSettingsErrorBody = z.infer<typeof zodSiteSettingsError>;
 
 export const adminSiteSettingsQueryRoot = adminQueryRoot("site-settings");
-
-const options = { credentials: "include" } as const;
 
 /** The General screen's data: overrides, revision, referenced images. */
 export const adminSiteSettingsQueryOptions = () =>
@@ -38,11 +36,8 @@ export const adminSiteSettingsQueryOptions = () =>
         module: "admin/site",
         path: "/general",
       });
-      if (!response.ok) {
-        throw new AdminRequestError(response.status, "the general settings");
-      }
 
-      return await response.json();
+      return await readAdminJson(response, "the general settings");
     },
     queryKey: adminSiteSettingsQueryRoot,
     retry: false,
@@ -63,11 +58,8 @@ export const adminSiteSettingsImagesQueryOptions = (search: string) =>
         options: { signal },
         path: "/general/images",
       });
-      if (!response.ok) {
-        throw new AdminRequestError(response.status, "the image library");
-      }
 
-      return (await response.json()).items;
+      return (await readAdminJson(response, "the image library")).items;
     },
     queryKey: [...adminSiteSettingsQueryRoot, "images", search.trim()],
     retry: false,
@@ -78,20 +70,16 @@ export const adminSiteSettingsImagesQueryOptions = (search: string) =>
 export const saveAdminSiteSettings = async (
   body: SiteSettingsUpdate,
 ): Promise<AdminMutationResult<{ changed: boolean; revision: number }>> =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: async response =>
-      (await response.json()) as { changed: boolean; revision: number },
-    request: async () =>
+  await runAdminJsonAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { body },
         method: "put",
         module: "admin/site",
-        options,
         path: "/general",
       }),
-  });
+  );
 
 /** Uploads one branding image to the file library; it is not published yet. */
 export const uploadAdminSiteImage = async (
@@ -100,19 +88,16 @@ export const uploadAdminSiteImage = async (
   const formData = new FormData();
   formData.append("file", file);
 
-  return await runAdminApiMutation({
-    expected: 200,
-    parse: async response => (await response.json()) as SiteSettingsAdminImage,
-    request: async () =>
+  return await runAdminJsonAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         formData,
         method: "post",
         module: "admin/site",
-        options,
         path: "/general/images",
       }),
-  });
+  );
 };
 
 /** Uploads the two generated app icon PNGs together. */
@@ -129,21 +114,14 @@ export const uploadAdminSiteAppIcon = async (icons: {
   formData.append("icon192", icons.icon192, "app-icon-192.png");
   formData.append("icon512", icons.icon512, "app-icon-512.png");
 
-  return await runAdminApiMutation({
-    expected: 200,
-    parse: async response =>
-      (await response.json()) as {
-        icon192: SiteSettingsAdminImage;
-        icon512: SiteSettingsAdminImage;
-      },
-    request: async () =>
+  return await runAdminJsonAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         formData,
         method: "post",
         module: "admin/site",
-        options,
         path: "/general/app-icon",
       }),
-  });
+  );
 };

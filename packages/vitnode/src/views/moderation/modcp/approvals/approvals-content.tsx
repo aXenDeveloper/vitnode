@@ -1,7 +1,11 @@
+import {
+  CaretRightIcon,
+  ClipboardTextIcon,
+  FolderIcon,
+} from "@phosphor-icons/react/ssr";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { ChevronRightIcon, ClipboardCheckIcon, FolderIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
@@ -16,6 +20,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { sharedItemPart } from "@/tanstack/view-transitions/shared";
 
 import type {
   ModcpApprovalItem,
@@ -23,6 +28,8 @@ import type {
   ModcpApprovalStatus,
 } from "../modcp-query";
 
+import { pageInfoOf } from "../../page-info";
+import { ModcpPageHeader } from "../modcp-page-header";
 import {
   MODCP_APPROVAL_STATUSES,
   modcpApprovalFiltersQueryOptions,
@@ -31,7 +38,12 @@ import {
 import { ModcpPluginMessages } from "../plugin-messages";
 import { PersonAvatar, PersonName } from "../report-tone";
 import { approvalTypeLabelKey, useApprovalLabels } from "./approval-labels";
-import { ApprovalKindChip, ApprovalStatusChip } from "./approval-tone";
+import {
+  ApprovalFilterReasonChips,
+  ApprovalKindChip,
+  ApprovalRequirementChip,
+  ApprovalStatusChip,
+} from "./approval-tone";
 
 const StatusTabs = ({ status }: { status: ModcpApprovalStatus }) => {
   const t = useTranslations("core.moderation.modcp.approvals");
@@ -152,13 +164,16 @@ const QueueRow = ({ item }: { item: ModcpApprovalItem }) => {
           {item.status === "pending" ? null : (
             <ApprovalStatusChip status={item.status} />
           )}
+          <ApprovalRequirementChip requirement={item.requirement} />
+          <ApprovalFilterReasonChips reasons={item.filterReasons} />
         </span>
 
         <span
           className={cn(
-            "line-clamp-2 leading-snug font-medium text-pretty",
+            "line-clamp-2 w-fit max-w-full leading-snug font-medium text-pretty",
             item.title ? "text-foreground" : "text-muted-foreground italic",
           )}
+          {...sharedItemPart(`/modcp/approvals/${item.id}`, "title")}
         >
           {item.title ?? t("untitled")}
         </span>
@@ -173,7 +188,11 @@ const QueueRow = ({ item }: { item: ModcpApprovalItem }) => {
             <>
               <span aria-hidden>·</span>
               <span className="flex min-w-0 items-center gap-1">
-                <FolderIcon aria-hidden className="size-3.5 shrink-0" />
+                <FolderIcon
+                  aria-hidden
+                  className="size-3.5 shrink-0"
+                  weight="duotone"
+                />
                 <span className="truncate">
                   {[...item.container.path, item.container.name].join(" / ")}
                 </span>
@@ -191,7 +210,7 @@ const QueueRow = ({ item }: { item: ModcpApprovalItem }) => {
         ) : null}
       </span>
 
-      <ChevronRightIcon
+      <CaretRightIcon
         aria-hidden
         className="text-muted-foreground mt-1 size-4 shrink-0"
       />
@@ -203,7 +222,6 @@ const Queue = ({ filter }: { filter: ModcpApprovalsFilter }) => {
   const t = useTranslations("core.moderation.modcp.approvals");
   const { data } = useSuspenseQuery(modcpApprovalsQueryOptions(filter));
   const { isPending } = useDataTableUrl();
-  const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize));
   const isFiltered =
     filter.contentTypeId !== undefined || filter.containerId !== undefined;
 
@@ -213,7 +231,7 @@ const Queue = ({ filter }: { filter: ModcpApprovalsFilter }) => {
         <Empty className="py-12">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <ClipboardCheckIcon aria-hidden />
+              <ClipboardTextIcon aria-hidden weight="duotone" />
             </EmptyMedia>
             <EmptyTitle>
               {t(
@@ -248,19 +266,7 @@ const Queue = ({ filter }: { filter: ModcpApprovalsFilter }) => {
         </ul>
       )}
 
-      <PaginationDataTable
-        pageInfo={{
-          count: data.items.length,
-          currentPage: data.page,
-          endCursor: null,
-          hasNextPage: data.page < totalPages,
-          hasPreviousPage: data.page > 1,
-          pageSize: data.pageSize,
-          startCursor: null,
-          totalCount: data.total,
-          totalPages,
-        }}
-      />
+      <PaginationDataTable pageInfo={pageInfoOf(data)} />
     </>
   );
 };
@@ -286,14 +292,7 @@ export const ModcpApprovalsContent = ({
       )}
     >
       <div className="flex flex-col gap-6">
-        <header className="flex flex-col gap-1">
-          <h1 className="text-foreground text-2xl font-semibold tracking-tight text-balance md:text-3xl">
-            {title}
-          </h1>
-          <p className="text-muted-foreground leading-relaxed text-pretty">
-            {description}
-          </p>
-        </header>
+        <ModcpPageHeader description={description} title={title} />
 
         <div className="flex flex-col gap-4">
           <StatusTabs status={filter.status} />

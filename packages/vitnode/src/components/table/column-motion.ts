@@ -1,10 +1,11 @@
 import type React from "react";
 
-import { useReducedMotion } from "motion/react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 
-const GLIDE_MS = 250;
-const GLIDE_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
+
+const GLIDE_MS = 240;
+const GLIDE_EASING = "cubic-bezier(0.4, 0, 0.2, 1)";
 
 const cellsOf = (row: Element) =>
   Array.from(row.querySelectorAll<HTMLElement>(":scope > th, :scope > td"));
@@ -22,11 +23,23 @@ export const glideColumnsDataTable = (
 ): Animation[] => {
   if (previous.length === 0 || previous.length !== next.length) return [];
 
+  if (!previous.some((left, index) => Math.abs(left - next[index]) >= 1)) {
+    return [];
+  }
+
+  // Finish geometry reads before starting any animations.
+  const height = table.ownerDocument.defaultView?.innerHeight ?? 0;
+  const allRows = table.querySelectorAll(":scope > * > tr");
+  const rows = Array.from(allRows).filter(row => {
+    const { top, bottom } = row.getBoundingClientRect();
+    return bottom > 0 && top < height;
+  });
   const animations: Animation[] = [];
-  for (const row of table.querySelectorAll(":scope > * > tr")) {
+  for (const row of rows) {
     const cells = cellsOf(row);
     if (cells.length !== next.length) continue;
     for (const [index, cell] of cells.entries()) {
+      if (cell.hasAttribute("data-pinned")) continue;
       const delta = previous[index] - next[index];
       if (Math.abs(delta) < 1) continue;
       animations.push(

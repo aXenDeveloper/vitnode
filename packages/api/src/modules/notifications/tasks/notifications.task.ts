@@ -1,11 +1,16 @@
 import { z } from "zod";
 
 import { buildQueueTask } from "@/builders";
+import { getQueueBackoffDate } from "@/lib/api/get-queue-backoff-date";
 import {
   QUEUE_NOTIFICATIONS_CLEANUP,
   QUEUE_NOTIFICATIONS_EMAIL,
   QUEUE_NOTIFICATIONS_FANOUT,
+  QUEUE_NOTIFICATIONS_PUSH,
 } from "@/models/notifications/shared";
+
+const PUSH_MAX_ATTEMPTS = 3;
+const zodPushTargetIds = z.array(z.number().int().positive()).max(5000);
 
 export const notificationsFanoutTask = buildQueueTask({
   name: QUEUE_NOTIFICATIONS_FANOUT,
@@ -47,5 +52,38 @@ export const notificationsCleanupTask = buildQueueTask({
     const { runNotificationCleanup } =
       await import("../../../models/notifications/maintenance");
     await runNotificationCleanup(c);
+  },
+});
+
+export const notificationsPushTask = buildQueueTask({
+  name: QUEUE_NOTIFICATIONS_PUSH,
+  payload: z.object({
+    /** 1 for the first send; later attempts carry only the failed subscriptions. */
+    attempt: z.number().int().min(1).max(PUSH_MAX_ATTEMPTS).optional(),
+    eventId: z.number().int().positive(),
+    target: z.union([
+      z.object({ subscriptionIds: zodPushTargetIds }),
+      z.object({ userIds: zodPushTargetIds }),
+    ]),
+  }),
+  description:
+    "Send a notification event as web push to the recipients' browsers.",
+  maxAttempts: 3,
+  handler: async (c, { attempt = 1, eventId, target }) => {
+    const { sendNotificationPush } =
+      await import("../../../models/notifications/push-delivery");
+    const retry = await sendNotificationPush(c, { eventId, target });
+
+    if (retry.length > 0 && attempt < PUSH_MAX_ATTEMPTS) {
+      await c.get("queue").dispatch(
+        notificationsPushTask,
+        {
+          attempt: attempt + 1,
+          eventId,
+          target: { subscriptionIds: retry },
+        },
+        { availableAt: getQueueBackoffDate(attempt) },
+      );
+    }
   },
 });

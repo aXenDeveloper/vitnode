@@ -4,6 +4,7 @@ import { buildRoute } from "@/builders";
 import { core_users } from "@/database/users";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { readSiteNavigationRow } from "@/lib/site-navigation.server";
+import { json } from "@/modules/openapi";
 
 import { zodSiteNavigationAdmin } from "../navigation.schema";
 
@@ -15,10 +16,7 @@ export const showSiteNavigationAdminRoute = buildRoute({
       "The published header and mobile bottom bar, or `null` while the configured menus apply, with the revision to save against (Admin only).",
     path: "/navigation",
     responses: {
-      200: {
-        content: { "application/json": { schema: zodSiteNavigationAdmin } },
-        description: "Navigation",
-      },
+      200: json(zodSiteNavigationAdmin, "Navigation"),
     },
   },
   handler: async c => {

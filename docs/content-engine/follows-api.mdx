@@ -1,0 +1,251 @@
+---
+title: Follows API
+description: Reference for Content Engine follows, with the follow option, threadReply rootFollowers, the follow and followers routes, account preferences and React exports.
+icon: BellRinging
+---
+
+Exact contracts for record and container follows: options, routes, payloads, delivery rules and React exports. For a walkthrough, see [Follows](/docs/content-engine/follows).
+
+## `follow` on `defineContentType()`
+
+| Name     | Type      | Required | Default | Description                                                                                                                |
+| -------- | --------- | -------- | ------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `follow` | `boolean` | no       | `false` | Lets signed-in members follow records of this type. Adds `GET`, `PUT` and `DELETE /{id}/follow` and `GET /{id}/followers`. |
+
+`follow: true` needs `publicApi`, or `defineContentType()` throws a `ContentEngineError`. The resolved definition carries `follow: { enabled: true }`. Without it, the public module type has no follow routes, so `fetcher({ path: "/{id}/follow" })` does not compile.
+
+## `follow` on `defineContentContainer()`
+
+| Name     | Type      | Required | Default | Description                                                                                                                                              |
+| -------- | --------- | -------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `follow` | `boolean` | no       | `false` | Lets signed-in members follow containers of this collection. Adds `GET`, `PUT` and `DELETE /{id}/follow` and `GET /{id}/followers` to its public module. |
+
+- `follow: true` needs `publicApi`, or `defineContentContainer()` throws a `ContentEngineError`. As with content types, the routes are typed only when it is on.
+- Members hear about new records through the [`containerPublication` preset](/docs/content-engine/notifications-api#containerpublication-preset).
+- A follow covers that container only, not its subcontainers.
+- Follows are stored under the container definition id, such as `forum.forums`, with the container id as `itemId`. Pass that definition id to `ContentFollowButton` as `contentTypeId`.
+
+## `threadReply` additions
+
+Two options on the existing [`threadReply` preset](/docs/content-engine/notifications-api#threadreply-preset):
+
+| Name                       | Type      | Required             | Default | Description                                                                                                                       |
+| -------------------------- | --------- | -------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `recipients.rootFollowers` | `boolean` | no                   | `false` | Notify active followers of the thread's root.                                                                                     |
+| `messages.followed`        | `string`  | with `rootFollowers` | -       | API message key shown to a follower who is neither the replied-to author nor the root's author. Receives `{actor}` and `{title}`. |
+
+With `rootFollowers` set, `buildContentNotifications()` throws when the `root` content type has no `follow`, when `root` is not the type `thread.root` points at, or when `messages.followed` is missing.
+
+```ts title="plugins/forum/src/api/lib/notifications.ts"
+replies: {
+  id: "forum.comment_reply",
+  preset: "threadReply",
+  recipients: {
+    authorField: "author",
+    rootAuthorField: "author",
+    rootFollowers: true,
+  },
+  messages: {
+    label: "@vitnode/forum.notifications.comment_reply.label",
+    comment: "@vitnode/forum.notifications.comment_reply.comment",
+    reply: "@vitnode/forum.notifications.comment_reply.reply",
+    followed: "@vitnode/forum.notifications.comment_reply.followed",
+  },
+  target: ({ content }) => commentPermalink(content.slug),
+  email: true,
+},
+```
+
+A follower's notification is stored with `relation: "followed"`, and every event of the rule carries a `followSince` timestamp. An event without `followSince` reaches direct recipients only.
+
+## Record routes
+
+Mounted under the type's public module: `content/topics` for Forum topics, `content/blog` for Blog articles.
+
+| Method   | Path                                                | Success                     |
+| -------- | --------------------------------------------------- | --------------------------- |
+| `GET`    | `/api/@vitnode/forum/content/topics/{id}/follow`    | `200` with the follow state |
+| `PUT`    | `/api/@vitnode/forum/content/topics/{id}/follow`    | `200` with the saved state  |
+| `DELETE` | `/api/@vitnode/forum/content/topics/{id}/follow`    | `204`, no body              |
+| `GET`    | `/api/@vitnode/forum/content/topics/{id}/followers` | `200` with a followers page |
+
+All four use the member session and answer with `Cache-Control: private, no-store`. `{id}` is the record id in the type's [id strategy](/docs/content-engine/id-strategy): a number for `serial`, a string for `uuid` and `bigint`. Slugs are refused.
+
+### Container routes
+
+Mounted under the collection's public module, `content/forums` for Forum forums. They take the same body and return the same shapes as the record routes.
+
+| Method   | Path                                                | Success                     |
+| -------- | --------------------------------------------------- | --------------------------- |
+| `GET`    | `/api/@vitnode/forum/content/forums/{id}/follow`    | `200` with the follow state |
+| `PUT`    | `/api/@vitnode/forum/content/forums/{id}/follow`    | `200` with the saved state  |
+| `DELETE` | `/api/@vitnode/forum/content/forums/{id}/follow`    | `204`, no body              |
+| `GET`    | `/api/@vitnode/forum/content/forums/{id}/followers` | `200` with a followers page |
+
+`{id}` is the numeric container id. A container the viewer may not see or read answers `404`. `DELETE` works without access, so a member who lost access can still stop following.
+
+### `PUT` body
+
+| Body                                                    | Effect                                                                              |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `{}`                                                    | Follow with the account's default delivery. An active follow keeps its own.         |
+| `{ "delivery": { "inApp": false, "email": "weekly" } }` | Save this delivery. A delivery-only change keeps when the follow started.           |
+| `{ "anonymous": true }`                                 | Hide the follow from the followers list. Combine it with `delivery` in one request. |
+
+- `email` is `"none"`, `"immediate"`, `"daily"` or `"weekly"`. `{ "inApp": false, "email": "none" }` keeps the follow with no follow notifications.
+- Without `anonymous`, an active follow keeps its setting. A new or restarted follow is anonymous when the member browses anonymously: their **Browse anonymously** privacy choice, as their roles allow or force it.
+
+```tsx title="Save a weekly email follow"
+import { fetcher } from '@vitnode/core/tanstack/fetcher'
+
+await fetcher({
+  plugin: '@vitnode/forum',
+  module: 'content/topics',
+  method: 'put',
+  path: '/{id}/follow',
+  args: {
+    params: { id: topic.id },
+    body: { delivery: { inApp: false, email: 'weekly' } },
+  },
+})
+```
+
+### Response
+
+```json title="200 OK"
+{
+  "following": true,
+  "delivery": { "inApp": false, "email": "weekly" },
+  "anonymous": false,
+  "followerCount": 128,
+  "availableDelivery": {
+    "inApp": true,
+    "emailModes": ["none", "immediate", "daily", "weekly"]
+  }
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `following` | `false` for a viewer who never followed or unfollowed |
+| `delivery` | The saved choice, `null` when not following |
+| `anonymous` | The follow's setting. When not following, what a new follow would use: `true` for a member who browses anonymously |
+| `followerCount` | Every active follow of the record, anonymous ones included |
+| `availableDelivery` | What the site offers now. `emailModes` is `["none"]` without an [email adapter](/docs/dev/email) or when the AdminCP disables email for the rule's notification type, and `ContentFollowButton` then shows no email rows. A saved mode outside it stays saved |
+
+### Followers list
+
+`GET /{id}/followers` returns active followers, newest first, 30 per page. Pass the previous page's `nextCursor` as `?cursor=` for the next one.
+
+```json title="200 OK"
+{
+  "edges": [
+    {
+      "user": {
+        "id": 4,
+        "name": "Alex",
+        "nameCode": "alex",
+        "avatarColor": "2563eb"
+      },
+      "followedAt": "2026-11-30T19:12:04.000Z",
+      "viewer": true,
+      "anonymous": true
+    }
+  ],
+  "anonymousCount": 9,
+  "nextCursor": null
+}
+```
+
+The list holds public follows plus the viewer's own, marked `viewer: true` with its `anonymous` flag. Other anonymous followers are left out and counted in `anonymousCount`. `user` is the public person shape that comments use.
+
+### Errors
+
+| Status | When                                                                                                        |
+| ------ | ----------------------------------------------------------------------------------------------------------- |
+| `400`  | Malformed id, or a body that fails validation.                                                              |
+| `401`  | Not signed in.                                                                                              |
+| `404`  | `GET`, `PUT` or `GET /followers` on a missing, unpublished, hidden or unreadable record. All look the same. |
+
+`DELETE` never reads the record. It answers `204` for a missing record and after the member lost access, so members can always stop a follow.
+
+### State transitions
+
+| Operation            | No row                                                           | Active follow       | Unfollowed                            |
+| -------------------- | ---------------------------------------------------------------- | ------------------- | ------------------------------------- |
+| `PUT {}`             | Insert with account defaults                                     | Keep saved delivery | Restart with defaults, new start time |
+| `PUT { delivery }`   | Insert with `delivery`                                           | Replace delivery    | Restart with `delivery`, new start    |
+| Auto-follow on reply | Insert with defaults, if on; anonymous when browsing anonymously | Keep saved delivery | Keep the opt-out                      |
+| `DELETE`             | Nothing to do                                                    | Set `unfollowedAt`  | Keep the opt-out                      |
+
+Each is one conflict-handled statement on the `(userId, contentTypeId, itemId)` key, so a racing auto-follow never overwrites an explicit save.
+
+## Account follow preferences
+
+| Method | Path                                                  | Body / response                                                            |
+| ------ | ----------------------------------------------------- | -------------------------------------------------------------------------- |
+| `GET`  | `/api/@vitnode/core/notifications/follow-preferences` | `200` with the preferences                                                 |
+| `PUT`  | `/api/@vitnode/core/notifications/follow-preferences` | Body `{ autoFollowOnReply, defaultDelivery }`, `200` with the saved values |
+
+```json title="200 OK"
+{
+  "autoFollowOnReply": false,
+  "defaultDelivery": { "inApp": true, "email": "none" },
+  "followEmailEnabled": true
+}
+```
+
+These are the defaults for every account. `followEmailEnabled` is read-only here. The **Email** switch on `/settings/notifications` sets it through `PUT /notifications/preferences`, together with the per-type email patch. Guests get `401`, and a malformed body gets `400`.
+
+## Auto-follow
+
+With `autoFollowOnReply` on, a member's comment or nested reply follows the thread root when:
+
+- it was written through the public write service (the generated `POST /` route or `createContentPublicWriteService`), and
+- it was published, or opened an approval submission, and
+- the root type has `follow` and the member can read the root.
+
+The follow is written in the comment's transaction, so a rolled-back write leaves neither. Plain drafts, edits, AdminCP creates and service writes without a member do not follow.
+
+## Delivery
+
+Followers are notified on the rule's first publication of a comment. A follow counts when it is active and started before that moment. An [imported follow](/docs/content-engine/historical-follows) also has to be imported before it (`deliverFrom`), whatever its `followedAt` says. The worker reads followers 1000 at a time by user id, publishes one event per page, and stores the next page in the same transaction.
+
+| Recipient reason            | In-app                   | Email                                                          |
+| --------------------------- | ------------------------ | -------------------------------------------------------------- |
+| Direct reply or root author | Notification preferences | Notification preferences                                       |
+| Active follow only          | Saved follow `inApp`     | Saved follow `email`                                           |
+| Both                        | On when either allows it | The direct mode, or the follow's when the direct one is `none` |
+
+- AdminCP type enablement, channel availability and the email adapter apply to both paths.
+- When the AdminCP locks the type for members, its in-app setting can turn follow in-app off, and its email mode caps the follow's: a follow never gets email more often than the locked mode.
+- The account email mute turns follow email off.
+- Waiting email is checked again before sending, so an unfollow, a re-follow after the comment, a changed mode or lost access drops it.
+
+## React exports
+
+From `@vitnode/core/tanstack/follow`:
+
+| Export                         | Description                                                                                                                                                                                                                                                                                                                                                                    |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ContentFollowButton`          | Split control: a Follow/Following toggle (unfollow offers Undo), the follower count that opens a virtualized followers list, and a panel with in-app, email modes (only when the site sends email) and **Follow anonymously**, saved on **Save changes**. Props: `contentTypeId`, `id`, `read`, `save`, `unfollow`, `followers`, `className`. |
+| `useContentFollow`             | The query and mutation behind the button, for a custom control.                                                                                                                                                                                                                                                                                                                |
+| `contentFollowQueryOptions`    | Query options for one viewer's follow of one record.                                                                                                                                                                                                                                                                                                                           |
+| `contentFollowQueryKey`        | `["content-follow", userId, contentTypeId, id]`.                                                                                                                                                                                                                                                                                                                               |
+| `contentFollowersQueryOptions` | Infinite query options for one record's followers list, keyed under the viewer's follow.                                                                                                                                                                                                                                                                                       |
+| `invalidateContentFollows`     | Refreshes every follow query. The shared comment hook calls it after a successful comment.                                                                                                                                                                                                                                                                                     |
+| `readContentFollowResponse`    | Parses a follow response or throws `ContentFollowRequestError`.                                                                                                                                                                                                                                                                                                                |
+
+Follow state and the followers list belong to one viewer, so never warm them in a shared public loader.
+
+## Events
+
+| Event                                      | Payload                                             |
+| ------------------------------------------ | --------------------------------------------------- |
+| `notifications.follow_saved`               | `{ userId, contentTypeId, itemId, delivery, auto }` |
+| `notifications.unfollowed`                 | `{ userId, contentTypeId, itemId }`                 |
+| `notifications.follow_preferences_updated` | `{ userId, autoFollowOnReply, defaultDelivery }`    |
+
+## Storage and cleanup
+
+Follows live in `core_content_follows`, one row per member and record or container, with `itemId` as the canonical id text. Deleting a record or container removes its follows in the same transaction. Deleting an account removes the member's follows by cascade.

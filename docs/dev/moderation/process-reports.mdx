@@ -1,0 +1,56 @@
+---
+title: Process reports
+description: Review a report, take action and record the outcome in ModCP.
+icon: Tray
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import queue from './moderation-modcp-queue.webp'
+import detail from './moderation-modcp-report.webp'
+
+Sign in on the public site as a [moderator](/docs/dev/moderation/configure-moderators) who can view and manage reports for the content. Hiding a post also requires permission to view hidden posts and change their visibility.
+
+<Steps>
+<Step>
+
+### Take a report
+
+Open **ModCP → Reports**. Search by title or number, filter by assignee or choose a status to narrow the queue. On wider screens, switch between board and list views.
+
+Select a report to preview its details and recent activity. Choose **Assign to me** in the preview, or drag the card from **New** to **In progress** on the board. The **… → Move to** menu also works with a keyboard.
+
+Drag a card up or down to change its place in a column, or choose **Move up** or **Move down** in its menu. Every moderator sees the new order. Until someone moves them, reports stay newest first.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={queue} alt="Reports grouped into New, In progress and Done" />
+
+If another moderator already took it, check the current assignee before acting. **Unassign report** releases the report. If the post moves outside your area, you lose access and the report is unassigned.
+
+</Step>
+<Step>
+
+### Compare the report with the live post
+
+Choose **Open report** in the preview header. Read **Description** and choose **View full snapshot** to see what the reporter saw. If the post still exists, follow the title under **Details** to check the current version. The snapshot stays available even if someone edits or deletes the post.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={detail} alt="Report description, captured post, activity and current visibility" />
+
+</Step>
+<Step>
+
+### Record the action
+
+Under **Activity**, choose **Add an internal note**. Only moderators can see it. If needed, use **Actions → Hide content** and confirm. **Restore content** makes it visible again. If the author hid the post themselves, both actions are there: hide it too, so they can't restore it.
+
+</Step>
+<Step>
+
+### Close the report
+
+Open the status menu and select **Close report**. Choose **No violation**, **Action taken** or **Duplicate** and confirm. Linked reports stay open until someone resolves each one.
+
+</Step>
+</Steps>
+
+## Check the result
+
+Find the card under **Done** and check its activity. To correct a decision, select **Reopen report** and give a reason. The author cannot see who reported the post, even when they moderate that area: a report about a moderator's own post is hidden from them and can't be assigned to them. Another moderator or someone with a root role handles it.

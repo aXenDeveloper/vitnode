@@ -1,4 +1,4 @@
-import { BookOpenIcon } from "lucide-react";
+import { BookOpenIcon } from "@phosphor-icons/react/ssr";
 import { describe, expect, it } from "vitest";
 
 import {

@@ -1,0 +1,149 @@
+---
+title: Plugin page
+description: Add a server-rendered page to the site-notes plugin that loads notes from its API with the typed fetcher.
+icon: Layout
+---
+
+import { ImgDocs } from "@/components/fumadocs/img";
+import notesPage from "./page-notes-list.webp";
+
+A plugin declares its pages in `src/routes.ts`, and the app serves them without route files of its own. Here you add `/site-notes/notes`, which loads the notes from your API and renders them on the server.
+
+## Before you begin
+
+- The `notes` module from [API routes](/docs/dev/plugins/api/routes), with `pnpm dev` running.
+
+<Steps>
+
+<Step>
+
+### Create the page
+
+Create `src/pages/notes-page.tsx`:
+
+```tsx title="plugins/site-notes/src/pages/notes-page.tsx"
+import type { PluginRoutePageProps } from "@vitnode/core/routing";
+
+import { definePluginRoute } from "@vitnode/core/routing";
+import { fetcher } from "@vitnode/core/tanstack/fetcher";
+import { useTranslations } from "use-intl";
+
+import { manifest } from "@/manifest.gen";
+
+const loadNotes = async () => {
+  const response = await fetcher({
+    plugin: manifest.id,
+    method: "get",
+    module: "notes",
+    path: "/",
+  });
+  if (!response.ok) throw new Error("Could not load notes.");
+
+  return await response.json();
+};
+
+type NotesPageData = Awaited<ReturnType<typeof loadNotes>>;
+
+export const route = definePluginRoute<NotesPageData>({
+  load: loadNotes,
+});
+
+const NotesPage = ({ loaderData: notes }: PluginRoutePageProps<NotesPageData>) => {
+  const t = useTranslations("site-notes.notes");
+
+  return (
+    <main className="container mx-auto flex max-w-2xl flex-col gap-6 p-4">
+      <h1 className="text-2xl font-semibold tracking-tight text-balance">
+        {t("title")}
+      </h1>
+
+      {notes.length === 0 ? (
+        <p className="text-muted-foreground leading-relaxed">{t("empty")}</p>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {notes.map(note => (
+            <li className="bg-card rounded-lg border p-4" key={note.id}>
+              <h2 className="font-medium text-balance">{note.title}</h2>
+              <p className="text-muted-foreground leading-relaxed text-pretty">
+                {note.body}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </main>
+  );
+};
+
+export default NotesPage;
+```
+
+| Export | What it is | Required |
+| --- | --- | --- |
+| `export default` | The component that renders the page | Yes. Without it, the app stops with _does not export a component as its default export_ |
+| `export const route` | `load`, `head`, `breadcrumb`, `notFound`, `parseSearch`. See [Route module](/docs/dev/routing/route-module) | No |
+
+Both live in one file, so `lazy()` loads the loader and component as one chunk. `definePluginRoute` only adds types: `NotesPageData` types both `load` and `loaderData`.
+
+- **`load`** runs before render, on the server for the first request, so the HTML already contains the notes.
+- **[`fetcher`](/docs/dev/fetcher)** makes the same call on the server and in the browser. It infers `module`, `path` and the response from your routes, so a typo is a compile error.
+- **A failed request throws** and the app shows its error page. An empty array renders "No notes yet."
+
+</Step>
+
+<Step>
+
+### Declare the route
+
+Open `src/routes.ts` and add the page after the generated one:
+
+```ts title="plugins/site-notes/src/routes.ts"
+export const routes = definePluginRoutes([
+  page("/site-notes", {
+    component: lazy(() => import("./pages/home-page")),
+    messages: [`${manifest.id}.home`],
+  }),
+
+  // [!code ++:4]
+  page("/site-notes/notes", {
+    component: lazy(() => import("./pages/notes-page")),
+    messages: ["site-notes.notes"],
+  }),
+]);
+```
+
+`messages` names the translation namespaces the page renders, so its strings load with the code.
+
+</Step>
+
+<Step>
+
+### Add the strings
+
+Add a `notes` group to `src/locales/en.json` and keep `home`:
+
+```json title="plugins/site-notes/src/locales/en.json"
+{
+  "site-notes": {
+    "notes": {
+      "title": "Site notes",
+      "empty": "No notes yet."
+    }
+  }
+}
+```
+
+</Step>
+
+</Steps>
+
+## Check the result
+
+Open `http://localhost:3000/site-notes/notes`. **Site notes** lists **Welcome to site notes** and **Office closed on Friday**. Both titles are in the page source, because the loader ran on the server.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={notesPage}
+  alt="The Site notes page at /site-notes/notes listing the notes Welcome to site notes and Office closed on Friday, each in a bordered card"
+/>

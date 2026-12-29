@@ -1,0 +1,335 @@
+---
+title: AdminCP page
+description: Add an AdminCP page to the site-notes plugin that lists and creates notes through a guarded endpoint, with a sidebar link for allowed staff.
+icon: SquaresFour
+---
+
+import { Tab, Tabs } from "fumadocs-ui/components/tabs";
+
+import { ImgDocs } from "@/components/fumadocs/img";
+import adminPage from "./admin-notes-page.webp";
+
+A plugin can add screens to the AdminCP, inside its sidebar, breadcrumb and session guard. Here you give staff a **Notes** page that lists notes and creates new ones.
+
+## Before you begin
+
+- The `POST /api/site-notes/admin/notes` endpoint, the **Create notes** permission and the restricted second administrator from [Permissions](/docs/dev/working-with-users/staff-permissions).
+
+<Steps>
+
+<Step>
+
+### Add TanStack Query
+
+Run from the workspace root:
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Add TanStack Query">
+
+```bash tab="bun"
+bun add @tanstack/react-query --cwd plugins/site-notes
+```
+
+```bash tab="pnpm"
+pnpm --filter site-notes add @tanstack/react-query
+```
+
+```bash tab="npm"
+npm install @tanstack/react-query --workspace site-notes
+```
+
+</Tabs>
+
+</Step>
+
+<Step>
+
+### Share the list query
+
+Create `src/pages/notes-query.ts`. Every notes list uses this query key, so one invalidation refreshes them all:
+
+```ts title="plugins/site-notes/src/pages/notes-query.ts"
+import { queryOptions } from "@tanstack/react-query";
+import { fetcher } from "@vitnode/core/tanstack/fetcher";
+
+import { manifest } from "@/manifest.gen";
+
+export const NOTES_QUERY_KEY = [manifest.id, "notes"] as const;
+
+export const notesQueryOptions = () =>
+  queryOptions({
+    queryKey: NOTES_QUERY_KEY,
+    queryFn: async () => {
+      const response = await fetcher({
+        plugin: manifest.id,
+        method: "get",
+        module: "notes",
+        path: "/",
+      });
+      if (!response.ok) throw new Error("Could not load notes.");
+
+      return await response.json();
+    },
+  });
+```
+
+</Step>
+
+<Step>
+
+### Create the page
+
+Create `src/pages/admin-notes-page.tsx`. The form posts to the guarded endpoint; the list reads the public one:
+
+```tsx title="plugins/site-notes/src/pages/admin-notes-page.tsx"
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { AutoForm } from "@vitnode/core/components/form/auto-form";
+import { AutoFormInput } from "@vitnode/core/components/form/fields/input";
+import { AutoFormTextarea } from "@vitnode/core/components/form/fields/textarea";
+import { definePluginRoute } from "@vitnode/core/routing";
+import { useAdminPermission } from "@vitnode/core/tanstack/admin";
+import { fetcher } from "@vitnode/core/tanstack/fetcher";
+import { toast } from "sonner";
+import { useTranslations } from "use-intl";
+import { z } from "zod";
+
+import { manifest } from "@/manifest.gen";
+
+import { NOTES_QUERY_KEY, notesQueryOptions } from "./notes-query";
+
+const formSchema = z.object({
+  title: z.string().trim().min(3).max(200),
+  body: z.string().trim().min(1).max(2000),
+});
+
+const CreateNoteForm = () => {
+  const t = useTranslations("site-notes.admin.notes");
+  const queryClient = useQueryClient();
+
+  return (
+    <AutoForm
+      fields={[
+        {
+          id: "title",
+          component: props => <AutoFormInput {...props} label={t("form.title")} />,
+        },
+        {
+          id: "body",
+          component: props => <AutoFormTextarea {...props} label={t("form.body")} />,
+        },
+      ]}
+      formSchema={formSchema}
+      onSubmit={async (values, form) => {
+        const response = await fetcher({
+          plugin: manifest.id,
+          method: "post",
+          module: "admin/notes",
+          path: "/",
+          args: { body: values },
+        });
+
+        if (!response.ok) {
+          toast.error(t("error.title"), { description: t("error.desc") });
+
+          return;
+        }
+
+        const note = await response.json();
+        form.reset();
+        await queryClient.invalidateQueries({ queryKey: NOTES_QUERY_KEY });
+        toast.success(t("created.title"), {
+          description: t("created.desc", { title: note.title }),
+        });
+      }}
+      submitButtonProps={{ children: t("form.submit") }}
+    />
+  );
+};
+
+const AdminNotesPage = () => {
+  const t = useTranslations("site-notes.admin.notes");
+  const canCreate = useAdminPermission({
+    plugin: manifest.id,
+    module: "notes",
+    permission: "can_create",
+  });
+  const { data: notes, isPending, isError } = useQuery(notesQueryOptions());
+
+  return (
+    <div className="flex flex-col gap-6 p-4">
+      <header className="flex flex-col gap-2">
+        <h1 className="text-2xl font-semibold tracking-tight text-balance">
+          {t("title")}
+        </h1>
+        <p className="text-muted-foreground leading-relaxed text-pretty">
+          {t("desc")}
+        </p>
+      </header>
+
+      {canCreate ? (
+        <section className="flex max-w-xl flex-col gap-4">
+          <h2 className="text-lg font-semibold">{t("form.heading")}</h2>
+          <CreateNoteForm />
+        </section>
+      ) : (
+        <p className="text-muted-foreground leading-relaxed">{t("no_permission")}</p>
+      )}
+
+      <section aria-busy={isPending} className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold">{t("list")}</h2>
+        {isPending ? (
+          <p className="text-muted-foreground" role="status">
+            {t("loading")}
+          </p>
+        ) : isError ? (
+          <p className="text-destructive">{t("load_error")}</p>
+        ) : (
+          <ul className="flex flex-col divide-y rounded-lg border">
+            {notes.map(note => (
+              <li className="flex flex-col gap-1 p-3" key={note.id}>
+                <span className="font-medium">{note.title}</span>
+                <span className="text-muted-foreground text-sm">{note.body}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+};
+
+const AdminNotesBreadcrumb = () => {
+  const t = useTranslations("site-notes.admin.notes");
+
+  return <span>{t("title")}</span>;
+};
+
+export const route = definePluginRoute({
+  breadcrumb: AdminNotesBreadcrumb,
+  head: () => ({ robots: "noindex, nofollow" }),
+});
+
+export default AdminNotesPage;
+```
+
+- **`AutoForm`** validates with the endpoint's limits and shows a loading submit button, so a note can't be sent twice.
+- **After a create**, the form resets, `invalidateQueries` refetches the list and a toast names the note. A `403` or `400` shows an error toast.
+- **`useAdminPermission`** only hides the form. The endpoint's `adminStaffPermission` is what refuses a create.
+
+</Step>
+
+<Step>
+
+### Declare the route
+
+Add the page to `src/routes.ts` with `area: "admin"`, which renders it in the AdminCP shell behind the AdminCP session:
+
+```ts title="plugins/site-notes/src/routes.ts"
+  page("/site-notes/notes", {
+    component: lazy(() => import("./pages/notes-page")),
+    messages: ["site-notes.notes"],
+  }),
+
+  // [!code ++:5]
+  page("/admin/site-notes", {
+    area: "admin",
+    component: lazy(() => import("./pages/admin-notes-page")),
+    messages: ["site-notes.admin.notes"],
+  }),
+]);
+```
+
+An admin route can't declare a staff permission. Any AdminCP user can open the URL; the page adapts and the API decides what they can change.
+
+</Step>
+
+<Step>
+
+### Link it from the sidebar
+
+Create `src/admin/nav.tsx`. VitNode finds the file by name and adds a **Site Notes** group to the sidebar:
+
+```tsx title="plugins/site-notes/src/admin/nav.tsx"
+import type { AdminNavPluginSource } from "@vitnode/core/lib/plugin";
+
+import { NoteIcon } from "@phosphor-icons/react/ssr";
+
+import { manifest } from "@/manifest.gen";
+import { staffPermissions } from "@/staff-permissions";
+
+export const adminNav = {
+  pluginId: manifest.id,
+  admin: {
+    nav: [
+      {
+        id: "notes",
+        href: "/admin/site-notes",
+        icon: <NoteIcon aria-hidden weight="duotone" />,
+        permission: staffPermissions.admin.notes.canCreate,
+      },
+    ],
+  },
+} satisfies AdminNavPluginSource;
+```
+
+- `permission` hides the link from administrators without it. It takes an admin reference from `src/staff-permissions.ts`; `vitnode plugin validate` fails when `buildApiPlugin({ permissionStaff })` doesn't register it.
+- Links grouped under `items` need their own `icon` to show one in the sidebar and AdminCP search.
+
+</Step>
+
+<Step>
+
+### Add the strings
+
+Add an `admin` group to `src/locales/en.json`, keeping `home`, `notes` and the root permission labels. `admin.nav.notes` is the sidebar label:
+
+```json title="plugins/site-notes/src/locales/en.json"
+{
+  "site-notes": {
+    "admin": {
+      "nav": { "notes": "Notes" },
+      "notes": {
+        "title": "Notes",
+        "desc": "Write the notes shown at /site-notes/notes.",
+        "list": "All notes",
+        "loading": "Loading notes…",
+        "load_error": "The notes could not be loaded.",
+        "no_permission": "You can read the notes, but creating them needs the Create notes permission.",
+        "form": {
+          "heading": "New note",
+          "title": "Title",
+          "body": "Note",
+          "submit": "Create note"
+        },
+        "created": {
+          "title": "Note created",
+          "desc": "\"{title}\" is live on the notes page."
+        },
+        "error": {
+          "title": "Note not created",
+          "desc": "Check the fields and your permissions, then try again."
+        }
+      }
+    }
+  }
+}
+```
+
+</Step>
+
+</Steps>
+
+## Check the result
+
+1. Sign in to the AdminCP as the first account and open **Site Notes → Notes**. Enter `Fire drill on Wednesday` and `The alarm goes off at 11:00. Meet in the car park.`, then choose **Create note**. A **Note created** toast appears, the form clears and the note tops **All notes** and `/site-notes/notes`.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={adminPage}
+  alt="The Site Notes Notes page in the AdminCP with the New note form, a Note created toast for Fire drill on Wednesday, and All notes listing it first"
+/>
+
+2. Sign in as the restricted administrator. The sidebar has no **Site Notes** group, and `/admin/site-notes` shows the list with "creating them needs the Create notes permission" instead of the form.
+3. Grant that account **Create notes**. After a reload, the link and form appear and creating works.
+4. Run `pnpm vitnode plugin validate site-notes` in `apps/web`. **AdminCP navigation** is among the passing checks.
+

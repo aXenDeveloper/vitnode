@@ -1,10 +1,10 @@
+import { TrashIcon } from "@phosphor-icons/react/ssr";
 import {
   CONTENT_CONTAINER_ICON_MIME_TYPES,
   parseContentContainerIcon,
 } from "@vitnode/api/content/containers/icon";
 import { serializeEmojiIcon } from "@vitnode/api/lib/emoji-icon";
 import { formatBytes } from "@vitnode/api/lib/format-bytes";
-import { Trash2Icon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -48,24 +48,14 @@ export const AutoFormContainerIcon = ({
     setHasFailed(true);
     switch (code) {
       case "forbidden":
-        toast.error(t("uploadFailed"), { description: t("forbiddenDesc") });
-        break;
       case "invalidFile":
-        toast.error(t("uploadFailed"), { description: t("invalidFileDesc") });
-        break;
       case "storageUnavailable":
-        toast.error(t("uploadFailed"), {
-          description: t("storageUnavailableDesc"),
-        });
+      case "unprocessable":
+        toast.error(t("uploadFailed"), { description: t(`${code}Desc`) });
         break;
       case "tooLarge":
         toast.error(t("tooLarge"), {
           description: t("tooLargeDesc", { max: formatBytes(maxBytes) }),
-        });
-        break;
-      case "unprocessable":
-        toast.error(t("uploadFailed"), {
-          description: t("unprocessableDesc"),
         });
         break;
       case "wrongType":
@@ -138,7 +128,7 @@ export const AutoFormContainerIcon = ({
             type="button"
             variant="ghost"
           >
-            <Trash2Icon aria-hidden="true" />
+            <TrashIcon aria-hidden="true" weight="duotone" />
             {t("remove")}
           </Button>
         </div>

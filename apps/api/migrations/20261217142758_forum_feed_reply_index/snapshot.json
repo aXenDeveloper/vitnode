@@ -1,0 +1,73 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ee68435f-7e82-4344-bc65-acfe04e5a54e",
+  "prevIds": [
+    "1f1dead9-7662-40a0-950d-67ba3460e4c1",
+    "e70ec3ff-5aca-4f5a-9db2-b0796062bcf3"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "forum_comments",
+        "forum_comments_topic_published_at_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.forum_comments_topic_published_at_id_idx",
+        "n|idx|public.forum_comments_topic_published_at_id_idx",
+        "e|idx|public.forum_comments_topic_published_at_id_idx",
+        "n|rel|public.forum_comments_topic_published_at_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.forum_comments",
+        "n|sch|public",
+        "n|col|public.forum_comments.topic",
+        "n|col|public.forum_comments.publishedAt",
+        "n|col|public.forum_comments.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_comments",
+        "name": "forum_comments_topic_published_at_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "topic",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "publishedAt",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

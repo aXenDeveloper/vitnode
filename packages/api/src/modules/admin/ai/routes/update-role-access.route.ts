@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { buildRoute } from "@/builders";
@@ -6,6 +6,7 @@ import { core_ai_role_permissions, core_ai_role_policies } from "@/database/ai";
 import { roleAuditLabel } from "@/lib/audit/labels";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { zodDecimalString } from "../ai.schema";
 
@@ -17,33 +18,23 @@ export const updateAiRoleAccessAdminRoute = buildRoute({
       "Set one role's AI allowance and which AI permissions it grants. A `granted` of null removes the row, so the action's default applies.",
     path: "/access/roles",
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: z.object({
-              grants: z.array(
-                z.object({
-                  dailyLimit: z.number().int().min(0).max(100_000).nullable(),
-                  granted: z.boolean().nullable(),
-                  permission: z.string().min(3).max(255),
-                }),
-              ),
-              monthlyPoints: zodDecimalString.nullable(),
-              roleId: z.number().int(),
-              unlimited: z.boolean(),
+      body: jsonBody(
+        z.object({
+          grants: z.array(
+            z.object({
+              dailyLimit: z.number().int().min(0).max(100_000).nullable(),
+              granted: z.boolean().nullable(),
+              permission: z.string().min(3).max(255),
             }),
-          },
-        },
-      },
+          ),
+          monthlyPoints: zodDecimalString.nullable(),
+          roleId: z.number().int(),
+          unlimited: z.boolean(),
+        }),
+      ),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": { schema: z.object({ ok: z.literal(true) }) },
-        },
-        description: "Saved",
-      },
+      200: json(z.object({ ok: z.literal(true) }), "Saved"),
     },
   },
   handler: async c => {
@@ -70,18 +61,30 @@ export const updateAiRoleAccessAdminRoute = buildRoute({
             ),
           );
       }
-      for (const grant of grants) {
-        if (grant.granted === null) continue;
+      // Removals run first. The last non-null grant wins for a repeated key.
+      const assignments = new Map<
+        string,
+        typeof core_ai_role_permissions.$inferInsert
+      >();
+      for (const { dailyLimit, permission, granted } of grants) {
+        if (granted !== null)
+          assignments.set(permission, {
+            dailyLimit,
+            permission,
+            granted,
+            roleId,
+          });
+      }
+      const rows = [...assignments.values()];
+      for (let offset = 0; offset < rows.length; offset += 500) {
         await tx
           .insert(core_ai_role_permissions)
-          .values({
-            dailyLimit: grant.dailyLimit,
-            granted: grant.granted,
-            permission: grant.permission,
-            roleId,
-          })
+          .values(rows.slice(offset, offset + 500))
           .onConflictDoUpdate({
-            set: { dailyLimit: grant.dailyLimit, granted: grant.granted },
+            set: {
+              dailyLimit: sql`excluded."dailyLimit"`,
+              granted: sql`excluded.granted`,
+            },
             target: [
               core_ai_role_permissions.roleId,
               core_ai_role_permissions.permission,

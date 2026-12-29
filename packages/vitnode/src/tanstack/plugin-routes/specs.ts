@@ -6,12 +6,11 @@ import type {
 } from "@/routing";
 
 import {
-  buildPluginRouteGraph,
-  compilePluginRouteTrees,
   normalizeNamespaceList,
   pluginRouteNamespaces,
   toTanStackRoutePath,
 } from "@/routing";
+import { compilePluginRouteGraph } from "@/routing/manifest";
 
 import type { PluginRouteModuleRef } from "./module-ref";
 
@@ -68,7 +67,7 @@ export const pluginRouteSearchDeps = (
 
 /**
  * Compiles the route declarations of core and every configured plugin - the
- * app's generated `src/plugin-routes.gen.ts` - into the specs
+ * app's generated `src/generated/plugin-routes.gen.ts` - into the specs
  * `withVitNodeRoutes` mounts: one per route, parents first, each with its lazy
  * module, message namespaces, search validator and pending component.
  *
@@ -77,9 +76,10 @@ export const pluginRouteSearchDeps = (
 export const pluginRouteSpecs = (
   sources: readonly PluginRouteDeclarationSource[],
 ): PluginRouteSpec[] => {
-  const { components, manifest, pendingComponents, searchValidators } =
-    compilePluginRouteTrees(sources);
-  const graph = buildPluginRouteGraph(manifest);
+  const {
+    graph,
+    trees: { components, pendingComponents, searchValidators },
+  } = compilePluginRouteGraph(sources);
 
   return graph.nodes.map(node => {
     const { route } = node;

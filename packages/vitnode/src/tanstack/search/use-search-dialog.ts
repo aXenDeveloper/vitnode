@@ -1,8 +1,7 @@
-import { cn } from "cn";
 import React from "react";
 
 const DIALOG_CLASS_NAME =
-  "top-4 max-h-none origin-top translate-y-0 gap-0 overflow-visible rounded-none border-0 bg-transparent p-0 shadow-none ring-0 ring-offset-0 inset-ring-0 transition-[opacity,scale,translate] outline-none data-ending-style:-translate-y-1 data-ending-style:scale-98 data-starting-style:-translate-y-2 data-starting-style:scale-97 sm:top-24 sm:max-w-2xl starting:-translate-y-2 starting:scale-97";
+  "top-4 max-h-none origin-top translate-y-0 gap-0 overflow-visible rounded-none border-0 bg-transparent p-0 shadow-none ring-0 ring-offset-0 inset-ring-0 transition-[opacity,scale,translate] outline-none data-ending-style:-translate-y-1 data-ending-style:scale-98 data-starting-style:-translate-y-2 data-starting-style:scale-97 sm:top-[min(6rem,12dvh)] sm:max-w-2xl starting:-translate-y-2 starting:scale-97 motion-reduce:data-ending-style:translate-y-0 motion-reduce:data-starting-style:translate-y-0 motion-reduce:starting:translate-y-0 motion-reduce:starting:scale-100";
 
 // A shortcut-opened palette is a high-frequency, keyboard-initiated action: it
 // appears in its final state at once, without an entrance.
@@ -17,55 +16,42 @@ const INSTANT_DIALOG_CLASS_NAME =
  * @example
  * const search = useSearchDialog({ prepare });
  * <Button onClick={() => search.changeOpen(true)} />
- * <Dialog open={search.open} onOpenChange={search.changeOpen}>
+ * {search.mounted && <Dialog open={search.open} onOpenChange={search.changeOpen}>
  *   <DialogContent {...search.dialogProps} showCloseButton={false} />
- * </Dialog>
+ * </Dialog>}
  */
 export const useSearchDialog = ({
   prepare,
 }: {
   prepare: () => Promise<void>;
 }) => {
-  const [open, setOpenState] = React.useState(false);
-  const [instant, setInstant] = React.useState(false);
-  const setOpen = (nextOpen: boolean) => {
-    // Only the opening is instant; the exit keeps its motion.
-    if (!nextOpen) setInstant(false);
-    setOpenState(nextOpen);
-  };
+  // Mount on first open, then keep the palette through its exit and focus return.
+  const [state, setState] = React.useState<
+    "closed" | "instant" | "open" | null
+  >(null);
+  const instant = state === "instant";
+  const open = state === "open" || instant;
 
-  const changeOpen = (nextOpen: boolean) => {
+  const change = (nextOpen: boolean, mode: "instant" | "open") => {
     if (nextOpen === open) return;
     if (nextOpen) void prepare();
-    setOpen(nextOpen);
-  };
-
-  /**
-   * For keyboard shortcuts: opens at once, without the dialog's entrance, so
-   * keys typed right after the shortcut land in the field.
-   */
-  const toggleFromKeyboard = (nextOpen: boolean) => {
-    if (!nextOpen || nextOpen === open) {
-      changeOpen(nextOpen);
-
-      return;
-    }
-    void prepare();
-    setInstant(true);
-    setOpen(true);
+    setState(nextOpen ? mode : "closed");
   };
 
   return {
-    changeOpen,
-    toggleFromKeyboard,
+    changeOpen: (nextOpen: boolean) => change(nextOpen, "open"),
+    toggleFromKeyboard: (nextOpen: boolean) => change(nextOpen, "instant"),
     /** Closes with the dialog's own exit, e.g. before navigating away. */
-    close: () => setOpen(false),
+    close: () => setState("closed"),
+    mounted: state !== null,
     dialogProps: {
-      className: cn(DIALOG_CLASS_NAME, instant && INSTANT_DIALOG_CLASS_NAME),
-      overlayClassName: cn(
-        "supports-backdrop-filter:backdrop-blur-none",
-        instant && "transition-none data-starting-style:opacity-100",
-      ),
+      // DialogContent and DialogOverlay merge their classes when mounted.
+      className: instant
+        ? `${DIALOG_CLASS_NAME} ${INSTANT_DIALOG_CLASS_NAME}`
+        : DIALOG_CLASS_NAME,
+      overlayClassName: instant
+        ? "supports-backdrop-filter:backdrop-blur-none transition-none data-starting-style:opacity-100"
+        : "supports-backdrop-filter:backdrop-blur-none",
     },
     open,
   };

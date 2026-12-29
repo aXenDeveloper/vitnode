@@ -1,10 +1,10 @@
+import { ArrowClockwiseIcon, ChartBarIcon } from "@phosphor-icons/react/ssr";
 import {
   keepPreviousData,
   useQuery,
   useSuspenseQuery,
 } from "@tanstack/react-query";
 import { cn } from "cn";
-import { ChartNoAxesColumnIcon, RotateCwIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -20,6 +20,7 @@ import {
 import { PageTitle } from "@/components/ui/page-title";
 import { CardsPendingSkeleton } from "@/tanstack/pending";
 import { ContentTranslationSheet } from "@/views/admin/views/core/ai/content-translation/content-translation-sheet";
+import { AiActionGroups } from "@/views/admin/views/core/ai/overview/action-groups";
 import {
   AiOverviewContent,
   AiOverviewRangePicker,
@@ -61,14 +62,14 @@ const AiOverviewLoadError = ({
       <Empty className="border" role="alert">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <ChartNoAxesColumnIcon aria-hidden="true" />
+            <ChartBarIcon aria-hidden="true" weight="duotone" />
           </EmptyMedia>
           <EmptyTitle>{t("title")}</EmptyTitle>
           <EmptyDescription>{t("desc")}</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
           <Button isLoading={isRetrying} onClick={onRetry} variant="outline">
-            <RotateCwIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" />
             {tErrors("try_again")}
           </Button>
         </EmptyContent>
@@ -150,10 +151,15 @@ export const AdminAiOverviewRouteContent = ({
         <div
           aria-busy={overview.isPlaceholderData}
           className={cn(
-            "transition-opacity duration-150 ease-out motion-reduce:transition-none",
+            "flex min-w-0 flex-col gap-4 transition-opacity duration-150 ease-out motion-reduce:transition-none",
             overview.isPlaceholderData && "opacity-60",
           )}
         >
+          <AiActionGroups
+            actions={actionsData.actions}
+            data={data}
+            describeModel={id => modelNames.get(id) ?? null}
+          />
           <AiOverviewContent
             data={data}
             describeAction={key => titles.get(key) ?? null}

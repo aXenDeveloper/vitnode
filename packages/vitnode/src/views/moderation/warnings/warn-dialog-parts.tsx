@@ -1,6 +1,7 @@
 import type { MultiLangValue } from "@vitnode/api/lib/helpers/multi-lang";
 import type { WarningMessage } from "@vitnode/api/lib/moderation/warnings";
 
+import { ArrowRightIcon, PencilLineIcon } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import {
   isRichTextDocument,
@@ -8,7 +9,6 @@ import {
 } from "@vitnode/api/content/rich-text/document";
 import { richTextToPlainText } from "@vitnode/api/content/rich-text/plain-text";
 import { cn } from "cn";
-import { ArrowRightIcon, PencilLineIcon } from "lucide-react";
 import React from "react";
 import { useFormatter, useLocale, useNow, useTranslations } from "use-intl";
 
@@ -27,10 +27,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SlidingNumber } from "@/components/ui/sliding-number";
-import {
-  activeSuspensionOf,
-  standingFromModcp,
-} from "@/views/profile/warnings/standing";
+import { standingFromModcp } from "@/views/profile/warnings/standing";
 import {
   reasonTextOf,
   WarningNode,
@@ -102,7 +99,7 @@ const CustomReasonIcon = () => (
     aria-hidden="true"
     className="bg-muted text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-full"
   >
-    <PencilLineIcon className="size-4" />
+    <PencilLineIcon aria-hidden className="size-4" weight="duotone" />
   </span>
 );
 
@@ -201,7 +198,7 @@ export const ReasonPicker = ({
             </SelectValue>
           </SelectTrigger>
         </FormControl>
-        <SelectContent className="max-h-96 w-(--anchor-width)">
+        <SelectContent className="max-h-[min(24rem,var(--available-height))] w-(--anchor-width)">
           {reasons.map(reason => (
             <SelectItem
               className="items-start py-2.5"
@@ -246,7 +243,9 @@ export const MemberPanel = ({ preview }: { preview: WarningPreview }) => {
     enabled: preview.permissions.viewWarnings,
   });
   const standing = query.data ? standingFromModcp(query.data) : null;
-  const suspension = standing ? activeSuspensionOf(standing) : null;
+  const suspension = standing?.restrictions.find(
+    restriction => restriction.type === "suspension",
+  );
   const recent = standing?.warnings.slice(0, RECENT_WARNINGS) ?? [];
   const older = (standing?.warnings.length ?? 0) - recent.length;
   const suspendedUntil = suspension?.endsAt ?? preview.suspendedUntil?.endsAt;

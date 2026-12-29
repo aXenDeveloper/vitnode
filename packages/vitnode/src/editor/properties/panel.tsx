@@ -1,6 +1,6 @@
 import type z from "zod";
 
-import { CopyIcon, Trash2Icon, TriangleAlertIcon } from "lucide-react";
+import { CopyIcon, TrashIcon, WarningIcon } from "@phosphor-icons/react/ssr";
 import {
   Fragment,
   type ReactElement,
@@ -19,17 +19,17 @@ import type {
 } from "../../blocks/types";
 import type { EditorNodeRef } from "../state/types";
 
-import { getDefaultBlockRegistry } from "../../blocks/registry";
 import {
   AutoForm,
   type ItemAutoFormComponentProps,
 } from "../../components/form/auto-form";
-import { Button } from "../../components/ui/button";
+import { Card, CardPanel } from "../../components/ui/card";
 import { useFormApi } from "../../components/ui/form";
-import { TooltipWithContent } from "../../components/ui/tooltip";
 import { buildFormSchemaFromSpec } from "../../content/admin/spec";
 import { BlockGlyph } from "../block-picker/block-glyph";
+import { BlockLockButton } from "../block-shell/lock-button";
 import { useVisualEditor, useVisualEditorActions } from "../context";
+import { EditorIconButton } from "../icon-button";
 import { blockInstanceIssue } from "../instance/defaults";
 import {
   EditorPanelBack,
@@ -41,6 +41,7 @@ import {
   refusesRemoval,
   zoneCapacity,
 } from "../state/bounds";
+import { zoneRegistry } from "../state/capabilities";
 import { containerNodes, sameValue } from "../state/reducer";
 import { isRepairRemoval } from "../state/repair";
 import { AreaPropertiesPanelContent } from "./area-panel";
@@ -170,6 +171,36 @@ const BlockPropertiesForm = ({
   );
 };
 
+const BlockIssueNotice = ({
+  issue,
+  known,
+}: {
+  issue: string;
+  /** Whether the block's type is still registered. */
+  known: boolean;
+}): ReactElement => {
+  const t = useTranslations("core.editor");
+
+  return (
+    <div
+      className="border-destructive/30 bg-destructive/10 text-destructive flex gap-2 rounded-lg border p-3"
+      role="status"
+    >
+      <WarningIcon
+        aria-hidden="true"
+        className="mt-0.5 size-4 shrink-0"
+        weight="duotone"
+      />
+      <div className="flex min-w-0 flex-col gap-1">
+        <p className="text-sm leading-relaxed text-pretty">
+          {known ? t("invalid_block") : t("block.issue.unknown_type")}
+        </p>
+        <p className="text-sm leading-relaxed opacity-80">{issue}</p>
+      </div>
+    </div>
+  );
+};
+
 const BlockPropertiesPanelContent = ({
   instance,
   target,
@@ -204,23 +235,21 @@ const BlockPropertiesPanelContent = ({
 
   const zone = state.zones[target.zoneId];
   const capacity = zoneCapacity(zone);
-  const siblings =
-    containerNodes(state, {
-      areaId: target.areaId,
-      zoneId: target.zoneId,
-    })?.length ?? 0;
+  const siblings = containerNodes(state, target)?.length ?? 0;
   const duplicateRefused = refusesDuplicate(
     capacity,
     1,
     target.areaId === null ? null : siblings,
   );
-  const removeRefused = refusesRemoval(
-    capacity,
-    1,
-    zone !== undefined && isRepairRemoval(zone, instance),
-  );
+  const removeRefused =
+    instance.locked === true ||
+    refusesRemoval(
+      capacity,
+      1,
+      zone !== undefined && isRepairRemoval(zone, instance),
+    );
 
-  const registry = zone.registry ?? getDefaultBlockRegistry();
+  const registry = zoneRegistry(zone);
   const entry = registry?.get(instance.type);
   const issue = blockInstanceIssue(registry, instance);
   const name = entry ? blockDisplayName(entry) : t("block.unknown.title");
@@ -230,37 +259,36 @@ const BlockPropertiesPanelContent = ({
       <EditorPanelHeader
         actions={
           <>
-            <TooltipWithContent text={t("duplicate")}>
-              <Button
-                aria-label={t("block.duplicate", { name })}
-                disabled={duplicateRefused}
-                onClick={() => {
-                  dispatch({ ref: target, type: "duplicate" });
-                }}
-                size="icon-sm"
-                variant="ghost"
-              >
-                <CopyIcon />
-              </Button>
-            </TooltipWithContent>
+            <BlockLockButton
+              locked={Boolean(instance.locked)}
+              name={name}
+              target={target}
+            />
+            <EditorIconButton
+              disabled={duplicateRefused}
+              label={t("block.duplicate", { name })}
+              onClick={() => {
+                dispatch({ ref: target, type: "duplicate" });
+              }}
+              tooltip={t("duplicate")}
+            >
+              <CopyIcon aria-hidden weight="duotone" />
+            </EditorIconButton>
 
             <EditorPanelSeparator />
 
-            <TooltipWithContent text={tGlobal("remove")}>
-              <Button
-                aria-label={t("block.remove", { name })}
-                className="hover:bg-destructive/10 hover:text-destructive -me-2"
-                disabled={removeRefused}
-                onClick={() => {
-                  dispatch({ ref: target, type: "remove" });
-                  setPanel();
-                }}
-                size="icon-sm"
-                variant="ghost"
-              >
-                <Trash2Icon />
-              </Button>
-            </TooltipWithContent>
+            <EditorIconButton
+              className="hover:bg-destructive/10 hover:text-destructive -me-2"
+              disabled={removeRefused}
+              label={t("block.remove", { name })}
+              onClick={() => {
+                dispatch({ ref: target, type: "remove" });
+                setPanel();
+              }}
+              tooltip={tGlobal("remove")}
+            >
+              <TrashIcon aria-hidden weight="duotone" />
+            </EditorIconButton>
           </>
         }
         description={<span className="font-mono">{instance.type}</span>}
@@ -269,42 +297,40 @@ const BlockPropertiesPanelContent = ({
         title={name}
       />
 
-      <div className="flex flex-col gap-6 p-4">
-        {issue === null ? null : (
-          <div
-            className="border-destructive/30 bg-destructive/10 text-destructive flex gap-2 rounded-lg border p-3"
-            role="status"
-          >
-            <TriangleAlertIcon
-              aria-hidden="true"
-              className="mt-0.5 size-4 shrink-0"
-            />
-            <div className="flex min-w-0 flex-col gap-1">
-              <p className="text-sm leading-relaxed text-pretty">
-                {entry ? t("invalid_block") : t("block.issue.unknown_type")}
-              </p>
-              <p className="text-sm leading-relaxed opacity-80">{issue}</p>
+      <div className="px-3 pb-4">
+        <Card size="sm">
+          <CardPanel>
+            <div className="flex flex-col gap-4 p-3">
+              {instance.locked ? (
+                <p className="text-muted-foreground text-sm leading-relaxed">
+                  {t("locked")}
+                </p>
+              ) : (
+                <>
+                  {issue === null ? null : (
+                    <BlockIssueNotice issue={issue} known={!!entry} />
+                  )}
+                  {entry ? (
+                    <>
+                      <BlockVariantControl
+                        definition={entry.definition}
+                        target={target}
+                        variant={instance.variant}
+                      />
+                      <BlockPropertiesForm
+                        entry={entry}
+                        instance={instance}
+                        key={`${target.zoneId}/${target.nodeId}/${baseline}`}
+                        onSent={onSent}
+                        target={target}
+                      />
+                    </>
+                  ) : null}
+                </>
+              )}
             </div>
-          </div>
-        )}
-
-        {entry ? (
-          <BlockVariantControl
-            definition={entry.definition}
-            target={target}
-            variant={instance.variant}
-          />
-        ) : null}
-
-        {entry ? (
-          <BlockPropertiesForm
-            entry={entry}
-            instance={instance}
-            key={`${target.zoneId}/${target.nodeId}/${baseline}`}
-            onSent={onSent}
-            target={target}
-          />
-        ) : null}
+          </CardPanel>
+        </Card>
       </div>
     </section>
   );

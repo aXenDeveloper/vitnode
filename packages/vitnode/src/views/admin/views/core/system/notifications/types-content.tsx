@@ -1,20 +1,29 @@
-import { cn } from "cn";
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
+
 import {
-  BellOffIcon,
-  ChevronDownIcon,
+  BellSlashIcon,
+  BellRingingIcon,
+  CaretDownIcon,
+  DeviceMobileIcon,
+  EnvelopeIcon,
   ListIcon,
   LockIcon,
-  type LucideIcon,
-  MailIcon,
-  SmartphoneIcon,
-} from "lucide-react";
+} from "@phosphor-icons/react/ssr";
+import { cn } from "cn";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { RevealPanel } from "@/components/reveal-panel";
 import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
+import {
+  Card,
+  CardAction,
+  CardHeader,
+  CardIcon,
+  CardPanel,
+  CardTitle,
+} from "@/components/ui/card";
 import {
   Empty,
   EmptyDescription,
@@ -25,6 +34,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
+import { lineIcon } from "@/lib/line-icon";
 import { NotificationTypeIcon } from "@/views/notifications/type-icon";
 
 import type {
@@ -46,24 +56,35 @@ import {
   pushPatch,
 } from "./type-policy";
 
+const ListLineIcon = lineIcon(ListIcon);
+
 const SummaryChip = ({
   Icon,
   label,
   muted,
   value,
 }: {
-  Icon: LucideIcon;
+  Icon: PhosphorIcon;
   label: string;
   muted: boolean;
   value: string;
 }) => (
   <li
     className={cn(
-      "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs whitespace-nowrap",
-      muted ? "text-muted-foreground border-dashed" : "bg-card text-foreground",
+      "flex min-w-0 items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium @4xl/notification-type:px-0 @4xl/notification-type:text-sm",
+      muted
+        ? "text-muted-foreground"
+        : "bg-muted text-foreground @4xl/notification-type:bg-transparent",
     )}
   >
-    <Icon aria-hidden className="size-3.5 shrink-0" />
+    <Icon
+      aria-hidden
+      className={cn(
+        "size-3.5 shrink-0 @4xl/notification-type:hidden",
+        !muted && "text-primary",
+      )}
+      weight="duotone"
+    />
     <span className="sr-only">{label}:</span>
     {value}
   </li>
@@ -79,7 +100,7 @@ const ChoiceGroup = <V extends string>({
   value,
 }: {
   disabled: boolean;
-  Icon: LucideIcon;
+  Icon: PhosphorIcon;
   legend: string;
   note?: string;
   onChange: (value: V) => void;
@@ -89,7 +110,11 @@ const ChoiceGroup = <V extends string>({
   return (
     <fieldset className="flex min-w-0 flex-col" disabled={disabled}>
       <legend className="mb-3 flex items-center gap-2 text-sm font-medium">
-        <Icon aria-hidden className="text-muted-foreground size-4" />
+        <Icon
+          aria-hidden
+          className="text-muted-foreground size-4"
+          weight="duotone"
+        />
         {legend}
       </legend>
       <RadioGroup
@@ -104,8 +129,8 @@ const ChoiceGroup = <V extends string>({
         {options.map(option => (
           <Label
             className={cn(
-              "bg-card flex cursor-pointer items-start gap-3 rounded-lg border p-3 font-normal transition-[border-color,box-shadow] duration-150 ease-out",
-              "has-data-checked:border-primary has-data-checked:ring-primary/15 has-disabled:cursor-not-allowed has-disabled:opacity-70 has-data-checked:ring-3",
+              "bg-card text-card-foreground flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border p-3 font-normal transition-[border-color,box-shadow] duration-150 ease-out",
+              "has-data-checked:border-primary/60 has-data-checked:bg-primary/5 has-disabled:cursor-not-allowed has-disabled:opacity-70",
               "[@media(hover:hover)]:hover:border-foreground/20",
             )}
             key={option.value}
@@ -155,7 +180,7 @@ const TypeBadges = ({
     <span className="flex flex-wrap gap-1">
       {lockBadge ? (
         <Badge variant="outline">
-          <LockIcon aria-hidden />
+          <LockIcon aria-hidden weight="duotone" />
           {lockBadge}
         </Badge>
       ) : null}
@@ -190,22 +215,22 @@ const TypeSummaryChips = ({
   return (
     <ul
       aria-label={t("summary.label", { type: type.label })}
-      className="flex flex-wrap gap-1.5"
+      className="flex flex-wrap gap-1.5 @4xl/notification-type:grid @4xl/notification-type:w-96 @4xl/notification-type:grid-cols-3 @4xl/notification-type:gap-3"
     >
       <SummaryChip
-        Icon={ListIcon}
+        Icon={ListLineIcon}
         label={t("summary.list")}
         muted={choices.list === "disabled"}
         value={short[choices.list]}
       />
       <SummaryChip
-        Icon={SmartphoneIcon}
+        Icon={DeviceMobileIcon}
         label={t("summary.push")}
         muted={choices.push === "disabled"}
         value={short[choices.push]}
       />
       <SummaryChip
-        Icon={MailIcon}
+        Icon={EnvelopeIcon}
         label={t("summary.email")}
         muted={choices.email === null || choices.email === "disabled"}
         value={
@@ -279,30 +304,32 @@ const TypeItem = ({
   }));
 
   return (
-    <li className="border-b last:border-b-0">
-      <div className="has-focus-visible:ring-ring/50 [@media(hover:hover)]:hover:bg-muted/40 relative flex flex-col gap-3 px-4 py-4 has-focus-visible:ring-3 has-focus-visible:ring-inset sm:px-6 md:flex-row md:items-center md:justify-between">
-        <div className="flex min-w-0 items-start gap-3">
+    <li>
+      <div
+        className={cn(
+          "has-focus-visible:ring-ring/50 hover:bg-muted/50 relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-3 py-3 transition-colors duration-150 ease-out has-focus-visible:ring-3 has-focus-visible:ring-inset @4xl/notification-type:grid-cols-[minmax(0,1fr)_auto_auto] @4xl/notification-type:px-4",
+          isOpen && "bg-muted/50",
+        )}
+      >
+        <div className="flex min-w-0 items-center gap-3">
           <NotificationTypeIcon icon={type.icon} />
-          <div className="flex min-w-0 flex-col gap-1">
-            <h4
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <h3
               className={cn(
-                "text-sm leading-snug font-medium text-pretty break-words",
+                "text-sm leading-snug font-medium text-pretty wrap-anywhere",
                 sentNowhere && "text-muted-foreground",
               )}
             >
               <button
                 aria-controls={panelId}
                 aria-expanded={isOpen}
-                className="text-start outline-none after:absolute after:inset-0"
+                className="cursor-pointer text-start outline-none after:absolute after:inset-0"
                 onClick={onToggle}
                 type="button"
               >
                 {type.label}
               </button>
-            </h4>
-            <span className="text-muted-foreground font-mono text-xs break-all">
-              {type.id}
-            </span>
+            </h3>
             <TypeBadges
               choices={choices}
               missingEmailTemplate={missingEmailTemplate}
@@ -311,20 +338,20 @@ const TypeItem = ({
             />
           </div>
         </div>
-        <div className="flex items-center justify-between gap-3 ps-11 md:justify-end md:ps-0">
+        <div className="col-span-full @4xl/notification-type:col-span-1">
           <TypeSummaryChips choices={choices} type={type} />
-          <ChevronDownIcon
-            aria-hidden
-            className={cn(
-              "text-muted-foreground size-4 shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
-              isOpen && "rotate-180",
-            )}
-          />
         </div>
+        <CaretDownIcon
+          aria-hidden
+          className={cn(
+            "text-muted-foreground ease-fluid col-start-2 row-start-1 size-4 transition-transform duration-200 motion-reduce:transition-none @4xl/notification-type:col-start-3",
+            isOpen && "rotate-180",
+          )}
+        />
       </div>
 
       <RevealPanel className="overflow-y-clip" id={panelId} open={isOpen}>
-        <div className="bg-muted/30 flex flex-col gap-6 border-t px-4 py-5 sm:px-6">
+        <div className="flex flex-col gap-4 border-t p-3 @xl/notification-type:p-4">
           <div className="flex items-start justify-between gap-4">
             <Label
               className="flex flex-col items-start gap-1 font-normal"
@@ -334,6 +361,7 @@ const TypeItem = ({
                 <LockIcon
                   aria-hidden
                   className="text-muted-foreground size-4"
+                  weight="duotone"
                 />
                 {t("member_can_edit.label")}
               </span>
@@ -353,10 +381,10 @@ const TypeItem = ({
             />
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-3">
+          <div className="grid gap-4 @4xl/notification-type:grid-cols-3">
             <ChoiceGroup
               disabled={locked || type.mandatory}
-              Icon={ListIcon}
+              Icon={ListLineIcon}
               legend={t("list.legend")}
               note={type.mandatory ? t("list.mandatory") : undefined}
               onChange={choice => {
@@ -367,7 +395,7 @@ const TypeItem = ({
             />
             <ChoiceGroup
               disabled={locked}
-              Icon={SmartphoneIcon}
+              Icon={DeviceMobileIcon}
               legend={t("push.legend")}
               note={t("push.note")}
               onChange={choice => {
@@ -379,9 +407,10 @@ const TypeItem = ({
             {choices.email === null ? (
               <div className="flex min-w-0 flex-col">
                 <p className="mb-3 flex items-center gap-2 text-sm font-medium">
-                  <MailIcon
+                  <EnvelopeIcon
                     aria-hidden
                     className="text-muted-foreground size-4"
+                    weight="duotone"
                   />
                   {t("email.legend")}
                 </p>
@@ -392,7 +421,7 @@ const TypeItem = ({
             ) : (
               <ChoiceGroup
                 disabled={locked}
-                Icon={MailIcon}
+                Icon={EnvelopeIcon}
                 legend={t("email.legend")}
                 onChange={choice => {
                   save(emailPatch(choice, type));
@@ -402,6 +431,9 @@ const TypeItem = ({
               />
             )}
           </div>
+          <code className="text-muted-foreground text-xs break-all">
+            {type.id}
+          </code>
         </div>
       </RevealPanel>
     </li>
@@ -419,12 +451,7 @@ export const NotificationsTypesSection = ({
 }) => {
   const t = useTranslations("admin.system.notifications.types");
   const [openId, setOpenId] = React.useState<null | string>(null);
-  const groups = [...new Set(types.map(type => type.pluginId))].map(
-    pluginId => ({
-      pluginId,
-      types: types.filter(type => type.pluginId === pluginId),
-    }),
-  );
+  const groups = Map.groupBy(types, type => type.pluginId);
 
   return (
     <section aria-label={t("title")} className="flex flex-col gap-4">
@@ -436,41 +463,57 @@ export const NotificationsTypesSection = ({
 
       {types.length === 0 ? (
         <Card>
-          <Empty>
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <BellOffIcon aria-hidden />
-              </EmptyMedia>
-              <EmptyTitle>{t("empty.title")}</EmptyTitle>
-              <EmptyDescription>{t("empty.desc")}</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
+          <CardPanel>
+            <Empty>
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <BellSlashIcon aria-hidden weight="duotone" />
+                </EmptyMedia>
+                <EmptyTitle>{t("empty.title")}</EmptyTitle>
+                <EmptyDescription>{t("empty.desc")}</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          </CardPanel>
         </Card>
       ) : (
-        groups.map(group => (
-          <div className="flex flex-col gap-2" key={group.pluginId}>
-            <h3 className="text-muted-foreground text-xs font-medium">
-              {group.pluginId}
-            </h3>
-            <Card className="gap-0 py-0">
-              <ul>
-                {group.types.map(type => (
-                  <TypeItem
-                    canEdit={canEdit}
-                    isOpen={openId === type.id}
-                    key={type.id}
-                    onToggle={() => {
-                      setOpenId(current =>
-                        current === type.id ? null : type.id,
-                      );
-                    }}
-                    onUpdate={actions.updateTypePolicy}
-                    type={type}
-                  />
-                ))}
-              </ul>
-            </Card>
-          </div>
+        Array.from(groups, ([pluginId, entries]) => (
+          <Card key={pluginId} className="@container/notification-type">
+            <CardHeader>
+              <CardIcon>
+                <BellRingingIcon aria-hidden weight="duotone" />
+              </CardIcon>
+              <CardTitle
+                render={<h2 />}
+                className="flex flex-wrap items-center gap-2"
+              >
+                {pluginId}
+                <Badge variant="secondary">{entries.length}</Badge>
+              </CardTitle>
+              <CardAction className="text-muted-foreground hidden pe-8 text-xs font-medium @4xl/notification-type:block">
+                <div className="grid w-96 grid-cols-3 gap-3">
+                  <span>{t("summary.list")}</span>
+                  <span>{t("summary.push")}</span>
+                  <span>{t("summary.email")}</span>
+                </div>
+              </CardAction>
+            </CardHeader>
+            <CardPanel render={<ul />}>
+              {entries.map(type => (
+                <TypeItem
+                  canEdit={canEdit}
+                  isOpen={openId === type.id}
+                  key={type.id}
+                  onToggle={() => {
+                    setOpenId(current =>
+                      current === type.id ? null : type.id,
+                    );
+                  }}
+                  onUpdate={actions.updateTypePolicy}
+                  type={type}
+                />
+              ))}
+            </CardPanel>
+          </Card>
         ))
       )}
     </section>

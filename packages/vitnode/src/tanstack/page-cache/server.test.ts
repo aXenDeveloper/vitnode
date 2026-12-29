@@ -145,10 +145,36 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
   resetPageCacheStore();
 });
 
 describe("reusing a page", () => {
+  it("never shares a render when the router uses request-specific CSP nonces", async () => {
+    const render = vi.fn(() => html("page"));
+    const fetch = createPageCacheHandler(render, {
+      buildId: "test-build",
+      config: { ...CONFIG, documentSecurity: { strictCsp: true } },
+      enabled: true,
+      routes: ROUTES,
+      store: createMemoryPageCacheStore(),
+    });
+    const request = new Request("https://example.com/blog/test");
+    await fetch(request);
+    await fetch(request);
+    expect(render).toHaveBeenCalledTimes(2);
+  });
+
+  it("passes large Worker responses through intact without caching them", async () => {
+    vi.stubGlobal("navigator", { userAgent: "Cloudflare-Workers" });
+    const body = "x".repeat(512 * 1024 + 1);
+    const { render, request } = setup({ respond: () => html(body) });
+
+    expect((await request("/blog/large")).body).toBe(body);
+    expect((await request("/blog/large")).body).toBe(body);
+    expect(render).toHaveBeenCalledTimes(2);
+  });
+
   it("renders once and serves the stored HTML afterwards", async () => {
     const { render, request } = setup();
 

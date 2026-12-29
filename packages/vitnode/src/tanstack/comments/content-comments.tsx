@@ -1,27 +1,29 @@
+import type { ContentActivityEntry } from "@vitnode/api/content/activity";
 import type { ContentId } from "@vitnode/api/content/ids";
 
+import {
+  ArrowBendUpLeftIcon,
+  ArrowClockwiseIcon,
+  CaretDownIcon,
+  ChatIcon,
+  ChatTeardropTextIcon,
+  EyeSlashIcon,
+  LockIcon,
+  PencilIcon,
+  SortAscendingIcon,
+  SortDescendingIcon,
+  TrendUpIcon,
+} from "@phosphor-icons/react/ssr";
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { zodRichTextDocument } from "@vitnode/api/content/rich-text";
 import { cn } from "cn";
-import {
-  ArrowDownWideNarrowIcon,
-  ArrowUpNarrowWideIcon,
-  ChevronDownIcon,
-  EyeOffIcon,
-  LockIcon,
-  MessageSquareIcon,
-  MessageSquareWarningIcon,
-  PencilIcon,
-  ReplyIcon,
-  RotateCwIcon,
-  TrendingUpIcon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
-import { Avatar } from "@/components/avatar";
+import { AuthorAttribution } from "@/components/author-attribution";
 import { DateFormat } from "@/components/date-format";
+import { IgnoredContent } from "@/components/ignored-content";
 import { RichTextContent } from "@/components/rich-text/rich-text-content";
 import { Button } from "@/components/ui/button";
 import {
@@ -33,11 +35,11 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UserFormat } from "@/components/user-format";
-import { UserPreview } from "@/components/user-preview";
 import { useRevealHashTarget } from "@/hooks/use-reveal-hash-target";
 import { useWindowVirtualList } from "@/hooks/use-window-virtual-list";
+import { lineIcon } from "@/lib/line-icon";
 import {
   reactionsCatalogQueryOptions,
   reactionSummaryQueryOptions,
@@ -55,12 +57,25 @@ import type { ContentCommentNode } from "./thread";
 import type { ContentCommentsController } from "./use-content-comments";
 
 import { ContentAccessRequired } from "../content/access-required";
-import { contentCommentAuthor, contentCommentAuthorName } from "./author";
+import {
+  ContentRestrictionNotice,
+  useIsPostingRestricted,
+} from "../content/restriction";
+import { ContentCommentsActivity, placeContentActivity } from "./activity";
+import {
+  contentCommentAttribution,
+  contentCommentAuthor,
+  contentCommentAuthorName,
+} from "./author";
 import {
   CardThreadContext,
   commentAnchorIdOf,
+  CommentAvatar,
   ContentCommentCard,
   nodeTime,
+  permalinkOf,
+  readDate,
+  recordField,
 } from "./card-thread";
 import { ContentCommentsClosedNote } from "./closed-note";
 import {
@@ -82,26 +97,17 @@ import {
   saveCommentSort,
   useSavedCommentSort,
 } from "./sort-cookie";
-import { CONTENT_COMMENT_ANCHOR_PREFIX } from "./thread";
+import {
+  CONTENT_COMMENT_ANCHOR_PREFIX,
+  countContentCommentReplies,
+} from "./thread";
 
 const EDITED_AFTER_MS = 60_000;
 
 export { CONTENT_COMMENT_ANCHOR_PREFIX };
 
+export type { ContentCommentRenderState } from "./card-thread";
 export type { ContentCommentsDisplay };
-
-type AnyDisplay = AnyCommentsDisplay;
-
-const recordField = (record: unknown, name: string): unknown =>
-  typeof record === "object" && record !== null && name in record
-    ? (record as Record<string, unknown>)[name]
-    : undefined;
-
-const readDate = (record: unknown, name: string): null | string => {
-  const value = recordField(record, name);
-
-  return typeof value === "string" ? value : null;
-};
 
 const CommentBody = ({ record }: { record: unknown }) => {
   const { comments } = useContentCommentsContext();
@@ -177,7 +183,7 @@ export const ContentCommentItem = <TRecord,>({
 }) => {
   const t = useTranslations("core.comments");
   const item = useContentCommentItem(node);
-  const options = display as AnyDisplay;
+  const options = display as AnyCommentsDisplay;
   const { record } = node;
 
   if (!record) {
@@ -213,146 +219,141 @@ export const ContentCommentItem = <TRecord,>({
   }
 
   return (
-    <div className="flex min-w-0 flex-1 gap-3">
-      {person ? (
-        <UserPreview
-          className="shrink-0 rounded-full"
-          decorative
-          nameCode={person.nameCode}
-        >
-          <Avatar alt="" className="size-8" size={32} user={person} />
-        </UserPreview>
-      ) : (
-        <span
-          aria-hidden="true"
-          className="bg-muted size-8 shrink-0 rounded-full"
-        />
-      )}
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <article
-          aria-labelledby={authorId}
-          className={cn(
-            "flex w-fit max-w-full min-w-0 flex-col gap-0.5 rounded-2xl rounded-ss-sm px-4 py-2.5",
-            node.hidden
-              ? "bg-muted/40 border border-dashed"
-              : "bg-card text-card-foreground border",
-            highlighted && "ring-primary/50 ring-2",
-          )}
-        >
-          <header className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-sm leading-relaxed">
-            <span className="min-w-0 truncate" id={authorId}>
-              {options.render?.author ? (
-                options.render.author(record)
-              ) : person ? (
-                <UserFormat
-                  className="text-foreground min-w-0 truncate"
-                  format
-                  link
-                  user={person}
-                />
-              ) : (
-                <span className="text-muted-foreground font-medium">
-                  {t("deleted_user")}
-                </span>
-              )}
-            </span>
-            <span className="text-muted-foreground inline-flex shrink-0 items-center gap-1.5 text-xs whitespace-nowrap">
-              {date ? (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <a
-                    className="hover:text-foreground rounded-sm tabular-nums hover:underline"
-                    href={
-                      options.permalink
-                        ? options.permalink(anchorId)
-                        : `#${anchorId}`
-                    }
-                  >
-                    <time dateTime={new Date(date).toISOString()}>
-                      <DateFormat date={date} />
-                    </time>
-                    <span className="sr-only"> {t("permalink")}</span>
-                  </a>
-                </>
-              ) : null}
-              {isEdited ? <span>· {t("edited_label")}</span> : null}
-              {node.hidden ? (
-                <span className="inline-flex items-center gap-1 font-medium">
-                  · <EyeOffIcon aria-hidden="true" className="size-3.5" />
-                  {t("visibility.hidden_label")}
-                </span>
-              ) : null}
-            </span>
-            {options.render?.meta?.(record)}
-          </header>
-          <div className={cn(node.hidden && "opacity-70")}>
-            {options.render?.body ? (
-              options.render.body(record)
-            ) : (
-              <CommentBody record={record} />
+    <IgnoredContent
+      authorId={highlighted ? null : person?.id}
+      className="min-w-0 flex-1 rounded-2xl border border-dashed px-4"
+    >
+      <div className="flex min-w-0 flex-1 gap-3">
+        <CommentAvatar author={person} />
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <article
+            aria-labelledby={authorId}
+            className={cn(
+              "flex w-fit max-w-full min-w-0 flex-col gap-0.5 rounded-2xl rounded-ss-sm px-4 py-2.5",
+              node.hidden
+                ? "bg-muted/40 border border-dashed"
+                : "bg-card text-card-foreground border",
+              highlighted && "ring-primary/50 ring-2",
             )}
+          >
+            <header className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-sm leading-relaxed">
+              <span className="min-w-0 truncate" id={authorId}>
+                {options.render?.author ? (
+                  options.render.author(record)
+                ) : person ? (
+                  <UserFormat
+                    className="text-foreground min-w-0 truncate"
+                    format
+                    link
+                    user={person}
+                  />
+                ) : (
+                  <AuthorAttribution
+                    attribution={contentCommentAttribution(record)}
+                  />
+                )}
+              </span>
+              {options.render?.authorMeta?.(record)}
+              <span className="text-muted-foreground inline-flex shrink-0 items-center gap-1.5 text-xs whitespace-nowrap">
+                {date ? (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <a
+                      className="hover:text-foreground rounded-sm tabular-nums underline-offset-4 hover:underline"
+                      href={permalinkOf(options, anchorId)}
+                    >
+                      <time dateTime={new Date(date).toISOString()}>
+                        <DateFormat date={date} />
+                      </time>
+                      <span className="sr-only"> {t("permalink")}</span>
+                    </a>
+                  </>
+                ) : null}
+                {isEdited ? <span>· {t("edited_label")}</span> : null}
+                {node.hidden ? (
+                  <span className="inline-flex items-center gap-1 font-medium">
+                    ·{" "}
+                    <EyeSlashIcon
+                      aria-hidden="true"
+                      className="size-3.5"
+                      weight="duotone"
+                    />
+                    {t("visibility.hidden_label")}
+                  </span>
+                ) : null}
+              </span>
+              {options.render?.meta?.(record, { hidden: node.hidden })}
+            </header>
+            <div className={cn(node.hidden && "opacity-70")}>
+              {options.render?.body ? (
+                options.render.body(record)
+              ) : (
+                <CommentBody record={record} />
+              )}
+            </div>
+            {node.hidden && node.hiddenReason ? (
+              <p className="text-muted-foreground border-t border-dashed pt-1.5 text-sm leading-relaxed text-pretty">
+                {t("visibility.hidden_reason", { reason: node.hiddenReason })}
+              </p>
+            ) : null}
+          </article>
+
+          <div className="flex flex-wrap items-center gap-1 ps-2">
+            {options.render?.leading?.(record, { hidden: node.hidden })}
+            {item.reactionTarget && !node.hidden ? (
+              <ReactionBar className="me-1" target={item.reactionTarget} />
+            ) : null}
+            {item.canReply ? (
+              <Button
+                aria-expanded={item.isReplying}
+                className="text-muted-foreground font-semibold"
+                onClick={() => {
+                  if (item.isReplying) {
+                    item.setIsReplying(false);
+                  } else {
+                    void openContentCommentComposer(() => {
+                      item.setIsReplying(true);
+                    });
+                  }
+                }}
+                onFocus={preloadContentCommentComposer}
+                onPointerEnter={preloadContentCommentComposer}
+                size="sm"
+                variant="ghost"
+              >
+                <ArrowBendUpLeftIcon aria-hidden="true" />
+                {t("reply")}
+              </Button>
+            ) : null}
+            {options.render?.actions?.(record, { hidden: node.hidden })}
+            <ContentCommentActions item={item} node={node} />
           </div>
-          {node.hidden && node.hiddenReason ? (
-            <p className="text-muted-foreground border-t border-dashed pt-1.5 text-sm leading-relaxed text-pretty">
-              {t("visibility.hidden_reason", { reason: node.hiddenReason })}
-            </p>
-          ) : null}
-        </article>
 
-        <div className="flex flex-wrap items-center gap-1 ps-2">
-          {item.reactionTarget && !node.hidden ? (
-            <ReactionBar className="me-1" target={item.reactionTarget} />
-          ) : null}
-          {item.canReply ? (
-            <Button
-              aria-expanded={item.isReplying}
-              className="text-muted-foreground font-semibold"
-              onClick={() => {
-                if (item.isReplying) {
-                  item.setIsReplying(false);
-                } else {
-                  void openContentCommentComposer(() => {
-                    item.setIsReplying(true);
-                  });
-                }
-              }}
-              onFocus={preloadContentCommentComposer}
-              onPointerEnter={preloadContentCommentComposer}
-              size="sm"
-              variant="ghost"
-            >
-              <ReplyIcon aria-hidden="true" />
-              {t("reply")}
-            </Button>
-          ) : null}
-          {options.render?.actions?.(record)}
-          <ContentCommentActions item={item} node={node} />
+          <CommentReveal className="-mt-2">
+            {item.isReplying ? (
+              <CommentRevealPanel className="pt-4" key="reply">
+                <ContentCommentComposer
+                  autoFocus
+                  hideLabel
+                  label={t("form.answer_label", { name: name ?? t("someone") })}
+                  mode="create"
+                  onCancel={() => {
+                    item.setIsReplying(false);
+                  }}
+                  onDone={() => {
+                    item.setIsReplying(false);
+                  }}
+                  parentId={node.id}
+                  unavailable={
+                    item.isRemoved ? t("live.reply_removed") : undefined
+                  }
+                />
+              </CommentRevealPanel>
+            ) : null}
+          </CommentReveal>
         </div>
-
-        <CommentReveal className="-mt-2">
-          {item.isReplying ? (
-            <CommentRevealPanel className="pt-4" key="reply">
-              <ContentCommentComposer
-                autoFocus
-                hideLabel
-                label={t("form.answer_label", { name: name ?? t("someone") })}
-                mode="create"
-                onCancel={() => {
-                  item.setIsReplying(false);
-                }}
-                onDone={() => {
-                  item.setIsReplying(false);
-                }}
-                parentId={node.id}
-                unavailable={
-                  item.isRemoved ? t("live.reply_removed") : undefined
-                }
-              />
-            </CommentRevealPanel>
-          ) : null}
-        </CommentReveal>
       </div>
-    </div>
+    </IgnoredContent>
   );
 };
 
@@ -406,7 +407,7 @@ export const ContentCommentsLoadMore = ({
       }}
       variant="outline"
     >
-      <ChevronDownIcon aria-hidden="true" />
+      <CaretDownIcon aria-hidden="true" />
       {t("load_more")}
     </Button>
   );
@@ -444,6 +445,48 @@ export const ContentCommentsNewSeparator = ({
         {t("live.new_count", { count })}
       </span>
       <span aria-hidden="true" className="bg-primary/60 h-px min-w-0 flex-1" />
+    </li>
+  );
+};
+
+/**
+ * The **Unread comments** line above the first conversation holding a
+ * comment in `unreadCommentIds`, in the primary color. Renders a list item,
+ * so place it inside the thread's `<ol>` right before that conversation;
+ * renders nothing when nothing is unread. The default section draws it only
+ * while sorted oldest first, where everything new sits below it.
+ *
+ * @example
+ * ```tsx
+ * {comments.tree.map(node => (
+ *   <React.Fragment key={String(node.id)}>
+ *     {node.id === firstUnreadId ? <ContentCommentsUnreadSeparator /> : null}
+ *     <CommentBranch node={node} />
+ *   </React.Fragment>
+ * ))}
+ * ```
+ */
+export const ContentCommentsUnreadSeparator = ({
+  className,
+  ...props
+}: Omit<React.ComponentProps<"li">, "children">) => {
+  const t = useTranslations("core.comments");
+  const { comments } = useContentCommentsContext();
+  if (comments.unreadCommentIds.length === 0) return null;
+
+  return (
+    <li {...props} className={cn("flex items-center gap-4", className)}>
+      <span
+        aria-hidden="true"
+        className="bg-primary h-0.5 min-w-0 flex-1 rounded-full"
+      />
+      <span className="text-primary shrink-0 text-sm leading-relaxed font-semibold">
+        {t("unread")}
+      </span>
+      <span
+        aria-hidden="true"
+        className="bg-primary h-0.5 min-w-0 flex-1 rounded-full"
+      />
     </li>
   );
 };
@@ -498,7 +541,7 @@ export const ContentCommentsLiveStatus = ({
             size="sm"
             variant="ghost"
           >
-            <RotateCwIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" />
             {t("live.retry")}
           </Button>
         </div>
@@ -507,50 +550,141 @@ export const ContentCommentsLiveStatus = ({
   );
 };
 
+const CommentsClosedNotice = ({ className }: { className?: string }) => {
+  const t = useTranslations("core.comments");
+
+  return (
+    <div
+      className={cn(
+        "bg-card text-card-foreground flex min-w-0 items-start gap-3 rounded-2xl border p-4",
+        className,
+      )}
+      role="status"
+    >
+      <LockIcon
+        aria-hidden="true"
+        className="text-muted-foreground mt-0.5 size-5 shrink-0"
+        weight="duotone"
+      />
+      <div className="flex min-w-0 flex-col gap-1">
+        <h3 className="font-semibold text-balance">{t("closed.title")}</h3>
+        <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
+          {t("closed.desc")}
+        </p>
+      </div>
+    </div>
+  );
+};
+
+type ComposerState = "closed" | "open" | "opening";
+
+/** The field that opens the form, and the form in its place. */
+const ComposerReveal = ({
+  hideLabel,
+  onStateChange,
+  state,
+}: {
+  hideLabel: boolean;
+  onStateChange: (state: ComposerState) => void;
+  state: ComposerState;
+}) => {
+  const t = useTranslations("core.comments");
+  const [formKey, setFormKey] = React.useState(0);
+
+  return (
+    <CommentReveal>
+      {state === "closed" ? (
+        <CommentRevealPanel key="field">
+          <Button
+            className="text-muted-foreground h-auto w-full justify-start py-3 font-normal"
+            onClick={() => {
+              void openContentCommentComposer(() => {
+                onStateChange("opening");
+              });
+            }}
+            onFocus={preloadContentCommentComposer}
+            onPointerEnter={preloadContentCommentComposer}
+            variant="outline"
+          >
+            <PencilIcon aria-hidden="true" weight="duotone" />
+            {t("compose.open")}
+          </Button>
+        </CommentRevealPanel>
+      ) : (
+        <CommentRevealPanel key="form">
+          <ContentCommentComposer
+            autoFocus={state === "opening"}
+            hideLabel={hideLabel}
+            key={formKey}
+            label={t("form.body_label")}
+            mode="create"
+            onCancel={() => {
+              onStateChange("closed");
+            }}
+            onDone={() => {
+              onStateChange("open");
+              setFormKey(formKey + 1);
+            }}
+            parentId={null}
+          />
+        </CommentRevealPanel>
+      )}
+    </CommentReveal>
+  );
+};
+
 /**
  * The new-comment card: the composer for a visitor who may comment (with a
  * "closed" line when they comment under a closed record as a moderator), a
- * "closed" note when the record is closed to them, the access notice when
- * commenting is locked, or nothing for a guest or when the thread has no
- * `create`.
+ * "closed" note when the record is closed to them (nothing with
+ * `hideClosedNotice`), the access notice when commenting is locked, or nothing
+ * for a guest or when the thread has no `create`.
  */
 export const ContentCommentsComposer = ({
   className,
+  hideClosedNotice = false,
   hideLabel = false,
+  onOpenChange,
   showTitle = true,
 }: {
   className?: string;
+  /**
+   * Shows nothing instead of the "Comments are closed" note to visitors the
+   * record is closed to. For pages that already mark it as closed.
+   */
+  hideClosedNotice?: boolean;
   hideLabel?: boolean;
+  /** Called when the form opens and closes, also when it unmounts open. */
+  onOpenChange?: (open: boolean) => void;
   showTitle?: boolean;
 }) => {
   const t = useTranslations("core.comments");
   const { comments } = useContentCommentsContext();
-  const [state, setState] = React.useState<"closed" | "open" | "opening">(
-    "closed",
-  );
-  const [formKey, setFormKey] = React.useState(0);
+  const [state, setState] = React.useState<ComposerState>("closed");
+  const isRestricted = useIsPostingRestricted();
+  const isOpen = state !== "closed";
+
+  React.useEffect(() => {
+    if (!isOpen) return;
+    onOpenChange?.(true);
+
+    return () => {
+      onOpenChange?.(false);
+    };
+  }, [isOpen, onOpenChange]);
+
   if (!comments.features.create) return null;
-  if (comments.closedToViewer) {
-    return (
-      <div
-        className={cn(
-          "bg-card text-card-foreground flex min-w-0 items-start gap-3 rounded-2xl border p-4",
-          className,
-        )}
-        role="status"
-      >
-        <LockIcon
-          aria-hidden="true"
-          className="text-muted-foreground mt-0.5 size-5 shrink-0"
-        />
-        <div className="flex min-w-0 flex-col gap-1">
-          <h3 className="font-semibold text-balance">{t("closed.title")}</h3>
-          <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
-            {t("closed.desc")}
-          </p>
-        </div>
-      </div>
+  if (comments.closedToViewer || (hideClosedNotice && comments.closedPending)) {
+    // Nothing holds the place while the permissions load: for most visitors
+    // nothing follows. `ContentCommentsSection` keeps a late composer below.
+    return hideClosedNotice ? null : (
+      <CommentsClosedNotice className={className} />
     );
+  }
+  // Only while nothing is being written: an open form keeps its text and says
+  // so itself.
+  if (isRestricted && state === "closed") {
+    return <ContentRestrictionNotice className={className} />;
   }
   // Until the session (or whether a closed record still takes this visitor's
   // comments) is known, a skeleton holds the composer's place.
@@ -575,44 +709,11 @@ export const ContentCommentsComposer = ({
       ) : comments.commentLocked ? (
         <ContentAccessRequired headingLevel="h3" kind="comment" />
       ) : (
-        <CommentReveal>
-          {state === "closed" ? (
-            <CommentRevealPanel key="field">
-              <Button
-                className="text-muted-foreground h-auto w-full justify-start py-3 font-normal"
-                onClick={() => {
-                  void openContentCommentComposer(() => {
-                    setState("opening");
-                  });
-                }}
-                onFocus={preloadContentCommentComposer}
-                onPointerEnter={preloadContentCommentComposer}
-                variant="outline"
-              >
-                <PencilIcon aria-hidden="true" />
-                {t("compose.open")}
-              </Button>
-            </CommentRevealPanel>
-          ) : (
-            <CommentRevealPanel key="form">
-              <ContentCommentComposer
-                autoFocus={state === "opening"}
-                hideLabel={hideLabel}
-                key={formKey}
-                label={t("form.body_label")}
-                mode="create"
-                onCancel={() => {
-                  setState("closed");
-                }}
-                onDone={() => {
-                  setState("open");
-                  setFormKey(formKey + 1);
-                }}
-                parentId={null}
-              />
-            </CommentRevealPanel>
-          )}
-        </CommentReveal>
+        <ComposerReveal
+          hideLabel={hideLabel}
+          onStateChange={setState}
+          state={state}
+        />
       )}
     </div>
   );
@@ -623,28 +724,43 @@ type CommentSort = ContentCommentSort;
 type PointTotals = ReadonlyMap<ContentId, number>;
 
 const latestTime = (node: CommentTreeNode): number =>
-  Math.max(nodeTime(node), ...node.children.map(latestTime));
-
-const replyTotal = (node: CommentTreeNode): number =>
-  node.children.reduce((sum, child) => sum + 1 + replyTotal(child), 0);
+  node.children.reduce(
+    (latest, child) => Math.max(latest, latestTime(child)),
+    nodeTime(node),
+  );
 
 const sortConversations = (
   nodes: readonly CommentTreeNode[],
   sort: CommentSort,
   points: PointTotals,
-) =>
-  nodes.toSorted((a, b) => {
-    if (sort === "oldest") return nodeTime(a) - nodeTime(b);
+) => {
+  if (nodes.length < 2) return [...nodes];
+  // Read each subtree at most once per tie-breaker, only when needed.
+  interface Rank {
+    node: CommentTreeNode;
+    replies?: number;
+    time?: number;
+  }
+  const rank: Rank[] = nodes.map(node => ({ node }));
+  const time = (entry: Rank) =>
+    (entry.time ??=
+      sort === "oldest" ? nodeTime(entry.node) : latestTime(entry.node));
+  const replies = (entry: Rank) =>
+    (entry.replies ??= countContentCommentReplies(entry.node));
+  rank.sort((a, b) => {
+    if (sort === "oldest") return time(a) - time(b);
     if (sort === "top") {
       return (
-        (points.get(b.id) ?? 0) - (points.get(a.id) ?? 0) ||
-        replyTotal(b) - replyTotal(a) ||
-        latestTime(b) - latestTime(a)
+        (points.get(b.node.id) ?? 0) - (points.get(a.node.id) ?? 0) ||
+        replies(b) - replies(a) ||
+        time(b) - time(a)
       );
     }
-
-    return latestTime(b) - latestTime(a);
+    return time(b) - time(a);
   });
+
+  return rank.map(entry => entry.node);
+};
 
 interface StableOrder {
   ids: readonly ContentId[];
@@ -675,15 +791,13 @@ const useStableOrder = (
   const byId = new Map(tree.map(node => [node.id, node]));
   const known = new Set(ids);
   const kept = ids.flatMap(id => byId.get(id) ?? []);
-  const fresh = sortConversations(
-    tree.filter(node => !known.has(node.id)),
-    sort,
-    points,
-  );
-  const visible = sort === "newest" ? [...fresh, ...kept] : [...kept, ...fresh];
-  if (resorted || fresh.length > 0) {
-    setOrder({ ids: visible.map(node => node.id), points, sort });
-  }
+  const fresh = tree.filter(node => !known.has(node.id));
+  if (!resorted && !fresh.length) return kept;
+
+  const sorted = sortConversations(fresh, sort, points);
+  const visible =
+    sort === "newest" ? [...sorted, ...kept] : [...kept, ...sorted];
+  setOrder({ ids: visible.map(node => node.id), points, sort });
 
   return visible;
 };
@@ -769,13 +883,20 @@ const SEPARATOR_ESTIMATE_PX = 32;
 /** Matches the list's `gap-4`. */
 const ROW_GAP_PX = 16;
 type ConversationRow =
+  | { entries: ContentActivityEntry[]; kind: "activity" }
   | { kind: "conversation"; node: CommentTreeNode }
-  | { kind: "separator" };
+  | { kind: "separator" }
+  | { kind: "unread" };
+
+const ACTIVITY_ENTRY_ESTIMATE_PX = 44;
+
+const containsAny = (node: CommentTreeNode, ids: Set<ContentId>): boolean =>
+  ids.has(node.id) || node.children.some(child => containsAny(child, ids));
 
 const containsAnchor = (
   node: CommentTreeNode,
   anchorId: string,
-  display: AnyDisplay,
+  display: AnyCommentsDisplay,
 ): boolean =>
   commentAnchorIdOf(node, display) === anchorId ||
   node.children.some(child => containsAnchor(child, anchorId, display));
@@ -808,19 +929,216 @@ const ConversationRowCard = ({
   );
 };
 
+const SORT_ANIMATION_ID = "vitnode-comments-sort";
+const EASE_OUT = "cubic-bezier(0.22, 1, 0.36, 1)";
+const EASE_IN_OUT = "cubic-bezier(0.645, 0.045, 0.355, 1)";
+
+/** Conversations already on screen glide to the place a new sort gives them. */
+const SORT_MOVE: KeyframeAnimationOptions = {
+  duration: 300,
+  easing: EASE_IN_OUT,
+  id: SORT_ANIMATION_ID,
+};
+/** Conversations a new sort brings on screen fade in where they land. */
+const SORT_ENTER: KeyframeAnimationOptions = {
+  duration: 200,
+  easing: EASE_OUT,
+  id: SORT_ANIMATION_ID,
+};
+/** The composer arriving above the list (Newest). */
+const COMPOSER_ENTER: KeyframeAnimationOptions = {
+  duration: 250,
+  easing: EASE_OUT,
+};
+/** The composer leaving the top: quicker than it came. */
+const COMPOSER_EXIT: KeyframeAnimationOptions = {
+  duration: 150,
+  easing: EASE_OUT,
+  fill: "forwards",
+};
+
+const sortRows = (list: HTMLElement) =>
+  list.querySelectorAll<HTMLElement>(":scope > [data-sort-key]");
+
+/** The composer while Newest puts it above the list, or `null`. */
+const topComposer = (list: HTMLElement) =>
+  list.parentElement?.querySelector<HTMLElement>(
+    ":scope > [data-sort-composer]",
+  ) ?? null;
+
+/**
+ * Where each mounted conversation sits on screen. On screen, not in the list:
+ * Newest moves the composer above the list, and the cards in view should
+ * glide down to make room rather than jump. The composer is drawn above the
+ * list, so they slide out from under it.
+ */
+const sortRowOffsets = (list: HTMLElement) =>
+  new Map(
+    [...sortRows(list)].map(row => [
+      row.dataset.sortKey ?? "",
+      row.getBoundingClientRect().top,
+    ]),
+  );
+
+/** Stops the moves still running, so the cards sit at their real places. */
+const cancelRowMoves = (list: HTMLElement) => {
+  for (const row of sortRows(list)) {
+    for (const running of row.getAnimations()) {
+      if (running.id === SORT_ANIMATION_ID) running.cancel();
+    }
+  }
+};
+
+/**
+ * Moves each mounted conversation from where it was (`from`, screen tops by
+ * key) to where it is now: ease-in-out, transform only. Cards new on screen
+ * fade in when `fadeNew`. Running moves are cancelled first, so a change
+ * mid-way starts from where the cards are.
+ */
+const playRowMoves = (
+  list: HTMLElement,
+  from: ReadonlyMap<string, number>,
+  reduce: boolean,
+  fadeNew: boolean,
+) => {
+  const limit = window.innerHeight;
+  cancelRowMoves(list);
+  const now = sortRowOffsets(list);
+  for (const row of sortRows(list)) {
+    const key = row.dataset.sortKey ?? "";
+    const top = from.get(key);
+    if (top === undefined) {
+      if (fadeNew) row.animate([{ opacity: 0 }, { opacity: 1 }], SORT_ENTER);
+      continue;
+    }
+    if (reduce) continue;
+    // A card from far away starts just off screen, so the motion stays short.
+    const offset = Math.max(
+      -limit,
+      Math.min(limit, top - (now.get(key) ?? top)),
+    );
+    if (Math.abs(offset) < 1) continue;
+    row.animate(
+      [{ transform: `translateY(${offset}px)` }, { transform: "none" }],
+      SORT_MOVE,
+    );
+  }
+};
+
+interface SortSnapshot {
+  /** A still copy of the composer on top, to play its exit. */
+  composer: HTMLElement | null;
+  reduce: boolean;
+  tops: Map<string, number>;
+}
+
+/**
+ * Leaves a still, inert copy of the composer where it was and fades it out:
+ * its card first, then the solid backdrop over the time the cards take to
+ * slide up, so they come into view instead of showing through it.
+ */
+const playComposerExit = (copy: HTMLElement, reduce: boolean) => {
+  const card = copy.firstElementChild;
+  card?.animate(
+    reduce
+      ? [{ opacity: 1 }, { opacity: 0 }]
+      : [
+          { opacity: 1, transform: "none" },
+          { opacity: 0, transform: "translateY(-8px)" },
+        ],
+    COMPOSER_EXIT,
+  );
+  const backdrop = copy.animate([{ opacity: 1 }, { opacity: 0 }], {
+    ...SORT_MOVE,
+    fill: "forwards",
+    id: undefined,
+  });
+  void backdrop.finished.finally(() => {
+    copy.remove();
+  });
+};
+
+/**
+ * Animates a change of sort (FLIP), transform and opacity only, ease-in-out
+ * for things already on screen: `capture` the mounted conversations and the
+ * composer right before the sort changes, and the commit with the new `sort`
+ * moves each card from there; the composer fades in or out where Newest puts
+ * it. A second change mid-way starts from where the cards are. Reduced motion
+ * keeps only short fades.
+ */
+const useSortAnimation = (
+  listRef: React.RefObject<HTMLElement | null>,
+  sort: CommentSort,
+) => {
+  const before = React.useRef<null | SortSnapshot>(null);
+
+  React.useLayoutEffect(() => {
+    const snapshot = before.current;
+    before.current = null;
+    const list = listRef.current;
+    if (!snapshot || !list) return;
+    const { reduce, tops } = snapshot;
+
+    const composer = topComposer(list);
+    if (snapshot.composer && !composer) {
+      list.parentElement?.append(snapshot.composer);
+      playComposerExit(snapshot.composer, reduce);
+    } else if (composer && !snapshot.composer) {
+      composer.firstElementChild?.animate(
+        reduce
+          ? [{ opacity: 0 }, { opacity: 1 }]
+          : [
+              { opacity: 0, transform: "translateY(-8px)" },
+              { opacity: 1, transform: "none" },
+            ],
+        COMPOSER_ENTER,
+      );
+    }
+
+    playRowMoves(list, tops, reduce, true);
+  }, [listRef, sort]);
+
+  return () => {
+    const list = listRef.current;
+    if (!list) return;
+    const composer = topComposer(list);
+    let copy: HTMLElement | null = null;
+    if (composer) {
+      const root = list.parentElement;
+      copy = composer.cloneNode(true) as HTMLElement;
+      copy.removeAttribute("data-sort-composer");
+      copy.removeAttribute("id");
+      copy.setAttribute("aria-hidden", "true");
+      copy.inert = true;
+      Object.assign(copy.style, {
+        insetInline: "0",
+        pointerEvents: "none",
+        position: "absolute",
+        top: `${composer.getBoundingClientRect().top - (root?.getBoundingClientRect().top ?? 0)}px`,
+      });
+    }
+    before.current = {
+      composer: copy,
+      reduce: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+      tops: sortRowOffsets(list),
+    };
+  };
+};
+
 const NO_POINTS: PointTotals = new Map();
 
 const SORT_ICONS = {
-  newest: ArrowDownWideNarrowIcon,
-  oldest: ArrowUpNarrowWideIcon,
-  top: TrendingUpIcon,
+  newest: lineIcon(SortDescendingIcon),
+  oldest: lineIcon(SortAscendingIcon),
+  top: lineIcon(TrendUpIcon),
 } as const;
 
 /**
  * The conversations as a window-scrolled virtual list: only the cards near the
  * screen are mounted, so a thread with hundreds of conversations stays fast.
  * The conversation a `#comment-...` link points to stays mounted wherever it
- * is, so the link can find, scroll to and focus it.
+ * is, so the link can find, scroll to and focus it, and so do those with an
+ * edit or reply form open.
  */
 const CommentList = ({
   composer,
@@ -829,7 +1147,7 @@ const CommentList = ({
 }: {
   /** Shown between the toolbar and the list, where Newest puts new comments. */
   composer?: React.ReactNode;
-  display: AnyDisplay;
+  display: AnyCommentsDisplay;
   /** The comment anchor in the URL hash, such as `comment-42`. */
   targetId: null | string;
 }) => {
@@ -837,7 +1155,7 @@ const CommentList = ({
   const { comments } = useContentCommentsContext();
   const { tree } = comments;
   const queryClient = useQueryClient();
-  const savedSort = useSavedCommentSort();
+  const sort = useSavedCommentSort();
   const points = usePointTotals(tree);
   // Read once per section, so a live update never reshuffles the ranking.
   // Reactions the loader warmed rank a saved `top` from the first render.
@@ -849,9 +1167,8 @@ const CommentList = ({
   });
   const pointsQuery = useQuery({
     ...pointsOptions,
-    enabled: savedSort === "top",
+    enabled: sort === "top",
   });
-  const sort = savedSort;
   // A saved `top` with nothing warmed shows a skeleton until it is ranked,
   // never a stand-in order that reshuffles once the points arrive.
   const waitingForPoints = sort === "top" && !pointsQuery.data;
@@ -865,37 +1182,84 @@ const CommentList = ({
 
   const newIdSet = new Set<ContentId>(comments.newCommentIds);
   const firstNewId = visible.find(node => newIdSet.has(node.id))?.id;
-  const rows: ConversationRow[] = visible.flatMap(node =>
-    node.id === firstNewId
-      ? [{ kind: "separator" }, { kind: "conversation", node }]
-      : [{ kind: "conversation", node }],
+  // Only oldest first keeps everything new below the line.
+  const unreadIdSet = new Set<ContentId>(
+    sort === "oldest" ? comments.unreadCommentIds : [],
   );
-  const targetIndex = targetId
-    ? rows.findIndex(
-        row =>
-          row.kind === "conversation" &&
-          containsAnchor(row.node, targetId, display),
-      )
-    : -1;
+  const firstUnreadId =
+    unreadIdSet.size === 0
+      ? undefined
+      : visible.find(node => containsAny(node, unreadIdSet))?.id;
+  // The timeline only reads in time order: never under Most points.
+  const timeline =
+    sort === "top"
+      ? null
+      : placeContentActivity(
+          comments.activity,
+          visible.map(node => nodeTime(node)),
+          sort,
+        );
+  const activityRow = (
+    entries: ContentActivityEntry[] | undefined,
+  ): ConversationRow[] =>
+    entries && entries.length > 0 ? [{ entries, kind: "activity" }] : [];
+  const rows: ConversationRow[] = [
+    ...visible.flatMap((node, index) => [
+      ...activityRow(timeline?.before[index]),
+      ...(node.id === firstUnreadId && node.id !== firstNewId
+        ? [{ kind: "unread" } as const]
+        : []),
+      ...(node.id === firstNewId ? [{ kind: "separator" } as const] : []),
+      { kind: "conversation", node } as const,
+    ]),
+    // What happened after the last comment waits until it is loaded.
+    ...(comments.hasMore ? [] : activityRow(timeline?.tail)),
+  ];
+  // The linked comment, and those with a form open: unmounting one would lose
+  // what was typed.
+  const draftIdSet = new Set<ContentId>(comments.draftIds);
+  const keepMounted = rows.flatMap((row, index) =>
+    row.kind === "conversation" &&
+    ((targetId !== null && containsAnchor(row.node, targetId, display)) ||
+      (draftIdSet.size > 0 && containsAny(row.node, draftIdSet)))
+      ? [index]
+      : [],
+  );
 
   const list = useWindowVirtualList<HTMLOListElement>({
     count: rows.length,
-    estimateSize: index =>
-      rows.at(index)?.kind === "separator"
-        ? SEPARATOR_ESTIMATE_PX
-        : CONVERSATION_ESTIMATE_PX,
+    estimateSize: index => {
+      const row = rows.at(index);
+      if (row?.kind === "activity") {
+        return row.entries.length * ACTIVITY_ENTRY_ESTIMATE_PX;
+      }
+
+      return row?.kind === "conversation"
+        ? CONVERSATION_ESTIMATE_PX
+        : SEPARATOR_ESTIMATE_PX;
+    },
     gap: ROW_GAP_PX,
     getItemKey: index => {
       const row = rows.at(index);
 
-      return row?.kind === "conversation" ? String(row.node.id) : "new";
+      if (!row) return index;
+
+      if (row.kind === "activity") return `activity-${row.entries[0].id}`;
+
+      return row.kind === "conversation"
+        ? String(row.node.id)
+        : row.kind === "unread"
+          ? "unread"
+          : "new";
     },
-    keepMounted: targetIndex,
+    keepMounted,
   });
+  const captureSort = useSortAnimation(list.listProps.ref, sort);
 
   const pick = async (next: CommentSort) => {
     if (next === sort || isRanking) return;
     if (next !== "top") {
+      captureSort();
       saveCommentSort(next);
 
       return;
@@ -904,6 +1268,7 @@ const CommentList = ({
     try {
       // Fresh points each time Most points is picked.
       await queryClient.query({ ...pointsOptions, staleTime: 0 });
+      captureSort();
       saveCommentSort("top");
     } finally {
       setIsPicking(false);
@@ -911,40 +1276,35 @@ const CommentList = ({
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-4">
+    <div className="relative flex min-w-0 flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3 empty:hidden">
-        <ContentCommentsSelectToolbar />
         {tree.length > 1 ? (
-          // On phones the group spans the row: the picked sort keeps its label
-          // and the others are icons, so a long label never pushes one out.
-          <ToggleGroup
-            aria-label={t("sort.label")}
-            className="ms-auto max-sm:w-full"
+          // On phones the picked sort keeps its label and the others are
+          // icons, so a long label never pushes one out of the row.
+          <Tabs
+            className="min-w-0"
             onValueChange={next => {
-              const picked = next[0] as CommentSort | undefined;
-              if (picked) void pick(picked);
+              void pick(next as CommentSort);
             }}
-            value={[sort]}
-            variant="outline"
+            value={sort}
           >
-            {CONTENT_COMMENT_SORTS.map(item => {
-              const Icon = SORT_ICONS[item];
+            <TabsList aria-label={t("sort.label")}>
+              {CONTENT_COMMENT_SORTS.map(item => {
+                const Icon = SORT_ICONS[item];
 
-              return (
-                <ToggleGroupItem
-                  className={cn("gap-1.5", item === sort && "max-sm:flex-1")}
-                  key={item}
-                  value={item}
-                >
-                  <Icon aria-hidden="true" />
-                  <span className={cn(item !== sort && "max-sm:sr-only")}>
-                    {t(`sort.${item}`)}
-                  </span>
-                </ToggleGroupItem>
-              );
-            })}
-          </ToggleGroup>
+                return (
+                  <TabsTrigger key={item} value={item}>
+                    <Icon aria-hidden="true" />
+                    <span className={cn(item !== sort && "max-sm:sr-only")}>
+                      {t(`sort.${item}`)}
+                    </span>
+                  </TabsTrigger>
+                );
+              })}
+            </TabsList>
+          </Tabs>
         ) : null}
+        <ContentCommentsSelectToolbar />
       </div>
       {composer}
       {waitingForPoints ? (
@@ -962,6 +1322,25 @@ const CommentList = ({
             const row = rows.at(item.index);
             if (!row) return null;
 
+            if (row.kind === "activity") {
+              return (
+                <ContentCommentsActivity
+                  entries={row.entries}
+                  key={item.key}
+                  render={display.activity}
+                  {...list.rowProps(item)}
+                />
+              );
+            }
+            if (row.kind === "unread") {
+              return (
+                <ContentCommentsUnreadSeparator
+                  key={item.key}
+                  {...list.rowProps(item)}
+                />
+              );
+            }
+
             return row.kind === "separator" ? (
               <ContentCommentsNewSeparator
                 key={item.key}
@@ -969,6 +1348,7 @@ const CommentList = ({
               />
             ) : (
               <ConversationRowCard
+                data-sort-key={item.key}
                 key={item.key}
                 node={row.node}
                 {...list.rowProps(item)}
@@ -990,7 +1370,7 @@ const CommentsLoadError = () => {
     <Empty className="border" role="alert">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <MessageSquareWarningIcon aria-hidden="true" />
+          <ChatTeardropTextIcon aria-hidden="true" weight="duotone" />
         </EmptyMedia>
         <EmptyTitle render={<h3 />}>{t("load_failed.title")}</EmptyTitle>
         <EmptyDescription>{t("load_failed.desc")}</EmptyDescription>
@@ -1003,7 +1383,7 @@ const CommentsLoadError = () => {
           }}
           variant="outline"
         >
-          <RotateCwIcon aria-hidden="true" />
+          <ArrowClockwiseIcon aria-hidden="true" />
           {t("load_failed.retry")}
         </Button>
       </EmptyContent>
@@ -1013,15 +1393,22 @@ const CommentsLoadError = () => {
 
 const CommentsEmpty = () => {
   const t = useTranslations("core.comments");
+  const { comments } = useContentCommentsContext();
+  // No invitation to write where this visitor can't, or may not be able to.
+  const isClosed = comments.closedToViewer || comments.closedPending;
 
   return (
     <Empty className="border">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <MessageSquareIcon aria-hidden="true" />
+          <ChatIcon aria-hidden="true" weight="duotone" />
         </EmptyMedia>
-        <EmptyTitle render={<h3 />}>{t("empty.title")}</EmptyTitle>
-        <EmptyDescription>{t("empty.desc")}</EmptyDescription>
+        <EmptyTitle render={<h3 />}>
+          {t(isClosed ? "empty.closed_title" : "empty.title")}
+        </EmptyTitle>
+        {isClosed ? null : (
+          <EmptyDescription>{t("empty.desc")}</EmptyDescription>
+        )}
       </EmptyHeader>
     </Empty>
   );
@@ -1035,7 +1422,21 @@ const CommentsBody = (props: React.ComponentProps<typeof CommentList>) => {
     return <CommentsSkeleton label={t("loading")} />;
   }
   if (comments.status === "error") return <CommentsLoadError />;
-  if (comments.tree.length === 0) return <CommentsEmpty />;
+  if (comments.tree.length === 0) {
+    return comments.activity.length > 0 ? (
+      <div className="flex flex-col gap-4">
+        <ol>
+          <ContentCommentsActivity
+            entries={comments.activity}
+            render={props.display.activity}
+          />
+        </ol>
+        <CommentsEmpty />
+      </div>
+    ) : (
+      <CommentsEmpty />
+    );
+  }
 
   return (
     <div aria-busy={comments.isRefreshing}>
@@ -1049,12 +1450,14 @@ const CommentsBody = (props: React.ComponentProps<typeof CommentList>) => {
 const ContentCommentsSection = ({
   className,
   display,
+  hideClosedNotice,
   hideTitle,
   id,
   title,
 }: {
   className?: string;
-  display: AnyDisplay;
+  display: AnyCommentsDisplay;
+  hideClosedNotice?: boolean;
   hideTitle?: boolean;
   id: null | string;
   title?: React.ReactNode;
@@ -1064,13 +1467,34 @@ const ContentCommentsSection = ({
   const headingId = React.useId();
   const animateEntries = useAnimateEntries();
   // Newest first puts the composer above the list, where new comments land.
-  const composerOnTop =
-    useSavedCommentSort() === "newest" &&
-    comments.status === "success" &&
-    comments.tree.length > 0;
+  // Moving it remounts it and loses the text, so it waits until its form closes.
+  const hasList = comments.status === "success" && comments.tree.length > 0;
+  // A composer that turns up after the page did stays below the list, where it
+  // moves no comment: with the notice hidden, nothing holds its place.
+  const [isLate, setIsLate] = React.useState(false);
+  if (!isLate && hideClosedNotice && comments.closedPending) setIsLate(true);
+  const belongsOnTop = useSavedCommentSort() === "newest" && hasList && !isLate;
+  const [isComposing, setIsComposing] = React.useState(false);
+  const [isPlacedOnTop, setIsPlacedOnTop] = React.useState(belongsOnTop);
+  if (!isComposing && isPlacedOnTop !== belongsOnTop) {
+    setIsPlacedOnTop(belongsOnTop);
+  }
+  const composerOnTop = isPlacedOnTop && hasList;
   const composer = (
-    <div className="empty:hidden">
-      <ContentCommentsComposer hideLabel showTitle={false} />
+    // Above the list, the cards a new sort moves slide out from under it.
+    <div
+      className={cn(
+        "empty:hidden",
+        composerOnTop && "bg-background relative z-10",
+      )}
+      data-sort-composer={composerOnTop ? "" : undefined}
+    >
+      <ContentCommentsComposer
+        hideClosedNotice={hideClosedNotice}
+        hideLabel
+        onOpenChange={setIsComposing}
+        showTitle={false}
+      />
     </div>
   );
   const [postedReplyId, setPostedReplyId] = React.useState<ContentId | null>(
@@ -1079,6 +1503,12 @@ const ContentCommentsSection = ({
   const authorIds = React.useMemo(
     () => new Set(display.authorIds ?? []),
     [display.authorIds],
+  );
+  // Keyed by content, so a new array with the same ids keeps the set.
+  const outlinedKey = (display.outlinedIds ?? []).map(String).join(",");
+  const outlinedIds = React.useMemo<ReadonlySet<string>>(
+    () => new Set(outlinedKey ? outlinedKey.split(",") : []),
+    [outlinedKey],
   );
   const anchor = useRevealHashTarget({
     hasMore: comments.hasMore,
@@ -1095,6 +1525,7 @@ const ContentCommentsSection = ({
       authorIds,
       display,
       highlightedId,
+      outlinedIds,
       postedReplyId,
       setPostedReplyId,
       signedIn: comments.userId !== null,
@@ -1105,6 +1536,7 @@ const ContentCommentsSection = ({
       comments.userId,
       display,
       highlightedId,
+      outlinedIds,
       postedReplyId,
     ],
   );
@@ -1124,9 +1556,10 @@ const ContentCommentsSection = ({
           )}
           id={headingId}
         >
-          <MessageSquareIcon
+          <ChatIcon
             aria-hidden="true"
             className="text-muted-foreground size-5"
+            weight="duotone"
           />
           {title ?? t("title", { count: comments.replyCount })}
         </h2>
@@ -1188,6 +1621,7 @@ const ContentCommentsSection = ({
 export const ContentComments = <TRecord, TId extends ContentId>({
   className,
   comments,
+  hideClosedNotice,
   hideTitle,
   id = "comments",
   title,
@@ -1196,6 +1630,11 @@ export const ContentComments = <TRecord, TId extends ContentId>({
   className?: string;
   /** From `useContentComments`. */
   comments: ContentCommentsController<TRecord, TId>;
+  /**
+   * Shows nothing instead of the "Comments are closed" note to visitors the
+   * record is closed to. For pages that already mark it as closed.
+   */
+  hideClosedNotice?: boolean;
   /**
    * Hides the "N comments" heading on screen; screen readers still get it as
    * the section's name. For pages that already show the count elsewhere.
@@ -1220,7 +1659,8 @@ export const ContentComments = <TRecord, TId extends ContentId>({
     >
       <ContentCommentsSection
         className={className}
-        display={display as AnyDisplay}
+        display={display as AnyCommentsDisplay}
+        hideClosedNotice={hideClosedNotice}
         hideTitle={hideTitle}
         id={id}
         title={title}

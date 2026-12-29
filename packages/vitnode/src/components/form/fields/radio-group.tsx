@@ -14,11 +14,14 @@ import type { ItemAutoFormComponentProps } from "../auto-form";
 
 import { AutoFormDesc } from "../common/desc";
 import { AutoFormLabel } from "../common/label";
+import { AutoFormTip } from "../common/tip";
 
 interface ItemAutoFormRadioGroupLabelsProps {
   description?: string;
   disabled?: boolean;
   label: string;
+  /** Extra help about this option, behind a ? button beside its label. Translate it before passing it. */
+  tip?: React.ReactNode;
   value: string;
 }
 
@@ -27,12 +30,8 @@ export const AutoFormRadioGroup = ({
   label,
   labelRight,
   field,
-  // oxlint-disable-next-line no-unused-vars
-  itemParams,
-  // Only the language-aware inputs implement this - dropped here so it never
-  // lands on the DOM element the rest props spread into.
-  // oxlint-disable-next-line no-unused-vars
-  multiLang,
+  itemParams: _itemParams,
+  multiLang: _multiLang,
   description,
   otherProps: { enum: enumValues = [], isOptional },
   labels = [],
@@ -41,7 +40,7 @@ export const AutoFormRadioGroup = ({
   ...props
 }: ItemAutoFormComponentProps &
   Omit<React.ComponentProps<typeof RadioGroup>, "value"> & {
-    /** Labels, descriptions and disabled flags for the enum values. */
+    /** Labels, descriptions, tips and disabled flags for the enum values. */
     labels?: ItemAutoFormRadioGroupLabelsProps[];
     /** `blocks` renders each option as a selectable card. Defaults to `default`. */
     variant?: "blocks" | "default";
@@ -54,6 +53,7 @@ export const AutoFormRadioGroup = ({
       label: item?.label ?? value,
       description: item?.description,
       disabled: item?.disabled,
+      tip: item?.tip,
     };
   });
 
@@ -73,11 +73,14 @@ export const AutoFormRadioGroup = ({
       <FormControl>
         <RadioGroup
           disabled={props.disabled}
-          onValueChange={field.onChange}
           value={field.value ?? null}
           {...props}
+          onValueChange={(value, eventDetails) => {
+            field.onChange(value);
+            props.onValueChange?.(value, eventDetails);
+          }}
         >
-          {values.map(({ value, label, description, disabled }) =>
+          {values.map(({ value, label, description, disabled, tip }) =>
             variant === "default" ? (
               <Field
                 data-disabled={disabled}
@@ -92,9 +95,17 @@ export const AutoFormRadioGroup = ({
                   />
                 </FormControl>
                 <FieldContent>
-                  <FieldLabel htmlFor={`${field.name}-${value}`}>
-                    {label}
-                  </FieldLabel>
+                  <span className="flex items-center gap-1">
+                    <FieldLabel
+                      htmlFor={`${field.name}-${value}`}
+                      id={`${field.name}-${value}-label`}
+                    >
+                      {label}
+                    </FieldLabel>
+                    <AutoFormTip labelId={`${field.name}-${value}-label`}>
+                      {tip}
+                    </AutoFormTip>
+                  </span>
                   {description && (
                     <FieldDescription>{description}</FieldDescription>
                   )}
@@ -107,18 +118,26 @@ export const AutoFormRadioGroup = ({
               >
                 <Field data-disabled={disabled} orientation="horizontal">
                   <FieldContent>
-                    <FieldTitle>{label}</FieldTitle>
+                    <FieldTitle id={`${field.name}-${value}-label`}>
+                      {label}
+                    </FieldTitle>
                     {description && (
                       <FieldDescription>{description}</FieldDescription>
                     )}
                   </FieldContent>
-                  <FormControl>
-                    <RadioGroupItem
-                      disabled={disabled}
-                      id={`${field.name}-${value}`}
-                      value={value}
-                    />
-                  </FormControl>
+                  {/* The tip sits beside the radio, on the label's first line. */}
+                  <div className="flex shrink-0 items-center gap-1.5 self-start">
+                    <AutoFormTip labelId={`${field.name}-${value}-label`}>
+                      {tip}
+                    </AutoFormTip>
+                    <FormControl>
+                      <RadioGroupItem
+                        disabled={disabled}
+                        id={`${field.name}-${value}`}
+                        value={value}
+                      />
+                    </FormControl>
+                  </div>
                 </Field>
               </FieldLabel>
             ),

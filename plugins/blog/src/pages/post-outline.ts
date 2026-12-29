@@ -3,7 +3,10 @@ import type {
   RichTextNode,
 } from "@vitnode/core/content/rich-text";
 
-import { richTextToPlainText } from "@vitnode/core/content/rich-text";
+import {
+  RICH_TEXT_SPOILER_NODE,
+  richTextToPlainText,
+} from "@vitnode/core/content/rich-text";
 
 const WORDS_PER_MINUTE = 220;
 
@@ -18,10 +21,12 @@ export interface PostOutline {
   headings: PostHeading[];
 }
 
-const textOf = (node: RichTextNode): string =>
-  typeof node.text === "string"
-    ? node.text
-    : (node.content ?? []).map(textOf).join("");
+const textOf = (node: RichTextNode): string => {
+  if (typeof node.text === "string") return node.text;
+  let text = "";
+  if (node.content) for (const child of node.content) text += textOf(child);
+  return text;
+};
 
 const slugify = (value: string) =>
   value
@@ -46,6 +51,8 @@ export const postOutline = (
   const headings: PostHeading[] = [];
 
   const visit = (node: RichTextNode) => {
+    // The outline would name what the spoiler hides.
+    if (node.type === RICH_TEXT_SPOILER_NODE) return;
     if (node.type === "heading") {
       const title = textOf(node).trim();
       const base = slugify(title) || "section";
@@ -60,7 +67,11 @@ export const postOutline = (
       return;
     }
 
-    for (const child of node.content ?? []) visit(child);
+    if (node.content) {
+      for (const child of node.content) {
+        if (child.type === "heading" || child.content?.length) visit(child);
+      }
+    }
   };
 
   for (const node of document?.content ?? []) visit(node);
@@ -71,9 +82,10 @@ export const postOutline = (
 export const postReadingMinutes = (
   document: null | RichTextDocument | undefined,
 ): number => {
-  const words = richTextToPlainText(document)
-    .split(/\s+/u)
-    .filter(Boolean).length;
+  const text = richTextToPlainText(document);
+  const word = /\S+/gu;
+  let words = 0;
+  while (word.test(text)) words++;
 
   return Math.max(1, Math.round(words / WORDS_PER_MINUTE));
 };

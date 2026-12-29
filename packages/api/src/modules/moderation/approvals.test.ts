@@ -84,6 +84,20 @@ const submissionRow = (
   id: number,
 ) => submissions().find(row => row.id === id);
 
+/** Approves what `GET` answers now, as the ModCP does. */
+const approve = async (
+  { send }: Pick<Awaited<ReturnType<typeof world>>, "send">,
+  id: number,
+) => {
+  const path = `/moderation/approvals/${id}`;
+  const user = USER.MOD_APPROVE;
+  const { revision } = (await (await send("GET", path, { user })).json()) as {
+    revision: string;
+  };
+
+  return await send("POST", `${path}/approve`, { body: { revision }, user });
+};
+
 const idsOf = async (response: Response) =>
   ((await response.json()) as { items: { id: number }[] }).items.map(
     item => item.id,
@@ -119,7 +133,11 @@ describe("GET /moderation/approvals", () => {
 describe("a submission outside the moderator's scope", () => {
   it.each([
     ["GET", `/moderation/approvals/${SUBMISSION.CREATE}`, undefined],
-    ["POST", `/moderation/approvals/${SUBMISSION.CREATE}/approve`, undefined],
+    [
+      "POST",
+      `/moderation/approvals/${SUBMISSION.CREATE}/approve`,
+      { revision: "read" },
+    ],
     [
       "POST",
       `/moderation/approvals/${SUBMISSION.CREATE}/reject`,
@@ -144,11 +162,7 @@ describe("approving and rejecting", () => {
   it("publishes an approved create and announces it once", async () => {
     const { emitted, events, memory, send, submissions } = await world();
 
-    const response = await send(
-      "POST",
-      `/moderation/approvals/${SUBMISSION.CREATE}/approve`,
-      { user: USER.MOD_APPROVE },
-    );
+    const response = await approve({ send }, SUBMISSION.CREATE);
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({
@@ -190,11 +204,7 @@ describe("approving and rejecting", () => {
   it("applies an approved edit as a new version", async () => {
     const { events, memory, send } = await world();
 
-    const response = await send(
-      "POST",
-      `/moderation/approvals/${SUBMISSION.EDIT}/approve`,
-      { user: USER.MOD_APPROVE },
-    );
+    const response = await approve({ send }, SUBMISSION.EDIT);
 
     expect(response.status).toBe(200);
     expect(topic(memory, TOPIC.LIVE)).toMatchObject({
@@ -239,9 +249,7 @@ describe("approving and rejecting", () => {
 
   it("answers a second decision with 409 decided", async () => {
     const { send } = await world();
-    await send("POST", `/moderation/approvals/${SUBMISSION.EDIT}/approve`, {
-      user: USER.MOD_APPROVE,
-    });
+    await approve({ send }, SUBMISSION.EDIT);
 
     const response = await send(
       "POST",
@@ -261,11 +269,7 @@ describe("approving and rejecting", () => {
     });
     expect(edited.status).toBe(200);
 
-    const response = await send(
-      "POST",
-      `/moderation/approvals/${SUBMISSION.EDIT}/approve`,
-      { user: USER.MOD_APPROVE },
-    );
+    const response = await approve({ send }, SUBMISSION.EDIT);
 
     expect(response.status).toBe(409);
     await expect(response.json()).resolves.toMatchObject({ error: "stale" });
@@ -283,11 +287,7 @@ describe("approving and rejecting", () => {
       .delete(policyTopics.table)
       .where(eq(policyTopics.table.id, TOPIC.DRAFT));
 
-    const response = await send(
-      "POST",
-      `/moderation/approvals/${SUBMISSION.CREATE}/approve`,
-      { user: USER.MOD_APPROVE },
-    );
+    const response = await approve({ send }, SUBMISSION.CREATE);
 
     expect(response.status).toBe(409);
     await expect(response.json()).resolves.toMatchObject({ error: "gone" });

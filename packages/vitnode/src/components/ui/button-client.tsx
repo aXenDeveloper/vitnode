@@ -36,7 +36,7 @@ export function ClientButton({
           : ariaDescribedBy
       }
       aria-label={isLoading ? t("loading") : props["aria-label"]}
-      className={cn(buttonVariants({ variant, size, className }))}
+      className={buttonVariants({ variant, size, className })}
       data-slot="button"
       disabled={isLoading === true || props.disabled}
       focusableWhenDisabled={
@@ -46,18 +46,21 @@ export function ClientButton({
       {isLoading === undefined ? (
         children
       ) : (
-        <div className="relative flex items-center justify-center">
+        <div className="relative flex items-center justify-center gap-[inherit]">
           <div
             className={cn(
-              "ease-fluid flex items-center justify-center gap-2 transition-[opacity,scale,filter] duration-150 motion-reduce:scale-100 motion-reduce:blur-none motion-reduce:transition-opacity",
-              isLoading ? "scale-75 opacity-0 blur-xs" : "opacity-100",
+              "ease-fluid flex items-center justify-center gap-[inherit] transition-[opacity,scale] duration-(--motion-swap) motion-reduce:transition-opacity",
+              // Both layers wait together. A fast request leaves the label in place.
+              isLoading
+                ? "opacity-0 delay-(--motion-feedback-delay) motion-safe:scale-95 starting:opacity-100 motion-safe:starting:scale-100"
+                : "opacity-100",
             )}
           >
             {children}
           </div>
 
           {isLoading ? (
-            <div className="ease-fluid absolute inset-0 flex items-center justify-center transition-[opacity,scale,filter] duration-150 motion-reduce:transition-opacity starting:scale-75 starting:opacity-0 starting:blur-xs motion-reduce:starting:scale-100 motion-reduce:starting:blur-none">
+            <div className="ease-fluid absolute inset-0 flex items-center justify-center transition-[opacity,scale] delay-(--motion-feedback-delay) duration-(--motion-swap) motion-reduce:transition-opacity starting:opacity-0 motion-safe:starting:scale-90">
               <Spinner aria-hidden="true" />
             </div>
           ) : null}

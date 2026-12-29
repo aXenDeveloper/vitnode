@@ -2,7 +2,12 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { externalGraph, runtimeImports } from "@/tests/import-graph";
+import {
+  externalGraph,
+  offenders,
+  runtimeImports,
+  SRC_ROOT,
+} from "@/tests/import-graph";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -30,4 +35,15 @@ describe("the shared header is framework-neutral", () => {
       );
     },
   );
+});
+
+it("keeps the mobile drawers out of the initial header", () => {
+  expect(
+    offenders(
+      join(SRC_ROOT, "tanstack/layout/header.tsx"),
+      ["@base-ui/react/drawer"],
+      SRC_ROOT,
+      { dynamic: false },
+    ),
+  ).toEqual([]);
 });

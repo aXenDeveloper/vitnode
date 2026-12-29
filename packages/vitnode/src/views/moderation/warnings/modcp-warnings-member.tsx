@@ -1,20 +1,19 @@
 import {
+  ArrowClockwiseIcon,
+  ArrowRightIcon,
+  ArrowSquareOutIcon,
+  UserIcon,
+  UserMinusIcon,
+  WarningIcon,
+  XIcon,
+} from "@phosphor-icons/react/ssr";
+import {
   keepPreviousData,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import {
-  ArrowRightIcon,
-  ExternalLinkIcon,
-  RotateCwIcon,
-  ShieldAlertIcon,
-  TriangleAlertIcon,
-  UserRoundIcon,
-  UserRoundXIcon,
-  XIcon,
-} from "lucide-react";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
@@ -34,28 +33,24 @@ import { MotionFeatures } from "@/components/motion-features";
 import { useDataTableUrl } from "@/components/table/navigation";
 import { withTableFilter } from "@/components/table/url-state";
 import { Button, buttonVariants } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SlidingNumber } from "@/components/ui/sliding-number";
 import { userProfileHref } from "@/components/user-format";
 import { useLastPresent } from "@/hooks/use-last-present";
 import { REVEAL_EXIT_TRANSITION, REVEAL_TRANSITION } from "@/lib/motion";
 import { WarnDialog } from "@/tanstack/moderation/warn-button";
+import { ModerationDialogCard } from "@/views/moderation/moderation-dialog-card";
 
 import type { ReportPerson } from "../modcp/report-tone";
 import type { ModcpMemberStanding } from "./warnings-api";
 
 import { Person, PersonAvatar, PersonName } from "../modcp/report-tone";
-import { LiftSanctionButton } from "./warning-list";
-import { SanctionSummary } from "./warning-sanction";
+import { MarkSpammerButton } from "../spam/mark-spammer-button";
+import {
+  MemberRestrictions,
+  RestrictMemberButton,
+} from "./member-restrictions";
 import {
   memberSearchQueryOptions,
   memberStandingQueryOptions,
@@ -130,7 +125,11 @@ export const MemberFilter = () => {
           </span>
         ) : (
           <span className="text-muted-foreground flex items-center gap-2 truncate">
-            <UserRoundIcon aria-hidden="true" className="size-4 shrink-0" />
+            <UserIcon
+              aria-hidden="true"
+              className="size-4 shrink-0"
+              weight="duotone"
+            />
             {t("list.member")}
           </span>
         )
@@ -143,7 +142,6 @@ const pickSchema = z.object({ userId: z.number() });
 
 export const WarnMemberButton = () => {
   const t = useTranslations("core.moderation.warn");
-  const tGlobal = useTranslations("core.global");
   const search = useMemberSearch();
   const [picking, setPicking] = React.useState(false);
   const [userId, setUserId] = React.useState<null | number>(null);
@@ -164,50 +162,45 @@ export const WarnMemberButton = () => {
         }}
         variant="destructive"
       >
-        <TriangleAlertIcon aria-hidden="true" />
+        <WarningIcon aria-hidden="true" weight="duotone" />
         {t("button_member")}
       </Button>
       <Dialog onOpenChange={setPicking} open={picking}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{t("button_member")}</DialogTitle>
-            <DialogDescription>{t("pick.desc")}</DialogDescription>
-          </DialogHeader>
-          <AutoForm
-            className="flex flex-col gap-4"
-            fields={[
-              {
-                id: "userId",
-                component: props => (
-                  <AutoFormUser
-                    {...props}
-                    label={t("lookup.label")}
-                    placeholder={t("lookup.placeholder")}
-                    search={search}
-                    searchPlaceholder={t("lookup.placeholder")}
-                  />
-                ),
-              },
-            ]}
-            formSchema={pickSchema}
-            layout={fields => (
-              <>
-                {fields.userId}
-                <DialogFooter>
-                  <DialogClose
-                    render={
-                      <Button variant="ghost">{tGlobal("cancel")}</Button>
-                    }
-                  />
-                  <AutoFormSubmitButton>
+        <DialogContent framed>
+          <ModerationDialogCard
+            description={t("pick.desc")}
+            icon={WarningIcon}
+            title={t("button_member")}
+          >
+            <AutoForm
+              className="flex flex-col gap-4"
+              fields={[
+                {
+                  id: "userId",
+                  component: props => (
+                    <AutoFormUser
+                      {...props}
+                      label={t("lookup.label")}
+                      placeholder={t("lookup.placeholder")}
+                      search={search}
+                      searchPlaceholder={t("lookup.placeholder")}
+                    />
+                  ),
+                },
+              ]}
+              formSchema={pickSchema}
+              layout={fields => (
+                <>
+                  {fields.userId}
+                  <AutoFormSubmitButton className="w-full">
                     <ArrowRightIcon aria-hidden="true" />
                     {t("pick.continue")}
                   </AutoFormSubmitButton>
-                </DialogFooter>
-              </>
-            )}
-            onSubmit={onSubmit}
-          />
+                </>
+              )}
+              onSubmit={onSubmit}
+            />
+          </ModerationDialogCard>
         </DialogContent>
       </Dialog>
       {warnedUserId === null ? null : (
@@ -237,7 +230,7 @@ const WarnThisMember = ({ standing }: { standing: ModcpMemberStanding }) => {
         size="sm"
         variant="destructive"
       >
-        <TriangleAlertIcon aria-hidden="true" />
+        <WarningIcon aria-hidden="true" weight="duotone" />
         {t("button_member")}
       </Button>
       <WarnDialog
@@ -294,50 +287,6 @@ const useCollapse = () => {
   };
 };
 
-const SuspensionNotice = ({ standing }: { standing: ModcpMemberStanding }) => {
-  const t = useTranslations("core.moderation.warn");
-  const collapse = useCollapse();
-  const sanction =
-    standing.sanctions?.find(candidate => candidate.active) ?? null;
-
-  return (
-    <AnimatePresence initial={false}>
-      {sanction ? (
-        <m.div className="overflow-hidden" key={sanction.id} {...collapse}>
-          <div className="bg-destructive/5 border-destructive/20 flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3 py-2">
-            <p className="text-muted-foreground flex items-start gap-2 text-sm leading-relaxed text-pretty">
-              <ShieldAlertIcon
-                aria-hidden="true"
-                className="text-destructive mt-0.5 size-4 shrink-0"
-              />
-              <span>
-                <span className="text-foreground font-medium">
-                  {sanction.endsAt
-                    ? t("sanctions.temporary")
-                    : t("sanctions.indefinite")}
-                </span>
-                {" · "}
-                <SanctionSummary
-                  sanction={{
-                    durationMinutes: sanction.threshold?.durationMinutes,
-                    endsAt: sanction.endsAt,
-                  }}
-                />
-                {sanction.threshold
-                  ? ` ${t("sanctions.from_threshold", { points: sanction.threshold.points })}.`
-                  : null}
-              </span>
-            </p>
-            {standing.permissions.manageSanctions ? (
-              <LiftSanctionButton sanction={sanction} />
-            ) : null}
-          </div>
-        </m.div>
-      ) : null}
-    </AnimatePresence>
-  );
-};
-
 const MemberBandBody = ({ userId }: { userId: number }) => {
   const t = useTranslations("core.moderation.warn");
   const tGlobal = useTranslations("core.global");
@@ -352,9 +301,10 @@ const MemberBandBody = ({ userId }: { userId: number }) => {
         role="alert"
       >
         <p className="text-muted-foreground flex items-start gap-2 text-sm leading-relaxed">
-          <UserRoundXIcon
+          <UserMinusIcon
             aria-hidden="true"
             className="mt-0.5 size-4 shrink-0"
+            weight="duotone"
           />
           <span>
             <span className="text-foreground font-medium">
@@ -370,7 +320,7 @@ const MemberBandBody = ({ userId }: { userId: number }) => {
             size="sm"
             variant="outline"
           >
-            <RotateCwIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" />
             {tGlobal("errors.try_again")}
           </Button>
           <ClearMemberButton />
@@ -437,14 +387,18 @@ const MemberBandBody = ({ userId }: { userId: number }) => {
             className={buttonVariants({ size: "sm", variant: "outline" })}
             to={userProfileHref(data.user.nameCode)}
           >
-            <ExternalLinkIcon aria-hidden="true" />
+            <ArrowSquareOutIcon aria-hidden="true" />
             {t("member.profile")}
           </Link>
           <WarnThisMember standing={data} />
+          <RestrictMemberButton standing={data} />
+          {data.permissions.manageSanctions ? (
+            <MarkSpammerButton name={data.user.name} userId={data.user.id} />
+          ) : null}
           <ClearMemberButton />
         </div>
       </m.div>
-      <SuspensionNotice standing={data} />
+      <MemberRestrictions standing={data} />
       {data.hiddenWarnings > 0 ? (
         <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
           {t("member.hidden_warnings", { count: data.hiddenWarnings })}

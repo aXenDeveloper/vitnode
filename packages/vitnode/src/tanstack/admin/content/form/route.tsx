@@ -1,10 +1,7 @@
-import { notFound } from "@tanstack/react-router";
-
 import type { ContentFrontendRegistry } from "@/content/index";
 import type { TranslationRow } from "@/views/admin/views/content/content-mutation";
 
 import { CONTENT_PERMISSIONS } from "@/content/index";
-import { isAdminRequestError } from "@/views/admin/admin-request";
 import {
   contentItemQueryOptions,
   contentItemTitle,
@@ -14,7 +11,7 @@ import {
 import type { AdminScreenContext } from "../../screen";
 import type { ContentAdminRouteData } from "../route";
 
-import { requireAdminPermission } from "../../screen";
+import { missingAdminRecord, requireAdminPermission } from "../../screen";
 import { contentApiTarget } from "../query";
 import { contentPermissionFor } from "../route";
 import { fetchContentItem, fetchContentTranslations } from "./transport";
@@ -23,20 +20,6 @@ import { fetchContentItem, fetchContentTranslations } from "./transport";
 export interface ContentFormScreenData {
   formTitle?: string;
 }
-
-const missingContentRecord = (error: unknown): never => {
-  if (
-    isAdminRequestError(error) &&
-    (error.status === 403 || error.status === 404)
-  ) {
-    // TanStack Router's own control-flow signal, answered by the host's
-    // `notFoundComponent` - the same one `requireAdminPermission` throws.
-    // oxlint-disable-next-line typescript/only-throw-error
-    throw notFound();
-  }
-
-  throw error;
-};
 
 export const loadContentFormScreen = async ({
   adminAccess,
@@ -51,8 +34,8 @@ export const loadContentFormScreen = async ({
   if (route.action === "list") return {};
 
   const entry = registry.byId(route.contentTypeId);
-  // The route loader resolved this id from the same registry moments ago, so an
-  // absent entry means the registry changed mid-navigation. Nothing to render.
+  // The loader resolved this id from the same registry, so an absent entry
+  // means the registry changed mid-navigation.
   if (!entry) return {};
 
   requireAdminPermission(
@@ -87,7 +70,7 @@ export const loadContentFormScreen = async ({
           staleTime: "static",
         })
       : Promise.resolve<TranslationRow[]>([]),
-  ]).catch(missingContentRecord);
+  ]).catch(missingAdminRecord);
 
   return {
     formTitle: contentItemTitle({

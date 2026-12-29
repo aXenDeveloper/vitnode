@@ -10,11 +10,7 @@ import { adminIdentityOf } from "../identity";
 import { requireAdminPermission } from "../screen";
 import { adminUsersQuery } from "./query";
 
-export const ADMIN_USERS_NAMESPACES = [
-  "admin.global",
-  "admin.user",
-  "core.global",
-] as const;
+export { ADMIN_USERS_NAMESPACES } from "../namespaces";
 
 /** What {@link loadAdminUsersRoute} returns, and therefore what `head` receives. */
 export interface AdminUsersRouteData {

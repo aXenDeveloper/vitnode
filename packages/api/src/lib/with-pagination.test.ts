@@ -5,7 +5,7 @@ import { PgDialect, pgTable } from "drizzle-orm/pg-core";
 import { describe, expect, it, vi } from "vitest";
 
 import { encodePaginationCursor } from "./pagination-cursor";
-import { withPagination } from "./with-pagination";
+import { withPagination, zodCursorPageInfo } from "./with-pagination";
 
 const rows = pgTable("bench_rows", t => ({
   id: t.serial().primaryKey(),
@@ -266,5 +266,49 @@ describe("numbered pages", () => {
     await expect(
       pageRequest({ query: { last: "10", page: "2" } }),
     ).rejects.toThrow(/either "page" or "last"/);
+  });
+});
+
+describe("cursor feeds without totals", () => {
+  const read = async (query: PageQuery) =>
+    await withPagination({
+      // Any attempt to issue the separate count query would fail here.
+      c: {} as Context,
+      includeTotal: false,
+      orderBy: { column: rows.id, order: "asc" },
+      params: { query },
+      primaryCursor: rows.id,
+      query: async ({ limit }) =>
+        await Promise.resolve(
+          Array.from({ length: Number(limit) }, (_, index) => ({
+            id: index + 1,
+          })),
+        ),
+      table: rows,
+    });
+
+  it("trims the extra row at the default page size and skips the count", async () => {
+    const { edges, pageInfo } = await read({});
+
+    expect(edges).toHaveLength(50);
+    expect(zodCursorPageInfo.parse(pageInfo)).toMatchObject({
+      count: 50,
+      hasNextPage: true,
+      hasPreviousPage: false,
+      totalCount: null,
+      totalPages: null,
+    });
+  });
+
+  it("uses the extra row in either direction", async () => {
+    const { edges, pageInfo } = await read({ last: "2" });
+
+    expect(edges).toEqual([{ id: 2 }, { id: 1 }]);
+    expect(pageInfo.hasPreviousPage).toBe(true);
+    expect(pageInfo.hasNextPage).toBe(false);
+  });
+
+  it("rejects numbered pages before reading any rows", async () => {
+    await expect(read({ page: "2" })).rejects.toThrow(/requires totals/);
   });
 });

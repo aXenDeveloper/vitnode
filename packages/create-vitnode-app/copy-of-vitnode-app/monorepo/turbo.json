@@ -30,7 +30,13 @@
       "persistent": true,
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "env": ["POSTGRES_URL", "VITNODE_API_URL", "VITNODE_WEB_URL"],
-      "passThroughEnv": ["VITNODE_DEV_TYPECHECK"]
+      "passThroughEnv": [
+        "VITNODE_DEV_TYPECHECK",
+        "VITNODE_DEV_TIMING",
+        "VITNODE_DEV_DECLARATION_JOBS",
+        "VITNODE_DEV_SOURCEMAPS",
+        "VITNODE_DEV_PREBUNDLE"
+      ]
     },
     "start": {
       "dependsOn": ["^start"]

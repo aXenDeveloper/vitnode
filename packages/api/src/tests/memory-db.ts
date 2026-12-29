@@ -9,6 +9,7 @@ import {
   StringChunk,
   Table,
 } from "drizzle-orm";
+import { getTableConfig, type PgTable } from "drizzle-orm/pg-core";
 import { randomUUID } from "node:crypto";
 
 export type MemoryRow = Record<string, unknown>;
@@ -20,7 +21,16 @@ const scopeOf = (...entries: [Table, MemoryRow | null][]): Scope =>
 
 type Node =
   | { args: "*" | Node[]; kind: "call"; name: string }
+  | {
+      branches: [Node, Node][];
+      fallback: Node;
+      /** Missing for `case when <condition>`. */
+      item?: Node;
+      kind: "case";
+    }
   | { column: Column; kind: "column" }
+  | { condition: Node; kind: "exists"; table: Table }
+  | { kind: "excluded"; name: string }
   | {
       insensitive: boolean;
       kind: "like";
@@ -33,11 +43,21 @@ type Node =
   | { item: Node; kind: "not" }
   | { items: Node[]; kind: "and" | "or" }
   | { kind: "compare"; left: Node; operator: string; right: Node }
-  | { kind: "in"; left: Node; negated: boolean; options: Node[] }
+  | {
+      kind: "in";
+      left: Node;
+      negated: boolean;
+      options: Node[];
+      /** `(select <column> from <table> where <condition>)`, written as text. */
+      rows?: { column: Node; condition: Node; table: Table };
+      subquery?: () => MemoryRow[];
+    }
   | { kind: "value"; value: unknown };
 
 type Token =
   | { column: Column; kind: "column" }
+  | { kind: "excluded"; name: string }
+  | { kind: "table"; table: Table }
   | { kind: "value"; value: unknown }
   | { kind: "word"; value: string };
 
@@ -52,6 +72,15 @@ interface Join {
   outer: boolean;
   table: Table;
 }
+
+/** Selects built by a memory db, so one can stand inside `in (...)`. */
+const subqueries = new WeakMap<object, () => MemoryRow[]>();
+
+/**
+ * The rows of the db whose statement is running, for an `exists` inside a
+ * condition. A statement runs synchronously, so there is only ever one.
+ */
+let runningRowsOf: ((table: Table) => MemoryRow[]) | undefined;
 
 const columnsOf = (table: Table): Record<string, Column> => getColumns(table);
 
@@ -71,7 +100,7 @@ const originalNameOf = (table: Table): string => {
 };
 
 const WORD_PATTERN =
-  /\s*(>=|<=|<>|!=|::|\|\||[(),*=<>+-]|'(?:[^']|'')*'|"[^"]*"|\d+(?:\.\d+)?|[A-Za-z_][\w]*)/y;
+  /\s*(->>|#>>|>=|<=|<>|!=|::|\|\||[(),*=<>+-]|'(?:[^']|'')*'|excluded\.(?:"[^"]+"|\w+)|"[^"]*"|\d+(?:\.\d+)?|[A-Za-z_][\w]*)/y;
 
 const tokenizeText = (text: string): Token[] => {
   const tokens: Token[] = [];
@@ -86,6 +115,12 @@ const tokenizeText = (text: string): Token[] => {
       tokens.push({
         kind: "value",
         value: word.slice(1, -1).replace(/''/g, "'"),
+      });
+    } else if (word.startsWith("excluded.")) {
+      // The row an upsert could not insert.
+      tokens.push({
+        kind: "excluded",
+        name: word.slice(9).replaceAll('"', ""),
       });
     } else if (word.startsWith('"')) {
       unsupported(`the raw identifier ${word}`);
@@ -115,7 +150,7 @@ const tokenize = (chunk: unknown): Token[] => {
       { kind: "word", value: ")" },
     ];
   }
-  if (is(chunk, Table)) unsupported(`a table inside an expression`);
+  if (is(chunk, Table)) return [{ kind: "table", table: chunk }];
   if (
     chunk === null ||
     ["bigint", "boolean", "number", "string", "undefined"].includes(
@@ -161,6 +196,37 @@ const parseTokens = (tokens: Token[], source: string) => {
     return items;
   };
 
+  /** `exists (select 1 from <table> where <condition>)`. */
+  const parseExists = (): Node => {
+    expect("(");
+    expect("select");
+    position++;
+    expect("from");
+    const from = peek();
+    if (from?.kind !== "table") return unsupported(`the subquery "${source}"`);
+    position++;
+    expect("where");
+    const condition = parseOr();
+    expect(")");
+
+    return { condition, kind: "exists", table: from.table };
+  };
+
+  const parseRows = () => {
+    expect("(");
+    expect("select");
+    const column = parsePrimary();
+    expect("from");
+    const from = peek();
+    if (from?.kind !== "table") return unsupported(`the subquery "${source}"`);
+    position++;
+    expect("where");
+    const condition = parseOr();
+    expect(")");
+
+    return { column, condition, table: from.table };
+  };
+
   const parsePrimary = (): Node => {
     const token = peek();
     if (!token) return unsupported(`"${source}" (unexpected end)`);
@@ -168,12 +234,31 @@ const parseTokens = (tokens: Token[], source: string) => {
     if (token.kind === "column")
       return { column: token.column, kind: "column" };
     if (token.kind === "value") return { kind: "value", value: token.value };
+    if (token.kind === "excluded") return token;
+    if (token.kind === "table") {
+      return unsupported(`a table inside an expression in "${source}"`);
+    }
+    if (token.value === "exists") return parseExists();
     if (token.value === "(") {
       const inner = parseOr();
       if (isWord(",")) unsupported(`the row comparison in "${source}"`);
       expect(")");
 
       return inner;
+    }
+    if (token.value === "case") {
+      const item = isWord("when") ? undefined : parsePrimary();
+      const branches: [Node, Node][] = [];
+      while (isWord("when")) {
+        position++;
+        const value = item ? parsePrimary() : parseOr();
+        expect("then");
+        branches.push([value, parsePrimary()]);
+      }
+      expect("else");
+      const fallback = parsePrimary();
+      expect("end");
+      return { kind: "case", item, branches, fallback };
     }
     if (token.value === "true") return { kind: "value", value: true };
     if (token.value === "false") return { kind: "value", value: false };
@@ -209,8 +294,8 @@ const parseTokens = (tokens: Token[], source: string) => {
 
   const parseConcat = (): Node => {
     let node = parseCast();
-    while (isWord("||") || isWord("+") || isWord("-")) {
-      const operator = isWord("+") ? "+" : isWord("-") ? "-" : "||";
+    while (["||", "+", "-", "->>", "#>>"].some(word => isWord(word))) {
+      const operator = (peek() as { value: string }).value;
       position++;
       node = {
         kind: "compare",
@@ -251,6 +336,22 @@ const parseTokens = (tokens: Token[], source: string) => {
     if (keyword?.kind !== "word") return left;
     if (keyword.value === "in") {
       position += negated ? 2 : 1;
+      const next = peek();
+      const subquery =
+        next?.kind === "value" &&
+        typeof next.value === "object" &&
+        next.value !== null
+          ? subqueries.get(next.value)
+          : undefined;
+      if (subquery) {
+        position++;
+
+        return { kind: "in", left, negated, options: [], subquery };
+      }
+
+      if (isWord("(") && isWord("select", 1)) {
+        return { kind: "in", left, negated, options: [], rows: parseRows() };
+      }
 
       return { kind: "in", left, negated, options: parseList() };
     }
@@ -339,9 +440,13 @@ const render = (chunk: unknown): string =>
     .map(token =>
       token.kind === "column"
         ? `${getTableName(getColumnTable(token.column))}.${token.column.name}`
-        : token.kind === "value"
-          ? JSON.stringify(token.value)
-          : token.value,
+        : token.kind === "table"
+          ? getTableName(token.table)
+          : token.kind === "value"
+            ? JSON.stringify(token.value)
+            : token.kind === "excluded"
+              ? `excluded.${token.name}`
+              : token.value,
     )
     .join(" ");
 
@@ -351,12 +456,18 @@ const parseExpression = (chunk: unknown): Node =>
 const parseOrder = (chunks: unknown[]): OrderTerm[] =>
   chunks.flatMap(chunk => parseTokens(tokenize(chunk), render(chunk)).order());
 
+const columnKeys = new WeakMap<Column, string>();
+
 const keyOf = (column: Column): string => {
+  const cached = columnKeys.get(column);
+  if (cached !== undefined) return cached;
   const entry = Object.entries(columnsOf(getColumnTable(column))).find(
     ([, candidate]) => candidate.name === column.name,
   );
+  if (!entry) return unsupported(`the column ${column.name}`);
+  columnKeys.set(column, entry[0]);
 
-  return entry ? entry[0] : unsupported(`the column ${column.name}`);
+  return entry[0];
 };
 
 const comparable = (value: unknown): unknown =>
@@ -397,6 +508,25 @@ const compare = (left: unknown, operator: string, right: unknown) => {
     }
 
     return unsupported(`"||" between ${typeof left} and ${typeof right}`);
+  }
+  if (operator === "->>") {
+    if (!isPlainObject(left) || typeof right !== "string") {
+      return unsupported(`"->>" on ${typeof left}`);
+    }
+    const value = left[right];
+
+    return isMissing(value) ? null : textOf(value);
+  }
+  // Only paths of plain keys: `'{publication,status}'`.
+  if (operator === "#>>") {
+    const path = /^\{([\w,]+)\}$/.exec(textOf(right))?.[1].split(",");
+    if (!path) return unsupported(`the path ${JSON.stringify(right)}`);
+    const value = path.reduce<unknown>(
+      (item, key) => (isPlainObject(item) ? item[key] : null),
+      left,
+    );
+
+    return isMissing(value) ? null : textOf(value);
   }
   if (operator === "+" || operator === "-") {
     if (typeof left === "number" && typeof right === "number") {
@@ -447,6 +577,13 @@ const evaluate = (
     }
     case "call":
       return call(node, scope, group);
+    case "case": {
+      const { item } = node;
+      const match = node.branches.find(([value]) =>
+        item ? compare(of(item), "=", of(value)) === true : of(value) === true,
+      );
+      return of(match?.[1] ?? node.fallback);
+    }
     case "cast": {
       const value = of(node.item);
       if (isMissing(value)) return null;
@@ -478,10 +615,44 @@ const evaluate = (
     }
     case "compare":
       return compare(of(node.left), node.operator, of(node.right));
+    case "excluded": {
+      const upsert = scope.get("excluded");
+      if (!upsert) return unsupported("excluded outside an upsert");
+      const column = Object.values(columnsOf(upsert.table)).find(
+        ({ name }) => name === node.name,
+      );
+      if (!column) return unsupported(`excluded."${node.name}"`);
+
+      return upsert.row?.[keyOf(column)] ?? null;
+    }
+    case "exists": {
+      const { condition, table } = node;
+      if (!runningRowsOf) return unsupported("exists outside a statement");
+
+      return runningRowsOf(table).some(
+        row =>
+          evaluate(
+            condition,
+            new Map([...scope, ...scopeOf([table, row])]),
+            undefined,
+          ) === true,
+      );
+    }
     case "in": {
       const left = of(node.left);
       if (isMissing(left)) return null;
-      const options = node.options.map(of);
+      const { rows } = node;
+      if (rows && !runningRowsOf) return unsupported("in outside a statement");
+      const options = rows
+        ? (runningRowsOf?.(rows.table) ?? [])
+            .map(row => new Map([...scope, ...scopeOf([rows.table, row])]))
+            .filter(
+              inner => evaluate(rows.condition, inner, undefined) === true,
+            )
+            .map(inner => evaluate(rows.column, inner, undefined))
+        : node.subquery
+          ? node.subquery().map(row => Object.values(row)[0])
+          : node.options.map(of);
       const found = options.some(option => compare(left, "=", option) === true);
       if (found) return !node.negated;
 
@@ -515,6 +686,9 @@ const evaluate = (
   }
 };
 
+/** One counter for every sequence: a test only needs it to grow. */
+let sequenceValue = 0;
+
 const call = (
   node: Extract<Node, { kind: "call" }>,
   scope: Scope,
@@ -530,6 +704,22 @@ const call = (
       member => !isMissing(evaluate(argument, member, undefined)),
     ).length;
   }
+  if (["max", "min", "sum"].includes(node.name)) {
+    if (!group) return unsupported(`${node.name}() outside an aggregate query`);
+    const [argument] = node.args === "*" ? [] : node.args;
+    if (!argument || node.args.length > 1) return unsupported(`${node.name}()`);
+    const present = group
+      .map(member => evaluate(argument, member, undefined))
+      .filter(value => !isMissing(value));
+    if (present.length === 0) return null;
+    if (node.name === "sum") {
+      return present.reduce<number>((total, value) => total + Number(value), 0);
+    }
+
+    return present.reduce((best, value) =>
+      compare(value, node.name === "max" ? ">" : "<", best) ? value : best,
+    );
+  }
   if (node.args === "*") return unsupported(`${node.name}(*)`);
   const args = node.args.map(argument => evaluate(argument, scope, group));
   if (
@@ -541,8 +731,27 @@ const call = (
   if (node.name === "timezone" && args.length === 2) {
     return args[1] instanceof Date ? args[1] : unsupported("timezone()");
   }
+  if (node.name === "nextval" && args.length === 1) {
+    sequenceValue += 1;
+
+    return sequenceValue;
+  }
   if (node.name === "lower") {
     return isMissing(args[0]) ? null : textOf(args[0]).toLowerCase();
+  }
+  if (node.name === "replace" && args.length === 3) {
+    const [text, from, to] = args;
+
+    return isMissing(text)
+      ? null
+      : textOf(text).replaceAll(textOf(from), textOf(to));
+  }
+  if (node.name === "split_part" && args.length === 3) {
+    const [text, separator, position] = args;
+
+    return isMissing(text)
+      ? null
+      : (textOf(text).split(textOf(separator))[Number(position) - 1] ?? "");
   }
   if (node.name === "coalesce") {
     return args.find(value => !isMissing(value)) ?? null;
@@ -562,7 +771,45 @@ const call = (
     );
   }
 
+  if (node.name === "jsonb_path_exists") {
+    const [document, path, vars] = args;
+    if (path === REPORT_AUTHOR_PATH) {
+      return isMissing(document)
+        ? null
+        : namesAuthor(document, (vars as { author: number }).author);
+    }
+    if (path !== FILE_REFERENCE_PATH) {
+      return unsupported(`the path ${textOf(path)}`);
+    }
+
+    return isMissing(document)
+      ? null
+      : namesFile(document, (vars as { ids: number[] }).ids);
+  }
+
   return unsupported(`the function ${node.name}()`);
+};
+
+/** Who wrote a reported record, from the report's snapshot. */
+const REPORT_AUTHOR_PATH = "$.authors[*] ? (@.id == $author)";
+
+const namesAuthor = (document: unknown, author: number): boolean => {
+  const { authors } = document as { authors?: { id?: unknown }[] };
+
+  return authors?.some(({ id }) => id === author) ?? false;
+};
+
+/** The one path the Content Engine asks for: a node whose `attrs.fileId` is listed. */
+const FILE_REFERENCE_PATH = "$.** ? (@.attrs.fileId == $ids[*])";
+
+const namesFile = (value: unknown, ids: readonly number[]): boolean => {
+  if (typeof value !== "object" || value === null) return false;
+  const { attrs } = value as { attrs?: null | { fileId?: unknown } };
+
+  return (
+    ids.some(id => attrs?.fileId === id) ||
+    Object.values(value).some(child => namesFile(child, ids))
+  );
 };
 
 const isAggregate = (node: Node): boolean => {
@@ -573,6 +820,9 @@ const isAggregate = (node: Node): boolean => {
     case "call":
       return (
         node.name === "count" ||
+        node.name === "max" ||
+        node.name === "min" ||
+        node.name === "sum" ||
         (node.args !== "*" && node.args.some(isAggregate))
       );
     case "cast":
@@ -590,9 +840,21 @@ const isAggregate = (node: Node): boolean => {
   }
 };
 
+/** Parsed once per expression: a condition is evaluated for every row. */
+const parsedNodes = new WeakMap<object, Node>();
+
+const nodeOf = (expression: SQL | SQL.Aliased): Node => {
+  const cached = parsedNodes.get(expression);
+  if (cached) return cached;
+  const node = parseExpression(expression);
+  parsedNodes.set(expression, node);
+
+  return node;
+};
+
 const holds = (condition: SQL | undefined, scope: Scope): boolean =>
   condition === undefined ||
-  evaluate(parseExpression(condition), scope, undefined) === true;
+  evaluate(nodeOf(condition), scope, undefined) === true;
 
 const fullRow = (table: Table, row: MemoryRow | null | undefined) =>
   row
@@ -602,17 +864,6 @@ const fullRow = (table: Table, row: MemoryRow | null | undefined) =>
     : null;
 
 type Fields = Record<string, unknown>;
-
-const fieldNodes = new WeakMap<object, Node>();
-
-const nodeOf = (field: SQL | SQL.Aliased): Node => {
-  const cached = fieldNodes.get(field);
-  if (cached) return cached;
-  const node = parseExpression(field);
-  fieldNodes.set(field, node);
-
-  return node;
-};
 
 const fieldsAggregate = (fields: Fields): boolean =>
   Object.values(fields).some(field =>
@@ -782,7 +1033,8 @@ export const createMemoryDb = (seed: [Table, readonly object[]][] = []) => {
             : is(given, SQL)
               ? evaluate(parseExpression(given), scopeOf(), undefined)
               : given;
-        if (isMissing(value) && column.notNull) {
+        // Generated columns are PostgreSQL's to compute, so they stay empty.
+        if (isMissing(value) && column.notNull && !column.generated) {
           throw Object.assign(
             new Error(
               `null value in column ${getTableName(table)}.${key} violates not-null constraint`,
@@ -796,10 +1048,47 @@ export const createMemoryDb = (seed: [Table, readonly object[]][] = []) => {
     );
   };
 
-  const uniqueKeys = (table: Table): string[] =>
-    Object.entries(columnsOf(table))
+  /**
+   * Every unique constraint as the column keys it spans: single-column
+   * primary/unique columns, composite primary keys, `unique()` constraints
+   * and unique indexes without a `WHERE` (partial indexes and expressions are
+   * not enforced).
+   */
+  const uniqueKeys = (table: Table): string[][] => {
+    const columns = Object.entries(columnsOf(table));
+    const keyByName = new Map(
+      columns.map(([key, column]) => [column.name, key]),
+    );
+    const singles = columns
       .filter(([, column]) => column.primary || column.isUnique)
-      .map(([key]) => key);
+      .map(([key]) => [key]);
+    const config = getTableConfig(table as PgTable);
+    const composites = [
+      ...config.primaryKeys.map(primaryKey =>
+        primaryKey.columns.map(column => column.name),
+      ),
+      ...config.uniqueConstraints.map(constraint =>
+        constraint.columns.map(column => column.name),
+      ),
+      ...config.indexes
+        .filter(index => index.config.unique && !index.config.where)
+        .map(index =>
+          index.config.columns.map(column =>
+            "name" in column && typeof column.name === "string"
+              ? column.name
+              : undefined,
+          ),
+        ),
+    ].flatMap(names => {
+      const keys = names.map(name =>
+        name === undefined ? undefined : keyByName.get(name),
+      );
+
+      return keys.every(key => key !== undefined) ? [keys] : [];
+    });
+
+    return [...singles, ...composites];
+  };
 
   const conflictOf = (
     table: Table,
@@ -821,22 +1110,26 @@ export const createMemoryDb = (seed: [Table, readonly object[]][] = []) => {
     row: MemoryRow,
     ignore?: MemoryRow,
   ): string | undefined =>
-    uniqueKeys(table).find(key => conflictOf(table, row, [key], ignore));
+    uniqueKeys(table)
+      .find(keys => conflictOf(table, row, keys, ignore))
+      ?.join(", ");
 
   const applySet = (
     table: Table,
     row: MemoryRow,
     values: MemoryRow,
-    extra?: [Table, MemoryRow][],
+    excluded?: MemoryRow,
   ): MemoryRow => {
-    const scope = scopeOf([table, row], ...(extra ?? []));
+    const scope = scopeOf([table, row]);
+    if (excluded) scope.set("excluded", { row: excluded, table });
     const next = { ...row };
     for (const [key, column] of Object.entries(columnsOf(table))) {
       const given = values[key];
       if (given !== undefined) {
-        next[key] = is(given, SQL)
-          ? evaluate(parseExpression(given), scope, undefined)
-          : given;
+        next[key] =
+          is(given, SQL) || is(given, Column)
+            ? evaluate(parseExpression(given), scope, undefined)
+            : given;
       } else if (column.onUpdateFn) {
         next[key] = column.onUpdateFn();
       }
@@ -861,13 +1154,24 @@ export const createMemoryDb = (seed: [Table, readonly object[]][] = []) => {
         : (fullRow(table, row) ?? {}),
     );
 
-  const thenable = <T>(run: () => T) => ({
-    execute: async () => await Promise.resolve().then(run),
-    then: async <R1 = T, R2 = never>(
-      onFulfilled?: (value: T) => PromiseLike<R1> | R1,
-      onRejected?: (reason: unknown) => PromiseLike<R2> | R2,
-    ) => await Promise.resolve().then(run).then(onFulfilled, onRejected),
-  });
+  const thenable = <T>(statement: () => T) => {
+    const run = (): T => {
+      runningRowsOf = rowsOf;
+
+      return statement();
+    };
+
+    return {
+      catch: async <R = never>(
+        onRejected?: (reason: unknown) => PromiseLike<R> | R,
+      ) => await Promise.resolve().then(run).catch(onRejected),
+      execute: async () => await Promise.resolve().then(run),
+      then: async <R1 = T, R2 = never>(
+        onFulfilled?: (value: T) => PromiseLike<R1> | R1,
+        onRejected?: (reason: unknown) => PromiseLike<R2> | R2,
+      ) => await Promise.resolve().then(run).then(onFulfilled, onRejected),
+    };
+  };
 
   const locks = new Map<string, Promise<void>>();
 
@@ -981,6 +1285,7 @@ export const createMemoryDb = (seed: [Table, readonly object[]][] = []) => {
 
       const query = {
         ...thenable(run),
+        $dynamic: () => query,
         for: () => query,
         from: (from: Table) => {
           source = from;
@@ -1023,6 +1328,7 @@ export const createMemoryDb = (seed: [Table, readonly object[]][] = []) => {
           return query;
         },
       };
+      subqueries.set(query, run);
 
       return query;
     };
@@ -1043,7 +1349,7 @@ export const createMemoryDb = (seed: [Table, readonly object[]][] = []) => {
               ? conflictOf(table, row, targetKeys)
               : policy
                 ? uniqueKeys(table)
-                    .map(key => conflictOf(table, row, [key]))
+                    .map(keys => conflictOf(table, row, keys))
                     .find(Boolean)
                 : undefined;
             if (conflicting && policy?.action === "nothing") continue;
@@ -1054,7 +1360,7 @@ export const createMemoryDb = (seed: [Table, readonly object[]][] = []) => {
               const before = { ...conflicting };
               Object.assign(
                 conflicting,
-                applySet(table, conflicting, policy.set),
+                applySet(table, conflicting, policy.set, row),
               );
               record(() => {
                 Object.keys(conflicting).forEach(key => {
@@ -1137,11 +1443,11 @@ export const createMemoryDb = (seed: [Table, readonly object[]][] = []) => {
           }));
           for (const { next, row } of changes) {
             const violated = uniqueKeys(table).find(
-              key =>
-                !equal(next[key], row[key]) &&
-                conflictOf(table, next, [key], row),
+              keys =>
+                keys.some(key => !equal(next[key], row[key])) &&
+                conflictOf(table, next, keys, row),
             );
-            if (violated) throw uniqueViolation(table, violated);
+            if (violated) throw uniqueViolation(table, violated.join(", "));
           }
           for (const { next, row } of changes) {
             const before = { ...row };
@@ -1217,22 +1523,40 @@ export const createMemoryDb = (seed: [Table, readonly object[]][] = []) => {
     return { insert, remove, select, update };
   };
 
-  const advisoryLockKey = (query: SQL): string | undefined => {
+  /** The locks one statement takes, in the order every transaction takes them. */
+  const lockKeys = (query: SQL): string[] | undefined => {
     const tokens = tokenize(query);
-    const [first, second] = tokens;
+    const [first, second, third] = tokens;
+    if (
+      first?.kind === "word" &&
+      first.value === "lock" &&
+      second?.kind === "word" &&
+      second.value === "table" &&
+      third?.kind === "word"
+    ) {
+      return [`table ${third.value}`];
+    }
     const named =
       first?.kind === "word" &&
       first.value === "select" &&
       second?.kind === "word" &&
-      second.value === "pg_advisory_xact_lock";
+      // Shared holders of a lock with values wait for each other here too.
+      (second.value === "pg_advisory_xact_lock" ||
+        second.value === "pg_advisory_xact_lock_shared");
     if (!named) return undefined;
 
-    return JSON.stringify(
-      tokens.flatMap(token => (token.kind === "value" ? [token.value] : [])),
-    );
+    return [
+      ...new Set(
+        tokens.flatMap(token =>
+          token.kind === "value" ? [JSON.stringify(token.value)] : [],
+        ),
+      ),
+    ].sort();
   };
 
   interface Frame {
+    /** Locks this transaction has: taking one again never waits. */
+    held: Set<string>;
     releases: (() => void)[];
     undo: Undo[];
   }
@@ -1243,12 +1567,17 @@ export const createMemoryDb = (seed: [Table, readonly object[]][] = []) => {
   ): Promise<T> => {
     const undo: Undo[] = [];
     const releases = parent?.releases ?? [];
+    const held = parent?.held ?? new Set<string>();
     const tx = {
       ...facade(undo),
       execute: async (query: SQL) => {
-        const key = advisoryLockKey(query);
-        if (key === undefined) return unsupported(`execute "${render(query)}"`);
-        releases.push(await acquireLock(key));
+        const keys = lockKeys(query);
+        if (!keys) return unsupported(`execute "${render(query)}"`);
+        for (const key of keys) {
+          if (held.has(key)) continue;
+          held.add(key);
+          releases.push(await acquireLock(key));
+        }
 
         return [];
       },
@@ -1256,7 +1585,7 @@ export const createMemoryDb = (seed: [Table, readonly object[]][] = []) => {
         throw new Rollback();
       },
       transaction: async <R>(nested: (inner: unknown) => Promise<R>) =>
-        await transaction(nested, { releases, undo }),
+        await transaction(nested, { held, releases, undo }),
     };
 
     try {
@@ -1287,7 +1616,7 @@ export const createMemoryDb = (seed: [Table, readonly object[]][] = []) => {
   const db = {
     ...facade(undefined),
     execute: async (query: SQL) => {
-      if (advisoryLockKey(query) === undefined) {
+      if (!lockKeys(query)) {
         return unsupported(`execute "${render(query)}"`);
       }
 

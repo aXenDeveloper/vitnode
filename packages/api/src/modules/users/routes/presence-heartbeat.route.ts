@@ -4,6 +4,7 @@ import { buildRoute } from "@/builders";
 import { UserPresenceModel } from "@/models/user-presence";
 
 export const presenceHeartbeatRoute = buildRoute({
+  termsAcceptance: "exempt",
   route: {
     method: "post",
     description:

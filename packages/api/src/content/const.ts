@@ -118,10 +118,6 @@ const localizedFieldKinds: ReadonlySet<string> = new Set(
 export const isLocalizableFieldKind = (kind: string): boolean =>
   localizedFieldKinds.has(kind);
 
-// ---------------------------------------------------------------------------
-// File fields
-// ---------------------------------------------------------------------------
-
 export const CONTENT_FILE_EXTENSION_PATTERN = /^\.[a-z0-9]+$/;
 
 /** `type/subtype`, lowercased. Parameters (`; charset=`) are not a file type. */
@@ -153,9 +149,64 @@ export const CONTENT_FILE_CODES = {
 /** Appended to the base table name to get the generated translation table. */
 export const CONTENT_TRANSLATION_TABLE_SUFFIX = "_translations";
 
-// ---------------------------------------------------------------------------
-// Advanced modeling (Stage 6)
-// ---------------------------------------------------------------------------
+/** Appended to a user field's name to get its historical attribution's response key. */
+export const CONTENT_ATTRIBUTION_SUFFIX = "Attribution";
+
+/** Appended to the base table name to get the generated attributions table. */
+export const CONTENT_ATTRIBUTIONS_TABLE_SUFFIX = "_attributions";
+
+/** Appended to the base table name to get the generated file bindings table. */
+export const CONTENT_FILE_BINDINGS_TABLE_SUFFIX = "_file_bindings";
+
+/** The longest guest name an attribution keeps: as long as a member's name. */
+export const CONTENT_ATTRIBUTION_NAME_MAX_LENGTH = 255;
+
+/**
+ * What a stored attribution says about a record with no account. `withdrawn`
+ * is what removing one, or assigning an account, leaves behind, so a replayed
+ * import can't restore it.
+ */
+export const CONTENT_ATTRIBUTION_STATES = [
+  "anonymous",
+  "deleted",
+  "guest",
+  "unknown",
+  "withdrawn",
+] as const;
+
+/** Machine-readable reasons a provenance write was refused. */
+export const CONTENT_PROVENANCE_CODES = {
+  attributionInvalid: "CONTENT_PROVENANCE_ATTRIBUTION_INVALID",
+  contentTypeUnknown: "CONTENT_PROVENANCE_CONTENT_TYPE_UNKNOWN",
+  fieldUnsupported: "CONTENT_PROVENANCE_FIELD_UNSUPPORTED",
+  fileMissing: "CONTENT_PROVENANCE_FILE_MISSING",
+  fileNotPrivate: "CONTENT_PROVENANCE_FILE_NOT_PRIVATE",
+  fileNotReferenced: "CONTENT_PROVENANCE_FILE_NOT_REFERENCED",
+  idInvalid: "CONTENT_PROVENANCE_ID_INVALID",
+  localeInvalid: "CONTENT_PROVENANCE_LOCALE_INVALID",
+  privateStorageUnavailable: "CONTENT_PROVENANCE_PRIVATE_STORAGE_UNAVAILABLE",
+  recordMissing: "CONTENT_PROVENANCE_RECORD_MISSING",
+  translationMissing: "CONTENT_PROVENANCE_TRANSLATION_MISSING",
+} as const;
+
+/** Machine-readable reasons a historical create was refused. */
+export const CONTENT_HISTORICAL_STATE_CODES = {
+  dateInFuture: "CONTENT_HISTORICAL_STATE_DATE_IN_FUTURE",
+  stateConflict: "CONTENT_HISTORICAL_STATE_CONFLICT",
+  stateInvalid: "CONTENT_HISTORICAL_STATE_INVALID",
+  unsupported: "CONTENT_HISTORICAL_STATE_UNSUPPORTED",
+  userMissing: "CONTENT_HISTORICAL_STATE_USER_MISSING",
+} as const;
+
+/** Machine-readable reasons a historical correction was refused. */
+export const CONTENT_HISTORICAL_UPDATE_CODES = {
+  fieldProtected: "CONTENT_HISTORICAL_UPDATE_FIELD_PROTECTED",
+  fileMissing: "CONTENT_HISTORICAL_UPDATE_FILE_MISSING",
+  fileNotConfirmable: "CONTENT_HISTORICAL_UPDATE_FILE_NOT_CONFIRMABLE",
+  requestContext: "CONTENT_HISTORICAL_UPDATE_REQUEST_CONTEXT",
+  transactionRequired: "CONTENT_HISTORICAL_UPDATE_TRANSACTION_REQUIRED",
+  unsupported: "CONTENT_HISTORICAL_UPDATE_UNSUPPORTED",
+} as const;
 
 /** What separates a container from its leaf in a canonical path: `seo.title`. */
 export const CONTENT_PATH_SEPARATOR = ".";
@@ -234,11 +285,9 @@ export const CONTENT_PUBLIC_EXPOSABLE_KINDS = [
   "container",
   "dateTime",
   "enum",
-  // A file is exposable, and what crosses is the normalised descriptor rather
-  // than the `core_files.id` the column holds: an identifier is useless to a
-  // reader with no route to resolve it, while the descriptor is already the
-  // allowlisted shape. `user` stays absent - publishing a person is a decision
-  // `core_users` gets to make, not a side effect of an article having an author.
+  // A file is exposed as its normalised descriptor, never as a `core_files.id`.
+  // `user` stays absent: publishing a person is not a side effect of an article
+  // having an author.
   "file",
   "number",
   "relation",
@@ -277,27 +326,49 @@ export const CONTENT_PUBLIC_WRITABLE_KINDS = [
  * `edit_window_closed` and `moderators_only` come with a `403` from a
  * container's publishing policy, `not_writable` flags a field outside the
  * allowlist, `unavailable` a relation or container target the writer may not
- * use, and `invalid_json` a body that is not JSON.
+ * use, `files_too_large` documents with too many bytes of files,
+ * `too_many_tags` a tag beyond the limit, and `invalid_json` a body that is not
+ * JSON.
  */
 export const CONTENT_PUBLIC_WRITE_ISSUE_CODES = {
-  /** The scope's access rules keep this member from reading or replying there. */
+  /** The scope's access rules keep this member from reading, creating or replying there. */
   accessDenied: "access_denied",
+  /**
+   * A sanction sends this member's content to review, and this write cannot be
+   * reviewed: another person has to publish it.
+   */
+  approvalRequired: "approval_required",
   /** The record the thread hangs off is closed to new comments and replies. */
   closed: "closed",
   editWindowClosed: "edit_window_closed",
+  /** A word filter refused the text; `message` lists the words to remove. */
+  filteredWord: "filtered_word",
+  /**
+   * The member's files in one document are larger together than their roles let
+   * one post hold; `message` is that limit, such as `5 MB`.
+   */
+  filesTooLarge: "files_too_large",
   invalidJson: "invalid_json",
   moderatorsOnly: "moderators_only",
+  /** Members below the trust threshold may not post links here yet. */
+  newMemberLink: "new_member_link",
   notWritable: "not_writable",
+  /** A sanction keeps this member from posting and from editing what they wrote. */
+  postingRestricted: "posting_restricted",
+  /** The record may not take another tag; `message` is the limit, such as `5`. */
+  tooManyTags: "too_many_tags",
   unavailable: "unavailable",
 } as const;
 
 /**
  * The `code` of a refused public write: `CONTENT_INVALID_INPUT` (`400`),
- * `CONTENT_UNAUTHENTICATED` (`401`), `CONTENT_FORBIDDEN` (`403`) and
- * `CONTENT_NOT_FOUND` (`404`). Read the body with
+ * `CONTENT_UNAUTHENTICATED` (`401`), `CONTENT_FORBIDDEN` (`403`),
+ * `CONTENT_NOT_FOUND` (`404`) and `CONTENT_FILTERED` (`422`, the word filter
+ * or the new-member link rules). Read the body with
  * `parseContentPublicWriteRejection`.
  */
 export const CONTENT_PUBLIC_WRITE_CODES = {
+  filtered: "CONTENT_FILTERED",
   forbidden: "CONTENT_FORBIDDEN",
   invalidInput: "CONTENT_INVALID_INPUT",
   notFound: "CONTENT_NOT_FOUND",
@@ -398,16 +469,16 @@ export const CONTENT_QUEUE_TASK_MENTIONS = "content-mentions";
 /** Finishes a dependent reindex too big for the request that started it. */
 export const CONTENT_QUEUE_TASK_SEARCH_DEPENDENTS = "content-search-dependents";
 
+/** Rebuilds what is derived from records written by `createHistorical`. */
+export const CONTENT_QUEUE_TASK_HISTORICAL_MAINTENANCE =
+  "content-historical-maintenance";
+
 /** Machine-readable reasons a schedule was refused. */
 export const CONTENT_SCHEDULE_CODES = {
   inPast: "CONTENT_SCHEDULE_IN_PAST",
   order: "CONTENT_SCHEDULE_ORDER",
   unsupported: "CONTENT_SCHEDULE_UNSUPPORTED",
 } as const;
-
-// ---------------------------------------------------------------------------
-// Content delivery (Stage 8)
-// ---------------------------------------------------------------------------
 
 export const CONTENT_DELIVERY_TITLE_KINDS = ["text"] as const;
 
@@ -527,7 +598,9 @@ export const CONTENT_DUPLICATE_SLUG_ATTEMPTS = 3;
 
 export const CONTENT_DUPLICATE_SLUG_SUFFIX = "copy";
 
-export const CONTENT_DUPLICATE_TITLE_SUFFIX = "(Copy)";
+export const CONTENT_DUPLICATE_TITLE_SUFFIX = "(copy)";
 
 export const CONTENT_DUPLICATE_TITLE_SUFFIX_KEY =
   "core.content.duplicate.title_suffix";
+
+export const CONTENT_LIVE_MAX_UPDATE_BYTES = 2 * 1024 * 1024;

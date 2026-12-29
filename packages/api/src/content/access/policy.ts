@@ -15,16 +15,30 @@ export type ContentAccessMode = (typeof CONTENT_ACCESS_MODES)[number];
 /**
  * Who one access rule lets in: everyone (guests too), signed-in members, or
  * members holding at least one of `roleIds` as a primary or secondary role.
- * A `roles` audience with no role left in it lets nobody in.
+ *
+ * `includeGuests` adds visitors who are not signed in to a `roles` audience;
+ * leaving it out means `false`. It never lets a member in: one without a listed
+ * role stays out, though they can sign out and come back as a guest. A `roles`
+ * audience without a role and without guests lets nobody in.
  */
 export type ContentAccessAudience =
+  | { includeGuests?: boolean; mode: "roles"; roleIds: number[] }
   | { mode: "everyone" }
-  | { mode: "members" }
-  | { mode: "roles"; roleIds: number[] };
+  | { mode: "members" };
 
 /** One scope's own rules. A missing action inherits. */
 export type ContentAccessOverrides = Partial<
   Record<ContentAccessAction, ContentAccessAudience>
+>;
+
+/**
+ * One scope's own rules with every action answered: an audience, or `inherit`
+ * for what the parent scope or the definition says. Server calls that write
+ * rules take this form, so an action nobody thought of can't open a scope.
+ */
+export type ContentAccessScopeRules = Record<
+  ContentAccessAction,
+  "inherit" | ContentAccessAudience
 >;
 
 /** A rule for every action, after inheritance. */
@@ -119,20 +133,43 @@ export const CONTENT_ACCESS_DENY_ALL: ContentAccessAudience = {
   roleIds: [],
 };
 
-const zodRoleIds = z
-  .array(z.number().int().positive())
-  .min(1)
-  .max(CONTENT_ACCESS_MAX_ROLES)
-  .transform(ids => [...new Set(ids)].sort((a, b) => a - b));
+/**
+ * A `roles` audience in its one canonical form: ids sorted without repeats,
+ * and `includeGuests` present only when it is `true`.
+ */
+export const contentAccessRolesAudience = (
+  roleIds: readonly number[],
+  includeGuests = false,
+): Extract<ContentAccessAudience, { mode: "roles" }> => ({
+  ...(includeGuests ? { includeGuests } : {}),
+  mode: "roles",
+  roleIds: [...new Set(roleIds)].sort((a, b) => a - b),
+});
 
-/** An audience as an administrator saves it: a `roles` audience names a role. */
+/**
+ * An audience as an administrator saves it. An empty `roleIds` is a rule of
+ * its own: nobody, or guests only with `includeGuests`.
+ */
 export const zodContentAccessAudience = z.discriminatedUnion("mode", [
   z.strictObject({ mode: z.literal("everyone") }),
   z.strictObject({ mode: z.literal("members") }),
-  z.strictObject({ mode: z.literal("roles"), roleIds: zodRoleIds }),
+  z
+    .strictObject({
+      includeGuests: z.boolean().optional(),
+      mode: z.literal("roles"),
+      roleIds: z
+        .array(z.number().int().positive())
+        .max(CONTENT_ACCESS_MAX_ROLES),
+    })
+    .transform(audience =>
+      contentAccessRolesAudience(audience.roleIds, audience.includeGuests),
+    ),
 ]);
 
-/** What a scope saves: one audience per action it overrides. */
+/**
+ * What a scope saves: one audience per action it overrides. An action left out
+ * inherits, which is not the same as an empty role list.
+ */
 export const zodContentAccessOverrides = z.strictObject(
   Object.fromEntries(
     CONTENT_ACCESS_ACTIONS.map(action => [
@@ -150,6 +187,7 @@ export const zodContentAccessAudienceRead = z.discriminatedUnion("mode", [
   z.object({ mode: z.literal("everyone") }),
   z.object({ mode: z.literal("members") }),
   z.object({
+    includeGuests: z.boolean().optional(),
     mode: z.literal("roles"),
     roleIds: z.array(z.number().int()),
   }),
@@ -232,13 +270,27 @@ export const readContentAccessOverrides = (
     const parsed = zodContentAccessAudienceRead.safeParse(entry);
     overrides[action] = parsed.success
       ? parsed.data.mode === "roles"
-        ? { mode: "roles", roleIds: [...parsed.data.roleIds] }
+        ? contentAccessRolesAudience(
+            parsed.data.roleIds,
+            parsed.data.includeGuests,
+          )
         : { mode: parsed.data.mode }
       : CONTENT_ACCESS_DENY_ALL;
   }
 
   return overrides;
 };
+
+/** Stored overrides with every action answered. */
+export const contentAccessScopeRulesOf = (
+  overrides: ContentAccessOverrides,
+): ContentAccessScopeRules =>
+  Object.fromEntries(
+    CONTENT_ACCESS_ACTIONS.map(action => [
+      action,
+      overrides[action] ?? "inherit",
+    ]),
+  ) as ContentAccessScopeRules;
 
 /** Whether `actor` belongs to `audience`. Root is decided by the caller. */
 export const contentAccessAudienceMatches = (
@@ -251,16 +303,28 @@ export const contentAccessAudienceMatches = (
     case "members":
       return actor.kind === "member";
     case "roles":
-      return (
-        actor.kind === "member" &&
-        actor.roleIds.some(roleId => audience.roleIds.includes(roleId))
-      );
+      // A member is only ever matched by role, never by the guest grant.
+      return actor.kind === "member"
+        ? actor.roleIds.some(roleId => audience.roleIds.includes(roleId))
+        : audience.includeGuests === true;
   }
 };
 
+/**
+ * Whether `audience` lets every viewer in. Only `everyone` does: a `roles`
+ * audience with guests still keeps members out.
+ */
 export const isContentAccessAudienceOpen = (
   audience: ContentAccessAudience,
 ): boolean => audience.mode === "everyone";
+
+/** Whether `audience` lets nobody in: no role listed, and no guests. */
+export const isContentAccessAudienceNobody = (
+  audience: ContentAccessAudience,
+): boolean =>
+  audience.mode === "roles" &&
+  audience.roleIds.length === 0 &&
+  audience.includeGuests !== true;
 
 /**
  * The rules one scope applies, after inheritance: for each action the nearest
@@ -335,41 +399,32 @@ export const contentAccessRequirements = ({
   defaults: ContentAccessDefaultsInput;
   family: string;
 }): ContentAccessRequirement[] => {
-  const [self] = chain;
-  if (!self) return [];
-
   const needed = contentAccessActionChain(action);
   const requirements: ContentAccessRequirement[] = [];
-  const add = (
-    layerIndex: number,
-    ruleAction: ContentAccessAction,
-    via: ContentAccessRequirement["via"],
-  ) => {
-    const layer = chain[layerIndex];
-    const { policy, sources } = resolveContentAccessRules({
-      chain: chain.slice(layerIndex),
-      defaults,
-    });
-    const audience = policy[ruleAction];
-    if (isContentAccessAudienceOpen(audience)) return;
-
-    requirements.push({
-      action: ruleAction,
-      audience,
-      family,
-      scopeId: layer.id,
-      source: sources[ruleAction],
-      via,
-    });
-  };
-
-  // Ancestors first, from the root down, so the first unmet requirement names
-  // the outermost scope that keeps the actor out.
-  for (let index = chain.length - 1; index >= 1; index--) {
-    add(index, "view", "ancestor");
-    if (needed.includes("read")) add(index, "read", "ancestor");
+  // A parent's denial precedes a child's, even when the child opens the action.
+  const inherited: Partial<
+    Record<ContentAccessAction, ContentAccessScopeLayer>
+  > = {};
+  for (let index = chain.length - 1; index >= 0; index--) {
+    const layer = chain[index];
+    for (const rule of needed) {
+      if (layer.overrides[rule] !== undefined) inherited[rule] = layer;
+      if (index && rule !== "view" && rule !== "read") continue;
+      const owner = inherited[rule];
+      const audience = owner?.overrides[rule] ?? defaults[rule] ?? EVERYONE;
+      if (isContentAccessAudienceOpen(audience)) continue;
+      requirements.push({
+        action: rule,
+        audience,
+        family,
+        scopeId: layer.id,
+        source: owner
+          ? { kind: "scope", scopeId: owner.id }
+          : { kind: defaults[rule] ? "default" : "fallback" },
+        via: index ? "ancestor" : "self",
+      });
+    }
   }
-  for (const ruleAction of needed) add(0, ruleAction, "self");
 
   return requirements;
 };
@@ -392,9 +447,15 @@ export const decideContentAccess = (
     : { allowed: true, reason: "granted" };
 };
 
-/** The four yes/no answers a frontend reads for one scope or record. */
+/** The yes/no answers a frontend reads for one scope or record. */
 export interface ContentAccessFlags {
   canComment: boolean;
+  /**
+   * The access rules let the viewer start a new top-level record in the scope.
+   * It says nothing about signing in, publishing rules or approval: a guest
+   * reads `true` where creating is open to everyone, and still has to sign in.
+   */
+  canCreate: boolean;
   canDownloadAttachments: boolean;
   canRead: boolean;
   canView: boolean;
@@ -402,6 +463,7 @@ export interface ContentAccessFlags {
 
 export const contentAccessFlagKey = {
   comment: "canComment",
+  create: "canCreate",
   downloadAttachments: "canDownloadAttachments",
   read: "canRead",
   view: "canView",
@@ -409,6 +471,7 @@ export const contentAccessFlagKey = {
 
 export const CONTENT_ACCESS_OPEN_FLAGS: ContentAccessFlags = {
   canComment: true,
+  canCreate: true,
   canDownloadAttachments: true,
   canRead: true,
   canView: true,
@@ -416,6 +479,7 @@ export const CONTENT_ACCESS_OPEN_FLAGS: ContentAccessFlags = {
 
 export const zodContentAccessFlags = z.object({
   canComment: z.boolean(),
+  canCreate: z.boolean(),
   canDownloadAttachments: z.boolean(),
   canRead: z.boolean(),
   canView: z.boolean(),
@@ -448,7 +512,7 @@ export const contentAccessFlagsOf = (
     ]),
   ) as unknown as ContentAccessFlags;
 
-/** Two audiences that let in exactly the same members. */
+/** Whether two audiences are the same rule: same mode, roles and guest grant. */
 export const sameContentAccessAudience = (
   a: ContentAccessAudience,
   b: ContentAccessAudience,
@@ -456,11 +520,12 @@ export const sameContentAccessAudience = (
   if (a.mode !== b.mode) return false;
   if (a.mode !== "roles" || b.mode !== "roles") return true;
 
-  const left = [...new Set(a.roleIds)].sort((x, y) => x - y);
-  const right = [...new Set(b.roleIds)].sort((x, y) => x - y);
+  const left = contentAccessRolesAudience(a.roleIds, a.includeGuests);
+  const right = contentAccessRolesAudience(b.roleIds, b.includeGuests);
 
   return (
-    left.length === right.length &&
-    left.every((value, index) => value === right[index])
+    left.includeGuests === right.includeGuests &&
+    left.roleIds.length === right.roleIds.length &&
+    left.roleIds.every((value, index) => value === right.roleIds[index])
   );
 };

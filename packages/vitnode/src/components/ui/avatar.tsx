@@ -1,10 +1,6 @@
 import { Avatar as AvatarPrimitive } from "@base-ui/react/avatar";
 import { cn } from "cn";
-import { useReducedMotion } from "motion/react";
-import * as m from "motion/react-m";
 import React from "react";
-
-import { MotionFeatures } from "@/components/motion-features";
 
 import {
   Tooltip,
@@ -29,7 +25,7 @@ function Avatar({
   return (
     <AvatarPrimitive.Root
       className={cn(
-        "group/avatar after:border-border bg-muted relative flex size-8 shrink-0 rounded-full select-none after:absolute after:inset-0 after:rounded-full after:border after:mix-blend-darken data-[size=lg]:size-10 data-[size=sm]:size-6 dark:after:mix-blend-lighten",
+        "group/avatar after:border-foreground/10 bg-muted text-foreground relative flex size-8 shrink-0 rounded-full select-none after:pointer-events-none after:absolute after:inset-0 after:rounded-full after:border data-[size=lg]:size-10 data-[size=sm]:size-6",
         className,
       )}
       data-size={size}
@@ -64,7 +60,7 @@ function AvatarFallback({
   return (
     <AvatarPrimitive.Fallback
       className={cn(
-        "bg-muted text-muted-foreground flex size-full items-center justify-center rounded-full text-sm group-data-[size=sm]/avatar:text-xs",
+        "bg-muted text-muted-foreground flex size-full items-center justify-center rounded-full text-xs font-medium group-data-[size=lg]/avatar:text-sm",
         className,
       )}
       data-slot="avatar-fallback"
@@ -106,16 +102,10 @@ function AvatarGroup({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-const AVATAR_LIFT_TRANSITION = {
-  type: "spring",
-  duration: 0.3,
-  bounce: 0.15,
-} as const;
-
 /**
  * One avatar in an {@link AvatarGroup}. With a `label`, it becomes focusable
- * and shows the label as a tooltip; it lifts on hover and focus unless reduced
- * motion is on.
+ * and shows the label as a tooltip. Only pointer interactions lift the
+ * avatar, so the keyboard focus outline stays in place.
  */
 function AvatarGroupItem({
   children,
@@ -126,44 +116,35 @@ function AvatarGroupItem({
   className?: string;
   label?: React.ReactNode;
 }) {
-  const shouldReduceMotion = useReducedMotion();
   const isInTooltipGroup = useIsInTooltipGroup();
-  const lift = shouldReduceMotion ? undefined : { y: "-25%" };
 
   const item = (
-    <m.div
+    <div
       className={cn(
-        "focus-visible:ring-ring/50 *:data-[slot=avatar]:ring-background relative rounded-full outline-none hover:z-10 focus-visible:z-10 focus-visible:ring-3 *:data-[slot=avatar]:ring-2",
+        "*:data-[slot=avatar]:ring-background focus-visible:outline-ring relative rounded-full hover:z-10 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 *:data-[slot=avatar]:ring-2",
+        "motion-safe:ease-fluid motion-safe:transition-[translate] motion-safe:duration-300",
+        "motion-safe:not-focus-visible:hover:-translate-y-1/4 motion-safe:not-focus-visible:active:-translate-y-1/4",
+        "focus-visible:transition-none!",
         className,
       )}
       data-slot="avatar-group-item"
       tabIndex={label ? 0 : undefined}
-      transition={AVATAR_LIFT_TRANSITION}
-      whileFocus={lift}
-      whileHover={lift}
-      whileTap={lift}
     >
       {children}
-    </m.div>
+    </div>
   );
 
-  if (!label) return <MotionFeatures>{item}</MotionFeatures>;
+  if (!label) return item;
 
   if (isInTooltipGroup) {
-    return (
-      <MotionFeatures>
-        <TooltipGroupTrigger content={label} render={item} />
-      </MotionFeatures>
-    );
+    return <TooltipGroupTrigger content={label} render={item} />;
   }
 
   return (
-    <MotionFeatures>
-      <Tooltip>
-        <TooltipTrigger render={item} />
-        <TooltipContent sideOffset={8}>{label}</TooltipContent>
-      </Tooltip>
-    </MotionFeatures>
+    <Tooltip>
+      <TooltipTrigger render={item} />
+      <TooltipContent sideOffset={8}>{label}</TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -177,7 +158,7 @@ function AvatarGroupCount({
   return (
     <div
       className={cn(
-        "bg-muted text-muted-foreground ring-background relative flex size-8 shrink-0 items-center justify-center rounded-full text-sm tabular-nums ring-2 group-has-data-[size=lg]/avatar-group:size-10 group-has-data-[size=sm]/avatar-group:size-6 [&>svg]:size-4 group-has-data-[size=lg]/avatar-group:[&>svg]:size-5 group-has-data-[size=sm]/avatar-group:[&>svg]:size-3",
+        "bg-muted text-muted-foreground ring-background relative flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-medium tabular-nums ring-2 group-has-data-[size=lg]/avatar-group:size-10 group-has-data-[size=sm]/avatar-group:size-6 [&>svg]:size-4 group-has-data-[size=lg]/avatar-group:[&>svg]:size-5 group-has-data-[size=sm]/avatar-group:[&>svg]:size-3",
         className,
       )}
       data-slot="avatar-group-count"

@@ -1,0 +1,62 @@
+---
+title: Offline routes
+description: Keep webhooks available during maintenance and read the site status in a plugin.
+icon: Power
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import siteOfflinePage from './site-offline-page.webp'
+
+When an administrator [takes the site offline](/docs/guides/site-offline-mode), public pages return `503` to visitors without access. A scheduled opening adds `Retry-After`. The [page cache](/docs/dev/cache/pages) skips these responses.
+
+<ImgDocs src={siteOfflinePage} alt="The maintenance page showing the opening date and countdown" />
+
+## Keep a route working while offline
+
+While the site is offline, every API route answers callers who may not use the offline site with `503 { "error": "site_offline" }`, so content cannot be read around the offline page. Routes under `/admin/` and routes with `adminStaffPermission` are never blocked.
+
+Set `allowWhenOffline` on a route that an offline site still needs, such as a payment webhook or a sign-in step:
+
+```ts title="plugins/shop/src/api/modules/orders/routes/webhook.route.ts"
+import { buildRoute } from "@/api/builders";
+
+export const orderWebhookRoute = buildRoute({
+  allowWhenOffline: true, // [!code ++]
+  route: {
+    method: "post",
+    path: "/webhook",
+    responses: { 200: { description: "Received" } },
+  },
+  handler: c => c.body(null, 200),
+});
+```
+
+Core already allows signing in, password reset, e-mail verification, SSO, passkey sign-in, cron, payment webhooks and content preview links.
+
+## Read the status in your code
+
+`siteStatusQueryOptions` reads the public status with the [fetcher](/docs/dev/fetcher), in a loader or a component:
+
+```tsx title="plugins/shop/src/components/launch-badge.tsx"
+import { useQuery } from "@tanstack/react-query";
+import { siteStatusQueryOptions } from "@vitnode/core/tanstack/site-status";
+import { useFormatter } from "use-intl";
+
+export const LaunchBadge = () => {
+  const format = useFormatter();
+  const { data } = useQuery(siteStatusQueryOptions());
+  if (!data?.offline || !data.opensAt) return null;
+
+  return (
+    <span>
+      Opens {format.dateTime(new Date(data.opensAt), { dateStyle: "medium" })}
+    </span>
+  );
+};
+```
+
+To react when an admin switches the site, listen to the [`site.status.updated` event](/docs/dev/events/built-in-events/site#site-status-events).
+
+### Custom public layouts
+
+`ThemeLayoutContent` from `@vitnode/core/tanstack/layout` shows the offline page for you, as long as your `_main` route's loader calls `loadMainShell(context, { location })`. A layout that does not use `ThemeLayoutContent` wraps its content in `SiteOfflineGate` from `@vitnode/core/tanstack/site-status`.

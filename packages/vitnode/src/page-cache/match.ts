@@ -26,27 +26,30 @@ export interface PageCacheRouteMatch {
  */
 export const createPageCacheMatcher = (table: PageCacheRouteTable) => {
   const routes = table
-    .flatMap(route => {
-      const parsed = parseRoutePath(route.path);
+    .flatMap(({ path, maxAge, staleWhileRevalidate }) => {
+      const parsed = parseRoutePath(path);
       if (!parsed.ok) return [];
 
       return [
         {
-          path: route.path,
+          path,
           policy:
-            route.maxAge === undefined
+            maxAge === undefined
               ? null
-              : route.staleWhileRevalidate === undefined
-                ? { maxAge: route.maxAge }
-                : {
-                    maxAge: route.maxAge,
-                    staleWhileRevalidate: route.staleWhileRevalidate,
-                  },
+              : staleWhileRevalidate === undefined
+                ? { maxAge }
+                : { maxAge, staleWhileRevalidate },
           segments: parsed.segments,
         },
       ];
     })
     .sort(compareRouteSpecificity);
+
+  // A static first segment outranks every parameter and catch-all.
+  const byPrefix = Map.groupBy(routes, ({ segments: [first] }) =>
+    first?.kind === "static" ? first.value.toLowerCase() : undefined,
+  );
+  const fallback = byPrefix.get(undefined);
 
   return (internalPathname: string): null | PageCacheRouteMatch => {
     let parts: string[];
@@ -58,9 +61,12 @@ export const createPageCacheMatcher = (table: PageCacheRouteTable) => {
       return null;
     }
 
-    const route = routes.find(candidate =>
-      routeSegmentsMatch(candidate.segments, parts),
-    );
+    const matches = (candidate: (typeof routes)[number]) =>
+      routeSegmentsMatch(candidate.segments, parts);
+    const route =
+      (parts.length
+        ? byPrefix.get(parts[0].toLowerCase())?.find(matches)
+        : undefined) ?? fallback?.find(matches);
 
     return route === undefined
       ? null

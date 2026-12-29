@@ -1,5 +1,11 @@
 import type { RichTextDocument } from "@vitnode/core/content/rich-text";
 
+import {
+  ArrowCounterClockwiseIcon,
+  CheckIcon,
+  MagicWandIcon,
+  SparkleIcon,
+} from "@phosphor-icons/react/ssr";
 import { useAvailableAiActions } from "@vitnode/core/components/ai/use-available-ai-actions";
 import { ActionSwapText } from "@vitnode/core/components/ui/action-swap";
 import { Badge } from "@vitnode/core/components/ui/badge";
@@ -10,7 +16,6 @@ import {
   requestAiAssist,
 } from "@vitnode/core/lib/ai/assist-client";
 import { cn } from "cn";
-import { CheckIcon, SparklesIcon, WandSparklesIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -78,12 +83,23 @@ const SuggestionCard = ({
 }) => {
   const t = useTranslations("@vitnode/blog.admin.article.editor.review");
   const [state, setState] = React.useState<SuggestionState>("idle");
+  const cardRef = React.useRef<HTMLLIElement>(null);
   const { fix } = suggestion;
   const fixed = fix ? applyPassageFix(content, fix) : null;
 
+  // Every step removes the button that was pressed, so the card takes focus.
+  const moveTo = (next: SuggestionState) => {
+    cardRef.current?.focus({ preventScroll: true });
+    setState(next);
+  };
+
   if (state === "applied" || state === "dismissed") {
     return (
-      <li className="text-muted-foreground flex items-center gap-2 py-1 text-sm">
+      <li
+        className="text-muted-foreground flex items-center gap-2 py-1 text-sm outline-none"
+        ref={cardRef}
+        tabIndex={-1}
+      >
         <CheckIcon
           aria-hidden
           className={cn(
@@ -97,12 +113,13 @@ const SuggestionCard = ({
         {state === "dismissed" ? (
           <Button
             onClick={() => {
-              setState("idle");
+              moveTo("idle");
             }}
             size="xs"
             type="button"
             variant="ghost"
           >
+            <ArrowCounterClockwiseIcon aria-hidden />
             {t("fix.undo")}
           </Button>
         ) : null}
@@ -111,7 +128,11 @@ const SuggestionCard = ({
   }
 
   return (
-    <li className="flex flex-col gap-3 rounded-lg p-3 ring-1 ring-black/8 dark:ring-white/10">
+    <li
+      className="flex flex-col gap-3 rounded-lg p-3 ring-1 ring-black/8 outline-none dark:ring-white/10"
+      ref={cardRef}
+      tabIndex={-1}
+    >
       <div className="flex items-center gap-2">
         <span className="text-sm font-medium">
           {t(`areas.${suggestion.area}`)}
@@ -139,7 +160,7 @@ const SuggestionCard = ({
             className="ms-2"
             onClick={() => {
               onApply(fixed);
-              setState("applied");
+              moveTo("applied");
             }}
             size="xs"
             type="button"
@@ -152,19 +173,19 @@ const SuggestionCard = ({
           <Button
             className="text-primary"
             onClick={() => {
-              setState("open");
+              moveTo("open");
             }}
             size="xs"
             type="button"
             variant="ghost"
           >
-            <WandSparklesIcon aria-hidden />
+            <MagicWandIcon aria-hidden weight="duotone" />
             {t("fix.show")}
           </Button>
         ) : null}
         <Button
           onClick={() => {
-            setState("dismissed");
+            moveTo("dismissed");
           }}
           size="xs"
           type="button"
@@ -206,6 +227,8 @@ export const ArticleAiReview = ({
       if (isReview(output)) {
         setReview(output);
         setRunId(current => current + 1);
+      } else {
+        setError(tError("unknown"));
       }
     } catch (caught) {
       setError(tError(aiErrorCodeOf(caught)));
@@ -224,7 +247,7 @@ export const ArticleAiReview = ({
       type="button"
       variant="outline"
     >
-      <SparklesIcon aria-hidden />
+      <SparkleIcon aria-hidden weight="duotone" />
       <ActionSwapText value={review ? "again" : "run"}>
         {review ? t("again") : t("run")}
       </ActionSwapText>

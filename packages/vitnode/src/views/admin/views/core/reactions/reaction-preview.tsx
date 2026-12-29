@@ -1,6 +1,6 @@
+import { SmileyIcon } from "@phosphor-icons/react/ssr";
 import { parseEmojiIcon } from "@vitnode/api/lib/emoji-icon";
 import { cn } from "cn";
-import { SmileIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -48,10 +48,8 @@ export const ReactionLivePreview = ({
 
   // Pops the committed glyph after the look changes, so it runs post-render.
   React.useEffect(() => {
-    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (shownKey.current === lookKey) return;
     shownKey.current = lookKey;
-    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (visible) popReactionIcon(glyphRef.current);
   }, [lookKey, visible]);
 
@@ -59,7 +57,11 @@ export const ReactionLivePreview = ({
     visible ? (
       <ReactionIcon className={className} reaction={look} />
     ) : (
-      <SmileIcon aria-hidden="true" className={cn(className, "opacity-30")} />
+      <SmileyIcon
+        aria-hidden="true"
+        className={cn(className, "opacity-30")}
+        weight="duotone"
+      />
     );
 
   return (

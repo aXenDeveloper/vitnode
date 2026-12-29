@@ -9,10 +9,9 @@ import { secureHeaders } from "hono/secure-headers";
 
 import type { VitNodeApiConfig } from "@/vitnode.config";
 
-import {
-  createBlockRegistry,
-  setDefaultBlockRegistry,
-} from "@/blocks/registry";
+import { setDefaultBlockRegistry } from "@/blocks/registry";
+import { CONTENT_HIDDEN_HEADER } from "@/content/const";
+import { prepareApiPlugins } from "@/lib/api-plugins";
 import { DEFAULT_SESSION_COOKIE_NAME } from "@/lib/auth-cookie";
 import { NEWSLETTER_ONE_CLICK_PATH } from "@/lib/bulk-mail/newsletter";
 import { createCacheClient } from "@/lib/cache-client";
@@ -21,23 +20,18 @@ import { CONFIG } from "@/lib/config";
 import { collectCronJobs } from "@/lib/cron";
 import { describeError } from "@/lib/error-details";
 import { createReadinessCheck, mountHealthRoutes } from "@/lib/health";
+import { pageDataMiddleware } from "@/lib/page-data";
 import { processSingleton } from "@/lib/process-singleton";
+import { queryTiming } from "@/lib/query-timing";
 import { manifest } from "@/manifest";
 import {
   configurePageCacheStore,
   pageCacheRuntime,
   pageCacheStoreFor,
 } from "@/page-cache/store.server";
-import { newBuildPluginApiCore } from "@/plugin";
 import { initRealtimePubSub } from "@/ws/registry";
 import { isWorkerdRuntime, realtimeScopeRequirement } from "@/ws/runtime";
 
-import { runAfterResponse } from "./lib/after-response";
-import {
-  assertPluginContentModules,
-  generatedContentModules,
-  packageContentModules,
-} from "./lib/content-modules";
 import { bodyLimitMiddleware } from "./middlewares/body-limit.middleware";
 import {
   globalAdminMiddleware,
@@ -147,18 +141,8 @@ export function VitNodeAPI({
     }
   }
 
-  const plugins = [newBuildPluginApiCore, ...vitNodeApiConfig.plugins];
-
-  assertPluginContentModules({
-    loader: vitNodeApiConfig.contentModules
-      ? generatedContentModules(vitNodeApiConfig.contentModules)
-      : packageContentModules(),
-    plugins,
-  });
-
-  setDefaultBlockRegistry(
-    createBlockRegistry(plugins.flatMap(plugin => plugin.blocks ?? [])),
-  );
+  const { blockRegistry, plugins } = prepareApiPlugins(vitNodeApiConfig);
+  setDefaultBlockRegistry(blockRegistry);
 
   // The generated document names every route, parameter and response shape in
   // the install, including the admin tree - a map of the attack surface, handed
@@ -220,12 +204,18 @@ export function VitNodeAPI({
       db: vitNodeApiConfig.dbProvider,
     }),
   );
+  if (queryTiming) app.use("*", queryTiming.middleware);
   app.use("*", clientIpMiddleware);
   app.use("*", rateLimiter.preflight);
   app.use(
     cors({
       ...corsConfig,
-      exposeHeaders: exposeRateLimitHeaders(corsConfig.exposeHeaders),
+      // A page reads these from a response, and its API may be on another
+      // origin.
+      exposeHeaders: exposeRateLimitHeaders([
+        ...(corsConfig.exposeHeaders ?? []),
+        CONTENT_HIDDEN_HEADER,
+      ]),
     }),
   );
   const csrfGuard = csrf(
@@ -242,12 +232,10 @@ export function VitNodeAPI({
       ? await next()
       : await csrfGuard(c, next),
   );
-  // Nothing bounded a request body before this. `POST /sign_in` reads its JSON
-  // and then runs scrypt unconditionally, so a body the server is willing to
-  // buffer is memory *and* CPU an unauthenticated caller gets to choose the size
-  // of. Uploads are the one thing that legitimately needs room, and they are
-  // bounded per field by the Content Engine's own `maxBytes`; this is the outer
-  // wall, and `maxBodySize` moves it for an install that stores large media.
+  // `POST /sign_in` reads its JSON and then runs scrypt unconditionally, so
+  // without a limit an unauthenticated caller chooses how much memory and CPU it
+  // costs. Uploads are bounded per field by the Content Engine's own `maxBytes`;
+  // this is the outer wall, and `maxBodySize` moves it.
   app.use(
     "*",
     bodyLimitMiddleware({
@@ -287,6 +275,7 @@ export function VitNodeAPI({
     }),
   );
   app.use("*", rateLimiter.identified);
+  app.use("*", pageDataMiddleware(app.fetch));
   app.use(async (c, next) => {
     if (c.req.path.includes("/admin/")) {
       return await globalAdminMiddleware()(c, next);
@@ -317,20 +306,10 @@ export function VitNodeAPI({
     });
   };
 
-  if (isWorkerdRuntime()) {
-    // A Worker evaluates modules where no I/O is allowed - even one a request
-    // imports lazily: register on the first request instead, once per isolate.
-    let registering = false;
-    app.use(async (c, next) => {
-      if (!registering) {
-        registering = true;
-        runAfterResponse(c, registerCron());
-      }
-      await next();
-    });
-  } else {
-    void registerCron();
-  }
+  // The authenticated cron tick already reconciles jobs before claiming
+  // due work. On Workers there is no process to bootstrap. Doing this on
+  // each isolate's first request opens a database connection for cold reads.
+  if (!isWorkerdRuntime()) void registerCron();
 
   plugins.map(root => {
     app.route(`/${root.pluginId}`, root.hono);

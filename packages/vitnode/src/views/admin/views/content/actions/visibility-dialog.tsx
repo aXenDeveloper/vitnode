@@ -1,16 +1,18 @@
 import type { ContentVisibilityAction } from "@vitnode/api/content/visibility";
 
-import { EyeIcon, EyeOffIcon } from "lucide-react";
+import { EyeIcon, EyeSlashIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
+
+import { contentNounArgs } from "../content-labels";
 
 export const CONTENT_VISIBILITY_ICONS: Record<
   ContentVisibilityAction,
   React.ReactNode
 > = {
-  hide: <EyeOffIcon />,
-  unhide: <EyeIcon />,
+  hide: <EyeSlashIcon aria-hidden weight="duotone" />,
+  unhide: <EyeIcon aria-hidden weight="duotone" />,
 };
 
 export const ContentVisibilityDialog = ({
@@ -36,9 +38,7 @@ export const ContentVisibilityDialog = ({
 
   return (
     <ConfirmActionAlertDialog
-      description={t.rich(`${action}.desc`, {
-        title: () => <span className="text-foreground font-bold">{title}</span>,
-      })}
+      description={t(`${action}.desc`)}
       finalFocus={finalFocus}
       icon={CONTENT_VISIBILITY_ICONS[action]}
       onOpenChange={onOpenChange}
@@ -47,8 +47,8 @@ export const ContentVisibilityDialog = ({
       }}
       open={open}
       submitVariant={action === "hide" ? "destructive" : "default"}
-      textSubmit={t(`${action}.confirm`)}
-      title={t(`${action}.title`, { name: singular })}
+      textSubmit={t(`${action}.confirm`, contentNounArgs(singular))}
+      title={t(`${action}.title`, { title })}
     >
       {children}
     </ConfirmActionAlertDialog>

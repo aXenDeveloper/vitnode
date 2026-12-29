@@ -53,10 +53,8 @@ export const withTranslationHttpErrors = async <TResult>(
   } catch (error) {
     if (error instanceof HTTPException) throw error;
 
-    // A restore whose snapshot no longer fits the content type. Mapped here
-    // rather than left to the shared mapper so the 422 body is produced whether
-    // or not the caller asked for structured errors - a translation route always
-    // answers this way, and its OpenAPI schema says so.
+    // Mapped here so the 422 body is produced whether or not the caller asked
+    // for structured errors: a translation route's OpenAPI schema promises it.
     if (error instanceof ContentRevisionNotRestorable) {
       throw contentUnprocessable({
         code: CONTENT_UNPROCESSABLE_CODES.notRestorable,
@@ -96,9 +94,8 @@ export const withTranslationHttpErrors = async <TResult>(
     }
 
     if (error instanceof ContentLanguageError) {
-      // Missing is a 404 and disabled is a 409: one is "no such thing to
-      // address", the other is "it exists and this install has switched it off",
-      // and only the second is something an admin can undo.
+      // Missing is a 404 and disabled a 409: only the second is something an
+      // admin can undo.
       if (error.reason === "missing") {
         throw new HTTPException(404, { message: error.message });
       }
@@ -114,13 +111,10 @@ export const withTranslationHttpErrors = async <TResult>(
       throw new HTTPException(404, { message: error.message });
     }
 
-    // Answered in the **delivery** union rather than translated into
-    // `CONTENT_TRANSLATION_UNIQUE_CONFLICT`, and the difference matters to a client:
-    // a unique clash means another record holds that address *now*, so switching to
-    // it is impossible; a reservation means another record *used* to hold it and it
-    // still redirects, which is a different thing to explain and possibly to undo.
-    // It also has to be caught here rather than left to the fallthrough below, which
-    // rewrites every 409 the shared mapper produces into the unique-clash arm.
+    // In the delivery union, not as `CONTENT_TRANSLATION_UNIQUE_CONFLICT`: a
+    // unique clash means another record holds the address now, a reservation
+    // that it used to and still redirects. Caught here because the fallthrough
+    // below rewrites every 409 into the unique-clash arm.
     if (error instanceof ContentDeliverySlugReserved) {
       throw contentDeliveryConflict({
         code: CONTENT_DELIVERY_CODES.slugReserved,
@@ -130,11 +124,10 @@ export const withTranslationHttpErrors = async <TResult>(
       });
     }
 
-    // Ahead of the generic `ContentInputError` branch for the same reason as in
-    // the shared mapper: the code and the field are what let a form point at the
-    // input that was refused. A file field is always shared, so this is reached
-    // by a composite write rather than by a translation-only one - and it has to
-    // answer identically whichever mapper saw it.
+    // Ahead of the generic `ContentInputError` branch, as in the shared mapper:
+    // the code and the field let a form point at the refused input. Only a
+    // composite write reaches this, and it has to answer the same from either
+    // mapper.
     if (error instanceof ContentFileReferenceError) {
       throw contentFileRejected({
         code: error.code,
@@ -143,8 +136,7 @@ export const withTranslationHttpErrors = async <TResult>(
       });
     }
 
-    // Written for the client on purpose, like the base service's: "send the slug
-    // explicitly" is useless if it never leaves the server.
+    // The message is written for the client, so it has to reach it.
     if (error instanceof ContentInputError) {
       throw new HTTPException(400, { message: error.message });
     }
@@ -157,18 +149,16 @@ export const withTranslationHttpErrors = async <TResult>(
     }
 
     try {
-      // `read` has no write semantics for the shared mapper to describe, so it is
-      // reported as an update - the only paths it can reach there are the generic
-      // ones, and a read never hits a constraint.
+      // The shared mapper has no `read`; a read never hits a constraint, so
+      // only its generic paths are reachable.
       return rethrowAsHttpError(error, {
         action: action === "read" ? "update" : action,
         contentTypeId,
         itemId,
       });
     } catch (mapped) {
-      // A localized unique clash is a slug that is taken *in this language*, so
-      // it answers in the translation union with the locale attached rather than
-      // with the base 409 the shared mapper produces.
+      // A slug taken in this language answers in the translation union with the
+      // locale attached, not with the shared mapper's base 409.
       if (mapped instanceof HTTPException && mapped.status === 409) {
         throw contentTranslationConflict({
           code: CONTENT_TRANSLATION_CONFLICT_CODES.unique,

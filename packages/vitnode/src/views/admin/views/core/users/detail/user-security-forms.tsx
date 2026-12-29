@@ -1,4 +1,8 @@
 import { PASSKEY_NAME_MAX_LENGTH } from "@vitnode/api/lib/passkey";
+import {
+  acceptsNewPassword,
+  PASSWORD_MIN_LENGTH,
+} from "@vitnode/api/lib/password-policy";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
@@ -6,6 +10,7 @@ import { z } from "zod";
 import { AutoForm } from "@/components/form/auto-form";
 import { AutoFormInput } from "@/components/form/fields/input";
 import { useDialog } from "@/components/ui/dialog";
+import { isAdminConfirmationCancelled } from "@/views/admin/views/core/shared/admin-mutation";
 
 import type { AdminUserPasskey } from "./user-account-query";
 import type { AdminUserDetail } from "./user-query";
@@ -15,8 +20,6 @@ import {
   renameAdminUserPasskey,
   setAdminUserPassword,
 } from "./user-account-mutations";
-
-const PASSWORD_MIN_LENGTH = 8;
 
 export const PasswordForm = ({
   onSaved,
@@ -32,8 +35,8 @@ export const PasswordForm = ({
     .object({
       password: z
         .string()
-        .min(
-          PASSWORD_MIN_LENGTH,
+        .refine(
+          acceptsNewPassword,
           t("passwordMin", { min: PASSWORD_MIN_LENGTH }),
         )
         .default(""),
@@ -74,7 +77,7 @@ export const PasswordForm = ({
       onSubmit={async values => {
         const result = await setAdminUserPassword(user.id, values.password);
         if ("error" in result) {
-          showFailure();
+          if (!isAdminConfirmationCancelled(result.error)) showFailure();
 
           return;
         }
@@ -140,7 +143,9 @@ export const RenamePasskeyForm = ({
         await onSaved();
         setIsDirty?.(false);
         setOpen?.(false);
-        toast.success(t("passkeyRenamed"));
+        toast.success(t("passkeyRenamed"), {
+          description: t("passkeyRenamedDesc", { name: values.name }),
+        });
       }}
       submitButtonProps={{ children: t("passkeyRenameSubmit") }}
     />

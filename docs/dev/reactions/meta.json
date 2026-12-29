@@ -1,0 +1,12 @@
+{
+  "title": "Reactions",
+  "description": "Reactions, reputation and live counts for content and your own items",
+  "icon": "SmileySticker",
+  "pages": [
+    "index",
+    "custom-targets",
+    "import-reactions",
+    "reputation",
+    "reference"
+  ]
+}

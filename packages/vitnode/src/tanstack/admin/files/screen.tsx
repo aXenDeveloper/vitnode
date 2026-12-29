@@ -1,8 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { manifest } from "@vitnode/api/manifest";
-import React from "react";
-
-import type { DataTableNavigation } from "@/components/table/navigation";
 
 import { DataTableNavigationProvider } from "@/components/table/navigation";
 import { PageTitle } from "@/components/ui/page-title";
@@ -17,6 +14,7 @@ import type {
 
 import { RouteMessages } from "../../i18n/route-messages";
 import { useAdminPermission } from "../permissions";
+import { useTableNavigation } from "../table-navigation";
 import { adminFilesQuery, useAdminFilesDeleteCallbacks } from "./query";
 import { ADMIN_FILES_NAMESPACES } from "./route";
 import { FILES_MODULE } from "./route";
@@ -47,17 +45,11 @@ export const AdminFilesRouteContent = ({
     plugin: manifest.id,
   });
 
-  const navigation = React.useMemo<DataTableNavigation>(
-    () => ({
-      navigate: async nextSearch => {
-        await navigate({
-          resetScroll: false,
-          search: adminFilesSearchFrom(nextSearch),
-        });
-      },
-      searchParams: adminFilesSearchParams(search),
-    }),
-    [navigate, search],
+  const navigation = useTableNavigation(
+    search,
+    navigate,
+    adminFilesSearchParams,
+    adminFilesSearchFrom,
   );
 
   return (

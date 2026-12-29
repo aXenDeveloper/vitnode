@@ -126,9 +126,8 @@ const assertLocalizedFields = (
   }
 
   for (const [name, fieldValue] of Object.entries(localizedFields)) {
-    // A `group` is localizable whatever its leaves are: it moves whole, and its
-    // leaves are already restricted to the scalar kinds by `resolveContentAdvanced`.
-    // What a leaf holds is a question about the group, not about localization.
+    // A `group` moves whole, and `resolveContentAdvanced` already restricts its
+    // leaves.
     if (
       fieldValue.kind !== "group" &&
       !isLocalizableFieldKind(fieldValue.kind)
@@ -147,10 +146,8 @@ const assertLocalizedFields = (
     }
   }
 
-  // A localized group's leaves become columns on the *translation* table, where
-  // the reserved names are different from the base table's. `seo.version` would
-  // pass every base-table check and then shadow the translation's optimistic
-  // lock, so it is caught here rather than at the first conditional UPDATE.
+  // Reserved names differ on the translation table: `seo.version` would pass
+  // every base-table check and then shadow the translation's optimistic lock.
   for (const columnName of Object.keys(
     contentStorageColumns(localizedFields),
   )) {
@@ -165,9 +162,8 @@ const assertLocalizedFields = (
   for (const [name, fieldValue] of Object.entries(fields)) {
     if (fieldValue.kind !== "slug" || fieldValue.source === undefined) continue;
 
-    // `assertSlugSources` in `define.ts` has already proven the source exists
-    // and is a text field; this only checks the two halves agree about *where*
-    // the value lives.
+    // `assertSlugSources` has proven the source is a text field; this only
+    // checks that both live on the same table.
     const source = fields[fieldValue.source];
     if (!source) continue;
 

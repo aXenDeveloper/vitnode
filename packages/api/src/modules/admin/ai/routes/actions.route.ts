@@ -8,6 +8,7 @@ import {
 } from "@/lib/ai/capabilities";
 import { projectAiAction } from "@/lib/ai/registry";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { json } from "@/modules/openapi";
 
 import { zodAiAction } from "../ai.schema";
 
@@ -19,20 +20,14 @@ export const listAiActionsAdminRoute = buildRoute({
       "Every plugin's AI actions with their settings and compatible models.",
     path: "/actions",
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({ actions: z.array(zodAiAction) }),
-          },
-        },
-        description: "AI actions",
-      },
+      200: json(z.object({ actions: z.array(zodAiAction) }), "AI actions"),
     },
   },
   handler: async c => {
     const models = c.get("core").ai?.models ?? [];
     const rows = await c.get("db").select().from(core_ai_action_settings);
 
+    const settingsByAction = new Map(rows.map(row => [row.actionKey, row]));
     return c.json(
       {
         actions: c
@@ -41,7 +36,7 @@ export const listAiActionsAdminRoute = buildRoute({
           .all()
           .map(action => {
             const metadata = projectAiAction(action);
-            const row = rows.find(entry => entry.actionKey === action.key);
+            const row = settingsByAction.get(action.key);
 
             return {
               ...metadata,

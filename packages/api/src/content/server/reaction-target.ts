@@ -1,9 +1,10 @@
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { Context } from "hono";
 
-import { and, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 
 import type {
+  ReactionHistoricalTarget,
   ReactionTargetAccess,
   ReactionTargetDefinition,
   ReactionTargetPreview,
@@ -11,6 +12,7 @@ import type {
 import type { ContentId } from "../ids";
 import type { AnyContentModel } from "./model";
 import type { ContentSearchContext } from "./search-document";
+import type { ContentDatabase } from "./service";
 
 import { core_search_index } from "../../database/search";
 import { contentI18nKeys } from "../admin/labels";
@@ -20,6 +22,7 @@ import { contentDefinitionOf } from "./model";
 import { contentUrlOf, reportTitleOf } from "./report-target";
 import { toAuthorIds } from "./search-document";
 import { contextIdOf, loadContentSearchContexts } from "./search-related";
+import { isContentBaseRowPublic } from "./visibility";
 
 const PREVIEW_TITLE_LENGTH = 200;
 
@@ -38,23 +41,28 @@ export const readablePublicContentIds = async (
   const service = model.publicService?.(c);
   if (!service || ids.length === 0) return new Set();
 
-  if (service.findManyByIds) {
-    // Every public read selects `id`.
-    const rows = (await service.findManyByIds(ids)) as unknown as {
-      id: ContentId;
-    }[];
+  if (service.findReadableIds) {
+    const readable = await service.findReadableIds(ids, { locale });
 
-    return new Set(rows.map(row => contentIdKey(row.id)));
+    return new Set(readable.map(contentIdKey));
   }
 
-  // Localized types have no batch read; a page of reactions is small.
+  // Third-party services may implement only the original single-row reader.
   const found = await Promise.all(
     ids.map(async id =>
-      (await service.findById(id as never, { locale })) ? id : null,
+      (await service.findById(id as never, { locale, select: [] })) ? id : null,
     ),
   );
 
   return new Set(found.flatMap(id => (id === null ? [] : [contentIdKey(id)])));
+};
+
+const authorColumnOf = (model: AnyContentModel): PgColumn | undefined => {
+  const definition = contentDefinitionOf(model);
+  const field =
+    definition.search.authorField ?? definition.publicWrite.ownerField;
+
+  return field ? (model.columns as Record<string, PgColumn>)[field] : undefined;
 };
 
 const readAuthors = async (
@@ -62,11 +70,8 @@ const readAuthors = async (
   model: AnyContentModel,
   ids: ContentId[],
 ): Promise<Map<string, null | number>> => {
-  const definition = contentDefinitionOf(model);
-  const field =
-    definition.search.authorField ?? definition.publicWrite.ownerField;
   const columns = model.columns as Record<string, PgColumn>;
-  const column = field ? columns[field] : undefined;
+  const column = authorColumnOf(model);
   if (!column || ids.length === 0) return new Map();
 
   const table: PgTable = model.table;
@@ -80,6 +85,59 @@ const readAuthors = async (
     rows.map(row => [
       contentIdKey(row.id as ContentId),
       toAuthorIds(row.value).at(0) ?? null,
+    ]),
+  );
+};
+
+/**
+ * Author and state from the records' own rows, whoever may read them, so a
+ * private forum answers too. The rows stay as they are until `tx` ends: one
+ * deleted meanwhile would leave its reactions behind.
+ */
+const readHistoricalTargets = async (
+  tx: ContentDatabase,
+  model: AnyContentModel,
+  ids: ContentId[],
+): Promise<Map<string, ReactionHistoricalTarget>> => {
+  if (ids.length === 0) return new Map();
+  const definition = contentDefinitionOf(model);
+  const columns = model.columns as Record<string, PgColumn>;
+  const author = authorColumnOf(model);
+  const table: PgTable = model.table;
+  const rows = await tx
+    .select({
+      id: columns.id,
+      ...(author ? { author } : {}),
+      ...(definition.publication.enabled
+        ? { publishedAt: columns.publishedAt, status: columns.status }
+        : {}),
+      ...(definition.thread.enabled ? { deletedAt: columns.deletedAt } : {}),
+    })
+    .from(table)
+    .where(inArray(columns.id, ids))
+    .orderBy(asc(columns.id))
+    .for("share");
+
+  const stateOf = (
+    row: (typeof rows)[number],
+  ): ReactionHistoricalTarget["state"] => {
+    if ("deletedAt" in row && row.deletedAt !== null) return "deleted";
+    // Hidden records count: hiding one keeps its reactions and their points.
+    if (definition.publication.enabled && !isContentBaseRowPublic(row)) {
+      return "unpublished";
+    }
+
+    return "available";
+  };
+
+  return new Map(
+    rows.map(row => [
+      contentIdKey(row.id as ContentId),
+      {
+        authorId:
+          "author" in row ? (toAuthorIds(row.author).at(0) ?? null) : null,
+        state: stateOf(row),
+      },
     ]),
   );
 };
@@ -201,12 +259,23 @@ const searchPreviews = async (
     );
   const language = c.get("user")?.language ?? "";
 
+  // The viewer's locale, then a neutral entry, then the first translation.
+  const preferred = new Map<string, (typeof rows)[number]>();
+  for (const row of rows) {
+    if (!row.url) continue;
+    const current = preferred.get(row.itemId);
+    if (
+      !current ||
+      (current.languageCode !== language &&
+        (row.languageCode === language ||
+          (row.languageCode === "" && current.languageCode !== "")))
+    ) {
+      preferred.set(row.itemId, row);
+    }
+  }
+
   for (const id of ids) {
-    const own = rows.filter(row => row.itemId === id && row.url);
-    const row =
-      own.find(item => item.languageCode === language) ??
-      own.find(item => item.languageCode === "") ??
-      own[0];
+    const row = preferred.get(id);
     if (!row?.url) continue;
 
     const context = contextOf(row.metadata);
@@ -249,6 +318,12 @@ export const contentReactionTarget = (
 
       return result;
     },
+    historical: async (_c, tx, { ids }) =>
+      await readHistoricalTargets(
+        tx,
+        model,
+        contentIdsOf(definition.idStrategy, ids),
+      ),
     parseId: value => {
       const id = parseContentId(definition.idStrategy, value);
 

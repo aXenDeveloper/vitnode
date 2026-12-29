@@ -21,7 +21,8 @@ import { importFromProject } from "./cli/project/packages.js";
  *   `--declarations=sync` a `tsc --watch` started by `vitnode dev` type checks
  *   and emits them, and this process only copies them into `dist/src`. With
  *   `--declarations=emit` nothing type checks, and this process runs
- *   `tsc --noCheck` after each change.
+ *   `tsc --noCheck` after a burst of edits. Emitters share two slots per
+ *   workspace by default (`VITNODE_DEV_DECLARATION_JOBS`).
  *
  * Either way the compiler is a process of its own, so a JavaScript rebuild
  * never waits for it.

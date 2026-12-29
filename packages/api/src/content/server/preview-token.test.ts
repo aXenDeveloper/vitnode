@@ -11,9 +11,7 @@ import {
   verifyContentPreviewToken,
 } from "./preview-token";
 
-// Long enough to be a real signing key: the preview routes fail closed on a
-// secret that is missing, well-known or under 32 bytes, so a short one here
-// would test the guard rather than the route.
+// At least 32 bytes: the preview routes fail closed on a shorter secret.
 const SECRET = "unit-test-content-preview-secret-0123456789";
 const PLUGIN = "@vitnode/test";
 
@@ -48,8 +46,7 @@ const verify = (token: string, now = NOW) =>
 
 describe("createContentPreviewToken", () => {
   it("expires after the content type's configured window", () => {
-    // The fixture asks for 30 minutes rather than the default 15, so this also
-    // proves the config is read rather than the constant.
+    // The fixture asks for 30 minutes rather than the default 15.
     expect(
       testEditorialPostContentType.editorial.preview.expiresInMinutes,
     ).toBe(30);
@@ -83,8 +80,6 @@ describe("verifyContentPreviewToken", () => {
   });
 
   it("rejects a token minted for another plugin", () => {
-    // The signature is valid - the *scope* is not. Without this check one
-    // signed token would work on every preview route in the install.
     expect(verify(mint({ pluginId: "@vitnode/other" }).token)).toBeNull();
   });
 
@@ -133,8 +128,6 @@ describe("verifyContentPreviewToken", () => {
   });
 
   it("keeps every failure indistinguishable", () => {
-    // The route answers 404 for all of them, so the function must not hand it
-    // anything it could accidentally branch on. One value, every time.
     const failures = [
       verify(""),
       verify("garbage"),

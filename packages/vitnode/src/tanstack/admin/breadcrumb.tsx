@@ -9,7 +9,7 @@ import { useBreadcrumbTrail } from "../breadcrumb/model";
 import { useRouteNavigationPending } from "../pending/navigation-pending";
 import { BreadcrumbPendingSkeleton } from "../pending/shapes";
 import { routeBreadcrumbGroup } from "../plugin-routes/authoring";
-import { useAdminNav } from "./nav";
+import { useAdminNav } from "./nav-context";
 
 /** The AdminCP breadcrumb of the current matches, or a skeleton while navigating. Rendered by the shell. */
 export const useAdminBreadcrumb = (): React.ReactNode => {

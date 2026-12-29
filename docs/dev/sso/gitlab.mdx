@@ -1,0 +1,152 @@
+---
+title: GitLab
+description: Add GitLab sign-in to VitNode for GitLab.com or a self-managed instance, using OpenID Connect with PKCE.
+icon: GitBranch
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+
+import loginButtons from './icons/login-sso-buttons.webp'
+
+Add a **GitLab** button that signs people in with GitLab.com or your own GitLab instance. The adapter uses OpenID Connect with PKCE and validates GitLab's ID token.
+
+## Before you begin
+
+- A running VitNode app. [SSO](/docs/dev/sso) explains [where the API config and `.env` live](/docs/dev/sso#where-the-files-live) and how accounts link.
+
+## Create the GitLab app
+
+<Steps>
+<Step>
+
+### Add an application
+
+Open your avatar → **Edit profile → Access → Applications**, or a group's **Settings → Applications** to own it as a team. On a self-managed instance, an administrator can also use **Admin → Applications**. Press **Add new application**.
+
+</Step>
+
+<Step>
+
+### Fill in the redirect URI and scopes
+
+| Field        | Value                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------ |
+| Name         | Your site's name                                                                                       |
+| Redirect URI | `http://localhost:3000/login/sso/gitlab` and `https://your-domain.com/login/sso/gitlab`, one per line |
+| Confidential | Ticked                                                                                                 |
+| Scopes       | `openid`, `profile`, `email`. Leave `api` and `read_user` off                                         |
+
+</Step>
+
+<Step>
+
+### Copy the credentials
+
+Save, then copy the **Application ID** and **Secret**. GitLab shows the secret only now. **Renew secret** replaces it and breaks sign-in until you update `.env`.
+
+</Step>
+</Steps>
+
+## Set the environment variables
+
+| Variable               | Value                         |
+| ---------------------- | ----------------------------- |
+| `GITLAB_CLIENT_ID`     | The **Application ID**        |
+| `GITLAB_CLIENT_SECRET` | The application's **Secret**  |
+
+```bash title=".env"
+GITLAB_CLIENT_ID=0123456789abcdef0123456789abcdef # [!code ++]
+GITLAB_CLIENT_SECRET=gloas-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx # [!code ++]
+```
+
+## Register the adapter
+
+Add `GitLabSSOApiPlugin` to `authorization.ssoAdapters` in the API's `vitnode.api.config.ts`, then restart the dev server. No `authorization` block yet? Copy the one from [SSO](/docs/dev/sso#add-the-adapter-to-ssoadapters).
+
+```ts title="src/vitnode.api.config.ts (excerpt)"
+import { GitLabSSOApiPlugin } from '@vitnode/api/adapters/sso/gitlab' // [!code ++]
+import { buildApiConfig } from '@vitnode/api/vitnode.config'
+
+export const vitNodeApiConfig = buildApiConfig({
+  // ...
+  authorization: {
+    ssoAdapters: [
+      // ...
+      // [!code ++:4]
+      GitLabSSOApiPlugin({
+        clientId: process.env.GITLAB_CLIENT_ID,
+        clientSecret: process.env.GITLAB_CLIENT_SECRET,
+      }),
+    ],
+  },
+})
+```
+
+| Name           | Type                  | Required | Default              | Description                             |
+| -------------- | --------------------- | -------- | -------------------- | --------------------------------------- |
+| `clientId`     | `string \| undefined` | Yes      | -                    | The Application ID                      |
+| `clientSecret` | `string \| undefined` | Yes      | -                    | The application Secret                  |
+| `issuer`       | `string`              | No       | `https://gitlab.com` | Instance URL; must be HTTPS             |
+| `id`           | `string`              | No       | `gitlab`             | Provider id in URLs and stored accounts |
+| `name`         | `string`              | No       | `GitLab`             | Name on the button                      |
+
+## Check the result
+
+Open `/login`, press **GitLab** under **Continue with** and authorize the application. You return to `/login/sso/gitlab` signed in.
+
+<ImgDocs
+  alt="The login page with provider buttons under Continue with, next to the email and password form"
+  src={loginButtons}
+/>
+
+| Problem                                          | Cause                                                                               |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| "The redirect URI included is not valid"         | The application's URI differs from `{VITNODE_WEB_URL}/login/sso/{id}`              |
+| "The requested scope is invalid"                 | The application lacks `openid`, `profile` or `email`                                |
+| The server won't start: `Invalid GitLab issuer`  | `issuer` isn't an HTTPS URL, or has a query string                                  |
+| A `400` after GitLab's screen                    | The ID token came from another issuer, such as the wrong instance URL               |
+| The button only shows an error toast             | `GITLAB_CLIENT_ID` is unset, so the adapter throws `Missing GitLab client ID`       |
+
+## Use a self-managed instance
+
+Pass the instance URL as `issuer`. It must be HTTPS (HTTP only for `localhost`), and VitNode expects it as the ID token's issuer.
+
+```ts title="src/vitnode.api.config.ts"
+GitLabSSOApiPlugin({
+  clientId: process.env.GITLAB_CLIENT_ID,
+  clientSecret: process.env.GITLAB_CLIENT_SECRET,
+  issuer: 'https://gitlab.example.com', // [!code ++]
+}),
+```
+
+GitLab user IDs are unique only within one instance. For any issuer other than GitLab.com, VitNode stores the account as `gitlab.example.com:{id}`, so user `42` on your instance never signs in as user `42` on GitLab.com. Choose the `issuer` before people sign in: changing it changes every stored account ID.
+
+To offer GitLab.com and your instance side by side, register the adapter twice with different `id` and `name` values. Each `id` gets its own redirect URI:
+
+```ts title="src/vitnode.api.config.ts"
+ssoAdapters: [
+  GitLabSSOApiPlugin({
+    clientId: process.env.GITLAB_CLIENT_ID,
+    clientSecret: process.env.GITLAB_CLIENT_SECRET,
+  }),
+  GitLabSSOApiPlugin({
+    clientId: process.env.GITLAB_ACME_CLIENT_ID,
+    clientSecret: process.env.GITLAB_ACME_CLIENT_SECRET,
+    id: 'gitlab-acme', // redirect URI: /login/sso/gitlab-acme
+    issuer: 'https://gitlab.acme.example',
+    name: 'Acme GitLab',
+  }),
+],
+```
+
+## Scopes and profile fields
+
+| Setting        | Value                                               |
+| -------------- | --------------------------------------------------- |
+| Scopes         | `openid profile email`                              |
+| PKCE           | `S256`                                              |
+| Account ID     | `sub`, prefixed with the instance for self-managed  |
+| Email trusted  | only with `email_verified: true`                    |
+| Profile fields | avatar, first name, last name                       |
+
+GitLab includes `email` and `email_verified` only when the user has a public email address. Without one, a new member [confirms an email](/docs/dev/sso/email-confirmation), which needs an [email adapter](/docs/dev/email#configuring-email-adapters).

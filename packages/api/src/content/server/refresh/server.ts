@@ -20,6 +20,7 @@ import {
   contentRefreshChannel,
   contentRefreshRoom,
 } from "@/content/live/refresh";
+import { createMembershipSweeper } from "@/ws/membership-sweeper";
 import { wsRegistry } from "@/ws/registry";
 
 import type { ContentRefreshAuthorization } from "./auth";
@@ -44,8 +45,6 @@ const clientMessageSchema = z.strictObject({
   scope: scopeSchema,
   type: z.enum(["join", "leave"]),
 }) satisfies z.ZodType<ContentRefreshClientMessage>;
-
-const JOIN_WINDOW_MS = 60_000;
 
 interface Membership {
   c: Context;
@@ -94,6 +93,7 @@ export const createContentRefreshServer = ({
   now = Date.now,
   reauthMs = CONTENT_REFRESH_REAUTH_MS,
   registry = wsRegistry,
+  revision,
   shareKey = contentRefreshShareKey,
 }: {
   authorize?: (
@@ -106,20 +106,15 @@ export const createContentRefreshServer = ({
   reauthMs?: number;
   /** The sockets' registry; defaults to the current runtime's. */
   registry?: Pick<WebSocketRegistry, "join" | "leave">;
+  revision?: (
+    c: Context,
+    scope: ContentRefreshScope,
+  ) => Promise<string | undefined>;
   shareKey?: (c: Context, scope: ContentRefreshScope) => null | string;
 } = {}) => {
   const bySocket = new Map<WSContext, Map<string, Membership>>();
   const byRoom = new Map<string, Set<Membership>>();
-  const joins = new WeakMap<WSContext, number[]>();
   const queues = new WeakMap<WSContext, Promise<void>>();
-  let sweeper: ReturnType<typeof setInterval> | undefined;
-
-  const countOf = (ws: WSContext): number =>
-    [...(bySocket.get(ws)?.values() ?? [])].reduce(
-      (total, membership) => total + membership.clientIds.size,
-      0,
-    );
-
   const removeFromRoom = (membership: Membership): void => {
     const members = byRoom.get(membership.room);
     members?.delete(membership);
@@ -177,42 +172,17 @@ export const createContentRefreshServer = ({
     );
   };
 
-  const sweep = async (): Promise<void> => {
-    const due = [...bySocket.values()]
-      .flatMap(rooms => [...rooms.values()])
-      .filter(membership => membership.checkedAt + reauthMs <= now());
-    if (due.length > 0) await recheck(due);
-    // No memberships left to re-check: let the host go idle. The next join
-    // starts the sweeper again.
-    if (bySocket.size === 0) {
-      clearInterval(sweeper);
-      sweeper = undefined;
-    }
-  };
-
-  const startSweeper = (): void => {
-    if (sweeper) return;
-    sweeper = setInterval(
-      bind(() => {
-        sweep().catch((error: unknown) => {
-          logError("Content refresh sweep error:", error);
-        });
-      }),
-      CONTENT_REFRESH_SWEEP_MS,
-    );
-    sweeper.unref?.();
-  };
-
-  const allowJoin = (ws: WSContext): boolean => {
-    const recent = (joins.get(ws) ?? []).filter(
-      at => at > now() - JOIN_WINDOW_MS,
-    );
-    const allowed = recent.length < CONTENT_REFRESH_MAX_JOINS_PER_MINUTE;
-    if (allowed) recent.push(now());
-    joins.set(ws, recent);
-
-    return allowed;
-  };
+  const { allowJoin, countOf, startSweeper, stop, sweep } =
+    createMembershipSweeper({
+      bind,
+      bySocket,
+      now,
+      reauthMs,
+      recheck,
+      intervalMs: CONTENT_REFRESH_SWEEP_MS,
+      joinsPerMinute: CONTENT_REFRESH_MAX_JOINS_PER_MINUTE,
+      onError: error => logError("Content refresh sweep error:", error),
+    });
 
   const handleMessage = async (
     c: Context,
@@ -283,7 +253,20 @@ export const createContentRefreshServer = ({
     membership.clientIds.add(message.clientId);
     registry.join(ws, room, message.clientId);
 
-    sendTo(ws, { clientId: message.clientId, room, type: "joined" });
+    // Already in the room: a change racing this read also reaches the
+    // subscriber. A failed check falls back to the original HTTP refresh.
+    const stamp =
+      message.scope.kind === "thread"
+        ? await revision?.(c, message.scope).catch(() => undefined)
+        : undefined;
+    if (!membership.clientIds.has(message.clientId) || ws.readyState >= 2)
+      return;
+    sendTo(ws, {
+      clientId: message.clientId,
+      revision: stamp,
+      room,
+      type: "joined",
+    });
     startSweeper();
   };
 
@@ -337,10 +320,7 @@ export const createContentRefreshServer = ({
       const members = [...(byRoom.get(room) ?? [])];
       if (members.length > 0) await recheck(members);
     },
-    stop: (): void => {
-      clearInterval(sweeper);
-      sweeper = undefined;
-    },
+    stop,
     sweep,
   };
 };

@@ -8,15 +8,24 @@ import type { RichTextElement } from "@vitnode/api/content/rich-text/elements";
 import {
   RICH_TEXT_SLOT,
   RICH_TEXT_VOID_TAGS,
+  richTextGiphyOf,
   richTextImageVariantsOf,
   richTextMarkElement,
   richTextNodeElement,
+  sanitizeRichTextCodeFilename,
+  sanitizeRichTextCodeLanguage,
 } from "@vitnode/api/content/rich-text/elements";
 import { richTextToHtml } from "@vitnode/api/content/rich-text/html";
 import { richTextMentionOf } from "@vitnode/api/content/rich-text/mentions";
+import { RICH_TEXT_SPOILER_NODE } from "@vitnode/api/content/rich-text/spoiler";
 import { cn } from "cn";
 import React from "react";
 
+import { CodeBlock } from "@/components/ui/code-block";
+import {
+  isCodeTooLongToStyle,
+  PLAIN_TEXT_LANGUAGE,
+} from "@/components/ui/code-block-utils";
 import {
   LightboxGroup,
   LightboxImage,
@@ -29,7 +38,9 @@ import {
   isRestrictedUploadNode,
   RestrictedUpload,
 } from "./deleted-upload";
+import { GiphyGif } from "./giphy-gif";
 import { RichTextMentionLink } from "./mention";
+import { Spoiler } from "./spoiler";
 
 export interface RichTextNodeRendererProps {
   children?: React.ReactNode;
@@ -70,10 +81,29 @@ export interface RichTextContentProps {
 interface RenderContext {
   marks?: Readonly<Record<string, RichTextMarkRenderer>>;
   nodes?: Readonly<Record<string, RichTextNodeRenderer>>;
+  /** The document holds too much code to color and number it. */
+  plainCode: boolean;
   zoomImages: boolean;
 }
 
 const MAX_DEPTH = 256;
+
+const codeOf = (node: RichTextNode): string =>
+  (node.content ?? []).map(child => child.text ?? "").join("");
+
+/** The code of every block in the document. */
+const codesOf = (document: RichTextNode): string[] => {
+  const codes: string[] = [];
+  const pending = [document];
+  for (let node = pending.pop(); node; node = pending.pop()) {
+    if (node.type === "codeBlock") codes.push(codeOf(node));
+    else if (Array.isArray(node.content)) {
+      for (const child of node.content) pending.push(child);
+    }
+  }
+
+  return codes;
+};
 
 const REACT_PROP_NAMES: Readonly<Record<string, string>> = {
   allowfullscreen: "allowFullScreen",
@@ -92,7 +122,9 @@ const DRAGGABLE_UPLOAD_TYPES: ReadonlySet<string> = new Set([
   "video",
 ]);
 
-const uploadDragProps = (node: RichTextNode): Record<string, unknown> =>
+const uploadDragProps = (
+  node: RichTextNode,
+): Record<string, unknown> | undefined =>
   DRAGGABLE_UPLOAD_TYPES.has(node.type) &&
   typeof node.attrs?.fileId === "number"
     ? {
@@ -105,22 +137,31 @@ const uploadDragProps = (node: RichTextNode): Record<string, unknown> =>
           );
         },
       }
-    : {};
+    : undefined;
 
 const renderElement = (
   element: RichTextElement,
   slot: React.ReactNode,
   key?: number,
-  extraProps: Record<string, unknown> = {},
+  extraProps?: Record<string, unknown>,
 ): React.ReactElement => {
   const props: Record<string, unknown> = { key, ...extraProps };
-  for (const [name, value] of Object.entries(element.attrs ?? {})) {
-    props[REACT_PROP_NAMES[name] ?? name] = value;
+  if (element.attrs) {
+    for (const [name, value] of Object.entries(element.attrs)) {
+      props[REACT_PROP_NAMES[name] ?? name] = value;
+    }
   }
   if (element.style) props.style = element.style;
 
   if (RICH_TEXT_VOID_TAGS.has(element.tag)) {
     return React.createElement(element.tag, props);
+  }
+
+  if (
+    element.children?.length === 1 &&
+    element.children[0] === RICH_TEXT_SLOT
+  ) {
+    return React.createElement(element.tag, props, slot);
   }
 
   const children: React.ReactNode[] = [];
@@ -146,7 +187,9 @@ const renderText = (
 ): React.ReactElement => {
   let content: React.ReactNode = typeof node.text === "string" ? node.text : "";
 
-  for (const mark of [...(node.marks ?? [])].reverse()) {
+  const marks = node.marks ?? [];
+  for (let i = marks.length - 1; i >= 0; i--) {
+    const mark = marks[i];
     const Override = ownEntry(context.marks, mark.type);
     if (Override) {
       content = (
@@ -179,14 +222,26 @@ const renderNode = (
       )
     : null;
 
+  const isSpoiler = node.type === RICH_TEXT_SPOILER_NODE;
+  // Its own gallery, so swiping through the document's images never lands on
+  // one inside a closed spoiler.
+  const content =
+    isSpoiler && context.zoomImages ? (
+      <LightboxGroup>{children}</LightboxGroup>
+    ) : (
+      children
+    );
+
   const Override = ownEntry(context.nodes, node.type);
   if (Override) {
     return (
       <Override key={key} node={node}>
-        {children}
+        {content}
       </Override>
     );
   }
+
+  if (isSpoiler) return <Spoiler key={key}>{content}</Spoiler>;
 
   if (isDeletedUploadNode(node)) {
     return <DeletedUpload attrs={node.attrs} key={key} type={node.type} />;
@@ -200,7 +255,36 @@ const renderNode = (
     return mention ? <RichTextMentionLink key={key} mention={mention} /> : null;
   }
 
+  if (node.type === "codeBlock") {
+    const language = sanitizeRichTextCodeLanguage(node.attrs?.language);
+
+    return (
+      <CodeBlock
+        code={codeOf(node)}
+        filename={
+          sanitizeRichTextCodeFilename(node.attrs?.filename) ?? undefined
+        }
+        key={key}
+        language={
+          language === PLAIN_TEXT_LANGUAGE ? undefined : (language ?? undefined)
+        }
+        plain={context.plainCode}
+        showLineNumbers={node.attrs?.lineNumbers !== false}
+      />
+    );
+  }
+
   const element = richTextNodeElement(node);
+
+  if (node.type === "giphy" && element) {
+    const gif = richTextGiphyOf(node.attrs);
+
+    return renderElement(
+      { ...element, children: [RICH_TEXT_SLOT] },
+      gif && <GiphyGif gif={gif} />,
+      key,
+    );
+  }
 
   if (context.zoomImages && node.type === "image" && element) {
     const image = element.children?.[0];
@@ -251,11 +335,14 @@ const RichTextGallery = ({
  * and without `dangerouslySetInnerHTML`. Built-in nodes and marks map to
  * sanitised HTML elements; unknown ones render only their children unless
  * `nodes` or `marks` supplies a renderer. An `@mention` links to the
- * member's current profile with the preview card. Images load the size that
+ * member's current profile with the preview card, and a code block is a
+ * `CodeBlock` with syntax colors and a copy button. Images load the size that
  * fits (`srcset` from upload variants), blur in from their placeholder and
  * open in a full-screen viewer, the document's images as one gallery (turn
  * that off with `zoomImages={false}`). Inside a `LightboxGroup` they join the
- * surrounding gallery. Universal - works in SSR.
+ * surrounding gallery. A spoiler stays closed until the reader opens it, and its
+ * images are a gallery of their own. Clicking a GIF pauses or plays it.
+ * Universal - works in SSR.
  */
 export const RichTextContent = ({
   className,
@@ -268,7 +355,17 @@ export const RichTextContent = ({
 
   const rendered = (
     <div className={cn("tiptap", className)}>
-      {renderNode(content, 0, { marks, nodes, zoomImages }, 0)}
+      {renderNode(
+        content,
+        0,
+        {
+          marks,
+          nodes,
+          plainCode: isCodeTooLongToStyle(codesOf(content)),
+          zoomImages,
+        },
+        0,
+      )}
     </div>
   );
 

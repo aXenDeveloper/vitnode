@@ -1,0 +1,58 @@
+---
+title: Indexing
+description: Keep VitNode preview and staging deployments out of search results with seo.indexing, while production stays indexable.
+icon: Eye
+---
+
+`seo.indexing` decides whether search engines may index a whole deployment. It defaults to `true`; set it to `false` on previews and staging, which needs [SEO set up](/docs/dev/seo/setup).
+
+## What each value does
+
+| `indexing` | Pages                                           | Sitemap                              |
+| ---------- | ----------------------------------------------- | ------------------------------------ |
+| `true`     | Indexable, each page keeps its own `robots` tag | `/sitemap.xml` and a `Sitemap:` line |
+| `false`    | `X-Robots-Tag: noindex` on every HTML response  | `404`, no `Sitemap:` line            |
+
+- With `indexing: false`, pages stay crawlable on purpose: a search engine has to fetch a page to read its `noindex`. `/robots.txt` keeps its rules and only loses the `Sitemap:` line.
+- `indexing: false` hides the sitemap whatever `sitemap.enabled` says, since a sitemap invites crawlers to index what it lists.
+
+## Pick the value per deployment
+
+Compare `VITNODE_WEB_URL`, or any host-provided environment variable, with your production value. Any boolean expression works:
+
+```ts title="src/vitnode.server.config.ts"
+const PRODUCTION_ORIGIN = 'https://example.com'
+
+seo: {
+  indexing: process.env.VITNODE_WEB_URL === PRODUCTION_ORIGIN,
+},
+```
+
+| Deployment | `VITNODE_WEB_URL`             | Result                                                    |
+| ---------- | ----------------------------- | --------------------------------------------------------- |
+| Production | `https://example.com`         | Indexable pages, `/sitemap.xml`, `Sitemap:` in robots.txt |
+| Preview    | `https://preview.example.com` | `X-Robots-Tag: noindex` on every page, sitemap `404`      |
+
+<Callout type="warn" title="Set it for the build and the server">
+  [Prerendered pages](/docs/dev/deployments/prerendering) are served as files,
+  without the server. With `indexing: false` during the build, VitNode writes
+  `<meta name="robots" content="noindex"/>` into each of them. Give the build
+  and the running server the same value, or the two kinds of page disagree.
+</Callout>
+
+## Page-level robots still apply
+
+`indexing: false` keeps a page's own robots tag, so `noindex, nofollow` stays as it is. With `indexing: true`, a single page can still opt out with `robots` in its [page metadata](/docs/dev/seo/page-metadata), or a record with its [`noIndexField`](/docs/content-engine/seo#hide-a-record-from-search-engines).
+
+## Check the result
+
+On a preview deployment, look at the headers and HTML of any page:
+
+```bash
+curl -sI https://preview.example.com/ | grep -i x-robots-tag
+curl -s https://preview.example.com/ | grep -o '<meta name="robots" content="noindex"/>'
+```
+
+The first line shows `x-robots-tag: noindex` for a server-rendered page. The second matches only on a prerendered page, which a host serves as a file without the header. `/sitemap.xml` answers `404`.
+
+Switching a live site from `false` to `true` takes effect with the next deployment. Search engines then need days to weeks to recrawl, and removing a page from results is not instant either.

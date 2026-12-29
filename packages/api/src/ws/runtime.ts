@@ -296,6 +296,18 @@ export const deliverToRegistry = (
 
       return;
     }
+    case "closeUsers": {
+      for (const userId of command.userIds) {
+        registry.closeUser(
+          userId,
+          null,
+          SESSION_REVOKED_CLOSE_CODE,
+          SESSION_REVOKED_CLOSE_REASON,
+        );
+      }
+
+      return;
+    }
     case "sendToUser": {
       registry.sendToUser(command.userId, command.id, command.data);
 

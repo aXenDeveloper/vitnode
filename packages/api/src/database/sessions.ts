@@ -1,4 +1,4 @@
-import { camelCase, index } from "drizzle-orm/pg-core";
+import { camelCase, index, primaryKey } from "drizzle-orm/pg-core";
 
 import { core_users } from "./users";
 
@@ -15,6 +15,11 @@ export const core_sessions = camelCase.table.withRLS(
       }),
     createdAt: t.timestamp().notNull().defaultNow(),
     expiresAt: t.timestamp().notNull(),
+    /**
+     * When the member last proved it is them in this session - with a second
+     * factor at sign-in or on a "confirm it's you" prompt. `null` when never.
+     */
+    identityConfirmedAt: t.timestamp(),
     deviceId: t
       .integer()
       .references(() => core_sessions_known_devices.id, {
@@ -39,4 +44,26 @@ export const core_sessions_known_devices = camelCase.table.withRLS(
     lastSeen: t.timestamp().notNull().defaultNow(),
   }),
   t => [index("core_sessions_known_devices_ip_address_idx").on(t.ipAddress)],
+);
+
+/**
+ * Browsers a member has signed in from before, so only one the account never
+ * used sends an alert. Kept after their sessions end, unlike
+ * {@link core_sessions_known_devices}, so it stores no IP address or user
+ * agent: only a digest of the device cookie.
+ */
+export const core_users_known_devices = camelCase.table.withRLS(
+  "core_users_known_devices",
+  t => ({
+    userId: t
+      .integer()
+      .notNull()
+      .references(() => core_users.id, { onDelete: "cascade" }),
+    deviceHash: t.varchar({ length: 64 }).notNull(),
+    lastSignInAt: t.timestamp().notNull().defaultNow(),
+  }),
+  t => [
+    primaryKey({ columns: [t.userId, t.deviceHash] }),
+    index("core_users_known_devices_last_sign_in_at_idx").on(t.lastSignInAt),
+  ],
 );

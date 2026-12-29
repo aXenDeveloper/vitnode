@@ -1,6 +1,11 @@
 import type { ContentTarget } from "@vitnode/api/content/target";
 
 import {
+  ArrowClockwiseIcon,
+  SmileyStickerIcon,
+  UsersIcon,
+} from "@phosphor-icons/react/ssr";
+import {
   keepPreviousData,
   useMutation,
   useQuery,
@@ -8,7 +13,6 @@ import {
 } from "@tanstack/react-query";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { cn } from "cn";
-import { RotateCwIcon, SmilePlusIcon, UsersIcon } from "lucide-react";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
@@ -19,6 +23,7 @@ import { MotionFeatures } from "@/components/motion-features";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SlidingNumber } from "@/components/ui/sliding-number";
+import { countFormatter } from "@/components/ui/sliding-number-utils";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { useCoarsePointer } from "@/hooks/use-coarse-pointer";
 
@@ -122,8 +127,8 @@ const PILL_ENTER_TRANSITION = {
 
 const PILL_EXIT_TRANSITION = {
   default: { bounce: 0, duration: 0.24, type: "spring" },
-  opacity: { duration: 0.12, ease: "easeIn" },
-  scale: { duration: 0.16, ease: "easeIn" },
+  opacity: { duration: 0.12, ease: "easeOut" },
+  scale: { duration: 0.16, ease: "easeOut" },
 } as const;
 
 const useToggle = (
@@ -189,35 +194,6 @@ const useToggle = (
   });
 };
 
-const peekHintKey = ({
-  mine,
-  opensWho,
-}: {
-  mine: boolean;
-  opensWho: boolean;
-}) => {
-  if (opensWho || mine) return null;
-
-  return "peek.hint_add";
-};
-
-const useCountFormatter = (count: number) => {
-  const locale = useLocale();
-  const formatters = React.useMemo(
-    () => ({
-      compact: new Intl.NumberFormat(locale, {
-        compactDisplay: "short",
-        maximumFractionDigits: 1,
-        notation: "compact",
-      }),
-      full: new Intl.NumberFormat(locale),
-    }),
-    [locale],
-  );
-
-  return count < 1000 ? formatters.full : formatters.compact;
-};
-
 const usePopWhenChosen = (
   icon: React.RefObject<HTMLSpanElement | null>,
   mine: boolean,
@@ -268,9 +244,8 @@ const ReactionPill = ({
   const pressable =
     canAct && (mine || (item.usable && item.remainingToday !== 0));
   const opensWho = signedIn && !pressable;
-  const hintKey = peekHintKey({ mine, opensWho });
   const iconRef = React.useRef<HTMLSpanElement>(null);
-  const formatter = useCountFormatter(count);
+  const formatter = countFormatter(locale, count >= 1000);
   usePopWhenChosen(iconRef, mine, flying);
 
   if (!signedIn) {
@@ -311,6 +286,7 @@ const ReactionPill = ({
           : "text-muted-foreground",
       )}
       disabled={busy && !opensWho}
+      focusableWhenDisabled
       onClick={opensWho ? onShowWho : onPick}
       size="xs"
       variant="outline"
@@ -334,7 +310,7 @@ const ReactionPill = ({
   return (
     <ReactionPeek
       count={count}
-      hint={hintKey ? t(hintKey) : null}
+      hint={opensWho || mine ? null : t("peek.hint_add")}
       onSeeAll={onShowWho}
       reaction={item}
       target={target}
@@ -366,7 +342,11 @@ const GuestReactLink = () => {
         search={{ returnTo }}
         to={LOGIN_PATH}
       >
-        <SmilePlusIcon aria-hidden="true" className="size-4.5" />
+        <SmileyStickerIcon
+          aria-hidden="true"
+          className="size-4.5"
+          weight="duotone"
+        />
       </Link>
     </TooltipWithContent>
   );
@@ -400,6 +380,7 @@ const ReactionBarItems = ({
   const shouldReduceMotion = useReducedMotion();
   const isCoarsePointer = useCoarsePointer();
   const listRef = React.useRef<HTMLUListElement>(null);
+  const pickerRef = React.useRef<HTMLButtonElement>(null);
   const [flight, setFlight] = React.useState<null | ReactionFlightPlan>(null);
   const codes = pills.map(({ item }) => item.code);
   const [slots, setSlots] = React.useState<readonly PillSlot[]>(() =>
@@ -459,6 +440,9 @@ const ReactionBarItems = ({
                 mine={chosen.has(item.code)}
                 onPick={() => {
                   onPick(item.code);
+                  // Taking back the last reaction removes this pill.
+                  if (chosen.has(item.code) && count === 1)
+                    pickerRef.current?.focus();
                 }}
                 onShowWho={() => {
                   onWhoChange({ filter: item.code, open: true });
@@ -488,6 +472,7 @@ const ReactionBarItems = ({
           disabled={busy}
           onPick={onPick}
           summary={summary}
+          triggerRef={pickerRef}
         />
       ) : guest ? (
         <GuestReactLink />
@@ -504,7 +489,7 @@ const ReactionBarItems = ({
           size="icon-xs"
           variant="ghost"
         >
-          <UsersIcon aria-hidden="true" className="size-4" />
+          <UsersIcon aria-hidden="true" className="size-4" weight="duotone" />
         </Button>
       ) : null}
       {who ? (
@@ -531,10 +516,8 @@ const ReactionBarItems = ({
 
 const useReactionBarQueries = (target: ContentTarget, enabled: boolean) => {
   const session = useSessionQuery();
-  // Until the session is known - a page shared by every visitor, or before
-  // hydration ends - read the guest view a loader warmed (`queryReactions`)
-  // and ask nothing. Then switch to the viewer's own, keeping the guest view
-  // on screen until it arrives, so the server's bar never turns skeleton.
+  // A shared page starts without a session or reactions. Wait for the
+  // session before loading private data under the viewer's key.
   const viewerId = session.isPending ? null : (session.data?.user?.id ?? null);
   const ready = enabled && !session.isPending;
   const catalog = useQuery({
@@ -563,7 +546,15 @@ const ReactionBarInner = ({
   const [who, setWho] = React.useState<null | WhoState>(null);
   const { catalog, summary, viewerId } = useReactionBarQueries(target, enabled);
   const toggle = useToggle(target, viewerId, catalog.data?.maxPerItem ?? 1);
-  useReactionsLive(target, ref, enabled && Boolean(catalog.data?.live));
+  // Join once there is a snapshot to compare with the acknowledged sequence.
+  useReactionsLive(
+    target,
+    ref,
+    enabled &&
+      Boolean(catalog.data?.live) &&
+      summary.isSuccess &&
+      !summary.isPlaceholderData,
+  );
 
   if (!enabled) return null;
 
@@ -603,7 +594,7 @@ const ReactionBarInner = ({
           size="xs"
           variant="ghost"
         >
-          <RotateCwIcon aria-hidden="true" />
+          <ArrowClockwiseIcon aria-hidden="true" />
           {t("retry")}
         </Button>
       </div>

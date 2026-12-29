@@ -1,3 +1,4 @@
+import { HouseIcon } from "@phosphor-icons/react/ssr";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -12,10 +13,13 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { HouseIcon } from "lucide-react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { HeaderNavChildItem, HeaderNavItem } from "../header-nav";
+import type {
+  HeaderNavChildItem,
+  HeaderNavItem,
+  MobileNavBarItem,
+} from "../header-nav";
 
 import { MobileNavBar } from "./mobile-nav-bar";
 
@@ -41,7 +45,7 @@ const mount = async ({
 }: {
   menu?: HeaderNavItem[];
   path?: string;
-  shown?: HeaderNavChildItem[];
+  shown?: MobileNavBarItem[];
 } = {}) => {
   const router = createRouter({
     history: createMemoryHistory({ initialEntries: [path] }),
@@ -58,6 +62,14 @@ const mount = async ({
 
 const menuTab = async () =>
   await screen.findByRole("button", { name: "core.global.mobile_nav.menu" });
+
+const openMenu = async () => {
+  const trigger = await menuTab();
+  await act(async () => {
+    fireEvent.click(trigger);
+    await vi.dynamicImportSettled();
+  });
+};
 
 describe("the mobile tab bar", () => {
   beforeEach(() => {
@@ -82,6 +94,73 @@ describe("the mobile tab bar", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it("renders both a configured Duotone component and a saved icon by ID", async () => {
+    await mount({ shown: [items[0], { ...items[1], icon: "book-open" }] });
+
+    const home = await screen.findByRole("link", { name: /Home/ });
+    expect(home.querySelector('svg path[opacity="0.2"]')).not.toBeNull();
+    const blog = screen.getByRole("link", { name: "Blog" });
+    await waitFor(() => {
+      expect(
+        blog.querySelector('svg.phosphor-book-open path[opacity="0.2"]'),
+      ).not.toBeNull();
+    });
+  });
+
+  it("mounts a prepared action inside the tap so the keyboard can open", async () => {
+    await mount({
+      shown: [
+        {
+          id: "action",
+          label: "Search",
+          icon: HouseIcon,
+          action: {
+            panel: ({ Title }) => (
+              <>
+                <Title>Search</Title>
+                <input aria-label="Query" ref={input => input?.focus()} />
+              </>
+            ),
+            useStatus: () => ({}),
+          },
+        },
+      ],
+    });
+    const trigger = await screen.findByRole("button", { name: "Search" });
+    fireEvent.pointerDown(trigger);
+    await vi.dynamicImportSettled();
+
+    fireEvent.click(trigger);
+
+    expect(document.activeElement).toBe(screen.getByRole("textbox"));
+  });
+
+  it("keeps actions in the hidden desktop bar cold until the user interacts", async () => {
+    const prepare = vi.fn();
+    const idle = vi.fn();
+    vi.stubGlobal("requestIdleCallback", idle);
+    await mount({
+      shown: [
+        {
+          id: "action",
+          label: "Search",
+          icon: HouseIcon,
+          action: {
+            panel: () => null,
+            usePrepare: () => prepare,
+            useStatus: () => ({}),
+          },
+        },
+      ],
+    });
+    const button = await screen.findByRole("button", { name: "Search" });
+
+    expect(idle).not.toHaveBeenCalled();
+    expect(prepare).not.toHaveBeenCalled();
+    fireEvent.pointerDown(button);
+    expect(prepare).toHaveBeenCalledOnce();
   });
 
   it("marks the tab of the current section", async () => {
@@ -110,7 +189,7 @@ describe("the mobile tab bar", () => {
   it("ends with a Menu tab that opens the rest of the header menu", async () => {
     await mount();
 
-    fireEvent.click(await menuTab());
+    await openMenu();
     const drawer = await screen.findByRole("dialog");
 
     expect(within(drawer).getByRole("link", { name: "Docs" })).toBeTruthy();
@@ -121,7 +200,7 @@ describe("the mobile tab bar", () => {
   it("closes the menu once a link in it is followed", async () => {
     await mount();
 
-    fireEvent.click(await menuTab());
+    await openMenu();
     fireEvent.click(
       within(await screen.findByRole("dialog")).getByRole("link", {
         name: "Docs",

@@ -1,12 +1,12 @@
 import type { ContentId } from "@vitnode/api/content/ids";
 
+import { CheckIcon, PaperPlaneRightIcon } from "@phosphor-icons/react/ssr";
 import {
   emptyRichTextDocument,
   isRichTextEmpty,
   type RichTextDocument,
   zodRichTextDocument,
 } from "@vitnode/api/content/rich-text";
-import { CheckIcon, SendHorizontalIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
@@ -24,6 +24,10 @@ import type { ContentCommentWriteOutcome } from "./thread";
 import type { ContentCommentEditable } from "./use-content-comments";
 
 import { useContentPublicWrite } from "../content/public-write";
+import {
+  ContentRestrictionNotice,
+  useIsPostingRestricted,
+} from "../content/restriction";
 import { useCommentReveal } from "./reveal";
 import { useContentCommentsContext } from "./root";
 
@@ -69,6 +73,24 @@ const useBodySchema = (defaultBody: RichTextDocument) => {
   });
 };
 
+const ComposerSubmitButton = ({
+  mode,
+}: Pick<ContentCommentComposerFormProps, "mode">) => {
+  const t = useTranslations("core.comments.form");
+
+  return mode === "edit" ? (
+    <AutoFormSubmitButton>
+      <CheckIcon aria-hidden="true" />
+      {t("save")}
+    </AutoFormSubmitButton>
+  ) : (
+    <AutoFormSubmitButton>
+      <PaperPlaneRightIcon aria-hidden="true" weight="duotone" />
+      {t("submit")}
+    </AutoFormSubmitButton>
+  );
+};
+
 /**
  * The comment form: a new comment, a reply, or an edit. Sends through the
  * thread's own callbacks with `useContentPublicWrite`, so a refused write
@@ -76,7 +98,9 @@ const useBodySchema = (defaultBody: RichTextDocument) => {
  * shows the version-conflict alert. Lazy-loaded by `ContentCommentComposer`.
  */
 const ContentCommentComposerForm = (props: ContentCommentComposerFormProps) => {
-  const { autoFocus, hideLabel, label, onCancel, onDone, unavailable } = props;
+  const { autoFocus, hideLabel, label, onCancel, onDone } = props;
+  const isRestricted = useIsPostingRestricted();
+  const isUnavailable = props.unavailable !== undefined || isRestricted;
   const t = useTranslations("core.comments");
   const { comments } = useContentCommentsContext();
   const reveal = useCommentReveal();
@@ -136,11 +160,12 @@ const ContentCommentComposerForm = (props: ContentCommentComposerFormProps) => {
 
   return (
     <div className="flex flex-col gap-3">
-      {unavailable ? (
+      {props.unavailable ? (
         <Alert variant="destructive">
-          <AlertDescription>{unavailable}</AlertDescription>
+          <AlertDescription>{props.unavailable}</AlertDescription>
         </Alert>
       ) : null}
+      <ContentRestrictionNotice />
       {write.conflict}
       {props.mode === "edit" && props.editable.proposed ? (
         <Alert>
@@ -157,6 +182,15 @@ const ContentCommentComposerForm = (props: ContentCommentComposerFormProps) => {
               <AutoFormEditor
                 {...fieldProps}
                 format="json"
+                uploads={
+                  comments.uploadContentType
+                    ? {
+                        contentType: comments.uploadContentType,
+                        files: true,
+                        videos: true,
+                      }
+                    : undefined
+                }
                 label={label}
                 labelClassName={hideLabel ? "sr-only" : undefined}
                 onEditor={
@@ -181,18 +215,19 @@ const ContentCommentComposerForm = (props: ContentCommentComposerFormProps) => {
         onSubmit={onSubmit}
       >
         <div className="flex flex-wrap items-center gap-2">
-          {unavailable ? null : (
-            <AutoFormSubmitButton>
-              {props.mode === "edit" ? (
-                <CheckIcon aria-hidden="true" />
-              ) : (
-                <SendHorizontalIcon aria-hidden="true" />
-              )}
-              {props.mode === "edit" ? t("form.save") : t("form.submit")}
-            </AutoFormSubmitButton>
-          )}
+          {isUnavailable ? null : <ComposerSubmitButton mode={props.mode} />}
           {onCancel ? (
-            <Button onClick={onCancel} type="button" variant="ghost">
+            <Button
+              onClick={event => {
+                // The form unmounts: keep the reader's place on the comment.
+                const comment =
+                  event.currentTarget.closest<HTMLElement>("li[tabindex]");
+                onCancel();
+                comment?.focus({ preventScroll: true });
+              }}
+              type="button"
+              variant="ghost"
+            >
               {t("form.cancel")}
             </Button>
           ) : null}

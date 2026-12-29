@@ -65,7 +65,7 @@ const OgGlow = ({ theme }: { theme: OgImageTheme }): ReactElement => (
   <>
     <div
       style={{
-        background: `radial-gradient(circle at 50% 50%, ${easedFade(theme.accent, 0.9, 0, 70)})`,
+        background: `radial-gradient(circle at 50% 50%, ${easedFade(theme.accent, 0.9 * (theme.glowOpacity ?? 1), 0, 70)})`,
         bottom: -GLOW_SIZE / 2 + 40,
         display: "flex",
         height: GLOW_SIZE,
@@ -76,7 +76,7 @@ const OgGlow = ({ theme }: { theme: OgImageTheme }): ReactElement => (
     />
     <div
       style={{
-        background: `radial-gradient(circle at 50% 50%, ${easedFade(theme.accent, 0.5, 0, 70)})`,
+        background: `radial-gradient(circle at 50% 50%, ${easedFade(theme.accent, 0.5 * (theme.glowOpacity ?? 1), 0, 70)})`,
         display: "flex",
         height: GLOW_SIZE * 0.7,
         position: "absolute",

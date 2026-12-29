@@ -1,0 +1,152 @@
+---
+title: Apple
+description: Add Sign in with Apple to VitNode with a Services ID, a signing key, an HTTPS return URL and the Apple SSO adapter.
+icon: AppleLogo
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+
+import loginButtons from './icons/login-sso-buttons.webp'
+
+Add an **Apple** button to `/login` and `/register`. Visitors can share their real email or a private relay address, and VitNode accepts both.
+
+## Before you begin
+
+- A running VitNode app. [SSO](/docs/dev/sso) explains [where the API config and `.env` live](/docs/dev/sso#where-the-files-live) and how accounts link.
+- A paid [Apple Developer Program](https://developer.apple.com/programs/) membership. Free accounts can't create Sign in with Apple keys.
+- A public **HTTPS domain**. Apple rejects `http://`, IP addresses and `localhost` return URLs, so local work needs a [tunnel](#develop-locally).
+
+## Create the Apple app
+
+<Steps>
+<Step>
+
+### Create an App ID
+
+In [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list), add an **App IDs** identifier of type **App** with a bundle ID such as `com.example.forum`. Tick **Sign in with Apple** under capabilities. This is the primary App ID.
+
+</Step>
+
+<Step>
+
+### Create a Services ID
+
+Add an identifier of type **Services IDs**, for example `com.example.forum.web`. This identifier is the client ID. Its description is what visitors see on Apple's consent screen.
+
+</Step>
+
+<Step>
+
+### Register the domain and return URL
+
+Open the Services ID, tick **Sign in with Apple** and press **Configure**. Choose the primary App ID, then add:
+
+| Field       | Value                                     |
+| ----------- | ----------------------------------------- |
+| Domains     | `your-domain.com`                         |
+| Return URLs | `https://your-domain.com/login/sso/apple` |
+
+{/* Image prompt: The Apple Developer "Web Authentication Configuration" dialog for a Services ID, with a primary App ID selected, "your-domain.com" in Domains and Subdomains and "https://your-domain.com/login/sso/apple" in Return URLs, light theme, 1100x600. */}
+
+</Step>
+
+<Step>
+
+### Create a key
+
+Under **Keys**, add a key with **Sign in with Apple** for the same primary App ID. Download the `.p8` file, which Apple offers **once**, and note the **Key ID**. Your **Team ID** is under **Membership details**.
+
+</Step>
+</Steps>
+
+## Set the environment variables
+
+| Variable            | Value                                                       |
+| ------------------- | ----------------------------------------------------------- |
+| `APPLE_CLIENT_ID`   | The Services ID, not the App ID                             |
+| `APPLE_TEAM_ID`     | The 10-character Team ID                                    |
+| `APPLE_KEY_ID`      | The 10-character Key ID                                     |
+| `APPLE_PRIVATE_KEY` | The `.p8` contents, with `\n` for line breaks               |
+| `VITNODE_WEB_URL`   | Your HTTPS site, matching the return URL                    |
+
+```bash title=".env"
+APPLE_CLIENT_ID=com.example.forum.web # [!code ++]
+APPLE_TEAM_ID=A1B2C3D4E5 # [!code ++]
+APPLE_KEY_ID=F6G7H8I9J0 # [!code ++]
+APPLE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nMIGT...\n-----END PRIVATE KEY-----" # [!code ++]
+VITNODE_WEB_URL=https://your-domain.com
+```
+
+Apple's token endpoint needs a client secret: a short ES256 JWT signed with the key. The adapter creates it, keeps it for 24 hours and renews it, so you never rotate it by hand.
+
+## Register the adapter
+
+Add `AppleSSOApiPlugin` to `authorization.ssoAdapters` in the API's `vitnode.api.config.ts`, then restart the dev server. No `authorization` block yet? Copy the one from [SSO](/docs/dev/sso#add-the-adapter-to-ssoadapters).
+
+```ts title="src/vitnode.api.config.ts (excerpt)"
+import { AppleSSOApiPlugin } from '@vitnode/api/adapters/sso/apple' // [!code ++]
+import { buildApiConfig } from '@vitnode/api/vitnode.config'
+
+export const vitNodeApiConfig = buildApiConfig({
+  // ...
+  authorization: {
+    ssoAdapters: [
+      // ...
+      // [!code ++:6]
+      AppleSSOApiPlugin({
+        clientId: process.env.APPLE_CLIENT_ID,
+        teamId: process.env.APPLE_TEAM_ID,
+        keyId: process.env.APPLE_KEY_ID,
+        privateKey: process.env.APPLE_PRIVATE_KEY,
+      }),
+    ],
+  },
+})
+```
+
+## Check the result
+
+Open `/login` on your HTTPS domain and press **Apple** under **Continue with**. Apple asks whether to share or hide the email, then you return to `/login/sso/apple` and are signed in.
+
+<ImgDocs
+  alt="The login page with provider buttons under Continue with, next to the email and password form"
+  src={loginButtons}
+/>
+
+| Problem                                       | Cause                                                                                                   |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `invalid_client`                              | The Services ID, Team ID, Key ID and key don't belong together, or `APPLE_CLIENT_ID` is the App ID       |
+| "Invalid redirect_uri" on Apple's page        | The return URL isn't on the Services ID, or `VITNODE_WEB_URL` differs from it                          |
+| The callback says the request expired         | The sign-in started on another host than it returned to, such as `localhost` and the tunnel            |
+| `Missing Apple ...` in the server log         | A variable is unset. A missing client ID fails on click; the others fail after Apple's screen          |
+
+## Develop locally
+
+Expose the dev server through an HTTPS tunnel, such as Cloudflare Tunnel or ngrok, and use that host everywhere:
+
+```bash title=".env"
+VITNODE_WEB_URL=https://forum-dev.example.com
+VITNODE_API_URL=https://forum-dev.example.com
+```
+
+Add `forum-dev.example.com` to the Services ID's domains and `https://forum-dev.example.com/login/sso/apple` to its return URLs.
+
+## How Apple's callback works
+
+Because VitNode asks for the name and email, Apple returns with a cross-site `POST` (`response_mode=form_post`). Browsers don't send VitNode's `SameSite=Lax` sign-in cookie with it. The request middleware from `createVitNodeStart` answers with a `303` redirect to the same URL as a `GET`, which carries the cookie.
+
+The state is still checked against the browser that started the sign-in. Only `code`, `state`, `error` and the name from Apple's `user` field are forwarded.
+
+## Scopes and profile fields
+
+| Setting        | Value                                                         |
+| -------------- | ------------------------------------------------------------- |
+| Scopes         | `name email`                                                  |
+| Account ID     | ID token `sub`, stable per developer team                     |
+| Email trusted  | only with `email_verified: true`                              |
+| Profile fields | first name, last name                                         |
+| ID token       | RS256 signature, issuer, audience, expiry and nonce validated |
+
+Apple sends the name only on the **first** authorization. VitNode uses it as the new account's name, or "Apple user" when hidden. A later [import from Connected accounts](/docs/dev/sso/connected-accounts) finds no name.
+
+Private relay addresses (`...@privaterelay.appleid.com`) are real, verified inboxes. To email them, register your sending domain under **Sign in with Apple for Email Communication**.

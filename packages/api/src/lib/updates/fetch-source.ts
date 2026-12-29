@@ -4,6 +4,7 @@ import { lookup as dnsLookup } from "node:dns";
 import { request as httpsRequest } from "node:https";
 import { isIP } from "node:net";
 
+import { readBoundedChunks } from "../read-bounded-chunks";
 import { isPublicIpAddress, publicOnlyLookup } from "../remote-image";
 
 export const UPDATE_SOURCE_MAX_BYTES = 1024 * 1024;
@@ -157,29 +158,6 @@ const assertFetchableUrl = async (
   }
 };
 
-const readCapped = async (
-  body: AsyncIterable<Uint8Array>,
-  maxBytes: number,
-): Promise<Uint8Array> => {
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-
-  for await (const chunk of body) {
-    size += chunk.byteLength;
-    if (size > maxBytes) throw new UpdateSourceError("too_large");
-    chunks.push(chunk);
-  }
-
-  const bytes = new Uint8Array(size);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-
-  return bytes;
-};
-
 const transportFailure = (
   error: unknown,
   signal: AbortSignal,
@@ -297,7 +275,14 @@ export const fetchUpdateSource = async (
 
     let bytes: Uint8Array;
     try {
-      bytes = await readCapped(response.body, maxBytes);
+      const { chunks, size } = await readBoundedChunks(
+        response.body,
+        maxBytes,
+        () => {
+          throw new UpdateSourceError("too_large");
+        },
+      );
+      bytes = chunks.length === 1 ? chunks[0] : Buffer.concat(chunks, size);
     } catch (error) {
       response.destroy();
       cancel?.throwIfAborted();

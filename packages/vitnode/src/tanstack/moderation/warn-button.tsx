@@ -1,6 +1,6 @@
 import type { ContentTarget } from "@vitnode/api/content/target";
 
-import { TriangleAlertIcon } from "lucide-react";
+import { WarningIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -8,10 +8,10 @@ import type { IssuedWarning } from "@/views/moderation/warnings/warnings-api";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { Skeleton } from "@/components/ui/skeleton";
+import { WarnDialogSkeleton } from "@/views/moderation/warnings/warn-dialog-frame";
 
 import { RouteMessages } from "../i18n/route-messages";
-import { REPORT_NAMESPACES } from "./report-button";
+import { REPORT_NAMESPACES } from "./namespaces";
 
 const WarnDialogContent = React.lazy(
   async () => await import("@/views/moderation/warnings/warn-dialog-content"),
@@ -36,34 +36,21 @@ export interface WarnDialogProps {
 
 const WarnDialogInner = ({ onOpenChange, open, ...props }: WarnDialogProps) => (
   <Dialog onOpenChange={onOpenChange} open={open}>
-    <DialogContent className="flex flex-col gap-0 p-0 sm:max-w-4xl">
-      {open ? (
-        <React.Suspense
-          fallback={
-            <div
-              aria-busy="true"
-              className="grid md:grid-cols-[17rem_minmax(0,1fr)]"
-            >
-              <div className="bg-muted/50 flex flex-col gap-6 border-b p-6 md:border-e md:border-b-0">
-                <Skeleton className="size-12 rounded-full" />
-                <Skeleton className="h-7 w-40" />
-              </div>
-              <div className="flex flex-col gap-5 p-6">
-                <Skeleton className="h-6 w-1/2" />
-                <Skeleton className="h-14 w-full" />
-                <Skeleton className="h-32 w-full" />
-              </div>
-            </div>
-          }
-        >
-          <WarnDialogContent
-            {...props}
-            onClose={() => {
-              onOpenChange(false);
-            }}
+    <DialogContent className="flex flex-col sm:max-w-4xl" framed>
+      <React.Suspense
+        fallback={
+          <WarnDialogSkeleton
+            withAlert={!!props.content || props.reportId != null}
           />
-        </React.Suspense>
-      ) : null}
+        }
+      >
+        <WarnDialogContent
+          {...props}
+          onClose={() => {
+            onOpenChange(false);
+          }}
+        />
+      </React.Suspense>
     </DialogContent>
   </Dialog>
 );
@@ -156,7 +143,7 @@ const WarnAuthorButtonLabel = ({
       onClick={onClick}
       variant="outline"
     >
-      <TriangleAlertIcon aria-hidden="true" />
+      <WarningIcon aria-hidden="true" weight="duotone" />
       {t("button")}
     </Button>
   );

@@ -1,4 +1,4 @@
-import { BracesIcon } from "lucide-react";
+import { BracketsCurlyIcon } from "@phosphor-icons/react/ssr";
 
 import { Badge } from "@/components/ui/badge";
 import {
@@ -26,10 +26,11 @@ export const MetadataCell = ({
   return (
     <Popover>
       <PopoverTrigger
+        aria-label={`${title} (${keys.length})`}
         nativeButton={false}
         render={<Badge className="cursor-pointer gap-1" variant="secondary" />}
       >
-        <BracesIcon />
+        <BracketsCurlyIcon aria-hidden />
         {keys.length}
       </PopoverTrigger>
       <PopoverContent className="w-80">

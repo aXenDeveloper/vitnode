@@ -1,0 +1,86 @@
+---
+title: Change a task payload
+description: Change a VitNode queue task's Zod payload schema without failing rows already queued, and what happens to a stored payload it rejects.
+icon: File
+---
+
+The worker parses each queued row's stored JSON with the task's **current** schema, so a schema change also applies to rows queued before it. This guide adds a field to the `announce-note` task without failing the rows already waiting.
+
+## Before you begin
+
+- The `announce-note` task from [Queue](/docs/dev/advanced/queue), registered in a top-level module's `queueTasks`.
+
+## Rules for a compatible change
+
+| Change                                   | Safe for queued rows? | Do instead                                                                           |
+| ---------------------------------------- | --------------------- | ------------------------------------------------------------------------------------ |
+| Add a field with `.optional()` or `.default()` | Yes             | -                                                                                    |
+| Remove a field                           | Yes                   | `z.object` drops unknown keys, so old rows still parse                               |
+| Add a required field                     | No                    | Give it a `.default()`, or make it optional and handle `undefined`                   |
+| Narrow a field, such as `.min(3)` on a string | No              | Accept the old values, or drain the queue first                                      |
+| Rename the task, or move it to another plugin | No              | Keep `name` and the plugin id. Rows are matched to the handler by both               |
+| Change what the payload means            | No                    | Register a new task with a new `name`, and keep the old one until its rows are gone |
+
+<Steps>
+
+<Step>
+
+### Add an optional field
+
+Give the task a `channel` that old rows do not have. `.default()` fills it in when the worker parses a row queued before the change:
+
+```ts title="plugins/site-notes/src/api/tasks/announce-note.task.ts"
+export const announceNoteTask = buildQueueTask({
+  name: "announce-note",
+  payload: z.object({
+    noteId: z.number().int().positive(),
+    channel: z.enum(["log", "email"]).default("log"), // [!code ++]
+  }),
+  maxAttempts: 5,
+  handler: async (c, { noteId, channel }) => {
+    // channel is "log" for rows queued before this change
+  },
+});
+```
+
+Keep `name` as it was. The change applies when the API restarts. Nothing is migrated, and rows keep their JSON.
+
+</Step>
+
+<Step>
+
+### Dispatch the new field
+
+`dispatch` accepts the schema's input, so `channel` is optional where you queue the task:
+
+```ts
+await c
+  .get("queue")
+  .dispatch(announceNoteTask, { noteId: id, channel: "email" });
+```
+
+</Step>
+
+</Steps>
+
+## Check the result
+
+1. Build the plugin (a running dev server is enough), then run `vitnode inspect jobs` inside it. The `announce-note` row shows `payload schema` in the **Contract** column and `site-notes` as its **Owner**. The command never prints payloads.
+2. Dispatch the task and run the processor, as in [Check the result](/docs/dev/advanced/queue#check-the-result). It completes as before.
+3. Optional: insert a row the schema rejects, with `noteId` as a string. With the Docker database from Setup, run this from the workspace root:
+
+   ```bash
+   docker compose -p my-vitnode-vitnode-dev exec -T database psql -U root -d vitnode -c "INSERT INTO core_queue (\"pluginId\", name, \"maxAttempts\", payload) VALUES ('site-notes', 'announce-note', 5, '{\"noteId\": \"3\"}');"
+   ```
+
+   After the next processor run, **Debug Panel → Queue** shows it as **failed** with `1/5` attempts and `Invalid payload: payload.noteId: invalid_type (expected number)`.
+
+## What happens to an invalid stored payload
+
+| Case | Result |
+| --- | --- |
+| The schema rejects the stored payload | The row becomes **failed** at once, skipping the remaining attempts and backoff, since a retry can't change stored data. It is kept, so you can find it in the Debug Panel and dispatch a corrected task. |
+| The schema throws, such as an async refinement whose database query fails | Not a validation failure. The attempt fails and is retried like any handler error. |
+| The task is no longer registered, such as after a rename | Retried with `No handler registered for queue task "site-notes:announce-note"` until it runs out of attempts. |
+
+The error names each issue's path and code, never the value, so a payload holding an email address doesn't leak into logs. [Queue reference](/docs/dev/advanced/queue-reference#errors) lists every registration and dispatch error.

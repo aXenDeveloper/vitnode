@@ -16,6 +16,7 @@ import type {
 } from "../types";
 import type { ContentAdvancedStore } from "./advanced-store";
 import type { ContentEditorialOutcome } from "./editorial-service";
+import type { ContentFileReferenceOptions } from "./files";
 import type { ContentLanguage } from "./language-resolver";
 import type { ContentDatabase } from "./service";
 import type { ContentTranslationEditorialOutcome } from "./translation-editorial-service";
@@ -126,9 +127,11 @@ export interface ContentDuplicateDependencies {
 }
 
 export interface ContentDuplicateWriter<TBase, TTranslation> {
+  /** `held` reads the source's values, whose files the copy may keep. */
   base: (
     values: Record<string, unknown>,
     tx: ContentDatabase,
+    held: ContentFileReferenceOptions["existing"],
   ) => Promise<TBase>;
   idOf: (base: TBase) => ContentId;
   translation: (
@@ -136,6 +139,7 @@ export interface ContentDuplicateWriter<TBase, TTranslation> {
     locale: string,
     values: Record<string, unknown>,
     tx: ContentDatabase,
+    held: ContentFileReferenceOptions["existing"],
   ) => Promise<TTranslation>;
 }
 
@@ -623,6 +627,12 @@ export const runContentDuplicate = async <TBase, TTranslation>(
       ? await translation.model().findManyRowsForItem(id, { tx })
       : [];
 
+    const held = async (): Promise<Values[]> =>
+      await Promise.resolve([
+        source,
+        ...sourceTranslations.map(row => row.values as Values),
+      ]);
+
     const sourceLocales = new Set(
       sourceTranslations.map(row => row.locale.toLowerCase()),
     );
@@ -659,7 +669,7 @@ export const runContentDuplicate = async <TBase, TTranslation>(
       tx,
       slugPlans(sharedFields, copied, source, overrides),
       { languageId: null, locale: null },
-      async (db, slugs) => await writer.base({ ...copied, ...slugs }, db),
+      async (db, slugs) => await writer.base({ ...copied, ...slugs }, db, held),
     );
     const itemId = writer.idOf(base);
 
@@ -707,6 +717,7 @@ export const runContentDuplicate = async <TBase, TTranslation>(
               row.locale,
               { ...values, ...slugs },
               db,
+              held,
             ),
         ),
       );

@@ -1,23 +1,23 @@
 import type { ReactElement } from "react";
 
-import { cn } from "cn";
 import {
-  Columns2Icon,
+  ColumnsIcon,
   CrosshairIcon,
-  GripVerticalIcon,
-  SearchIcon,
+  SquaresFourIcon,
   XIcon,
-} from "lucide-react";
-import { useId, useMemo, useRef, useState } from "react";
+} from "@phosphor-icons/react/ssr";
+import { cn } from "cn";
+import { useMemo, useState } from "react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
+import { Card, CardHeader, CardPanel, CardTitle } from "@/components/ui/card";
+import { TooltipWithContent } from "@/components/ui/tooltip";
 import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "@/components/ui/input-group";
+  WIDGET_OPTION_CLASS,
+  WidgetPickerSearch,
+  WidgetOptionBody,
+} from "@/components/widget-picker";
 
 import type {
   AreaCatalogEntry,
@@ -31,10 +31,6 @@ import {
   groupBlockCatalog,
   mergeBlockCatalogs,
 } from "../block-picker/catalog";
-import {
-  BLOCK_CATALOG_CARD_CLASS,
-  BlockCatalogEntryCard,
-} from "../block-picker/entry-card";
 import { useVisualEditor } from "../context";
 import {
   useAreaCatalogDraggable,
@@ -46,15 +42,8 @@ import { insertTargetScope } from "./insert-target";
 import { EditorPanelHeader } from "./panel-header";
 
 const CATALOG_ITEM_CLASS = cn(
-  BLOCK_CATALOG_CARD_CLASS,
-  "group/entry focus-visible:border-ring focus-visible:ring-ring/50 enabled:hover:bg-muted/40 enabled:hover:border-input data-dragging:border-primary/50 cursor-grab border-solid transition-[background-color,border-color,opacity] duration-150 ease-out outline-none focus-visible:ring-3 enabled:active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-50 data-dragging:border-dashed data-dragging:opacity-50 motion-reduce:transition-none",
-);
-
-const DragHint = (): ReactElement => (
-  <GripVerticalIcon
-    aria-hidden="true"
-    className="text-muted-foreground size-4 shrink-0 opacity-0 transition-opacity duration-150 group-focus-visible/entry:opacity-100 group-enabled/entry:group-hover/entry:opacity-100"
-  />
+  WIDGET_OPTION_CLASS,
+  "group/entry enabled:hover:bg-muted enabled:hover:text-foreground enabled:active:bg-foreground/10 data-dragging:bg-primary/5 ease-fluid focus-visible:outline-ring cursor-grab transition-[background-color,opacity] duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 enabled:active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-50 data-dragging:opacity-50 motion-reduce:transition-none",
 );
 
 const BlockCatalogItem = ({
@@ -81,11 +70,7 @@ const BlockCatalogItem = ({
       ref={setNodeRef}
       type="button"
     >
-      <BlockCatalogEntryCard
-        entry={entry}
-        icon={<BlockGlyph icon={entry.icon} />}
-      />
-      <DragHint />
+      <WidgetOptionBody entry={entry} icon={<BlockGlyph icon={entry.icon} />} />
     </button>
   );
 };
@@ -115,8 +100,10 @@ const AreaCatalogItem = ({
       ref={setNodeRef}
       type="button"
     >
-      <BlockCatalogEntryCard entry={area} icon={<Columns2Icon />} />
-      <DragHint />
+      <WidgetOptionBody
+        entry={area}
+        icon={<ColumnsIcon aria-hidden weight="duotone" />}
+      />
     </button>
   );
 };
@@ -130,7 +117,11 @@ const InsertTargetChip = (): null | ReactElement => {
 
   return (
     <div className="bg-primary/10 text-primary animate-in fade-in slide-in-from-top-1 flex items-center gap-2 rounded-md py-1 ps-2.5 pe-1 duration-150 ease-out motion-reduce:animate-none">
-      <CrosshairIcon aria-hidden="true" className="size-3.5 shrink-0" />
+      <CrosshairIcon
+        aria-hidden="true"
+        className="size-3.5 shrink-0"
+        weight="duotone"
+      />
 
       <span className="min-w-0 flex-1 truncate text-xs leading-relaxed font-medium">
         {scope === "area"
@@ -138,17 +129,18 @@ const InsertTargetChip = (): null | ReactElement => {
           : t("insert_for", { zone: zoneDisplayName(insertTarget.zoneId) })}
       </span>
 
-      <Button
-        aria-label={t("insert_clear")}
-        className="text-primary hover:bg-primary/15 hover:text-primary"
-        onClick={() => {
-          setInsertTarget(null);
-        }}
-        size="icon-xs"
-        variant="ghost"
-      >
-        <XIcon />
-      </Button>
+      <TooltipWithContent text={t("insert_clear")}>
+        <Button
+          aria-label={t("insert_clear")}
+          onClick={() => {
+            setInsertTarget(null);
+          }}
+          size="icon-xs"
+          variant="ghost"
+        >
+          <XIcon aria-hidden />
+        </Button>
+      </TooltipWithContent>
     </div>
   );
 };
@@ -157,8 +149,6 @@ export const AvailableBlocksPanel = (): ReactElement => {
   const t = useTranslations("core.editor");
   const { insertTarget, state } = useVisualEditor();
   const [query, setQuery] = useState("");
-  const searchId = useId();
-  const inputRef = useRef<HTMLInputElement | null>(null);
 
   const catalog = useMemo(() => {
     const targeted = insertTarget
@@ -201,58 +191,29 @@ export const AvailableBlocksPanel = (): ReactElement => {
     <div className="flex flex-col">
       <EditorPanelHeader
         description={t("picker.hint")}
+        icon={<SquaresFourIcon aria-hidden weight="duotone" />}
         title={t("available_blocks")}
       >
         <InsertTargetChip />
       </EditorPanelHeader>
 
-      <div className="flex flex-col gap-5 p-4">
-        <div className="flex flex-col gap-2">
-          <label className="sr-only" htmlFor={searchId}>
-            {t("picker.search")}
-          </label>
+      <div className="flex flex-col gap-3 px-3 pb-4">
+        <WidgetPickerSearch
+          clearLabel={t("picker.clear")}
+          label={t("picker.search")}
+          query={query}
+          setQuery={setQuery}
+        />
 
-          <InputGroup>
-            <InputGroupInput
-              className="[&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
-              id={searchId}
-              onChange={event => {
-                setQuery(event.target.value);
-              }}
-              placeholder={t("picker.search")}
-              ref={inputRef}
-              type="search"
-              value={query}
-            />
-            <InputGroupAddon>
-              <SearchIcon />
-            </InputGroupAddon>
-            {query.length > 0 && (
-              <InputGroupAddon align="inline-end">
-                <InputGroupButton
-                  aria-label={t("picker.clear")}
-                  onClick={() => {
-                    setQuery("");
-                    inputRef.current?.focus();
-                  }}
-                  size="icon-xs"
-                >
-                  <XIcon />
-                </InputGroupButton>
-              </InputGroupAddon>
-            )}
-          </InputGroup>
-        </div>
-
-        {groups.length > 0 ? (
-          <div className="flex flex-col gap-5">
-            {groups.map(group => (
-              <section className="flex flex-col gap-2" key={group.id}>
-                <h3 className="text-muted-foreground text-xs leading-relaxed font-medium tracking-wider uppercase">
-                  {group.label}
-                </h3>
-
-                <ul className="flex flex-col gap-2">
+        {groups.length > 0
+          ? groups.map(group => (
+              <Card key={group.id} render={<section />} size="sm">
+                <CardHeader>
+                  <CardTitle className="first-letter:uppercase" render={<h3 />}>
+                    {group.label}
+                  </CardTitle>
+                </CardHeader>
+                <CardPanel render={<ul />}>
                   {group.kind === "layout" ? (
                     <li>
                       <AreaCatalogItem area={group.area} />
@@ -264,11 +225,10 @@ export const AvailableBlocksPanel = (): ReactElement => {
                       </li>
                     ))
                   )}
-                </ul>
-              </section>
-            ))}
-          </div>
-        ) : null}
+                </CardPanel>
+              </Card>
+            ))
+          : null}
 
         {notice === null ? null : (
           <p

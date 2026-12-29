@@ -1,6 +1,9 @@
+import {
+  ArrowDownIcon,
+  ClockCounterClockwiseIcon,
+} from "@phosphor-icons/react/ssr";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { AI_USAGE_TONE_BAR, aiUsageTone } from "@vitnode/api/lib/ai/usage-tone";
-import { HistoryIcon, RotateCwIcon } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
 
 import { AiActionIcon } from "@/components/ai/action-icon";
@@ -14,31 +17,19 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
-import {
-  Frame,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@/components/ui/frame";
 import { Progress, ProgressLabel } from "@/components/ui/progress";
-import { Spinner } from "@/components/ui/spinner";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   type AiActionTranslate,
   translateAiActionText,
 } from "@/lib/ai/action-text";
 import { formatAiPoints } from "@/lib/ai/format-points";
 import { aiRunStatusVariant, isAiRunStatus } from "@/lib/ai/run-status";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 
 import type { AiHistoryItem, AiUsage, AiUsageAction } from "./ai-usage-query";
 
+import { SettingsGroup } from "../settings-group";
 import {
   AiPointsBreakdown,
   AiUnlimitedPointsSummary,
@@ -223,36 +214,31 @@ const AiFeatureRunsContent = ({
 
   if (runs.isPending) {
     return (
-      <div className="flex justify-center py-2">
-        <Spinner />
+      <div aria-busy="true" className="divide-y border-y">
+        {[0, 1, 2].map(row => (
+          <div className="flex justify-between gap-3 py-2" key={row}>
+            <Skeleton className="h-4 w-24" />
+            <Skeleton className="h-4 w-16" />
+          </div>
+        ))}
       </div>
     );
   }
 
-  if (runs.isError) {
+  if (runs.isLoadingError) {
     return (
-      <Empty className="border" role="alert">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <HistoryIcon aria-hidden="true" />
-          </EmptyMedia>
-          <EmptyTitle>{t("runs_error.title")}</EmptyTitle>
-          <EmptyDescription>{t("runs_error.desc")}</EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
-          <Button
-            isLoading={runs.isFetching}
-            onClick={() => {
-              void runs.refetch();
-            }}
-            size="sm"
-            variant="outline"
-          >
-            <RotateCwIcon aria-hidden="true" />
-            {t("retry")}
-          </Button>
-        </EmptyContent>
-      </Empty>
+      <LoadErrorEmpty
+        className="border"
+        description={t("runs_error.desc")}
+        icon={<ClockCounterClockwiseIcon aria-hidden="true" />}
+        retry={{
+          isLoading: runs.isFetching,
+          label: t("retry"),
+          onClick: () => void runs.refetch(),
+          size: "sm",
+        }}
+        title={t("runs_error.title")}
+      />
     );
   }
 
@@ -269,6 +255,11 @@ const AiFeatureRunsContent = ({
           <AiFeatureRunRow item={item} key={item.id} />
         ))}
       </ul>
+      {runs.isFetchNextPageError ? (
+        <p className="text-destructive text-sm leading-relaxed" role="alert">
+          {t("runs_error.title")}
+        </p>
+      ) : null}
       {runs.hasNextPage ? (
         <Button
           className="self-start"
@@ -279,6 +270,7 @@ const AiFeatureRunsContent = ({
           size="sm"
           variant="ghost"
         >
+          <ArrowDownIcon aria-hidden="true" />
           {t("show_more")}
         </Button>
       ) : null}
@@ -325,13 +317,13 @@ const AiFeatureRow = ({
 
   return (
     <AccordionItem value={action.key}>
-      <AccordionTrigger className="min-w-0 items-center gap-3 px-4 py-3">
+      <AccordionTrigger className="min-w-0 items-center gap-3 py-4">
         <span className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
           <AiActionIcon enabled={!isFull} icon={action.icon} />
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="truncate font-medium">{title}</span>
+            <span className="font-medium wrap-anywhere">{title}</span>
             {description ? (
-              <span className="text-muted-foreground line-clamp-2 text-xs leading-relaxed font-normal text-pretty">
+              <span className="text-muted-foreground line-clamp-2 text-sm leading-relaxed font-normal text-pretty">
                 {description}
               </span>
             ) : null}
@@ -344,7 +336,7 @@ const AiFeatureRow = ({
           </span>
         </span>
       </AccordionTrigger>
-      <AccordionContent className="flex flex-col gap-3 px-4 sm:ps-16">
+      <AccordionContent className="flex flex-col gap-3 sm:ps-12">
         <p className="text-muted-foreground leading-relaxed text-pretty">
           {action.dailyLimit === null
             ? t("no_limit_desc")
@@ -366,25 +358,22 @@ export const AiFeaturesContent = ({
   const t = useTranslations("core.auth.settings.ai.features");
 
   return (
-    <Frame>
-      <FrameHeader>
-        <FrameTitle render={<h2 />}>{t("title")}</FrameTitle>
-      </FrameHeader>
+    <SettingsGroup list={false} section="ai-features" title={t("title")}>
       {actions.length === 0 ? (
-        <FramePanel className="gap-1 p-6 text-center">
+        <div className="flex flex-col gap-1 py-4">
           <p className="text-sm font-medium">{t("empty_title")}</p>
           <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
             {t("empty_desc")}
           </p>
-        </FramePanel>
+        </div>
       ) : (
-        <FramePanel render={<Accordion />}>
+        <Accordion>
           {actions.map(action => (
             <AiFeatureRow action={action} key={action.key} userId={userId} />
           ))}
-        </FramePanel>
+        </Accordion>
       )}
-    </Frame>
+    </SettingsGroup>
   );
 };
 
@@ -392,14 +381,11 @@ const AiPointsFrame = ({ usage }: { usage: AiUsage }) => {
   const t = useTranslations("core.auth.settings.ai.overview");
 
   return (
-    <Frame>
-      <FrameHeader>
-        <FrameTitle render={<h2 />}>{t("title")}</FrameTitle>
-      </FrameHeader>
-      <FramePanel className="p-4">
+    <SettingsGroup list={false} section="ai-points" title={t("title")}>
+      <div className="py-4">
         <AiPointsContent usage={usage} />
-      </FramePanel>
-    </Frame>
+      </div>
+    </SettingsGroup>
   );
 };
 
@@ -410,7 +396,7 @@ export const AiUsageContent = ({
   usage: AiUsage;
   userId: number;
 }) => (
-  <div className="flex flex-col gap-6">
+  <div className="flex flex-col gap-5">
     <AiPointsFrame usage={usage} />
     <AiUsageNoticeContent usage={usage} />
     <AiFeaturesContent actions={usage.actions} userId={userId} />

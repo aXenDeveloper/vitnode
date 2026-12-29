@@ -1,5 +1,6 @@
 import { buildRoute } from "@/builders";
 import { SsoConnectionModel } from "@/models/sso-connection";
+import { jsonBody } from "@/modules/openapi";
 
 import { requireSignedInUser } from "../../../passkeys/lib/failure";
 import {
@@ -15,10 +16,7 @@ export const ssoPreferencesRoute = buildRoute({
       "Choose which connected provider each profile field comes from (null keeps it managed manually), and whether signing in through a provider updates those fields.",
     path: "/preferences",
     request: {
-      body: {
-        required: true,
-        content: { "application/json": { schema: zodSsoPreferencesSchema } },
-      },
+      body: jsonBody(zodSsoPreferencesSchema),
     },
     responses: {
       200: { description: "Preferences saved" },

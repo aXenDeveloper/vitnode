@@ -1,9 +1,11 @@
 import {
   useInfiniteQuery,
+  useQuery,
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import { hasStaffPermission } from "@vitnode/api/lib/staff-permission";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -15,10 +17,14 @@ import {
   useAdminStaffPermission,
   useAdminStaffPermissions,
 } from "@/components/staff-permission/provider";
+import { useAdminPermission } from "@/tanstack/admin/permissions";
 import { AiUserOverrideCardContent } from "@/views/admin/views/core/ai/access/user-override-card-content";
 import { ADMIN_AI_PERMISSIONS } from "@/views/admin/views/core/ai/ai-permissions";
 import { isAdminMutationError } from "@/views/admin/views/core/shared/admin-mutation";
-import { ADMIN_USER_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
+import {
+  ADMIN_ROLE_PERMISSIONS,
+  ADMIN_USER_PERMISSIONS,
+} from "@/views/admin/views/core/shared/admin-permissions";
 import {
   cancelAdminAccountDeletion,
   deleteAdminUser,
@@ -32,11 +38,18 @@ import {
 } from "@/views/admin/views/core/users/detail/user-delete-card";
 import { UserDetailContent } from "@/views/admin/views/core/users/detail/user-detail-content";
 import { UserDevicesCard } from "@/views/admin/views/core/users/detail/user-devices";
+import { canManageAdminUserHolds } from "@/views/admin/views/core/users/detail/user-holds-query";
 import { UserNotificationsPanel } from "@/views/admin/views/core/users/detail/user-notifications";
 import { UserPresenceCard } from "@/views/admin/views/core/users/detail/user-presence";
+import { UserProfileFieldsCard } from "@/views/admin/views/core/users/detail/user-profile-fields";
 import { canEditAdminUser } from "@/views/admin/views/core/users/detail/user-query";
 import { UserSecurityPanel } from "@/views/admin/views/core/users/detail/user-security";
+import { UserTermsCard } from "@/views/admin/views/core/users/detail/user-terms";
 import { adminUserTimelineQueryOptions } from "@/views/admin/views/core/users/detail/user-timeline-query";
+import { canResetAdminUserMfa } from "@/views/admin/views/core/users/detail/user-two-factor";
+import { searchAdminUsersInBrowser } from "@/views/admin/views/core/users/list/users-query";
+import { adminUserRoleGrantsQuery } from "@/views/admin/views/core/users/role-grants/role-grants-api";
+import { UserTemporaryRolesCard } from "@/views/admin/views/core/users/role-grants/user-temporary-roles-card";
 import { searchAdminRolesInBrowser } from "@/views/admin/views/core/users/roles/roles-query";
 import { SearchFeedList } from "@/views/search/search-feed-content";
 
@@ -44,6 +57,7 @@ import type { AdminUserRouteData } from "./detail-route";
 
 import { RouteMessages } from "../../i18n/route-messages";
 import { adminAiUserOverrideQuery, useAdminAiMutations } from "../ai/query";
+import { useRoleGrantMutations } from "../roles/role-grant-mutations";
 import { ADMIN_USER_NAMESPACES } from "./detail-route";
 import {
   adminUserQuery,
@@ -93,6 +107,34 @@ const UserAiAccess = ({
   );
 };
 
+const UserTemporaryRoles = ({
+  adminUserId,
+  canEdit,
+  user,
+}: {
+  adminUserId: AdminIdentity;
+  canEdit: boolean;
+  user: { avatarColor: string; id: number; name: string; nameCode: string };
+}) => {
+  const { data } = useQuery(
+    adminUserRoleGrantsQuery({ adminUserId, userId: user.id }),
+  );
+  const canManage =
+    useAdminStaffPermission(ADMIN_ROLE_PERMISSIONS.temporary) && canEdit;
+  const mutations = useRoleGrantMutations(adminUserId);
+
+  return (
+    <UserTemporaryRolesCard
+      {...mutations}
+      canManage={canManage}
+      data={data}
+      searchRoles={searchAdminRolesInBrowser}
+      searchUsers={searchAdminUsersInBrowser}
+      user={user}
+    />
+  );
+};
+
 const AdminUserScreen = ({ adminUserId, id, locale }: AdminUserRouteProps) => {
   const t = useTranslations("admin.user.show.images");
   const { data: user } = useSuspenseQuery(adminUserQuery({ adminUserId, id }));
@@ -103,13 +145,33 @@ const AdminUserScreen = ({ adminUserId, id, locale }: AdminUserRouteProps) => {
     onUploadImage,
     onVerifyEmail,
   } = useAdminUserMutations();
+  // The same read as the Temporary roles card, so it costs no extra request.
+  const { data: roleGrants } = useQuery(
+    adminUserRoleGrantsQuery({ adminUserId, userId: user.id }),
+  );
+  const runningTemporaryRoles = roleGrants?.active.map(
+    ({ expiresAt, role, slot }) => ({ expiresAt, roleId: role.id, slot }),
+  );
   const permissions = useAdminStaffPermissions();
   const canEdit = canEditAdminUser(permissions, user);
   const canViewAi = useAdminStaffPermission(ADMIN_AI_PERMISSIONS.view);
+  const canViewTerms = useAdminPermission({
+    plugin: "@vitnode/core",
+    module: "legal",
+    permission: "can_view_records",
+  });
+  const canViewProfileFields = useAdminStaffPermission(
+    ADMIN_USER_PERMISSIONS.viewProfileFields,
+  );
+  const canEditProfileFields =
+    hasStaffPermission(permissions, ADMIN_USER_PERMISSIONS.editProfileFields) &&
+    (!user.isStaff ||
+      hasStaffPermission(permissions, ADMIN_USER_PERMISSIONS.editAdmin));
   const hasDeletePermission = useAdminStaffPermission(
     ADMIN_USER_PERMISSIONS.delete,
   );
   const canDelete = canEdit && hasDeletePermission;
+  const canResetMfa = canResetAdminUserMfa(permissions, user);
   const canManageDeletion = canDelete && adminUserId !== user.id;
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -217,13 +279,41 @@ const AdminUserScreen = ({ adminUserId, id, locale }: AdminUserRouteProps) => {
         presence={
           <UserPresenceCard adminUserId={adminUserId} userId={user.id} />
         }
+        profileFields={
+          canViewProfileFields ? (
+            <UserProfileFieldsCard
+              adminUserId={adminUserId}
+              canEdit={canEditProfileFields}
+              userId={user.id}
+            />
+          ) : null
+        }
+        runningTemporaryRoles={runningTemporaryRoles}
         searchRoles={searchAdminRolesInBrowser}
         security={
           <UserSecurityPanel
             adminUserId={adminUserId}
             canEdit={canEdit}
+            canManageHolds={canManageAdminUserHolds(permissions, user)}
+            canResetMfa={canResetMfa}
+            canViewHolds={hasStaffPermission(
+              permissions,
+              ADMIN_USER_PERMISSIONS.manageHolds,
+            )}
             user={user}
           />
+        }
+        temporaryRoles={
+          <UserTemporaryRoles
+            adminUserId={adminUserId}
+            canEdit={canEdit}
+            user={user}
+          />
+        }
+        terms={
+          canViewTerms ? (
+            <UserTermsCard adminUserId={adminUserId} userId={user.id} />
+          ) : null
         }
         timeline={
           <UserTimeline

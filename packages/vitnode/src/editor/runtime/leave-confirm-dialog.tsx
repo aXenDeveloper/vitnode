@@ -1,6 +1,10 @@
 import type { ReactElement } from "react";
 
-import { SaveIcon } from "lucide-react";
+import {
+  FileTextIcon,
+  FloppyDiskIcon,
+  SignOutIcon,
+} from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import {
@@ -11,6 +15,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogMedia,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
@@ -35,8 +40,35 @@ export const LeaveConfirmDialog = ({
 
   return (
     <AlertDialog onOpenChange={onOpenChange} open={open}>
-      <AlertDialogContent>
+      <AlertDialogContent
+        footer={
+          <AlertDialogFooter>
+            <AlertDialogCancel variant="link">
+              {t("leave.cancel")}
+            </AlertDialogCancel>
+
+            <AlertDialogAction
+              disabled={saving}
+              onClick={onConfirm}
+              variant="destructive"
+            >
+              <SignOutIcon aria-hidden />
+              {t("leave.confirm")}
+            </AlertDialogAction>
+
+            {onSave ? (
+              <Button disabled={saving} isLoading={saving} onClick={onSave}>
+                <FloppyDiskIcon aria-hidden weight="duotone" />
+                {t("leave.save")}
+              </Button>
+            ) : null}
+          </AlertDialogFooter>
+        }
+      >
         <AlertDialogHeader>
+          <AlertDialogMedia aria-hidden>
+            <FileTextIcon aria-hidden weight="duotone" />
+          </AlertDialogMedia>
           <AlertDialogTitle>
             {onSave ? t("leave.choice_title") : t("leave.title")}
           </AlertDialogTitle>
@@ -53,25 +85,6 @@ export const LeaveConfirmDialog = ({
             {t("save_failed")}
           </p>
         ) : null}
-
-        <AlertDialogFooter>
-          <AlertDialogCancel>{t("leave.cancel")}</AlertDialogCancel>
-
-          <AlertDialogAction
-            disabled={saving}
-            onClick={onConfirm}
-            variant="destructive"
-          >
-            {t("leave.confirm")}
-          </AlertDialogAction>
-
-          {onSave ? (
-            <Button disabled={saving} isLoading={saving} onClick={onSave}>
-              <SaveIcon />
-              {t("leave.save")}
-            </Button>
-          ) : null}
-        </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
   );

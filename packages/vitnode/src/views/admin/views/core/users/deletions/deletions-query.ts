@@ -1,39 +1,21 @@
 import { queryOptions } from "@tanstack/react-query";
 import { manifest } from "@vitnode/api/manifest";
 
-import type {
-  AdminTableContract,
-  AdminTableParams,
-} from "@/views/admin/table/params";
+import type { AccountDeletionsOrderBy } from "@/views/admin/table/contracts";
+import type { AdminTableParams } from "@/views/admin/table/params";
 
 import { OPERATIONAL_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
-import {
-  AdminRequestError,
-  describeAdminParams,
-} from "@/views/admin/admin-request";
+import { describeAdminParams } from "@/views/admin/admin-request";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 
-export const ACCOUNT_DELETION_STATUSES = [
-  "failed",
-  "pending",
-  "completed",
-  "cancelled",
-] as const;
-
-export type AccountDeletionStatus = (typeof ACCOUNT_DELETION_STATUSES)[number];
-
-export const ACCOUNT_DELETION_DEFAULT_STATUSES: readonly AccountDeletionStatus[] =
-  ["completed", "failed", "pending"];
-
-export type AccountDeletionsOrderBy = "createdAt" | "scheduledAt";
-
-export const ACCOUNT_DELETIONS_TABLE_CONTRACT: AdminTableContract<AccountDeletionsOrderBy> =
-  {
-    defaultStatus: ACCOUNT_DELETION_DEFAULT_STATUSES,
-    orderBy: ["createdAt", "scheduledAt"],
-    search: true,
-    status: ACCOUNT_DELETION_STATUSES,
-  };
+export {
+  ACCOUNT_DELETION_DEFAULT_STATUSES,
+  ACCOUNT_DELETION_STATUSES,
+  ACCOUNT_DELETIONS_TABLE_CONTRACT,
+  type AccountDeletionsOrderBy,
+  type AccountDeletionStatus,
+} from "@/views/admin/table/contracts";
 
 export type AccountDeletionsParams = AdminTableParams<AccountDeletionsOrderBy>;
 
@@ -48,15 +30,11 @@ export const fetchAccountDeletionsPage = async (
     path: "/account-deletions",
   });
 
-  if (!response.ok) {
-    throw new AdminRequestError(
-      response.status,
-      "the account deletions list",
-      describeAdminParams(params),
-    );
-  }
-
-  return await response.json();
+  return await readAdminJson(
+    response,
+    "the account deletions list",
+    describeAdminParams(params),
+  );
 };
 
 export type AccountDeletionsPage = Awaited<
@@ -73,14 +51,7 @@ export const fetchAccountDeletionsSummary = async () => {
     path: "/account-deletions/summary",
   });
 
-  if (!response.ok) {
-    throw new AdminRequestError(
-      response.status,
-      "the account deletions summary",
-    );
-  }
-
-  return await response.json();
+  return await readAdminJson(response, "the account deletions summary");
 };
 
 export type AccountDeletionsSummary = Awaited<

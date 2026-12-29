@@ -32,14 +32,48 @@ describe("MemoryCacheStore", () => {
   });
 
   it("honours a lock's TTL in full rather than capping it", () => {
-    const store = new MemoryCacheStore();
-    expect(store.setIfAbsent("lock", "1", 55)).toBe(true);
+    const store = new MemoryCacheStore(1);
+    expect(store.acquireLock("lock", 55)).toBe(true);
+    store.set("a", "1");
+    store.set("b", "2");
 
     vi.advanceTimersByTime(MEMORY_CACHE_MAX_TTL_SECONDS * 1000);
-    expect(store.setIfAbsent("lock", "1", 55)).toBe(false);
+    expect(store.acquireLock("lock", 55)).toBe(false);
 
     vi.advanceTimersByTime(55_000);
-    expect(store.setIfAbsent("lock", "1", 55)).toBe(true);
+    expect(store.acquireLock("lock", 55)).toBe(true);
+  });
+
+  it("can drain the queue when viewer deduplication is saturated", () => {
+    const store = new MemoryCacheStore();
+    for (let i = 0; i < 10_000; i++)
+      store.acquireLock(`content-view:${i}`, 1800);
+    expect(store.acquireLock("content-view:next", 1800)).toBe(false);
+    expect(store.acquireLock("queue:process", 55)).toBe(true);
+    expect(store.acquireLock("queue:process", 55)).toBe(false);
+    store.releaseLock("queue:process");
+    expect(store.acquireLock("queue:process", 55)).toBe(true);
+  });
+
+  it("charges keys and values, removes oversized replacements and releases space", () => {
+    const store = new MemoryCacheStore(undefined, {
+      maxEntries: 10,
+      maxBytes: 16,
+      maxEntryBytes: 10,
+    });
+    store.set("a", "123");
+    store.set("b", "123");
+    store.get("a");
+    store.set("cc", "123");
+    expect(store.get("a")).toBeNull();
+    expect(store.get("b")).toBeNull();
+
+    expect(store.set("cc", "1234")).toBe(false);
+    expect(store.get("cc")).toBeNull();
+    store.set("a", "123");
+    store.set("b", "123");
+    expect(store.get("a")).toBe("123");
+    expect(store.get("b")).toBe("123");
   });
 
   it("evicts the least recently used key once full", () => {

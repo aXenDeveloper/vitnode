@@ -4,33 +4,40 @@ import type {
   PermissionStaffType,
 } from "@vitnode/api/lib/permission-staff";
 
-import { cn } from "cn";
 import {
-  ChevronRightIcon,
-  GlobeIcon,
-  ListChecksIcon,
-  LockIcon,
-  SearchIcon,
+  ChecksIcon,
+  PuzzlePieceIcon,
+  ShieldIcon,
+  FloppyDiskIcon,
+  MagnifyingGlassIcon,
   ShieldCheckIcon,
-  SparklesIcon,
-  TriangleAlertIcon,
-} from "lucide-react";
+  SparkleIcon,
+  XIcon,
+} from "@phosphor-icons/react/ssr";
+import { cn } from "cn";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import type { AdminMutationResult } from "@/views/admin/views/core/shared/admin-mutation";
 import type {
-  StaffModuleGroup,
   StaffPermissionItem,
   StaffPluginGroup,
   StaffScopeFamily,
   StaffScopeIssue,
 } from "@/views/admin/views/core/staff/staff-model";
 
-import { ActionSwapText } from "@/components/ui/action-swap";
+import { RevealPanel } from "@/components/reveal-panel";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Card,
+  CardTitle,
+  CardContent,
+  CardIcon,
+  CardPanel,
+  CardHeader,
+  CardDescription,
+} from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -40,11 +47,11 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Switch } from "@/components/ui/switch";
+import { SlidingNumber } from "@/components/ui/sliding-number";
 import { useLastPresent } from "@/hooks/use-last-present";
+import { isAdminConfirmationCancelled } from "@/views/admin/views/core/shared/admin-mutation";
 import {
   countGrantedStaffPermissions,
-  isStaffPermissionLocked,
   setStaffPermissionsChecked,
   staffPermissionDependents,
   staffPermissionItems,
@@ -53,16 +60,16 @@ import {
   toggleStaffPermission,
 } from "@/views/admin/views/core/staff/staff-model";
 
+import type { StaffRowIssue } from "./staff-module-section";
+
 import { SelectableCard } from "../selectable-card";
+import { StaffModuleSection } from "./staff-module-section";
+
+export type { StaffRowIssue } from "./staff-module-section";
 
 const StaffScopeDialogContent = React.lazy(
   async () => await import("./scope/scope-dialog"),
 );
-
-export interface StaffRowIssue {
-  dependency?: string;
-  type: string;
-}
 
 const issuesFromResponse = (message: string | undefined): StaffScopeIssue[] => {
   if (!message) return [];
@@ -102,240 +109,6 @@ export interface EditStaffFormProps {
   unrestricted: boolean;
 }
 
-type Translate = ReturnType<typeof useTranslations<"admin.staff.edit">>;
-
-const CountBadge = ({ granted, total }: { granted: number; total: number }) => {
-  const isFull = total > 0 && granted === total;
-
-  return (
-    <span
-      className={cn(
-        "rounded-md px-1.5 py-0.5 text-xs font-medium tabular-nums",
-        isFull
-          ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-          : "bg-muted text-muted-foreground",
-      )}
-    >
-      {granted}/{total}
-    </span>
-  );
-};
-
-const ScopeSummary = ({
-  issues,
-  labelByKey,
-  onEdit,
-  permission,
-  scope,
-  t,
-}: {
-  issues: StaffRowIssue[];
-  labelByKey: Map<string, string>;
-  onEdit: () => void;
-  permission: StaffPermissionItem;
-  scope: PermissionStaffScope | undefined;
-  t: Translate;
-}) => {
-  const issueText = (issue: StaffRowIssue) =>
-    t(`scope.issues.${issue.type}` as "scope.issues.missing_scope", {
-      dependency: issue.dependency
-        ? (labelByKey.get(issue.dependency) ?? issue.dependency)
-        : "",
-      permission: permission.label,
-    });
-
-  return (
-    <div className="flex flex-col gap-2 ps-11 pe-4 pb-3">
-      <div className="flex flex-wrap items-center gap-2">
-        {scope ? (
-          <span className="bg-muted text-foreground inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium">
-            {scope.mode === "all" ? (
-              <GlobeIcon aria-hidden className="size-3.5" />
-            ) : (
-              <ListChecksIcon aria-hidden className="size-3.5" />
-            )}
-            {scope.mode === "all"
-              ? t("scope.all")
-              : t("scope.selected", { count: scope.ids.length })}
-          </span>
-        ) : null}
-        <Button onClick={onEdit} size="xs" variant="outline">
-          <ActionSwapText value={scope ? "change" : "choose"}>
-            {scope ? t("scope.change") : t("scope.choose")}
-          </ActionSwapText>
-        </Button>
-      </div>
-      {issues.map(issue => (
-        <p
-          className="text-destructive flex items-start gap-1.5 text-xs leading-relaxed"
-          key={`${issue.type}:${issue.dependency ?? ""}`}
-          role="alert"
-        >
-          <TriangleAlertIcon aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-          {issueText(issue)}
-        </p>
-      ))}
-    </div>
-  );
-};
-
-const PermissionRow = ({
-  checked,
-  issues,
-  labelByKey,
-  onEditScope,
-  onToggle,
-  permission,
-  scope,
-  t,
-}: {
-  checked: Set<string>;
-  issues: StaffRowIssue[];
-  labelByKey: Map<string, string>;
-  onEditScope: (permission: StaffPermissionItem) => void;
-  onToggle: (key: string, value: boolean) => void;
-  permission: StaffPermissionItem;
-  scope: PermissionStaffScope | undefined;
-  t: Translate;
-}) => {
-  const isChecked = checked.has(permission.key);
-  const locked = isStaffPermissionLocked(permission, checked);
-  const requires = permission.dependsOn
-    .map(dependency => labelByKey.get(dependency) ?? dependency)
-    .join(", ");
-
-  return (
-    <div>
-      <label
-        className={cn(
-          "flex items-center gap-3 px-4 py-3 transition-colors",
-          !locked && "hover:bg-muted/40",
-        )}
-      >
-        <Checkbox
-          checked={isChecked}
-          disabled={locked}
-          onCheckedChange={value => {
-            onToggle(permission.key, value);
-          }}
-        />
-
-        <div className="min-w-0 flex-1">
-          <p
-            className={cn(
-              "flex items-center gap-1.5 text-sm leading-none",
-              locked && "text-muted-foreground",
-            )}
-          >
-            {locked ? (
-              <LockIcon aria-hidden className="size-3.5 shrink-0" />
-            ) : null}
-            {permission.label}
-          </p>
-          {locked ? (
-            <p className="text-muted-foreground mt-1 text-xs">
-              {t("requires", { permission: requires })}
-            </p>
-          ) : null}
-        </div>
-      </label>
-      {isChecked && permission.scopeFamily ? (
-        <ScopeSummary
-          issues={issues}
-          labelByKey={labelByKey}
-          onEdit={() => {
-            onEditScope(permission);
-          }}
-          permission={permission}
-          scope={scope}
-          t={t}
-        />
-      ) : null}
-    </div>
-  );
-};
-
-const ModuleSection = ({
-  checked,
-  issuesByKey,
-  labelByKey,
-  module,
-  onEditScope,
-  onOpenChange,
-  onToggle,
-  onToggleModule,
-  open,
-  scopes,
-  t,
-}: {
-  checked: Set<string>;
-  issuesByKey: Map<string, StaffRowIssue[]>;
-  labelByKey: Map<string, string>;
-  module: StaffModuleGroup;
-  onEditScope: (permission: StaffPermissionItem) => void;
-  onOpenChange: (value: boolean) => void;
-  onToggle: (key: string, value: boolean) => void;
-  onToggleModule: (module: StaffModuleGroup, value: boolean) => void;
-  open: boolean;
-  scopes: Readonly<Record<string, PermissionStaffScope | undefined>>;
-  t: Translate;
-}) => {
-  const granted = countGrantedStaffPermissions(module.permissions, checked);
-  const total = module.permissions.length;
-  const isFull = total > 0 && granted === total;
-
-  return (
-    <div className="bg-card overflow-hidden rounded-xl border">
-      <div className="flex items-center gap-2 p-3 sm:gap-3 sm:px-4">
-        <button
-          aria-expanded={open}
-          className="focus-visible:ring-ring/50 flex min-w-0 flex-1 items-center gap-3 rounded-md text-left outline-none focus-visible:ring-3"
-          onClick={() => {
-            onOpenChange(!open);
-          }}
-          type="button"
-        >
-          <ChevronRightIcon
-            className={cn(
-              "text-muted-foreground size-4 shrink-0 transition-transform duration-200 ease-out motion-reduce:transition-none",
-              open && "rotate-90",
-            )}
-          />
-          <span className="truncate text-sm font-semibold sm:text-base">
-            {module.label}
-          </span>
-        </button>
-
-        <CountBadge granted={granted} total={total} />
-        <Switch
-          checked={isFull}
-          onCheckedChange={value => {
-            onToggleModule(module, value);
-          }}
-        />
-      </div>
-
-      {open ? (
-        <div className="divide-y border-t">
-          {module.permissions.map(permission => (
-            <PermissionRow
-              checked={checked}
-              issues={issuesByKey.get(permission.key) ?? []}
-              key={permission.key}
-              labelByKey={labelByKey}
-              onEditScope={onEditScope}
-              onToggle={onToggle}
-              permission={permission}
-              scope={scopes[permission.key]}
-              t={t}
-            />
-          ))}
-        </div>
-      ) : null}
-    </div>
-  );
-};
-
 export const EditStaffFormContent = ({
   families,
   grantedKeys,
@@ -353,6 +126,7 @@ export const EditStaffFormContent = ({
     defaultUnrestricted ? "unrestricted" : "restricted",
   );
   const [isLoading, setIsLoading] = React.useState(false);
+  const panelId = React.useId();
   const [query, setQuery] = React.useState("");
   const [selectedPluginId, setSelectedPluginId] = React.useState(
     () => plugins[0]?.pluginId ?? "",
@@ -462,26 +236,40 @@ export const EditStaffFormContent = ({
     );
   };
 
+  /** Brings a permission's row into view: its plugin, with its module open. */
+  const revealPermission = (key: string) => {
+    const item = allItems.find(entry => entry.key === key);
+    if (!item) return;
+    setQuery("");
+    setSelectedPluginId(item.plugin);
+    setOpenModules(previous =>
+      new Set(previous).add(`${item.plugin}:${item.module}`),
+    );
+  };
+
+  const reportIssue = (issue: StaffScopeIssue) => {
+    revealPermission(issue.key);
+    toast.error(t("scope.issues.title"), {
+      description: t(
+        `scope.issues.${issue.type}` as "scope.issues.missing_scope",
+        {
+          dependency:
+            "dependency" in issue
+              ? (labelByKey.get(issue.dependency) ?? issue.dependency)
+              : "",
+          permission: labelByKey.get(issue.key) ?? issue.key,
+        },
+      ),
+    });
+  };
+
   const onSubmit = async () => {
     const unrestricted = mode === "unrestricted";
     setServerIssues([]);
 
     if (!unrestricted && scopeIssues.length > 0) {
       setShowIssues(true);
-      toast.error(t("scope.issues.title"), {
-        description: t(
-          `scope.issues.${scopeIssues[0].type}` as "scope.issues.missing_scope",
-          {
-            dependency:
-              "dependency" in scopeIssues[0]
-                ? (labelByKey.get(scopeIssues[0].dependency) ??
-                  scopeIssues[0].dependency)
-                : "",
-            permission:
-              labelByKey.get(scopeIssues[0].key) ?? scopeIssues[0].key,
-          },
-        ),
-      });
+      reportIssue(scopeIssues[0]);
 
       return;
     }
@@ -502,25 +290,15 @@ export const EditStaffFormContent = ({
 
     if ("error" in result) {
       setIsLoading(false);
+      if (isAdminConfirmationCancelled(result.error)) return;
+
       const issues =
         result.error.status === 400
           ? issuesFromResponse(result.error.message)
           : [];
       if (issues.length > 0) {
         setServerIssues(issues);
-        toast.error(t("scope.issues.title"), {
-          description: t(
-            `scope.issues.${issues[0].type}` as "scope.issues.missing_scope",
-            {
-              dependency:
-                "dependency" in issues[0]
-                  ? (labelByKey.get(issues[0].dependency) ??
-                    issues[0].dependency)
-                  : "",
-              permission: labelByKey.get(issues[0].key) ?? issues[0].key,
-            },
-          ),
-        });
+        reportIssue(issues[0]);
 
         return;
       }
@@ -534,23 +312,26 @@ export const EditStaffFormContent = ({
       return;
     }
 
-    toast.success(t("success"));
+    toast.success(t("success"), { description: t("success_desc") });
     await onSaved();
   };
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-3">
-        <h2 className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
-          {t("mode.label")}
-        </h2>
-
-        <div className="grid gap-3 md:grid-cols-2">
+    <div className="@container/staff-form flex flex-col gap-4">
+      <Card>
+        <CardHeader>
+          <CardIcon>
+            <ShieldIcon aria-hidden weight="duotone" />
+          </CardIcon>
+          <CardTitle render={<h2 />}>{t("mode.label")}</CardTitle>
+        </CardHeader>
+        <CardContent className="grid gap-2 p-2 @3xl/staff-form:grid-cols-2">
           <SelectableCard
+            disabled={isLoading}
             description={t("mode.unrestricted.desc")}
             icon={
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-500">
-                <SparklesIcon className="size-5" />
+              <span className="bg-warn/10 text-warn flex size-8 shrink-0 items-center justify-center rounded-lg">
+                <SparkleIcon aria-hidden className="size-4" weight="duotone" />
               </span>
             }
             onSelect={() => {
@@ -560,10 +341,15 @@ export const EditStaffFormContent = ({
             title={t("mode.unrestricted.label")}
           />
           <SelectableCard
+            disabled={isLoading}
             description={t("mode.restricted.desc")}
             icon={
-              <span className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-lg">
-                <ShieldCheckIcon className="size-5" />
+              <span className="bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center rounded-lg">
+                <ShieldCheckIcon
+                  aria-hidden
+                  className="size-4"
+                  weight="duotone"
+                />
               </span>
             }
             onSelect={() => {
@@ -572,20 +358,28 @@ export const EditStaffFormContent = ({
             selected={mode === "restricted"}
             title={t("mode.restricted.label")}
           />
-        </div>
-      </div>
+        </CardContent>
+      </Card>
 
-      {mode === "restricted" &&
-        (plugins.length === 0 ? (
+      <RevealPanel id={panelId} open={mode === "restricted"}>
+        {plugins.length === 0 ? (
           <p className="text-muted-foreground">{t("no_permissions")}</p>
         ) : (
-          <div className="flex flex-col gap-4 lg:flex-row">
-            <aside className="flex flex-col gap-3 lg:sticky lg:top-4 lg:w-72 lg:shrink-0 lg:self-start">
-              <div className="relative">
-                <SearchIcon className="text-muted-foreground pointer-events-none absolute inset-s-2.5 top-1/2 size-4 -translate-y-1/2" />
+          <div className="grid grid-cols-1 items-start gap-4 @3xl/staff-form:grid-cols-[15rem_minmax(0,1fr)] @5xl/staff-form:grid-cols-[18rem_minmax(0,1fr)]">
+            <Card
+              size="sm"
+              render={<aside />}
+              className="@3xl/staff-form:sticky @3xl/staff-form:top-4"
+            >
+              <div className="relative p-2">
+                <MagnifyingGlassIcon
+                  aria-hidden
+                  className="text-muted-foreground pointer-events-none absolute inset-s-5 top-1/2 size-4 -translate-y-1/2"
+                  weight="duotone"
+                />
                 <Input
                   aria-label={t("search_plugins")}
-                  className="ps-8"
+                  className="ps-9"
                   onChange={event => {
                     setQuery(event.target.value);
                   }}
@@ -594,75 +388,88 @@ export const EditStaffFormContent = ({
                 />
               </div>
 
-              <div className="flex flex-col gap-1">
-                {filteredPlugins.map(plugin => {
-                  const isSelected =
-                    plugin.pluginId === selectedPlugin?.pluginId;
-                  const total = plugin.modules.reduce(
-                    (sum, module) => sum + module.permissions.length,
-                    0,
-                  );
-                  const granted = plugin.modules.reduce(
-                    (sum, module) =>
-                      sum +
-                      countGrantedStaffPermissions(module.permissions, checked),
-                    0,
-                  );
+              {filteredPlugins.length > 0 ? (
+                <CardContent className="flex max-h-56 flex-col gap-0.5 overflow-y-auto p-1 @3xl/staff-form:max-h-[60dvh]">
+                  {filteredPlugins.map(plugin => {
+                    const isSelected =
+                      plugin.pluginId === selectedPlugin?.pluginId;
+                    const total = plugin.modules.reduce(
+                      (sum, module) => sum + module.permissions.length,
+                      0,
+                    );
+                    const granted = plugin.modules.reduce(
+                      (sum, module) =>
+                        sum +
+                        countGrantedStaffPermissions(
+                          module.permissions,
+                          checked,
+                        ),
+                      0,
+                    );
 
-                  return (
-                    <button
-                      className={cn(
-                        "focus-visible:ring-ring/50 flex w-full items-center gap-3 rounded-lg border p-2.5 text-left transition-colors outline-none focus-visible:ring-3",
-                        isSelected
-                          ? "border-primary/40 bg-primary/4"
-                          : "hover:bg-muted/50 border-transparent",
-                      )}
-                      key={plugin.pluginId}
-                      onClick={() => {
-                        setSelectedPluginId(plugin.pluginId);
-                      }}
-                      type="button"
-                    >
-                      <span
+                    return (
+                      <button
+                        aria-pressed={isSelected}
                         className={cn(
-                          "flex size-9 shrink-0 items-center justify-center rounded-md text-sm font-semibold uppercase",
+                          "focus-visible:outline-ring flex min-h-11 w-full shrink-0 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-start transition-colors duration-150 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2",
                           isSelected
-                            ? "bg-primary text-primary-foreground"
-                            : "bg-muted text-muted-foreground",
+                            ? "bg-accent text-accent-foreground"
+                            : "hover:bg-muted/60",
                         )}
+                        key={plugin.pluginId}
+                        onClick={() => {
+                          setSelectedPluginId(plugin.pluginId);
+                        }}
+                        type="button"
                       >
-                        {plugin.label.charAt(0)}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium">
+                        <span
+                          className={cn(
+                            "grid size-7 shrink-0 place-items-center rounded-md text-xs font-semibold uppercase",
+                            isSelected
+                              ? "bg-primary text-primary-foreground"
+                              : "bg-muted text-muted-foreground",
+                          )}
+                          aria-hidden
+                        >
+                          {plugin.label.charAt(0)}
+                        </span>
+                        <span className="min-w-0 flex-1 truncate text-sm font-medium">
                           {plugin.label}
-                        </p>
-                        <p className="text-muted-foreground text-xs">
-                          {t("granted", { granted, total })}
-                        </p>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </aside>
+                        </span>
+                        <span className="text-muted-foreground text-xs tabular-nums">
+                          <span className="sr-only">
+                            {t("granted", { granted, total })}
+                          </span>
+                          <span aria-hidden>
+                            <SlidingNumber value={granted} />/{total}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </CardContent>
+              ) : null}
+            </Card>
 
-            <div className="min-w-0 flex-1 space-y-3">
+            <Card className="@container/permissions">
               {selectedPlugin ? (
                 <>
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="min-w-0">
-                      <p className="truncate text-base font-semibold">
-                        {selectedPlugin.label}
-                      </p>
-                      <p className="text-muted-foreground truncate text-sm">
-                        {selectedPlugin.pluginId}
-                      </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <CardIcon>
+                        <PuzzlePieceIcon weight="duotone" aria-hidden />
+                      </CardIcon>
+                      <div className="min-w-0">
+                        <CardTitle render={<h2 />}>
+                          {selectedPlugin.label}
+                        </CardTitle>
+                        <CardDescription className="text-xs">
+                          {selectedPlugin.pluginId}
+                        </CardDescription>
+                      </div>
                     </div>
-
-                    <div className="text-muted-foreground flex items-center gap-1 text-sm">
-                      <button
-                        className="hover:text-foreground font-medium transition-colors"
+                    <div className="flex flex-wrap items-center gap-1">
+                      <Button
                         onClick={() => {
                           setKeysChecked(
                             staffPermissionItems([selectedPlugin]).map(
@@ -671,13 +478,13 @@ export const EditStaffFormContent = ({
                             true,
                           );
                         }}
-                        type="button"
+                        size="sm"
+                        variant="ghost"
                       >
+                        <ChecksIcon aria-hidden />
                         {t("select_all")}
-                      </button>
-                      <span aria-hidden>·</span>
-                      <button
-                        className="hover:text-foreground font-medium transition-colors"
+                      </Button>
+                      <Button
                         onClick={() => {
                           setKeysChecked(
                             staffPermissionItems([selectedPlugin]).map(
@@ -686,63 +493,73 @@ export const EditStaffFormContent = ({
                             false,
                           );
                         }}
-                        type="button"
+                        size="sm"
+                        variant="ghost"
                       >
+                        <XIcon aria-hidden />
                         {t("clear_all")}
-                      </button>
+                      </Button>
                     </div>
                   </div>
 
-                  {selectedPlugin.modules.map(module => {
-                    const moduleKey = `${selectedPlugin.pluginId}:${module.module}`;
+                  <CardPanel>
+                    {selectedPlugin.modules.map(module => {
+                      const moduleKey = `${selectedPlugin.pluginId}:${module.module}`;
 
-                    return (
-                      <ModuleSection
-                        checked={checked}
-                        issuesByKey={issuesByKey}
-                        key={moduleKey}
-                        labelByKey={labelByKey}
-                        module={module}
-                        onEditScope={setEditingScope}
-                        onOpenChange={value => {
-                          setOpenModules(previous => {
-                            const next = new Set(previous);
-                            if (value) {
-                              next.add(moduleKey);
-                            } else {
-                              next.delete(moduleKey);
-                            }
+                      return (
+                        <StaffModuleSection
+                          checked={checked}
+                          issuesByKey={issuesByKey}
+                          key={moduleKey}
+                          labelByKey={labelByKey}
+                          module={module}
+                          onEditScope={setEditingScope}
+                          onOpenChange={value => {
+                            setOpenModules(previous => {
+                              const next = new Set(previous);
+                              if (value) {
+                                next.add(moduleKey);
+                              } else {
+                                next.delete(moduleKey);
+                              }
 
-                            return next;
-                          });
-                        }}
-                        onToggle={onToggle}
-                        onToggleModule={(target, value) => {
-                          setKeysChecked(
-                            target.permissions.map(
-                              permission => permission.key,
-                            ),
-                            value,
-                          );
-                        }}
-                        open={openModules.has(moduleKey)}
-                        scopes={scopes}
-                        t={t}
-                      />
-                    );
-                  })}
+                              return next;
+                            });
+                          }}
+                          onToggle={onToggle}
+                          onToggleModule={(target, value) => {
+                            setKeysChecked(
+                              target.permissions.map(
+                                permission => permission.key,
+                              ),
+                              value,
+                            );
+                          }}
+                          open={openModules.has(moduleKey)}
+                          scopes={scopes}
+                          t={t}
+                        />
+                      );
+                    })}
+                  </CardPanel>
                 </>
               ) : (
                 <p className="text-muted-foreground py-8 text-center text-sm">
-                  {t("search_empty")}
+                  {t("search_empty", { query: query.trim() })}
                 </p>
               )}
-            </div>
+            </Card>
           </div>
-        ))}
+        )}
+      </RevealPanel>
 
       <div className="flex justify-end">
-        <Button isLoading={isLoading} onClick={onSubmit}>
+        <Button
+          className="w-full @md/staff-form:w-auto"
+          isLoading={isLoading}
+          onClick={onSubmit}
+        >
+          <FloppyDiskIcon aria-hidden weight="duotone" />
           {t("save")}
         </Button>
       </div>

@@ -2,24 +2,42 @@ import type { QueryClient } from "@tanstack/react-query";
 
 import { notFound } from "@tanstack/react-router";
 
+import type { ProfileExtensionProps } from "@/lib/profile-menu";
 import type { PluginRouteOpenGraph, PluginRouteTranslator } from "@/routing";
 import type { UserProfile } from "@/views/profile/profile-query";
 
+import { userBlockStatusQueryOptions } from "@/views/blocks/blocks-query";
+import {
+  accountStatusQueryOptions,
+  memberStandingQueryOptions,
+} from "@/views/moderation/warnings/warnings-api";
+import { userPresenceQueryOptions } from "@/views/presence/presence-query";
+import {
+  publicProfileFieldsQueryOptions,
+  viewerProfileFieldsQueryOptions,
+} from "@/views/profile-fields/profile-fields-query";
+import { userImagePolicyQueryOptions } from "@/views/profile/images/self-images-query";
 import {
   isProfileNotFound,
   normalizeProfileNameCode,
 } from "@/views/profile/profile-query";
 import { profileTimelineQueryOptions } from "@/views/profile/profile-timeline-query";
+import { searchFacetsQueryOptions } from "@/views/search/search-filters-query";
 
 import { sessionQueryOptions } from "../auth/session-query";
+import { memberFollowConfig } from "../follow/member-query";
+import { contentFollowQueryOptions } from "../follow/query";
+import { intlQueryOptions } from "../i18n/query";
+import { REPORT_NAMESPACES } from "../moderation/namespaces";
+import { isSharedRenderRequest } from "../prerender";
+import { warmProfileExtensions } from "./extensions";
 import { userProfileQuery } from "./query";
 
-export const PROFILE_NAMESPACES = [
-  "core.global",
-  "core.profile",
-  "core.reactions",
-  "core.search",
-] as const;
+export {
+  normalizeProfileSearch,
+  PROFILE_NAMESPACES,
+  type ProfileRouteSearch,
+} from "./route-search";
 
 export interface ProfileLoaderContext {
   locale: string;
@@ -53,31 +71,154 @@ const ensureProfile = async (
   }
 };
 
-// Started, not awaited: the timeline streams in with the page (pending queries
-// dehydrate) without holding up the loader. The key must be
-// the one `ProfileTimeline` builds, so the viewer comes from the same session
-// entry the screen reads - shared with the shell's in-flight read when cold.
-const startProfileTimeline = async ({
+const readViewerSession = async (queryClient: QueryClient) => {
+  if (isSharedRenderRequest()) return null;
+
+  return (
+    queryClient.getQueryData(sessionQueryOptions().queryKey) ??
+    (await queryClient.query(sessionQueryOptions()).catch(() => null))
+  );
+};
+
+/**
+ * Warms the profile's header, stats, follow button, presence, block status,
+ * moderation standing and plugin sidebar slots on the server so they render in
+ * the initial HTML instead of skeletons, while starting the timeline to stream.
+ * Viewer-specific queries are skipped on shared renders (prerender / page cache).
+ */
+const warmProfileFields = async ({
   locale,
   queryClient,
-  userId,
+  user,
 }: {
   locale: string;
   queryClient: QueryClient;
-  userId: number;
+  user: UserProfile;
 }): Promise<void> => {
-  const session =
-    queryClient.getQueryData(sessionQueryOptions().queryKey) ??
-    (await queryClient.query(sessionQueryOptions()));
+  const shared = isSharedRenderRequest();
+  const session = await readViewerSession(queryClient);
+  const viewerId = session?.user?.id ?? null;
+  const isOwner = viewerId === user.id;
+  const isModerator = Boolean(session?.user?.isModerator);
 
-  await queryClient.infiniteQuery({
-    ...profileTimelineQueryOptions({
-      locale,
-      userId,
-      viewerId: session.user?.id ?? null,
-    }),
-    staleTime: "static",
-  });
+  // Started, not awaited: the timeline streams in with the page without holding
+  // up the loader. Keyed by viewer from the same session entry the screen reads.
+  void queryClient
+    .infiniteQuery({
+      ...profileTimelineQueryOptions({
+        locale,
+        userId: user.id,
+        viewerId,
+      }),
+      staleTime: "static",
+    })
+    .catch(() => undefined);
+
+  const extension: ProfileExtensionProps = {
+    isOwner,
+    user: { id: user.id, name: user.name, nameCode: user.nameCode },
+    viewerId,
+  };
+
+  const tasks: Promise<unknown>[] = [
+    // Always warmed (even for guests, where queryFn resolves immediately) so
+    // ProfileScreen's useSuspenseQuery never suspends into ProfilePendingSkeleton.
+    queryClient
+      .query({
+        ...userBlockStatusQueryOptions({ userId: user.id, viewerId }),
+        staleTime: "static",
+      })
+      .catch(() => undefined),
+    // Public content facets: drives the Content count stat and plugin sidebar
+    // counts (such as Forum topics & posts).
+    queryClient
+      .query({
+        ...searchFacetsQueryOptions({
+          locale,
+          params: { authorIds: String(user.id) },
+        }),
+        staleTime: "static",
+      })
+      .catch(() => undefined),
+    warmProfileExtensions({ extension, locale, queryClient }),
+    // Public custom answers only: identical for every viewer, so shared
+    // renders may hold them.
+    queryClient
+      .query({
+        ...publicProfileFieldsQueryOptions(user.id),
+        staleTime: "static",
+      })
+      .catch(() => undefined),
+  ];
+
+  if (!shared) {
+    tasks.push(
+      queryClient
+        .query({
+          ...userPresenceQueryOptions({ userId: user.id, viewerId }),
+          staleTime: "static",
+        })
+        .catch(() => undefined),
+    );
+
+    if (viewerId !== null) {
+      // Members-only and owner-only answers: private renders only, keyed by
+      // viewer, so they never reach a shared page or another account's cache.
+      tasks.push(
+        queryClient
+          .query({
+            ...viewerProfileFieldsQueryOptions({ userId: user.id, viewerId }),
+            staleTime: "static",
+          })
+          .catch(() => undefined),
+      );
+    }
+
+    if (viewerId !== null && !isOwner && user.allowFollowers !== false) {
+      tasks.push(
+        queryClient
+          .query(
+            contentFollowQueryOptions({
+              config: memberFollowConfig(user.id),
+              userId: viewerId,
+            }),
+          )
+          .catch(() => undefined),
+      );
+    }
+
+    if (isOwner) {
+      tasks.push(
+        queryClient
+          .query({ ...accountStatusQueryOptions(), staleTime: "static" })
+          .catch(() => undefined),
+        queryClient
+          .query({ ...userImagePolicyQueryOptions(), staleTime: "static" })
+          .catch(() => undefined),
+      );
+    } else if (isModerator) {
+      tasks.push(
+        queryClient
+          .query({
+            ...memberStandingQueryOptions(user.id),
+            staleTime: "static",
+          })
+          .catch(() => undefined),
+      );
+    }
+    if (isOwner || isModerator) {
+      tasks.push(
+        queryClient
+          .query({
+            ...intlQueryOptions({ locale, namespaces: REPORT_NAMESPACES }),
+            staleTime: "static",
+          })
+          .catch(() => undefined),
+      );
+    }
+  }
+
+  await Promise.all(tasks);
 };
 
 export const loadProfileRoute = async ({
@@ -96,9 +237,7 @@ export const loadProfileRoute = async ({
   }
 
   const user = await ensureProfile(queryClient, nameCode);
-  void startProfileTimeline({ locale, queryClient, userId: user.id }).catch(
-    () => undefined,
-  );
+  await warmProfileFields({ locale, queryClient, user });
   const values = { name: user.name, nameCode: user.nameCode };
 
   return {

@@ -22,7 +22,7 @@
       "category": {
         "label": "{count, plural, one {Category} other {Categories}}",
         "title": "Categories",
-        "desc": "Group articles together.",
+        "desc": "Group articles by topic.",
         "fields": {
           "name": "Name",
           "friendlyUrl": "Friendly URL",
@@ -33,7 +33,7 @@
       "comment": {
         "label": "{count, plural, one {Comment} other {Comments}}",
         "title": "Comments",
-        "desc": "Readers' comments on articles and replies to them.",
+        "desc": "Readers’ comments on articles and replies to them.",
         "fields": {
           "slug": "Permalink",
           "body": "Message",
@@ -89,8 +89,8 @@
           "ai": {
             "translating": "Translating…",
             "done": "Done. Read it through before you save.",
-            "error": "The AI request did not finish. Try again in a moment.",
-            "not_configured": "No AI model is configured for this site."
+            "error": "The AI request didn’t finish. Try again in a moment.",
+            "not_configured": "This site has no AI model yet. Ask an administrator to set one up."
           },
           "publish": {
             "title": "Ready to publish",
@@ -112,7 +112,7 @@
             "title": "AI review",
             "run": "Review with AI",
             "again": "Review again",
-            "nothing": "No suggestions - nice work.",
+            "nothing": "No suggestions. Nice work.",
             "high": "Worth fixing",
             "areas": {
               "clarity": "Clarity",
@@ -121,19 +121,19 @@
               "tone": "Tone"
             },
             "open": "AI review",
-            "intro": "AI reads the article, says what to change and drafts fixes for the wording. It does not check facts, and nothing changes until you press Apply.",
+            "intro": "AI reads the article, says what to change and drafts fixes for the wording. It doesn’t check facts. Nothing changes until you select “Apply fix”.",
             "verdict": "{high} worth fixing, {low} nice to have",
             "fix": {
               "show": "Show fix",
-              "apply": "Apply",
+              "apply": "Apply fix",
               "dismiss": "Dismiss",
               "undo": "Undo",
               "applied": "Applied",
               "dismissed": "Dismissed",
               "before": "Current text",
               "after": "Suggested text",
-              "removes": "The passage is removed.",
-              "stale": "This passage changed after the review, so the fix can't be applied. Run the review again."
+              "removes": "The fix removes this passage.",
+              "stale": "This passage changed after the review, so the fix can’t be applied. Run the review again."
             }
           },
           "seo": {
@@ -161,7 +161,7 @@
           },
           "cover": "Cover image",
           "organisation": {
-            "title": "Organisation"
+            "title": "Organization"
           },
           "preview": {
             "open": "Preview",
@@ -222,16 +222,16 @@
       "pagination": "Blog pages",
       "empty": {
         "title": "No articles yet",
-        "desc": "Nothing has been published here yet. Check back soon - the kettle is on."
+        "desc": "Articles show up here once they’re published."
       },
       "no_results": {
-        "title": "Nothing in this category yet",
-        "desc": "Pick another category, or see every article.",
+        "title": "No articles in this category yet",
+        "desc": "Choose another category, or see every article.",
         "action": "See all articles"
       },
       "error": {
-        "title": "The articles did not load",
-        "desc": "Something went wrong on our side. Give it another go in a moment.",
+        "title": "Couldn’t load the articles",
+        "desc": "Try again in a moment.",
         "retry": "Try again"
       }
     },
@@ -240,7 +240,7 @@
       "hidden": {
         "label": "Article hidden",
         "title": "This article is hidden",
-        "desc": "Only its authors, editors and moderators can see it. Everyone else gets a page not found, and it stays out of search and the sitemap."
+        "desc": "Only its authors, editors and moderators can see it. For everyone else the page isn’t found, and the article stays out of search and the sitemap."
       },
       "report_type": "article",
       "back": "Back to articles",
@@ -261,7 +261,7 @@
     }
   },
   "@vitnode/blog:posts": "Articles",
-  "@vitnode/blog:posts:can_view": "View articles list",
+  "@vitnode/blog:posts:can_view": "View the article list",
   "@vitnode/blog:posts:can_create": "Create articles",
   "@vitnode/blog:posts:can_edit": "Edit articles",
   "@vitnode/blog:posts:can_delete": "Delete articles",
@@ -273,7 +273,7 @@
   "@vitnode/blog:posts:can_manage_reports": "Claim, assign and resolve article reports",
   "@vitnode/blog:posts:can_view_hidden": "Open hidden articles",
   "@vitnode/blog:categories": "Categories",
-  "@vitnode/blog:categories:can_view": "View categories list",
+  "@vitnode/blog:categories:can_view": "View the category list",
   "@vitnode/blog:categories:can_create": "Create categories",
   "@vitnode/blog:categories:can_edit": "Edit categories",
   "@vitnode/blog:categories:can_delete": "Delete categories",

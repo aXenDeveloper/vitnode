@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react";
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 
 import { queryOptions } from "@tanstack/react-query";
 
@@ -10,7 +10,7 @@ export interface SearchSourceItem {
   context?: null | string;
   /** Plain text; the part around the search term is shown and highlighted. */
   excerpt?: null | string;
-  /** A Lucide icon name; the source's icon when unset. */
+  /** A Phosphor icon name; the source's icon when unset. */
   icon?: string;
   /** Unique within the source. */
   id: string;
@@ -34,7 +34,7 @@ export interface SearchSourceQuery {
  */
 export interface SearchSource {
   /** The fallback icon for results without their own. */
-  icon: LucideIcon;
+  icon: PhosphorIcon;
   /** Unique across sources; part of the query key. */
   id: string;
   /** The full message key of the group heading (e.g. `site.search.docs`), which must live in `namespace`. */
@@ -50,6 +50,8 @@ export interface SearchSource {
 }
 
 const SEARCH_SOURCE_STALE_TIME = 60 * 1000;
+/** The panel waits for every source, so a slow one is left out. */
+const SEARCH_SOURCE_TIMEOUT_MS = 4000;
 
 let searchSources: readonly SearchSource[] = [];
 
@@ -73,8 +75,22 @@ export const searchSourceQueryOptions = ({
   term: string;
 }) =>
   queryOptions({
-    queryFn: async ({ signal }) =>
-      await source.search({ locale, signal, term }),
+    queryFn: async ({ signal }) => {
+      const timeout = AbortSignal.timeout(SEARCH_SOURCE_TIMEOUT_MS);
+
+      return await Promise.race([
+        source.search({
+          locale,
+          signal: AbortSignal.any([signal, timeout]),
+          term,
+        }),
+        new Promise<never>((_resolve, reject) => {
+          timeout.addEventListener("abort", () => {
+            reject(new Error(`The search source "${source.id}" timed out.`));
+          });
+        }),
+      ]);
+    },
     queryKey: ["vitnode-search-source", source.id, locale, term] as const,
     retry: false,
     staleTime: SEARCH_SOURCE_STALE_TIME,

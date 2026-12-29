@@ -1,0 +1,216 @@
+---
+title: Rooms
+description: Send WebSocket messages only to the browser tabs that joined a room, such as one chat thread, with wsRegistry.join and c.get("realtime").toRoom().
+icon: Users
+---
+
+A room is a named group of browser tabs, such as everyone viewing one chat thread, and only its members get the room's messages. The room name is any string your feature picks, for example `chat:42`.
+
+## Before you begin
+
+- The `/api/ws` endpoint, from [Setup](/docs/dev/websocket/setup).
+- The `@acme/chat` plugin's `chatChannel` from [Define a channel](/docs/dev/websocket#define-a-channel). It carries chat messages to the browser.
+- A top-level API module for the server socket. Here it is `rooms`, built with `buildModule` from your plugin's `@/api/builders`.
+
+<Steps>
+<Step>
+
+### Handle join and leave on the server
+
+All tabs of a browser share one socket, so each tab sends its own random `clientId`, and the server joins or leaves the room for that tab. Create a server socket with `buildWebSocket`:
+
+```ts title="plugins/acme-chat/src/api/modules/rooms/rooms.socket.ts"
+import { buildWebSocket } from "@vitnode/api/lib/websocket"
+import { wsRegistry } from "@vitnode/api/ws/registry"
+
+export interface RoomMessage {
+  clientId: string
+  roomId: string
+  type: "join" | "leave"
+}
+
+export const roomsSocket = buildWebSocket<RoomMessage>({
+  id: "presence",
+  onMessage: ({ data, ws }) => {
+    const room = `chat:${data.roomId}`
+
+    if (data.type === "join") {
+      wsRegistry.join(ws, room, data.clientId)
+    } else {
+      wsRegistry.leave(ws, room, data.clientId)
+    }
+  },
+})
+```
+
+A room is only as private as your check before `join`, such as the session on `c` or a permission. The socket stays in the room until its last tab leaves.
+
+</Step>
+<Step>
+
+### Register the socket on its module
+
+```ts title="plugins/acme-chat/src/api/modules/rooms/rooms.module.ts"
+import { buildModule } from "@/api/builders"
+
+import { roomsSocket } from "./rooms.socket"
+
+export const roomsModule = buildModule({
+  name: "rooms",
+  webSockets: [roomsSocket],
+})
+```
+
+Pass `roomsModule` to `buildApiPlugin({ modules })`. Only top-level modules are read. The socket's id is `{pluginId}_{module}_{id}`, here `@acme/chat_rooms_presence`.
+
+</Step>
+<Step>
+
+### Share the channel with the browser
+
+Next to `chatChannel`, add a channel with the socket's plugin, module and id. Its first type parameter is what the browser sends:
+
+```ts title="plugins/acme-chat/src/ws/chat.channel.ts"
+import { createWebSocketChannel } from "@vitnode/api/ws/types"
+
+import type { RoomMessage } from "../api/modules/rooms/rooms.socket"
+
+export const roomsChannel = createWebSocketChannel<RoomMessage>({
+  pluginId: "@acme/chat",
+  module: "rooms",
+  id: "presence",
+})
+```
+
+A type-only import keeps the server file out of the browser bundle.
+
+</Step>
+<Step>
+
+### Join from the tab, again after every reconnect
+
+A new connection starts with no rooms. `connectionId` from `useVitNodeWebSocket` changes each time the shared connection opens, so join from an effect that depends on it:
+
+```tsx title="plugins/acme-chat/src/views/chat-room.tsx"
+import { useVitNodeWebSocket } from "@vitnode/core/ws/use-websocket"
+import { useEffect, useState } from "react"
+
+import { chatChannel, roomsChannel } from "../ws/chat.channel"
+
+export const ChatRoom = ({ roomId }: { roomId: string }) => {
+  const [clientId] = useState(() => crypto.randomUUID())
+  const [messages, setMessages] = useState<string[]>([])
+  const { connectionId, send } = useVitNodeWebSocket(roomsChannel)
+
+  useVitNodeWebSocket(chatChannel, {
+    onMessage: payload => {
+      if (payload.roomId === roomId) {
+        setMessages(prev => [...prev, payload.message])
+      }
+    },
+  })
+
+  useEffect(() => {
+    if (!connectionId) return
+    send({ clientId, roomId, type: "join" })
+
+    return () => {
+      send({ clientId, roomId, type: "leave" })
+    }
+  }, [clientId, connectionId, roomId, send])
+
+  return (
+    <ul>
+      {messages.map((message, i) => (
+        <li key={i}>{message}</li>
+      ))}
+    </ul>
+  )
+}
+```
+
+To reload what the tab missed while disconnected, see [Reconnects](/docs/dev/websocket/reconnects).
+
+</Step>
+<Step>
+
+### Send to the room
+
+From any API handler, for example the route that saves a chat message:
+
+```ts
+c.get("realtime").toRoom(`chat:${roomId}`, chatChannel, {
+  roomId,
+  message: "Hello!",
+  senderId: user.id,
+})
+```
+
+Each socket in the room gets the payload once, however many of its tabs joined. Put the room id in the payload so each tab can ignore other rooms.
+
+</Step>
+</Steps>
+
+## Check the result
+
+1. Open room `42` in two browsers and room `7` in a third.
+2. Send a message to room `42`. The first two browsers show it; the third shows nothing.
+3. In a browser with two tabs on room `42`, close one tab and send again. The other tab still gets the message.
+
+## Clean up when a socket closes
+
+A closing socket leaves all its rooms. To update your own state, such as an "online now" list, register `wsRegistry.onConnectionClose` once at module load:
+
+```ts title="plugins/acme-chat/src/api/modules/rooms/presence.ts"
+import { wsRegistry } from "@vitnode/api/ws/registry"
+
+const online = new Map<string, Set<string>>()
+
+wsRegistry.onConnectionClose((ws, left) => {
+  for (const { memberId, room } of left) {
+    online.get(room)?.delete(memberId)
+  }
+})
+```
+
+`left` holds every `{ memberId, room }` the socket was in.
+
+## Inspect rooms
+
+| Method | Returns | Behavior |
+| --- | --- | --- |
+| `wsRegistry.join(ws, room, memberId)` | `boolean` | Adds the member on this socket; `true` when it was not there yet |
+| `wsRegistry.leave(ws, room, memberId)` | `boolean` | Removes the member; `true` when it was there |
+| `wsRegistry.membersOf(room)` | `{ memberId, ws }[]` | The room's members on this instance |
+| `wsRegistry.roomsOf(ws)` | `string[]` | The rooms of one socket |
+| `wsRegistry.onConnectionClose(listener)` | unsubscribe function | Calls `listener(ws, left)` when a socket closes |
+
+`wsRegistry` sees only the runtime handling the current socket event: this Node or Bun instance, or the [Cloudflare hub](/docs/dev/websocket/cloudflare).
+
+- On Cloudflare, an ordinary HTTP request owns no sockets, so `wsRegistry` throws there. Push with `c.get("realtime").toRoom()`.
+- An `onConnectionClose` listener registered at module load runs in every runtime, the hub included.
+- Room memberships survive the hub's [hibernation](/docs/dev/websocket/cloudflare#hibernation-and-costs). Per-socket state in memory does not.
+
+## Rooms on several instances
+
+With `REDIS_URL`, `toRoom` also publishes over Redis, and every other instance delivers to its own members. Membership stays local to each instance. Without Redis, `toRoom` delivers locally and needs no setup.
+
+An instance that keeps per-room state in memory can follow the others with these helpers:
+
+```ts
+import {
+  onInstanceMessage,
+  onRemoteRoomMessage,
+  publishToInstances,
+} from "@vitnode/api/ws/registry"
+```
+
+| Helper | Use |
+| --- | --- |
+| `onRemoteRoomMessage((room, id, data) => ...)` | Sees room messages from other instances before they reach local sockets, for example to apply an edit to a local document copy |
+| `publishToInstances(topic, data)` | Sends data to other instances that never reaches a socket, such as each instance's member list. Without Redis it goes nowhere |
+| `onInstanceMessage(({ topic, data, origin }) => ...)` | Receives that data |
+
+Both listeners return a function that removes them. Republish instance data periodically and expire entries from a silent instance, so a crashed instance leaves no ghosts.
+
+Content Engine's [Live refresh](/docs/content-engine/live-refresh) builds authorized rooms for AdminCP lists and comment threads on these primitives.

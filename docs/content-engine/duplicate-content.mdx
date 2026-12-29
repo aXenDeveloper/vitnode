@@ -1,0 +1,154 @@
+---
+title: Duplication
+description: Copy a Content Engine record into a new draft with its translations, relations and repeatable rows, from the AdminCP or your own code.
+icon: Copy
+---
+
+import { ImgDocs } from "@/components/fumadocs/img";
+import duplicateDialog from "./duplicate-content-dialog.webp";
+
+Duplication copies one record into a new draft with every field, translation, relation and repeatable row. Use it to start an article from a similar one, or to prepare a rewrite without touching the live version.
+
+<Steps>
+
+<Step>
+
+### Turn on duplication
+
+Add `duplication: true` to the definition:
+
+```ts title="plugins/blog/src/content/post.ts"
+export const blogPostContentType = defineContentType({
+  id: "blog.post",
+  tableName: "blog_posts",
+  publication: true,
+  duplication: true, // [!code ++]
+  // ...
+});
+```
+
+Duplication adds no column and no permission, so there is nothing to migrate. Duplicating needs `can_create` and `can_view`: for the blog, **Create articles** and **View the article list**.
+
+</Step>
+
+<Step>
+
+### Duplicate an article in the AdminCP
+
+Open **AdminCP → Blog → Articles**, open the **More actions** menu of an article and choose **Duplicate**. Confirm with **Duplicate article**:
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={duplicateDialog}
+  alt="Duplicate dialog naming Cold brew season is coming: a recipe and a challenge, explaining that it makes a draft copy, with Cancel and Duplicate article buttons"
+/>
+
+A toast confirms the draft copy, and the copy opens on its edit page, or in the edit dialog when `admin.edit.mode` is `"dialog"`. A second toast lists any source languages left out because they are turned off on this site.
+
+</Step>
+
+</Steps>
+
+Duplicating the blog's "Hello world", published in English and Polish, creates this draft:
+
+| Language | Title                | Slug                 |
+| -------- | -------------------- | -------------------- |
+| English  | Hello world (copy)   | `hello-world-copy`   |
+| Polish   | Witaj świecie (copy) | `witaj-swiecie-copy` |
+
+The copy keeps the categories and authors in their order. Each language starts its own revision history.
+
+## What the copy contains
+
+| Copied                                                                                   | Not copied                                                                        |
+| ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Every declared field, including rich text, groups and blocks                             | Revisions, schedules and preview links                                            |
+| Repeatable rows, as new rows in the same order                                           | Slug history and redirects                                                        |
+| Relation, user and file references, in their order. Files are reused, not uploaded again | Published state and `publishedAt`: the copy is a draft                            |
+| Every translation, each as a draft with its own first revision                           | Hidden state: the copy is never [hidden](/docs/content-engine/content-visibility) |
+
+The copy gets a new id, new timestamps and `version` 1. It is written in one transaction, so a failure leaves nothing behind. The source is only read and gets no new revision.
+
+### Titles and slugs
+
+When `admin.titleField` is a `field.text()`, each language's title gets a suffix, such as "Hello world (copy)".
+
+- The suffix is the core message `core.content.duplicate.title_suffix` in that language, falling back to "(copy)".
+- The source title is shortened when the suffix would exceed the field's `maxLength`.
+- `duplication: { titleSuffix: false }` turns it off. `titleSuffix: true` with a non-text title field throws when the content type is defined.
+
+Each slug is regenerated from the copy's title, so `hello-world` becomes `hello-world-copy`. A slug without a `source` gets `-copy` appended. When the slug is taken, by a live record or another record's old URL, the engine tries `-2`, `-3` and so on, up to 20 candidates.
+
+### Unique fields
+
+A `field.text({ unique: true })` cannot keep the source's value. Without a new value, duplication fails before writing anything, with `422` and `CONTENT_DUPLICATE_UNIQUE_REQUIRED`. Pass the value as an [override](#duplicate-from-the-api).
+
+## Duplicate from the API
+
+The admin module of a content type with duplication has `POST /{id}/duplicate`. For the blog, the module is named after its permission module, `posts`:
+
+```http
+POST /api/@vitnode/blog/admin/content/posts/701/duplicate
+Content-Type: application/json
+
+{
+  "translations": {
+    "en": { "title": "Hello again", "friendlyUrl": "hello-again" },
+    "pl": { "title": "Witaj ponownie" }
+  }
+}
+```
+
+The body is optional:
+
+| Name           | Type                                     | Description                                                                                            |
+| -------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `overrides`    | Partial shared field values              | Values the copy takes instead of the source's. A group is merged leaf by leaf. Validated like a create |
+| `translations` | `{ [locale]: partial localized values }` | Localized values per copied language. A language the source has no translation in is a `400`           |
+
+A slug or title you pass is used as-is, without `-copy` or "(copy)". Above, the English copy is "Hello again" at `hello-again`; the Polish copy is "Witaj ponownie" with the slug `witaj-ponownie` generated from that title.
+
+The response is `201` with `{ id, sourceId, row, locales, skippedLocales }`. `locales` are the copied languages, `skippedLocales` those left out because they are switched off.
+
+| Status | When                                                                                                                                       |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `400`  | An invalid id, override or translation                                                                                                     |
+| `403`  | Missing `can_create` or `can_view`                                                                                                         |
+| `404`  | The source does not exist                                                                                                                  |
+| `409`  | No free slug was found (`CONTENT_DUPLICATE_SLUG_CONFLICT`, with `field`, `locale` and `slug`), or an override collides with another record |
+| `422`  | A unique field needs an override (`CONTENT_DUPLICATE_UNIQUE_REQUIRED`, with `fields`)                                                      |
+
+## Duplicate from your own code
+
+`service(c).duplicate(sourceId, options)` and `editorialService(c, { pluginId }).duplicate(sourceId, { actor, ...options })` take the same `overrides` and `translations`, plus `tx`. Both exist only when duplication is on and return `null` when the source does not exist.
+
+The services don't emit events or index the copy. Run `contentDuplicateEffects` from `@vitnode/api/content/server` after the transaction commits, as the generated route does:
+
+```ts
+import { contentDuplicateEffects, resolveContentActor } from "@vitnode/api/content/server";
+
+const { editorialService } = postContent;
+if (!editorialService) throw new Error("Articles have no editorial features.");
+
+const pluginId = manifest.id;
+const actor = resolveContentActor(c);
+const outcome = await editorialService(c, { pluginId }).duplicate(sourceId, {
+  actor,
+});
+
+if (outcome) {
+  await contentDuplicateEffects(
+    c,
+    postContent,
+    { kind: "editorial", outcome },
+    { actorUserId: actor.userId, pluginId },
+  );
+}
+```
+
+The effects emit `content.blog.post.created` with `duplicatedFromId`, one `translation_created` per copied language, then `content.blog.post.duplicated` (see [Events](/docs/content-engine/events)). They also index the copy as a private draft.
+
+## Check the result
+
+Duplicate "Hello world" and go back to the list. "Hello world (copy)" is a **Draft**, and `/blog/article/hello-world-copy` answers `404` until you publish it. The original's **History** has no new revision.

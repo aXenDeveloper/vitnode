@@ -5,6 +5,7 @@ import type {
   NotificationFollowPreferencesState,
   NotificationTypePreference,
 } from "@/database/notifications";
+import type { NotificationEmailEntry } from "@/emails/notification";
 import type { NotificationFollowContext } from "@/lib/notifications/preferences";
 import type { NotificationEmailMode } from "@/lib/notifications/types";
 
@@ -17,18 +18,19 @@ import {
   core_notifications,
 } from "@/database/notifications";
 import { core_users } from "@/database/users";
-import NotificationEmailTemplate, {
-  type NotificationEmailEntry,
-} from "@/emails/notification";
 import { getQueueBackoffDate } from "@/lib/api/get-queue-backoff-date";
 import { CONFIG } from "@/lib/config";
-import { latestEndedDigestPeriod } from "@/lib/notifications/digest-period";
+import {
+  type DigestPeriod,
+  latestEndedDigestPeriod,
+} from "@/lib/notifications/digest-period";
 import { resolveFollowPreferences } from "@/lib/notifications/follow";
 import {
   NOTIFICATION_DIGEST_SCHEDULE,
   resolveRecipientNotificationChannels,
 } from "@/lib/notifications/preferences";
 import { sanitizeDeliveryError } from "@/lib/notifications/safe";
+import { runWithConcurrency } from "@/lib/run-with-concurrency";
 
 import type { ActiveFollowLookup } from "./follow";
 import type { NotificationEventRow } from "./render";
@@ -51,6 +53,7 @@ import {
 import {
   getNotificationWorkers,
   isEmailConfigured,
+  isPushConfigured,
   loadNotificationSettings,
 } from "./shared";
 
@@ -112,6 +115,7 @@ const currentEmailMode = ({
       : undefined,
     policy: settings.policies.get(event.type),
     preference: preferences[event.type],
+    pushConfigured: isPushConfigured(c),
   }).email;
 };
 
@@ -142,29 +146,24 @@ const settleReceipts = async (
   userId: number,
   { dropped, replan }: { dropped: number[]; replan: number[] },
 ) => {
-  const db = c.get("db");
-  if (dropped.length > 0) {
-    await db
+  const update = async (
+    eventIds: number[],
+    values: { emailDeliveryId: null } | { emailPending: false },
+  ) => {
+    if (eventIds.length === 0) return;
+    await c
+      .get("db")
       .update(core_notification_receipts)
-      .set({ emailPending: false })
+      .set(values)
       .where(
         and(
           eq(core_notification_receipts.userId, userId),
-          inArray(core_notification_receipts.eventId, dropped),
+          inArray(core_notification_receipts.eventId, eventIds),
         ),
       );
-  }
-  if (replan.length > 0) {
-    await db
-      .update(core_notification_receipts)
-      .set({ emailDeliveryId: null })
-      .where(
-        and(
-          eq(core_notification_receipts.userId, userId),
-          inArray(core_notification_receipts.eventId, replan),
-        ),
-      );
-  }
+  };
+  await update(dropped, { emailPending: false });
+  await update(replan, { emailDeliveryId: null });
 };
 
 const loadEventIdsHandledByUser = async (
@@ -196,10 +195,9 @@ const loadEventIdsHandledByUser = async (
           return false;
         }
         const notification = notificationById.get(receipt.notificationId);
-        const removed = !notification;
 
         return (
-          removed ||
+          !notification ||
           notification.archivedAt !== null ||
           notification.readSeq >= receipt.seq
         );
@@ -373,6 +371,8 @@ const deliverNotificationEmail = async (
       })
     : first.subject;
 
+  const { default: NotificationEmailTemplate } =
+    await import("@/emails/notification");
   const built = await emailModel.build({
     content: props =>
       createElement(NotificationEmailTemplate, {
@@ -413,23 +413,6 @@ const deliverNotificationEmail = async (
     .where(eq(core_notification_deliveries.id, delivery.id));
 
   return { providerMessageId: sent.id, status: "sent" };
-};
-
-const runWithConcurrency = async <T>(
-  items: T[],
-  limit: number,
-  run: (item: T) => Promise<void>,
-) => {
-  let next = 0;
-  await Promise.all(
-    Array.from({ length: Math.min(limit, items.length) }, async () => {
-      while (next < items.length) {
-        const item = items[next];
-        next += 1;
-        await run(item);
-      }
-    }),
-  );
 };
 
 export const drainNotificationEmails = async (
@@ -590,6 +573,8 @@ export const planNotificationDigests = async (
 ): Promise<{ deliveries: number; users: number }> => {
   const db = c.get("db");
   const settings = await loadNotificationSettings(db);
+  // The schedule and timestamp are fixed across all pages in this run.
+  const periods = new Map<string, DigestPeriod>();
   let cursor = 0;
   let users = 0;
   let created = 0;
@@ -692,15 +677,19 @@ export const planNotificationDigests = async (
         continue;
       }
 
-      const period = latestEndedDigestPeriod({
-        hour: NOTIFICATION_DIGEST_SCHEDULE.hour,
-        mode,
-        now,
-        timeZone: profile.timeZone ?? profile.languageTimeZone ?? "UTC",
-        weekday: NOTIFICATION_DIGEST_SCHEDULE.weekday,
-      });
-      const belongsToRunningPeriod = receipt.createdAt >= period.end;
-      if (belongsToRunningPeriod) continue;
+      const timeZone = profile.timeZone ?? profile.languageTimeZone ?? "UTC";
+      const periodKey = `${mode}:${timeZone}`;
+      let period = periods.get(periodKey);
+      if (!period) {
+        period = latestEndedDigestPeriod({
+          ...NOTIFICATION_DIGEST_SCHEDULE,
+          mode,
+          now,
+          timeZone,
+        });
+        periods.set(periodKey, period);
+      }
+      if (receipt.createdAt >= period.end) continue;
 
       const key = `${mode}:${receipt.userId}:${period.key}`;
       const plan = plans.get(key) ?? {

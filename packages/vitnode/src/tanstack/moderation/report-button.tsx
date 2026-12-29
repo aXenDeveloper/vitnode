@@ -1,32 +1,29 @@
 import type { ContentTarget } from "@vitnode/api/content/target";
 
+import { FlagIcon, SignInIcon } from "@phosphor-icons/react/ssr";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { FlagIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import type { ReportPreview } from "@/views/moderation/report/report-dialog-content";
 
 import { Button, buttonVariants } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ModerationDialogCard } from "@/views/moderation/moderation-dialog-card";
+import { ReasonSkeleton } from "@/views/moderation/report/reason-skeleton";
 
 import { LOGIN_PATH, returnToFor } from "../auth/redirects";
 import { useSessionQuery } from "../auth/session-query";
 import { RouteMessages } from "../i18n/route-messages";
+import { REPORT_NAMESPACES } from "./namespaces";
 
 const ReportDialogContent = React.lazy(
   async () => await import("@/views/moderation/report/report-dialog-content"),
 );
 
 /** The message namespaces the report button and dialog render with. */
-export const REPORT_NAMESPACES = ["core.global", "core.moderation"] as const;
+export { REPORT_NAMESPACES };
 
 interface ReportTargetProps {
   /** The locale the reported content was shown in, for moderators. */
@@ -82,15 +79,18 @@ const ReportDialogInner = ({
 
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent className="gap-0 p-0 sm:max-w-md">
+      <DialogContent framed>
         {signedIn ? (
           <React.Suspense
             fallback={
-              <div className="flex flex-col gap-5 p-6">
-                <Skeleton className="h-6 w-3/4" />
-                <Skeleton className="h-16 w-full" />
-                <Skeleton className="h-40 w-full" />
-              </div>
+              <ModerationDialogCard
+                description={null}
+                icon={FlagIcon}
+                title={t("pick_title", { type: typeLabel })}
+              >
+                {preview ? <Skeleton className="h-16 w-full" /> : null}
+                <ReasonSkeleton />
+              </ModerationDialogCard>
             }
           >
             <ReportDialogContent
@@ -107,25 +107,20 @@ const ReportDialogInner = ({
             />
           </React.Suspense>
         ) : (
-          <div className="flex flex-col gap-4 p-6">
-            <DialogHeader>
-              <DialogTitle className="pe-10 text-balance">
-                {t("title", { type: typeLabel })}
-              </DialogTitle>
-              <DialogDescription className="text-pretty">
-                {t("signed_out")}
-              </DialogDescription>
-            </DialogHeader>
-            <div className="flex justify-end">
-              <Link
-                className={buttonVariants()}
-                search={{ returnTo }}
-                to={LOGIN_PATH}
-              >
-                {t("sign_in")}
-              </Link>
-            </div>
-          </div>
+          <ModerationDialogCard
+            description={t("signed_out")}
+            icon={FlagIcon}
+            title={t("title", { type: typeLabel })}
+          >
+            <Link
+              className={buttonVariants({ className: "w-full" })}
+              search={{ returnTo }}
+              to={LOGIN_PATH}
+            >
+              <SignInIcon aria-hidden />
+              {t("sign_in")}
+            </Link>
+          </ModerationDialogCard>
         )}
       </DialogContent>
     </Dialog>
@@ -153,7 +148,7 @@ const ReportButtonInner = ({
         size="sm"
         variant="ghost"
       >
-        <FlagIcon aria-hidden />
+        <FlagIcon aria-hidden weight="duotone" />
         {t("button")}
       </Button>
 

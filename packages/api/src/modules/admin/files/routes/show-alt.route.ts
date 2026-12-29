@@ -6,6 +6,7 @@ import { buildRoute } from "@/builders";
 import { core_files, core_files_alt } from "@/database/files";
 import { core_languages } from "@/database/languages";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { json } from "@/modules/openapi";
 
 import { zodAltPolicy } from "../alt.schema";
 
@@ -13,30 +14,26 @@ export const getFileAltAdminRoute = buildRoute({
   adminStaffPermission: coreStaffPermissions.admin.files.canView,
   route: {
     method: "get",
-    description: "An image's default ALT text in every site language.",
+    description: "An image's default alt text in every site language.",
     path: "/{id}/alt",
     request: { params: z.object({ id: z.coerce.number().int() }) },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              altPolicy: zodAltPolicy,
-              languages: z.array(
-                z.object({
-                  code: z.string(),
-                  name: z.string(),
-                  origin: z.enum(["ai", "human"]).nullable(),
-                  stale: z.boolean(),
-                  text: z.string().nullable(),
-                  updatedAt: z.date().nullable(),
-                }),
-              ),
+      200: json(
+        z.object({
+          altPolicy: zodAltPolicy,
+          languages: z.array(
+            z.object({
+              code: z.string(),
+              name: z.string(),
+              origin: z.enum(["ai", "human"]).nullable(),
+              stale: z.boolean(),
+              text: z.string().nullable(),
+              updatedAt: z.date().nullable(),
             }),
-          },
-        },
-        description: "ALT texts",
-      },
+          ),
+        }),
+        "Alt texts",
+      ),
       404: { description: "No such file" },
     },
   },
@@ -60,11 +57,12 @@ export const getFileAltAdminRoute = buildRoute({
       db.select().from(core_files_alt).where(eq(core_files_alt.fileId, id)),
     ]);
 
+    const altByLanguage = new Map(rows.map(row => [row.languageCode, row]));
     return c.json(
       {
         altPolicy: file.altPolicy,
         languages: languages.map(language => {
-          const row = rows.find(entry => entry.languageCode === language.code);
+          const row = altByLanguage.get(language.code);
 
           return {
             code: language.code,

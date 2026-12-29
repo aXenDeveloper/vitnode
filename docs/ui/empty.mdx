@@ -1,0 +1,139 @@
+---
+title: Empty
+description: Show what belongs in an empty list, table or panel and how to get started.
+icon: Package
+---
+
+## Preview
+
+<Playground
+  name="empty"
+  type={{
+    'EmptyMedia variant': {
+      description:
+        '`icon` places a 20px icon on a raised 44px tile. `default` leaves the media unstyled.',
+      type: 'default | icon',
+      default: 'default',
+    },
+    EmptyTitle: {
+      description:
+        "Names what’s missing. Renders an `h3`, or pass `render` for another tag.",
+      type: 'ReactNode',
+    },
+    EmptyDescription: {
+      description: "Explains what will appear here. Links are underlined.",
+      type: 'ReactNode',
+    },
+    EmptyContent: {
+      description: 'Centers actions in a row that wraps as needed.',
+      type: 'ReactNode',
+    },
+    className: {
+      description: 'Classes on `Empty`. Add `border` for a dashed frame with a subtle fill.',
+      type: 'string',
+    },
+  }}
+/>
+
+## Usage
+
+```ts
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@vitnode/core/components/ui/empty'
+```
+
+Use `Empty` once a list has loaded and has no items. Group the icon, title and
+description in `EmptyHeader`. Put the next action in `EmptyContent`. Choose
+**Browse plugins** in the preview to open the plugin catalog.
+
+For a loading list, use a [skeleton](/docs/ui/skeleton).
+
+## Media
+
+Use the `default` variant, which adds no styles, for avatars and
+illustrations.
+
+```tsx
+<EmptyMedia>
+  <Avatar size="lg">
+    <AvatarImage alt="" src={user.avatar} />
+    <AvatarFallback>AL</AvatarFallback>
+  </Avatar>
+</EmptyMedia>
+```
+
+## Outline
+
+Add `className="border"` to frame a standalone list. The frame has a dashed
+edge, a subtle fill and space around the message. Keep the action small with
+`size="sm"` and `variant="secondary"`. The button responds to hover and press
+while the message stays still.
+
+## Compact
+
+<Preview name="empty-compact" />
+
+Inside a card, let the card supply the frame. Use `min-h-full p-0` to center
+the message in a panel with a defined height. If the panel grows with its
+content, give the empty state a minimum height instead.
+
+```tsx
+<Empty className="min-h-36 p-0">
+  <EmptyHeader>
+    <EmptyMedia variant="icon">
+      <PuzzlePieceIcon aria-hidden weight="duotone" />
+    </EmptyMedia>
+    <EmptyTitle render={<p />}>No plugin selected</EmptyTitle>
+    <EmptyDescription>
+      Choose a plugin to see its version and settings.
+    </EmptyDescription>
+  </EmptyHeader>
+</Empty>
+```
+
+## No results
+
+<Preview name="empty-search" />
+
+Include the query in the message. Choose **Clear search** to bring back all
+five integrations, then type `Redis` to narrow the list to one result.
+
+```tsx
+<EmptyContent>
+  <Button onClick={() => setQuery('')} size="sm" variant="secondary">
+    <XIcon aria-hidden />
+    Clear search
+  </Button>
+</EmptyContent>
+```
+
+## Writing tips
+
+- Name the missing item, as in “No plugins yet”.
+- Explain what will appear here in one sentence.
+- Offer one action when the reader can do something about it.
+
+## Accessibility
+
+- `EmptyTitle` renders an `h3`. Match your outline with `render={<h2 />}`, or
+  use `render={<p />}` inside a small widget that shouldn’t add a heading.
+- Icons and avatars are decorative, since the title says what’s missing. Use
+  `alt=""` on images.
+- When results change as the user types, announce the count in a
+  `role="status"` region, like an `sr-only` paragraph.
+
+## Props
+
+All parts take regular `div` props. `EmptyTitle` takes `h3` props plus
+`render`.
+
+## Related
+
+- [Button](/docs/ui/button)
+- [Card](/docs/ui/card)

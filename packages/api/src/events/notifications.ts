@@ -104,6 +104,29 @@ export const notificationTypeUpdatedEvent = defineEvent({
   payload: z.object({ typeId: z.string() }),
 });
 
+/** A member turned on push in a browser: `subscriptionId` is the stored subscription. */
+export const notificationsPushSubscribedEvent = defineEvent({
+  pluginId,
+  name: "notifications.push_subscribed",
+  payload: z.object({
+    subscriptionId: z.number().int(),
+    userId: z.number().int(),
+  }),
+});
+
+/**
+ * A push subscription was removed: turned off or removed by the member, its
+ * device signed out, or dropped because the push service no longer accepts it.
+ */
+export const notificationsPushUnsubscribedEvent = defineEvent({
+  pluginId,
+  name: "notifications.push_unsubscribed",
+  payload: z.object({
+    subscriptionId: z.number().int(),
+    userId: z.number().int(),
+  }),
+});
+
 /** Every `notifications.*` event core defines. */
 export const notificationEventDefinitions = [
   notificationsDeletedAllEvent,
@@ -113,6 +136,8 @@ export const notificationEventDefinitions = [
   notificationsPausedEvent,
   notificationsPreferencesResetEvent,
   notificationsPreferencesUpdatedEvent,
+  notificationsPushSubscribedEvent,
+  notificationsPushUnsubscribedEvent,
   notificationsReadAllEvent,
   notificationsResumedEvent,
   notificationsUnfollowedEvent,

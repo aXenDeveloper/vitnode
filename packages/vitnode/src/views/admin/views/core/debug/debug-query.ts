@@ -1,8 +1,8 @@
 import { queryOptions } from "@tanstack/react-query";
 import { manifest } from "@vitnode/api/manifest";
 
+import type { DebugLogsOrderBy } from "@/views/admin/table/contracts";
 import type {
-  AdminTableContract,
   AdminTablePage,
   AdminTableParams,
 } from "@/views/admin/table/params";
@@ -10,21 +10,15 @@ import type { QueueStatus } from "@/views/admin/views/core/advanced/queue/queue-
 
 import { OPERATIONAL_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
-import {
-  AdminRequestError,
-  describeAdminParams,
-} from "@/views/admin/admin-request";
+import { describeAdminParams } from "@/views/admin/admin-request";
 import { adminQueryRoot } from "@/views/admin/table/query";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 
-// ------------------------------------------------------------ system log ---
-
-export const DEBUG_LOGS_ORDER_BY = ["type", "createdAt", "pluginId"] as const;
-export type DebugLogsOrderBy = (typeof DEBUG_LOGS_ORDER_BY)[number];
-
-/** The log table's URL contract: three sortable columns, no search, no filter. */
-export const DEBUG_LOGS_TABLE_CONTRACT: AdminTableContract<DebugLogsOrderBy> = {
-  orderBy: DEBUG_LOGS_ORDER_BY,
-};
+export {
+  DEBUG_LOGS_ORDER_BY,
+  DEBUG_LOGS_TABLE_CONTRACT,
+  type DebugLogsOrderBy,
+} from "@/views/admin/table/contracts";
 
 export type DebugLogsParams = AdminTableParams<DebugLogsOrderBy>;
 
@@ -60,15 +54,11 @@ export const fetchDebugLogsPage: DebugLogsPageFetcher = async params => {
     path: "/logs",
   });
 
-  if (!response.ok) {
-    throw new AdminRequestError(
-      response.status,
-      "the system log",
-      describeAdminParams(params),
-    );
-  }
-
-  return await response.json();
+  return await readAdminJson(
+    response,
+    "the system log",
+    describeAdminParams(params),
+  );
 };
 
 /** The root every cached page of the system log hangs off. */
@@ -91,8 +81,6 @@ export const debugLogsQueryOptions = ({
     /** {@link OPERATIONAL_STALE_TIME} - Log lines arrive on their own; coming back to an empty log that has since filled is the failure. */
     staleTime: OPERATIONAL_STALE_TIME,
   });
-
-// --------------------------------------------------------- queue snapshot ---
 
 /** One task currently pending or processing. */
 export interface DebugQueueTask {
@@ -131,11 +119,7 @@ export const fetchDebugQueue: DebugQueueFetcher = async () => {
     path: "/queue",
   });
 
-  if (!response.ok) {
-    throw new AdminRequestError(response.status, "the queue snapshot");
-  }
-
-  return await response.json();
+  return await readAdminJson(response, "the queue snapshot");
 };
 
 /** The cache entry the queue snapshot reads and writes. */

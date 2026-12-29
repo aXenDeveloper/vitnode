@@ -1,11 +1,17 @@
 import type { AccountDeletionHold } from "../../sign-in/deletion-hold/schema";
+import type { MfaChallenge } from "../../sign-in/mfa/schema";
 import type { SSOLinkOffer } from "../link/schema";
 
 export type SSOCallbackFailure =
+  | "access_denied"
+  | "account_on_hold"
   | "deletion_pending"
   | "email_exists"
   | "email_required"
   | "email_unavailable"
+  | "expired"
+  | "mfa_required"
+  | "provider_error"
   | "unknown";
 
 export type SSOCallbackResult =
@@ -15,6 +21,8 @@ export type SSOCallbackResult =
       emailSuggestion?: null | string;
       failure?: SSOCallbackFailure;
       hold?: AccountDeletionHold;
+      /** The second-factor challenge when `failure` is `mfa_required`. */
+      mfa?: Omit<MfaChallenge, "method">;
       offer?: SSOLinkOffer;
     };
 

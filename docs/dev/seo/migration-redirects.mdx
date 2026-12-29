@@ -1,0 +1,81 @@
+---
+title: Migration redirects
+description: Generate redirect rules after importing a forum, keep remapped IDs separate and check the public URL of a migrated topic.
+---
+
+Call `generateMigrationRedirects` from your importer after it has matched old IDs to published records. It returns TypeScript source for your app. The importer owns the source database, URL formats and file write.
+
+## Generate a rule group
+
+This example requires [server redirects](/docs/dev/seo/redirects) and Forum. It maps old topic 7 to VitNode topic 42. Replace the sample map with the final mapping from your import. Run the script from the web app root with Node 24.
+
+```ts title="scripts/redirects.ts"
+import { writeFile } from 'node:fs/promises'
+import { generateMigrationRedirects } from '@vitnode/core/tanstack/redirects'
+
+const source = generateMigrationRedirects([
+  {
+    destination: {
+      plugin: '@vitnode/forum',
+      content: 'topics',
+      ids: { 7: 42 },
+    },
+    sources: [
+      { source: '/topic/:id-:slug' },
+      { source: '/index.php', query: { showtopic: ':id' } },
+    ],
+  },
+])
+
+await writeFile('src/migration-redirects.gen.ts', source)
+```
+
+```bash
+node scripts/redirects.ts
+```
+
+Each group shares one ID map and requires an `:id` capture in every format. Omit `ids` only if all IDs were preserved. With a map, missing keys skip the redirect, even when a new record happens to have the old ID. Keep separate groups for different content types.
+
+Import the output in the server config and add the generated rules to your existing array. The generator emits permanent 308 rules. Review the file and test on staging before deployment.
+
+```ts title="src/vitnode.server.config.ts (excerpt)"
+import { migrationRedirects } from './migration-redirects.gen'
+
+// Inside buildServerConfig
+redirects: [...migrationRedirects],
+```
+
+## Handle a large ID map
+
+On Cloudflare Workers, keep large maps out of the bundle. When IDs changed, use an async callback with your existing indexed database or KV lookup. The following helper accepts that lookup as an argument. Add its return value to `redirects` in place of the generated topic rule.
+
+```ts title="src/legacy-topic.server.ts"
+import type { RedirectRule } from '@vitnode/core/tanstack/redirects'
+
+export function legacyTopic(
+  lookup: (oldId: string, signal: AbortSignal) => Promise<string | null>,
+): RedirectRule {
+  return {
+    source: '/topic/:id-:slug',
+    permanent: true,
+    destination: async ({ params, signal }) => {
+      if (!/^[1-9][0-9]*$/.test(params.id)) return null
+      const id = await lookup(params.id, signal)
+      return id ? { plugin: '@vitnode/forum', content: 'topics', id } : null
+    },
+  }
+}
+```
+
+Only matching requests run the lookup. Callbacks also receive `locale`. Return an internal path, a content reference or `null` to resume routing. A thrown error returns an uncached 503. Set a timeout on external reads and use parameterized queries.
+
+## Check the result
+
+Restart the server. With topic 42 visible to guests, compare both requests.
+
+```bash
+curl -I http://localhost:3000/topic/7-old-title/
+curl -I 'http://localhost:3000/index.php?showtopic=7'
+```
+
+Both should return 308 and the same current topic URL. Confirm that an unmapped ID and a topic hidden from guests produce no migration redirect. Each content lookup uses anonymous delivery, including when a member opens the link. Regenerate the module after the final import and deploy it with the server config.

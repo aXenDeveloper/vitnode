@@ -124,6 +124,22 @@ describe("articleChecks", () => {
     expect(withoutCover.find(item => item.id === "cover")?.ok).toBe(false);
   });
 
+  it("only counts missing fields present in the source and checks alt text on a body-only draft", () => {
+    const result = articleChecks({
+      locales: ["en", "pl", "de"],
+      outdated: [],
+      source: "en",
+      values: {
+        coverImage: 12,
+        content: lang({ en: doc("Text"), pl: doc("Treść") }),
+      },
+    });
+    expect(result.find(row => row.id === "translations")?.missing).toEqual({
+      de: 1,
+    });
+    expect(result.find(row => row.id === "alt")?.missing).toEqual(["en", "pl"]);
+  });
+
   it("passes through outdated languages", () => {
     expect(check("outdated")).toEqual({
       id: "outdated",

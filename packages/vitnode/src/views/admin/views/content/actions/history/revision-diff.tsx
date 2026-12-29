@@ -1,8 +1,9 @@
 import type {
-  ContentRevisionSnapshot,
+  ContentAnyRevisionSnapshot,
   ContentSnapshotValue,
 } from "@vitnode/api/content/revisions";
 
+import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 import { contentRevisionDiff } from "@vitnode/api/content/revisions";
 import {
   isRichTextDocument,
@@ -10,7 +11,6 @@ import {
 } from "@vitnode/api/content/rich-text/document";
 import { richTextToPlainText } from "@vitnode/api/content/rich-text/plain-text";
 import { cn } from "cn";
-import { ArrowRightIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -66,20 +66,16 @@ const TextPreview = ({ text }: { text: string }) => {
 };
 
 const Value = ({
-  emptyLabel,
   kind,
   labels,
   options,
   value,
 }: {
-  emptyLabel: string;
   kind: string;
   labels: Record<string, string>;
   options?: Record<string, string>;
   value: ContentSnapshotValue | undefined;
 }) => {
-  if (isBlank(value)) return <Empty label={emptyLabel} />;
-
   if (isRichTextDocument(value)) {
     return <TextPreview text={richTextToPlainText(value)} />;
   }
@@ -95,11 +91,7 @@ const Value = ({
       );
     }
 
-    return (
-      <span className="tabular-nums">
-        {emptyLabel === "" ? value.length : `× ${value.length}`}
-      </span>
-    );
+    return <span className="tabular-nums">{`× ${value.length}`}</span>;
   }
 
   if (typeof value === "object") {
@@ -118,6 +110,7 @@ const Value = ({
       return <span>{value === true ? "✓" : "—"}</span>;
 
     case "container":
+    case "number":
       return <span className="tabular-nums">{String(value)}</span>;
 
     case "dateTime":
@@ -129,9 +122,6 @@ const Value = ({
           {options?.[String(value)] ?? String(value)}
         </Badge>
       );
-
-    case "number":
-      return <span className="tabular-nums">{String(value)}</span>;
 
     case "relation":
     case "user":
@@ -147,6 +137,7 @@ const Value = ({
 
 const Side = ({
   before = false,
+  emptyLabel,
   kind,
   ...props
 }: {
@@ -157,7 +148,7 @@ const Side = ({
   options?: Record<string, string>;
   value: ContentSnapshotValue | undefined;
 }) => {
-  if (isBlank(props.value)) return <Empty label={props.emptyLabel} />;
+  if (isBlank(props.value)) return <Empty label={emptyLabel} />;
 
   return (
     <span
@@ -179,8 +170,8 @@ export const RevisionDiff = ({
   labels = {},
   spec,
 }: {
-  after: ContentRevisionSnapshot;
-  before: ContentRevisionSnapshot | null;
+  after: ContentAnyRevisionSnapshot;
+  before: ContentAnyRevisionSnapshot | null;
   labels?: Record<string, string>;
   spec: ContentFormSpec;
 }) => {
@@ -201,14 +192,17 @@ export const RevisionDiff = ({
     [spec],
   );
 
+  const localized = "locale" in after;
   const entries = React.useMemo(
     () =>
       contentRevisionDiff(
-        spec.fields.map(field => field.name),
+        spec.fields
+          .filter(field => Boolean(field.localized) === localized)
+          .map(field => field.name),
         before,
         after,
       ),
-    [after, before, spec],
+    [after, before, localized, spec],
   );
 
   if (entries.length === 0) {

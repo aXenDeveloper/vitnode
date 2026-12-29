@@ -3,7 +3,8 @@ import { z } from "zod";
 
 import { buildRoute } from "@/builders";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
-import { rebuildSearchIndexTask } from "@/modules/search/tasks/rebuild-index.task";
+import { json } from "@/modules/openapi";
+import { queueSearchRebuild } from "@/modules/search/lib/rebuild";
 
 export const zodRebuildSearchSchema = z.object({
   // Rebuild a single collection; omit to rebuild the whole index.
@@ -28,14 +29,7 @@ export const rebuildSearchDebugAdminRoute = buildRoute({
       },
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({ queued: z.boolean() }),
-          },
-        },
-        description: "Rebuild queued",
-      },
+      200: json(z.object({ queued: z.boolean() }), "Rebuild queued"),
       404: { description: "No indexer is registered for that collection" },
     },
   },
@@ -54,9 +48,8 @@ export const rebuildSearchDebugAdminRoute = buildRoute({
       });
     }
 
-    await c
-      .get("queue")
-      .dispatch(rebuildSearchIndexTask, itemType ? { itemType } : {});
+    // Already waiting or running counts as queued: it is the same rebuild.
+    await queueSearchRebuild(c, { itemType });
 
     return c.json({ queued: true });
   },

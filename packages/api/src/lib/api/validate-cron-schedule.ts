@@ -1,50 +1,28 @@
+const FIELD_RANGES = [
+  { min: 0, max: 59 }, // second
+  { min: 0, max: 59 }, // minute
+  { min: 0, max: 23 }, // hour
+  { min: 1, max: 31 }, // day
+  { min: 1, max: 12 }, // month
+  { min: 0, max: 7 }, // weekday: 0 and 7 are both Sunday
+];
+
 export function validateCronSchedule(schedule: string): boolean {
-  if (!schedule || typeof schedule !== "string") {
-    return false;
-  }
+  if (typeof schedule !== "string") return false;
 
-  const trimmedSchedule = schedule.trim();
-  if (!trimmedSchedule) {
-    return false;
-  }
-
-  const parts = trimmedSchedule.split(/\s+/);
-
-  // Support both 5-field (minute hour day month weekday) and 6-field (second minute hour day month weekday) formats
+  const parts = schedule.trim().split(/\s+/);
   if (parts.length !== 5 && parts.length !== 6) {
     return false;
   }
 
-  // Define field configurations
-  const fieldConfigs =
-    parts.length === 6
-      ? [
-          { name: "second", min: 0, max: 59 },
-          { name: "minute", min: 0, max: 59 },
-          { name: "hour", min: 0, max: 23 },
-          { name: "day", min: 1, max: 31 },
-          { name: "month", min: 1, max: 12 },
-          { name: "weekday", min: 0, max: 7 }, // 0 and 7 both represent Sunday
-        ]
-      : [
-          { name: "minute", min: 0, max: 59 },
-          { name: "hour", min: 0, max: 23 },
-          { name: "day", min: 1, max: 31 },
-          { name: "month", min: 1, max: 12 },
-          { name: "weekday", min: 0, max: 7 }, // 0 and 7 both represent Sunday
-        ];
+  // The seconds field is optional.
+  const ranges = parts.length === 6 ? FIELD_RANGES : FIELD_RANGES.slice(1);
 
-  // Validate each field
-  for (let i = 0; i < parts.length; i++) {
-    const part = parts[i];
-    const config = fieldConfigs[i];
+  return parts.every((part, index) => {
+    const { max, min } = ranges[index];
 
-    if (!validateCronField(part, config.min, config.max)) {
-      return false;
-    }
-  }
-
-  return true;
+    return validateCronField(part, min, max);
+  });
 }
 
 /**
@@ -56,14 +34,12 @@ function validateCronField(field: string, min: number, max: number): boolean {
     return true;
   }
 
-  // Handle lists (e.g., "1,2,3,5")
   if (field.includes(",")) {
-    const listItems = field.split(",");
-
-    return listItems.every(item => validateCronField(item.trim(), min, max));
+    return field
+      .split(",")
+      .every(item => validateCronField(item.trim(), min, max));
   }
 
-  // Handle steps (e.g., "*/5" or "1-10/2")
   if (field.includes("/")) {
     const [range, step] = field.split("/");
     const stepNum = parseInt(step, 10);
@@ -72,41 +48,18 @@ function validateCronField(field: string, min: number, max: number): boolean {
       return false;
     }
 
-    // If range is "*", it's valid
-    if (range === "*") {
-      return true;
-    }
-
-    // Otherwise, validate the range part
     return validateCronField(range, min, max);
   }
 
-  // Handle ranges (e.g., "1-5")
   if (field.includes("-")) {
     const [start, end] = field.split("-");
     const startNum = parseInt(start, 10);
     const endNum = parseInt(end, 10);
 
-    if (
-      isNaN(startNum) ||
-      isNaN(endNum) ||
-      startNum < min ||
-      startNum > max ||
-      endNum < min ||
-      endNum > max ||
-      startNum > endNum
-    ) {
-      return false;
-    }
-
-    return true;
+    return startNum >= min && startNum <= endNum && endNum <= max;
   }
 
-  // Handle single numbers
   const num = parseInt(field, 10);
-  if (isNaN(num) || num < min || num > max) {
-    return false;
-  }
 
-  return true;
+  return num >= min && num <= max;
 }

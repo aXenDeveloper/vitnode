@@ -8,6 +8,7 @@ import {
   zodNotificationPreferences,
   zodUpdateNotificationPreferences,
 } from "@/modules/notifications/notifications.schema";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { assertCanEditAdminTarget } from "../lib/assert-edit-user-permission";
 import {
@@ -25,20 +26,13 @@ export const updateUserNotificationPreferencesAdminRoute = buildRoute({
     path: "/{id}/notification-preferences",
     request: {
       params: zodTargetUserParams,
-      body: {
-        required: true,
-        content: {
-          "application/json": { schema: zodUpdateNotificationPreferences },
-        },
-      },
+      body: jsonBody(zodUpdateNotificationPreferences),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": { schema: zodNotificationPreferences },
-        },
-        description: "Saved, with the preferences as they are now",
-      },
+      200: json(
+        zodNotificationPreferences,
+        "Saved, with the preferences as they are now",
+      ),
       400: {
         description:
           "An unknown or mandatory type, or a channel the type does not offer",

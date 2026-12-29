@@ -1,3 +1,4 @@
+import { acceptsNewPassword } from "@vitnode/api/lib/password-policy";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
@@ -27,7 +28,7 @@ export const CreateUserForm = ({ onCreate }: { onCreate: CreateAdminUser }) => {
       .default(""),
     password: z
       .string({ message: tError("field_required") })
-      .min(8, t("password.invalid"))
+      .refine(acceptsNewPassword, t("password.invalid"))
       .default(""),
   });
 
@@ -40,7 +41,9 @@ export const CreateUserForm = ({ onCreate }: { onCreate: CreateAdminUser }) => {
     if ("data" in result) {
       setIsDirty?.(false);
       setOpen?.(false);
-      toast.success(t("success", { name: result.data.name }));
+      toast.success(t("success"), {
+        description: t("success_desc", { name: result.data.name }),
+      });
 
       return;
     }

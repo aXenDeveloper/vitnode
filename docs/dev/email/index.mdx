@@ -1,0 +1,74 @@
+---
+title: Email
+description: Choose a provider and send an email from a plugin route.
+icon: Envelope
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import preview from './templates-new-note-preview.webp'
+
+Set up delivery once in the app serving your API. Plugins then use `c.get('email')` in their route handlers.
+
+## Configuring email adapters
+
+| If you have | Setup |
+| --- | --- |
+| A Resend API key and a verified sender | [Connect Resend](/docs/dev/email/resend) |
+| SMTP credentials or a local test mailbox | [Connect Nodemailer](/docs/dev/email/nodemailer) |
+| A different provider | [Write an adapter](/docs/dev/email/custom-adapter) |
+
+## Quick start
+
+This [site-notes plugin](/docs/dev/plugins/create) route queues a message for the signed-in member. [Register it in a module](/docs/dev/plugins/api/modules).
+
+```ts title="plugins/site-notes/src/api/modules/welcome/routes/send.route.ts"
+import { HTTPException } from "hono/http-exception";
+
+import { buildRoute } from "@/api/builders";
+
+export const sendWelcomeRoute = buildRoute({
+  route: {
+    method: "post",
+    path: "/",
+    responses: { 202: { description: "The email is queued." } },
+  },
+  handler: async c => {
+    const user = c.get("user");
+    if (!user) throw new HTTPException(401);
+
+    await c.get("email").send({
+      user, // their address and language
+      subject: "Welcome to VitNode!",
+      content: () => "Thank you for joining our community.",
+    });
+
+    return c.body(null, 202);
+  },
+});
+```
+
+`send()` renders the message during the request. The queue delivers it after the response and retries failures, so `202` means queued, not delivered.
+
+## Deliver immediately
+
+To wait for the provider, replace the `send()` call and return statement above with this block, and change the success response to `204: { description: 'The provider accepted the email.' }`.
+
+```ts title="plugins/site-notes/src/api/modules/welcome/routes/send.route.ts"
+const email = await c.get('email').build({
+  user,
+  subject: 'Welcome to VitNode!',
+  content: () => 'Thank you for joining our community.',
+})
+await c.get('email').deliver(email)
+return c.body(null, 204)
+```
+
+For safe retries, pass a stable `idempotencyKey` as the second argument to `deliver()`, as [notification emails](/docs/dev/notifications/email-and-digests) do. Resend forwards it; SMTP ignores it.
+
+## Testing email in AdminCP
+
+Send a test from **AdminCP → Debug Panel → Services → Email → Test email**. A queued message can still fail: check the inbox and failed `send-email` jobs in **Debug Panel → Queue**.
+
+To check the layout before delivery, [preview a template](/docs/dev/email/templates), such as the New note email:
+
+<ImgDocs withoutBackground src={preview} alt="The New note email template rendered in the browser" />

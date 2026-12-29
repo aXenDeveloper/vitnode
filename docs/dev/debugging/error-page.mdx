@@ -1,0 +1,101 @@
+---
+title: Error page
+description: The error page VitNode shows when a request, route or build fails on the dev server, and how to add "Ways to fix this" hints to your errors.
+icon: WarningOctagon
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import errorPage from './error-page.webp'
+
+When a request crashes on the server during `vite dev`, VitNode shows its own error page instead of a raw stack trace. The `vitnode()` Vite plugin turns it on for the dev server, with nothing to configure.
+
+<ImgDocs
+  src={errorPage}
+  alt="VitNode dev error page for a NavigationConfigError: badges for the error name and 500, the error message as the title, a code frame from navigation.ts with the throwing line highlighted, and two Ways to fix this cards, Use a message key and Run the type check, each with a Copy prompt button"
+  withoutBackground
+/>
+
+| Part             | What it gives you                                                                                                             |
+| :--------------- | :---------------------------------------------------------------------------------------------------------------------------- |
+| Header           | Where it failed, the error name, the status code, the message and the request. The copy icon copies the error and stack trace |
+| Code frame       | Five lines on each side of the first line in your code, with a caret under the column. The icon opens the file in your editor |
+| Ways to fix this | Suggestions the error carries, each with a snippet and a **Copy prompt** button for your AI assistant                         |
+| Call stack       | Your frames first, each opening in your editor. Frames from `node_modules` and Node stay folded until you show them           |
+
+The page follows your system theme, and the moon icon switches it.
+
+## When it appears
+
+The page replaces Nitro's error page in development only. Nitro's normal behavior stays for:
+
+- Production: `vite build` never includes the handler.
+- Requests that don't accept `text/html`, such as `fetch` calls, which still get JSON.
+- Errors you throw on purpose with a status below 500, such as a 404.
+- An error thrown while the server entry first loads, before VitNode's code runs.
+
+## Route errors
+
+TanStack Router catches a loader or component that throws, so the error never reaches Nitro. Use `RouteErrorPage` as the router's `defaultErrorComponent` to open the same page as an overlay on your 500 page:
+
+```tsx title="src/router.tsx"
+import { ErrorActions, RouteErrorPage } from '@vitnode/core/tanstack/layout'
+
+const router = createTanStackRouter({
+  // ...
+  defaultErrorComponent: ({ error }) => (
+    <RouteErrorPage actions={<ErrorActions />} error={error} />
+  ),
+})
+```
+
+The bar above the card says **on the server** for an error during server rendering, and **in the browser** after a client-side navigation. Browser frames map back to your source files. Press <kbd>Esc</kbd> or the close icon to see the 500 page underneath.
+
+In production, `RouteErrorPage` renders only the 500 page. No stack trace, file path or source line leaves the server.
+
+## Build errors
+
+When Vite can't compile a module, such as an unresolved import or a syntax error, the same page replaces Vite's overlay and says **in the build**. The code frame points at the line Vite stopped on. An unresolved import also gets hints: check the package's `exports`, rebuild a workspace package, or install a missing dependency.
+
+`DocumentHead` loads this script in development only. The page closes when Vite clears its overlay after you save a fix. If the page can't be built, Vite's own overlay stays.
+
+## Add hints to your own errors
+
+An error with a `hints` array gets a **Ways to fix this** section. Implement `DevErrorWithHints` on your error class:
+
+```ts title="src/payments/errors.ts"
+import type {
+  DevErrorHint,
+  DevErrorWithHints,
+} from '@vitnode/core/framework/dev-error'
+
+const MISSING_KEY_HINTS: DevErrorHint[] = [
+  {
+    title: 'Set the API key',
+    description:
+      'Add your Stripe secret key to .env, then restart the dev server.',
+    snippet: 'STRIPE_SECRET_KEY=sk_test_...',
+  },
+]
+
+export class PaymentsConfigError extends Error implements DevErrorWithHints {
+  readonly hints: readonly DevErrorHint[]
+
+  constructor(message: string, hints = MISSING_KEY_HINTS) {
+    super(message)
+    this.name = 'PaymentsConfigError'
+    this.hints = hints
+  }
+}
+```
+
+| Name          | Type     | Required | Description                                     |
+| :------------ | :------- | :------- | :---------------------------------------------- |
+| `title`       | `string` | Yes      | The fix, as an action: "Set the API key"        |
+| `description` | `string` | Yes      | One sentence on why the fix works               |
+| `snippet`     | `string` | No       | Code or a command to copy, shown under the text |
+
+Write hints in plain English, not message keys: the page exists only on your machine. Three hints fit side by side, so keep to the fixes that solve the error. VitNode's own config errors already carry hints.
+
+## Check the result
+
+Throw your error from a route loader and open that page while `vite dev` runs. **Ways to fix this** lists your hints, and **Copy prompt** copies the error, the stack and the hint. For errors in production, see [Logging](/docs/dev/debugging/logging).

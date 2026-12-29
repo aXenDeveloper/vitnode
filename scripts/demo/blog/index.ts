@@ -1,19 +1,24 @@
-import type { DemoReaction, DemoReactions } from "../forum/conversations";
+import type { DemoReactions } from "../forum/conversations";
+import type { WrittenRecord } from "../lib/moderation";
 import type { PostMedia } from "../lib/post-document";
+import type { DemoSavedTranslation } from "../lib/translations";
 import type { DemoMember } from "../types";
 import type { DemoArticle } from "./articles";
 
 import {
   backdateFollows,
+  backdatePostRecords,
   backdateReactions,
   backdateReports,
   backdateWarnings,
   deleteSlugHistory,
 } from "../lib/backdate";
-import { api, CORE_PLUGIN } from "../lib/client";
+import { answerOf, api, CORE_PLUGIN } from "../lib/client";
 import { ADMIN_EDITOR_UPLOAD } from "../lib/images";
-import { reportReason } from "../lib/moderation";
+import { approveHeld, isHeld, reportReason } from "../lib/moderation";
 import { newPostMedia, postDocument } from "../lib/post-document";
+import { reactToPost } from "../lib/reactions";
+import { saveDemoTranslations } from "../lib/translations";
 import { demoViewCount, setDemoViews } from "../lib/views";
 import { defineDemoModule } from "../types";
 import { issueDemoWarning } from "../warnings";
@@ -30,8 +35,6 @@ const COMMENT_TYPE = "blog.comment";
 
 /** The timeline the data's `daysAgo` values are written for. */
 const DATA_DAYS = 42;
-/** Accounts that never react: the spammer. */
-const NON_REACTORS = new Set(["deals"]);
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -65,6 +68,8 @@ interface BlogState {
     reports: { at: string; commentId: number; userId: number }[];
     warnings: { at: string; id: number }[];
   };
+  /** Saved translations of the comments. Missing in runs from before them. */
+  translations?: DemoSavedTranslation[];
 }
 
 interface Created {
@@ -75,7 +80,7 @@ interface Created {
 export const blogDemo = defineDemoModule<BlogState>({
   id: "blog",
   description:
-    "Blog categories and long-form articles with covers, co-authors, rich formatting, photos, a video, a Polish translation, an edit, a scheduled article and a draft, plus threaded comments, reactions, follows and a reported spam comment its author is warned for",
+    "Blog categories and long-form articles with covers, co-authors, rich formatting, photos, a video, Polish translations, an edit, a scheduled article and a draft, plus threaded comments in English and Polish with saved translations, reactions, follows and a reported spam comment its author is warned for",
   initialState: () => ({
     articles: [],
     categories: [],
@@ -88,15 +93,38 @@ export const blogDemo = defineDemoModule<BlogState>({
       reports: [],
       warnings: [],
     },
+    translations: [],
   }),
   cachePrefixes: [
     `vitnode:cache-entry:${BLOG_PLUGIN}:`,
     `vitnode:cache:${BLOG_PLUGIN}:`,
   ],
 
+  // Category names are unique, so a second blog cannot sit next to the first.
+  conflict: async (admin, runs) => {
+    const { edges } = await admin.send<{
+      edges: { id: number; localizedValues?: { name?: string } }[];
+    }>(`${CATEGORIES_ADMIN}?first=100`);
+    const names = new Set(
+      DEMO_BLOG_CATEGORIES.flatMap(({ name, namePl }) => [name, namePl]),
+    );
+    const taken = edges.filter(({ localizedValues }) =>
+      names.has(localizedValues?.name ?? ""),
+    );
+    if (taken.length === 0) return null;
+
+    return {
+      runId: runs.find(({ state }) =>
+        taken.some(({ id }) => state.categories.includes(id)),
+      )?.runId,
+      what: `blog categories already exist (${taken.map(({ localizedValues }) => localizedValues?.name).join(", ")})`,
+    };
+  },
+
   seed: async (context, state) => {
-    const { admin, log, member, members, now, random } = context;
+    const { admin, log, member, now, random } = context;
     const { timeline } = state;
+    const commentTranslations = (state.translations ??= []);
     const latest = new Date(now.getTime() - 2 * MINUTE);
     const clamp = (at: Date) => (at > latest ? latest : at);
     const within = (from: Date, hours: number) =>
@@ -131,7 +159,7 @@ export const blogDemo = defineDemoModule<BlogState>({
       }
       if (!created.ok) {
         throw new Error(
-          `Could not create blog category "${category.name}": ${String(created.status)} ${JSON.stringify(created.data).slice(0, 300)}`,
+          `Could not create blog category "${category.name}": ${answerOf(created)}`,
         );
       }
       categoryIds.set(category.key, created.data.id);
@@ -155,6 +183,7 @@ export const blogDemo = defineDemoModule<BlogState>({
       images: 0,
       reactions: 0,
       reports: 0,
+      translations: 0,
       videos: 0,
       warnings: 0,
     };
@@ -196,7 +225,7 @@ export const blogDemo = defineDemoModule<BlogState>({
       if (!result.ok) {
         coversFailed = true;
         log(
-          `covers: upload failed (${String(result.status)} ${JSON.stringify(result.data).slice(0, 200)}). Check the storage adapter; articles go out without covers.`,
+          `covers: upload failed (${answerOf(result)}). Check the storage adapter; articles go out without covers.`,
         );
 
         return null;
@@ -206,7 +235,6 @@ export const blogDemo = defineDemoModule<BlogState>({
       return result.data.id;
     };
 
-    const reactors = members.filter(m => !NON_REACTORS.has(m.handle));
     const react = async (
       target: {
         at: Date;
@@ -216,35 +244,15 @@ export const blogDemo = defineDemoModule<BlogState>({
       authors: string[],
       wanted: DemoReactions | undefined,
     ) => {
-      const plan: [DemoReaction, number][] = wanted
-        ? (Object.entries(wanted) as [DemoReaction, number][])
-        : [["like", Math.floor(random() * 3)]];
-      const pool = reactors
-        .filter(m => !authors.includes(m.handle))
-        .sort(() => random() - 0.5);
-      for (const [reaction, wantedCount] of plan) {
-        for (const who of pool.splice(0, wantedCount)) {
-          await who.client.send(api(CORE_PLUGIN, "/reactions"), {
-            body: {
-              id: String(target.id),
-              pluginId: BLOG_PLUGIN,
-              reaction,
-              type: target.type,
-            },
-            method: "PUT",
-          });
-          // Most reactions come within a day, a few up to three days later.
-          const at = within(target.at, random() < 0.8 ? 24 : 72);
-          timeline.reactions.push({
-            at: at.toISOString(),
-            id: target.id,
-            type: target.type,
-            userId: who.id,
-          });
-          context.activity(who.id, at);
-          counts.reactions++;
-        }
-      }
+      const reactions = await reactToPost(context, {
+        authors,
+        pluginId: BLOG_PLUGIN,
+        target,
+        wanted,
+        within,
+      });
+      timeline.reactions.push(...reactions);
+      counts.reactions += reactions.length;
     };
 
     /** When an edit happens: `after` hours after the post, or once the comments go quiet. */
@@ -385,7 +393,7 @@ export const blogDemo = defineDemoModule<BlogState>({
 
         const who = member(comment.by);
         const commentMedia = newPostMedia();
-        const result = await who.client.send<Created>(COMMENTS, {
+        const result = await who.client.send<WrittenRecord>(COMMENTS, {
           body: {
             values: {
               article: created.id,
@@ -400,6 +408,14 @@ export const blogDemo = defineDemoModule<BlogState>({
           },
           method: "POST",
         });
+        const version = isHeld(result)
+          ? await approveHeld(context, {
+              author: who.client,
+              contentTypeId: COMMENT_TYPE,
+              id: result.id,
+              path: COMMENTS,
+            })
+          : (result.version ?? 1);
         const commentStamp: Stamp = {
           at: commentAt.toISOString(),
           edits: [],
@@ -411,7 +427,7 @@ export const blogDemo = defineDemoModule<BlogState>({
           id: result.id,
           media: commentMedia,
           stamp: commentStamp,
-          version: result.version ?? 1,
+          version,
         });
         timeline.comments.push(commentStamp);
         await context.save();
@@ -507,7 +523,7 @@ export const blogDemo = defineDemoModule<BlogState>({
             (change.append
               ? `${post.current}\n\n${change.append}`
               : post.current);
-          const result = await who.client.send<{ version?: number }>(
+          const result = await who.client.send<WrittenRecord>(
             `${COMMENTS}/${String(post.id)}`,
             {
               body: {
@@ -525,7 +541,14 @@ export const blogDemo = defineDemoModule<BlogState>({
             },
           );
           post.current = text;
-          post.version = result.version ?? post.version + 1;
+          post.version = isHeld(result)
+            ? await approveHeld(context, {
+                author: who.client,
+                contentTypeId: COMMENT_TYPE,
+                id: post.id,
+                path: COMMENTS,
+              })
+            : (result.version ?? post.version + 1);
           let editedAt = editAt(post.at, change.after, lastComment);
           if (editedAt <= previous) {
             editedAt = clamp(new Date(previous.getTime() + MINUTE));
@@ -535,6 +558,26 @@ export const blogDemo = defineDemoModule<BlogState>({
           context.activity(who.id, editedAt);
           counts.edits++;
         }
+      }
+
+      for (const [index, comment] of article.comments.entries()) {
+        const post = comments[index];
+        if (!post || !comment.translation) continue;
+        const { locale, text } = comment.translation;
+        commentTranslations.push({
+          at: post.stamp.edits.at(-1) ?? post.stamp.at,
+          id: post.id,
+          locale,
+          values: {
+            body: await documentOf(
+              post.media,
+              text,
+              { client: member(comment.by).client },
+              COMMENT_TYPE,
+            ),
+          },
+        });
+        counts.translations++;
       }
 
       for (const [index, comment] of article.comments.entries()) {
@@ -609,11 +652,18 @@ export const blogDemo = defineDemoModule<BlogState>({
     await context.save();
 
     log(
-      `${String(counts.articles)} articles, ${String(counts.covers)} covers, ${String(counts.comments)} comments, ${String(counts.images)} photos${context.images.linked ? " (linked by URL)" : ""}, ${String(counts.videos)} videos${context.videos.linked ? " (linked by URL)" : ""}, ${String(counts.edits)} edits, ${String(counts.reactions)} reactions, ${String(counts.follows)} extra follows, ${String(counts.reports)} reports, ${String(counts.warnings)} warnings`,
+      `${String(counts.articles)} articles, ${String(counts.covers)} covers, ${String(counts.comments)} comments, ${String(counts.images)} photos${context.images.linked ? " (linked by URL)" : ""}, ${String(counts.videos)} videos${context.videos.linked ? " (linked by URL)" : ""}, ${String(counts.edits)} edits, ${String(counts.translations)} comment translations, ${String(counts.reactions)} reactions, ${String(counts.follows)} extra follows, ${String(counts.reports)} reports, ${String(counts.warnings)} warnings`,
     );
   },
 
-  backdate: async (sql, { categories, timeline }) => {
+  backdate: async (sql, { categories, timeline, translations }, readPublic) => {
+    await saveDemoTranslations(
+      sql,
+      { contentTypeId: COMMENT_TYPE, path: COMMENTS, table: "blog_comments" },
+      translations ?? [],
+      readPublic,
+    );
+
     if (timeline.categoriesAt && categories.length > 0) {
       const ids = `{${categories.join(",")}}`;
       await sql(
@@ -655,34 +705,11 @@ export const blogDemo = defineDemoModule<BlogState>({
       ...timeline.comments.map(post => ({ post, type: COMMENT_TYPE })),
     ];
     for (const { post, type } of posts) {
-      const itemId = String(post.id);
-      const updatedAt = post.edits.at(-1) ?? post.at;
       await sql(
         `update core_content_revisions set "createdAt" = $1::timestamp where "contentTypeId" = $2 and "itemId" = $3 and operation <> 'update'`,
-        [post.at, type, itemId],
+        [post.at, type, String(post.id)],
       );
-      const updates = await sql(
-        `select id from core_content_revisions where "contentTypeId" = $1 and "itemId" = $2 and operation = 'update' order by id`,
-        [type, itemId],
-      );
-      for (const [index, row] of updates.entries()) {
-        await sql(
-          `update core_content_revisions set "createdAt" = $1::timestamp where id = $2`,
-          [post.edits[index] ?? updatedAt, Number(row.id)],
-        );
-      }
-      await sql(
-        `update core_search_index set "createdAt" = $1::timestamp, "updatedAt" = $2::timestamp, "indexedAt" = $2::timestamp where "itemType" = $3 and "itemId" = $4`,
-        [post.at, updatedAt, type, itemId],
-      );
-      await sql(
-        `update core_mentions set "createdAt" = $1::timestamp where "targetType" = $2 and "targetId" = $3`,
-        [post.at, type, itemId],
-      );
-      await sql(
-        `update core_notifications set "createdAt" = $1::timestamp, "lastActivityAt" = $1::timestamp where "subjectType" = $2 and "subjectId" = $3`,
-        [post.at, type, itemId],
-      );
+      await backdatePostRecords(sql, type, post);
     }
 
     await setDemoViews(sql, POST_TYPE, timeline.articles);
@@ -733,9 +760,7 @@ export const blogDemo = defineDemoModule<BlogState>({
       });
       if (result.ok) deleted++;
       else if (result.status !== 404) {
-        log(
-          `article ${String(id)}: ${String(result.status)} ${JSON.stringify(result.data).slice(0, 300)}`,
-        );
+        log(`article ${String(id)}: ${answerOf(result)}`);
       }
     }
     log(`articles deleted: ${String(deleted)}`);
@@ -745,9 +770,7 @@ export const blogDemo = defineDemoModule<BlogState>({
         method: "DELETE",
       });
       if (!result.ok && result.status !== 404) {
-        log(
-          `category ${String(id)}: ${String(result.status)} ${JSON.stringify(result.data).slice(0, 300)}`,
-        );
+        log(`category ${String(id)}: ${answerOf(result)}`);
       }
     }
     log(`categories deleted: ${String(state.categories.length)}`);

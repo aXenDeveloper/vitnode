@@ -34,6 +34,8 @@ export type ReactionsLiveServerMessage =
       /** Rooms joined now. */
       rooms: string[];
       type: "joined";
+      /** Latest observed sequence per authorized room, when available. */
+      versions?: Record<string, number>;
     }
   | {
       clientId: string;

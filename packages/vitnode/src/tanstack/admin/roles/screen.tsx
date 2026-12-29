@@ -1,17 +1,15 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import React from "react";
 
-import type { DataTableNavigation } from "@/components/table/navigation";
-
 import {
   AdminStaffPermissionGate,
   useAdminStaffPermission,
 } from "@/components/staff-permission/provider";
 import { DataTableNavigationProvider } from "@/components/table/navigation";
-import { PageTitle } from "@/components/ui/page-title";
 import { ADMIN_AI_PERMISSIONS } from "@/views/admin/views/core/ai/ai-permissions";
 import { ADMIN_ROLE_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
 import { searchAdminRolesInBrowser } from "@/views/admin/views/core/users/roles/roles-query";
+import { RolesTabHeader } from "@/views/admin/views/core/users/roles/roles-tab-header";
 import {
   CreateRoleAction,
   RolesAdminTableContent,
@@ -23,6 +21,7 @@ import type { RolesRouteSearch, UncheckedRolesSearch } from "./route-search";
 
 import { RouteMessages } from "../../i18n/route-messages";
 import { adminAiRoleAccessQuery } from "../ai/query";
+import { useTableNavigation } from "../table-navigation";
 import { useAdminRoleMutations } from "./query";
 import { adminRolesQuery } from "./query";
 import { ADMIN_ROLES_NAMESPACES } from "./route";
@@ -35,11 +34,9 @@ export interface AdminRolesRouteProps extends AdminRolesRouteData {
 
 export const AdminRolesRouteContent = ({
   adminUserId,
-  description,
   navigate,
   params,
   search,
-  title,
 }: AdminRolesRouteProps) => {
   const { data } = useSuspenseQuery(adminRolesQuery({ adminUserId, params }));
   const { onDelete, onSave, onSaved } = useAdminRoleMutations();
@@ -53,23 +50,17 @@ export const AdminRolesRouteContent = ({
     [adminUserId, canManageAi],
   );
 
-  const navigation = React.useMemo<DataTableNavigation>(
-    () => ({
-      navigate: async nextSearch => {
-        await navigate({
-          resetScroll: false,
-          search: rolesSearchFrom(nextSearch),
-        });
-      },
-      searchParams: rolesSearchParams(search),
-    }),
-    [navigate, search],
+  const navigation = useTableNavigation(
+    search,
+    navigate,
+    rolesSearchParams,
+    rolesSearchFrom,
   );
 
   return (
     <RouteMessages namespaces={ADMIN_ROLES_NAMESPACES}>
-      <div className="p-6">
-        <PageTitle desc={description} h1={title}>
+      <div className="flex flex-col gap-6">
+        <RolesTabHeader tab="roles">
           <AdminStaffPermissionGate {...ADMIN_ROLE_PERMISSIONS.create}>
             <CreateRoleAction
               aiAccessQuery={aiAccessQuery}
@@ -77,7 +68,7 @@ export const AdminRolesRouteContent = ({
               onSaved={onSaved}
             />
           </AdminStaffPermissionGate>
-        </PageTitle>
+        </RolesTabHeader>
 
         <DataTableNavigationProvider value={navigation}>
           <RolesAdminTableContent

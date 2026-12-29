@@ -80,6 +80,7 @@ export type {
   PluginRouteArea,
   PluginRouteKind,
   PluginRouteManifest,
+  PluginRoutePreload,
   PluginRouteRequirement,
   PluginRouteSearchValidator,
   PluginRouteSegment,

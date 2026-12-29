@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { generateContentModulesSource } from "@/framework/content-modules";
+import { generateApiConfigSource } from "@/framework/api-config";
 import { compilePluginRoutes } from "@/framework/plugin-routes";
 import {
   loadPluginContentUrls,
@@ -126,7 +126,10 @@ const webBuild = async (
 
   return {
     generated,
-    source: generateContentModulesSource(modules),
+    source: generateApiConfigSource({
+      contentModules: modules,
+      frontendPlugins: [],
+    }),
   };
 };
 

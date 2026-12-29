@@ -1,4 +1,7 @@
+import type { ContentTagSummary } from "@vitnode/api/content";
+
 import type { UserFormat } from "@/components/user-format";
+import type { RichTextMedia } from "@/content";
 
 export interface SearchResultAuthor {
   avatarColor: string;
@@ -6,6 +9,7 @@ export interface SearchResultAuthor {
   id: number;
   name: string;
   nameCode: string;
+  role?: React.ComponentProps<typeof UserFormat>["user"]["role"];
 }
 
 export type SearchTimelineOwner = Pick<SearchResultAuthor, "id"> &
@@ -28,7 +32,11 @@ export interface SearchResultItem {
   languageCode: string;
   metadata: Record<string, unknown>;
   pluginId: string;
+  /** Public inline media and thread counts on browse results. */
+  preview?: { media: RichTextMedia[]; replies?: number; views?: number };
   score: null | number;
+  /** The record's current tags, for its chips. */
+  tags?: ContentTagSummary[];
   title: string;
   url: null | string;
 }
@@ -74,6 +82,8 @@ export const isSearchTimelineReaction = (
 
 export interface SearchFeedPage {
   edges: SearchResultItem[];
+  /** Requested tag slugs that name no usable tag; the page is then empty. */
+  missingTags?: string[];
   pageInfo: {
     count: number;
     endCursor: null | number;
@@ -82,4 +92,6 @@ export interface SearchFeedPage {
     startCursor: null | number;
     totalCount: number;
   };
+  /** The `tags` filter as the API resolved it, with current slugs. */
+  tags?: ContentTagSummary[];
 }

@@ -1,4 +1,4 @@
-import { BookOpenIcon } from "lucide-react";
+import { BookOpenIcon } from "@phosphor-icons/react/ssr";
 import { describe, expect, it } from "vitest";
 
 import { siteNavigationModel } from "./resolve";
@@ -25,7 +25,9 @@ describe("siteNavigationModel", () => {
     });
 
     expect(model.origin).toBe("config");
-    expect(model.header).toMatchObject([{ href: "/docs", label: "Docs" }]);
+    expect(model.header).toMatchObject([
+      { href: "/docs", icon: BookOpenIcon, label: "Docs" },
+    ]);
     expect(model.bottomBar).toHaveLength(1);
   });
 
@@ -66,7 +68,7 @@ describe("siteNavigationModel", () => {
       header: [
         {
           href: "/forum",
-          icon: BookOpenIcon,
+          icon: "book-open",
           id: "forum",
           items: [
             {

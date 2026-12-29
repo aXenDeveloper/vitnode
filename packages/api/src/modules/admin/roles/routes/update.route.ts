@@ -9,14 +9,18 @@ import { multiLangAuditLabel, roleAuditLabel } from "@/lib/audit/labels";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { parseEmojiIcon, serializeEmojiIcon } from "@/lib/emoji-icon";
+import { NEW_MEMBER_LINK_POLICIES } from "@/lib/moderation/spam/const";
 import { saveLanguageWords } from "@/lib/save-language-words";
 import { invalidateAllStaffPermissions } from "@/lib/staff-permission-cache";
+import { assertIdentityConfirmed } from "@/models/identity-confirmation";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { assertCanManageAdminRole } from "../lib/assert-manage-admin-role";
 import {
   zodRoleEditorUploadKindsSchema,
   zodRoleEditOwnContentMinutesSchema,
   zodRoleImageSizeSchema,
+  zodRoleMaxFollowingSchema,
   zodRoleMaxMentionsPerItemSchema,
   zodRoleNameSchema,
   zodRolePrefixSchema,
@@ -44,6 +48,11 @@ export const zodUpdateRoleAdminSchema = z
     allowCloseOwnContent: z.boolean(),
     allowMentions: z.boolean(),
     maxMentionsPerItem: zodRoleMaxMentionsPerItemSchema,
+    maxFollowing: zodRoleMaxFollowingSchema,
+    allowSuggestTags: z.boolean(),
+    newMemberLinks: z.enum(NEW_MEMBER_LINK_POLICIES),
+    bypassWordFilter: z.boolean(),
+    requireMfa: z.boolean(),
     maxAvatarSize: zodRoleImageSizeSchema,
     allowUploadCover: z.boolean(),
     maxCoverSize: zodRoleImageSizeSchema,
@@ -63,35 +72,14 @@ export const updateRoleAdminRoute = buildRoute({
       params: z.object({
         id: z.string().openapi({ example: "1" }),
       }),
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: zodUpdateRoleAdminSchema,
-          },
-        },
-      },
+      body: jsonBody(zodUpdateRoleAdminSchema),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({ id: z.number() }),
-          },
-        },
-        description: "Role updated",
-      },
+      200: json(z.object({ id: z.number() }), "Role updated"),
       403: {
         description: "Access Denied",
       },
-      404: {
-        content: {
-          "application/json": {
-            schema: z.object({ error: z.string() }),
-          },
-        },
-        description: "Role not found",
-      },
+      404: json(z.object({ error: z.string() }), "Role not found"),
     },
   },
   handler: async c => {
@@ -171,6 +159,22 @@ export const updateRoleAdminRoute = buildRoute({
     }
     if (body.maxMentionsPerItem !== undefined) {
       values.maxMentionsPerItem = body.maxMentionsPerItem;
+    }
+    if (body.maxFollowing !== undefined) {
+      values.maxFollowing = body.maxFollowing;
+    }
+    if (body.allowSuggestTags !== undefined) {
+      values.allowSuggestTags = body.allowSuggestTags;
+    }
+    if (body.newMemberLinks !== undefined) {
+      values.newMemberLinks = body.newMemberLinks;
+    }
+    if (body.bypassWordFilter !== undefined) {
+      values.bypassWordFilter = body.bypassWordFilter;
+    }
+    if (body.requireMfa !== undefined && body.requireMfa !== role.requireMfa) {
+      await assertIdentityConfirmed(c);
+      values.requireMfa = body.requireMfa;
     }
 
     if (body.allowUploadAvatar !== undefined) {

@@ -1,7 +1,7 @@
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { ContentFollowButton } from "@vitnode/core/tanstack/follow";
 
-import { forumContainers } from "@/content/forums";
+import { forumRef } from "@/content/refs";
 import { manifest } from "@/manifest.gen";
 
 /**
@@ -10,7 +10,7 @@ import { manifest } from "@/manifest.gen";
  */
 export const ForumFollowButton = ({ forumId }: { forumId: number }) => (
   <ContentFollowButton
-    contentTypeId={forumContainers.id}
+    contentTypeId={forumRef.id}
     followers={async ({ cursor }) =>
       await fetcher({
         plugin: manifest.id,

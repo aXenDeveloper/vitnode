@@ -1,0 +1,94 @@
+---
+title: Warn content authors
+description: Let VitNode moderators warn the author of your plugin's content with WarnAuthorButton, while the server resolves authorship and scope.
+icon: UserMinus
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import exampleScreen from './warning-form.webp'
+
+A content-linked warning names the post it is about, so a moderator scoped to one section can warn only for content there. This guide adds **Warn author** to your plugin's content.
+
+## How the server decides
+
+Warnings reuse your content's [report target](/docs/dev/moderation/reference#custom-report-targets). The browser sends only the content's `pluginId`, `targetType`, `targetId` and the member's id. The server then:
+
+1. Finds the report target, and refuses content without one.
+2. Resolves the content's moderation scope with the target's `resolveScope`.
+3. Checks the moderator's `can_warn` in the target's `permissionModule` for that scope.
+4. Reads the current authors with the target's `resolveAuthors`, and refuses the warning unless the member is one of them.
+
+The warning keeps the content's short title and URL, so it stays readable after the content or its plugin is removed.
+
+## Content Engine types
+
+A content type with `reports` is warnable with no extra code. Core adds `resolveAuthors`, reading the author field that search and reports use, and adds `can_warn` next to `can_view_reports`.
+
+The permissions route answers `canWarn` per record:
+
+```json title="GET /api/@vitnode/blog/content/comments/permissions?ids=1"
+{
+  "items": [
+    {
+      "id": 1,
+      "canDelete": false,
+      "canEdit": false,
+      "canHide": false,
+      "canReport": true,
+      "canWarn": true
+    }
+  ]
+}
+```
+
+Comments rendered with [`ContentCommentActions`](/docs/content-engine/comments-api), such as the blog's, show **Warn author** under **More actions** when `canWarn` is true and the thread has `report`.
+
+## Add the button to your own page
+
+For other content, render `WarnAuthorButton` when the permissions route answers `canWarn`:
+
+```tsx title="src/pages/topic-page.tsx"
+import { contentTarget } from "@vitnode/core/content";
+import { WarnAuthorButton } from "@vitnode/core/tanstack/moderation";
+
+import { topicContentType } from "@/content/topic";
+import { manifest } from "@/manifest.gen";
+
+{permissions.canWarn && topic.author ? (
+  <WarnAuthorButton
+    content={contentTarget(manifest.id, topicContentType, topic.id)}
+    userId={topic.author.id}
+  />
+) : null}
+```
+
+| Name | Use |
+| --- | --- |
+| `WarnDialog` | Same props plus `open` and `onOpenChange`, for a menu item or your own trigger |
+| `reportId` | Links the warning to a report |
+| `onIssued` | Refreshes your own data with the server's result |
+
+## Custom report targets
+
+For a target built with `defineReportTarget`, add `resolveAuthors`. It runs on the server as the moderator, so hidden content still resolves. Return `null` once the content is deleted:
+
+```ts title="src/moderation/topic-target.ts"
+import { defineReportTarget } from "@vitnode/api/moderation";
+
+export const topicTarget = defineReportTarget({
+  // ...type, label, permissionModule, parseId, capture, current
+  resolveAuthors: async (c, { targetId }) => {
+    const topic = await findTopic(c, targetId);
+
+    return topic ? { authorIds: [topic.authorId], title: topic.title } : null;
+  },
+});
+```
+
+With `resolveAuthors`, the target's module gets `can_warn`. Without it, the target is reportable but not warnable.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={exampleScreen} alt="Moderator warning form with reason, active points and message" />
+
+## Check the result
+
+Sign in as a moderator with **Warn authors of this content** for your module and open someone else's record: **Warn author** appears. Without that permission the button is gone, and `POST /moderation/warnings` with that content answers `403`.

@@ -1,16 +1,15 @@
+import { EyeSlashIcon, PaperPlaneTiltIcon } from "@phosphor-icons/react/ssr";
 import { isContentPublished } from "@vitnode/api/content/publication";
 import { cn } from "cn";
-import { EyeOffIcon, SendIcon } from "lucide-react";
 import React from "react";
 import { useFormatter, useTranslations } from "use-intl";
 
-import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { useLastPresent } from "@/hooks/use-last-present";
 
 import { useContentForm } from "./context";
+import { ContentPublicationDialog } from "./publication-dialog";
 import { ContentFormButtonSkeleton } from "./skeleton";
-import { useContentFormHidden } from "./visibility";
 
 type StatusOption = "draft" | "published";
 
@@ -22,13 +21,11 @@ export const ContentFormStatusSwitch = ({
   className?: string;
 }) => {
   const t = useTranslations("core.content.status");
-  const tContent = useTranslations("core.content");
   const format = useFormatter();
-  const { mode, publication, singular, skeleton, title } = useContentForm();
+  const { mode, publication, skeleton } = useContentForm();
   const [pending, setPending] = React.useState<null | StatusOption>(null);
   const shownPending = useLastPresent(pending);
   const buttonsRef = React.useRef<(HTMLButtonElement | null)[]>([]);
-  const hidden = useContentFormHidden();
 
   if (!publication.enabled || mode === "create") return null;
   if (skeleton) return <ContentFormButtonSkeleton />;
@@ -36,8 +33,7 @@ export const ContentFormStatusSwitch = ({
   const current: StatusOption = isContentPublished(publication.status)
     ? "published"
     : "draft";
-  const { transition } = publication;
-  const disabled = !publication.canPublish || !transition;
+  const disabled = !publication.canPublish || !publication.transition;
   const action = shownPending === "published" ? "publish" : "unpublish";
   const publishedAt =
     typeof publication.publishedAt === "string"
@@ -119,32 +115,19 @@ export const ContentFormStatusSwitch = ({
         </div>
       </TooltipWithContent>
 
-      <ConfirmActionAlertDialog
-        description={
-          <>
-            {tContent.rich(`${action}.desc`, {
-              title: () => (
-                <span className="text-foreground font-bold">
-                  {title ?? singular}
-                </span>
-              ),
-            })}
-            {hidden && action === "publish"
-              ? ` ${tContent("visibility.publish_note")}`
-              : null}
-          </>
+      <ContentPublicationDialog
+        action={action}
+        icon={
+          action === "publish" ? (
+            <PaperPlaneTiltIcon aria-hidden weight="duotone" />
+          ) : (
+            <EyeSlashIcon aria-hidden weight="duotone" />
+          )
         }
-        icon={action === "publish" ? <SendIcon /> : <EyeOffIcon />}
         onOpenChange={open => {
           if (!open) setPending(null);
         }}
-        onSubmit={async ({ onClose }) => {
-          if (transition && (await transition(action))) onClose();
-        }}
         open={pending !== null}
-        submitVariant={action === "publish" ? "default" : "destructive"}
-        textSubmit={tContent(`${action}.confirm`)}
-        title={tContent(`${action}.title`, { name: singular })}
       />
     </>
   );

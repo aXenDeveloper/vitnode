@@ -19,7 +19,7 @@ import {
   CONTENT_DELIVERY_TITLE_KINDS,
   isContentSitemapChangeFrequency,
 } from "./const";
-import { contentOptionConfig } from "./define-shared";
+import { contentOptionConfig, resolveFieldTarget } from "./define-shared";
 import { ContentEngineError } from "./errors";
 import { normalizeContentLocale } from "./locale";
 import { readContentPath, splitContentFieldPath } from "./paths";
@@ -52,33 +52,6 @@ export const contentDeliveryDisabled: ResolvedContentDeliveryConfig<false> = {
   },
   sitemap: { changeFrequency: null, enabled: false, priority: null },
   slugScope: "none",
-};
-
-const resolveSeoTarget = (
-  fields: ContentFieldMap,
-  name: string,
-): null | {
-  container: "group" | "repeatable" | "row";
-  descriptor: ContentFieldDescriptor;
-} => {
-  const path = splitContentFieldPath(name);
-  if (!path) {
-    const fieldValue = fields[name];
-
-    return fieldValue ? { container: "row", descriptor: fieldValue } : null;
-  }
-
-  const [owner, leaf] = path;
-  const container = fields[owner];
-  if (container?.kind !== "group" && container?.kind !== "repeatable") {
-    return null;
-  }
-
-  const leafValue = (container as { fields: ContentFieldMap }).fields[leaf];
-
-  return leafValue
-    ? { container: container.kind, descriptor: leafValue }
-    : null;
 };
 
 const assertOpenGraphImageField = ({
@@ -139,7 +112,7 @@ const assertSeoField = ({
   /** Whether the slot refuses a localized field. Only `noIndexField` does. */
   shared?: boolean;
 }): void => {
-  const target = resolveSeoTarget(fields, name);
+  const target = resolveFieldTarget(fields, name);
   if (!target) {
     throw new ContentEngineError(
       `${label} references unknown field "${name}".`,
@@ -299,15 +272,10 @@ export const resolveContentDelivery = ({
   const slugScope =
     localizedFields[slugField] === undefined ? "shared" : "localized";
 
-  // Slug history has to be written in the same transaction as the slug mutation, the
-  // version check and the revision - and the only mutation paths that own such a
-  // transaction are `editorial-service` and `translation-editorial-service`. Without
-  // `editorial` a content type writes through the plain repository, which has neither
-  // a version to guard nor a history to write, so accepting this would be accepting a
-  // feature that records nothing.
-  //
-  // asked for redirects and silently got none would find out from a broken link
-  // months later. The type system refuses it too - see `ContentDeliveryConfig`.
+  // Slug history has to share a transaction with the slug mutation, the version
+  // check and the revision, and only the editorial services own one. Without
+  // `editorial` this would silently record nothing. The types refuse it too -
+  // see `ContentDeliveryConfig`.
   if (redirects && !editorial) {
     throw new ContentEngineError(
       "delivery.redirects needs `editorial`. Redirect history has to be written atomically with the slug mutation and its version and revision, and only the editorial mutation paths own that transaction. Delivery without `redirects` - canonical URLs, SEO, alternates and the sitemap - works without editorial.",
@@ -315,13 +283,9 @@ export const resolveContentDelivery = ({
     );
   }
 
-  // A localized content type whose slug is *shared* has one URL segment and several
-  // URLs - `/en/articles/hello` and `/pl/articles/hello` are both live, and a slug
-  // change moves all of them at once. Slug history stores the URL that was live, so
-  // one retired row would have to be several paths, and the AdminCP would show one
-  // of them as if it were the address somebody bookmarked. Canonical URLs, SEO,
-  // alternates and the sitemap all work fine in that shape - only the redirect
-  // reservation is ambiguous, so only it is refused.
+  // With a shared slug, `/en/articles/hello` and `/pl/articles/hello` move
+  // together, so one retired slug would stand for several URLs. Only the
+  // redirect reservation is ambiguous in that shape, so only it is refused.
   if (redirects && localization.enabled && slugScope === "shared") {
     throw new ContentEngineError(
       `delivery.redirects needs a localized slug field on a localized content type, but "${slugField}" is shared. Every language answers to the same segment, so one retired address would belong to several URLs at once. Mark the slug \`localized: true\`, or drop \`redirects\`.`,
@@ -329,10 +293,8 @@ export const resolveContentDelivery = ({
     );
   }
 
-  // Restated even though `publicApi` already requires publication: a sitemap
-  // lists what anonymous readers can reach, and "what can be reached" is exactly
-  // the publication lifecycle. Without it every row would be in the sitemap from
-  // the moment it was created.
+  // Restated even though `publicApi` already requires publication: without it
+  // every row would be in the sitemap from the moment it was created.
   if (sitemapConfig && !publication) {
     throw new ContentEngineError(
       "delivery.sitemap needs `publication: true`. A sitemap lists what is publicly reachable, and without the lifecycle every row would be listed the moment it was created.",
@@ -384,13 +346,10 @@ export const resolveContentDelivery = ({
 
   const exposed = new Set(publicApi.fields);
 
-  // Alternates and `hreflang` are resolved by identifier - the query enumerates a
-  // record's published translations - and delivery reads the **public projection**,
-  // so a localized content type that withholds `id` would silently produce an empty
-  // `hreflang` set from `resolveSlug`. Refused loudly here rather than left as a
-  // quiet gap: an empty `hreflang` looks exactly like a record with one translation.
-  //
-  // Not required of a nonlocalized content type, which has no alternates to resolve.
+  // Alternates are resolved by identifier from the public projection, so a
+  // localized content type that withholds `id` would get an empty `hreflang`
+  // set, which looks exactly like a record with one translation. A nonlocalized
+  // one has no alternates to resolve.
   if (localization.enabled && !exposed.has("id")) {
     throw new ContentEngineError(
       'delivery on a localized content type needs "id" in publicApi.fields. Alternates and `hreflang` are resolved by identifier, and delivery reads the public projection - so without it every localized response would carry an empty alternate set.',
@@ -461,9 +420,7 @@ export const resolveContentDelivery = ({
     });
   }
 
-  // A fallback with no primary is a configuration that reads as if it does
-  // something and does nothing: the primary is what is consulted first, so
-  // naming only the fallback means the fallback is never reached.
+  // The primary is consulted first, so a fallback without one is never reached.
   if (seo.fallbackTitleField !== undefined && seo.titleField === undefined) {
     throw new ContentEngineError(
       "delivery.seo.fallbackTitleField is set without `titleField`. The fallback is only consulted when the primary is empty, so on its own it would never be read - name it as `titleField` instead.",
@@ -511,10 +468,6 @@ export const resolveContentDelivery = ({
   };
 };
 
-// ---------------------------------------------------------------------------
-// Canonical URLs
-// ---------------------------------------------------------------------------
-
 /**
  * A record's route path with its slug filled into `delivery.path`, before any
  * locale prefix. `null` when delivery is off or the slug is empty.
@@ -523,7 +476,7 @@ export const contentDeliveryInternalPath = ({
   definition,
   slug,
 }: {
-  definition: AnyContentTypeDefinition;
+  definition: { delivery: Pick<AnyContentTypeDefinition["delivery"], "path"> };
   slug: string;
 }): null | string => {
   const route = definition.delivery.path;
@@ -582,11 +535,8 @@ export const contentDeliveryPath = (args: {
 /**
  * A canonical path turned absolute, when the caller has an origin.
  *
- * `origin` is whatever the request or the deployment says it is - a configured
- * public URL, `VITNODE_WEB_URL`, a forwarded host. It is validated here rather
- * than concatenated: `https://example.com` and `https://example.com/` have to
- * produce the same URL, and a malformed origin has to be a `null` rather than a
- * link with two schemes in it.
+ * `origin` is validated rather than concatenated: with or without a trailing
+ * slash it has to produce the same URL, and a malformed one is a `null`.
  */
 export const contentDeliveryUrl = ({
   origin,
@@ -646,9 +596,8 @@ export const contentDeliveryHreflang = ({
     return { languages };
   }
 
-  // Only when the default locale is genuinely one of the alternates. An
-  // `x-default` pointing at a language this record has not published would be a
-  // hint to crawl a 404, which is worse than emitting nothing.
+  // An `x-default` for a language this record has not published would point
+  // crawlers at a 404, so only a published one is emitted.
   const fallback = alternates.find(alternate =>
     contentDeliveryLocalesMatch(
       alternate.locale,
@@ -663,10 +612,6 @@ export const contentDeliveryHreflang = ({
 
 const contentDeliveryLocalesMatch = (a: string, b: string): boolean =>
   normalizeContentLocale(a) === normalizeContentLocale(b);
-
-// ---------------------------------------------------------------------------
-// SEO projection
-// ---------------------------------------------------------------------------
 
 /** Resolved `<title>` and meta description text, or `null` per slot. */
 export interface ContentDeliverySeo {
@@ -709,7 +654,9 @@ const readSeoText = (
     if (name === null) continue;
 
     const raw = readContentPath(row, name);
-    const value = isRichTextDocument(raw) ? richTextToPlainText(raw) : raw;
+    const value = isRichTextDocument(raw)
+      ? richTextToPlainText(raw, { spoilers: "omit" })
+      : raw;
     if (typeof value !== "string") continue;
 
     const trimmed = value.trim();
@@ -722,7 +669,7 @@ const readSeoText = (
 /**
  * Reads the SEO title and description from a public row using
  * `delivery.seo`: the primary field, then its fallback field. Rich text is
- * flattened to plain text; empty values count as missing.
+ * flattened to plain text without spoilers; empty values count as missing.
  */
 export const contentDeliverySeo = (
   definition: AnyContentTypeDefinition,
@@ -774,10 +721,6 @@ export const contentDeliveryRobots = (
 
   return { follow: true, index: readContentPath(row, noIndexField) !== true };
 };
-
-// ---------------------------------------------------------------------------
-// Path parsing
-// ---------------------------------------------------------------------------
 
 /** A public path split into the two things a delivery lookup needs. */
 export interface ContentDeliveryPathParts {
@@ -879,10 +822,6 @@ export const parseContentDeliveryPath = (
     slug,
   };
 };
-
-// ---------------------------------------------------------------------------
-// Registry
-// ---------------------------------------------------------------------------
 
 export const listDeliveryContentTypes = <
   TEntry extends { definition: AnyContentTypeDefinition; pluginId: string },

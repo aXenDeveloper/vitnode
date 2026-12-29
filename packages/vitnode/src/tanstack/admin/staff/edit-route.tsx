@@ -27,6 +27,7 @@ import {
   normalizeStaffEntryId,
   staffLabelKeys,
   staffLabelLookupFrom,
+  STAFF_TYPE_SEGMENT,
   staffListHref,
   staffPermissionItems,
 } from "@/views/admin/views/core/staff/staff-model";
@@ -35,13 +36,10 @@ import type { AdminScreenContext } from "../screen";
 
 import { intlQueryOptions, MAX_NAMESPACES } from "../../i18n/query";
 import { adminIdentityOf } from "../identity";
-import { requireAdminPermission } from "../screen";
+import { missingAdminRecord, requireAdminPermission } from "../screen";
 import { adminStaffCatalogQuery, adminStaffEntryQuery } from "./query";
 
-export const ADMIN_STAFF_EDIT_NAMESPACES = [
-  "admin.staff",
-  "core.global",
-] as const;
+export { ADMIN_STAFF_EDIT_NAMESPACES } from "../namespaces";
 
 export const loadStaffPermissionLabels = async ({
   keys,
@@ -117,10 +115,12 @@ export const loadAdminStaffEditRoute = async ({
       ...adminStaffCatalogQuery({ adminUserId }),
       staleTime: "static",
     }),
-    queryClient.query({
-      ...adminStaffEntryQuery({ adminUserId, id, type }),
-      staleTime: "static",
-    }),
+    queryClient
+      .query({
+        ...adminStaffEntryQuery({ adminUserId, id, type }),
+        staleTime: "static",
+      })
+      .catch(missingAdminRecord),
   ]);
 
   const labels = await loadStaffPermissionLabels({
@@ -134,7 +134,7 @@ export const loadAdminStaffEditRoute = async ({
 
   return {
     backHref: staffListHref(type),
-    backLabel: t("admin.staff.edit.back"),
+    backLabel: t(`admin.staff.create.back_${STAFF_TYPE_SEGMENT[type]}`),
     families: buildStaffScopeFamilies({ catalog, label }),
     grantedKeys: [...grantedStaffPermissionKeys(entry.permissions)],
     grantedScopes: grantedStaffScopes(

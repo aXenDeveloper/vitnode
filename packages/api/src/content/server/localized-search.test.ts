@@ -102,8 +102,6 @@ describe("contentSearchUrl on a localized content type", () => {
   });
 
   it("refuses to build one without a language", () => {
-    // One document per language means one URL per language. A link to the wrong
-    // language is worse than no link.
     expect(url("witaj")).toBeNull();
   });
 
@@ -139,8 +137,6 @@ describe("contentTranslationSearchDocument", () => {
   });
 
   it("dates the document by this language's publication", () => {
-    // A translation published months later belongs where it appeared in "newest",
-    // not where its record did.
     expect(document()?.createdAt).toEqual(LATER);
   });
 
@@ -154,8 +150,6 @@ describe("contentTranslationSearchDocument", () => {
   });
 
   it("keeps a published translation of a draft record private", () => {
-    // Subordination: nothing is public in any language while the record is a
-    // draft.
     expect(
       document({ base: { publishedAt: null, status: "draft" } })?.isPublic,
     ).toBe(false);
@@ -171,14 +165,10 @@ describe("contentTranslationSearchDocument", () => {
   });
 
   it("refuses a translation with no usable title", () => {
-    // Published, and still not indexable - which is why the sync deletes its
-    // document rather than leaving whatever it held last time.
     expect(document({ translation: { title: "   " } })).toBeNull();
   });
 
   it("carries the shared fields too", () => {
-    // `featured` lives on the base row, and the document is the page - so a
-    // filterable shared value is part of what was indexed.
     expect(document()).not.toBeNull();
   });
 
@@ -195,8 +185,7 @@ describe("contentTranslationSearchDocument", () => {
 
 describe("contentSearchDocument locale", () => {
   it("leaves `languageCode` off a content type with no languages", () => {
-    // `""` is the language-agnostic value that matches every locale, and it is
-    // what every document written before Stage 5D already carries.
+    // `""` is the language-agnostic value that matches every locale.
     const built = contentSearchDocument(
       testSearchablePostContentType,
       {

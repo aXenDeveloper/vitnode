@@ -1,11 +1,9 @@
 import { mergeProps } from "@base-ui/react/merge-props";
+import { CaretDownIcon, ListIcon } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { ChevronDownIcon } from "lucide-react";
 import React from "react";
 import { flushSync } from "react-dom";
-
-import type { NavigationIcon } from "@/lib/navigation";
 
 import {
   NavigationMenu,
@@ -18,9 +16,14 @@ import {
 } from "@/components/ui/navigation-menu";
 import { isExternalNavigationHref } from "@/lib/navigation";
 
-import type { HeaderNavChildItem, HeaderNavItem } from "./header-nav";
+import type {
+  HeaderNavChildItem,
+  HeaderNavIcon,
+  HeaderNavItem,
+} from "./header-nav";
 
 import { visibleHeaderNavCount } from "./header-nav";
+import { NavigationFeature, NavIcon } from "./nav-feature";
 import { NavPreviewContext } from "./nav-preview-context";
 import { useIsNavHrefActive } from "./use-is-nav-href-active";
 
@@ -102,39 +105,173 @@ const isChevronClick = (event: React.MouseEvent<HTMLElement>): boolean => {
   );
 };
 
-const NavIcon = ({
-  className,
-  icon: Icon,
+const HeaderNavDropdownLink = ({
+  item,
+  grouped,
 }: {
-  className?: string;
-  icon: NavigationIcon | undefined;
-}) => (Icon ? <Icon className={className} /> : null);
-
-const HeaderNavDropdownLink = ({ item }: { item: HeaderNavChildItem }) => {
+  item: HeaderNavChildItem;
+  grouped?: boolean;
+}) => {
   const isActive = useIsNavHrefActive();
   const isPreview = React.use(NavPreviewContext);
 
+  if (item.presentation?.type === "featured") {
+    return (
+      <NavigationMenuLink
+        active={isActive(item.href)}
+        className="group/feature min-w-0 items-stretch rounded-lg p-0 focus-visible:z-10 in-data-[slot=navigation-menu-content]:focus-visible:outline-offset-1"
+        data-nav-id={item.id}
+        render={navLinkRender(item, isPreview)}
+      >
+        <NavigationFeature item={item} />
+      </NavigationMenuLink>
+    );
+  }
   return (
     <NavigationMenuLink
       active={isActive(item.href)}
-      className="items-start"
+      className={cn(
+        "items-start wrap-anywhere",
+        grouped && "h-full gap-3 p-3 pointer-coarse:min-h-11",
+        grouped && !item.description && "items-center",
+      )}
       data-nav-id={item.id}
       render={navLinkRender(item, isPreview)}
     >
       <NavIcon
-        className="text-muted-foreground mt-0.5 size-4 shrink-0"
+        className={cn(
+          "text-muted-foreground shrink-0",
+          grouped ? "size-9 rounded-lg border p-2" : "mt-0.5 size-4",
+        )}
         icon={item.icon}
+        isActive={isActive(item.href)}
       />
 
       <span className="flex min-w-0 flex-col gap-0.5">
         <span className="font-medium">{item.label}</span>
         {item.description ? (
-          <span className="text-muted-foreground text-xs leading-relaxed text-pretty">
+          <span
+            className={cn(
+              "text-muted-foreground leading-relaxed text-pretty",
+              !grouped && "text-xs",
+            )}
+          >
             {item.description}
           </span>
         ) : null}
       </span>
     </NavigationMenuLink>
+  );
+};
+
+const DropdownList = ({
+  items,
+  grouped = false,
+  heading,
+}: {
+  items: HeaderNavChildItem[];
+  grouped?: boolean;
+  heading?: string;
+}) => (
+  <ul
+    aria-label={heading}
+    className={cn(
+      "grid content-start gap-1",
+      grouped && items.length > 3 && "@[30rem]/group:grid-cols-2",
+    )}
+  >
+    {items.map(child => (
+      <li className="min-w-0" key={child.id}>
+        <HeaderNavDropdownLink grouped={grouped} item={child} />
+      </li>
+    ))}
+  </ul>
+);
+
+const HeaderDropdown = ({ items }: { items: HeaderNavChildItem[] }) => {
+  if (!items.some(child => child.presentation)) {
+    return (
+      <div className="w-64 max-w-[calc(100vw-3rem)]">
+        <DropdownList items={items} />
+      </div>
+    );
+  }
+
+  const groups: { heading?: string; items: HeaderNavChildItem[] }[] = [];
+  let feature: HeaderNavChildItem | undefined;
+  for (const child of items) {
+    const layout = child.presentation;
+    if (layout?.type === "featured" && !feature) {
+      feature = child;
+      continue;
+    }
+    const previous = groups.at(-1);
+    if (layout?.type === "group" || !previous) {
+      groups.push({
+        heading: layout?.type === "group" ? layout.heading : undefined,
+        items: [child],
+      });
+    } else {
+      previous.items.push(child);
+    }
+  }
+
+  // Allow long groups a second column. Cap the popup at four columns and
+  // wrap the groups first so the card stays alongside them on smaller screens.
+  const columns = groups.reduce(
+    (count, group) => count + (group.items.length > 3 ? 2 : 1),
+    feature ? 1 : 0,
+  );
+
+  return (
+    <div
+      className={cn(
+        "@container/dropdown max-w-[calc(100vw-3rem)]",
+        columns === 1 && "w-72",
+        columns === 2 && "w-xl",
+        columns === 3 && "w-4xl",
+        columns >= 4 && "w-6xl",
+      )}
+    >
+      <div className="flex flex-col gap-2 @xl/dropdown:flex-row">
+        {groups.length > 0 ? (
+          <div className="flex min-w-0 flex-1 flex-wrap gap-2">
+            {groups.map(group => (
+              <div
+                className={cn(
+                  "@container/group flex min-w-0 flex-col gap-2 rounded-lg border p-2",
+                  group.items.length > 3
+                    ? "flex-[2_1_32rem]"
+                    : "flex-[1_1_16rem]",
+                )}
+                key={group.items[0].id}
+              >
+                {group.heading ? (
+                  <div className="text-muted-foreground mx-2 border-b py-2 text-sm font-medium wrap-anywhere">
+                    {group.heading}
+                  </div>
+                ) : null}
+                <DropdownList
+                  grouped
+                  heading={group.heading}
+                  items={group.items}
+                />
+              </div>
+            ))}
+          </div>
+        ) : null}
+        {feature ? (
+          <div
+            className={cn(
+              "flex min-w-0 *:flex-1",
+              groups.length > 0 && "@xl/dropdown:w-64",
+            )}
+          >
+            <HeaderNavDropdownLink item={feature} />
+          </div>
+        ) : null}
+      </div>
+    </div>
   );
 };
 
@@ -154,7 +291,11 @@ const HeaderNavEntry = ({ item }: { item: HeaderNavItem }) => {
           data-nav-id={item.id}
           render={navLinkRender(item, isPreview)}
         >
-          <NavIcon className="size-4" icon={item.icon} />
+          <NavIcon
+            className="size-4"
+            icon={item.icon}
+            isActive={isActive(item.href)}
+          />
           {item.label}
         </NavigationMenuLink>
       </NavigationMenuItem>
@@ -166,10 +307,8 @@ const HeaderNavEntry = ({ item }: { item: HeaderNavItem }) => {
       {/* A parent is a destination as well as a dropdown: it opens on hover and
           follows its own href on click. */}
       <NavigationMenuTrigger
-        className={cn(
-          "text-muted-foreground hover:text-foreground data-popup-open:text-foreground gap-2",
-          isActive(item.href) && "text-foreground",
-        )}
+        className="text-muted-foreground hover:text-foreground data-active:text-foreground data-popup-open:text-foreground gap-2"
+        data-active={isActive(item.href) || undefined}
         data-nav-id={item.id}
         nativeButton={false}
         onClickCapture={event => {
@@ -180,18 +319,19 @@ const HeaderNavEntry = ({ item }: { item: HeaderNavItem }) => {
         // is allowed on a link and still says the dropdown is there.
         role="link"
       >
-        <NavIcon className="size-4" icon={item.icon} />
+        <NavIcon
+          className="size-4"
+          icon={item.icon}
+          isActive={isActive(item.href)}
+        />
         {item.label}
       </NavigationMenuTrigger>
 
-      <NavigationMenuContent>
-        <ul className="flex w-64 flex-col gap-1">
-          {item.items.map(child => (
-            <li key={child.id}>
-              <HeaderNavDropdownLink item={child} />
-            </li>
-          ))}
-        </ul>
+      <NavigationMenuContent
+        className="max-h-(--available-height) overflow-y-auto overscroll-contain"
+        data-page-transition="fade"
+      >
+        <HeaderDropdown items={item.items} />
       </NavigationMenuContent>
     </NavigationMenuItem>
   );
@@ -213,16 +353,18 @@ const HeaderNavMoreEntry = ({
   return (
     <NavigationMenuItem>
       <NavigationMenuTrigger
-        className={cn(
-          "text-muted-foreground hover:text-foreground data-popup-open:text-foreground gap-2",
-          hasActiveItem && "text-foreground",
-        )}
+        className="text-muted-foreground hover:text-foreground data-active:text-foreground data-popup-open:text-foreground gap-2 @max-[7rem]/header-nav:size-11 @max-[7rem]/header-nav:gap-0 @max-[7rem]/header-nav:[&>[data-slot=navigation-menu-chevron]]:hidden"
+        data-active={hasActiveItem || undefined}
       >
-        {label}
+        <ListIcon aria-hidden className="size-5 @[7rem]/header-nav:hidden" />
+        <span className="@max-[7rem]/header-nav:sr-only">{label}</span>
       </NavigationMenuTrigger>
 
-      <NavigationMenuContent>
-        <ul className="flex w-64 flex-col gap-1">
+      <NavigationMenuContent
+        className="max-h-(--available-height) overflow-y-auto overscroll-contain"
+        data-page-transition="fade"
+      >
+        <ul className="flex w-64 max-w-[calc(100vw-3rem)] flex-col gap-1">
           {items.map(item => (
             <li className="flex flex-col gap-1" key={item.id}>
               <HeaderNavDropdownLink item={item} />
@@ -231,6 +373,11 @@ const HeaderNavMoreEntry = ({
                 <ul className="ms-4 flex flex-col gap-1 border-s ps-2">
                   {item.items.map(child => (
                     <li key={child.id}>
+                      {child.presentation?.type === "group" ? (
+                        <div className="text-muted-foreground px-2 py-1 text-sm font-medium wrap-anywhere">
+                          {child.presentation.heading}
+                        </div>
+                      ) : null}
                       <HeaderNavDropdownLink item={child} />
                     </li>
                   ))}
@@ -250,7 +397,7 @@ const MeasuredNavLabel = ({
   label,
 }: {
   hasDropdown: boolean;
-  icon?: NavigationIcon;
+  icon?: HeaderNavIcon;
   label: string;
 }) => (
   <span className={cn(navigationMenuTriggerStyle(), "gap-2")}>
@@ -259,7 +406,7 @@ const MeasuredNavLabel = ({
     {hasDropdown ? (
       <>
         {" "}
-        <ChevronDownIcon className="ms-1 size-3 shrink-0" />
+        <CaretDownIcon aria-hidden className="ms-1 size-3 shrink-0" />
       </>
     ) : null}
   </span>
@@ -337,7 +484,7 @@ export const HeaderNavMenu = ({
   return (
     <div
       className={cn(
-        "relative hidden min-w-0 flex-1 sm:flex",
+        "@container/header-nav relative hidden min-w-0 flex-1 sm:flex",
         !isMeasured && "h-9 items-start overflow-clip",
         className,
       )}

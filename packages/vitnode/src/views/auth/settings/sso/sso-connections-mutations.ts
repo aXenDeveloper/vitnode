@@ -1,3 +1,4 @@
+import type { SsoAssertion } from "@vitnode/api/lib/shared/sso-assertion";
 import type {
   SsoConnectionIntent,
   SsoProfileField,
@@ -6,7 +7,9 @@ import type {
 import { manifest } from "@vitnode/api/manifest";
 
 import { fetcherClient } from "@/lib/fetcher-client";
+import { isIdentityConfirmationCancelled } from "@/lib/fetcher/identity-confirmation";
 import { errorCodeOf } from "@/views/auth/sso/error-code-of";
+import { providerParam } from "@/views/auth/sso/provider-param";
 
 import type { SsoProfileSources } from "./sso-connections-query";
 
@@ -14,17 +17,14 @@ const CREDENTIALS = { credentials: "include" } as const;
 
 const failed = <Failure>(failure: Failure) => ({ failure, ok: false as const });
 
-const providerParam = (providerId: string) => ({
-  providerId: encodeURIComponent(providerId),
-});
-
 export type StartSsoConnectionFailure =
+  /** They closed the "Confirm it's you" prompt. */
+  | "cancelled"
   | "invalid_fields"
   | "not_connected"
   | "nothing_to_sync"
   | "provider_already_connected"
   | "provider_not_found"
-  | "reauthentication_required"
   | "server_error";
 
 export type StartSsoConnectionResult =
@@ -43,7 +43,6 @@ const START_FAILURES: readonly StartSsoConnectionFailure[] = [
   "nothing_to_sync",
   "provider_already_connected",
   "provider_not_found",
-  "reauthentication_required",
 ];
 
 export const startSsoConnectionInBrowser: StartSsoConnection = async ({
@@ -66,6 +65,8 @@ export const startSsoConnectionInBrowser: StartSsoConnection = async ({
       if ("url" in body) return { ok: true, url: body.url };
     }
 
+    if (isIdentityConfirmationCancelled(response)) return failed("cancelled");
+
     const code = await errorCodeOf(response);
     const known = START_FAILURES.find(failure => failure === code);
 
@@ -76,6 +77,7 @@ export const startSsoConnectionInBrowser: StartSsoConnection = async ({
 };
 
 export type CompleteSsoConnectionFailure =
+  | "access_denied"
   | "account_mismatch"
   | "account_taken"
   | "invalid_state"
@@ -94,6 +96,7 @@ export type CompleteSsoConnectionResult =
     };
 
 const COMPLETE_FAILURES: readonly CompleteSsoConnectionFailure[] = [
+  "access_denied",
   "account_mismatch",
   "account_taken",
   "invalid_state",
@@ -102,22 +105,24 @@ const COMPLETE_FAILURES: readonly CompleteSsoConnectionFailure[] = [
   "provider_error",
 ];
 
+/** What the provider sent back: a code, or a signed OpenID 2.0 answer. */
+export type SsoConnectionResponse =
+  | { assertion: SsoAssertion }
+  | { code: string; user?: string };
+
 export const completeSsoConnectionInBrowser = async ({
-  code,
   providerId,
   state,
-  user,
-}: {
-  code: string;
+  ...response
+}: SsoConnectionResponse & {
   providerId: string;
   state: string;
-  user?: string;
 }): Promise<CompleteSsoConnectionResult> => {
   try {
-    const response = await fetcherClient({
+    const answer = await fetcherClient({
       plugin: manifest.id,
       args: {
-        body: { code, state, ...(user ? { user } : {}) },
+        body: { ...response, state },
         params: providerParam(providerId),
       },
       method: "post",
@@ -126,15 +131,15 @@ export const completeSsoConnectionInBrowser = async ({
       path: "/{providerId}/callback",
     });
 
-    if (response.status === 200) {
-      const body = await response.json();
+    if (answer.status === 200) {
+      const body = await answer.json();
       if ("intent" in body) {
         return { intent: body.intent, ok: true, results: body.results };
       }
     }
-    if (response.status === 401) return failed("unauthenticated");
+    if (answer.status === 401) return failed("unauthenticated");
 
-    const errorCode = await errorCodeOf(response);
+    const errorCode = await errorCodeOf(answer);
 
     return failed(
       COMPLETE_FAILURES.find(failure => failure === errorCode) ??
@@ -147,7 +152,12 @@ export const completeSsoConnectionInBrowser = async ({
 
 export type DisconnectSsoConnectionResult =
   | {
-      failure: "last_sign_in_method" | "not_connected" | "server_error";
+      /** `cancelled`: they closed the "Confirm it's you" prompt. */
+      failure:
+        | "cancelled"
+        | "last_sign_in_method"
+        | "not_connected"
+        | "server_error";
       ok: false;
     }
   | { ok: true };
@@ -171,6 +181,7 @@ export const disconnectSsoConnectionInBrowser: DisconnectSsoConnection =
       if (response.status === 200) return { ok: true };
       if (response.status === 404) return failed("not_connected");
       if (response.status === 409) return failed("last_sign_in_method");
+      if (isIdentityConfirmationCancelled(response)) return failed("cancelled");
 
       return failed("server_error");
     } catch {

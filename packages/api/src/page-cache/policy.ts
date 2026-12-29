@@ -99,14 +99,15 @@ export const readPageCacheSetting = (
       };
 };
 
+const units = [
+  [86_400, "d"],
+  [3_600, "h"],
+  [60, "m"],
+  [1, "s"],
+] as const;
+
 /** `300` → `5m`, `90` → `1m 30s`, `7200` → `2h`. */
 export const formatPageCacheDuration = (seconds: number): string => {
-  const units: [number, string][] = [
-    [86_400, "d"],
-    [3_600, "h"],
-    [60, "m"],
-    [1, "s"],
-  ];
   const parts: string[] = [];
   let rest = seconds;
 
@@ -122,19 +123,17 @@ export const formatPageCacheDuration = (seconds: number): string => {
 };
 
 /** `TTL 5m · SWR 1m`, the one spelling the CLI and the docs share. */
-export const formatPageCachePolicy = (policy: PageCachePolicy): string =>
-  [
-    `TTL ${formatPageCacheDuration(policy.maxAge)}`,
-    ...(policy.staleWhileRevalidate
-      ? [`SWR ${formatPageCacheDuration(policy.staleWhileRevalidate)}`]
-      : []),
-  ].join(" · ");
+export const formatPageCachePolicy = (policy: PageCachePolicy): string => {
+  const ttl = `TTL ${formatPageCacheDuration(policy.maxAge)}`;
+  return policy.staleWhileRevalidate
+    ? `${ttl} · SWR ${formatPageCacheDuration(policy.staleWhileRevalidate)}`
+    : ttl;
+};
 
 /** The longest time any entry of this table can be served, in seconds. */
 export const longestPageCacheLifetime = (routes: PageCacheRouteTable): number =>
-  Math.max(
+  routes.reduce(
+    (max, { maxAge = 0, staleWhileRevalidate = 0 }) =>
+      Math.max(max, maxAge + staleWhileRevalidate),
     0,
-    ...routes.map(
-      route => (route.maxAge ?? 0) + (route.staleWhileRevalidate ?? 0),
-    ),
   );

@@ -23,9 +23,7 @@ const titleOf = (meta: ReturnType<typeof head>) =>
 
 describe("routeHead", () => {
   it("emits nothing at all for a route that declares nothing", () => {
-    // The first pass of every route with a loader: `head` runs before
-    // `loaderData` exists, so it is called with nothing and must produce
-    // nothing rather than a tag full of `undefined`.
+    // `head` runs once before `loaderData` exists.
     expect(head()).toEqual([]);
     expect(head({})).toEqual([]);
   });

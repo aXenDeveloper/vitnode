@@ -1,9 +1,9 @@
 import type { ContentLabelTranslator } from "@vitnode/api/content/admin/labels";
 import type { ContentContainerContentDisposal } from "@vitnode/api/content/containers/types";
 
+import { ArrowClockwiseIcon, TrashIcon } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { contentNouns } from "@vitnode/api/content/admin/labels";
-import { RotateCwIcon, Trash2Icon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -39,6 +39,7 @@ import type {
 } from "./container-request";
 import type { ContainerSelectOption } from "./container-select";
 
+import { contentNounArgs } from "../content/content-labels";
 import { containerLabel } from "./container-display";
 import {
   contentContainerErrorKey,
@@ -57,54 +58,73 @@ const ContentContainerPoliciesFormContent = React.lazy(async () =>
   })),
 );
 
+interface ContainerSheetProps {
+  container: AdminContentContainer | undefined;
+  formKey: number;
+  onOpenChange: (open: boolean) => void;
+  open: boolean;
+}
+
+const ContainerSheetFrame = ({
+  children,
+  desc,
+  onOpenChange,
+  open,
+  title,
+}: Pick<ContainerSheetProps, "onOpenChange" | "open"> & {
+  children: React.ReactNode;
+  desc: null | string;
+  title: string;
+}) => (
+  <Dialog onOpenChange={onOpenChange} open={open}>
+    <SheetContent
+      className="gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md"
+      side="right"
+    >
+      <SheetHeader className="border-b pe-12">
+        <SheetTitle className="text-balance">{title}</SheetTitle>
+        <SheetDescription className="truncate">{desc}</SheetDescription>
+      </SheetHeader>
+
+      <React.Suspense fallback={<FormFieldsPendingSkeleton footer="sheet" />}>
+        {children}
+      </React.Suspense>
+    </SheetContent>
+  </Dialog>
+);
+
 export const ContentContainerSheet = ({
+  container,
   formKey,
+  mode,
   onOpenChange,
   open,
   ...form
-}: Omit<ContentContainerFormProps, "container"> & {
-  container: AdminContentContainer | undefined;
-  formKey: number;
-  mode: "create" | "edit";
-  onOpenChange: (open: boolean) => void;
-  open: boolean;
-}) => {
+}: ContainerSheetProps &
+  Omit<ContentContainerFormProps, "container"> & {
+    mode: "create" | "edit";
+  }) => {
   const t = useTranslations("core.containers");
-  const { container, mode, ...rest } = form;
   const isEdit = mode === "edit";
+  const noun = contentNounArgs(form.labels.singular);
 
   return (
-    <Dialog onOpenChange={onOpenChange} open={open}>
-      <SheetContent
-        className="gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md"
-        side="right"
-      >
-        <SheetHeader className="border-b pe-12">
-          <SheetTitle className="text-balance">
-            {t(isEdit ? "edit.title" : "create.title", {
-              name: form.labels.singular,
-            })}
-          </SheetTitle>
-          <SheetDescription className="truncate">
-            {isEdit && container
-              ? containerLabel(container)
-              : t("create.desc", { name: form.labels.singular })}
-          </SheetDescription>
-        </SheetHeader>
-
-        {isEdit && !container ? null : (
-          <React.Suspense
-            fallback={<FormFieldsPendingSkeleton footer="sheet" />}
-          >
-            <ContentContainerFormContent
-              container={isEdit ? container : undefined}
-              key={formKey}
-              {...rest}
-            />
-          </React.Suspense>
-        )}
-      </SheetContent>
-    </Dialog>
+    <ContainerSheetFrame
+      desc={
+        isEdit && container ? containerLabel(container) : t("create.desc", noun)
+      }
+      onOpenChange={onOpenChange}
+      open={open}
+      title={t(isEdit ? "edit.title" : "create.title", noun)}
+    >
+      {isEdit && !container ? null : (
+        <ContentContainerFormContent
+          container={isEdit ? container : undefined}
+          key={formKey}
+          {...form}
+        />
+      )}
+    </ContainerSheetFrame>
   );
 };
 
@@ -114,40 +134,25 @@ export const ContentContainerPoliciesSheet = ({
   onOpenChange,
   open,
   ...form
-}: Omit<ContentContainerPoliciesFormProps, "container"> & {
-  container: AdminContentContainer | undefined;
-  formKey: number;
-  onOpenChange: (open: boolean) => void;
-  open: boolean;
-}) => {
+}: ContainerSheetProps &
+  Omit<ContentContainerPoliciesFormProps, "container">) => {
   const t = useTranslations("core.containers.policies");
 
   return (
-    <Dialog onOpenChange={onOpenChange} open={open}>
-      <SheetContent
-        className="gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md"
-        side="right"
-      >
-        <SheetHeader className="border-b pe-12">
-          <SheetTitle className="text-balance">{t("title")}</SheetTitle>
-          <SheetDescription className="truncate">
-            {container ? containerLabel(container) : null}
-          </SheetDescription>
-        </SheetHeader>
-
-        {container ? (
-          <React.Suspense
-            fallback={<FormFieldsPendingSkeleton footer="sheet" />}
-          >
-            <ContentContainerPoliciesFormContent
-              container={container}
-              key={formKey}
-              {...form}
-            />
-          </React.Suspense>
-        ) : null}
-      </SheetContent>
-    </Dialog>
+    <ContainerSheetFrame
+      desc={container ? containerLabel(container) : null}
+      onOpenChange={onOpenChange}
+      open={open}
+      title={t("title")}
+    >
+      {container ? (
+        <ContentContainerPoliciesFormContent
+          container={container}
+          key={formKey}
+          {...form}
+        />
+      ) : null}
+    </ContainerSheetFrame>
   );
 };
 
@@ -298,7 +303,7 @@ const DeleteBody = ({
               type="button"
               variant="outline"
             >
-              <RotateCwIcon aria-hidden="true" />
+              <ArrowClockwiseIcon aria-hidden="true" />
               {t("delete.content.retry")}
             </Button>
           )}
@@ -331,12 +336,12 @@ const DeleteBody = ({
     <>
       <AlertDialogHeader>
         <AlertDialogTitle className="text-balance">
-          {t("delete.title", { name: singular })}
+          {t("delete.title", { name })}
         </AlertDialogTitle>
         <AlertDialogDescription className="text-pretty">
           {holdsContent
             ? t("delete.content.intro", { name })
-            : t("delete.desc", { name })}
+            : t("delete.desc", contentNounArgs(singular))}
         </AlertDialogDescription>
       </AlertDialogHeader>
 
@@ -353,8 +358,8 @@ const DeleteBody = ({
             type="button"
             variant="destructive"
           >
-            <Trash2Icon aria-hidden="true" />
-            {t("delete.confirm")}
+            <TrashIcon aria-hidden="true" weight="duotone" />
+            {t("delete.confirm", contentNounArgs(singular))}
           </Button>
         </AlertDialogFooter>
       )}

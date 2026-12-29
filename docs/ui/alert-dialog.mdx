@@ -1,0 +1,94 @@
+---
+title: Alert Dialog
+description: A modal that interrupts for an important decision and only closes through one of its actions.
+icon: ChatTeardropText
+---
+
+Use an alert dialog for a decision that needs an explicit answer. It closes
+through an action or <kbd>Escape</kbd>, never on an outside click.
+
+## Preview
+
+<Playground
+  name="alert-dialog"
+  type={{
+    size: {
+      description:
+        'Maximum width of lg by default or md for a compact confirmation.',
+      type: 'default | sm',
+      default: 'default',
+    },
+    footer: {
+      description: 'Actions in a separate footer beneath the panel.',
+      type: 'ReactNode',
+    },
+    children: {
+      description:
+        'An `AlertDialogHeader` with an optional `AlertDialogMedia` icon, the `AlertDialogTitle` and the `AlertDialogDescription`.',
+      type: 'ReactNode',
+    },
+  }}
+/>
+
+`size` and `footer` live on `AlertDialogContent`.
+
+## Usage
+
+```ts
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogMedia,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@vitnode/core/components/ui/alert-dialog'
+import { Button } from '@vitnode/core/components/ui/button'
+import { TrashIcon } from '@phosphor-icons/react/ssr'
+```
+
+Both `AlertDialogAction` and `AlertDialogCancel` close the dialog. Put your
+logic in the action's `onClick`.
+
+## Icon and compact size
+
+Both sizes center the icon, title and description. Put fields after the header
+to keep them start-aligned. Use `size="sm"` for a short confirmation.
+
+To wait for an API call before closing, use [Confirm Action Alert
+Dialog](/docs/ui/confirm-action-alert-dialog). It handles the spinner and
+errors.
+
+## Props
+
+import { TypeTable } from 'fumadocs-ui/components/type-table'
+
+<TypeTable
+  type={{
+    'AlertDialogAction.variant': {
+      description: 'Button variant of the confirm button.',
+      type: 'Button["variant"]',
+      default: '"default"',
+    },
+    'AlertDialogCancel.variant': {
+      description: 'Button variant of the cancel button.',
+      type: 'Button["variant"]',
+      default: '"outline"',
+    },
+    'AlertDialog.onOpenChange': {
+      description: 'Called with the new open state.',
+      type: '(open: boolean) => void',
+    },
+  }}
+/>
+
+`AlertDialogAction` and `AlertDialogCancel` also take `size`. Read the open
+state from children with `useAlertDialog()`.
+
+## API Reference
+
+[Base UI - Alert Dialog](https://base-ui.com/react/components/alert-dialog#api-reference)

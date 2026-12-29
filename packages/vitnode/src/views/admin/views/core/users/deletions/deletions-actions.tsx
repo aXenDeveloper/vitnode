@@ -1,14 +1,24 @@
-import { BanIcon, RotateCwIcon, Trash2Icon } from "lucide-react";
+import {
+  ArrowClockwiseIcon,
+  ProhibitIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { ActionSwapIcon, ActionSwapText } from "@/components/ui/action-swap";
 import { Button } from "@/components/ui/button";
+import { lineIcon } from "@/lib/line-icon";
 
 import type { AdminMutationResult } from "../../shared/admin-mutation";
 
-import { isAdminMutationError } from "../../shared/admin-mutation";
+import {
+  isAdminConfirmationCancelled,
+  isAdminMutationError,
+} from "../../shared/admin-mutation";
+
+const ArrowClockwiseLineIcon = lineIcon(ArrowClockwiseIcon);
 
 export interface AccountDeletionActionsProps {
   onCancel: (deletionId: number) => Promise<AdminMutationResult<true>>;
@@ -31,17 +41,24 @@ export const AccountDeletionActions = ({
   const t = useTranslations("admin.user.deletions");
   const tErrors = useTranslations("core.global.errors");
   const failed = status === "failed";
-  const EraseIcon = failed ? RotateCwIcon : Trash2Icon;
+  const EraseIcon = failed ? ArrowClockwiseLineIcon : TrashIcon;
 
   return (
     <div className="flex flex-wrap gap-2">
       <ConfirmActionAlertDialog
         description={t("retry.desc")}
-        icon={<EraseIcon />}
+        icon={<EraseIcon aria-hidden weight="duotone" />}
         onSubmit={async ({ onClose }) => {
           const result = await onErase(deletionId);
+          if (
+            isAdminMutationError(result) &&
+            isAdminConfirmationCancelled(result.error)
+          ) {
+            return;
+          }
           onClose();
           if (isAdminMutationError(result)) {
+            if (isAdminConfirmationCancelled(result.error)) return;
             toast.error(tErrors("title"), {
               description: tErrors("internal_server_error"),
             });
@@ -61,15 +78,15 @@ export const AccountDeletionActions = ({
         }}
         textSubmit={
           <>
-            <EraseIcon aria-hidden="true" />
-            {t(failed ? "retry.action" : "retry.now")}
+            <EraseIcon aria-hidden="true" weight="duotone" />
+            {t("retry.confirm")}
           </>
         }
         title={t("retry.title")}
       >
         <Button size={size} variant={failed ? "destructive" : "outline"}>
           <ActionSwapIcon value={status}>
-            <EraseIcon aria-hidden="true" />
+            <EraseIcon aria-hidden="true" weight="duotone" />
           </ActionSwapIcon>
           <ActionSwapText value={status}>
             {t(failed ? "retry.action" : "retry.now")}
@@ -79,7 +96,7 @@ export const AccountDeletionActions = ({
 
       <ConfirmActionAlertDialog
         description={t("cancel.desc")}
-        icon={<BanIcon />}
+        icon={<ProhibitIcon aria-hidden weight="duotone" />}
         onSubmit={async ({ onClose }) => {
           const result = await onCancel(deletionId);
           onClose();
@@ -97,14 +114,14 @@ export const AccountDeletionActions = ({
         submitVariant="default"
         textSubmit={
           <>
-            <BanIcon aria-hidden="true" />
+            <ProhibitIcon aria-hidden="true" weight="duotone" />
             {t("cancel.confirm")}
           </>
         }
         title={t("cancel.title")}
       >
         <Button size={size} variant="ghost">
-          <BanIcon aria-hidden="true" />
+          <ProhibitIcon aria-hidden="true" weight="duotone" />
           {t("cancel.action")}
         </Button>
       </ConfirmActionAlertDialog>

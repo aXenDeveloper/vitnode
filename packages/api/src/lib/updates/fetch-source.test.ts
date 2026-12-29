@@ -243,13 +243,21 @@ describe("fetchUpdateSource", () => {
 
   it("stops reading a body that grows past the limit without declaring its size", async () => {
     const destroy = vi.fn();
-    const { transport } = scripted(
-      reply(200, { body: new Uint8Array(11), destroy }),
-    );
+    const cancel = vi.fn();
+    const response = reply(200, { destroy });
+    response.body = new ReadableStream<Uint8Array>({
+      cancel,
+      start(controller) {
+        controller.enqueue(new Uint8Array(10));
+        controller.enqueue(new Uint8Array(1));
+      },
+    });
+    const { transport } = scripted(response);
 
     await expect(
       fetchWith(URL_OK, transport, { maxBytes: 10 }),
     ).rejects.toMatchObject({ reason: "too_large" });
+    expect(cancel).toHaveBeenCalledOnce();
     expect(destroy).toHaveBeenCalled();
   });
 

@@ -1,12 +1,10 @@
 import type { ReactElement, ReactNode } from "react";
 
-import { ChevronLeftIcon } from "lucide-react";
+import { CaretLeftIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
-import { Button } from "@/components/ui/button";
-import { TooltipWithContent } from "@/components/ui/tooltip";
-
 import { useVisualEditorActions } from "../context";
+import { EditorIconButton } from "../icon-button";
 
 export const EditorPanelHeader = ({
   actions,
@@ -23,26 +21,24 @@ export const EditorPanelHeader = ({
   leading?: ReactNode;
   title: ReactNode;
 }): ReactElement => (
-  <header className="border-border bg-card sticky top-0 z-10 flex flex-col gap-3 border-b p-4">
-    <div className="flex min-h-9 items-center gap-2">
+  <header className="bg-background text-foreground top-0 z-10 flex flex-col gap-2 px-3 pt-3 pb-2 md:sticky md:pt-4 md:pb-3">
+    <div className="flex min-h-9 items-center gap-2.5">
       {leading}
 
       {icon === undefined ? null : (
         <span
           aria-hidden="true"
-          className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-sm [&_svg]:size-4"
+          className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-md [&_svg]:size-5"
         >
           {icon}
         </span>
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <h2 className="truncate text-sm leading-relaxed font-semibold">
-          {title}
-        </h2>
+        <h2 className="truncate text-base leading-6 font-semibold">{title}</h2>
 
         {description === undefined ? null : (
-          <p className="text-muted-foreground truncate text-xs leading-relaxed">
+          <p className="text-muted-foreground text-xs leading-relaxed text-pretty wrap-anywhere">
             {description}
           </p>
         )}
@@ -62,17 +58,13 @@ export const EditorPanelBack = (): ReactElement => {
   const t = useTranslations("core.editor");
 
   return (
-    <TooltipWithContent text={t("back_to_widgets")}>
-      <Button
-        aria-label={t("back_to_widgets")}
-        className="-ms-2"
-        onClick={setPanel}
-        size="icon-sm"
-        variant="ghost"
-      >
-        <ChevronLeftIcon className="rtl:rotate-180" />
-      </Button>
-    </TooltipWithContent>
+    <EditorIconButton
+      className="-ms-2"
+      label={t("back_to_widgets")}
+      onClick={setPanel}
+    >
+      <CaretLeftIcon aria-hidden className="rtl:rotate-180" />
+    </EditorIconButton>
   );
 };
 

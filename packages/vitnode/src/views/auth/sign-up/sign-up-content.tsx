@@ -1,3 +1,4 @@
+import { UserPlusIcon } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 
@@ -30,6 +31,7 @@ export const SignUpContent = ({
           link: text => (
             <Link
               className="text-primary relative font-semibold underline-offset-4 hover:underline pointer-coarse:after:absolute pointer-coarse:after:-inset-x-1 pointer-coarse:after:-inset-y-3.5"
+              data-page-transition="back"
               to={signInHref}
             >
               {text}
@@ -37,6 +39,7 @@ export const SignUpContent = ({
           ),
         })}
         form={form}
+        icon={UserPlusIcon}
         notice={
           isUnavailable ? (
             <Alert>

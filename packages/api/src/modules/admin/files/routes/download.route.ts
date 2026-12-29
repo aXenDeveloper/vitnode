@@ -1,8 +1,8 @@
-import { z } from "@hono/zod-openapi";
 import { eq } from "drizzle-orm";
 
 import { buildRoute } from "@/builders";
 import { core_files } from "@/database/files";
+import { downloadFileContract } from "@/lib/api/file-contracts";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { attachStoredFile } from "@/lib/file-download";
 
@@ -13,33 +13,7 @@ export const downloadFileAdminRoute = buildRoute({
     description:
       "Download an uploaded file as an attachment with its original name (Admin only).",
     path: "/{id}/download",
-    request: {
-      params: z.object({
-        id: z.string().openapi({ example: "1" }),
-      }),
-      query: z.object({
-        /** `true` shows an image in the page instead of downloading it. */
-        inline: z.enum(["true", "false"]).optional(),
-      }),
-    },
-    responses: {
-      200: {
-        content: {
-          "application/octet-stream": {
-            schema: z.string().openapi({ format: "binary", type: "string" }),
-          },
-        },
-        description: "File contents",
-      },
-      404: {
-        content: {
-          "application/json": {
-            schema: z.object({ error: z.string() }),
-          },
-        },
-        description: "File not found",
-      },
-    },
+    ...downloadFileContract,
   },
   handler: async c => {
     const { id } = c.req.valid("param");

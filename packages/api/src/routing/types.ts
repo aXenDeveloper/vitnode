@@ -36,6 +36,14 @@ export type PluginRouteSearchValidator = (
   input: Record<string, unknown>,
 ) => unknown;
 
+/** How much work a plugin route does before navigation. Booleans retain their original meaning. */
+export type PluginRoutePreload =
+  | "assets"
+  | "full"
+  | "none"
+  | "partial"
+  | boolean;
+
 export interface PluginRoute {
   area: PluginRouteArea;
   /** The page's declared HTML cache setting, when it declared one. */
@@ -50,7 +58,8 @@ export interface PluginRoute {
   /** Canonical path, normalised (no trailing slash). */
   path: string;
   pluginId: string;
-  preload?: boolean;
+  /** Inherited from the nearest layout that specifies a policy. */
+  preload?: PluginRoutePreload;
   /** As declared. `null` means the route is offered to everybody. */
   requires: null | PluginRouteRequirement;
   /**

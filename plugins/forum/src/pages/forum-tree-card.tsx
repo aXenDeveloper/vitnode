@@ -1,12 +1,17 @@
+import { ClockIcon, LockIcon, NotePencilIcon } from "@phosphor-icons/react/ssr";
+import { AuthorAttribution } from "@vitnode/core/components/author-attribution";
 import { Avatar } from "@vitnode/core/components/avatar";
 import { buttonVariants } from "@vitnode/core/components/ui/button";
 import { UserFormat } from "@vitnode/core/components/user-format";
+import { useAutoTranslation } from "@vitnode/core/tanstack/auto-translate";
 import { HrefLink } from "@vitnode/core/tanstack/link";
-import { ClockIcon, LockIcon, PenSquareIcon } from "lucide-react";
-import { useFormatter, useTranslations } from "use-intl";
+import { sharedItemPart } from "@vitnode/core/tanstack/view-transitions";
+import { useFormatter, useLocale, useTranslations } from "use-intl";
+
+import { topicRef } from "@/content/refs";
 
 import type { ForumTreeNode } from "./forum-cover";
-import type { ForumStats } from "./forum-data";
+import type { ForumTreeStats } from "./forum-data";
 
 import { useCardOpen } from "./feed-card-open";
 import { forumBranchSummary, ForumCover, ForumIconTile } from "./forum-cover";
@@ -16,11 +21,13 @@ import {
   topicHref,
   topicNewHref,
 } from "./forum-links";
+import { forumRedirect } from "./forum-redirect";
 import { ForumIcon, TimeAgo } from "./forum-ui";
+import { canStartTopic } from "./topic-destinations";
 
-type Stats = ReadonlyMap<number, ForumStats>;
+type Stats = ReadonlyMap<number, ForumTreeStats>;
 
-type LastPost = NonNullable<ForumStats["lastPost"]>;
+type LastPost = NonNullable<ForumTreeStats["lastPost"]>;
 
 /**
  * The newest post, opened by a click anywhere on it. The title is the
@@ -32,6 +39,12 @@ const LastPostCard = ({ post }: { post: LastPost }) => {
     ? commentPermalink(post.commentSlug)
     : topicHref(post.topic.slug);
   const open = useCardOpen(href);
+  const { title } = useAutoTranslation({
+    contentTypeId: topicRef.id,
+    fields: { title: post.topic.title },
+    id: post.topic.id,
+    readOnly: true,
+  }).values;
 
   return (
     <div
@@ -53,11 +66,12 @@ const LastPostCard = ({ post }: { post: LastPost }) => {
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm leading-relaxed">
         <HrefLink
-          className="text-foreground focus-visible:ring-ring truncate rounded-sm font-semibold underline-offset-4 group-hover/post:underline focus-visible:ring-2 focus-visible:outline-none"
+          className="text-foreground focus-visible:ring-ring w-fit max-w-full truncate rounded-sm font-semibold underline-offset-4 group-hover/post:underline focus-visible:ring-2 focus-visible:outline-none"
           href={href}
-          title={post.topic.title}
+          title={title}
+          {...sharedItemPart(topicHref(post.topic.slug), "title")}
         >
-          {post.topic.title}
+          {title}
         </HrefLink>
         <span className="text-muted-foreground flex min-w-0 items-center gap-1">
           {t.rich("card.by", {
@@ -71,13 +85,17 @@ const LastPostCard = ({ post }: { post: LastPost }) => {
                   user={post.author}
                 />
               ) : (
-                <span className="font-medium">{t("deleted_user")}</span>
+                <AuthorAttribution attribution={post.authorAttribution} />
               ),
           })}
         </span>
         {post.publishedAt ? (
           <span className="text-muted-foreground flex items-center gap-1.5">
-            <ClockIcon aria-hidden="true" className="size-3.5" />
+            <ClockIcon
+              aria-hidden="true"
+              className="size-3.5"
+              weight="duotone"
+            />
             <TimeAgo date={post.publishedAt} />
           </span>
         ) : null}
@@ -89,7 +107,7 @@ const LastPostCard = ({ post }: { post: LastPost }) => {
 /**
  * The hover card of a forum in the sidebar tree: a cover (the newest topic's
  * picture, or the forum's color), the forum, its counts, the last post,
- * subforums and New topic.
+ * subforums and, where the viewer may start one, New topic.
  */
 export const ForumTreeCard = ({
   color,
@@ -103,7 +121,11 @@ export const ForumTreeCard = ({
 }) => {
   const t = useTranslations("@vitnode/forum.forums");
   const format = useFormatter();
+  const locale = useLocale();
   const summary = forumBranchSummary(node, stats);
+  const destination = forumRedirect(node, locale);
+  if (destination)
+    return <ForumLinkCard name={node.name} destination={destination} />;
   const number = (chunks: React.ReactNode) => (
     <span className="text-foreground font-medium">{chunks}</span>
   );
@@ -112,16 +134,21 @@ export const ForumTreeCard = ({
     <div className="animate-in fade-in flex flex-col duration-150 motion-reduce:animate-none">
       <ForumCover className="h-24" color={color} media={summary.cover} />
       <div className="relative -mt-8 flex flex-col gap-3 px-4 pb-4">
-        <ForumIconTile className="bg-popover size-16" forum={node} />
+        <ForumIconTile
+          className="bg-popover size-16"
+          forum={node}
+          {...sharedItemPart(forumHref(node.slug), "avatar")}
+        />
         <div className="flex flex-col gap-1">
           <HrefLink
-            className="text-foreground focus-visible:ring-ring min-w-0 truncate rounded-sm text-lg font-semibold underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
+            className="text-foreground focus-visible:ring-ring w-fit max-w-full truncate rounded-sm text-lg font-semibold underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
             href={forumHref(node.slug)}
+            {...sharedItemPart(forumHref(node.slug), "title")}
           >
             {node.name}
           </HrefLink>
-          {node.metadata.description ? (
-            <p className="text-muted-foreground line-clamp-2 text-sm leading-relaxed text-pretty">
+          {node.access.canRead && node.metadata.description ? (
+            <p className="text-muted-foreground line-clamp-2 text-sm leading-relaxed text-pretty wrap-anywhere">
               {node.metadata.description}
             </p>
           ) : null}
@@ -149,7 +176,7 @@ export const ForumTreeCard = ({
                 <LastPostCard post={summary.lastPost} />
               ) : (
                 <p className="text-muted-foreground px-2 text-sm leading-relaxed">
-                  {t("no_topics_yet")}
+                  {t(canStartTopic(node) ? "no_topics_yet" : "no_topics")}
                 </p>
               )}
             </div>
@@ -164,14 +191,20 @@ export const ForumTreeCard = ({
                     <li key={child.id}>
                       <HrefLink
                         className="hover:bg-muted/60 focus-visible:ring-ring flex items-center gap-2.5 rounded-lg p-1.5 text-sm transition-colors duration-150 ease-out focus-visible:ring-2 focus-visible:outline-none"
-                        href={forumHref(child.slug)}
+                        href={
+                          forumRedirect(child, locale) ?? forumHref(child.slug)
+                        }
                       >
                         <ForumIcon
                           className="size-6 rounded-md"
                           color={child.metadata.color}
                           icon={child.metadata.icon}
+                          {...sharedItemPart(forumHref(child.slug), "avatar")}
                         />
-                        <span className="text-foreground min-w-0 flex-1 truncate font-medium">
+                        <span
+                          className="text-foreground me-auto min-w-0 truncate font-medium"
+                          {...sharedItemPart(forumHref(child.slug), "title")}
+                        >
                           {child.name}
                         </span>
                         {child.access.canRead ? (
@@ -188,6 +221,7 @@ export const ForumTreeCard = ({
                             aria-label={t("members_only")}
                             className="text-muted-foreground size-3.5"
                             role="img"
+                            weight="duotone"
                           />
                         )}
                       </HrefLink>
@@ -197,21 +231,48 @@ export const ForumTreeCard = ({
               </div>
             ) : null}
 
-            <HrefLink
-              className={buttonVariants({ className: "w-full", size: "sm" })}
-              href={topicNewHref(node.id)}
-            >
-              <PenSquareIcon aria-hidden="true" />
-              {t("new_topic")}
-            </HrefLink>
+            {canStartTopic(node) ? (
+              <HrefLink
+                className={buttonVariants({ className: "w-full", size: "sm" })}
+                href={topicNewHref(node.id)}
+              >
+                <NotePencilIcon aria-hidden="true" weight="duotone" />
+                {t("new_topic")}
+              </HrefLink>
+            ) : null}
           </>
         ) : (
           <span className="text-muted-foreground flex items-center gap-1.5 text-sm">
-            <LockIcon aria-hidden="true" className="size-3.5" />
+            <LockIcon
+              aria-hidden="true"
+              className="size-3.5"
+              weight="duotone"
+            />
             {t("access_required")}
           </span>
         )}
       </div>
     </div>
+  );
+};
+
+const ForumLinkCard = ({
+  name,
+  destination,
+}: {
+  name: string;
+  destination: string;
+}) => {
+  const t = useTranslations("@vitnode/forum.forums");
+  return (
+    <HrefLink
+      className="hover:bg-muted flex flex-col gap-1 p-4 wrap-anywhere"
+      href={destination}
+    >
+      <span className="font-semibold">{name}</span>
+      <span className="text-primary text-sm">
+        {t("redirect", { destination })}
+      </span>
+    </HrefLink>
   );
 };

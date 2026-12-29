@@ -1,0 +1,87 @@
+---
+title: Card
+description: EmailCard gives a VitNode email a bordered container with header, title, description, content and footer sections.
+icon: Stack
+---
+
+`EmailCard` is a bordered, rounded panel for an email's message, as VitNode's own emails use. Its six parts wrap React Email primitives and compose like the app's card.
+
+## Preview
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import cardPreviewImg from './card-preview.webp'
+
+<ImgDocs
+  src={cardPreviewImg}
+  alt="An email card on a pale background: bold Card Title, muted Card Description, a paragraph of content and a Footer line, all inside a rounded white panel"
+/>
+
+## Usage
+
+```ts
+import {
+  EmailCard,
+  EmailCardContent,
+  EmailCardDescription,
+  EmailCardFooter,
+  EmailCardHeader,
+  EmailCardTitle,
+} from '@vitnode/api/emails/ui/card'
+import { Text } from '@vitnode/api/emails/components'
+```
+
+```tsx
+<EmailCard>
+  <EmailCardHeader>
+    <EmailCardTitle>Card Title</EmailCardTitle>
+    <EmailCardDescription>Card Description</EmailCardDescription>
+  </EmailCardHeader>
+  <EmailCardContent>
+    <Text className="m-0">
+      This is the content of the card. You can put any content here.
+    </Text>
+  </EmailCardContent>
+  <EmailCardFooter>
+    <Text className="m-0">Footer</Text>
+  </EmailCardFooter>
+</EmailCard>
+```
+
+Every part is optional; `EmailCardContent` alone makes a plain panel.
+
+## Components
+
+| Component              | Renders                 | Styling it brings                                       |
+| ---------------------- | ----------------------- | ------------------------------------------------------- |
+| `EmailCard`            | `Section` (a `<table>`) | Card background, border, `rounded-xl`, vertical padding |
+| `EmailCardHeader`      | `Section`               | Horizontal padding and space below                      |
+| `EmailCardTitle`       | `Text` (a `<p>`)        | `text-xl font-semibold`, with the line height zeroed    |
+| `EmailCardDescription` | `Text`                  | Muted, small, no margin                                 |
+| `EmailCardContent`     | `Section`               | Horizontal padding                                      |
+| `EmailCardFooter`      | `Section`               | Horizontal padding and space above                      |
+
+## Props
+
+Each component takes the props of the primitive it renders: `className`, `style`, children and the table or paragraph attributes.
+
+import { TypeTable } from 'fumadocs-ui/components/type-table'
+
+<TypeTable
+  type={{
+    className: {
+      description:
+        'Merged with the built-in classes, so padding or colours passed here win.',
+      type: 'string',
+    },
+    children: {
+      description: 'The section contents.',
+      type: 'React.ReactNode',
+    },
+  }}
+/>
+
+## Gotchas
+
+- **Colors come from the template.** `bg-card`, `border-border` and `text-muted-foreground` are [color tokens](/docs/dev/email/templates#colour-tokens) from `DefaultTemplateEmail`. In a template that builds its own document, they resolve to nothing.
+- **Reset paragraph margins.** A React Email `Text` renders a `<p>` with margins that stack oddly in a padded section, so pass `m-0` to paragraphs placed directly in a card.
+- **Sections are tables.** Each part renders a `<table>`, which survives Outlook. Nest them freely; email can't float or absolutely position them.

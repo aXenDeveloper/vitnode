@@ -3,9 +3,12 @@ import type { StorageInterface } from "ocache";
 import { createMemoryStorage } from "ocache";
 
 import type { CacheClient, CacheConfig } from "../lib/cache";
+import type { ScopedResource } from "../ws/runtime";
 import type { PageCacheStorageKind } from "./config";
 
 import { createCacheClient } from "../lib/cache-client";
+import { WindowStore } from "../lib/cache-window";
+import { currentRealtimeScope, isWorkerdRuntime } from "../ws/runtime";
 
 /**
  * - `"soft"`: the content changed and a stale copy is acceptable for a moment.
@@ -29,7 +32,10 @@ export interface PageCacheStore {
   entries: StorageInterface;
   kind: PageCacheStorageKind;
   /** When each tag was last invalidated. Kept apart so HTML cannot evict it. */
-  tags: StorageInterface;
+  tags: StorageInterface & {
+    /** Optional bulk read. A failed read must reach the caller so it can bypass the cache. */
+    getStamps?: (keys: string[]) => Promise<(null | number)[]>;
+  };
 }
 
 /**
@@ -41,26 +47,98 @@ export const PAGE_CACHE_CLOCK_SKEW_MS = 2_000;
 const MEMORY_ENTRIES_BYTES = 64 * 1024 * 1024;
 const MEMORY_TAGS_COUNT = 100_000;
 
-/** Per process: fast, but every instance has its own copy and a restart empties it. */
-export const createMemoryPageCacheStore = (): PageCacheStore => ({
-  entries: createMemoryStorage({ maxBytes: MEMORY_ENTRIES_BYTES }),
-  kind: "memory",
-  tags: createMemoryStorage({ maxSize: MEMORY_TAGS_COUNT }),
-});
+// ocache's memory TTL schedules a timer per entry. On workerd those timers
+// would belong to a request. Retain its byte accounting and LRU, but expire
+// entries on access. This store holds both HTML and the SEO sitemap cache.
+const workerEntries = (): StorageInterface => {
+  const storage = createMemoryStorage({ maxBytes: 8 * 1024 * 1024 });
+
+  return {
+    ...storage,
+    get: async <T>(key: string) => {
+      const entry = await storage.get<{ expiresAt: null | number; value: T }>(
+        key,
+      );
+
+      return entry && (entry.expiresAt === null || entry.expiresAt > Date.now())
+        ? entry.value
+        : null;
+    },
+    set: async (key, value, opts) =>
+      await storage.set(
+        key,
+        value == null
+          ? null
+          : {
+              expiresAt: opts?.ttl ? Date.now() + opts.ttl * 1000 : null,
+              value,
+            },
+      ),
+  };
+};
+
+// Never discard an individual hard invalidation to free space. On saturation
+// expire all older tagged renders (including those still running) together.
+const workerTags = (): PageCacheStore["tags"] => {
+  const fresh = () =>
+    new WindowStore<{ expiresAt: null | number; stamp: number }>();
+  let stamps = fresh();
+  let floor = 0;
+  let latest = 0;
+
+  const read = (key: string, now: number) =>
+    Math.max(floor, stamps.get(key, now)?.stamp ?? 0) || null;
+
+  return {
+    get: <T>(key: string) => read(key, Date.now()) as null | T,
+    getStamps: async keys => {
+      const now = Date.now();
+      return Promise.resolve(keys.map(key => read(key, now)));
+    },
+    set: (key, value, opts) => {
+      if (value == null) {
+        stamps.delete(key);
+
+        return;
+      }
+      if (typeof value !== "number" || !Number.isFinite(value))
+        throw new TypeError("Expected an invalidation timestamp.");
+      const now = Date.now();
+      const expiresAt = opts?.ttl ? now + opts.ttl * 1000 : null;
+      latest = Math.max(latest, value);
+      if (!stamps.set(key, { expiresAt, stamp: value }, now)) {
+        floor = latest;
+        stamps = fresh();
+      }
+    },
+  };
+};
+
+/** Per process or Workers isolate. A restart empties it. */
+export const createMemoryPageCacheStore = (): PageCacheStore =>
+  isWorkerdRuntime()
+    ? { entries: workerEntries(), kind: "memory", tags: workerTags() }
+    : {
+        entries: createMemoryStorage({ maxBytes: MEMORY_ENTRIES_BYTES }),
+        kind: "memory",
+        tags: createMemoryStorage({ maxSize: MEMORY_TAGS_COUNT }),
+      };
 
 const REDIS_PREFIX = "vitnode:page-cache:";
+const REDIS_TAGS = `${REDIS_PREFIX}tags:`;
+const TAG_BATCH_SIZE = 512;
 
 const redisStorage = (
   client: CacheClient,
-  namespace: string,
+  prefix: string,
 ): StorageInterface => ({
   get: async <T>(key: string): Promise<null | T> => {
-    const raw = await client.get(`${REDIS_PREFIX}${namespace}:${key}`);
+    const raw = await client.get(prefix + key);
 
     return raw === null ? null : (JSON.parse(raw) as T);
   },
   set: async (key, value, opts) => {
-    const fullKey = `${REDIS_PREFIX}${namespace}:${key}`;
+    const fullKey = prefix + key;
 
     if (value === null || value === undefined) {
       await client.del(fullKey);
@@ -68,14 +146,14 @@ const redisStorage = (
       return;
     }
 
-    const raw = JSON.stringify(value);
-    if (opts?.ttl !== undefined && opts.ttl > 0) {
-      await client.set(fullKey, raw, {
-        expiration: { type: "EX", value: Math.ceil(opts.ttl) },
-      });
-    } else {
-      await client.set(fullKey, raw);
-    }
+    const ttl = opts?.ttl ?? 0;
+    await client.set(
+      fullKey,
+      JSON.stringify(value),
+      ttl > 0
+        ? { expiration: { type: "EX", value: Math.ceil(ttl) } }
+        : undefined,
+    );
   },
 });
 
@@ -89,10 +167,20 @@ export const createRedisPageCacheStore = (
   const client = "sendCommand" in redis ? redis : createCacheClient(redis);
   if (client === null) throw new Error("Redis client could not be created.");
 
+  const tags: PageCacheStore["tags"] = redisStorage(client, REDIS_TAGS);
+  if (typeof client.mGet === "function") {
+    tags.getStamps = async keys => {
+      const raw = await client.mGet(keys.map(key => REDIS_TAGS + key));
+      return raw.map(stamp =>
+        stamp === null ? null : (JSON.parse(stamp) as number),
+      );
+    };
+  }
+
   return {
-    entries: redisStorage(client, "entries"),
+    entries: redisStorage(client, `${REDIS_PREFIX}entries:`),
     kind: "redis",
-    tags: redisStorage(client, "tags"),
+    tags,
   };
 };
 
@@ -125,8 +213,23 @@ export const configurePageCacheStore = (
   };
 };
 
+/**
+ * Uses `store` for the code of one scope only (`resources` of its
+ * `RealtimeScope`), instead of the store registered for the whole process.
+ */
+export const scopePageCacheStore = (
+  resources: Map<unknown, ScopedResource>,
+  store: PageCacheStore,
+  { maxLifetime }: { maxLifetime: number },
+): void => {
+  const runtime: PageCacheRuntime = { bypassUntil: 0, maxLifetime, store };
+  resources.set(RUNTIME_KEY, { instance: runtime });
+};
+
 export const pageCacheRuntime = (): PageCacheRuntime | undefined =>
-  (globalThis as RuntimeHolder)[RUNTIME_KEY];
+  (currentRealtimeScope()?.resources?.get(RUNTIME_KEY)?.instance as
+    | PageCacheRuntime
+    | undefined) ?? (globalThis as RuntimeHolder)[RUNTIME_KEY];
 
 /** Forgets the configured store. For tests. */
 export const resetPageCacheStore = (): void => {
@@ -170,11 +273,25 @@ export const latestPageCacheInvalidation = async (
   tags: readonly string[],
   mode: PageCacheInvalidationMode,
 ): Promise<number> => {
-  const stamps = await Promise.all(
-    tags.map(async tag => await store.tags.get<number>(tagKey(tag, mode))),
-  );
+  if (tags.length === 1) {
+    const stamp = await store.tags.get<number>(tagKey(tags[0], mode));
+    return Math.max(0, stamp ?? 0);
+  }
 
-  return Math.max(0, ...stamps.map(stamp => stamp ?? 0));
+  let latest = 0;
+  for (let start = 0; start < tags.length; start += TAG_BATCH_SIZE) {
+    const keys = tags
+      .slice(start, start + TAG_BATCH_SIZE)
+      .map(tag => tagKey(tag, mode));
+    const stamps =
+      store.tags.getStamps && keys.length > 1
+        ? await store.tags.getStamps(keys)
+        : await Promise.all(
+            keys.map(async key => await store.tags.get<number>(key)),
+          );
+    for (const stamp of stamps) latest = Math.max(latest, stamp ?? 0);
+  }
+  return latest;
 };
 
 /**

@@ -1,0 +1,61 @@
+---
+title: useBeforeUnload
+description: Warn people with the browser's beforeunload prompt before they close the tab or reload the page with unsaved changes.
+icon: DoorOpen
+---
+
+## Preview
+
+<Preview name="hook-use-before-unload" />
+
+## Usage
+
+```ts
+import { useBeforeUnload } from '@vitnode/core/hooks/use-before-unload'
+```
+
+```tsx
+const [isDirty, setIsDirty] = React.useState(false)
+
+useBeforeUnload(isDirty)
+```
+
+While `enabled` is `true`, closing the tab, reloading or typing a new address
+makes the browser ask "Leave site?". Set it back to `false` once the changes are
+saved. The browser writes the prompt text itself.
+
+In-app navigation isn't covered: clicking a router `Link` doesn't unload the
+page, so no prompt appears. Use the hook sparingly. A prompt on every page
+teaches people to click "Leave" without reading.
+
+## Check at the last moment
+
+Pass a function and the hook calls it only when someone tries to leave. Use
+this when the dirty state lives in a ref that doesn't re-render:
+
+```tsx
+const hasUnsavedChanges = React.useRef(false)
+
+useBeforeUnload(() => hasUnsavedChanges.current)
+```
+
+## Parameters
+
+import { TypeTable } from 'fumadocs-ui/components/type-table'
+
+<TypeTable
+  type={{
+    enabled: {
+      description:
+        'Whether to warn. A function is called when someone tries to leave.',
+      type: 'boolean | (() => boolean)',
+      default: 'true',
+    },
+    message: {
+      description: 'Text for older browsers. Modern browsers show their own.',
+      type: 'string',
+    },
+  }}
+/>
+
+The hook returns nothing.

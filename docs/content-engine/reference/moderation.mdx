@@ -1,0 +1,63 @@
+---
+title: Moderation and comments
+description: The visibility, reports and thread options of defineContentType, for hiding records, reader reports and threaded replies.
+icon: ShieldWarning
+---
+
+These options let moderators hide and review records, and let records answer each other as comments.
+
+## `visibility`
+
+`visibility: true` lets staff hide a record from every public read. A hidden record keeps its `status` and `publishedAt`. It has no other options. Guide: [Visibility](/docs/content-engine/content-visibility).
+
+```ts title="plugins/blog/src/content/post.ts"
+publication: true,
+visibility: true,
+```
+
+It adds:
+
+- the nullable `hiddenAt` and `hiddenBy` columns
+- the `can_hide` permission
+- the `POST /{id}/hide` and `POST /{id}/unhide` staff routes
+- a **Visibility** filter in the AdminCP list
+
+## `reports`
+
+`reports: true` lets signed-in readers report a published record. It needs no migration. Guide: [Enable reports](/docs/dev/moderation/enable-reports). Options and components: [Moderation reference](/docs/dev/moderation/reference#reports-on-a-content-type).
+
+```ts title="plugins/blog/src/content/post.ts"
+publicApi: { path: "blog", fields: ["id", "title", "friendlyUrl", "content"] },
+reports: true,
+```
+
+- It registers a report target and adds `can_view_reports` and `can_manage_reports` to the moderator catalog. With `visibility`, it also adds `can_view_hidden` and `can_hide`.
+- Pass `{ titleField, snapshotFields }` instead of `true` to choose what the report's snapshot keeps.
+- Render the public button with `ReportButton` and `contentTarget(manifest.id, definition, record.id)`.
+
+## `thread`
+
+Makes records of one content type answer each other under a root record, like forum comments under a topic. It adds the public `GET /{path}/thread` route and checks every placement on the server. Guide: [Comments](/docs/content-engine/threads).
+
+```ts title="plugins/forum/src/content/comment.ts"
+thread: { parent: "parent", root: "topic", maxDepth: 6 },
+```
+
+| Name       | Type       | Required | Default | Description                                                                    |
+| ---------- | ---------- | -------- | ------- | ------------------------------------------------------------------------------ |
+| `parent`   | field name | Yes      |         | A to-one, nullable `field.relation({ self: true })`: the record being answered |
+| `root`     | field name | Yes      |         | A required, to-one `field.relation({ target })` to another content type        |
+| `maxDepth` | `number`   | No       | `8`     | Deepest level a record may sit at, from 1 (a flat list) to 32                  |
+
+Both fields must be in `publicApi.fields`, and neither may be in `publicWrite.update.fields`. `thread` is not available on a localized content type yet.
+
+| Cause                                        | Message starts with                                       |
+| -------------------------------------------- | --------------------------------------------------------- |
+| `parent` is not a to-one self relation       | `thread.parent "x" must be a to-one`                      |
+| `parent` is not nullable                     | `thread.parent "x" must be nullable`                      |
+| `root` is not a required to-one relation     | `thread.root "x" must be a required, to-one`              |
+| `maxDepth` out of range                      | `thread.maxDepth must be a whole number from 1 to 32.`    |
+| No `publicApi`                               | ``thread needs `publicApi`: the thread route``            |
+| `parent` or `root` not in `publicApi.fields` | `thread uses "x", so list it in`                          |
+| `parent` or `root` in `update.fields`        | `publicWrite.update.fields includes "x".`                 |
+| A localized content type                     | `thread is not available on a localized content type yet` |

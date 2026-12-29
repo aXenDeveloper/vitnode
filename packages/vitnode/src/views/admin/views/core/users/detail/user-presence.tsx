@@ -1,18 +1,28 @@
 import type { UserPresence } from "@vitnode/api/lib/user-presence";
 
+import {
+  ArrowClockwiseIcon,
+  EyeIcon,
+  EyeSlashIcon,
+  PulseIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
-import { ActivityIcon, EyeIcon, EyeOffIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope";
 
 import { DateFormat } from "@/components/date-format";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserPresenceStatus } from "@/components/user-presence-status";
+import { lineIcon } from "@/lib/line-icon";
+import { DetailFrame } from "@/views/admin/views/core/shared/detail-frame";
 
 import { adminUserPresenceQueryOptions } from "./user-presence-query";
-import { DetailFrame, DetailRow } from "./user-profile-cards";
+import { DetailRow } from "./user-profile-cards";
+
+const PulseLineIcon = lineIcon(PulseIcon);
 
 export const UserPresenceCardContent = ({
   presence,
@@ -51,12 +61,12 @@ export const UserPresenceCardContent = ({
       <DetailRow label={t("visibility")}>
         {presence.isHidden ? (
           <Badge variant="warning">
-            <EyeOffIcon />
+            <EyeSlashIcon aria-hidden weight="duotone" />
             {t("hiddenFromPublic")}
           </Badge>
         ) : (
           <Badge variant="secondary">
-            <EyeIcon />
+            <EyeIcon aria-hidden weight="duotone" />
             {t("visible")}
           </Badge>
         )}
@@ -73,14 +83,32 @@ export const UserPresenceCard = ({
   userId: number;
 }) => {
   const t = useTranslations("admin.user.show.presence");
-  const { data } = useQuery(
+  const tError = useTranslations("core.global.errors");
+  const { data, isError, isFetching, refetch } = useQuery(
     adminUserPresenceQueryOptions({ adminUserId, userId }),
   );
 
   return (
-    <DetailFrame icon={ActivityIcon} title={t("title")}>
+    <DetailFrame icon={PulseLineIcon} title={t("title")}>
       {data ? (
         <UserPresenceCardContent presence={data} />
+      ) : isError ? (
+        <div className="flex flex-col items-start gap-3" role="alert">
+          <p className="text-muted-foreground text-sm">
+            {tError("internal_server_error")}
+          </p>
+          <Button
+            isLoading={isFetching}
+            onClick={() => {
+              void refetch();
+            }}
+            size="sm"
+            variant="outline"
+          >
+            <ArrowClockwiseIcon aria-hidden />
+            {tError("try_again")}
+          </Button>
+        </div>
       ) : (
         <div className="flex flex-col gap-3">
           <Skeleton className="h-5 w-full" />

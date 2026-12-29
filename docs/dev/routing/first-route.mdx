@@ -1,0 +1,207 @@
+---
+title: Add a route
+description: Add a /site-notes/notes/:id plugin page whose loader fetches one note, sets the page title and answers 404 for a missing note.
+icon: FilePlus
+---
+
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
+
+In this guide you add `/site-notes/notes/:id` to a plugin: a page that shows one note, uses its title as the page title and answers `404` for an unknown id.
+
+## Before you begin
+
+- The `/site-notes/notes` page from [Plugin page](/docs/dev/plugins/page).
+- The `GET /api/site-notes/notes/{id}` route from [API routes](/docs/dev/plugins/api/routes), with the dev server running.
+
+<Steps>
+
+<Step>
+
+### Add the TanStack packages
+
+The page uses TanStack Query and `notFound()` from TanStack Router. A generated plugin depends on neither. Run this in `plugins/site-notes`:
+
+<Tabs groupId="package-manager" persist items={['bun', 'pnpm', 'npm']} label="Install the TanStack packages">
+
+```bash tab="bun"
+bun add @tanstack/react-query @tanstack/react-router
+```
+
+```bash tab="pnpm"
+pnpm add @tanstack/react-query @tanstack/react-router
+```
+
+```bash tab="npm"
+npm install @tanstack/react-query @tanstack/react-router
+```
+
+</Tabs>
+
+</Step>
+
+<Step>
+
+### Create the page module
+
+Create `src/pages/note-page.tsx`:
+
+```tsx title="plugins/site-notes/src/pages/note-page.tsx"
+import type { QueryClient } from "@tanstack/react-query";
+import type { PluginRoutePageProps } from "@vitnode/core/routing";
+
+import { queryOptions } from "@tanstack/react-query";
+import { notFound } from "@tanstack/react-router";
+import { LOADER_DATA_QUERY_META } from "@vitnode/core/lib/query-client";
+import { fetcher } from "@vitnode/core/tanstack/fetcher";
+import { HrefLink } from "@vitnode/core/tanstack/link";
+import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
+import { useTranslations } from "use-intl";
+
+import { manifest } from "@/manifest.gen";
+
+const noteQueryOptions = (id: number) =>
+  queryOptions({
+    queryKey: [manifest.id, "notes", id],
+    queryFn: async () => {
+      const response = await fetcher({
+        plugin: manifest.id,
+        method: "get",
+        module: "notes",
+        path: "/{id}",
+        args: { params: { id } },
+      });
+      if (response.status === 404) return null;
+      if (!response.ok) throw new Error("Could not load the note.");
+
+      return await response.json();
+    },
+  });
+
+const loadNote = async (queryClient: QueryClient, idParam: string) => {
+  const id = Number(idParam);
+  if (!Number.isInteger(id) || id < 1) throw notFound();
+
+  const note = await queryClient.query({
+    ...noteQueryOptions(id),
+    meta: LOADER_DATA_QUERY_META,
+    staleTime: "static",
+  });
+  if (!note) throw notFound();
+
+  return note;
+};
+
+type NotePageData = Awaited<ReturnType<typeof loadNote>>;
+
+export const route = defineRoute({
+  load: async ({ context, params }) =>
+    await loadNote(context.queryClient, params.id),
+  head: ({ loaderData }) => ({
+    title: loaderData?.title,
+    description: loaderData?.body,
+  }),
+});
+
+const NotePage = ({ loaderData: note }: PluginRoutePageProps<NotePageData>) => {
+  const t = useTranslations("site-notes.notes");
+
+  return (
+    <main className="container mx-auto flex max-w-2xl flex-col gap-4 p-4">
+      <HrefLink className="text-muted-foreground text-sm" href="/site-notes/notes">
+        {t("back")}
+      </HrefLink>
+      <h1 className="text-2xl font-semibold tracking-tight text-balance">
+        {note.title}
+      </h1>
+      <p className="leading-relaxed text-pretty">{note.body}</p>
+    </main>
+  );
+};
+
+export default NotePage;
+```
+
+| Code | What it does |
+| :-- | :-- |
+| `params.id` | The `:id` segment, always a string. The loader converts it and answers `notFound()` for anything that is not a positive integer, so no request fails validation. |
+| `context.queryClient` with `staleTime: "static"` | A hover preload and the click that follows share one request. See [Preloading](/docs/dev/routing/preloading). |
+| `LOADER_DATA_QUERY_META` | Keeps the cache from sending the note to the browser twice, since the loader's result already travels with the HTML. |
+| `throw notFound()` | Renders the app's 404 page with a real `404` status. A `404` from the API becomes `null` and takes the same path. |
+| `head` | Runs after `load` and uses the note for `<title>` and description. Declare `load` above `head`, or TypeScript cannot type `loaderData`. |
+
+</Step>
+
+<Step>
+
+### Declare the route
+
+Open `src/routes.ts` and add the page after `/site-notes/notes`:
+
+```ts title="plugins/site-notes/src/routes.ts"
+  page("/site-notes/notes", {
+    component: lazy(() => import("./pages/notes-page")),
+    messages: ["site-notes.notes"],
+  }),
+
+  // [!code ++:4]
+  page("/site-notes/notes/:id", {
+    component: lazy(() => import("./pages/note-page")),
+    messages: ["site-notes.notes"],
+  }),
+```
+
+`:id` marks a dynamic segment. The page reuses the list's `site-notes.notes` namespace for its one string.
+
+</Step>
+
+<Step>
+
+### Add the string
+
+Add `back` to the `notes` group in `src/locales/en.json`:
+
+```json title="plugins/site-notes/src/locales/en.json"
+{
+  "site-notes": {
+    "notes": {
+      "title": "Site notes",
+      "empty": "No notes yet.",
+      "back": "All notes" // [!code ++]
+    }
+  }
+}
+```
+
+</Step>
+
+<Step>
+
+### Link the list to the page
+
+In `src/pages/notes-page.tsx`, import `HrefLink` and wrap each note's title in a link:
+
+```tsx title="plugins/site-notes/src/pages/notes-page.tsx"
+import { HrefLink } from "@vitnode/core/tanstack/link"; // [!code ++]
+
+// inside notes.map(...)
+<h2 className="font-medium text-balance">
+  {/* [!code ++:3] */}
+  <HrefLink className="hover:underline" href={`/site-notes/notes/${note.id}`}>
+    {note.title}
+  </HrefLink>
+</h2>
+```
+
+A plugin page uses `HrefLink` instead of the typed `<Link to>`, because the app's route tree does not know plugin URLs at compile time. See [Navigation](/docs/dev/routing/navigation#link-from-a-plugin-page).
+
+</Step>
+
+</Steps>
+
+## Check the result
+
+1. Open `http://localhost:3000/site-notes/notes` and click a note's title. The note opens at `/site-notes/notes/<id>`, and the browser tab shows the note's title.
+2. Click **All notes** to go back to the list.
+3. Open `http://localhost:3000/site-notes/notes/999999` and `http://localhost:3000/site-notes/notes/abc`. Both show the app's not-found page inside the normal header.
+
+To show the note's title in the trail, see [Breadcrumbs](/docs/dev/routing/breadcrumbs).

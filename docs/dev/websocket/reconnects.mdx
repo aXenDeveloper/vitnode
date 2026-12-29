@@ -1,0 +1,61 @@
+---
+title: Reconnects
+description: Restore rooms and reload state after VitNode's WebSocket reconnects, since realtime delivery is best effort and nothing is replayed.
+icon: ArrowsClockwise
+---
+
+A socket closes on a Wi-Fi drop, a deploy, a sleeping laptop or a serverless time limit. The client reconnects on its own, but the new connection has no rooms, and nothing sent in between is replayed.
+
+## What a reconnect keeps and loses
+
+| After a reconnect               | State                                                                       |
+| ------------------------------- | --------------------------------------------------------------------------- |
+| The connection itself           | Reopened by the leader tab, with backoff and jitter (about 1 s, up to 30 s) |
+| The user                        | Read again from the session cookie on the new handshake                     |
+| Rooms                           | Gone. Each tab joins again.                                                 |
+| Messages sent while disconnected | Gone. Pub/sub has no replay.                                                |
+| Durable data in the database    | Untouched. Reload it.                                                       |
+
+Treat a realtime message as a hint that something changed, and the database as the truth.
+
+## Restore state when the connection opens
+
+`connectionId` from `useVitNodeWebSocket` changes in every tab each time the shared connection opens, and is `null` while it is down. Rejoin and reload from an effect that depends on it. This extends the `ChatRoom` from [Rooms](/docs/dev/websocket/rooms), with messages loaded by TanStack Query under `["chat", roomId]`:
+
+```tsx title="plugins/acme-chat/src/views/chat-room.tsx (excerpt)"
+import { useQueryClient } from "@tanstack/react-query"
+
+const queryClient = useQueryClient()
+const { connectionId, send } = useVitNodeWebSocket(roomsChannel)
+
+useEffect(() => {
+  if (!connectionId) return
+
+  send({ clientId, roomId, type: "join" }) // the server forgot the room
+  void queryClient.invalidateQueries({ queryKey: ["chat", roomId] }) // reload what was missed
+}, [clientId, connectionId, queryClient, roomId, send])
+```
+
+`send` queues messages until the socket opens, so the join is never lost. Don't resend writes from this effect: a mutation that went over HTTP already happened.
+
+VitNode's own features follow the same rule:
+
+| Feature | On reconnect | Without a socket |
+| --- | --- | --- |
+| Notifications | The server sends the unread count and revision; each tab refetches the inbox if it changed | The bell polls every 60 seconds |
+| Live editing | Each tab rejoins its record's room, reloads field locks and the shared draft, and reopens rich text documents to get missed edits | The form polls over HTTP |
+
+## Delivery across instances
+
+`c.get("realtime")` delivers to sockets on its own instance, then publishes to Redis. Other instances deliver to their matching sockets; the sender ignores its own echo, so nobody gets a message twice.
+
+| Setup                     | Who receives a message                                         |
+| ------------------------- | -------------------------------------------------------------- |
+| No `REDIS_URL`            | Sockets on the same instance only. Fine for one server.         |
+| `REDIS_URL`, one instance | Same as above, plus a ready check before sockets are accepted. |
+| `REDIS_URL`, many         | Matching sockets on every instance.                            |
+| Cloudflare Workers        | Matching sockets in the installation's hub. No Redis involved. |
+
+- **Serverless hosts** such as Vercel often run the sending request and the receiving socket on different instances, so set [`REDIS_URL`](/docs/dev/advanced/redis) there. The request's `waitUntil` keeps the publish alive until Redis has it.
+- **Cloudflare** keeps every socket in the [hub](/docs/dev/websocket/cloudflare). A hub restart, such as a deploy, drops its sockets and clients run the restore above.
+- **Redis outages:** while Redis is down, new handshakes on that instance answer `503` and clients retry. When the subscription comes back, the instance closes its sockets with code `1012`, and clients reconnect and reload what they missed.

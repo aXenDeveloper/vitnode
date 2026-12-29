@@ -43,18 +43,6 @@ const zodOptions = z.object({
   ),
 });
 
-const readTranslations = async (
-  target: ContentApiTarget,
-  id: ContentId,
-): Promise<TranslationRow[]> => {
-  const result = await send(
-    { method: "get", path: `/${id}/translations`, target },
-    zodTranslationList,
-  );
-
-  return (result.data?.edges ?? []) as unknown as TranslationRow[];
-};
-
 export const createContentInBrowser = async (
   target: ContentApiTarget,
   values: Record<string, unknown>,
@@ -97,13 +85,8 @@ export const editContentInBrowser = async (
 };
 
 /**
- * Creates a record **and** its translations, in one transaction.
- *
- * The AdminCP form has one Save button and no locale of its own, so the values
- * of every language the editor typed into arrive together. The engine's
- * invariant - a record exists in at least its default language or it does not
- * exist at all - is enforced server-side, which is why this is one route rather
- * than a create followed by N writes that could each fail on their own.
+ * Creates a record and its translations in one transaction: the server refuses
+ * a record that does not exist in its default language.
  */
 export const createLocalizedContentInBrowser = async (
   target: ContentApiTarget,
@@ -126,17 +109,16 @@ export const createLocalizedContentInBrowser = async (
 
   return {
     id: created,
-    translations: await readTranslations(target, created),
+    translations: (await listContentTranslationsInBrowser(target, created))
+      .edges,
   };
 };
 
 /**
  * Saves the shared fields and every changed language, in one transaction.
  *
- * `values` is `undefined` when no shared field moved, and a language appears
- * only when something in it moved - so a Polish-only edit bumps the Polish
- * version and nothing else: no base revision, no English event, no English cache
- * expiry.
+ * `values` is `undefined` when no shared field moved, and only changed languages
+ * are listed, so a Polish-only edit bumps the Polish version and nothing else.
  */
 export const editLocalizedContentInBrowser = async (
   target: ContentApiTarget,
@@ -153,9 +135,6 @@ export const editLocalizedContentInBrowser = async (
   },
 ): Promise<ContentMutationResult> => {
   if (values === undefined && translations.length === 0) {
-    // Nothing moved. Saying so costs one round trip less than proving it again
-    // on the server - and the caller is told, so the screen says "no changes"
-    // rather than "saved".
     return { unchanged: true };
   }
 
@@ -175,18 +154,17 @@ export const editLocalizedContentInBrowser = async (
 
   if (!succeeded(result, 200)) return failure(result);
 
+  const list = await listContentTranslationsInBrowser(target, id);
+
   return {
-    translations: await readTranslations(target, id),
+    translations: list.error === undefined ? list.edges : undefined,
     version: versionOf(result.data),
   };
 };
 
 /**
- * Publishing and unpublishing share one shape, so they share one call.
- *
- * Both routes are idempotent: publishing something already published is a `200`
- * with `changed: false`, not an error. The button therefore never has to guard
- * against a double click, and a stale row in the table resolves itself.
+ * Publishes or unpublishes. Both routes are idempotent: repeating one is a `200`
+ * with `changed: false`.
  */
 export const setContentPublishedInBrowser = async (
   target: ContentApiTarget,
@@ -231,7 +209,9 @@ export const readContentRowInBrowser = async (
 ): Promise<ContentRowResult> => {
   const result = await send({ method: "get", path: `/${id}`, target }, zodRow);
 
-  if (!succeeded(result, 200)) return { error: result.error ?? "" };
+  if (!succeeded(result, 200)) {
+    return { error: result.error ?? "", status: result.status };
+  }
 
   return { row: result.data };
 };
@@ -254,12 +234,11 @@ export const listContentTranslationsInBrowser = async (
 };
 
 /**
- * Backs the `relation` and `user` pickers.
+ * Backs the `relation` and `user` pickers. Gated by the content type's own
+ * `can_view`, so an editor can pick an author without access to the member list.
  *
- * Gated by the content type's own `can_view` rather than by a permission on the
- * target table, which is why a `user` field reads its people from here rather
- * than from the members list: an editor who may write articles can pick an
- * author without also being trusted to browse the member list.
+ * @throws When the lookup fails, so a picker shows an error instead of an empty
+ * list.
  */
 export const loadContentOptionsInBrowser = async (
   target: ContentApiTarget,
@@ -277,14 +256,14 @@ export const loadContentOptionsInBrowser = async (
     zodOptions,
   );
 
+  if (!succeeded(result, 200) || !result.data) {
+    throw new Error(result.error ?? `The lookup answered ${result.status}.`);
+  }
+
   return (
-    (result.data?.items ?? [])
-      // A label lookup is bounded by the identifiers the caller sent, which is
-      // already a number the form is holding - the limit is for a search.
+    result.data.items
+      // The limit is for a search; a lookup is bounded by the ids it asks for.
       .slice(0, ids ? ids.length : CONTENT_OPTIONS_LIMIT)
-      // Spread rather than rebuilt key by key: the only thing this mapping is
-      // for is turning the identifier into a string, and a hand-listed object
-      // silently drops whatever the option grows next.
       .map(item => ({ ...item, value: String(item.value) }))
   );
 };

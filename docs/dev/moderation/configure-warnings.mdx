@@ -1,0 +1,38 @@
+---
+title: Set up warning rules
+description: Set points for a warning and decide when they trigger a suspension.
+icon: SlidersHorizontal
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import reasons from './warning-reasons.webp'
+import thresholds from './warning-thresholds.webp'
+
+Open **AdminCP → Core → Moderation → Warnings**. You need **View warning reasons and actions** and **Manage warning reasons and actions**.
+
+## Add or edit a reason
+
+On **Reasons**, choose **Add reason** or the pencil beside a reason.
+
+| Field | Example |
+| --- | --- |
+| **Title** | Spam or advertising |
+| **Description** | Selling or promoting a shop outside the marketplace threads. Only moderators see this. |
+| **Points** | Enter `3`. Use `0` for a warning without points. |
+| **Points expire after** | Select **Never expire** or set a duration. |
+| **Default message** | Please keep promotions in the marketplace. |
+| **Enabled** | Leave on so moderators can select it. |
+
+Choose **Add reason** or **Save changes**. Drag rows to reorder them. Disable a reason to stop new warnings. Existing warnings keep their original title and points.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={reasons} alt="Spam or advertising adds three permanent points, while Disrespectful behaviour adds one point for 30 days" />
+
+## Suspend a member at 10 points
+
+1. On **Actions**, choose **Add action** or edit an existing action.
+2. Enter `10` in **Active points** and set **Suspend for** to one day. **Indefinitely** keeps the suspension active until a moderator lifts it.
+3. Leave **Enabled** on. Choose **Add action** or **Save changes**.
+
+<ImgDocs className="*:max-w-full sm:max-w-sm" src={thresholds} alt="Add action with a ten-point threshold and a one-day suspension" />
+
+Only one enabled action can use each threshold. Editing or deleting it leaves current suspensions in place. Moderators can preview the result before [issuing a warning](/docs/dev/moderation/issue-warnings).

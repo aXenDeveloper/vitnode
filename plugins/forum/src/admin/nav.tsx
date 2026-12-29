@@ -1,13 +1,13 @@
 import type { AdminNavPluginSource } from "@vitnode/core/lib/plugin";
 
-import { FolderTreeIcon } from "lucide-react";
+import { TreeStructureIcon } from "@phosphor-icons/react/ssr";
 
 import { forumContainers } from "@/content/forums";
 import { manifest } from "@/manifest.gen";
 
 export const forumForumsNav = {
   definition: forumContainers,
-  icon: <FolderTreeIcon />,
+  icon: <TreeStructureIcon aria-hidden weight="duotone" />,
 };
 
 export const adminNav = {

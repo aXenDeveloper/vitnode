@@ -1,0 +1,106 @@
+---
+title: Progress
+description: A progress bar for uploads, exports and setup steps, with a label, a formatted value and an indeterminate mode.
+icon: Hourglass
+---
+
+## Preview
+
+<Playground
+  name="progress"
+  type={{
+    value: {
+      description: 'Current value. `null` makes the bar indeterminate.',
+      type: 'number | null',
+      required: true,
+    },
+    min: {
+      description: 'Lowest value.',
+      type: 'number',
+      default: '0',
+    },
+    max: {
+      description: 'Highest value.',
+      type: 'number',
+      default: '100',
+    },
+    format: {
+      description: 'Number format for the value.',
+      type: 'Intl.NumberFormatOptions',
+    },
+    children: {
+      description:
+        'A `ProgressLabel` and an optional `ProgressValue`, shown above the bar.',
+      type: 'ReactNode',
+    },
+    locale: {
+      description: 'Locale for the number format.',
+      type: 'Intl.LocalesArgument',
+    },
+    getAriaValueText: {
+      description: 'Builds the text screen readers announce.',
+      type: '(formattedValue, value) => string',
+    },
+  }}
+/>
+
+## Usage
+
+```ts
+import {
+  Progress,
+  ProgressLabel,
+  ProgressValue,
+} from '@vitnode/core/components/ui/progress'
+```
+
+`ProgressLabel` names the bar for screen readers. `ProgressValue` uses tabular
+numbers, so digits don't wiggle as they count.
+
+The bar grows with a `scaleX` transform, so frequent updates stay smooth. With
+reduced motion it jumps straight to the new value.
+
+## Indeterminate
+
+Pass `value={null}` when you don't know how long it takes. A segment sweeps
+across in the reading direction. With reduced motion the track shows a static
+tint instead.
+
+```tsx
+<Progress value={null}>
+  <ProgressLabel>Preparing export</ProgressLabel>
+</Progress>
+```
+
+## Custom range and format
+
+<Preview name="progress-format" />
+
+`ProgressValue` takes a function for full control of the text. Use
+`getAriaValueText` when the spoken value needs more context.
+
+```tsx
+<Progress max={10} value={7}>
+  <ProgressLabel>Onboarding steps</ProgressLabel>
+  <ProgressValue>{(_, value) => `${value} of 10`}</ProgressValue>
+</Progress>
+```
+
+## Props
+
+import { TypeTable } from 'fumadocs-ui/components/type-table'
+
+### ProgressValue
+
+<TypeTable
+  type={{
+    children: {
+      description: 'Renders the value yourself.',
+      type: '(formattedValue, value) => ReactNode',
+    },
+  }}
+/>
+
+## API Reference
+
+[Base UI - Progress](https://base-ui.com/react/components/progress#api-reference)

@@ -1,4 +1,5 @@
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
+import type { ContentActivityEntry } from "@vitnode/api/content/activity";
 import type { ContentId } from "@vitnode/api/content/ids";
 import type { RichTextDocument } from "@vitnode/api/content/rich-text";
 import type { ContentTarget } from "@vitnode/api/content/target";
@@ -6,9 +7,12 @@ import type { ContentTarget } from "@vitnode/api/content/target";
 import {
   hashKey,
   infiniteQueryOptions,
+  queryOptions,
   useInfiniteQuery,
+  useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { zodContentActivityEntry } from "@vitnode/api/content/activity";
 import { zodRichTextDocument } from "@vitnode/api/content/rich-text";
 import React from "react";
 import { z } from "zod";
@@ -32,13 +36,18 @@ import type {
 import { useSessionQuery } from "../auth/session-query";
 import { useAutoTranslateContext } from "../auto-translate/scope";
 import { useContentLiveRefresh } from "../content/live-refresh";
-import { useContentPermissions } from "../content/permissions";
+import {
+  queryContentPermissions,
+  useContentPermissions,
+} from "../content/permissions";
 import { invalidateContentFollows } from "../follow/query";
 import { contentCommentAuthor } from "./author";
 import { ContentCommentsRequestError, createContentCommentsLive } from "./live";
 import {
   buildContentCommentTree,
   CONTENT_COMMENT_ANCHOR_PREFIX,
+  contentCommentRecords,
+  contentCommentUnreadIds,
   contentCommentWriteOutcome,
   shareContentCommentTree,
 } from "./thread";
@@ -112,6 +121,14 @@ export interface ContentCommentsConfig<
   R extends ContentCommentsApiResponse,
   TRecord = ContentCommentRecordOf<R>,
 > {
+  /**
+   * Reads what happened to the commented record - `GET /thread/activity`
+   * with `root` and the page's `locale`. The default section shows each
+   * entry between the comments at the time it happened, like "Ada closed
+   * this" or "Bob moved this from Help to Ideas", while sorted oldest or
+   * newest first. Leave it out for comments without a timeline.
+   */
+  activity?: () => Promise<ContentCommentsApiResponse>;
   /**
    * Whether the access rules of the commented record let this visitor reply -
    * the `canComment` flag a container, a category or `GET /permissions`
@@ -195,6 +212,17 @@ export interface ContentCommentsConfig<
     ) => Promise<ContentCommentsApiResponse>;
     list: (id: ContentCommentIdOf<R>) => Promise<ContentCommentsApiResponse>;
   };
+  /**
+   * When the signed-in reader last read this thread, as an ISO date, from the
+   * plugin's own read tracking. Read it before the page marks the thread read
+   * again, and keep it for the whole visit. Comments other people published
+   * after it are unread: the default section draws an **Unread comments**
+   * line above the first conversation that holds one, while sorted oldest
+   * first. `null` or left out (a guest, a thread never read) draws no line.
+   */
+  lastReadAt?: null | string;
+  /** Enables member uploads bound to this comment content type. */
+  uploadContentType?: string;
   /**
    * Keeps the thread current while it is on screen, over the shared
    * WebSocket: changed branches are re-read with `branches` (required) and
@@ -289,6 +317,8 @@ type WriteTarget<TId> = { id: TId } | { parentId: null | TId };
 
 const noopSubscribe = () => () => undefined;
 
+const NO_ACTIVITY: readonly ContentActivityEntry[] = [];
+
 const EMPTY_LIVE_SNAPSHOT: ContentCommentsLiveSnapshot = {
   arrived: [],
   refreshError: false,
@@ -339,13 +369,100 @@ export const contentCommentsQueryOptions = <
         thread,
       }),
     queryKey: [...queryKey, "thread"],
+    // Live threads can verify the snapshot at join. Let an immediate return
+    // reuse only the first page with a known revision. Writes invalidate it.
+    staleTime: ({ state }) =>
+      state.data?.pages.length === 1 && state.data.pages[0].revision
+        ? 10_000
+        : 0,
   });
 
-type PrepareRecords<TRecord> = (records: TRecord[]) => Promise<void>;
+const zodActivityPage = z.object({ items: z.array(zodContentActivityEntry) });
 
-const recordsOf = <TRecord, TId extends ContentId>(
-  items: ContentCommentNode<TRecord, TId>[],
-): TRecord[] => items.flatMap(item => (item.record ? [item.record] : []));
+/**
+ * The commented record's activity, for warming it in a route's `loader` with
+ * `queryClient.query(...)`, so the timeline between the comments arrives
+ * with the page's HTML. `useContentComments` reads the same cache entry, and
+ * its `refresh()` re-reads it. Universal.
+ *
+ * @throws From `queryFn` when the activity route answers anything but `2xx`.
+ */
+export const contentCommentsActivityQueryOptions = ({
+  activity,
+  queryKey,
+}: {
+  /** Without it the query answers an empty timeline. */
+  activity: ContentCommentsConfig<never>["activity"];
+  queryKey: QueryKey;
+}) =>
+  queryOptions({
+    queryFn: async (): Promise<ContentActivityEntry[]> => {
+      if (!activity) return [];
+      const res = await activity();
+      if (!res.ok)
+        throw new Error(`Loading the activity answered ${res.status}.`);
+
+      return zodActivityPage.parse(await res.json()).items;
+    },
+    queryKey: [...queryKey, "activity"],
+    staleTime: 10_000,
+  });
+
+const readPermissions = async <TId extends ContentId>(
+  res: ContentCommentsApiResponse,
+) => {
+  if (!res.ok) throw new Error("Loading permissions failed.");
+
+  // The typed response's `2xx` member is the permissions route's answer.
+  return (await res.json()) as ContentPermissionsResponse<TId>;
+};
+
+/**
+ * Warms what `useContentComments` asks `permissions` for the comments a
+ * loader already fetched, so a moderator's checkboxes, **Select all** and
+ * comment actions render on the server instead of appearing after hydration.
+ * Pass the pages `contentCommentsQueryOptions` returned and the same
+ * `queryKey` and `permissions` as the hook. Does nothing during a render
+ * shared by every visitor; never throws.
+ *
+ * @example
+ * ```ts
+ * const comments = await queryClient
+ *   .infiniteQuery(contentCommentsQueryOptions(thread))
+ *   .catch(() => null);
+ * await queryContentCommentPermissions(queryClient, {
+ *   pages: comments?.pages,
+ *   permissions: thread.permissions,
+ *   queryKey: thread.queryKey,
+ * });
+ * ```
+ */
+export const queryContentCommentPermissions = async <TId extends ContentId>(
+  queryClient: QueryClient,
+  {
+    pages = [],
+    permissions,
+    queryKey,
+  }: {
+    pages?: readonly Pick<ContentCommentsThreadPage<unknown, TId>, "items">[];
+    permissions: (ids: TId[]) => Promise<ContentCommentsApiResponse>;
+    queryKey: QueryKey;
+  },
+): Promise<void> => {
+  // The same ids, in the same order, as the hook asks for.
+  const ids = pages.flatMap(page =>
+    page.items.flatMap(item => (item.record ? [item.id] : [])),
+  );
+  if (ids.length === 0) return;
+
+  await queryContentPermissions(queryClient, {
+    ids,
+    queryKey,
+    fetch: async batch => await readPermissions<TId>(await permissions(batch)),
+  });
+};
+
+type PrepareRecords<TRecord> = (records: TRecord[]) => Promise<void>;
 
 /** Validates each record of thread nodes with `record`, when given. */
 const parseNodes = <TRecord, TId extends ContentId>(
@@ -389,7 +506,7 @@ const readContentCommentsPage = async <
   >;
 
   const items = parseNodes(page.items, record);
-  await prepare?.(recordsOf(items));
+  await prepare?.(contentCommentRecords([{ items }]));
 
   return { ...page, items };
 };
@@ -433,6 +550,11 @@ export interface ContentCommentsController<
   TId extends ContentId = ContentId,
 > {
   /**
+   * What happened to the commented record, oldest first, from `activity`.
+   * Empty without it, while it loads, or when it failed.
+   */
+  activity: readonly ContentActivityEntry[];
+  /**
    * Hides, shows again or deletes several comments: one request per comment,
    * so the server checks each one's permissions, with replies before the
    * comments they answer. The touched branches are refreshed once at the
@@ -458,6 +580,8 @@ export interface ContentCommentsController<
   closedToViewer: boolean;
   /** Whether a signed-in visitor is kept from commenting by access rules. */
   commentLocked: boolean;
+  /** Comments with an edit or reply form open, as `trackDraft` reported them. */
+  draftIds: readonly TId[];
   /** Which actions the plugin wired up. A button also needs the server's `can*` answer. */
   features: {
     create: boolean;
@@ -559,8 +683,16 @@ export interface ContentCommentsController<
   tree: ContentCommentTreeNode<TRecord, TId>[];
   /** `true` when a page held more nested replies than one answer carries. */
   truncated: boolean;
+  /** Content type for member uploads, if enabled. */
+  uploadContentType?: string;
   /** Shows a hidden comment again. */
   unhide: (id: TId) => Promise<ContentCommentActionResult>;
+  /**
+   * Loaded comments by other people published after `lastReadAt`, at any
+   * depth and depth first. Empty without `lastReadAt`. Comments in
+   * `newCommentIds` are left out: they have their own separator.
+   */
+  unreadCommentIds: readonly TId[];
   /** The signed-in visitor's id, or `null`. */
   userId: null | number;
   /**
@@ -676,8 +808,8 @@ const useLiveThread = <R extends ContentCommentsApiResponse, TRecord>({
             : branch,
         );
         await prepare?.(
-          parsed.flatMap(branch =>
-            branch.status === "ok" ? recordsOf(branch.items) : [],
+          contentCommentRecords(
+            parsed.filter(branch => branch.status === "ok"),
           ),
         );
 
@@ -707,7 +839,7 @@ const useLiveThread = <R extends ContentCommentsApiResponse, TRecord>({
  * given - and a second action on the same thread waits until the first one
  * settles. With `live`, other readers' changes arrive over the shared
  * WebSocket: changed branches are re-read and merged in place, new comments
- * wait for `showNewComments()`, and a failed background read keeps the
+ * are listed in `newCommentIds`, and a failed background read keeps the
  * comments on screen and sets `refreshError`.
  *
  * It renders nothing and shows no messages: hand it to `ContentComments` for
@@ -755,6 +887,7 @@ export const useContentComments = <
   const queryClient = useQueryClient();
   const session = useSessionQuery();
   const {
+    activity: requestActivity,
     allowed = true,
     autoTranslate,
     canCommentClosed = false,
@@ -764,6 +897,7 @@ export const useContentComments = <
     delete: remove,
     edit,
     history,
+    lastReadAt = null,
     live: liveConfig,
     maxDepth,
     onChanged,
@@ -796,6 +930,13 @@ export const useContentComments = <
       thread,
     }),
   );
+  const activity = useQuery({
+    ...contentCommentsActivityQueryOptions({
+      activity: requestActivity,
+      queryKey,
+    }),
+    enabled: Boolean(requestActivity),
+  });
   const pages = comments.data?.pages;
   const items = React.useMemo<ContentCommentNode<TRecord, TId>[]>(
     () => pages?.flatMap(page => page.items) ?? [],
@@ -847,6 +988,15 @@ export const useContentComments = <
       return viewerId !== null && author?.id === viewerId ? [] : [node.id];
     });
   }, [items, liveSnapshot.arrived, viewerId]);
+  const unreadCommentIds = React.useMemo(
+    () =>
+      contentCommentUnreadIds(items, {
+        exclude: newCommentIds,
+        lastReadAt,
+        viewerId,
+      }),
+    [items, lastReadAt, newCommentIds, viewerId],
+  );
 
   const liveContentTypeId = liveConfig?.contentTypeId;
   const liveRootId = liveConfig?.rootId;
@@ -868,12 +1018,27 @@ export const useContentComments = <
     onSignal: signal => {
       live?.signal(signal);
     },
-    onSubscribed: ({ reconnect }) => {
+    onSubscribed: ({ reconnect, revision }) => {
+      // Only a matching first page can skip the initial catch-up. Older
+      // servers, reconnects and paged reads keep full reconciliation.
+      if (
+        !reconnect &&
+        revision &&
+        pages?.length === 1 &&
+        pages[0].revision === revision
+      )
+        return;
       live?.reconcile({ jitter: reconnect });
     },
   });
+  // One entry per open form, so a comment being edited and answered at once
+  // stays until both close.
+  const [draftIds, setDraftIds] = React.useState<readonly TId[]>([]);
   const trackDraft = React.useCallback(
     (id: TId, open: boolean) => {
+      setDraftIds(ids =>
+        open ? [...ids, id] : ids.filter((_, at) => at !== ids.lastIndexOf(id)),
+      );
       live?.trackDraft(id, open);
     },
     [live],
@@ -895,11 +1060,8 @@ export const useContentComments = <
     queryKey,
     fetch: async ids => {
       if (!requestPermissions) return { items: [] };
-      const res = await requestPermissions(ids);
-      if (!res.ok) throw new Error("Loading permissions failed.");
 
-      // The typed response's `2xx` member is the permissions route's answer.
-      return (await res.json()) as ContentPermissionsResponse<TId>;
+      return await readPermissions<TId>(await requestPermissions(ids));
     },
   });
 
@@ -1027,6 +1189,7 @@ export const useContentComments = <
   const mayWriteHere = !closed || canCommentClosed === true;
 
   return {
+    activity: activity.data ?? NO_ACTIVITY,
     bulk,
     busy,
     canComment: Boolean(create) && signedIn && allowed && mayWriteHere,
@@ -1054,9 +1217,11 @@ export const useContentComments = <
       report: Boolean(report),
       warn: Boolean(report),
     },
+    draftIds,
     field,
     hasMore: comments.hasNextPage,
     newCommentIds,
+    unreadCommentIds,
     hide: async (id, reason) =>
       visibility
         ? await run(
@@ -1140,6 +1305,7 @@ export const useContentComments = <
       markBusy(id === null ? null : { action: "edit", id });
     },
     status: comments.data ? "success" : comments.status,
+    uploadContentType: config.uploadContentType,
     trackDraft,
     tree,
     truncated: pages?.some(page => page.truncated) ?? false,
@@ -1147,7 +1313,7 @@ export const useContentComments = <
       visibility
         ? await run(id, "unhide", async () => await visibility.unhide(id))
         : missing,
-    userId: session.data?.user?.id ?? null,
+    userId: viewerId,
     written: async record => {
       const target = lastWriteRef.current;
       lastWriteRef.current = null;

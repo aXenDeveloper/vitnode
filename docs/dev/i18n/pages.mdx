@@ -1,0 +1,53 @@
+---
+title: Translate pages
+description: Declare the translation namespaces a plugin page needs and render its strings with use-intl.
+icon: Translate
+---
+
+Pages translate with [`use-intl`](https://use-intl.dev), and each page downloads only the translation [namespaces](/docs/dev/i18n/namespaces) its route declares. `core.global`, the shared strings for dialogs, toasts and buttons, is available on every route.
+
+## Declare the namespace on the route
+
+List the namespaces a plugin page renders as `messages` in `routes.ts`. VitNode loads them with the page's code. This is the `site-notes` notes page from [Plugin page](/docs/dev/plugins/page):
+
+```ts title="plugins/site-notes/src/routes.ts"
+page('/site-notes/notes', {
+  component: lazy(() => import('./pages/notes-page')),
+  messages: ['site-notes.notes'], // [!code ++]
+}),
+```
+
+## Read the strings
+
+Read them with `useTranslations` from `use-intl`, scoped to the same namespace:
+
+```tsx title="plugins/site-notes/src/pages/notes-page.tsx"
+import { useTranslations } from 'use-intl'
+
+const NotesPage = () => {
+  const t = useTranslations('site-notes.notes')
+
+  return <h1>{t('title')}</h1>
+}
+
+export default NotesPage
+```
+
+## Define the strings
+
+Put them under the plugin's id in the plugin's `src/locales/en.json`, not in the host app:
+
+```json title="plugins/site-notes/src/locales/en.json"
+{
+  "site-notes": {
+    "notes": {
+      "title": "Site notes",
+      "empty": "No notes yet."
+    }
+  }
+}
+```
+
+If a key renders as its own name, such as `site-notes.notes.title`, the route does not declare the namespace that holds it.
+
+For placeholders, plurals and rich text, see [Messages](/docs/dev/i18n/messages). To translate a page's `<title>`, use `t` in `head`; see [Route module](/docs/dev/routing/route-module#translated-metadata).

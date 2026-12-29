@@ -3,6 +3,7 @@ import { useTranslations } from "use-intl";
 import type { ContentBreadcrumbModel } from "./breadcrumb-model";
 import type { ContentAdminRouteData } from "./route";
 
+import { contentNounArgs } from "../../../views/admin/views/content/content-labels";
 import { RouteMessages } from "../../i18n/route-messages";
 import { AdminBreadcrumb } from "../breadcrumb";
 import { contentBreadcrumbModel } from "./breadcrumb-model";
@@ -17,8 +18,7 @@ export const ContentAdminBreadcrumbContent = ({
 }: ContentAdminBreadcrumbProps) => {
   const model = contentBreadcrumbModel(route);
 
-  // The loader did not resolve - see the note above. Nothing below this line
-  // has a content type to name, and `RouteMessages` has no namespaces to mount.
+  // The loader did not resolve, so there is no content type to name.
   if (model.kind === "none") return null;
 
   return (
@@ -47,7 +47,7 @@ const ContentFormCrumb = ({
       labels={{ [model.listHref]: model.title }}
       overrideLastLabel={t(
         model.action === "create" ? "create.title" : "edit.title",
-        { name: model.singular },
+        contentNounArgs(model.singular),
       )}
       segments={model.segments}
     />

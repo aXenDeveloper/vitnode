@@ -1,8 +1,8 @@
 import type { SsoProfileField } from "@vitnode/api/lib/shared/sso-profile";
-import type React from "react";
 
+import { ImageIcon, UserIcon } from "@phosphor-icons/react/ssr";
 import { SSO_PROFILE_FIELDS } from "@vitnode/api/lib/shared/sso-profile";
-import { cn } from "cn";
+import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
@@ -14,11 +14,7 @@ import {
 import type { SaveSsoPreferences } from "./sso-connections-mutations";
 import type { SsoConnectionsApi } from "./sso-connections-query";
 
-import {
-  SETTINGS_ROW,
-  SETTINGS_ROW_LABEL,
-  SettingsGroup,
-} from "../settings-group";
+import { SettingsGroup, SettingsRow } from "../settings-group";
 import { sourceOptionsFor } from "./profile-field-state";
 
 const MANUAL = "manual";
@@ -73,16 +69,19 @@ export const SsoFieldsGroup = ({
   const t = useTranslations("core.auth.settings.sso");
   const tErrors = useTranslations("core.global.errors");
 
-  const onChange = async (
-    field: SsoProfileField,
-    event: React.ChangeEvent<HTMLSelectElement>,
-  ) => {
-    const providerId =
-      event.target.value === MANUAL ? null : event.target.value;
+  // The picked value while it saves, so the select doesn't jump back.
+  const [saving, setSaving] = React.useState<
+    Partial<Record<SsoProfileField, string>>
+  >({});
+
+  const onChange = async (field: SsoProfileField, picked: string) => {
+    const providerId = picked === MANUAL ? null : picked;
+    setSaving(current => ({ ...current, [field]: picked }));
     const result = await onSavePreferences({
       sources: { [field]: providerId },
       sync: {},
     });
+    setSaving(current => ({ ...current, [field]: undefined }));
 
     if (!result.ok) {
       toast.error(
@@ -101,16 +100,19 @@ export const SsoFieldsGroup = ({
     }
 
     const fieldName = t(`fields.${field}`);
-    toast.success(
-      providerId
-        ? t("source.saved_from", {
-            field: fieldName,
-            provider:
-              data.providers.find(one => one.id === providerId)?.name ??
-              providerId,
-          })
-        : t("source.saved_manual", { field: fieldName }),
-    );
+    if (!providerId) {
+      toast.success(t("source.saved_manual", { field: fieldName }), {
+        description: t("source.saved_manual_desc"),
+      });
+
+      return;
+    }
+
+    const provider =
+      data.providers.find(one => one.id === providerId)?.name ?? providerId;
+    toast.success(t("source.saved_from", { field: fieldName, provider }), {
+      description: t("source.saved_from_desc", { provider }),
+    });
   };
 
   const rows = SSO_PROFILE_FIELDS.map(field => ({
@@ -127,24 +129,22 @@ export const SsoFieldsGroup = ({
     >
       {rows.map(({ field, options }) => {
         const selectId = `sso-source-${field}`;
-        const current = data.sources[field];
+        const current = saving[field] ?? data.sources[field];
 
         return (
-          <li
-            className={cn(SETTINGS_ROW, "flex-wrap sm:flex-nowrap")}
+          <SettingsRow
+            description={<CurrentValue field={field} profile={profile} />}
+            icon={field === "avatar" ? ImageIcon : UserIcon}
             key={field}
+            label={t(`fields.${field}`)}
+            labelFor={selectId}
+            stacked
           >
-            <label className={SETTINGS_ROW_LABEL} htmlFor={selectId}>
-              {t(`fields.${field}`)}
-            </label>
-            <div className="flex min-w-0 flex-1 items-center text-sm">
-              <CurrentValue field={field} profile={profile} />
-            </div>
             <NativeSelect
               className="w-full sm:w-48"
               id={selectId}
               onChange={event => {
-                void onChange(field, event);
+                void onChange(field, event.target.value);
               }}
               value={
                 current && options.some(one => one.id === current)
@@ -161,7 +161,7 @@ export const SsoFieldsGroup = ({
                 </NativeSelectOption>
               ))}
             </NativeSelect>
-          </li>
+          </SettingsRow>
         );
       })}
     </SettingsGroup>

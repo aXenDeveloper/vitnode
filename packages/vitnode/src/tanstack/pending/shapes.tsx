@@ -1,7 +1,9 @@
 import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
+import { modalActionsClassName } from "@/components/ui/modal-scrim";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ProfileBackLink } from "@/views/profile/profile-back-link";
 import { SearchTimelineSkeleton } from "@/views/search/search-timeline-skeleton";
 
 import type { RoutePendingSkeletonProps } from "./route-pending-skeleton";
@@ -53,7 +55,7 @@ export const DiscoverPendingSkeleton = ({
   label,
 }: Pick<RoutePendingSkeletonProps, "className" | "label">) => (
   <PendingFrame
-    className={cn("container mx-auto max-w-3xl", className)}
+    className={cn("container mx-auto max-w-4xl", className)}
     label={label}
   >
     <PendingHeading />
@@ -62,7 +64,7 @@ export const DiscoverPendingSkeleton = ({
 );
 
 const SEARCH_FILTER_GROUPS = [
-  { id: "content", rows: 3 },
+  { id: "content", rows: 4 },
   { id: "date", rows: 6 },
 ] as const;
 
@@ -75,34 +77,39 @@ export const SearchPendingSkeleton = ({
     label={label}
   >
     <PendingHeading />
-    <div aria-hidden="true" className="flex flex-col gap-8">
-      <Skeleton className="h-14 w-full rounded-2xl" />
-      <div className="grid gap-10 lg:grid-cols-4">
-        <div className="flex flex-col gap-6 p-1 max-lg:hidden">
-          {SEARCH_FILTER_GROUPS.map(group => (
-            <div className="flex flex-col gap-3 px-2" key={group.id}>
-              <Skeleton className="h-4 w-24" />
-              {pendingRowKeys(group.rows).map(key => (
-                <div className="flex items-center gap-2.5" key={key}>
-                  <Skeleton className="size-4 shrink-0 rounded" />
-                  <Skeleton className="h-3.5 w-28" />
-                </div>
-              ))}
-            </div>
-          ))}
-          <div className="flex flex-col gap-3 px-2">
-            <Skeleton className="h-4 w-20" />
-            <Skeleton className="h-10 w-full rounded-lg" />
+    <div
+      aria-hidden="true"
+      className="grid gap-6 lg:grid-cols-[17rem_minmax(0,1fr)]"
+    >
+      <div className="bg-card text-card-foreground flex flex-col gap-6 rounded-xl p-3 max-lg:hidden">
+        <Skeleton className="h-5 w-24" />
+        <Skeleton className="h-10 w-full" />
+        {SEARCH_FILTER_GROUPS.map(group => (
+          <div className="flex flex-col gap-3 px-2" key={group.id}>
+            <Skeleton className="h-4 w-24" />
+            {pendingRowKeys(group.rows).map(key => (
+              <div className="flex items-center gap-2.5" key={key}>
+                <Skeleton className="size-4 shrink-0 rounded" />
+                <Skeleton className="h-3.5 w-28" />
+              </div>
+            ))}
           </div>
+        ))}
+        <div className="flex flex-col gap-3 px-2">
+          <Skeleton className="h-4 w-20" />
+          <Skeleton className="h-10 w-full rounded-lg" />
         </div>
-        <div className="flex min-w-0 flex-col gap-6 lg:col-span-3">
-          <Skeleton className="h-9 w-28 rounded-md lg:hidden" />
-          <div className="flex items-center gap-3">
-            <Skeleton className="h-4 w-20" />
-            <Skeleton className="ms-auto h-8 w-36 rounded-md" />
-          </div>
-          <SearchTimelineSkeleton />
+      </div>
+      <div className="flex min-w-0 flex-col gap-3">
+        <div className="flex gap-2">
+          <Skeleton className="h-11 flex-1" />
+          <Skeleton className="size-11 lg:hidden" />
         </div>
+        <div className="flex items-center gap-3">
+          <Skeleton className="h-4 w-20" />
+          <Skeleton className="ms-auto h-8 w-32 rounded-md" />
+        </div>
+        <SearchTimelineSkeleton />
       </div>
     </div>
   </PendingFrame>
@@ -120,9 +127,9 @@ export const TablePendingSkeleton = ({
 
     <div aria-hidden="true" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
-        <Skeleton className="h-9 w-full max-w-xs" />
-        <Skeleton className="h-9 w-24" />
-        <Skeleton className="ml-auto h-9 w-32" />
+        <Skeleton className="h-10 w-full max-w-xs" />
+        <Skeleton className="h-10 w-24" />
+        <Skeleton className="ml-auto h-10 w-32" />
       </div>
 
       <div className="flex flex-col overflow-hidden rounded-lg border">
@@ -178,8 +185,8 @@ export const FormFieldsPendingSkeleton = ({
   withTabs = false,
 }: Pick<RoutePendingSkeletonProps, "className" | "label" | "rows"> & {
   /**
-   * The form's footer: `"dialog"` for `DialogFooter` (full-width buttons
-   * stacked on phones) or `"sheet"` for `AutoFormSheetFooter` (a bar pinned
+   * The form's footer: `"dialog"` for `DialogFooter` (buttons that fill
+   * the line on phones) or `"sheet"` for `AutoFormSheetFooter` (a bar pinned
    * to the bottom of the sheet). Defaults to `"dialog"`.
    */
   footer?: "dialog" | "sheet";
@@ -205,7 +212,7 @@ export const FormFieldsPendingSkeleton = ({
         {pendingRowKeys(rows).map(key => (
           <div className="flex flex-col gap-2" key={key}>
             <Skeleton className="h-4 w-24" />
-            <Skeleton className="h-9 w-full" />
+            <Skeleton className="h-10 w-full" />
           </div>
         ))}
       </div>
@@ -215,16 +222,13 @@ export const FormFieldsPendingSkeleton = ({
           aria-hidden="true"
           className="flex items-center justify-end gap-2 border-t p-4"
         >
-          <Skeleton className="h-9 w-20" />
-          <Skeleton className="h-9 w-24" />
+          <Skeleton className="h-10 w-20" />
+          <Skeleton className="h-10 w-24" />
         </div>
       ) : (
-        <div
-          aria-hidden="true"
-          className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"
-        >
-          <Skeleton className="h-9 w-full sm:w-24" />
-          <Skeleton className="h-9 w-full sm:w-32" />
+        <div aria-hidden="true" className={modalActionsClassName}>
+          <Skeleton className="h-10 w-24" />
+          <Skeleton className="h-10 w-32" />
         </div>
       )}
     </PendingFrame>
@@ -248,13 +252,13 @@ export const FormPendingSkeleton = ({
       {pendingRowKeys(rows).map(key => (
         <div className="flex flex-col gap-2" key={key}>
           <Skeleton className="h-3 w-24" />
-          <Skeleton className="h-9 w-full" />
+          <Skeleton className="h-10 w-full" />
         </div>
       ))}
 
       <div className="flex items-center justify-end gap-3">
-        <Skeleton className="h-9 w-24" />
-        <Skeleton className="h-9 w-32" />
+        <Skeleton className="h-10 w-24" />
+        <Skeleton className="h-10 w-32" />
       </div>
     </div>
   </PendingFrame>
@@ -346,48 +350,58 @@ export const ProfilePendingSkeleton = ({
   className,
   label,
 }: Pick<RoutePendingSkeletonProps, "className" | "label">) => (
-  <PendingFrame className={cn("container mx-auto", className)} label={label}>
-    <div aria-hidden="true" className="flex flex-col gap-4 sm:gap-6">
-      <div className="flex flex-col overflow-hidden rounded-xl border">
-        <Skeleton className="h-32 w-full rounded-none sm:h-40 md:h-48" />
-
-        <div className="flex flex-col gap-4 p-6">
-          <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-end sm:gap-6">
-            <Skeleton className="border-background -mt-16 size-24 shrink-0 rounded-full border-4 sm:-mt-20 sm:size-32" />
-            <div className="flex flex-col items-center gap-2 sm:items-start sm:pb-2">
-              <div className="flex items-baseline gap-2">
-                <Skeleton className="h-8 w-40" />
-                <Skeleton className="h-4 w-16" />
-              </div>
-              <Skeleton className="h-4 w-28" />
-            </div>
-          </div>
-          <div className="flex items-center justify-center sm:justify-start">
-            <Skeleton className="h-4 w-40" />
-          </div>
-        </div>
+  <PendingFrame
+    className={cn(
+      "container mx-auto gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[14rem_2rem_auto_1fr] lg:gap-x-8 lg:gap-y-0",
+      className,
+    )}
+    label={label}
+  >
+    <div className="relative lg:col-span-2 lg:row-span-2">
+      <Skeleton className="h-32 rounded-xl sm:h-48 lg:h-full" />
+      <ProfileBackLink />
+    </div>
+    <div
+      aria-hidden
+      className="relative -mt-14 flex flex-col gap-3 px-1 sm:-mt-16 lg:col-start-1 lg:row-span-2 lg:row-start-2 lg:mt-0 lg:flex-row lg:gap-5 lg:px-6"
+    >
+      <div className="flex items-end justify-between">
+        <Skeleton className="ring-background size-20 rounded-full ring-4 sm:size-24" />
+        <Skeleton className="h-10 w-40 lg:hidden" />
       </div>
-
-      <div className="grid gap-4 sm:gap-6 lg:grid-cols-3">
-        <div className="flex flex-col gap-5 rounded-xl border p-6 lg:col-span-1">
-          <div className="flex items-center gap-3">
-            <Skeleton className="size-9 rounded-lg" />
-            <Skeleton className="h-5 w-20" />
-          </div>
-
-          {pendingRowKeys(2).map(key => (
-            <div className="flex flex-col gap-2" key={key}>
-              <Skeleton className="h-3 w-24" />
-              <Skeleton className="h-4 w-2/3" />
+      <div className="flex flex-1 flex-col gap-2 lg:pt-10">
+        <Skeleton className="h-8 w-32 lg:h-10" />
+        <Skeleton className="h-5 w-44" />
+        <Skeleton className="h-5 w-60" />
+        <Skeleton className="h-5 w-28" />
+      </div>
+    </div>
+    <div
+      aria-hidden
+      className="relative flex flex-col gap-3 lg:col-start-2 lg:row-span-3 lg:row-start-2 lg:me-6"
+    >
+      <div className="lg:bg-card lg:rounded-xl lg:p-1">
+        <div className="hidden justify-between p-2 lg:flex">
+          <Skeleton className="h-10 w-32" />
+          <Skeleton className="h-10 w-36" />
+        </div>
+        <div className="flex gap-1 py-4 max-lg:border-y lg:px-2">
+          {pendingRowKeys(4).map(key => (
+            <div className="flex flex-1 flex-col items-center gap-2" key={key}>
+              <Skeleton className="size-6" />
+              <Skeleton className="h-5 w-8" />
+              <Skeleton className="h-3 w-14" />
             </div>
           ))}
         </div>
       </div>
-
-      <div className="flex flex-col gap-4">
-        <Skeleton className="h-6 w-24" />
-        <SearchTimelineSkeleton />
-      </div>
+      <Skeleton className="h-16 rounded-xl lg:h-36" />
+    </div>
+    <div
+      aria-hidden
+      className="min-w-0 lg:col-start-1 lg:row-start-4 lg:ps-6 lg:pt-6"
+    >
+      <SearchTimelineSkeleton />
     </div>
   </PendingFrame>
 );

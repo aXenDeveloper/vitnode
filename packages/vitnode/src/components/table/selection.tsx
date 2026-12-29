@@ -1,4 +1,5 @@
-import { XIcon } from "lucide-react";
+import { XIcon } from "@phosphor-icons/react/ssr";
+import { cn } from "cn";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
@@ -15,6 +16,7 @@ import { Separator } from "../ui/separator";
 import { SlidingNumber } from "../ui/sliding-number";
 import { TooltipWithContent } from "../ui/tooltip";
 import { AnimatedTableRow } from "./row-motion";
+import { useDocumentBody } from "./use-document-body";
 
 /**
  * Row selection on the current page, from {@link useDataTableSelection}.
@@ -37,12 +39,6 @@ export interface SelectionDataTable {
 }
 
 const SelectionContext = React.createContext<null | SelectionDataTable>(null);
-
-/** `body` never changes, so there is nothing to subscribe to. */
-const subscribeToNothing = () => () => undefined;
-const getPortalContainer = () => document.body;
-/** No DOM to portal into on the server, and the bar starts empty anyway. */
-const getNoPortalContainer = () => null;
 
 /**
  * The table's row selection, for the buttons passed as `ContentDataTable`'s
@@ -92,7 +88,7 @@ export function SelectionProviderDataTable({
   rowIds: DataTableRowId[];
 }) {
   const [selected, setSelected] = React.useState<DataTableRowId[]>([]);
-  const pageKey = rowIds.join(",");
+  const pageKey = JSON.stringify(rowIds);
   const [prevPageKey, setPrevPageKey] = React.useState(pageKey);
 
   if (pageKey !== prevPageKey) {
@@ -161,7 +157,7 @@ export function SelectRowDataTable({ id }: { id: DataTableRowId }) {
 
   return (
     <Checkbox
-      aria-label={t("select_row")}
+      aria-label={`${t("select_row")} ${id}`}
       checked={isSelected(id)}
       onCheckedChange={() => toggle(id)}
     />
@@ -182,6 +178,7 @@ export function RowSelectableDataTable({
 
   return (
     <AnimatedTableRow
+      aria-selected={isSelected(id)}
       data-state={isSelected(id) ? "selected" : undefined}
       motion={motion}
     >
@@ -190,6 +187,98 @@ export function RowSelectableDataTable({
   );
 }
 
+const SelectionControls = ({
+  actions,
+  disabled,
+}: {
+  actions: React.ReactNode;
+  disabled?: boolean;
+}) => {
+  const t = useTranslations("core.global");
+  const { clear, selected } = useDataTableSelection();
+
+  return (
+    <>
+      <span
+        aria-live="polite"
+        className="px-1 text-sm font-medium whitespace-nowrap"
+      >
+        {t.rich("selected_count", {
+          count: selected.length,
+          number: () => <SlidingNumber value={selected.length} />,
+        })}
+      </span>
+
+      <Separator
+        className="mx-0.5 data-[orientation=vertical]:h-6 max-sm:hidden"
+        orientation="vertical"
+      />
+
+      {actions}
+
+      <Separator
+        className="mx-0.5 data-[orientation=vertical]:h-6 max-sm:hidden"
+        orientation="vertical"
+      />
+
+      <TooltipWithContent text={t("data_table.clear_selection")}>
+        <Button
+          aria-label={t("data_table.clear_selection")}
+          disabled={disabled}
+          onClick={clear}
+          size="icon-sm"
+          variant="ghost"
+        >
+          <XIcon aria-hidden />
+        </Button>
+      </TooltipWithContent>
+    </>
+  );
+};
+
+/** Replace the pager with actions while rows are selected in a short table. */
+export const BulkActionsFooterDataTable = ({
+  actions,
+  children,
+}: {
+  actions: React.ReactNode;
+  children: React.ReactNode;
+}) => {
+  const { selected } = useDataTableSelection();
+  const reduce = useReducedMotion();
+  const active = selected.length > 0;
+
+  return (
+    <MotionFeatures>
+      <div className="grid grid-cols-[minmax(0,1fr)] items-center">
+        {/* Keep the pager's space when its controls wrap onto another line. */}
+        <div
+          className={cn(
+            "col-start-1 row-start-1 transition-opacity duration-150",
+            active && "opacity-0",
+          )}
+          inert={active}
+        >
+          {children}
+        </div>
+        <AnimatePresence initial={false}>
+          {active && (
+            <m.div
+              animate={{ opacity: 1, y: 0 }}
+              className="bg-muted text-foreground col-start-1 row-start-1 flex flex-wrap items-center gap-1 px-1 pt-3 pb-1.5"
+              exit={{ opacity: 0, transition: { duration: 0.1 } }}
+              initial={{ opacity: 0, y: reduce ? 0 : 4 }}
+              transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <SelectionControls actions={actions} />
+            </m.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </MotionFeatures>
+  );
+};
+
 /**
  * The floating bar at the bottom of the viewport while rows are selected: the
  * count, `actions`, and a button that clears the selection. Rendered into
@@ -197,17 +286,19 @@ export function RowSelectableDataTable({
  */
 export function BulkActionsDataTable({
   actions,
+  className,
+  disabled,
 }: {
+  /** Controls rendered between the count and dismiss button. */
   actions: React.ReactNode;
+  /** Position the portal above persistent UI, such as a mobile navigation bar. */
+  className?: string;
+  /** Prevent clearing the selection during a pending operation. */
+  disabled?: boolean;
 }) {
-  const t = useTranslations("core.global");
-  const { clear, selected } = useDataTableSelection();
+  const { selected } = useDataTableSelection();
   const shouldReduceMotion = useReducedMotion();
-  const container = React.useSyncExternalStore(
-    subscribeToNothing,
-    getPortalContainer,
-    getNoPortalContainer,
-  );
+  const container = useDocumentBody();
 
   if (!container) {
     return null;
@@ -219,41 +310,21 @@ export function BulkActionsDataTable({
         {selected.length > 0 && (
           <m.div
             animate={{ opacity: 1, y: 0 }}
-            className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
-            exit={{ opacity: 0, y: shouldReduceMotion ? 0 : 16 }}
-            initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 16 }}
-            transition={{ type: "spring", duration: 0.3, bounce: 0 }}
+            className={cn(
+              "pointer-events-none fixed inset-x-0 bottom-(--mobile-nav-offset,0) z-40 flex justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))]",
+              className,
+            )}
+            data-page-chrome="bulk-actions"
+            exit={{
+              opacity: 0,
+              y: shouldReduceMotion ? 0 : 8,
+              transition: { duration: 0.13 },
+            }}
+            initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 8 }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
           >
-            <div className="bg-popover text-popover-foreground pointer-events-auto flex max-w-full items-center gap-1 rounded-xl border p-1.5 shadow-lg">
-              <span className="px-2 text-sm font-medium whitespace-nowrap">
-                {t.rich("selected_count", {
-                  count: selected.length,
-                  number: () => <SlidingNumber value={selected.length} />,
-                })}
-              </span>
-
-              <Separator
-                className="mx-0.5 data-[orientation=vertical]:h-6"
-                orientation="vertical"
-              />
-
-              {actions}
-
-              <Separator
-                className="mx-0.5 data-[orientation=vertical]:h-6"
-                orientation="vertical"
-              />
-
-              <TooltipWithContent text={t("data_table.clear_selection")}>
-                <Button
-                  aria-label={t("data_table.clear_selection")}
-                  onClick={clear}
-                  size="icon-sm"
-                  variant="ghost"
-                >
-                  <XIcon />
-                </Button>
-              </TooltipWithContent>
+            <div className="bg-popover text-popover-foreground pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1 rounded-xl border p-1.5 shadow-lg">
+              <SelectionControls actions={actions} disabled={disabled} />
             </div>
           </m.div>
         )}

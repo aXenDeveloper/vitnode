@@ -1,0 +1,16 @@
+{
+  "title": "Email",
+  "description": "Transactional email with React Email templates and pluggable adapters",
+  "icon": "Envelope",
+  "pages": [
+    "index",
+    "templates",
+    "components",
+    "bulk-mail",
+    "---Adapters---",
+    "resend",
+    "nodemailer",
+    "---Advanced---",
+    "custom-adapter"
+  ]
+}

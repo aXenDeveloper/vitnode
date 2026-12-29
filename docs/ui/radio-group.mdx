@@ -1,0 +1,174 @@
+---
+title: Radio Group
+description: Let people pick exactly one option from a short list, as a plain list or as clickable cards, with descriptions and disabled options.
+icon: RadioButton
+---
+
+## Preview
+
+<Playground
+  name="radio-group"
+  type={{
+    value: {
+      description:
+        'The picked option (controlled). Pair it with `onValueChange`.',
+      type: 'string',
+    },
+    defaultValue: {
+      description: 'The option picked at first when uncontrolled.',
+      type: 'string',
+    },
+    onValueChange: {
+      description: 'Called with the newly picked value.',
+      type: '(value: string, eventDetails) => void',
+    },
+    disabled: {
+      description:
+        'Disables every option. Put `disabled` on a `RadioGroupItem` for a single option.',
+      type: 'boolean',
+      default: 'false',
+    },
+  }}
+/>
+
+## Usage
+
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
+
+<Tabs items={['Auto Form', 'Manual']}>
+  <Tab value="Auto Form">
+
+<Preview name="radio-group" />
+
+```tsx
+import { AutoForm } from '@vitnode/core/components/form/auto-form'
+import { AutoFormRadioGroup } from '@vitnode/core/components/form/fields/radio-group'
+import { z } from 'zod'
+
+const formSchema = z.object({
+  sort: z.enum(['latest', 'top', 'unanswered']).default('latest'),
+})
+```
+
+```tsx
+<AutoForm
+  formSchema={formSchema}
+  fields={[
+    {
+      id: 'sort',
+      component: (props) => (
+        <AutoFormRadioGroup
+          {...props}
+          label="Default sort"
+          labels={[
+            {
+              value: 'latest',
+              label: 'Latest activity',
+              description: 'New replies float up.',
+            },
+            { value: 'top', label: 'Most liked' },
+            { value: 'unanswered', label: 'Unanswered first', disabled: true },
+          ]}
+        />
+      ),
+    },
+  ]}
+/>
+```
+
+Options come from the `z.enum()`. `labels` only adds text: an enum value
+without a label shows the raw value.
+
+  </Tab>
+  <Tab value="Manual">
+
+```tsx
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldLabel,
+} from '@vitnode/core/components/ui/field'
+import {
+  RadioGroup,
+  RadioGroupItem,
+} from '@vitnode/core/components/ui/radio-group'
+```
+
+```tsx
+<RadioGroup aria-label="Default sort" defaultValue="latest">
+  <Field orientation="horizontal">
+    <RadioGroupItem id="latest" value="latest" />
+    <FieldContent>
+      <FieldLabel htmlFor="latest">Latest activity</FieldLabel>
+      <FieldDescription>New replies float up.</FieldDescription>
+    </FieldContent>
+  </Field>
+  <Field data-disabled orientation="horizontal">
+    <RadioGroupItem disabled id="unanswered" value="unanswered" />
+    <FieldLabel htmlFor="unanswered">Unanswered first</FieldLabel>
+  </Field>
+</RadioGroup>
+```
+
+  </Tab>
+</Tabs>
+
+Arrow keys move between options and select them. Tab leaves the group.
+
+## Blocks
+
+<Preview name="radio-group-blocks" />
+
+`variant="blocks"` turns each option into a clickable card. It's built from
+[Field choice cards](/docs/ui/field#choice-cards).
+
+```tsx
+<AutoFormRadioGroup
+  {...props}
+  label="Registration"
+  labels={labels}
+  variant="blocks"
+/>
+```
+
+## Props
+
+`AutoFormRadioGroup` also accepts every
+[Base UI Radio Group](https://base-ui.com/react/components/radio#api-reference)
+prop.
+
+import { TypeTable } from 'fumadocs-ui/components/type-table'
+
+<TypeTable
+  type={{
+    label: {
+      description: 'Shown above the options.',
+      type: 'ReactNode',
+    },
+    labelRight: {
+      description: "Content pinned to the label's right edge.",
+      type: 'ReactNode',
+    },
+    description: {
+      description: 'Shown between the label and the options.',
+      type: 'ReactNode',
+    },
+    labels: {
+      description:
+        'Text for each enum value. Unlisted values show as-is. `tip` adds a ? button with help beside that option.',
+      type: '{ value: string; label: string; description?: string; tip?: ReactNode; disabled?: boolean }[]',
+      default: '[]',
+    },
+    variant: {
+      description:
+        '`default` is a list with the radio on the left. `blocks` renders cards.',
+      type: '"default" | "blocks"',
+      default: '"default"',
+    },
+  }}
+/>
+
+## API Reference
+
+[Base UI - Radio Group](https://base-ui.com/react/components/radio#api-reference)

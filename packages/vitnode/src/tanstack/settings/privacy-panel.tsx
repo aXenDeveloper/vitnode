@@ -5,6 +5,7 @@ import React from "react";
 import type { UpdatePrivacy } from "@/views/auth/settings/privacy/privacy-update";
 
 import { personalInfoPolicyQueryKey } from "@/views/auth/settings/overview/personal-update";
+import { FollowPrivacySettings } from "@/views/auth/settings/privacy/follow-privacy-settings";
 import { PrivacySettingsContent } from "@/views/auth/settings/privacy/privacy-content";
 import {
   accountDeletionQueryKey,
@@ -15,6 +16,7 @@ import {
 } from "@/views/auth/settings/privacy/privacy-query";
 import { PrivacySettings } from "@/views/auth/settings/privacy/privacy-settings";
 import { updatePrivacyInBrowser } from "@/views/auth/settings/privacy/privacy-update";
+import { BlockedMembersSettings } from "@/views/blocks/blocked-members-settings";
 import { PRESENCE_QUERY_ROOT } from "@/views/presence/presence-query";
 
 import { useSignOutAction } from "../auth/actions";
@@ -57,6 +59,7 @@ export const PrivacyPanelContent = ({
 
   return (
     <PrivacySettingsContent
+      blocks={<BlockedMembersSettings viewerId={userId} />}
       onCancelDeletion={async () => {
         const ok = await cancelAccountDeletion();
         if (ok) {
@@ -77,11 +80,14 @@ export const PrivacyPanelContent = ({
       userName={userName}
       visibility={
         session.user ? (
-          <PrivacySettings
-            hideOnlineStatus={session.user.hideOnlineStatus}
-            onUpdate={onPrivacyUpdate}
-            policy={policy.browseAnonymously}
-          />
+          <>
+            <PrivacySettings
+              hideOnlineStatus={session.user.hideOnlineStatus}
+              onUpdate={onPrivacyUpdate}
+              policy={policy.browseAnonymously}
+            />
+            <FollowPrivacySettings userId={userId} />
+          </>
         ) : null
       }
     />

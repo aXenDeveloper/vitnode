@@ -1,0 +1,55 @@
+---
+title: Aspect Ratio
+description: Keep images, videos and embeds at the right shape at any width, without layout shift while they load.
+icon: FrameCorners
+---
+
+## Preview
+
+<Playground
+  name="aspect-ratio"
+  type={{
+    ratio: {
+      description: 'Width divided by height, for example `16 / 9`.',
+      type: 'number',
+      default: '1',
+    },
+  }}
+/>
+
+## Usage
+
+```ts
+import { AspectRatio } from '@vitnode/core/components/ui/aspect-ratio'
+```
+
+The box fills its width and derives its height from `ratio`, so nothing jumps
+while the image loads. `size-full object-cover` fills it without stretching.
+
+## Common ratios
+
+| Ratio    | Use for           |
+| -------- | ----------------- |
+| `16 / 9` | Video             |
+| `4 / 3`  | Photos            |
+| `1`      | Avatars           |
+| `9 / 16` | Phone screenshots |
+
+## Video embed
+
+```tsx
+<AspectRatio ratio={16 / 9}>
+  <iframe
+    allowFullScreen
+    className="size-full rounded-lg"
+    src="https://www.youtube-nocookie.com/embed/VIDEO_ID"
+    title="Getting started with VitNode"
+  />
+</AspectRatio>
+```
+
+Give every `iframe` a `title`, so screen readers can name it.
+
+## Props
+
+Every other prop goes to the underlying `div`.

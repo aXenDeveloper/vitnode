@@ -1,0 +1,206 @@
+---
+title: Publish notifications
+description: 'Send a notification from a VitNode plugin: declare a type with buildNotificationType, register it and publish it in the transaction of the write.'
+icon: PaperPlaneTilt
+implementation:
+  objective: Send an in-app notification when something happens in a plugin.
+  decisions:
+    - Which plugin sends it? Offer plugins in the project with an API part (`config.api.ts`).
+    - Which event triggers it? Offer write routes, actions, queue tasks or cron jobs found in the chosen plugin, such as posting a reply.
+    - Who receives it? Offer recipients the chosen event can resolve from existing data, such as the content author or participants. The actor is skipped unless the notification is about their own work.
+    - Should members also get email by default? None (inbox only), immediately, or in a daily or weekly digest.
+  constraints:
+    - Declare the type with `buildNotificationType` and register it in `notificationTypes` of the plugin's `buildApiPlugin()`. Its `id` is permanent once released.
+    - Publish with `c.get("notifications").publish()` inside the same transaction as the write, with an `idempotencyKey` that names the real event.
+    - Notification text uses the plugin's API message keys in `src/locales/api`, never hardcoded text.
+    - A default other than email `"none"` needs the type's `email` option.
+  related:
+    - title: Notification types
+      href: /docs/dev/notifications/notification-types
+    - title: Limit who sees a notification
+      href: /docs/dev/notifications/access
+    - title: Email and digests
+      href: /docs/dev/notifications/email-and-digests
+---
+
+This guide notifies a topic's author when someone replies. You declare a notification type, register it on your API plugin and publish it from the route that saves the reply.
+
+## Before you begin
+
+- A plugin with an API part (`src/config.api.ts`), see [Create a plugin](/docs/dev/plugins/create). The examples use a fictional `@acme/forum` plugin in `plugins/acme-forum`, not the bundled `@vitnode/forum`.
+- A route that writes to the database. Here a reply route inserts into the plugin's `forum_replies` table and has already loaded the `topic` (with `authorId` and `title`).
+- Two member accounts: one acts, the other receives the notification.
+
+<Steps>
+
+<Step>
+
+### Declare the notification type
+
+Create a file for your plugin's notification types:
+
+```ts title="plugins/acme-forum/src/api/lib/notifications.ts"
+import { buildNotificationType } from "@vitnode/api/lib/notifications/registry";
+import { z } from "zod";
+
+export const topicReplyNotification = buildNotificationType({
+  id: "forum.topic_reply",
+  version: 1,
+  schema: z.object({ topicId: z.number(), topicTitle: z.string() }),
+  category: "social",
+  label: "@acme/forum.notifications.topic_reply.label",
+  icon: "chat-circle-dots",
+  defaults: { inApp: true, email: "none" },
+  present: ({ data, t }) => ({
+    title: t("@acme/forum.notifications.topic_reply.title", {
+      title: data.topicTitle,
+    }),
+    target: `/forum/topics/${data.topicId}`,
+  }),
+});
+```
+
+| Option    | Purpose                                                                               |
+| --------- | ------------------------------------------------------------------------------------- |
+| `id`      | Permanent: stored notifications refer to it                                           |
+| `schema`  | Checks the `data` you publish                                                         |
+| `present` | Turns the data into inbox text in the recipient's language, each time the inbox loads |
+| `icon`    | Phosphor icon name shown next to the type on the preferences page                     |
+
+[Notification types](/docs/dev/notifications/notification-types) lists every option.
+
+</Step>
+
+<Step>
+
+### Add the messages
+
+The API renders notification text, so add the strings to your plugin's API messages:
+
+```json title="plugins/acme-forum/src/locales/api/en.json"
+{
+  "@acme/forum": {
+    "notifications": {
+      "topic_reply": {
+        "label": "Replies to your topics",
+        "title": "New reply in {title}"
+      }
+    }
+  }
+}
+```
+
+`label` names the type on the preferences page. No `src/locales/api/` folder yet? Create it as in [Shipping translations with a plugin](/docs/dev/i18n/server#shipping-translations-with-a-plugin).
+
+</Step>
+
+<Step>
+
+### Register the type
+
+Pass the type and the API messages to `buildApiPlugin()`:
+
+```ts title="plugins/acme-forum/src/config.api.ts"
+import { buildApiPlugin } from "@vitnode/api/lib/plugin";
+
+import { topicReplyNotification } from "@/api/lib/notifications"; // [!code ++]
+import { topicsModule } from "@/api/modules/topics/topics.module";
+import messages from "@/locales/api";
+import { manifest } from "@/manifest.gen";
+
+export const forumApiPlugin = () =>
+  buildApiPlugin({
+    manifest,
+    messages,
+    notificationTypes: [topicReplyNotification], // [!code ++]
+    modules: [topicsModule],
+  });
+```
+
+Core collects every plugin's types when the API starts, so restart the API after adding one. Two types with the same `id` stop the start, with an error naming both plugins.
+
+</Step>
+
+<Step>
+
+### Publish in the reply route
+
+In the handler that saves the reply, publish inside the same transaction:
+
+```ts title="plugins/acme-forum/src/api/modules/topics/routes/reply.route.ts (excerpt)"
+import { topicReplyNotification } from "@/api/lib/notifications"; // [!code ++]
+import { forum_replies } from "@/database/replies";
+
+// inside the route handler
+await c.get("db").transaction(async tx => {
+  const [reply] = await tx
+    .insert(forum_replies)
+    .values({ topicId: topic.id, authorId: user.id, content })
+    .returning();
+
+  // [!code ++:8]
+  await c.get("notifications").publish({
+    type: topicReplyNotification,
+    tx,
+    recipients: [topic.authorId],
+    subject: { type: "forum.topic", id: topic.id },
+    data: { topicId: topic.id, topicTitle: topic.title },
+    idempotencyKey: `reply:${reply.id}`,
+  });
+});
+```
+
+`topic`, `user` and `content` come from your existing route. With `tx`, the notification commits with the reply: a rolled-back reply notifies nobody, and a saved one always notifies, even if the server stops right after the commit.
+
+`subject` names what the notification is about. Core uses it to group notifications and to [remove them later](/docs/dev/notifications/access#remove-notifications-when-content-goes-away).
+
+</Step>
+
+</Steps>
+
+`publish()` returns `{ eventId, duplicate }` without waiting for delivery. Delivery starts after your route responds, so a large audience never slows the request.
+
+<Callout type="warn" title="A rejected publish rolls back your write">
+  `publish()` throws a `NotificationPublishError` when `data` does not match the
+  schema or the type is not registered. Inside a transaction, that error rolls
+  back the reply too. Catch it if the notification is optional for the write.
+  See [Errors](/docs/dev/notifications/reference#errors).
+</Callout>
+
+## Choose an idempotency key
+
+The `idempotencyKey` names the real-world event, not the attempt to publish it. Publishing the same type and key again does nothing and returns the first event with `duplicate: true`, so retries and double clicks never notify twice.
+
+| Event                          | Good key                    | Bad key                  |
+| ------------------------------ | --------------------------- | ------------------------ |
+| A reply was posted             | `reply:${reply.id}`         | `reply:${Date.now()}`    |
+| An article was first published | `post-published:${post.id}` | `post-${post.updatedAt}` |
+| An export finished             | `export:${job.id}`          | `crypto.randomUUID()`    |
+
+Use a random key only when every call is a new message, such as an announcement sent twice on purpose.
+
+## Choose the recipients
+
+`recipients` holds the user ids your plugin picked, up to 100,000 per publish. Core removes duplicates and the actor (the request's signed-in admin or user). On delivery it also skips deleted users, members who turned the type off and anyone your [`access` check](/docs/dev/notifications/access) rejects.
+
+To notify the actor about their own work, set `allowSelf: true`:
+
+```ts title="plugins/acme-forum/src/api/modules/exports/routes/finish.route.ts"
+await c.get("notifications").publish({
+  type: exportReadyNotification,
+  recipients: [user.id],
+  allowSelf: true,
+  data: { exportId: job.id },
+  idempotencyKey: `export:${job.id}`,
+});
+```
+
+A queue task or cron job has no signed-in user. Pass the real actor as `actorId`, or `actorId: null` for a system notification.
+
+## Check the result
+
+1. Sign in as a second member and reply to someone else's topic. Replying to your own topic notifies nobody, because the actor is skipped.
+2. Sign in as the topic author. Within a few seconds the bell shows an unread count, and the new item links to `/forum/topics/{id}`.
+3. Open `/settings/notifications`. **Replies to your topics** is listed under **What you get notified about**, in the **Social** group once more than one category exists.
+
+If nothing arrives, see [Troubleshooting](/docs/dev/notifications/troubleshooting#notifications-arrive-late-or-never).

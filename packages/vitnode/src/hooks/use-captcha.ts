@@ -1,7 +1,5 @@
 import type { routeMiddlewareSchema } from "@vitnode/api/modules/middleware/middleware.schema";
-/* oxlint-disable react-you-might-not-need-an-effect/no-external-store-subscription */
 /* oxlint-disable react/set-state-in-effect */
-/* oxlint-disable react-you-might-not-need-an-effect/no-adjust-state-on-prop-change */
 import type { z } from "zod";
 
 import React from "react";
@@ -57,12 +55,10 @@ export const useCaptcha = (
   const [token, setToken] = React.useState("");
 
   const onReset = () => {
-    if (!captcha) return;
+    // reCAPTCHA makes a fresh token on every `getToken()`, so it stays ready.
+    if (captcha?.type !== "cloudflare_turnstile") return;
 
-    if (captcha.type === "cloudflare_turnstile" && window.turnstile) {
-      window.turnstile.reset();
-    }
-
+    window.turnstile?.reset();
     setToken("");
     setIsReady(false);
   };
@@ -70,10 +66,8 @@ export const useCaptcha = (
   const handleLoaded = () => {
     if (!captcha) return;
 
-    const elementId = "vitnode_captcha";
-
     if (captcha.type === "cloudflare_turnstile" && window.turnstile) {
-      window.turnstile.render(`#${elementId}`, {
+      window.turnstile.render("#vitnode_captcha", {
         sitekey: captcha.siteKey,
         theme: resolvedTheme,
         language: locale,
@@ -99,7 +93,6 @@ export const useCaptcha = (
 
   React.useEffect(() => {
     if (!captcha) {
-      // If no captcha is required, consider it "ready"
       // oxlint-disable-next-line react/set-state-in-effect
       setIsReady(true);
 
@@ -109,14 +102,12 @@ export const useCaptcha = (
 
     setToken("");
 
-    const googleCaptchaDomain = `https://www.google.com/recaptcha/api.js?hl=${locale}`;
-
     const script = document.createElement("script");
 
     if (captcha.type === "cloudflare_turnstile") {
       script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js";
     } else if (captcha.type === "recaptcha_v3") {
-      script.src = `${googleCaptchaDomain}&render=${captcha.siteKey}`;
+      script.src = `https://www.google.com/recaptcha/api.js?hl=${locale}&render=${captcha.siteKey}`;
     }
 
     if (!script.src) return;

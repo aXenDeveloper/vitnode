@@ -39,7 +39,7 @@ export interface DemoRole {
   key: string;
   /** Per language. English is required; others are added when installed. */
   name: { en: string; pl?: string };
-  /** `emoji:<one emoji>` or `icon:<lucide-icon-name>`. Unset: no prefix. */
+  /** `emoji:<one emoji>` or `icon:<phosphor-icon-name>`. Unset: no prefix. */
   prefix?: string;
 }
 
@@ -97,6 +97,19 @@ export const DEMO_ROLES: readonly DemoRole[] = [
     name: { en: "Supporter", pl: "Wspierający" },
     color: "goldenrod",
     prefix: "emoji:⭐",
+  },
+  // The next two are handed out by the promotion rules in `role-automation.ts`.
+  {
+    key: "regular",
+    name: { en: "Regular", pl: "Stały bywalec" },
+    color: "#0891b2",
+    prefix: "icon:coffee",
+  },
+  {
+    key: "top-contributor",
+    name: { en: "Top Contributor", pl: "Najaktywniejsi" },
+    color: "hsl(38 92% 45%)",
+    prefix: "icon:trophy",
   },
   {
     key: "student",

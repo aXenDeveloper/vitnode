@@ -1,6 +1,11 @@
 import type { Editor, ReactNodeViewProps } from "@tiptap/react";
 
 import {
+  ImageIcon,
+  SlidersHorizontalIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
+import {
   EDITOR_IMAGE_MAX_ALT_LENGTH,
   EDITOR_IMAGE_MIME_TYPES,
   EDITOR_IMAGE_MIN_WIDTH,
@@ -8,7 +13,6 @@ import {
   type EditorImageWrap,
 } from "@vitnode/api/lib/shared/editor-uploads";
 import { cn } from "cn";
-import { ImageUpIcon, Settings2Icon, Trash2Icon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -198,7 +202,7 @@ export const EditorImageSettings = ({
           />
         }
       >
-        <Settings2Icon />
+        <SlidersHorizontalIcon aria-hidden weight="duotone" />
       </PopoverTrigger>
 
       <PopoverContent
@@ -277,7 +281,7 @@ export const EditorImageSettings = ({
                 size="sm"
                 variant="outline"
               >
-                <ImageUpIcon />
+                <ImageIcon aria-hidden weight="duotone" />
                 {t("replace")}
               </Button>
               <input
@@ -309,7 +313,7 @@ export const EditorImageSettings = ({
             size="sm"
             variant="ghost"
           >
-            <Trash2Icon />
+            <TrashIcon aria-hidden weight="duotone" />
             {t("remove")}
           </Button>
         </div>

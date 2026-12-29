@@ -1,29 +1,23 @@
 import { queryOptions } from "@tanstack/react-query";
 import { manifest } from "@vitnode/api/manifest";
 
+import type { AdminFilesOrderBy } from "@/views/admin/table/contracts";
 import type {
-  AdminTableContract,
   AdminTablePage,
   AdminTableParams,
 } from "@/views/admin/table/params";
 
 import { RECORD_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
-import {
-  AdminRequestError,
-  describeAdminParams,
-} from "@/views/admin/admin-request";
+import { describeAdminParams } from "@/views/admin/admin-request";
 import { adminQueryRoot } from "@/views/admin/table/query";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 
-export const ADMIN_FILES_ORDER_BY = ["name", "size", "createdAt"] as const;
-export type AdminFilesOrderBy = (typeof ADMIN_FILES_ORDER_BY)[number];
-
-/** The table's URL contract: three sortable columns and a search box. */
-export const ADMIN_FILES_TABLE_CONTRACT: AdminTableContract<AdminFilesOrderBy> =
-  {
-    orderBy: ADMIN_FILES_ORDER_BY,
-    search: true,
-  };
+export {
+  ADMIN_FILES_ORDER_BY,
+  ADMIN_FILES_TABLE_CONTRACT,
+  type AdminFilesOrderBy,
+} from "@/views/admin/table/contracts";
 
 export type AdminFilesParams = AdminTableParams<AdminFilesOrderBy>;
 
@@ -73,15 +67,11 @@ export const fetchAdminFilesPage: AdminFilesPageFetcher = async params => {
     path: "/",
   });
 
-  if (!response.ok) {
-    throw new AdminRequestError(
-      response.status,
-      "the uploaded files list",
-      describeAdminParams(params),
-    );
-  }
-
-  return await response.json();
+  return await readAdminJson(
+    response,
+    "the uploaded files list",
+    describeAdminParams(params),
+  );
 };
 
 /** The root every cached page of the admin file list hangs off. */

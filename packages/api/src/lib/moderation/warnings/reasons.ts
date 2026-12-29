@@ -1,10 +1,11 @@
 import type { Context } from "hono";
 
 import { z } from "@hono/zod-openapi";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 
-import { core_languages_words } from "@/database/languages";
 import { core_moderation_warning_reasons } from "@/database/warnings";
+
+import { readReasonWords, reasonTranslations } from "../reason-words";
 
 export const WARNING_REASON_WORDS = {
   pluginCode: "core",
@@ -13,19 +14,15 @@ export const WARNING_REASON_WORDS = {
 
 export type WarningReasonWordVariable = "description" | "message" | "title";
 
-const multiLangSchema = z.array(
-  z.object({ languageCode: z.string(), value: z.string() }),
-);
-
 export const warningReasonSchema = z.object({
   id: z.number(),
   points: z.number(),
   expiresAfterHours: z.number().nullable(),
   enabled: z.boolean(),
   position: z.number(),
-  title: multiLangSchema,
-  description: multiLangSchema,
-  message: multiLangSchema,
+  title: reasonTranslations,
+  description: reasonTranslations,
+  message: reasonTranslations,
 });
 
 export type WarningReason = z.infer<typeof warningReasonSchema>;
@@ -53,31 +50,7 @@ export const listWarningReasons = async (
       ),
     )
     .orderBy(asc(table.position), asc(table.id));
-  if (rows.length === 0) return [];
-
-  const words = await c
-    .get("db")
-    .select({
-      itemId: core_languages_words.itemId,
-      languageCode: core_languages_words.languageCode,
-      value: core_languages_words.value,
-      variable: core_languages_words.variable,
-    })
-    .from(core_languages_words)
-    .where(
-      and(
-        eq(core_languages_words.pluginCode, WARNING_REASON_WORDS.pluginCode),
-        eq(core_languages_words.tableName, WARNING_REASON_WORDS.tableName),
-        inArray(
-          core_languages_words.itemId,
-          rows.map(row => row.id),
-        ),
-      ),
-    );
-  const pick = (id: number, variable: WarningReasonWordVariable) =>
-    words
-      .filter(word => word.itemId === id && word.variable === variable)
-      .map(word => ({ languageCode: word.languageCode, value: word.value }));
+  const pick = await readReasonWords(c, WARNING_REASON_WORDS, rows);
 
   return rows.map(row => ({
     ...row,

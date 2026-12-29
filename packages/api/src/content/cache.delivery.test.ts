@@ -116,9 +116,6 @@ describe("contentInvalidationTags with delivery", () => {
   });
 
   it("expires the sitemap file whenever its bytes moved", () => {
-    // A nonlocalized content type's locale-less tag *is* its one sitemap file, so
-    // `contentChanged` is what expires it - including for a plain title edit, whose
-    // `<lastmod>` moved even though the URL did not.
     const withSitemap = contentInvalidationTags({
       contentTypeId: ID,
       delivery: { sitemap: { contentChanged: true, indexChanged: false } },
@@ -143,8 +140,6 @@ describe("contentInvalidationTags with delivery", () => {
   });
 
   it("emits the sitemap tag once for a nonlocalized content type", () => {
-    // `contentChanged` and `indexChanged` name the same tag here, because a
-    // nonlocalized content type has one file and no index.
     const tags = contentInvalidationTags({
       contentTypeId: ID,
       delivery: { sitemap: { contentChanged: true, indexChanged: true } },
@@ -175,14 +170,10 @@ describe("contentInvalidationTags with delivery", () => {
 
     expect(tags).toContain(contentDeliverySitemapTag(ID, "en"));
     expect(tags).toContain(contentDeliverySitemapTag(ID, "pl"));
-    // The locale-less one too, because a language gaining a page changes how many
-    // files the index lists.
     expect(tags).toContain(contentDeliverySitemapTag(ID));
   });
 
   it("expires a locale's file without its index on an ordinary edit", () => {
-    // The rule §3.6 asks for: a title edit rewrites bytes inside an existing file and
-    // changes neither which files exist nor how many.
     const tags = contentInvalidationTags({
       contentTypeId: ID,
       delivery: { sitemap: { contentChanged: true, indexChanged: false } },
@@ -225,8 +216,6 @@ describe("contentInvalidationTags with delivery", () => {
   });
 
   it("touches nothing at all for a draft that stayed a draft", () => {
-    // The delivery tags follow the public ones: a mutation that changed no public
-    // response should not throw away a warm cache for a feature it did not reach.
     expect(
       contentInvalidationTags({
         contentTypeId: ID,

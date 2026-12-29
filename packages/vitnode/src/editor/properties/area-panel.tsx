@@ -1,12 +1,25 @@
 import type { ReactElement, ReactNode } from "react";
 
 import {
+  ArrowsLeftRightIcon,
+  ColumnsIcon,
+  CopyIcon,
+  ExcludeIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
+import {
   areaLayoutWithDefaults,
   isAreaAlign,
   isAreaColumns,
   isAreaJustify,
+  isAreaSplit,
+  isAreaVisibility,
 } from "@vitnode/api/blocks/area";
-import { Columns2Icon, CopyIcon, Trash2Icon, UngroupIcon } from "lucide-react";
+import {
+  AREA_SPLITS,
+  AREA_TITLE_MAX_LENGTH,
+  AREA_VISIBILITIES,
+} from "@vitnode/api/blocks/const";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
 
@@ -16,6 +29,13 @@ import type { EditorNodeRef } from "../state/types";
 import { ConfirmActionAlertDialog } from "../../components/confirm-action/confirm-action-alert-dialog";
 import { Button } from "../../components/ui/button";
 import {
+  Card,
+  CardHeader,
+  CardPanel,
+  CardTitle,
+} from "../../components/ui/card";
+import { Input } from "../../components/ui/input";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -24,8 +44,9 @@ import {
 } from "../../components/ui/select";
 import { Slider } from "../../components/ui/slider";
 import { ToggleGroup, ToggleGroupItem } from "../../components/ui/toggle-group";
-import { TooltipWithContent } from "../../components/ui/tooltip";
 import { useVisualEditor } from "../context";
+import { useEditorDnd } from "../dnd/context";
+import { EditorIconButton } from "../icon-button";
 import {
   EditorPanelBack,
   EditorPanelHeader,
@@ -41,6 +62,7 @@ import {
   AREA_LAYOUT_OPTIONS,
   AREA_SPACING_RANGE,
   areaDeleteMode,
+  areaRatio,
   clampAreaSpacing,
   nextAreaLayout,
 } from "./area-layout";
@@ -59,13 +81,14 @@ const AreaPanelGroup = ({
   children: ReactNode;
   title: string;
 }): ReactElement => (
-  <section className="flex flex-col gap-4">
-    <h3 className="text-muted-foreground text-xs leading-relaxed font-medium tracking-wider uppercase">
-      {title}
-    </h3>
-
-    {children}
-  </section>
+  <Card render={<section />} size="sm">
+    <CardHeader>
+      <CardTitle render={<h3 />}>{title}</CardTitle>
+    </CardHeader>
+    <CardPanel>
+      <div className="flex flex-col gap-4 p-3">{children}</div>
+    </CardPanel>
+  </Card>
 );
 
 const AreaColumnsControl = ({
@@ -84,19 +107,18 @@ const AreaColumnsControl = ({
       {ids => (
         <ToggleGroup
           {...ids}
-          className="bg-muted w-full rounded-lg p-0.5"
+          className="w-full"
           onValueChange={next => {
             const picked = Number(next[0]);
 
             if (isAreaColumns(picked)) onSelect(picked);
           }}
-          spacing={0.5}
           value={[String(value)]}
         >
           {AREA_LAYOUT_OPTIONS.columns.map(option => (
             <ToggleGroupItem
               aria-label={t("area.columns_value", { columns: option })}
-              className="text-muted-foreground hover:text-foreground aria-pressed:bg-card aria-pressed:text-foreground flex-1 tabular-nums transition-[background-color,color,box-shadow] duration-150 hover:bg-transparent aria-pressed:shadow-sm"
+              className="flex-1 tabular-nums"
               key={option}
               size="sm"
               value={String(option)}
@@ -148,13 +170,6 @@ const AreaLayoutSelect = ({
   </LabelledControl>
 );
 
-/**
- * A spacing in pixels, dragged rather than typed.
- *
- * The page re-lays out under the thumb as it moves, which is the whole point of
- * a slider here: the number beside it is the answer, but the layout is the
- * thing being chosen.
- */
 const AreaSpacingSlider = ({
   label,
   onSelect,
@@ -199,6 +214,7 @@ export const AreaPropertiesPanelContent = ({
   const { dispatch, setPanel, state } = useVisualEditor();
   const t = useTranslations("core.editor");
   const [confirming, setConfirming] = useState(false);
+  const { captureLayout } = useEditorDnd();
 
   const capacity = zoneCapacity(state.zones[target.zoneId]);
   const duplicateRefused = refusesDuplicate(
@@ -206,12 +222,23 @@ export const AreaPropertiesPanelContent = ({
     area.children.length,
     null,
   );
-  const removeRefused = refusesRemoval(capacity, area.children.length);
-  const ungroupRefused = refusesUnwrap(capacity, area.children.length);
+  const locked = area.children.some(child => child.locked);
+  const removeRefused =
+    locked || refusesRemoval(capacity, area.children.length);
+  const ungroupRefused =
+    locked || refusesUnwrap(capacity, area.children.length);
 
   const layout = areaLayoutWithDefaults(area.layout);
   const columns = layout.columns;
+  const first = area.children[0];
+  const container = { areaId: area.id, zoneId: target.zoneId };
   const apply = (patch: Partial<BlockAreaLayout>): void => {
+    if (
+      ((patch.split !== undefined && patch.split !== (layout.split ?? 6)) ||
+        (patch.columns !== undefined && patch.columns !== layout.columns)) &&
+      !document.activeElement?.matches(":focus-visible")
+    )
+      captureLayout?.();
     dispatch({
       layout: nextAreaLayout(layout, patch),
       ref: target,
@@ -229,57 +256,45 @@ export const AreaPropertiesPanelContent = ({
       <EditorPanelHeader
         actions={
           <>
-            <TooltipWithContent text={t("area.duplicate")}>
-              <Button
-                aria-label={t("area.duplicate")}
-                disabled={duplicateRefused}
-                onClick={() => {
-                  dispatch({ ref: target, type: "duplicate" });
-                }}
-                size="icon-sm"
-                variant="ghost"
-              >
-                <CopyIcon />
-              </Button>
-            </TooltipWithContent>
+            <EditorIconButton
+              disabled={duplicateRefused}
+              label={t("area.duplicate")}
+              onClick={() => {
+                dispatch({ ref: target, type: "duplicate" });
+              }}
+            >
+              <CopyIcon aria-hidden weight="duotone" />
+            </EditorIconButton>
 
-            <TooltipWithContent text={t("area.ungroup")}>
-              <Button
-                aria-label={t("area.ungroup")}
-                disabled={ungroupRefused}
-                onClick={ungroup}
-                size="icon-sm"
-                variant="ghost"
-              >
-                <UngroupIcon />
-              </Button>
-            </TooltipWithContent>
+            <EditorIconButton
+              disabled={ungroupRefused}
+              label={t("area.ungroup")}
+              onClick={ungroup}
+            >
+              <ExcludeIcon aria-hidden weight="duotone" />
+            </EditorIconButton>
 
             <EditorPanelSeparator />
 
-            <TooltipWithContent text={t("area.remove")}>
-              <Button
-                aria-label={t("area.remove")}
-                className="hover:bg-destructive/10 hover:text-destructive -me-2"
-                disabled={removeRefused}
-                onClick={() => {
-                  setConfirming(true);
-                }}
-                size="icon-sm"
-                variant="ghost"
-              >
-                <Trash2Icon />
-              </Button>
-            </TooltipWithContent>
+            <EditorIconButton
+              className="hover:bg-destructive/10 hover:text-destructive -me-2"
+              disabled={removeRefused}
+              label={t("area.remove")}
+              onClick={() => {
+                setConfirming(true);
+              }}
+            >
+              <TrashIcon aria-hidden weight="duotone" />
+            </EditorIconButton>
           </>
         }
         description={t("area.columns_value", { columns })}
-        icon={<Columns2Icon />}
+        icon={<ColumnsIcon aria-hidden weight="duotone" />}
         leading={<EditorPanelBack />}
         title={t("area.name")}
       />
 
-      <div className="flex flex-col gap-8 p-4">
+      <div className="flex flex-col gap-3 px-3 pb-4">
         <AreaPanelGroup title={t("area.section_layout")}>
           <AreaColumnsControl
             label={t("area.columns")}
@@ -288,6 +303,64 @@ export const AreaPropertiesPanelContent = ({
             }}
             value={columns}
           />
+
+          {columns === 2 ? (
+            <LabelledControl label={t("area.split")}>
+              {ids => (
+                <ToggleGroup
+                  {...ids}
+                  className="w-full"
+                  value={[String(layout.split ?? 6)]}
+                  onValueChange={next => {
+                    const split = Number(next[0]);
+                    if (isAreaSplit(split)) apply({ split });
+                  }}
+                >
+                  {AREA_SPLITS.map(split => (
+                    <ToggleGroupItem
+                      key={split}
+                      value={String(split)}
+                      className="flex-1 tabular-nums"
+                      size="sm"
+                    >
+                      <span aria-hidden className="flex h-3.5 w-5 gap-0.5">
+                        <span
+                          className="rounded-xs bg-current"
+                          style={{ flex: split }}
+                        />
+                        <span
+                          className="rounded-xs bg-current opacity-50"
+                          style={{ flex: 12 - split }}
+                        />
+                      </span>
+                      {areaRatio(split)}
+                    </ToggleGroupItem>
+                  ))}
+                </ToggleGroup>
+              )}
+            </LabelledControl>
+          ) : null}
+          {first && area.children.length === 2 ? (
+            <Button
+              disabled={locked}
+              size="sm"
+              variant="outline"
+              type="button"
+              onClick={event => {
+                if (event.detail > 0) captureLayout?.();
+                dispatch({
+                  type: "move",
+                  from: container,
+                  to: container,
+                  nodeId: first.id,
+                  toIndex: 1,
+                });
+              }}
+            >
+              <ArrowsLeftRightIcon aria-hidden />
+              {t("area.swap")}
+            </Button>
+          ) : null}
 
           <AreaLayoutSelect
             items={AREA_LAYOUT_OPTIONS.align.map(option => ({
@@ -323,6 +396,26 @@ export const AreaPropertiesPanelContent = ({
             value={layout.gap}
           />
 
+          <ToggleGroup
+            aria-label={t("area.gap")}
+            className="w-full"
+            onValueChange={next => {
+              if (next[0]) apply({ gap: Number(next[0]) });
+            }}
+            value={[String(layout.gap)]}
+          >
+            {[8, 16, 24].map(gap => (
+              <ToggleGroupItem
+                key={gap}
+                className="flex-1"
+                size="sm"
+                value={String(gap)}
+              >
+                {t("area.spacing_px", { px: gap })}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+
           <AreaSpacingSlider
             label={t("area.margin_y")}
             onSelect={marginY => {
@@ -338,6 +431,33 @@ export const AreaPropertiesPanelContent = ({
             }}
             value={layout.marginX}
           />
+        </AreaPanelGroup>
+
+        <AreaPanelGroup title={t("area.display")}>
+          <AreaLayoutSelect
+            items={AREA_VISIBILITIES.map(value => ({
+              value,
+              label: t(`area.device.${value}`),
+            }))}
+            label={t("area.visibility")}
+            onSelect={value => {
+              if (isAreaVisibility(value)) apply({ visibility: value });
+            }}
+            value={layout.visibility ?? "all"}
+          />
+          <LabelledControl
+            label={t("area.section_title")}
+            description={t("area.section_hint")}
+          >
+            {ids => (
+              <Input
+                {...ids}
+                maxLength={AREA_TITLE_MAX_LENGTH}
+                value={layout.sectionTitle ?? ""}
+                onChange={event => apply({ sectionTitle: event.target.value })}
+              />
+            )}
+          </LabelledControl>
         </AreaPanelGroup>
       </div>
 
@@ -358,13 +478,13 @@ export const AreaPropertiesPanelContent = ({
                 size="sm"
                 variant="outline"
               >
-                <UngroupIcon />
+                <ExcludeIcon aria-hidden weight="duotone" />
                 {t("area.delete.ungroup")}
               </Button>
             </>
           )
         }
-        icon={<Trash2Icon />}
+        icon={<TrashIcon aria-hidden weight="duotone" />}
         onOpenChange={setConfirming}
         onSubmit={({ onClose }) => {
           afterDialogExit(onClose, () => {
@@ -374,7 +494,11 @@ export const AreaPropertiesPanelContent = ({
         }}
         open={confirming}
         submitVariant="destructive"
-        textSubmit={t("area.delete.confirm")}
+        textSubmit={t(
+          areaDeleteMode(area) === "empty"
+            ? "area.remove"
+            : "area.delete.confirm",
+        )}
         title={t("area.delete.title")}
       />
     </section>

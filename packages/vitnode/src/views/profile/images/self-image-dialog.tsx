@@ -31,6 +31,7 @@ export const SelfUserImageDialog = ({
         confirmRemove: t("confirmRemove"),
         confirmUpload: t("confirmUpload"),
         desc: hasImage ? tKind("dialogDesc") : tKind("dialogDescEmpty"),
+        error: t("error"),
         remove: tKind("remove"),
         removeDesc: tKind("removeDesc"),
         title: tKind("edit"),

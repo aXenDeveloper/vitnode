@@ -30,10 +30,12 @@ export const AdminSidebarToggle = ({
 }: {
   placement: SidebarTogglePlacement;
 }) => {
-  const { isMobile } = useSidebar();
+  const { isMobile, open, openMobile } = useSidebar();
 
   return (
     <SidebarTrigger
+      aria-expanded={isMobile ? openMobile : open}
+      className="size-7"
       data-admin-sidebar-toggle={placement}
       onClick={event => {
         if (isMobile || event.currentTarget !== document.activeElement) return;

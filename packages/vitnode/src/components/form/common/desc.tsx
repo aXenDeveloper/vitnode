@@ -17,6 +17,7 @@ export const AutoFormDesc = ({
   return (
     <p
       className={cn("text-muted-foreground text-sm", className)}
+      data-slot="auto-form-desc"
       id={descriptionId}
       {...props}
     >

@@ -1,6 +1,5 @@
+import { ArrowLeftIcon, HouseIcon } from "@phosphor-icons/react/ssr";
 import { Link, useRouter } from "@tanstack/react-router";
-import { cn } from "cn";
-import { ArrowLeft, HomeIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -13,18 +12,26 @@ export const ErrorActions = () => {
   return (
     <>
       <Button
+        className="@lg:text-base"
         onClick={() => {
           router.history.back();
         }}
         size="lg"
-        variant="ghost"
+        variant="link"
       >
-        <ArrowLeft aria-hidden="true" className="rtl:-scale-x-100" />
+        <ArrowLeftIcon aria-hidden="true" className="rtl:-scale-x-100" />
         {t("go_back")}
       </Button>
 
-      <Link className={cn(buttonVariants({ size: "lg" }))} to="/">
-        <HomeIcon aria-hidden="true" />
+      <Link
+        className={buttonVariants({
+          className: "@lg:text-base",
+          size: "lg",
+          variant: "link",
+        })}
+        to="/"
+      >
+        <HouseIcon aria-hidden="true" weight="duotone" />
         {t("back_home")}
       </Link>
     </>

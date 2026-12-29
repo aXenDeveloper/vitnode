@@ -1,0 +1,76 @@
+---
+title: Introduction
+description: The Content Engine turns one TypeScript definition into a Postgres table, validation, staff API, permissions, AdminCP screens and public routes.
+icon: Stack
+---
+
+import { ImgDocs } from "@/components/fumadocs/img";
+import articlesList from "./create-a-content-type-articles-list.webp";
+import newsList from "./public-lists-news.webp";
+
+The Content Engine turns one TypeScript definition of a content type, such as an article, into its database table, validation, staff API, permissions and AdminCP screens. Optional blocks add drafts, a public API, member writing, comments, revisions and more.
+
+## Start here
+
+The beginner tutorial builds a small newsroom with an article that has a title, a slug and a body. Each page continues the previous one:
+
+1. [First content type](/docs/content-engine/create-a-content-type): define the article and manage it in the AdminCP.
+2. [Drafts & publishing](/docs/content-engine/publication): keep unfinished articles private until staff publish them.
+3. [Public API](/docs/content-engine/public-api): let anyone read published articles, and only the fields you choose.
+4. [Content list](/docs/content-engine/public-lists): show the articles at `/news`, a page at a time.
+5. [Content page](/docs/content-engine/public-pages): give every article its own page at `/news/:slug`.
+
+Every other guide starts from that article, says what it needs at the top and ends with something you can try.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={newsList}
+  alt="The News page from the tutorial, listing published articles with their dates and page links"
+/>
+
+## What is generated and what you write
+
+The Content Engine owns the data and the rules. Your plugin owns every page readers see.
+
+| You build | The Content Engine provides | Your plugin writes |
+| --- | --- | --- |
+| The AdminCP screen | The list, search, sorting, create and edit forms, publish and hide actions | The sidebar link and, optionally, [custom cells or form layouts](/docs/content-engine/admincp) |
+| A list page | The list route, `defineContentList`, `contentListQueryOptions`, `ContentListResults`, `ContentListPagination` | The route, the row layout and the labels |
+| A record page | Slug resolution, `404`s, redirects and metadata through `contentDeliveryPage` | The page component, with `RichTextContent` for rich text |
+| A member form | The write routes, ownership, validation, `useContentPublicWrite` | The fields with `AutoForm`, success messages and navigation |
+| Edit and Report buttons | `canEdit` and `canReport` per visitor, `useContentPermissions`, `ReportButton` | Where the buttons go |
+| Comments | The thread route and its placement rules | The comment section, its composer and its refresh |
+
+Page helpers come from `@vitnode/core/tanstack/content`. Requests go through the typed [`fetcher`](/docs/dev/fetcher) with `module: "content/<publicApi.path>"`. Public pages are the same for every reader, so they can be cached. The browser asks separately for anything that depends on the visitor, such as an **Edit** button, and the server checks every write again.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={articlesList}
+  alt="The AdminCP Articles screen from the tutorial, generated from the article's definition"
+/>
+
+## What each option adds
+
+| From the definition | VitNode generates | Guide |
+| --- | --- | --- |
+| `fields` | A Postgres table with system columns and indexes, Zod schemas and a typed service | [Fields](/docs/content-engine/fields) |
+| `admin` | An AdminCP list with search, sorting and bulk actions, plus create and edit forms | [AdminCP](/docs/content-engine/admincp) |
+| Every content type | Staff routes and the `can_view`, `can_create`, `can_edit` and `can_delete` permissions | [First content type](/docs/content-engine/create-a-content-type) |
+| `publication` | Draft and published states, a `can_publish` permission and **Publish** buttons | [Drafts & publishing](/docs/content-engine/publication) |
+| `publicApi` | Read-only public routes that return only the fields you list | [Public API](/docs/content-engine/public-api) |
+| `publicWrite` | Create and edit routes for signed-in members, with server-set ownership | [Member writing](/docs/content-engine/public-write) |
+| `reports` | A **Report** button readers use and a moderators' queue | [Reports](/docs/content-engine/reports) |
+| `thread` | Nested replies with a route that returns the tree a page at a time | [Comments](/docs/content-engine/threads) |
+| `delivery` | Page URLs, SEO metadata, slug redirects and sitemap entries | [SEO](/docs/content-engine/seo) |
+| `editorial` | Revisions with restore, preview links and scheduling | [Revisions](/docs/content-engine/editorial) |
+| `liveEditing` | Field locks, an autosaved shared draft and presence in the AdminCP edit form | [Live editing](/docs/content-engine/live-editing) |
+| `localization` | A translations table and per-language fields and publishing | [Translations](/docs/content-engine/localization) |
+| `search` | Records in the site search index | [Search](/docs/content-engine/search) |
+| `visibility` | **Hide** and **Unhide** actions and a `can_hide` permission | [Visibility](/docs/content-engine/content-visibility) |
+| `duplication` | A **Duplicate** action that copies a record into a new draft | [Duplication](/docs/content-engine/duplicate-content) |
+
+Content types live in code and in your migrations, not in the database. There is no screen for creating a content type at runtime.
+
+Look up exact options in [Options](/docs/content-engine/reference), field helpers in [Fields](/docs/content-engine/fields), and the files the app reads from your plugin in [Plugin files](/docs/content-engine/plugin-files).

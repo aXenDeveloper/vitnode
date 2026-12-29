@@ -33,6 +33,7 @@ export interface ContentDocumentStore {
     doc: ContentLiveDocRef,
     state: Uint8Array,
     meta: { baseVersion: null | number; userId: null | number },
+    live?: Y.Doc,
   ) => Promise<void>;
 }
 
@@ -79,7 +80,7 @@ const unrefTimer = (timer: unknown): void => {
 };
 
 const logError = (message: string, error: unknown): void => {
-  // eslint-disable-next-line no-console
+  // oxlint-disable-next-line no-console
   console.error(message, error);
 };
 
@@ -182,19 +183,20 @@ export const createContentDocuments = <TConnection>({
     }
   };
 
+  const needsPersist = (entry: LoadedDoc<TConnection>): boolean =>
+    entry.dirty && !isEmptyDoc(entry.doc);
+
   const persist = async (entry: LoadedDoc<TConnection>): Promise<void> => {
     clearTimeout(entry.persistTimer);
     entry.persistTimer = undefined;
-    if (!entry.dirty || isEmptyDoc(entry.doc)) return;
+    if (!needsPersist(entry)) return;
 
     entry.dirty = false;
     try {
-      const state = Y.encodeStateAsUpdate(entry.doc);
+      const { baseVersion, doc, updatedBy: userId } = entry;
+      const state = Y.encodeStateAsUpdate(doc);
       entry.sizeUpperBound = state.byteLength;
-      await entry.store.save(entry.ref, state, {
-        baseVersion: entry.baseVersion,
-        userId: entry.updatedBy,
-      });
+      await entry.store.save(entry.ref, state, { baseVersion, userId }, doc);
       entry.claimed = false;
     } catch (error) {
       entry.dirty = true;
@@ -207,7 +209,7 @@ export const createContentDocuments = <TConnection>({
     clearTimeout(entry.persistTimer);
     entry.persistTimer = setTimeout(
       bind(() => {
-        void persist(entry);
+        void persistScheduled(entry);
       }),
       CONTENT_DOCUMENT_PERSIST_MS,
     );
@@ -220,6 +222,16 @@ export const createContentDocuments = <TConnection>({
     entry.awareness.destroy();
     entry.doc.destroy();
     if (docs.get(entry.room) === entry) docs.delete(entry.room);
+  };
+
+  /** A failed save is tried again, even once every editor has left. */
+  const persistScheduled = async (
+    entry: LoadedDoc<TConnection>,
+  ): Promise<void> => {
+    await persist(entry);
+    if (docs.get(entry.room) !== entry) return;
+    if (needsPersist(entry)) schedulePersist(entry);
+    else if (entry.members.size === 0) unload(entry);
   };
 
   const markSeeded = (entry: LoadedDoc<TConnection>): void => {
@@ -300,6 +312,11 @@ export const createContentDocuments = <TConnection>({
 
     await persist(entry);
     if (entry.members.size > 0) return;
+    if (needsPersist(entry)) {
+      schedulePersist(entry);
+
+      return;
+    }
 
     if (entry.claimed && entry.needsSeed) {
       entry.claimed = false;

@@ -1,15 +1,13 @@
-# CLAUDE.md
+# AGENTS.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
-
-VitNode is a plugin-first framework for community apps: TanStack Start front end, Hono API, Postgres (Drizzle) and an AdminCP. This is the 2.0 `canary` branch (PRs target `canary`). Bun + Turborepo monorepo. `apps/web` runs on Bun locally (`bun --bun`, Nitro's `bun` preset); `apps/api` runs on Bun too (`vitnode.runtime: "bun"`, served by Bun from `src/index.ts` through `@hono/bun`, no build step); the CLI and the tests run on Node `^22.22 || ^24.15 || >=26`.
+VitNode is a plugin-first app framework for AI coding agents. It is open source and uses TanStack Start, Hono.js and PostgreSQL (Drizzle). Build product features as plugins that reuse the built-in accounts, permissions and AdminCP. This is the 2.0 `canary` branch (PRs target `canary`). Bun + Turborepo monorepo. `apps/demo` runs on Bun locally (`bun --bun`, Nitro's `bun` preset); `apps/api` runs on Bun too (`vitnode.runtime: "bun"`, served by Bun from `src/index.ts` through `@hono/bun`, no build step); the CLI and the tests run on Node `^22.22 || ^24.15 || >=26`.
 
 ## Commands
 
 ```bash
 bun run docker:dev       # Postgres (+ services) via docker compose in apps/api
 bun run db:migrate       # run pending migrations
-bun run dev              # build:scripts (CLI) -> build:plugins -> turbo dev; web on :3000, AdminCP at /admin
+bun run dev              # build:scripts (CLI) -> build:plugins -> turbo dev; demo on :3000, API on :8000, AdminCP at /admin
 bun run build            # full build (plugins first)
 bun run lint             # oxlint --type-aware in every package + oxfmt --check
 bun run lint:fix         # fix lint + format; run before every commit, never commit lint errors
@@ -24,6 +22,15 @@ bun run test             # vitest across packages (incl. integration); cached by
 - Migrations: `vitnode db generate` / `vitnode db migrate` (or `bun run db:prepare` in `apps/api` to generate, apply and seed). Drizzle config lives in `apps/api/drizzle.config.ts`.
 - i18n: `bun run i18n:check | i18n:create | i18n:update | i18n:update:ai` (proxied to `apps/api`).
 - Seeded admin account for driving the app locally: `test@test.com` / `Test123!`.
+- Playwright scripts reuse one signed-in state instead of signing in on every run. If `.playwright-mcp/auth.json` (gitignored) exists, pass it to `browser.newContext({ storageState })`; if it's missing or its session has ended, sign in from a context that loads it when present, then save it with `context.storageState({ path })`. The AdminCP session ends after an hour without activity. Use a separate context without that file to test signing in or out: signing out ends the shared session for every script.
+
+## How to work
+
+- **Testing:** run the tests for what you changed, once. When the task is done, run `bun run lint:fix` and the full `bun run test` once. Don't re-run passing tests, benchmark or compare old and new unless asked or the task is about performance. Check as much as you need to for migrations, auth, permissions and bugs that are hard to reproduce.
+- **UI checks:** after a UI change, open the affected screen once at phone width and once at desktop width. Leave the deep checks (slow-load layout shift, 320px and short windows, frame-by-frame animation) for `/vitnode-finish-work`, unless the task is about one of them.
+- **Scope:** do what was asked. List other problems you notice at the end and leave them alone.
+- **New screens and components:** build 3 clearly different directions with real data and let the user pick. Then have a fresh subagent critique the chosen one like a picky designer, and do at most two rounds of fixes. Skip this for small changes to an existing screen.
+- **Reporting:** before a large task, say in a sentence or two what you plan to do. At the end, say what is still weak and what you couldn't check.
 
 ## Layout and architecture
 
@@ -32,14 +39,14 @@ bun run test             # vitest across packages (incl. integration); cached by
 - **Dependency direction is one-way: `@vitnode/core` depends on `@vitnode/api`, never the reverse — not even for types.** Contracts both sides read (content definitions, staff permissions, widget schemas) live in browser-safe `@vitnode/api` subpaths and core imports them directly.
 - The built-in plugin keeps the logical id `@vitnode/core` in endpoints, `fetcher({ plugin: "@vitnode/core" })`, permissions, events and DB rows. Never replace it with the package name.
 - `packages/*` (others): adapters published as plugins — storage (`s3`, `supabase-storage`), email (`nodemailer`, `resend`), payments (`stripe`), search (`elasticsearch`), cron (`node-cron`); `create-vitnode-app` scaffolder; `config` shared tsconfig/lint.
-- `plugins/*`: first-party feature plugins (`blog`, `forum`, `newsroom`, `payments-demo`). `plugins/blog` is the reference shape.
-- `apps/web`: the host app (also vitnode.com + docs in `content/docs`, Fumadocs). It mounts the same Hono API at `/api/*`; `apps/api` is the standalone API build of the same config. `build` targets Bun (`bun run start` serves it); production deploys to Cloudflare Workers (`build:cloudflare`).
+- `plugins/*`: first-party feature plugins (`blog`, `forum`). `plugins/blog` is the reference shape.
+- `apps/demo`: the development host for plugins and AdminCP. The public MDX, screenshots and sidebar metadata live in the root `docs/` folder. The private `vitnode-prod` repository links that folder and owns the docs site, renderer, live examples and brand downloads. In development the demo opens the Forum plugin at `/` and calls `apps/api` on port 8000. Standalone builds can serve their own API at `/api/*`. The demo uses Nitro’s Bun preset. Run its built server with `bun run --cwd apps/demo start` or `bun apps/demo/.output/server/index.mjs`.
 
 ### Plugins: two halves, one manifest
 
-Every plugin exports a frontend half (`src/config.tsx` → `buildPlugin` from `@vitnode/core/lib/plugin`) and an API half (`src/config.api.ts` → `buildApiPlugin` from `@vitnode/api/lib/plugin`), both reading the same generated `manifest.gen.ts`. The host registers them in `apps/web/src/vitnode.config.ts` (`buildConfig`) and `vitnode.api.config.ts` (`buildApiConfig`). API code is organised as modules (`buildModule({ name, routes })`) with route files under `api/modules/<name>/routes`. AdminCP nav and content forms are discovered from the package's `admin/nav` and `admin/content` exports, not passed in config.
+Every plugin exports a frontend half (`src/config.tsx` → `buildPlugin` from `@vitnode/core/lib/plugin`) and an API half (`src/config.api.ts` → `buildApiPlugin` from `@vitnode/api/lib/plugin`), both reading the same generated `manifest.gen.ts`. The host registers them in `apps/demo/src/vitnode.config.ts` (`buildConfig`) and `vitnode.api.config.ts` (`buildApiConfig`). API code is organised as modules (`buildModule({ name, routes })`) with route files under `api/modules/<name>/routes`. AdminCP nav and content forms are discovered from the package's `admin/nav` and `admin/content` exports, not passed in config.
 
-`vitnode dev`/`vitnode build` scan all configured plugins once (the "plugin surface") and write the app's `*.gen.ts` registries (`api-registry.gen.ts`, `plugin-routes.gen.ts`, `content-modules.gen.ts`, `routeTree.gen.ts`, …) and each plugin's `types/api-registry.gen.d.ts`. **Never hand-edit `*.gen.ts`** — change the source and regenerate. Never import a plugin API factory as a value outside `vitnode.api.config.ts`.
+`vitnode dev`/`vitnode build` scan all configured plugins once (the "plugin surface") and write the app's registries into `src/generated/` (`plugin-routes.gen.ts`, `api-registry.gen.ts`, `api-config.gen.ts`, `server.gen.ts`, …; one file per load boundary, so don't merge them), TanStack's `src/routeTree.gen.ts`, and each plugin's `types/api-registry.gen.d.ts`. **Never hand-edit `*.gen.ts`** — change the source and regenerate. Never import a plugin API factory as a value outside `vitnode.api.config.ts`.
 
 ### Domain vocabulary
 
@@ -54,10 +61,10 @@ Every plugin exports a frontend half (`src/config.tsx` → `buildPlugin` from `@
 
 - Route files are topology only: `validateSearch`, `loaderDeps`, `loader`, `head`, `staticData`. Queries, permissions, namespaces and screens live in `@vitnode/core/tanstack/*`. Write `head` **after** `loader` so `loaderData` infers.
 - `x.server.ts` for code that must never reach the browser bundle. A package may use `createIsomorphicFn` but never `createServerFn` (its handler silently resolves to `undefined` when uncompiled) — server functions belong to the host app.
-- Arrow-function components, no `React.FC`, no `any`. Forms use `AutoForm`. Editing surface by size: **Sheet** (few fields, `AutoFormSheetFooter`, close on save) → **Dialog** (sections/tabs, lazy-load the form with `React.lazy` + `Suspense`) → **Page** (full editor). After create/edit/delete: refresh the data and show a `sonner` toast with a description.
+- Arrow-function components, no `React.FC`, no `any`. Forms use `AutoForm`; a field's explanatory help goes in its `tip` (? popover beside the label), not a `description` under it. Keep `description` for one short line needed while typing. Editing surface by size: **Sheet** (few fields, `AutoFormSheetFooter`, close on save) → **Dialog** (sections/tabs, lazy-load the form with `React.lazy` + `Suspense`) → **Page** (full editor). After create/edit/delete: refresh the data and show a `sonner` toast with a description.
 - Breadcrumbs are opt-in via `staticData.breadcrumb` (plugin pages: `route.breadcrumb`); a crumb rendering strings needs its own `RouteMessages`.
 - APIs return i18n keys, never translated text, for anything the UI shows (`use-intl` translates on the client). Translate server-side only for UI-less output like emails.
-- Emit events for create/update/delete and document them in `apps/web/content/docs/dev/events/built-in-events.mdx`.
+- Emit events for create/update/delete and document them in `docs/dev/events/built-in-events/`, on the child page for their area (`users-and-roles`, `community`, `moderation`, `site`, `content-engine`, `containers-and-approvals`, `plugins`), and add new domains to the table in its `index.mdx`.
 - AI features use the Vercel AI SDK only, with models resolved from the `c.get("ai")` registry.
 
 ### Fetching and caching
@@ -65,6 +72,18 @@ Every plugin exports a frontend half (`src/config.tsx` → `buildPlugin` from `@
 - `fetcher` from `@vitnode/core/tanstack/fetcher` is universal (SSR + browser) — never hand-roll `createIsomorphicFn().server().client()` for a fetch. Calls name the plugin: `fetcher({ plugin: "@vitnode/core", method: "get", module: "users", path: "/devices" })`; plugin/module/path/method/args/response are all inferred from `ApiPluginRegistry` (`@vitnode/api/lib/fetcher/registry`) and invalid combinations are compile errors. Write the route inline at the call site; never annotate the result; `args` is required exactly when the route has a body/params/query; `captchaToken` for captcha-gated routes.
 - `@vitnode/core/tanstack/fetcher/server` only for genuinely server-only work (server functions, cookie relay, cron, secrets, another origin). `rawFetcher` only for generated Content Engine admin modules; content types' public routes are typed as `module: "content/<publicApi.path>"`.
 - Client/SSR caching is TanStack Query: invalidate with `queryClient.invalidateQueries`; warm loaders with `queryClient.query({ ...options, staleTime: "static" })` (`infiniteQuery` for feeds). `ensureQueryData`/`fetchQuery`/`prefetchQuery` are deprecated. Server-side cache is `c.get("cache")` (Redis when `REDIS_URL` is set, otherwise a no-op).
+
+### Performance and regression checks
+
+- Keep shared routes and loaders lightweight. Use `import type` for types. Import runtime constants and URL validators from small modules such as `tanstack/admin/namespaces.ts` and `views/admin/table/contracts.ts`. Check transitive imports so a public route doesn't pull in admin screens, form schemas or editor code through a barrel. Keep display helpers and session reads independent of schema modules. Load optional editors and pickers on demand. Preserve initial HTML, hydration and keyboard access.
+- For Workers, prepare invariant data such as icon catalogs at build time where practical. Decode only the entries needed for the request. Bound shared caches and include all relevant inputs such as locale and formatter options in their keys. Keep the SSR `QueryClient`, credentials and permission decisions request-scoped.
+- Check the emitted Worker for optional server dependencies. A guard around client creation can still leave a library initialized on every cold start. Test with the feature disabled and enabled, including first use, and distinguish deferred evaluation from bytes removed.
+- On list paths, look for a query per item or repeated scans of the same rows. Batch reads in bounded groups and index results by ID once when the list can grow. Preserve ordering, duplicates, per-item authorization, transaction boundaries, locks and post-commit effects. Parallelize only independent work with bounded concurrency. Test mixed allowed and denied items in one batch.
+- For vendor chunks, group only the modules the bundler marks as initial. A folder like Base UI's `internals` mixes shell dependencies with lazy form controls. Check the static graph with a lazy consumer present, including imports through barrels.
+- Keep closed drawers and dialogs out of shared imports. Render the trigger on the server and use `lazyDrawer` for controlled sheets. Check the first tap, prepared keyboard focus, navigation, Escape and focus return. A blocking gate must stay modal while its code or translations load.
+- For mixed feeds, apply visibility checks before pagination and load optional media and counters only for the displayed records. Match returned previews to the permitted plugin, type and ID. Treat unknown index counts separately from zero when deciding whether to rebuild.
+- For shared frontend changes, run `bun run build:plugins` and `bun run build` from the root. Compare static imports and gzip bytes for the shared entry and affected routes, counting each chunk once. A route that already needs a dependency can hide its accidental addition to every page.
+- For framework Worker changes, check packaging in a Cloudflare starter with a Wrangler dry run. The demo deploys on Bun. Measure cold and warm SSR CPU separately for equivalent guest and signed-in requests. Label local timings separately from production Worker measurements.
 
 ### Loading and error states
 
@@ -75,23 +94,70 @@ Every plugin exports a frontend half (`src/config.tsx` → `buildPlugin` from `@
 
 ### UI rules
 
+- For single-task pages and dialogs (auth, confirmations, access and system states), use `<Card variant="secondary">`. Center the icon or illustration, title and short description together in `CardPanel`. For SSO, show the configured provider logo above the title throughout the flow, with the provider initial as a fallback. Keep fields, options and long text start-aligned. Put secondary actions such as Back, Cancel and recovery in `CardFooter`. Use `ConfirmActionAlertDialog` for standard confirmations, `AlertDialogContent` with its `footer` for custom alerts, or `<DialogContent framed>` with one secondary Card for stepped forms. Preserve accessible dialog titles, focus restoration and reduced motion. Match loading skeletons to the finished layout. Keep dashboards, tables and full editors start-aligned.
 - Mobile-first. Semantic tokens (`bg-background`, `text-foreground`); 3–5 colors, no prominent purple/violet; overriding a background means overriding its text color.
 - Never change the primary colors: don't edit `--primary`/`--primary-foreground`, and don't add variants or text-only tokens (like a `--primary-text` for dark mode) that change how `text-primary`, `bg-primary` or `var(--primary)` look.
-- Every action button has a `lucide-react` icon (`aria-hidden`) before its label, except Cancel/dismiss. Text links underline on hover (`underline-offset-4 hover:underline`).
+- Use named imports from `@phosphor-icons/react/ssr` for static icons and set `weight="duotone"` in JSX, except line-only icons (open strokes with no closed shape: `FunnelSimple`, `List`, `Plus`, `X`, `Check`, carets, arrows, text formatting), whose duotone paints a box behind the lines: leave them regular, and wrap one passed to a component that renders duotone (icon maps, `icon` props) with `lineIcon` from `@vitnode/core/lib/line-icon` at module level. Mark decorative icons `aria-hidden`. Use `import type { Icon as PhosphorIcon } from '@phosphor-icons/react'` for the component type. Render names from the picker with `DynamicIcon`.
+- Every action button has an icon before its label, except Cancel/dismiss. Text links underline on hover (`underline-offset-4 hover:underline`).
 - A button that stays on screen and switches state (Follow/Following, Pin/Unpin, Publish/Unpublish, Show/Hide) animates the change with `ActionSwapIcon` + `ActionSwapText` from `@vitnode/core/components/ui/action-swap` (keyed by a `value` naming the state), never a bare `{on ? <A /> : <B />}` swap; `ActionSwapButton` for local toggles. Not for buttons that close or leave, rotating chevrons, or `CopyButton`.
 - A number that changes on screen (counts, totals, prices, scores, live stats) rolls to its new value with `SlidingNumber` from `@vitnode/core/components/ui/sliding-number`; pass an `Intl.NumberFormat` as `formatter` for grouping, currency or units. Never hand-roll a count-up (`requestAnimationFrame`, timers, `textContent` writes, CSS counters) or swap the text bare. `Counter` already uses it.
 - Tailwind scale only (no `p-[16px]`); spacing with `gap-*`, never `space-*`, never mixing margin/padding with gap on one element; avoid floats/absolute positioning. Body text `leading-relaxed`, ≥14px; `text-balance`/`text-pretty` on headings.
-- After a UI change, check that content doesn't jump: on a slow load, when data arrives, and after actions (save, pin, follow, toggles, labels that change). If anything moves that the user didn't move right then, fix it with the `emil-fix-layout-shift` skill: reserve the final size up front, never hide, fade or delay content to mask it.
+- Any screen, dialog or table must work from a 320px phone to a wide desktop, and in short windows. Use the `responsive-strategy` skill when you build or change layout: content decides the breakpoints, footer buttons of a dialog stay on one line when they fit, and nothing scrolls the page sideways.
+- Every page below a top-level section has a visible back link above its title, on phones and desktop: detail, create, edit, settings and nested list pages, plus their loading, empty and error states. Only the pages a main nav or tab bar item opens (home, `/forum`, an AdminCP section) go without.
+  - Use `PageTitle`'s `back={{ href, label }}`. A page with its own header builds the same link: `ArrowLeftIcon` with `rtl:rotate-180`, then a label that names the destination ("Back to users"), and `data-page-transition="back"`.
+  - It's a real link to the parent page, so it also works when someone lands there from a shared link. Never use a bare `history.back()`. Breadcrumbs don't replace it.
+- On phones, a screen should feel like a native iOS app. Check these at phone width:
+  - Touch targets are at least 44px (`pointer-coarse:`), press feedback is instant, and nothing depends on hover.
+  - The main action is within thumb reach. Menus, filters and pickers open in a bottom `Drawer`, and long lists of settings are grouped rows, not side-by-side columns or wide tables.
+  - Fixed and sticky bars clear the notch, the home indicator and the tab bar: `env(safe-area-inset-*)` plus `var(--mobile-nav-offset, 0px)` at the bottom. Use `dvh`, never `vh`, for full-height layouts, and `overscroll-contain` on scrolling panels inside overlays.
+  - Going back returns people to the same scroll position, filters and tab, so keep that state in the URL. Leave the screen edges free for the system's back swipe: no carousel or drag gesture may start there.
+  - Inputs use text of at least 16px, so iOS doesn't zoom, with the matching `type`, `inputMode`, `autoComplete` and `enterKeyHint`. The keyboard never covers the focused field or its save button.
+- Content must not jump (deep check, see “How to work”): on a slow load, when data arrives, and after actions (save, pin, follow, toggles, labels that change). If anything moves that the user didn't move right then, fix it with the `emil-fix-layout-shift` skill: reserve the final size up front, never hide, fade or delay content to mask it.
+- When an action makes content appear, disappear or reorder (mark an answer, change a sort, a block that opens), animate it with the `emil-animations` skill so nothing jumps: open and close its space (`grid-rows-[0fr]`→`[1fr]`) instead of popping it in, move reordered items from their old place (FLIP), and keep leaving content on screen until it has folded away. Use `transform` and `opacity`, 150–300 ms, ease-out to enter, ease-in-out to move, exits faster than enters. No motion on page load or for keyboard navigation, and an opacity-only path for reduced motion. In the deep check, go through it frame by frame. Make sure that content on screen never shows through the content passing over it.
+- Use view transitions more: every route change should move like one product. Use the `page-transitions` skill when you add a page, a layout, a tab bar or a list that opens a detail page. The runtime in `packages/vitnode/src/tanstack/view-transitions` picks the motion by itself (forward, back, tab or fade); your part is to mark the page:
+  - A list row and its detail page share the title, and the cover or avatar when both show it: `sharedItemPart(path, "title")` in the row, `sharedPagePart("title")` on the page. At most three small parts, on an element that hugs its text or image, never on a whole card.
+  - A layout with its own title, tabs or side nav wraps its children in `PageRegion`, so only the panel moves.
+  - A link that goes up but not to a parent path ("All articles", a category badge) gets `data-page-transition="back"`; a menu of unrelated sections gets `"fade"`. Tabs that change the route are links with `role="tab"`.
+  - A bar that is fixed or sticky over the page from outside the region gets `data-page-chrome="unique-name"`.
+  - Never write a `view-transition-name` in a list or call `document.startViewTransition` for navigation. Warm the data in the route's loader: a page that isn't ready within 100 ms and shares no part with the clicked item fades instead of sliding.
+
+### Social media covers
+
+- Always include a PNG rendered at **4× the original width and height**. The current covers are 6000×2000 (3:1) and 6336×1584 (4:1). Render from the source artwork and capture app previews at their final pixel size or larger to avoid upscaling.
+
+### UI writing
+
+- Buttons are the verb and the thing ("Create role", "Save changes"), never "Submit", "OK" or "Yes". Sentence case everywhere, numerals, contractions, typographic ’ “ ” and …, no "please".
+- Every `ConfirmActionAlertDialog` gets a `title` that names the action and the thing ("Delete “{name}”?"), a `description` with what goes with it, and a `textSubmit` that repeats the verb. Never "Are you sure?".
+- Errors say what happened and how to fix it in at most two sentences. Never "Something went wrong", "Invalid …", a status code or `error.message` on screen.
+- Toasts lead with the thing and a past-tense verb ("Role deleted"), and the description says which one.
+- People with an account are members and the site is run by administrators and moderators. The panels are AdminCP and ModCP.
+- Change the English and the Polish text together when the meaning changes. Update docs that quote a label you renamed.
+
+### Motion reviews
+
+Restore the three project motion skills from `skills-lock.json` with `npx --yes skills@1.12.2 install --frozen-lockfile -a codex claude-code`. Run these prompts in the coding agent from the repository root.
+
+- `transitions review` uses `transitions-dev` to match interactions to patterns and `transitions-polish` to check duration, easing, travel, scale and blur. Use `transitions refine` for timing and token suggestions.
+- `transitions ds audit` uses `transitions-ds` to check component states, keyboard focus, interrupted transitions and reduced motion. Trace shared classes and Base UI state attributes before reporting missing motion.
+- Keep reviews read-only. Follow [VitNode’s motion rules](docs/ui/motion.mdx) for timings and `ease-fluid`. For a frontend audit, include the app, shared components, plugin UIs and project templates. Skip API code, generated files and test fixtures.
+
+The `responsive-strategy` and `page-transitions` skills are separate from this lockfile. With `page-transitions` installed, check route motion with `node .agents/skills/page-transitions/scripts/check-page-transitions.mjs <dir>`.
 
 ### Docs and JSDoc
 
-- Use the `vitnode-docs` skill for MDX docs in `apps/web/content/docs`. Docs call APIs with `fetcher`, never raw `fetch`. Never end a page with a "Next step" section — use `## Related`. Install commands go in bun/pnpm/npm `<Tabs>`.
+- Use the `vitnode-docs` skill for MDX docs in `docs`. Docs call APIs with `fetcher`, never raw `fetch`. Never end a page with a "Next step" section — use `## Related`. Install commands go in bun/pnpm/npm `<Tabs>`.
 - Developer-facing exports of `@vitnode/core` and plugins need concise English JSDoc on the declaration (purpose, real constraints/runtime/`@throws`, per-property config docs, `@example` for major entry points). Update it in the same change as the behavior.
 
 ### Pull requests
 
 - Target `canary` and prefix the PR title with a Conventional Commits type (`feat:`, `fix:`, `refactor:`, `perf:`, `docs:`, `style:`, `test:`, `chore:`, etc., with optional scope like `feat(forum): ...`) — enforced by `.github/workflows/lint-pr.yml` and used for auto-labeling.
-- When creating a PR on GitHub with UI or visual changes, take screenshots of the affected views/states and attach them to the PR description.
+- Every PR your agents open should include:
+  - Overview
+  - Before/after screenshots of the affected views and states, attached to the PR description (write "No visual changes" when there are none)
+  - Risk level
+  - Security audit
+  - Performance audit
 
 ## Testing
 

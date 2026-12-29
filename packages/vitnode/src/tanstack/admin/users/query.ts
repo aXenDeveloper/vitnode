@@ -23,6 +23,7 @@ import {
   adminUsersQueryRoot,
   fetchAdminUsersPage,
 } from "@/views/admin/views/core/users/list/users-query";
+import { adminRoleGrantsQueryRoot } from "@/views/admin/views/core/users/role-grants/role-grants-api";
 import {
   removeAdminUserImage,
   updateAdminUser,
@@ -72,6 +73,10 @@ export const invalidateAfterAdminUserRolesChange = async (
   await Promise.all([
     invalidateAdminUsers(queryClient, adminUserId),
     invalidateAdminSession(queryClient),
+    // Ending or re-basing a temporary role is part of a role change.
+    queryClient.invalidateQueries({
+      queryKey: adminRoleGrantsQueryRoot(adminUserId),
+    }),
   ]);
 };
 

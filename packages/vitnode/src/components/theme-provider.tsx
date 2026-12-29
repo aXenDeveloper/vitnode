@@ -186,7 +186,6 @@ export const ThemeProvider = ({
 
   React.useEffect(() => {
     // Syncs the <html> class/attribute, which lives outside React.
-    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-pass-live-state-to-parent
     applyTheme(forcedTheme ?? theme);
   }, [applyTheme, forcedTheme, theme, systemTheme]);
 
