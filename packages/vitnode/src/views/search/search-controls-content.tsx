@@ -147,6 +147,150 @@ const SearchField = ({
   );
 };
 
+const MobileSearchFilters = ({
+  active,
+  children,
+  reset,
+}: {
+  active: number;
+  children: React.ReactNode;
+  reset: React.ReactNode;
+}) => {
+  const t = useTranslations("core.search");
+  const global = useTranslations("core.global");
+  const [open, setOpen] = React.useState<boolean | null>(null);
+  const triggerRef = React.useRef<HTMLButtonElement>(null);
+  const id = React.useId();
+
+  return (
+    <>
+      <Button
+        aria-controls={open ? id : undefined}
+        aria-expanded={!!open}
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+        onFocus={prepareFilters}
+        onPointerDown={prepareFilters}
+        ref={triggerRef}
+        aria-label={
+          active
+            ? global("filters_panel.toggle_active", { count: active })
+            : t("filters.title")
+        }
+        className="h-11 min-w-11 px-3 lg:hidden"
+        variant="outline"
+      >
+        <SlidersHorizontalIcon aria-hidden weight="duotone" />
+        <span className="max-sm:hidden">{t("filters.title")}</span>
+        {active > 0 && <Badge count={active} variant="info" />}
+      </Button>
+      {open !== null && (
+        <FiltersDrawer
+          id={id}
+          onOpenChange={setOpen}
+          open={open}
+          reset={reset}
+          triggerRef={triggerRef}
+        >
+          {children}
+        </FiltersDrawer>
+      )}
+    </>
+  );
+};
+
+const SearchResultsToolbar = ({
+  isError,
+  onSort,
+  sort,
+  total,
+}: {
+  isError: boolean;
+  onSort: (value: SearchSort) => void;
+  sort: SearchSort;
+  total: number | undefined;
+}) => {
+  const t = useTranslations("core.search");
+
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <p
+        aria-live="polite"
+        className="text-muted-foreground text-sm tabular-nums"
+      >
+        {total === undefined
+          ? isError
+            ? null
+            : t("loading")
+          : t("results", { count: total })}
+      </p>
+      <NativeSelect
+        aria-label={t("sortBy")}
+        className="ms-auto w-36 max-w-full"
+        onChange={event => onSort(event.target.value as SearchSort)}
+        size="sm"
+        value={sort}
+      >
+        {SEARCH_SORT_VALUES.map(value => (
+          <NativeSelectOption key={value} value={value}>
+            {t(`sort.${value}`)}
+          </NativeSelectOption>
+        ))}
+      </NativeSelect>
+    </div>
+  );
+};
+
+const useSearchTerm = (
+  defaultParams: SearchFeedParams,
+  onSearchChange?: (term: string) => void,
+) => {
+  const [term, setTerm] = React.useState(defaultParams.search ?? "");
+  const [appliedTerm, setAppliedTerm] = React.useState(
+    defaultParams.search ?? "",
+  );
+  const [sort, setSort] = React.useState<SearchSort>(
+    () => defaultParams.sort ?? defaultSearchSort(defaultParams.search),
+  );
+
+  const applyTerm = useDebouncedCallback((value: string) => {
+    const next = appliedSearchTerm(value);
+
+    if (next === null) return;
+
+    setAppliedTerm(next);
+    onSearchChange?.(next);
+    if (next.length > 0) setSort(sortForAppliedTerm);
+  }, SEARCH_TERM_DEBOUNCE_MS);
+
+  const changeTerm = (value: string) => {
+    setTerm(value);
+    applyTerm(value);
+  };
+
+  return { appliedTerm, changeTerm, setSort, sort, term };
+};
+
+const useSearchResults = (
+  feedQuery: SearchFeedQueryFactory,
+  params: SearchFeedParams,
+) => {
+  const locale = useLocale();
+  // A new term, sort or filter keeps the current results on screen until the
+  // next ones arrive, instead of collapsing the feed to skeletons.
+  const query = useInfiniteQuery({
+    ...feedQuery(params),
+    placeholderData: keepPreviousData,
+  });
+  const facets = useQuery(searchFacetsQueryOptions({ locale, params }));
+  const firstPage = query.data?.pages[0];
+  const total = firstPage?.pageInfo.totalCount;
+  const resolvedTags = firstPage?.tags;
+  const missingTags = firstPage?.missingTags ?? [];
+
+  return { facets, missingTags, query, resolvedTags, total };
+};
+
 const NO_TAGS: readonly string[] = [];
 
 export const SearchControlsContent = ({
@@ -171,34 +315,15 @@ export const SearchControlsContent = ({
   variant?: SearchFeedVariant;
 }) => {
   const t = useTranslations("core.search");
-  const locale = useLocale();
-  const global = useTranslations("core.global");
-  const [open, setOpen] = React.useState<boolean | null>(null);
-  const triggerRef = React.useRef<HTMLButtonElement>(null);
-  const id = React.useId();
-  const [term, setTerm] = React.useState(defaultParams.search ?? "");
-  const [appliedTerm, setAppliedTerm] = React.useState(
-    defaultParams.search ?? "",
+  const { appliedTerm, changeTerm, setSort, sort, term } = useSearchTerm(
+    defaultParams,
+    onSearchChange,
   );
   const [filters, setFilters] = React.useState<SearchFilterValue>(() => ({
     ...EMPTY_SEARCH_FILTERS,
     types: parseSearchTypes(defaultParams.types),
   }));
   const [rangeAnchor, setRangeAnchor] = React.useState(() => new Date());
-  const [sort, setSort] = React.useState<SearchSort>(
-    () => defaultParams.sort ?? defaultSearchSort(defaultParams.search),
-  );
-
-  const applyTerm = useDebouncedCallback((value: string) => {
-    const next = appliedSearchTerm(value);
-
-    if (next === null) return;
-
-    setAppliedTerm(next);
-    onSearchChange?.(next);
-    if (next.length > 0) setSort(sortForAppliedTerm);
-  }, SEARCH_TERM_DEBOUNCE_MS);
-
   const changeFilters = (next: SearchFilterValue) => {
     if (next.range !== filters.range) setRangeAnchor(new Date());
     setFilters(next);
@@ -212,17 +337,10 @@ export const SearchControlsContent = ({
     types: filters.types,
     ...dateBoundsOf(filters, rangeAnchor),
   });
-  // A new term, sort or filter keeps the current results on screen until the
-  // next ones arrive, instead of collapsing the feed to skeletons.
-  const query = useInfiniteQuery({
-    ...feedQuery(params),
-    placeholderData: keepPreviousData,
-  });
-  const facets = useQuery(searchFacetsQueryOptions({ locale, params }));
-  const firstPage = query.data?.pages[0];
-  const total = firstPage?.pageInfo.totalCount;
-  const resolvedTags = firstPage?.tags;
-  const missingTags = firstPage?.missingTags ?? [];
+  const { facets, missingTags, query, resolvedTags, total } = useSearchResults(
+    feedQuery,
+    params,
+  );
   const tagsEnabled = onTagsChange !== undefined;
   const active =
     activeSearchFilterCount(filters) + (tagsEnabled ? tags.length : 0);
@@ -293,71 +411,18 @@ export const SearchControlsContent = ({
         className="flex min-w-0 flex-col gap-3"
       >
         <div className="flex items-center gap-2">
-          <SearchField
-            onChange={value => {
-              setTerm(value);
-              applyTerm(value);
-            }}
-            value={term}
-          />
-          <Button
-            aria-controls={open ? id : undefined}
-            aria-expanded={!!open}
-            aria-haspopup="dialog"
-            onClick={() => setOpen(true)}
-            onFocus={prepareFilters}
-            onPointerDown={prepareFilters}
-            ref={triggerRef}
-            aria-label={
-              active
-                ? global("filters_panel.toggle_active", { count: active })
-                : t("filters.title")
-            }
-            className="h-11 min-w-11 px-3 lg:hidden"
-            variant="outline"
-          >
-            <SlidersHorizontalIcon aria-hidden weight="duotone" />
-            <span className="max-sm:hidden">{t("filters.title")}</span>
-            {active > 0 && <Badge count={active} variant="info" />}
-          </Button>
-          {open !== null && (
-            <FiltersDrawer
-              id={id}
-              onOpenChange={setOpen}
-              open={open}
-              reset={reset}
-              triggerRef={triggerRef}
-            >
-              {sidebar}
-            </FiltersDrawer>
-          )}
+          <SearchField onChange={changeTerm} value={term} />
+          <MobileSearchFilters active={active} reset={reset}>
+            {sidebar}
+          </MobileSearchFilters>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <p
-            aria-live="polite"
-            className="text-muted-foreground text-sm tabular-nums"
-          >
-            {total === undefined
-              ? query.isError
-                ? null
-                : t("loading")
-              : t("results", { count: total })}
-          </p>
-          <NativeSelect
-            aria-label={t("sortBy")}
-            className="ms-auto w-36 max-w-full"
-            onChange={event => setSort(event.target.value as SearchSort)}
-            size="sm"
-            value={sort}
-          >
-            {SEARCH_SORT_VALUES.map(value => (
-              <NativeSelectOption key={value} value={value}>
-                {t(`sort.${value}`)}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-        </div>
+        <SearchResultsToolbar
+          isError={query.isError}
+          onSort={setSort}
+          sort={sort}
+          total={total}
+        />
 
         {tagsEnabled && (
           <>

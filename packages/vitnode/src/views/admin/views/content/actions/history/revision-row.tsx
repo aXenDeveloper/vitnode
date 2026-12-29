@@ -267,6 +267,61 @@ const RevisionChangesBody = ({
   );
 };
 
+const RevisionComparison = ({
+  current,
+  earlier,
+  previousFailed,
+  previousId,
+  revision,
+  spec,
+}: {
+  current: ReturnType<typeof useRevisionSnapshot>;
+  earlier: ReturnType<typeof useRevisionSnapshot>;
+  previousFailed: boolean;
+  previousId: null | number | undefined;
+  revision: ContentRevisionMeta;
+  spec: ContentFormSpec;
+}) => {
+  const t = useTranslations("core.content.history");
+  const errors = useTranslations("core.global.errors");
+  const snapshotFailed = current.isError || earlier.isError;
+
+  return (
+    <div className="bg-muted/40 animate-in fade-in-0 slide-in-from-top-1 rounded-lg border p-3 duration-150 motion-reduce:animate-none">
+      <p className="text-muted-foreground mb-2.5 text-xs wrap-anywhere">
+        {t("changed_fields", {
+          fields: revision.changedFields.join(", "),
+        })}
+      </p>
+
+      <RevisionChangesBody
+        after={current.data?.revision?.snapshot}
+        before={previousId === null ? null : earlier.data?.revision?.snapshot}
+        failed={
+          snapshotFailed || (previousId === undefined && previousFailed)
+        }
+        spec={spec}
+      />
+      {snapshotFailed ? (
+        <Button
+          className="mt-2"
+          isLoading={current.isFetching || earlier.isFetching}
+          onClick={() => {
+            if (current.isError) void current.refetch();
+            if (earlier.isError) void earlier.refetch();
+          }}
+          size="sm"
+          type="button"
+          variant="outline"
+        >
+          <ArrowClockwiseIcon aria-hidden />
+          {errors("try_again")}
+        </Button>
+      ) : null}
+    </div>
+  );
+};
+
 export const RevisionRow = ({
   canRestore,
   contentTypeId,
@@ -301,7 +356,6 @@ export const RevisionRow = ({
   title: string;
 }) => {
   const t = useTranslations("core.content.history");
-  const errors = useTranslations("core.global.errors");
   const [open, setOpen] = React.useState(false);
 
   const hasChanges = revision.changedFields.length > 0;
@@ -389,42 +443,14 @@ export const RevisionRow = ({
         {!hasChanges ? (
           <p className="text-muted-foreground text-sm">{t("no_changes")}</p>
         ) : open ? (
-          <div className="bg-muted/40 animate-in fade-in-0 slide-in-from-top-1 rounded-lg border p-3 duration-150 motion-reduce:animate-none">
-            <p className="text-muted-foreground mb-2.5 text-xs wrap-anywhere">
-              {t("changed_fields", {
-                fields: revision.changedFields.join(", "),
-              })}
-            </p>
-
-            <RevisionChangesBody
-              after={current.data?.revision?.snapshot}
-              before={
-                previousId === null ? null : earlier.data?.revision?.snapshot
-              }
-              failed={
-                current.isError ||
-                earlier.isError ||
-                (previousId === undefined && previousFailed)
-              }
-              spec={spec}
-            />
-            {current.isError || earlier.isError ? (
-              <Button
-                className="mt-2"
-                isLoading={current.isFetching || earlier.isFetching}
-                onClick={() => {
-                  if (current.isError) void current.refetch();
-                  if (earlier.isError) void earlier.refetch();
-                }}
-                size="sm"
-                type="button"
-                variant="outline"
-              >
-                <ArrowClockwiseIcon aria-hidden />
-                {errors("try_again")}
-              </Button>
-            ) : null}
-          </div>
+          <RevisionComparison
+            current={current}
+            earlier={earlier}
+            previousFailed={previousFailed}
+            previousId={previousId}
+            revision={revision}
+            spec={spec}
+          />
         ) : null}
       </div>
     </li>

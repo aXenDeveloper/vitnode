@@ -210,6 +210,67 @@ const DropSlot = ({ height, hint }: { height: number; hint: string }) => (
   </li>
 );
 
+type ColumnReorder = null | { id: number; index: number };
+
+// Keep the nodes in place during a drag so the active card retains the touch.
+// Locate the dragged card once for all the rows in this column.
+const columnOrder = (rows: ModcpBoardReport[], reorder: ColumnReorder) => {
+  const from =
+    reorder === null ? -1 : rows.findIndex(row => row.id === reorder.id);
+
+  return (id: number, index: number): number | undefined => {
+    if (reorder === null) return undefined;
+    if (id === reorder.id) return reorder.index;
+    const place = from !== -1 && index > from ? index - 1 : index;
+
+    return place < reorder.index ? place : place + 1;
+  };
+};
+
+const BoardColumnFooter = ({
+  failed,
+  hasMore,
+  isLoadingMore,
+  onLoadMore,
+  status,
+}: {
+  failed: boolean;
+  hasMore: boolean;
+  isLoadingMore: boolean;
+  onLoadMore: () => void;
+  status: ModcpBoardStatus;
+}) => {
+  const t = useTranslations("core.moderation.modcp.reports.board");
+  const statusLabel = useTranslations("core.moderation.statuses");
+  const errors = useTranslations("core.global.errors");
+
+  if (!hasMore && !failed) return null;
+  const label = failed ? errors("try_again") : t("show_more");
+  const Icon = failed ? ArrowClockwiseIcon : CaretDownIcon;
+
+  return (
+    <>
+      {failed && (
+        <p className="text-destructive px-2 py-1 text-sm" role="alert">
+          {errors("title")}
+        </p>
+      )}
+      <Button
+        aria-label={`${label} · ${statusLabel(status)}`}
+        className="w-full"
+        isLoading={isLoadingMore}
+        onClick={onLoadMore}
+        size="sm"
+        type="button"
+        variant={failed ? "outline" : "ghost"}
+      >
+        <Icon aria-hidden />
+        {label}
+      </Button>
+    </>
+  );
+};
+
 const BoardColumn = ({
   count,
   draggable,
@@ -238,7 +299,7 @@ const BoardColumn = ({
   onSelect: (id: number) => void;
   onShift: (row: ModcpBoardReport, step: -1 | 1) => void;
   /** The column's own card while it's dragged to another spot in it. */
-  reorder: null | { id: number; index: number };
+  reorder: ColumnReorder;
   rows: ModcpBoardReport[];
   selectedId?: number;
   slot: null | { height: number; hint: string; index: number };
@@ -246,7 +307,6 @@ const BoardColumn = ({
 }) => {
   const t = useTranslations("core.moderation.modcp.reports.board");
   const statusLabel = useTranslations("core.moderation.statuses");
-  const errors = useTranslations("core.global.errors");
   const headingId = React.useId();
   const { setNodeRef } = useDroppable({ id: `${COLUMN_PREFIX}${status}` });
   const slotElement =
@@ -254,16 +314,7 @@ const BoardColumn = ({
       <DropSlot height={slot.height} hint={slot.hint} key="board-slot" />
     );
 
-  // The rows stay put in the DOM until the drop: moving the dragged card's node
-  // would cut off the touch that is dragging it.
-  const orderOf = (id: number, index: number): number | undefined => {
-    if (reorder === null) return undefined;
-    if (id === reorder.id) return reorder.index;
-    const from = rows.findIndex(row => row.id === reorder.id);
-    const place = from !== -1 && index > from ? index - 1 : index;
-
-    return place < reorder.index ? place : place + 1;
-  };
+  const orderOf = columnOrder(rows, reorder);
 
   return (
     <section
@@ -326,29 +377,13 @@ const BoardColumn = ({
         </ul>
       )}
 
-      {failed && (
-        <p className="text-destructive px-2 py-1 text-sm" role="alert">
-          {errors("title")}
-        </p>
-      )}
-      {hasMore || failed ? (
-        <Button
-          aria-label={`${failed ? errors("try_again") : t("show_more")} · ${statusLabel(status)}`}
-          className="w-full"
-          isLoading={isLoadingMore}
-          onClick={onLoadMore}
-          size="sm"
-          type="button"
-          variant={failed ? "outline" : "ghost"}
-        >
-          {failed ? (
-            <ArrowClockwiseIcon aria-hidden />
-          ) : (
-            <CaretDownIcon aria-hidden />
-          )}
-          {failed ? errors("try_again") : t("show_more")}
-        </Button>
-      ) : null}
+      <BoardColumnFooter
+        failed={failed}
+        hasMore={hasMore}
+        isLoadingMore={isLoadingMore}
+        onLoadMore={onLoadMore}
+        status={status}
+      />
     </section>
   );
 };
