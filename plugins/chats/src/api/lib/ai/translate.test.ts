@@ -1,3 +1,4 @@
+import { core_secrets } from "@vitnode/api/database/secrets";
 import { MemoryAiLedger } from "@vitnode/api/lib/ai/memory-ledger";
 import { collectAiActions } from "@vitnode/api/lib/ai/registry";
 import { AIModel } from "@vitnode/api/models/ai";
@@ -369,7 +370,14 @@ describe("aiCapabilities", () => {
 
 describe("the scope the browser compares", () => {
   const scopeIn = async (options?: WorldOptions) => {
-    const world = createAiWorld(options);
+    // Compare membership changes on the same installation. Each fresh fake
+    // database would otherwise generate a different signing secret.
+    const world = createAiWorld({
+      ...options,
+      tables: [
+        [core_secrets, [{ name: "chats_ai_scope", value: "test-installation" }]],
+      ],
+    });
     const access = await world.access();
     const consent = await loadAiConsent(world.db, access);
 
