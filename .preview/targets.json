@@ -1,22 +1,9 @@
 [
   {
-    "id": 1051,
-    "sha": "ec661c4e053343c88310eaa274f0ab147081b894",
-    "route": "/admin/hr",
-    "expected": "preference cutoff|deputy",
-    "steps": [
-      "^Add ward$"
-    ]
-  },
-  {
-    "id": 1045,
-    "sha": "51ba8f1fcbbf735624b957146436f4ffb0c2d329",
-    "route": "/forum/cold-brew",
-    "expected": "only retained public revisions|No title changes|saved revisions",
-    "steps": [
-      "login",
-      "openTopic",
-      "title history"
-    ]
+    "id": 1041,
+    "sha": "23cb8bf48d5f6892d6935c57a5c7d5c631f57089",
+    "route": "/commerce",
+    "expected": "Founders Circle|Sketch Club|Field Notes",
+    "steps": []
   }
 ]
