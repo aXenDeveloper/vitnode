@@ -186,6 +186,8 @@ export const CORE_AUDIT_ACTIONS = defineAuditActions([
   { action: "report.action_taken", targetType: "report" },
   { action: "warning.issued", targetType: "user" },
   { action: "warning.revoked", targetType: "user" },
+  { action: "account_links.reviewed", targetType: "account_pair" },
+  { action: "account_links.viewed", targetType: "user" },
   { action: "sanction.applied", targetType: "user" },
   { action: "sanction.revoked", targetType: "user" },
   { action: "warning_reason.created", targetType: "warning_reason" },

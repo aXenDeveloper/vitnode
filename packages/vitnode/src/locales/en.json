@@ -4441,6 +4441,25 @@
         },
         "from_role": "From a role: {type}"
       },
+      "related_accounts": {
+        "button": "Related accounts",
+        "title": "Accounts linked to {name}",
+        "hint": "Shared homes, devices and networks are common. These signals never trigger a restriction or merge.",
+        "browser": "Same browser",
+        "ip": "Shared registration network address",
+        "empty": "No recent signals for this member.",
+        "loading": "Checking for related accounts…",
+        "error": "Couldn’t review these accounts. Check your permissions and try again.",
+        "dismiss": "Shared access explained",
+        "restore": "Reopen review",
+        "reviewed": "Reviewed",
+        "shared": "Shared browsers: {count}",
+        "latest": "Latest signal",
+        "show": "Show reviewed accounts ({count})",
+        "hide": "Hide reviewed accounts",
+        "recent": "Recent signals",
+        "signals": "Signals linking {name}"
+      },
       "spammer": {
         "button": "Mark as spammer",
         "button_author": "Mark author as spammer",
@@ -4681,6 +4700,10 @@
         "warning": {
           "issued": "Warned member",
           "revoked": "Revoked a warning"
+        },
+        "account_links": {
+          "reviewed": "Updated an account link review",
+          "viewed": "Reviewed possible account links"
         },
         "sanction": {
           "applied": "Restricted a member",
@@ -10026,6 +10049,7 @@
   "@vitnode/core:warnings:can_override_expiration": "Change when a warning’s points expire",
   "@vitnode/core:warnings:can_view_notes": "Read staff notes on warnings",
   "@vitnode/core:warnings:can_revoke": "Revoke warnings",
+  "@vitnode/core:warnings:can_review_accounts": "Review related member accounts",
   "@vitnode/core:warnings:can_view_sanctions": "View restrictions",
   "@vitnode/core:warnings:can_manage_sanctions": "Restrict members and lift restrictions",
   "@vitnode/core:warning_settings": "Warning settings",

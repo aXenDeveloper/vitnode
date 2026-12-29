@@ -8663,6 +8663,25 @@
         },
         "from_role": "Z roli: {type}"
       },
+      "related_accounts": {
+        "button": "Powiązane konta",
+        "title": "Powiązania użytkownika {name}",
+        "hint": "Domownicy mogą korzystać z jednej sieci i urządzenia. Te sygnały nigdy nie skutkują automatyczną blokadą ani scaleniem kont.",
+        "browser": "Ta sama przeglądarka",
+        "ip": "Ten sam adres IP przy rejestracji",
+        "empty": "Brak ostatnich powiązań tego użytkownika.",
+        "loading": "Sprawdzanie powiązań…",
+        "error": "Nie udało się sprawdzić powiązań. Sprawdź uprawnienia i spróbuj ponownie.",
+        "dismiss": "Wspólny dostęp wyjaśniony",
+        "restore": "Otwórz ponownie",
+        "reviewed": "Sprawdzone",
+        "shared": "Wspólne przeglądarki: {count}",
+        "latest": "Ostatni sygnał",
+        "show": "Pokaż sprawdzone konta ({count})",
+        "hide": "Ukryj sprawdzone konta",
+        "recent": "Ostatnie sygnały",
+        "signals": "Powiązania użytkownika {name}"
+      },
       "spammer": {
         "button": "Oznacz jako spamera",
         "button_author": "Oznacz autora jako spamera",
@@ -8895,6 +8914,10 @@
         "warning": {
           "issued": "Ostrzeżono użytkownika",
           "revoked": "Cofnięto ostrzeżenie"
+        },
+        "account_links": {
+          "reviewed": "Zaktualizowano ocenę powiązania kont",
+          "viewed": "Sprawdzono możliwe powiązania kont"
         },
         "sanction": {
           "applied": "Nałożono ograniczenie na użytkownika",
@@ -9689,6 +9712,7 @@
   "@vitnode/core:warnings:can_override_expiration": "Zmiana terminu wygaśnięcia punktów ostrzeżenia",
   "@vitnode/core:warnings:can_view_notes": "Odczytywanie notatek zespołu przy ostrzeżeniach",
   "@vitnode/core:warnings:can_revoke": "Cofanie ostrzeżeń",
+  "@vitnode/core:warnings:can_review_accounts": "Sprawdzanie powiązań kont",
   "@vitnode/core:warnings:can_view_sanctions": "Wyświetlanie ograniczeń",
   "@vitnode/core:warnings:can_manage_sanctions": "Nakładanie i zdejmowanie ograniczeń",
   "@vitnode/core:warning_settings": "Ustawienia ostrzeżeń",

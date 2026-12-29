@@ -130,3 +130,25 @@ The migration `20261103135143_add_moderation_warnings` adds these tables. Their 
 | `core_moderation_warnings`           | Keeps a copy of its reason's title, the points it was issued with and a short content snapshot. `(issuedById, idempotencyKey)` is unique |
 | `core_moderation_sanctions`          | `warningId` is unique. So are `(createdById, idempotencyKey)` for staff and `systemRequestKey` for [imports](/docs/dev/moderation/restrictions#apply-restrictions-from-an-import) |
 | `core_moderation_role_sanctions` | Sanctions on a role, with the same keys. Deleted with the role; the activity log keeps the trace |
+
+
+## Review related accounts
+
+In ModCP → Warnings, choose a member and open **Related accounts**.
+Grant `warnings.can_view` and `warnings.can_review_accounts` only to investigators.
+The permission is independent of managing restrictions. Protected members and the reviewer are excluded.
+
+The tree lists direct matches from retained, shared browser sign-ins (at most twelve browsers and sixty matching records) and matching registration IPs (up to twenty records).
+The observation window is 30 days or the shorter configured IP retention. The first twenty distinct candidates are checked against staff protections.
+A device cookie identifies a browser, not a person. A household may use one browser. Many people may share an IP.
+There is no automatic suspension or account merge.
+
+`POST /moderation/members/{id}/related-accounts` accepts `{ "decision": null }` for inspection.
+Results omit network addresses, cookies and device identifiers.
+**Shared access explained** hides a pair for the team. Expand reviewed accounts to reopen it.
+Changes to the latest observation time, browser count or registration match resurface the pair.
+Reviews live in the moderation audit log and may expire with log retention or after 100 newer decisions in this result set.
+Review events record the account IDs, signal counts and timestamp. Use your site's audit retention policy.
+
+Run `bun run demo:seed` with a disposable database. New demo accounts Ines and Sofia share one fictional browser.
+Review from either account, mark the shared access explained, then reopen from the other account.

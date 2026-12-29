@@ -618,6 +618,14 @@ const backdate = async ({
 
   try {
     await withDemoDatabase(REPO_ROOT, databaseUrl, async sql => {
+      // A shared fictional browser on two fresh demo accounts. The random
+      // digest is unrelated to real cookies and expires with known devices.
+      const browser = crypto.randomUUID().replaceAll("-", "") + crypto.randomUUID().replaceAll("-", "");
+      for (const person of members) {
+        if (created.has(person.id) && ["ines", "sofia"].includes(person.handle)) {
+          await sql('insert into core_users_known_devices ("userId", "deviceHash") values ($1, $2)', [person.id, browser]);
+        }
+      }
       for (const module of modules) {
         const state = manifest.modules[module.id];
         if (module.backdate && state) {
