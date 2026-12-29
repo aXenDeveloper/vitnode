@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "4429d749-3bba-4b3f-ab35-a7027bf8f919",
+  "prevIds": [
+    "0b79cce3-49b5-46f9-893a-1e3d8c952185"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "forum_topics",
+        "topicAnswers"
+      ],
+      "writes": [
+        "s|col|public.forum_topics.topicAnswers",
+        "n|col|public.forum_topics.topicAnswers",
+        "e|col|public.forum_topics.topicAnswers"
+      ],
+      "reads": [
+        "n|tbl|public.forum_topics",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_topics",
+        "name": "topicAnswers",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

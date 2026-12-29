@@ -15,7 +15,11 @@ export const forumContainers = defineContentContainer({
       maxLength: 500,
       nullable: true,
     }),
-    topicFields: field.textarea({ questions: true, nullable: true, maxLength: 16000 }),
+    topicFields: field.textarea({
+      questions: true,
+      nullable: true,
+      maxLength: 16000,
+    }),
     icon: field.icon({ nullable: true }),
     // Tints the forum's icon tile on the public pages.
     color: field.color({ nullable: true }),

@@ -29,7 +29,6 @@ import type { ContentPublicWriteActor } from "./public-write-authorization";
 import type { ContentDatabase } from "./service";
 
 import { core_content_containers } from "../../database/content-containers";
-import { validAnswers } from "../containers/questions";
 import { core_files } from "../../database/files";
 import { resolveEditorUploadPolicy } from "../../lib/editor-upload-policy";
 import { formatBytes } from "../../lib/format-bytes";
@@ -64,6 +63,7 @@ import {
   ContentContainerAssignmentError,
   contentContainerSourceOf,
 } from "../containers/association";
+import { validAnswers } from "../containers/questions";
 import {
   canModerateContent,
   effectiveContentPolicy,
@@ -693,17 +693,20 @@ export const createContentPublicWriteService = <
     for (const name of publicWrite[operation].fields) {
       const field = definition.fields[name];
       if (field?.kind !== "textarea" || !field.answersFor) continue;
-      if (operation === "update" && !Object.hasOwn(values,name)) continue;
-      const [row] = container ? await tx
-        .select({metadata:core_content_containers.metadata})
-        .from(core_content_containers)
-        .where(eq(core_content_containers.id,container.container.id))
-        .limit(1)
-        .for("share") : [];
-      if (!row || !validAnswers(row.metadata[field.answersFor],values[name])) {
+      if (operation === "update" && !Object.hasOwn(values, name)) continue;
+      const [row] = container
+        ? await tx
+            .select({ metadata: core_content_containers.metadata })
+            .from(core_content_containers)
+            .where(eq(core_content_containers.id, container.container.id))
+            .limit(1)
+            .for("share")
+        : [];
+      if (!row || !validAnswers(row.metadata[field.answersFor], values[name])) {
         throw new ContentPublicWriteInputError({
-          contentTypeId, field:name,
-          message:"Check the fields for this destination and try again.",
+          contentTypeId,
+          field: name,
+          message: "Check the fields for this destination and try again.",
         });
       }
     }
@@ -1005,7 +1008,7 @@ export const createContentPublicWriteService = <
           async () =>
             await resolveContentWriteContainer(c, tx, definition, parsed),
         );
-        await checkContainerAnswers(tx,container,parsed,"create");
+        await checkContainerAnswers(tx, container, parsed, "create");
         const resolved = await resolveContentPublicationPolicy({
           actor,
           c,
@@ -1305,7 +1308,7 @@ export const createContentPublicWriteService = <
           await contentAccessScopesForValues(c, accessModel, values),
         );
 
-        await checkContainerAnswers(tx,authorized.container,values,"update");
+        await checkContainerAnswers(tx, authorized.container, values, "update");
         if (await needsReview(access)) {
           return { kind: "proposal" as const, ...(await propose(tx, access)) };
         }

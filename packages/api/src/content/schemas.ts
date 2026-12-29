@@ -1,4 +1,3 @@
-import { validQuestions } from "./containers/questions";
 import { z } from "zod";
 
 import type { ContentIdOf, ContentIdStrategy } from "./ids";
@@ -50,6 +49,7 @@ import {
   CONTENT_VISIBILITY_FILTERS,
   isFilterableFieldKind,
 } from "./const";
+import { validQuestions } from "./containers/questions";
 import { DISABLED_PUBLIC_WRITE } from "./define-public-write";
 import { zodContentFileDescriptor } from "./files";
 import { contentIdSchema, parseContentId } from "./ids";
@@ -349,7 +349,10 @@ const baseInputSchema = (
   owner: ContentIdStrategy = "serial",
 ): z.ZodType => {
   if (fieldValue.kind === "textarea" && fieldValue.questions) {
-    return textSchema(fieldValue).refine(validQuestions, "Give each field a name and each choice at least two distinct options.");
+    return textSchema(fieldValue).refine(
+      validQuestions,
+      "Give each field a name and each choice at least two distinct options.",
+    );
   }
   if (fieldValue.kind === "dateTime") return z.iso.datetime();
   if (fieldValue.kind === "richText") {

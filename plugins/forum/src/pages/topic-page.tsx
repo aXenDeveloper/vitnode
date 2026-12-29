@@ -1,6 +1,5 @@
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
-import { TopicAnswers } from "./topic-answers";
 import { ArrowLeftIcon, EyeSlashIcon } from "@phosphor-icons/react/ssr";
 import { IgnoredContent } from "@vitnode/core/components/ignored-content";
 import { RichTextContent } from "@vitnode/core/components/rich-text";
@@ -50,6 +49,7 @@ import { FORUM_HREF, topicHref } from "./forum-links";
 import { useTopicPermissions } from "./forum-permissions";
 import { HiddenTopicPoll } from "./poll/hidden-topic-poll";
 import { TopicPollPending } from "./poll/topic-poll-pending";
+import { TopicAnswers } from "./topic-answers";
 import { TopicComments } from "./topic-comments";
 import { loadTopic, topicTarget } from "./topic-data";
 import { TopicFollowButton } from "./topic-follow-button";
@@ -268,7 +268,10 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
                 authorId={topic.author?.id}
                 className="rounded-lg border border-dashed px-4"
               >
-                <TopicAnswers config={forumMetadata?.topicFields} raw={topic.topicAnswers}/>
+                <TopicAnswers
+                  config={forumMetadata?.topicFields}
+                  raw={topic.topicAnswers}
+                />
                 <RichTextContent
                   className="text-foreground leading-relaxed text-pretty"
                   content={translation.values.body}

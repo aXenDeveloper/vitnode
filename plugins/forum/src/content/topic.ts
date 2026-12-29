@@ -16,7 +16,11 @@ export const topicContentType = defineContentType({
     // Archived discussions: a private file may be confirmed for one post, and a
     // post whose author has no account may say who wrote it.
     body: field.richText({ attachmentBindings: true, required: true }),
-    topicAnswers: field.textarea({ nullable: true, maxLength: 32000, answersFor: "topicFields" }),
+    topicAnswers: field.textarea({
+      nullable: true,
+      maxLength: 32000,
+      answersFor: "topicFields",
+    }),
     author: field.user({ historicalAttribution: true }),
     forum: field.container({ definition: forumContainers, required: true }),
   },
@@ -75,8 +79,11 @@ export const topicContentType = defineContentType({
 
   publicWrite: {
     ownership: { field: "author" },
-    create: { fields: ["title", "body", "forum", "topicAnswers"], status: "published" },
-    update: { fields: ["title", "body","topicAnswers"] },
+    create: {
+      fields: ["title", "body", "forum", "topicAnswers"],
+      status: "published",
+    },
+    update: { fields: ["title", "body", "topicAnswers"] },
   },
 
   delivery: {

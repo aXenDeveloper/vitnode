@@ -225,12 +225,25 @@ export const forumDemo = defineDemoModule<ForumState>({
             metadata: {
               color: forum.color,
               description: forum.description,
-              ...(forum.key==="introductions" ? {
-                topicFields: JSON.stringify([
-                  {id:"method",type:"choice",label:"Favourite brewing method",options:"Espresso, Pour-over, Cold brew, Other",required:false},
-                  {id:"setup",type:"text",label:"Current setup",required:false},
-                ]),
-              } : {}),
+              ...(forum.key === "introductions"
+                ? {
+                    topicFields: JSON.stringify([
+                      {
+                        id: "method",
+                        type: "choice",
+                        label: "Favourite brewing method",
+                        options: "Espresso, Pour-over, Cold brew, Other",
+                        required: false,
+                      },
+                      {
+                        id: "setup",
+                        type: "text",
+                        label: "Current setup",
+                        required: false,
+                      },
+                    ]),
+                  }
+                : {}),
               icon: forum.icon,
               ...(forum.redirectUrl ? { redirectUrl: forum.redirectUrl } : {}),
               ...(forum.solutions ? { solutions: forum.solutions } : {}),
@@ -587,7 +600,9 @@ export const forumDemo = defineDemoModule<ForumState>({
           const values = {
             body: await documentOf(topicPost, author, attempt.text),
             forum: forumId,
-            ...(topic.forum==="introductions" ? {topicAnswers:JSON.stringify({method:"Pour-over"})} : {}),
+            ...(topic.forum === "introductions"
+              ? { topicAnswers: JSON.stringify({ method: "Pour-over" }) }
+              : {}),
             tags: tagIds,
             title: attempt.title,
           };

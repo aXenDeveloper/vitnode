@@ -10,7 +10,13 @@ import {
 } from "@vitnode/core/content";
 import { z } from "zod";
 
-export const TOPIC_FORM_FIELDS = ["title", "body", "forum", "tags", "topicAnswers"] as const;
+export const TOPIC_FORM_FIELDS = [
+  "title",
+  "body",
+  "forum",
+  "tags",
+  "topicAnswers",
+] as const;
 
 export interface TopicFormValues {
   body: RichTextDocument;
