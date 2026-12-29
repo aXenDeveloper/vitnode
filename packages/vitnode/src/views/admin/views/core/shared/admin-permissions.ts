@@ -86,6 +86,11 @@ export const ADMIN_WORD_FILTER_PERMISSIONS = {
   view: admin.word_filters.canView,
 } as const;
 
+export const ADMIN_BAN_PERMISSIONS = {
+  manage: admin.bans.canManage,
+  view: admin.bans.canView,
+} as const;
+
 export const staffPermissionModuleFor = (
   type: PermissionStaffType,
 ): "staff_admins" | "staff_moderators" =>

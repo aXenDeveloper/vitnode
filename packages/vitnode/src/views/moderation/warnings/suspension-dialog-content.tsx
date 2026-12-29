@@ -221,6 +221,7 @@ export const SuspensionDialogContent = ({
   const reason = warning?.reason
     ? resolveReasonText(warning.reason, locale)
     : null;
+  const whyMessage = warning?.message ?? sanction?.message ?? null;
   const when = (date: Date) =>
     format.dateTime(date, { dateStyle: "medium", timeStyle: "short" });
 
@@ -245,7 +246,7 @@ export const SuspensionDialogContent = ({
               <span className="sr-only">{t("loading")}</span>
               <DetailsSkeleton />
             </div>
-          ) : warning ? (
+          ) : whyMessage ? (
             <section
               aria-labelledby="suspension-why"
               className="flex flex-col gap-2"
@@ -259,7 +260,7 @@ export const SuspensionDialogContent = ({
               <div className="border-destructive/30 flex flex-col gap-1 border-s-2 ps-3">
                 <p className="text-foreground text-sm font-medium text-pretty">
                   {reason ?? t("because_unknown")}
-                  {status.data ? (
+                  {warning && status.data ? (
                     <span className="text-muted-foreground font-normal">
                       {" · "}
                       {t("points", { count: status.data.activePoints })}
@@ -268,7 +269,7 @@ export const SuspensionDialogContent = ({
                 </p>
                 <WarningMessageContent
                   className="text-muted-foreground"
-                  message={warning.message}
+                  message={whyMessage}
                 />
               </div>
             </section>

@@ -53,6 +53,8 @@ export const ownSanctionSchema = z.object({
   liftedAt: z.date().nullable(),
   type: z.enum(SANCTION_TYPES),
   warningId: z.number().nullable(),
+  /** The moderator's message of a manual suspension; `null` for a threshold one. */
+  message: warningMessageSchema.nullable(),
 });
 
 /**
@@ -154,6 +156,7 @@ export const serializeOwnSanction = (
   liftedAt: row.revokedAt,
   type: row.type,
   warningId: row.warningId,
+  message: row.message,
 });
 
 interface OwnHistoryQuery {

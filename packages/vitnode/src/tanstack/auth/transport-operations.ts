@@ -331,6 +331,10 @@ export const createAuthOperations = <TSession>(
       return signUpResultFromStatus(403, { body: await readJson(response) });
     }
 
+    if (response.status === 403) {
+      return signUpResultFromStatus(403, { body: await readJson(response) });
+    }
+
     return signUpResultFromStatus(response.status);
   },
 

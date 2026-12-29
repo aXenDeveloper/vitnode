@@ -81,6 +81,7 @@ export type SignUpMutationResult =
   | {
       emailConfirmation?: never;
       message:
+        | "banned"
         | "email_exists"
         | "Internal Server Error"
         | "name_exists"
@@ -99,6 +100,7 @@ export const signUpFormOutcome = (
   | { field: "name"; kind: "filtered" }
   | { field: SignUpConflictField; kind: "field" }
   | { kind: "terms_changed" }
+  | { kind: "banned" }
   | { kind: "toast" } => {
   if (!result) return null;
 
@@ -110,6 +112,7 @@ export const signUpFormOutcome = (
     return { field: "email", kind: "field" };
   }
   if (result.message === "name_exists") return { field: "name", kind: "field" };
+  if (result.message === "banned") return { kind: "banned" };
   if (result.message === "name_filtered") {
     return { field: "name", kind: "filtered" };
   }

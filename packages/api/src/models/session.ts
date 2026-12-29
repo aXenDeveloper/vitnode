@@ -14,6 +14,7 @@ import {
 } from "@/lib/account-holds/auth-state";
 import { deleteAuthCookie, setAuthCookie } from "@/lib/auth-cookie";
 import { cacheStore } from "@/lib/cache";
+import { assertMayStartSession } from "@/lib/moderation/ban-list.server";
 import { createRandomToken, hashSessionToken } from "@/lib/session-token";
 import { realtime } from "@/ws/registry";
 
@@ -97,6 +98,7 @@ export class SessionModel {
     userId: number,
     { identityConfirmed = false }: { identityConfirmed?: boolean } = {},
   ) {
+    await assertMayStartSession(this.c, userId);
     const token = createRandomToken(64);
     const device = await new DeviceModel(this.c).getOrCreateDeviceId();
     const hashedToken = await hashSessionToken(token);

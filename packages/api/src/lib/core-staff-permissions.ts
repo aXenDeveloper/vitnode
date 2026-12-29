@@ -131,6 +131,7 @@ export const coreStaffPermissions = defineStaffPermissions(manifest, {
       "can_view",
       { permission: "can_manage", dependsOn: ["can_view"] },
     ],
+    bans: ["can_view", { permission: "can_manage", dependsOn: ["can_view"] }],
     reactions: [
       "can_view",
       { permission: "can_manage", dependsOn: ["can_view"] },

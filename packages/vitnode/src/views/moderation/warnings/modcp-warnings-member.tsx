@@ -51,6 +51,7 @@ import {
   MemberRestrictions,
   RestrictMemberButton,
 } from "./member-restrictions";
+import { SuspendMemberButton } from "./suspend-dialog";
 import {
   memberSearchQueryOptions,
   memberStandingQueryOptions,
@@ -391,6 +392,9 @@ const MemberBandBody = ({ userId }: { userId: number }) => {
             {t("member.profile")}
           </Link>
           <WarnThisMember standing={data} />
+          {data.permissions.suspend ? (
+            <SuspendMemberButton user={data.user} />
+          ) : null}
           <RestrictMemberButton standing={data} />
           {data.permissions.manageSanctions ? (
             <MarkSpammerButton name={data.user.name} userId={data.user.id} />

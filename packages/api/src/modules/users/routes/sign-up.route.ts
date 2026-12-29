@@ -13,6 +13,7 @@ import {
   throwTermsSuperseded,
 } from "@/lib/legal-accept.server";
 import { loadLegalSnapshot } from "@/lib/legal.server";
+import { assertNotBanned } from "@/lib/moderation/ban-list.server";
 import { CONTENT_FILTERED_ERROR } from "@/lib/moderation/spam/const";
 import { profileTextRefusal } from "@/lib/moderation/spam/profile";
 import { assertPasswordSignInEnabled } from "@/lib/password-sign-in";
@@ -83,8 +84,11 @@ export const signUpRoute = buildRoute({
         description: "Bad Request",
       },
       403: json(
-        zodTermsAcceptanceRequiredError,
-        "A Terms of Service version is effective and the request did not accept it",
+        z.union([
+          zodTermsAcceptanceRequiredError,
+          z.object({ error: z.literal("banned") }),
+        ]),
+        "Terms acceptance required, password registration disabled, or banned address",
       ),
       409: {
         description:
@@ -102,6 +106,10 @@ export const signUpRoute = buildRoute({
   },
   handler: async c => {
     assertPasswordSignInEnabled(c);
+    await assertNotBanned(c, {
+      email: c.req.valid("json").email,
+      stage: "sign_up",
+    });
     const { name } = c.req.valid("json");
     const refusal = await profileTextRefusal(c, { name }, { userId: null });
     if (refusal) {

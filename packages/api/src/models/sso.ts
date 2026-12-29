@@ -22,6 +22,7 @@ import { deleteAuthCookie, setAuthCookie } from "@/lib/auth-cookie";
 import { CONFIG } from "@/lib/config";
 import { isUniqueViolation } from "@/lib/db-errors";
 import { canonicalizeEmail } from "@/lib/email-canonical";
+import { assertNotBanned } from "@/lib/moderation/ban-list.server";
 import { profileTextRefusal } from "@/lib/moderation/spam/profile";
 import { ssoConnectedNotification } from "@/lib/notifications/core-types";
 import { isPasswordSignInEnabled } from "@/lib/password-sign-in";
@@ -581,7 +582,8 @@ export class SSOModel {
 
   /**
    * Creates a member whose email is already proven - by the provider, or by
-   * the emailed link. `409` when the name or the address is taken.
+   * the emailed link. `409` when the name or the address is taken, `403`
+   * when the address, its domain or the client IP is banned.
    * `inTransaction` runs in the account's own transaction; a throw there leaves
    * no account behind.
    */
@@ -593,6 +595,7 @@ export class SSOModel {
     email: string;
     name: string;
   }): Promise<number> {
+    await assertNotBanned(this.c, { email, stage: "sign_up" });
     const user = await new UserModel().signUp(
       {
         email,

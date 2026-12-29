@@ -53,6 +53,7 @@ export const memberStandingRoute = buildRoute({
             manageSanctions: z.boolean(),
             /** They may sanction this member: not themselves, nor protected staff. */
             sanction: z.boolean(),
+            suspend: z.boolean(),
             viewLog: z.boolean(),
           }),
         }),
@@ -100,7 +101,7 @@ export const memberStandingRoute = buildRoute({
         hiddenWarnings: rows.length - warnings.length,
         warnings,
         sanctions: sanctionRows
-          ? await serializeSanctions(c, sanctionRows, now)
+          ? await serializeSanctions(c, moderator, sanctionRows, now)
           : null,
         inherited,
         permissions: {
@@ -112,6 +113,7 @@ export const memberStandingRoute = buildRoute({
           viewSanctions,
           manageSanctions,
           sanction: manageSanctions && refusal === null,
+          suspend: manageSanctions && refusal === null,
           viewLog: has(WARNING_PERMISSIONS.view),
         },
       },
