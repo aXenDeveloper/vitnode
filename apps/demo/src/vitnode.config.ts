@@ -1,8 +1,10 @@
 import {
   ChatsIcon,
   CompassIcon,
+  MedalIcon,
   NewspaperIcon,
 } from '@phosphor-icons/react/ssr'
+import { achievementsPlugin } from '@vitnode/achievements/config'
 import { blogPlugin } from '@vitnode/blog/config'
 import { LogoVitNodeBrand } from '@vitnode/core/components/logo-vitnode'
 import { buildConfig } from '@vitnode/core/vitnode.config'
@@ -51,6 +53,11 @@ export const vitNodeConfig = buildConfig({
   },
   navigation: {
     header: [
+      {
+        href: '/achievements',
+        icon: MedalIcon,
+        title: 'site.menu.achievements',
+      },
       { href: '/forum', icon: ChatsIcon, title: 'site.menu.forum' },
       { href: '/blog', icon: NewspaperIcon, title: 'site.menu.blog' },
       { href: '/discover', icon: CompassIcon, title: 'site.menu.discover' },
@@ -62,7 +69,7 @@ export const vitNodeConfig = buildConfig({
       { item: { itemId: 'notifications', pluginId: '@vitnode/core' } },
     ],
   },
-  plugins: [blogPlugin(), forumPlugin()],
+  plugins: [blogPlugin(), forumPlugin(), achievementsPlugin()],
   theme: {
     defaultTheme: 'system',
   },

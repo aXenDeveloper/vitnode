@@ -1,6 +1,7 @@
 {
   "site": {
     "menu": {
+      "achievements": "Achievements",
       "blog": "Blog",
       "forum": "Forum",
       "discover": "Discover"

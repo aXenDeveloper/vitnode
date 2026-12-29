@@ -24,6 +24,7 @@
     "@ai-sdk/google": "^4.0.139",
     "@hono/bun": "^1.0.2",
     "@hono/zod-openapi": "^1.6.4",
+    "@vitnode/achievements": "workspace:*",
     "@vitnode/api": "workspace:*",
     "@vitnode/elasticsearch": "workspace:*",
     "@vitnode/node-cron": "workspace:*",
