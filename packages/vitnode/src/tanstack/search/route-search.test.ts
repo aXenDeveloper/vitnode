@@ -1,7 +1,8 @@
 import { hashKey } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 
-import { DISCOVER_FEED_PARAMS, discoverFeedQueryKey } from "./discover";
+import { emptyStream, streamParams } from "./activity-filter";
+import { discoverFeedQueryKey } from "./discover";
 import { feedQueryKey, feedQueryOptions } from "./feed";
 import {
   canonicalSearchTags,
@@ -55,10 +56,16 @@ describe("a malformed query string renders the page anyway", () => {
 });
 
 describe("the feed the route asks for", () => {
-  it("is the Discover feed when the box is empty", () => {
-    // A visitor arriving from one page has the other already in hand.
-    expect(paramsFor({})).toEqual(DISCOVER_FEED_PARAMS);
-    expect(hashOf({})).toBe(hashKey(discoverFeedQueryKey("en")));
+  it("keeps the larger search timeline separate from activity cards", () => {
+    expect(hashOf({})).not.toBe(hashKey(discoverFeedQueryKey("en")));
+  });
+
+  it.each(["", "12"])("warms the stream read by viewer %s", viewer => {
+    const params = streamParams(emptyStream, viewer, 0);
+    const key = feedQueryKey({ locale: "en", params });
+
+    expect(hashKey(key)).toBe(hashKey(discoverFeedQueryKey("en", viewer)));
+    expect(hashKey(key)).not.toBe(hashKey(discoverFeedQueryKey("en", "7")));
   });
 });
 

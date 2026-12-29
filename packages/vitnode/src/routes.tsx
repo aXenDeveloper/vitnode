@@ -147,6 +147,12 @@ import { normalizeActivitySearch } from "./views/activity-logs/activity-search";
  * `framework/plugin-routes`.
  */
 export const routes = defineRoutes([
+  page("/activity", {
+    component: lazy(() => import("./pages/activity")),
+    messages: DISCOVER_NAMESPACES,
+    pendingComponent: DiscoverPendingSkeleton,
+  }),
+
   page("/discover", {
     component: lazy(() => import("./pages/discover")),
     messages: DISCOVER_NAMESPACES,

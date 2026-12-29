@@ -233,7 +233,7 @@ The two records stay in step:
 
 ### Comments get this automatically
 
-A content type with [`thread`](/docs/content-engine/threads) and no `search` block is indexed this way, so comments appear as "Maciej commented on *Hello world*". The engine fills in:
+A content type with [`thread`](/docs/content-engine/threads) and no `search` block is indexed this way, so a reply to *Hello world* includes the article title. The engine fills in:
 
 | Option          | Value                                                         |
 | --------------- | ------------------------------------------------------------- |
@@ -246,7 +246,7 @@ This applies only when all of these exist and the root type is searchable. Write
 
 ## Say where a record lives
 
-`search.context` names what a record belongs to, so the feed reads "aXen posted Tabs or spaces in General":
+`search.context` names what a record belongs to, so a topic like “Tabs or spaces” can link back to its forum, “General”:
 
 ```ts title="plugins/forum/src/content/topic.ts"
 search: {
@@ -265,9 +265,7 @@ search: {
 
 A `titleField` that [borrows from a relation](#borrow-the-title-from-a-related-record) makes that relation the context automatically, so forum comments need no `context`.
 
-The document stores the context as `metadata.context` (`{ title, url }`) and its target as `containerType` / `containerId`. Renaming a container or changing its slug re-indexes every record in it. The feed builds a sentence for the types it knows; other types keep the heading-and-excerpt layout.
-
-{/* Image prompt: The VitNode Discover feed in light theme. Two timeline cards. The first reads "aXen commented on Tabs or spaces · 18 minutes ago" in small grey text with the names in dark medium weight, then "Searchable comment about tabs versus spaces" as body text. The second reads "aXen posted Tabs or spaces in General · 1 hour ago", then the topic excerpt. Small square icons on a vertical line to the left. 1200x500. */}
+The document stores the context as `metadata.context` (`{ title, url }`) and its target as `containerType` / `containerId`. Renaming a container or changing its slug re-indexes every record in it. In [Activity](/docs/dev/search#browse-activity), a topic card links to its forum beside the author. A reply card uses the discussion title as its heading and links to the comment through **View reply**.
 
 ## What gets indexed and when
 

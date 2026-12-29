@@ -1,5 +1,5 @@
 import { buildConfig } from "@vitnode/core/vitnode.config";
-import { CompassIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
+import { RowsIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 
 
 export const vitNodeConfig = buildConfig({
@@ -14,7 +14,7 @@ export const vitNodeConfig = buildConfig({
   },
   navigation: {
     header: [
-      { href: "/discover", icon: CompassIcon, title: "app.menu.discover" },
+      { href: "/discover", icon: RowsIcon, title: "app.menu.discover" },
       { href: "/search", icon: MagnifyingGlassIcon, title: "app.menu.search" },
     ],
   },

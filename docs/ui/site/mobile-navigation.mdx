@@ -27,7 +27,7 @@ Add `navigation.mobileBottomBar` next to `header` in the config:
 
 ```ts title="src/vitnode.config.ts"
 import {
-  CompassIcon,
+  RowsIcon,
   HouseIcon,
   MagnifyingGlassIcon,
 } from '@phosphor-icons/react/ssr'
@@ -41,7 +41,7 @@ export const vitNodeConfig = buildConfig({
     // [!code ++:5]
     mobileBottomBar: [
       { href: '/', icon: HouseIcon, title: 'app.menu.home' },
-      { href: '/discover', icon: CompassIcon, title: 'app.menu.discover' },
+      { href: '/discover', icon: RowsIcon, title: 'app.menu.discover' },
       { href: '/search', icon: MagnifyingGlassIcon, title: 'app.menu.search' },
     ],
   },
@@ -83,7 +83,7 @@ Phones then show the header and its side drawer.
 
 <Callout type="info" title="Give every link an icon and a short label">
   At 320px each of the four tabs gets about 72px, enough for one word like
-  "Discover". Longer labels end in an ellipsis, and a link without an icon shows
+  "Activity". Longer labels end in an ellipsis, and a link without an icon shows
   the first letter of its label. A bottom bar link can use a shorter message key
   than the same page in the header.
 </Callout>

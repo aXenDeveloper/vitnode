@@ -10,13 +10,13 @@ import { useFormatter, useTranslations } from "use-intl";
 
 import { Avatar } from "@/components/avatar";
 import { DateFormat } from "@/components/date-format";
+import { ActivityFeed } from "@/components/ui/activity-feed";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { userProfileHref } from "@/components/user-format";
-import { useWindowVirtualList } from "@/hooks/use-window-virtual-list";
 import { LoadErrorEmpty } from "@/views/error/load-error";
 
 import type { SearchFeedQueryOptions } from "./search-feed-query";
@@ -270,42 +270,7 @@ const SearchResultCard = ({ item }: { item: SearchResultItem }) => {
   );
 };
 
-/** A result card before it is measured: a title, two lines and a picture. */
-const RESULT_CARD_ESTIMATE_PX = 160;
-/** Matches the list's `gap-3`. */
-const RESULT_GAP_PX = 12;
-
-/**
- * The result cards, mounted only near the screen so a long session of
- * "load more" keeps a short DOM.
- */
-const SearchResultList = ({ items }: { items: SearchResultItem[] }) => {
-  const list = useWindowVirtualList<HTMLUListElement>({
-    count: items.length,
-    estimateSize: () => RESULT_CARD_ESTIMATE_PX,
-    gap: RESULT_GAP_PX,
-    getItemKey: index => {
-      const item = items.at(index);
-
-      return item ? `${item.itemType}-${item.itemId}` : index;
-    },
-  });
-
-  return (
-    <ul className="flex flex-col gap-3" {...list.listProps}>
-      {list.items.map(row => {
-        const item = items.at(row.index);
-        if (!item) return null;
-
-        return (
-          <li key={row.key} {...list.rowProps(row)}>
-            <SearchResultCard item={item} />
-          </li>
-        );
-      })}
-    </ul>
-  );
-};
+type ResultRenderer = (props: { item: SearchResultItem }) => React.ReactNode;
 
 export interface SearchFeedListQuery {
   data?: {
@@ -325,9 +290,12 @@ export interface SearchFeedListQuery {
 }
 
 export const SearchFeedList = ({
+  activityLabel,
   chronological = true,
   highlight,
   owner,
+  renderCard: ResultCard = SearchResultCard,
+  renderMarker,
   query: {
     data,
     fetchNextPage,
@@ -341,11 +309,14 @@ export const SearchFeedList = ({
   },
   variant = "list",
 }: {
+  activityLabel?: string;
   /** Relevance ranking may revisit a date, so skip the day picker in that order. */
   chronological?: boolean;
   highlight?: string;
   owner?: SearchTimelineOwner;
   query: SearchFeedListQuery;
+  renderCard?: ResultRenderer;
+  renderMarker?: (item: SearchResultItem) => React.ReactNode;
   variant?: SearchFeedVariant;
 }) => {
   const t = useTranslations("core.search");
@@ -392,7 +363,13 @@ export const SearchFeedList = ({
     ) : (
       <div className="flex flex-col gap-3">
         {["a", "b", "c"].map(id => (
-          <Skeleton className="h-24 w-full rounded-xl" key={id} />
+          <Skeleton
+            className={cn(
+              "w-full rounded-xl",
+              ResultCard === SearchResultCard ? "h-24" : "h-56",
+            )}
+            key={id}
+          />
         ))}
       </div>
     );
@@ -448,7 +425,19 @@ export const SearchFeedList = ({
       <div className={cn("flex flex-col", items ? "gap-3" : "gap-6")}>
         {!isFetchNextPageError && errorAlert}
         {items ? (
-          <SearchResultList items={items} />
+          <ActivityFeed
+            aria-label={activityLabel}
+            estimateSize={
+              ResultCard === SearchResultCard
+                ? undefined
+                : item => (item.image || item.preview?.media.length ? 540 : 240)
+            }
+            getKey={item => `${item.pluginId}-${item.itemType}-${item.itemId}`}
+            hasMore={hasNextPage}
+            items={items}
+            renderItem={item => <ResultCard item={item} />}
+            renderMarker={renderMarker}
+          />
         ) : (
           <SearchTimeline
             chronological={chronological}

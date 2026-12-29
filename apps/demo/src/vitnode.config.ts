@@ -1,8 +1,4 @@
-import {
-  ChatsIcon,
-  CompassIcon,
-  NewspaperIcon,
-} from '@phosphor-icons/react/ssr'
+import { ChatsIcon, RowsIcon, NewspaperIcon } from '@phosphor-icons/react/ssr'
 import { blogPlugin } from '@vitnode/blog/config'
 import { LogoVitNodeBrand } from '@vitnode/core/components/logo-vitnode'
 import { buildConfig } from '@vitnode/core/vitnode.config'
@@ -53,7 +49,7 @@ export const vitNodeConfig = buildConfig({
     header: [
       { href: '/forum', icon: ChatsIcon, title: 'site.menu.forum' },
       { href: '/blog', icon: NewspaperIcon, title: 'site.menu.blog' },
-      { href: '/discover', icon: CompassIcon, title: 'site.menu.discover' },
+      { href: '/discover', icon: RowsIcon, title: 'site.menu.discover' },
     ],
     // Search and Notifications open a panel from the bottom on phones.
     mobileBottomBar: [
