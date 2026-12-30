@@ -197,6 +197,8 @@ Each run records what it created in `scripts/demo/runs/<runId>.json`, and the cl
 bun run demo:seed --cleanup last
 ```
 
+For a run made with `--base`, pass the same `--base` to the cleanup. `last` picks the latest run on that install.
+
 Cleanup:
 
 - Deletes the forums with their topics and replies, and removes the promotion rules.
@@ -204,7 +206,7 @@ Cleanup:
 - Erases the accounts the run created.
 - Last, deletes the roles it created. A member who still holds one, such as an account from an earlier run, moves to the default role first.
 
-Accounts and roles the run reused are left alone. The run file is renamed to `<runId>.cleaned.json.bak`.
+Accounts and roles the run reused are left alone. The run file is renamed to `<runId>.cleaned.json.bak`. If the server refuses a removal, the script lists it, exits with `1` and keeps the run file, so you can run the same cleanup again.
 
 Clean up before seeding again. A second run reuses the members and roles, but creates the forums and topics again.
 
