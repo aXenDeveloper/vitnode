@@ -20,7 +20,7 @@ jobs:
           cd docs/ui/playground
           files=$(node -p "require('../examples/meta.json').pages.filter(n=>!n.startsWith('-')&&n!=='index').map(n=>'components/'+n+'.tsx').join(' ')")
           ../../../node_modules/.bin/oxfmt shell.tsx $files
-          node -e "for(const path of process.argv.slice(1)) console.log('FMT '+path+' '+JSON.stringify(require('fs').readFileSync(path,'utf8')))" shell.tsx $files
+          echo "Formatted examples"
       - name: Build VitNode
         run: bun run turbo build:scripts build:plugins --concurrency=2
       - name: Compile all pages and load Playground props
@@ -28,7 +28,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/qa" apps/demo/check/components
           cp docs/ui/playground/{shell,jsx-code}.tsx apps/demo/check/
           cd "$RUNNER_TEMP/qa"
-          npm install --ignore-scripts --no-audit --no-fund --legacy-peer-deps @mdx-js/mdx@3 react@19 react-dom@19 fumadocs-ui@17.0.1 cn@0.5.2 esbuild@0.25 playwright@1.56.1
+          npm install --ignore-scripts --no-audit --no-fund --legacy-peer-deps @mdx-js/mdx@3 react@19 react-dom@19 fumadocs-ui@17.0.1 cn@0.5.2 esbuild@0.25 playwright@1.56.1 @tailwindcss/cli@4
           node --input-type=module <<'JS'
           import fs from 'node:fs'
           import {evaluate} from '@mdx-js/mdx'
@@ -62,3 +62,116 @@ jobs:
           echo 'import type {ComponentProps} from "react"; export const DocsCodeBlock=(props:ComponentProps<"pre">)=><pre {...props}/>' > code-block.tsx
           echo '{"extends":"../tsconfig.json","compilerOptions":{"paths":{"@/docs/code-block":["./code-block.tsx"]}},"include":["*.tsx","components/*.tsx"]}' > tsconfig.json
           ../../../node_modules/.bin/tsc --noEmit -p . --pretty false
+      - name: Validate 44 playgrounds on mobile and desktop in Chrome
+        if: always() && !cancelled()
+        run: |
+          cd apps/demo/check
+          cat >code-block.tsx <<'JS'
+          import { CodeBlockSurface } from '@vitnode/core/components/ui/code-block'
+          export const DocsCodeBlock=({children})=><CodeBlockSurface language="tsx" code={pre=>pre.textContent} maxHeight={600}>{children}</CodeBlockSurface>
+          JS
+          cat >client.tsx <<'JS'
+          import {createRoot} from 'react-dom/client'
+          import {renderToString} from 'react-dom/server'
+          import {IntlProvider} from 'use-intl'
+          import messages from '../../../packages/vitnode/src/locales/en.json'
+          import data from './data.json'
+          delete messages.admin
+          const root=createRoot(document.querySelector('main'))
+          const show=name=>{
+            const Demo=require('./components/'+name+'.tsx').default
+            const el=<IntlProvider locale="en" timeZone="UTC" messages={messages}><Demo key={name} type={data[name]}/></IntlProvider>
+            if(!renderToString(el).includes('docs-stage'))throw Error('SSR failed for '+name)
+            root.render(el)
+          }
+          window.show=show
+          JS
+          cat >style.css <<'CSS'
+          @import "tailwindcss" source(none);
+          @import "@vitnode/core/styles/shadcn.css";
+          @import "@vitnode/core/styles/theme.css";
+          @source "./";
+          @source "../../../packages/vitnode/src/components";
+          @layer base { * { @apply border-border; } body { @apply bg-background text-foreground; } }
+          CSS
+          "$RUNNER_TEMP/qa/node_modules/.bin/tailwindcss" -i style.css -o out.css
+          "$RUNNER_TEMP/qa/node_modules/.bin/esbuild" client.tsx --bundle --platform=browser --outfile=out.js --define:process.env.NODE_ENV='"production"' --define:import.meta.env.DEV=false --define:import.meta.env.SSR=false --define:import.meta.env.PROD=true
+          cd "$RUNNER_TEMP/qa"
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright'
+          import fs from 'node:fs'
+          import assert from 'node:assert/strict'
+          process.chdir(process.env.GITHUB_WORKSPACE+'/apps/demo/check')
+          const data=JSON.parse(fs.readFileSync('data.json','utf8'))
+          const browser=await chromium.launch({channel:'chrome'})
+          let errors=[]
+          for(const width of [390,1366]){
+            const page=await browser.newPage({viewport:{width,height:960},reducedMotion:'reduce'})
+            page.setDefaultTimeout(2800)
+            let current='boot'
+            page.on('pageerror',err=>{console.log('BAD',current,err.message.slice(0,200));errors.push(current)})
+            page.on('console',msg=>{if(msg.type()==='error')console.log('ERR',current,msg.text().slice(0,180))})
+            await page.setContent('<main style="width:min(100%,760px);margin:auto;padding:16px"></main>')
+            await page.addStyleTag({path:'out.css'})
+            await page.addScriptTag({path:'out.js'})
+            assert(await page.evaluate(()=>typeof window.show==='function'))
+            for(const [name,type] of Object.entries(data)){
+              current=name
+              try{
+                await page.evaluate(n=>window.show(n),name)
+                await page.waitForFunction(n=>document.querySelector('pre code')?.textContent?.includes('<'+n),name.split('-').map(t=>t.charAt(0).toUpperCase()+t.slice(1)).join(''))
+                const stage=page.locator('.docs-stage')
+                const code=page.locator('pre code').first()
+                const start=await code.textContent()
+                assert(await stage.evaluate(el=>el.clientHeight>0))
+                const labels=page.locator('main label[for]')
+                const id=await labels.evaluateAll((els,keys)=>els.find(el=>el.textContent===keys[0])?.htmlFor,Object.keys(type))
+                assert(id,'missing control')
+                const field=page.locator('[id="'+id+'"]').first()
+                const kind=await field.evaluate(el=>el.getAttribute('role')||el.type)
+                if(kind==='switch'||kind==='checkbox')await field.click()
+                else if(kind==='number'){await field.press('ArrowUp')}
+                else if(kind==='text'){await field.fill('Demo change')}
+                else {
+                  await field.click()
+                  await page.getByRole('option').first().waitFor()
+                  const opts=page.getByRole('option')
+                  const selected=await field.textContent()
+                  const option=(await opts.allTextContents()).findIndex(t=>t.trim()!==selected.trim())
+                  await opts.nth(option).click()
+                }
+                await page.waitForFunction(before=>document.querySelector('pre code')?.textContent!==before,start)
+                await page.getByRole('button',{name:'Reset',exact:true}).click()
+                await page.waitForFunction(before=>document.querySelector('pre code')?.textContent===before,start)
+                const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth)
+                assert(overflow<=1,'page overflow '+overflow)
+                if(name==='mention-prompt'){
+                  const input=stage.getByRole('combobox')
+                  await input.fill('@Ad')
+                  await input.press('Enter')
+                  await input.press('Enter')
+                  await page.waitForFunction(()=>document.querySelector('.docs-stage output')?.textContent?.trim()==='@Ada')
+                }
+                if(name==='scroll-spy-toc'){
+                  await stage.getByRole('link',{name:'Publish'}).click()
+                  await page.waitForFunction(()=>document.querySelector('.docs-stage [aria-current]')?.textContent==='Publish')
+                  await stage.getByRole('region').evaluate(el=>el.scrollTop=0)
+                  await page.waitForFunction(()=>document.querySelector('.docs-stage [aria-current]')?.textContent==='Install')
+                }
+                if(name==='run-logs'){
+                  await stage.locator('input').first().fill('no matching rows')
+                  await page.getByRole('button',{name:'Reset',exact:true}).click()
+                  assert.equal(await stage.locator('input').first().inputValue(),'')
+                }
+                if(width===390&&['permission-matrix','mention-prompt'].includes(name)){
+                  const pic=(await page.locator('main').screenshot({type:'jpeg',quality:82})).toString('base64')
+                  for(let i=0;i<pic.length;i+=3200)console.log('PIC',name,i,pic.slice(i,i+3200))
+                }
+                console.log('OK',width,name)
+              }catch(e){console.log('BAD',width,name,e.message.slice(0,205));errors.push(name)}
+            }
+            await page.close()
+          }
+          await browser.close()
+          assert.deepEqual(errors,[])
+          JS
