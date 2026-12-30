@@ -14,7 +14,7 @@ jobs:
       max-parallel: 5
       fail-fast: false
       matrix:
-        include: [{"pr":1079,"sha":"283a3d55e950757116aa757755ba24853d39f3d9"}]
+        include: [{"pr":1079,"sha":"2a9efb7fec85b4f96f80c8fbc6b41502aac792b8"}]
     services:
       postgres:
         image: postgres:17
