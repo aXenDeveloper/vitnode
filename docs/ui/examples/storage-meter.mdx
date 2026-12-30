@@ -3,27 +3,31 @@ title: Storage Meter
 description: Show a member how much of their personal upload quota they have used.
 ---
 
+Convert the quota and the size of the member’s files to bytes before rendering the
+meter.
+
 ## Usage
 
 ```tsx
 import { StorageMeter } from '@vitnode/core/components/ui/storage-meter'
 
 export function StorageMeterExample() {
-const mib = 1024 * 1024
+  const mib = 1024 * 1024
 
-return (
-<StorageMeter
- label="My uploads"
- usedBytes={384 * mib}
- limitBytes={512 * mib}
-/>
-)
+  return (
+    <StorageMeter
+      label="My uploads"
+      usedBytes={384 * mib}
+      limitBytes={512 * mib}
+    />
+  )
 }
 ```
 
 ## Check the result
 
-The bar fills three quarters of its width. Both values use bytes. Omit `limitBytes` if the account has no known quota.
+The bar fills three quarters of its width. Both values use bytes. Omit `limitBytes`
+if the account has no known quota.
 
 ## Related
 

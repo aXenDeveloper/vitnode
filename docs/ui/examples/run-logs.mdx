@@ -3,30 +3,52 @@ title: Run Logs
 description: Search a job run and isolate failed entries without losing the full log.
 ---
 
+Give every entry a source and an outcome. The reader can search both stages of the
+import or focus on failures.
+
 ## Usage
 
 ```tsx
 import { RunLogs } from '@vitnode/core/components/ui/run-logs'
 
 export function RunLogsExample() {
-return (
-<RunLogs
- labels={{
-   title: 'Import run', search: 'Search logs', errorsOnly: 'Errors only',
-   empty: 'No entries yet', noMatches: 'No matching entries',
- }}
- entries={[
-   { id: 1, timestamp: '09:00', source: 'parser', message: 'Read 25 rows', status: 'OK', isError: false },
-   { id: 2, timestamp: '09:01', source: 'writer', message: 'Missing title', status: 'Failed', isError: true },
- ]}
-/>
-)
+  return (
+    <RunLogs
+      labels={{
+        title: 'Import run',
+        search: 'Search logs',
+        errorsOnly: 'Errors only',
+        empty: 'No entries yet',
+        noMatches: 'No matching entries',
+      }}
+      entries={[
+        {
+          id: 1,
+          timestamp: '09:00',
+          source: 'parser',
+          message: 'Read 25 rows',
+          status: 'OK',
+          isError: false,
+        },
+        {
+          id: 2,
+          timestamp: '09:01',
+          source: 'writer',
+          message: 'Missing title',
+          status: 'Failed',
+          isError: true,
+        },
+      ]}
+    />
+  )
 }
 ```
 
 ## Check the result
 
-Turn on **Errors only** to keep the missing title entry. Search for `parser` with that filter active to see the no-match message. Set `isError` from the outcome rather than parsing the translated status.
+Turn on **Errors only** to keep the missing title entry. Search for `parser` with
+that filter active to see the no-match message. Use the job outcome to set `isError`
+independently of the translated status.
 
 ## Related
 

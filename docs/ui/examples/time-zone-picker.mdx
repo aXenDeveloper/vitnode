@@ -3,6 +3,9 @@ title: Time Zone Picker
 description: Choose an IANA time zone for scheduled notifications and preview a fixed instant.
 ---
 
+Restrict the list to three cities. Passing a fixed `at` makes it easy to compare
+their local times on the same day.
+
 ## Usage
 
 ```tsx
@@ -10,26 +13,27 @@ import { useState } from 'react'
 import { TimeZonePicker } from '@vitnode/core/components/ui/time-zone-picker'
 
 export function TimeZonePickerExample() {
-const [zone, setZone] = useState('Europe/Warsaw')
+  const [zone, setZone] = useState('Europe/Warsaw')
 
-return (
-<>
- <TimeZonePicker
-   aria-label="Notification time zone"
-   value={zone}
-   onChange={setZone}
-   zones={['Europe/Warsaw', 'Europe/London', 'America/New_York']}
-   at={new Date('2026-01-15T12:00:00Z')}
- />
- <output>{zone}</output>
-</>
-)
+  return (
+    <>
+      <TimeZonePicker
+        aria-label="Notification time zone"
+        value={zone}
+        onChange={setZone}
+        zones={['Europe/Warsaw', 'Europe/London', 'America/New_York']}
+        at={new Date('2026-01-15T12:00:00Z')}
+      />
+      <output>{zone}</output>
+    </>
+  )
 }
 ```
 
 ## Check the result
 
-Search for London and select it. The output changes to `Europe/London`. Save that identifier so local times can follow daylight saving changes.
+Search for London and select it. The output changes to `Europe/London`. Save that
+identifier so local times can follow daylight saving changes.
 
 ## Related
 

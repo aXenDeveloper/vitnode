@@ -3,6 +3,9 @@ title: Tree View
 description: Browse a nested forum list and select a destination with the keyboard.
 ---
 
+Group two forums under Community. The tree manages expansion and the parent tracks
+the selected forum.
+
 ## Usage
 
 ```tsx
@@ -10,28 +13,35 @@ import { useState } from 'react'
 import { TreeView } from '@vitnode/core/components/ui/tree-view'
 
 export function TreeViewExample() {
-const [selected, setSelected] = useState('')
+  const [selected, setSelected] = useState('')
 
-return (
-<>
- <TreeView
-   aria-label="Forums"
-   items={[{
-     id: 'community', label: 'Community',
-     children: [{ id: 'help', label: 'Help' }, { id: 'ideas', label: 'Ideas' }],
-   }]}
-   selectedIds={selected ? [selected] : []}
-   onSelect={setSelected}
- />
- <output>{selected}</output>
-</>
-)
+  return (
+    <>
+      <TreeView
+        aria-label="Forums"
+        items={[
+          {
+            id: 'community',
+            label: 'Community',
+            children: [
+              { id: 'help', label: 'Help' },
+              { id: 'ideas', label: 'Ideas' },
+            ],
+          },
+        ]}
+        selectedIds={selected ? [selected] : []}
+        onSelect={setSelected}
+      />
+      <output>{selected}</output>
+    </>
+  )
 }
 ```
 
 ## Check the result
 
-Focus Community, press Right Arrow to expand it, then Down Arrow and Enter to select Help. The selected ID appears below the tree. Give each branch and leaf a unique ID.
+Focus Community, press Right Arrow to expand it, then Down Arrow and Enter to select
+Help. The selected ID appears below the tree. Give each branch and leaf a unique ID.
 
 ## Related
 

@@ -3,6 +3,9 @@ title: Permission Matrix
 description: Compare a read-only role with an editable set of moderator permissions.
 ---
 
+Put permission keys in rows and one set of grants in each role column. Only the Edit
+grant in the Moderator column can change here.
+
 ## Usage
 
 ```tsx
@@ -10,32 +13,39 @@ import { useState } from 'react'
 import { PermissionMatrix } from '@vitnode/core/components/ui/permission-matrix'
 
 export function PermissionMatrixExample() {
-const [granted, setGranted] = useState(new Set(['read']))
+  const [granted, setGranted] = useState(new Set(['read']))
 
-return (
-<PermissionMatrix
- label="Article permissions"
- rows={[{ key: 'read', label: 'Read' }, { key: 'edit', label: 'Edit' }]}
- columns={[
-   { id: 'guest', label: 'Guest', granted: new Set(['read']) },
-   {
-     id: 'mod', label: 'Moderator', granted, locked: new Set(['read']),
-     onChange: (key, checked) => {
-       const next = new Set(granted)
-       if (checked) next.add(key)
-       else next.delete(key)
-       setGranted(next)
-     },
-   },
- ]}
-/>
-)
+  return (
+    <PermissionMatrix
+      label="Article permissions"
+      rows={[
+        { key: 'read', label: 'Read' },
+        { key: 'edit', label: 'Edit' },
+      ]}
+      columns={[
+        { id: 'guest', label: 'Guest', granted: new Set(['read']) },
+        {
+          id: 'mod',
+          label: 'Moderator',
+          granted,
+          locked: new Set(['read']),
+          onChange: (key, checked) => {
+            const next = new Set(granted)
+            if (checked) next.add(key)
+            else next.delete(key)
+            setGranted(next)
+          },
+        },
+      ]}
+    />
+  )
 }
 ```
 
 ## Check the result
 
-Toggle Edit for Moderator. Read remains locked and Guest has no change handler. Persist the draft only after the server authorizes the role changes.
+Toggle Edit for Moderator. Read remains locked and Guest has no change handler.
+Persist the draft only after the server authorizes the role changes.
 
 ## Related
 

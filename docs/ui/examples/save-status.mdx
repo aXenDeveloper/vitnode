@@ -3,6 +3,9 @@ title: Save Status
 description: Announce the state of a draft as the author makes changes.
 ---
 
+Keep `SaveStatus` mounted as the message changes so a screen reader can announce the
+latest result.
+
 ## Usage
 
 ```tsx
@@ -10,24 +13,26 @@ import { useState } from 'react'
 import { SaveStatus } from '@vitnode/core/components/ui/save-status'
 
 export function SaveStatusExample() {
-const [changed, setChanged] = useState(false)
+  const [changed, setChanged] = useState(false)
 
-return (
-<>
- <button type="button" onClick={() => setChanged(!changed)}>
-   {changed ? 'Discard changes' : 'Edit draft'}
- </button>
- <SaveStatus state={changed ? 'draft' : 'saved'}>
-   {changed ? 'Unsaved changes' : 'Draft saved'}
- </SaveStatus>
-</>
-)
+  return (
+    <>
+      <button type="button" onClick={() => setChanged(!changed)}>
+        {changed ? 'Discard changes' : 'Edit draft'}
+      </button>
+      <SaveStatus state={changed ? 'draft' : 'saved'}>
+        {changed ? 'Unsaved changes' : 'Draft saved'}
+      </SaveStatus>
+    </>
+  )
 }
 ```
 
 ## Check the result
 
-Edit the draft and discard the change to see both messages in the same live region. While a request runs, use `saving`. On failure, switch to `failed` and keep the retry button outside the status.
+Edit the draft and discard the change to see both messages in the same live region.
+While a request runs, use `saving`. On failure, switch to `failed` and keep the retry
+button outside the status.
 
 ## Related
 

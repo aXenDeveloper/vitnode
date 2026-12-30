@@ -3,33 +3,38 @@ title: Export
 description: Download selected article titles and view counts as a CSV file.
 ---
 
+Pass the rows the reader selected and specify the columns to include in the download.
+This example exports one article.
+
 ## Usage
 
 ```tsx
 import { Export } from '@vitnode/core/components/ui/export'
 
 export function ExportExample() {
-return (
-<Export
-  csv={{
-    fileName: 'articles.csv',
-    rows: [{ title: 'Release notes', views: 42 }],
-    columns: [
-      { header: 'Article', value: row => row.title },
-      { header: 'Views', value: row => row.views },
-    ],
-  }}
-  error={{ title: 'Export failed', description: 'Try downloading again.' }}
->
-  Export articles
-</Export>
-)
+  return (
+    <Export
+      csv={{
+        fileName: 'articles.csv',
+        rows: [{ title: 'Release notes', views: 42 }],
+        columns: [
+          { header: 'Article', value: row => row.title },
+          { header: 'Views', value: row => row.views },
+        ],
+      }}
+      error={{ title: 'Export failed', description: 'Try downloading again.' }}
+    >
+      Export articles
+    </Export>
+  )
 }
 ```
 
 ## Check the result
 
-Open `articles.csv` and check that the title precedes the view count. An empty `rows` array disables the button. Use `onExport` instead of `csv` for a server-generated file.
+Open `articles.csv` and check that the title precedes the view count. An empty `rows`
+array disables the button. Use `onExport` instead of `csv` for a server-generated
+file.
 
 ## Related
 

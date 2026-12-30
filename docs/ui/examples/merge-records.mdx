@@ -3,28 +3,39 @@ title: Merge Records
 description: Compare a duplicate account with the account a moderator plans to keep.
 ---
 
+Identify which account will remain before showing the fields. Here the two accounts
+have the same role but different languages.
+
 ## Usage
 
 ```tsx
 import { MergeRecords } from '@vitnode/core/components/ui/merge-records'
 
 export function MergeRecordsExample() {
-return (
-<MergeRecords
- source={{ label: 'Duplicate', name: 'Ada L.' }}
- target={{ label: 'Keep', name: 'Ada Lovelace' }}
- fields={[
-   { id: 'language', label: 'Language', source: 'Polish', target: 'English', different: true },
-   { id: 'role', label: 'Role', source: 'Member', target: 'Member' },
- ]}
-/>
-)
+  return (
+    <MergeRecords
+      source={{ label: 'Duplicate', name: 'Ada L.' }}
+      target={{ label: 'Keep', name: 'Ada Lovelace' }}
+      fields={[
+        {
+          id: 'language',
+          label: 'Language',
+          source: 'Polish',
+          target: 'English',
+          different: true,
+        },
+        { id: 'role', label: 'Role', source: 'Member', target: 'Member' },
+      ]}
+    />
+  )
 }
 ```
 
 ## Check the result
 
-Language stands out while Role stays neutral. Set `different` by comparing the underlying values before formatting them. The comparison is read-only. Handle confirmation and merging separately.
+Language stands out while Role stays neutral. Set `different` by comparing the
+underlying values before formatting them. The comparison is read-only. Handle
+confirmation and merging separately.
 
 ## Related
 

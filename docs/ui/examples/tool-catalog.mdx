@@ -3,30 +3,41 @@ title: Tool Catalog
 description: Search available agent tools by name, description or input parameter.
 ---
 
+Describe each tool and its inputs. This example includes one tool with a required
+article ID and one that takes no arguments.
+
 ## Usage
 
 ```tsx
 import { ToolCatalog } from '@vitnode/core/components/ui/tool-catalog'
 
 export function ToolCatalogExample() {
-return (
-<ToolCatalog
- labels={{
-   search: 'Search tools', empty: 'No tools available', noMatches: 'No matching tools',
-   noInputs: 'No inputs', required: 'Required',
- }}
- tools={[
-   { name: 'read_article', description: 'Read an article', inputs: [{ name: 'articleId', required: true }] },
-   { name: 'list_categories', description: 'List categories', inputs: [] },
- ]}
-/>
-)
+  return (
+    <ToolCatalog
+      labels={{
+        search: 'Search tools',
+        empty: 'No tools available',
+        noMatches: 'No matching tools',
+        noInputs: 'No inputs',
+        required: 'Required',
+      }}
+      tools={[
+        {
+          name: 'read_article',
+          description: 'Read an article',
+          inputs: [{ name: 'articleId', required: true }],
+        },
+        { name: 'list_categories', description: 'List categories', inputs: [] },
+      ]}
+    />
+  )
 }
 ```
 
 ## Check the result
 
-Search for `articleId` to isolate the article tool. The catalog displays metadata without calling the tool. Supply only entries the viewer may inspect.
+Search for `articleId` to isolate the article tool. The catalog displays metadata
+without calling the tool. Supply only entries the viewer may inspect.
 
 ## Related
 

@@ -3,6 +3,9 @@ title: Cron Builder
 description: Let an administrator preview a weekly schedule before saving a job.
 ---
 
+Start with Monday at 03:00 in the scheduler’s time zone. Keep the expression in the
+form so an administrator can review it.
+
 ## Usage
 
 ```tsx
@@ -10,20 +13,22 @@ import { useState } from 'react'
 import { CronBuilder } from '@vitnode/core/components/ui/cron-builder'
 
 export function CronBuilderExample() {
-const [expression, setExpression] = useState('0 3 * * 1')
+  const [expression, setExpression] = useState('0 3 * * 1')
 
-return (
-<>
-  <CronBuilder defaultFrequency="weekly" onValueChange={setExpression} />
-  <output>{expression}</output>
-</>
-)
+  return (
+    <>
+      <CronBuilder defaultFrequency="weekly" onValueChange={setExpression} />
+      <input type="hidden" name="schedule" value={expression} />
+    </>
+  )
 }
 ```
 
 ## Check the result
 
-Change the weekday or hour and watch the five fields update. The callback runs on changes. Validate and save the expression in your scheduler to run the job.
+Change the weekday or hour and watch the five fields update. The hidden input carries
+that expression when the surrounding form submits. Validate and save the expression
+in your scheduler to run the job.
 
 ## Related
 

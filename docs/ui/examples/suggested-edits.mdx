@@ -3,6 +3,9 @@ title: Suggested Edits
 description: Compare a suggested rewrite with the original sentence before replacing it.
 ---
 
+Keep both headlines available while the author reviews the change. The selected
+version controls the preview below the comparison.
+
 ## Usage
 
 ```tsx
@@ -10,30 +13,31 @@ import { useState } from 'react'
 import { SuggestedEdits } from '@vitnode/core/components/ui/suggested-edits'
 
 export function SuggestedEditsExample() {
-const original = 'Learn about our new editor'
-const result = 'Try our new editor'
-const [choice, setChoice] = useState<'original' | 'result'>('original')
+  const original = 'Learn about our new editor'
+  const result = 'Try our new editor'
+  const [choice, setChoice] = useState<'original' | 'result'>('original')
 
-return (
-<>
- <SuggestedEdits
-   label="Review the headline"
-   originalLabel="Original"
-   resultLabel="Suggestion"
-   original={original}
-   result={result}
-   value={choice}
-   onValueChange={setChoice}
- />
- <output>{choice === 'original' ? original : result}</output>
-</>
-)
+  return (
+    <>
+      <SuggestedEdits
+        label="Review the headline"
+        originalLabel="Original"
+        resultLabel="Suggestion"
+        original={original}
+        result={result}
+        value={choice}
+        onValueChange={setChoice}
+      />
+      <output>{choice === 'original' ? original : result}</output>
+    </>
+  )
 }
 ```
 
 ## Check the result
 
-Choose Suggestion to preview the revised headline, then switch back to Original. Keep the saved article unchanged until the author confirms the selection.
+Choose Suggestion to preview the revised headline, then switch back to Original. Keep
+the saved article unchanged until the author confirms the selection.
 
 ## Related
 

@@ -3,29 +3,33 @@ title: Coachmark
 description: Put a short explanation beside a setting that readers may need help with.
 ---
 
+Place the trigger next to the setting it explains. Keep the setting usable with the
+popover closed.
+
 ## Usage
 
 ```tsx
 import { Coachmark } from '@vitnode/core/components/ui/coachmark'
 
 export function CoachmarkExample() {
-return (
-<div className="flex items-center gap-2">
-  Public profile
-  <Coachmark
-    triggerLabel="Who can see my profile?"
-    title="Profile visibility"
-    description="Anyone with the link can see your public bio."
-    closeLabel="Close profile help"
-  />
-</div>
-)
+  return (
+    <div className="flex items-center gap-2">
+      Public profile
+      <Coachmark
+        triggerLabel="Who can see my profile?"
+        title="Profile visibility"
+        description="Anyone with the link can see your public bio."
+        closeLabel="Close profile help"
+      />
+    </div>
+  )
 }
 ```
 
 ## Check the result
 
-Focus the lightbulb and press Enter to open the explanation. Press Escape to return to the setting. Use the trigger label to identify which setting the tip explains.
+Focus the lightbulb and press Enter to open the explanation. Press Escape to return
+to the setting. Use the trigger label to identify which setting the tip explains.
 
 ## Related
 

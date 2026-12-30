@@ -3,6 +3,9 @@ title: Move to Folder
 description: Let moderators search eligible forums and select a destination for a topic.
 ---
 
+Use forum IDs as folder IDs. Include the current forum for context and pass parent
+names in `path` to distinguish similar destinations.
+
 ## Usage
 
 ```tsx
@@ -10,33 +13,36 @@ import { useState } from 'react'
 import { MoveToFolder } from '@vitnode/core/components/ui/move-to-folder'
 
 export function MoveToFolderExample() {
-const [destination, setDestination] = useState('')
+  const [destination, setDestination] = useState('')
 
-return (
-<>
- <MoveToFolder
-   currentId="general"
-   folders={[
-     { id: 'general', name: 'General', path: ['Community'] },
-     { id: 'help', name: 'Help', path: ['Support'] },
-     { id: 'ideas', name: 'Ideas', path: ['Community'] },
-   ]}
-   labels={{
-     current: 'Current forum', empty: 'No matching forums',
-     legend: 'Move topic to', search: 'Search forums',
-   }}
-   value={destination}
-   onValueChange={setDestination}
- />
- <output>{destination}</output>
-</>
-)
+  return (
+    <>
+      <MoveToFolder
+        currentId="general"
+        folders={[
+          { id: 'general', name: 'General', path: ['Community'] },
+          { id: 'help', name: 'Help', path: ['Support'] },
+          { id: 'ideas', name: 'Ideas', path: ['Community'] },
+        ]}
+        labels={{
+          current: 'Current forum',
+          empty: 'No matching forums',
+          legend: 'Move topic to',
+          search: 'Search forums',
+        }}
+        value={destination}
+        onValueChange={setDestination}
+      />
+      <output>{destination}</output>
+    </>
+  )
 }
 ```
 
 ## Check the result
 
-Search for Help and select it to see `help`. General is the current forum and cannot be selected. Recheck destination permissions on the server when confirming the move.
+Search for Help and select it to see `help`. General is the current forum and cannot
+be selected. Recheck destination permissions on the server when confirming the move.
 
 ## Related
 

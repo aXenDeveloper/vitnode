@@ -3,6 +3,9 @@ title: Inline Edit
 description: Rename an article in place while keeping its current title visible until the edit succeeds.
 ---
 
+Keep the saved title in the parent component. `InlineEdit` holds the draft while the
+author types.
+
 ## Usage
 
 ```tsx
@@ -10,25 +13,27 @@ import { useState } from 'react'
 import { InlineEdit } from '@vitnode/core/components/ui/inline-edit'
 
 export function InlineEditExample() {
-const [title, setTitle] = useState('Release notes')
+  const [title, setTitle] = useState('Release notes')
 
-return (
-<InlineEdit
-  label="Edit article title"
-  value={title}
-  minLength={3}
-  onSave={next => {
-    setTitle(next)
-    return true
-  }}
-/>
-)
+  return (
+    <InlineEdit
+      label="Edit article title"
+      value={title}
+      minLength={3}
+      onSave={next => {
+        setTitle(next)
+        return true
+      }}
+    />
+  )
 }
 ```
 
 ## Check the result
 
-Save a longer title, then start another edit and press Escape. The first change stays visible. For a remote save, return `true` after success or `false` to keep the editor open.
+Save a longer title, then start another edit and press Escape. The first change stays
+visible. For a remote save, return `true` after success or `false` to keep the editor
+open.
 
 ## Related
 

@@ -3,28 +3,43 @@ title: Notification Preferences
 description: Let members choose separate email and in-app settings for new replies.
 ---
 
+Group two channels under the same event. Each channel has its own switch and change
+handler.
+
 ## Usage
 
 ```tsx
 import { useState } from 'react'
-import { NotificationPreferences, NotificationPreferenceChannel } from '@vitnode/core/components/ui/notification-preferences'
+import {
+  NotificationPreferences,
+  NotificationPreferenceChannel,
+} from '@vitnode/core/components/ui/notification-preferences'
 
 export function NotificationPreferencesExample() {
-const [inApp, setInApp] = useState(true)
-const [email, setEmail] = useState(false)
+  const [inApp, setInApp] = useState(true)
+  const [email, setEmail] = useState(false)
 
-return (
-<NotificationPreferences label="Replies to my posts">
- <NotificationPreferenceChannel label="In app" checked={inApp} onCheckedChange={setInApp} />
- <NotificationPreferenceChannel label="Email" checked={email} onCheckedChange={setEmail} />
-</NotificationPreferences>
-)
+  return (
+    <NotificationPreferences label="Replies to my posts">
+      <NotificationPreferenceChannel
+        label="In app"
+        checked={inApp}
+        onCheckedChange={setInApp}
+      />
+      <NotificationPreferenceChannel
+        label="Email"
+        checked={email}
+        onCheckedChange={setEmail}
+      />
+    </NotificationPreferences>
+  )
 }
 ```
 
 ## Check the result
 
-Enable email and turn off in-app replies. Each channel retains its own value. Save both values with the member’s notification preferences.
+Enable email and turn off in-app replies. Each channel retains its own value. Save
+both values with the member’s notification preferences.
 
 ## Related
 
