@@ -28,11 +28,11 @@ A member follow tells someone when a member they follow publishes something new,
 | **New followers** notification | Grouped per day ("Anna and 4 others followed you"). Following the same member again on the same UTC day doesn't notify twice. Anonymous follows never notify |
 | **Settings → Privacy & data → Followers** | **Let members follow me** (off keeps existing followers) and **Show who follows me and who I follow** (off hides both lists from all but the member and staff) |
 | **Settings → Notifications → Members you follow** | Each follow's delivery, and **Unfollow** |
-| **Edit role → Profile → Members they can follow** | Cap per role, 5000 by default, empty for unlimited. With several roles the highest counts |
+| **Edit role → Community → Members they can follow** | Cap per role, 5000 by default, empty for unlimited. With several roles the highest counts |
 
 ## Before you begin
 
-- A forum from [Run a Community Forum](/docs/guides/forum). The repository's Forum plugin already contains the edit below.
+- A forum from [Create a forum](/docs/guides/forum). The repository's Forum plugin already contains the edit below.
 - Two member accounts, such as Alex and Sam.
 
 <Steps>
@@ -79,7 +79,7 @@ Add the texts to the plugin's API messages:
 "member_topic": {
   "label": "New topics by members you follow",
   "description": "A member you follow starts a topic.",
-  "published": "{actor} started \"{title}\""
+  "published": "{actor} started “{title}”"
 }
 ```
 

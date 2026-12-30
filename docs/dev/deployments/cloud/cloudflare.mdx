@@ -69,6 +69,8 @@ const config = defineConfig(({ command }) => ({
     viteReact(),
   ],
 }))
+
+export default config
 ```
 
 `vite dev` stays on Node, so local development needs no Worker. A build with `transport: "cloudflare"` and another preset fails with an error.
@@ -276,7 +278,7 @@ Each copy of a Worker gets 128 MB of memory. A copy that goes over is replaced, 
 
 On the VitNode website, a freshly started Worker went from 92 MB of memory to 4 MB.
 
-Cloudflare accepts up to 64 MiB of uncompressed code. If your app is close, minify the build:
+Cloudflare accepts up to 64 MiB of uncompressed code. A new app already minifies its build. In a converted app, turn it on:
 
 ```ts title="vite.config.ts (excerpt)"
 nitro({ preset: 'cloudflare-module', minify: true })

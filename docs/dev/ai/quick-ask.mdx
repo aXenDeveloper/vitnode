@@ -99,7 +99,7 @@ Both action keys start with `@vitnode/core:`. The API also accepts the `simplify
 | :-- | :-- |
 | Context | The selection (up to 8,000 characters) plus up to 1,500 characters before and after it, never the whole document |
 | Cost | With a selection, the prompt shows the reservation bound, _"Up to N AI points"_, not a price |
-| Stop | Before any text arrives, charges nothing. After text has streamed in, counts as a run |
+| Stop | Counts as a run and charges points, even before any text arrives. See [What a stopped stream costs](/docs/dev/ai/streaming#what-a-stopped-stream-costs) |
 | Output | Paragraphs and hard breaks. Lines all starting with `- ` become a bulleted list, a Markdown table becomes a table of plain-text cells. Never parsed as HTML, so no markup, links or scripts |
 | Feedback | **Done** on the new text counts as accepted. **Undo**, **Retry** or keeping the original counts as rejected |
 | Saving | Nothing is saved until you save the form |

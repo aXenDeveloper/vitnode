@@ -40,9 +40,6 @@ export const staffPermissions = defineStaffPermissions(manifest, {
   admin: {
     corrections: ["can_create"],
   },
-  moderator: {
-    widgets: ["can_edit"],
-  },
 });
 ```
 
@@ -326,7 +323,7 @@ Deleting the list's key is not enough: a reader that loaded the old rows just be
 
 `setIfMissing` creates the first token atomically (`SET NX`), so an earlier reader cannot overwrite the writer's token. Tokens are random, and the generation outlives the lists (24 hours against 600 seconds), so a lost generation never brings an old list back.
 
-The generation move and the event are outside the transaction. If the process dies after the commit, or Redis rejects the generation write, the correction is still stored and announced, but listeners miss it and the cached list lives out its 600-second TTL. Events are not durable; work that must happen goes in the queued task. Without a cache store, every read goes to the database.
+The generation move and the event are outside the transaction. If the process dies after the commit, or Redis rejects the generation write, the correction is still stored and announced, but listeners miss it and the cached list lives out its 600-second TTL. Events are not durable; work that must happen goes in the queued task. Without Redis, each API process keeps both entries in its own memory for at most 15 seconds.
 
 </Step>
 

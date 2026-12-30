@@ -40,7 +40,7 @@ handler: async (c, { pinnedUntil }) => {
 
 Passing a `Date` to `emit` is a compile error, and so is `z.date()` in an event schema. `EventInput<typeof event>` and `EventPayload<typeof event>` name the two types.
 
-Core's dated fields work the same way: `moderation.sanction.applied` takes `endsAt`, and Content Engine events take `publishedAt`, `scheduledFor` and `hiddenAt`, all as ISO strings. Their listeners get `Date` values.
+Core's dated fields work the same way: `moderation.sanction.applied` takes `endsAt`, and Content Engine events take `publishedAt`, `scheduledFor`, `hiddenAt` and `closedAt`, all as ISO strings. Their listeners get `Date` values.
 
 ## Validation failures and delivery failures
 

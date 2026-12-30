@@ -234,7 +234,7 @@ Set `sensitive: true` in `send()` for messages containing secrets. VitNode alrea
 
 To enable encrypted retries, generate a dedicated key with `openssl rand -hex 32`. Store the same value in the `VITNODE_EMAIL_QUEUE_KEY` secret on every API and queue worker. Keep the key outside PostgreSQL. Drain pending jobs before rotating it.
 
-Request a password reset with a test account. Check that the link arrives and that **Debug Panel → Queue** shows a completed `send-email` job. Jobs queued before the upgrade retain their original payload until delivery or cleanup.
+Request a password reset with a test account. Check that the link arrives and that **Debug Panel → Queue** shows a completed `send-email` job.
 
 `build()` then `deliver()` skips the queue and waits for the provider. Use it only when the route must know the outcome, because a failure is then the route's problem:
 
@@ -358,6 +358,7 @@ A template that builds its own `<Html>` instead of using `DefaultTemplateEmail` 
   type={{
     content: {
       description: "Returns the email's React tree from the template props. Ignored when `html` is given.",
+      required: true,
       type: "(props: DefaultTemplateEmailProps) => ReactNode",
     },
     subject: {
@@ -379,5 +380,10 @@ A template that builds its own `<Html>` instead of using `DefaultTemplateEmail` 
     },
     replyTo: { description: "The Reply-To address.", type: "string" },
     html: { description: "Ready-made HTML, sent as is instead of rendering `content`.", type: "string" },
+    sensitive: {
+      description: "For messages with secrets: encrypts the queued message, or sends it directly when no queue key is set.",
+      type: "boolean",
+      default: "false",
+    },
   }}
 />

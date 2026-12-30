@@ -212,6 +212,10 @@ Use them to award a "first follower" badge, or sync the follow graph to a recomm
 ```ts
 import {
   profileFieldArchivedEvent,
+  profileFieldCategoryCreatedEvent,
+  profileFieldCategoryDeletedEvent,
+  profileFieldCategoryReorderedEvent,
+  profileFieldCategoryUpdatedEvent,
   profileFieldCreatedEvent,
   profileFieldDeletedEvent,
   profileFieldReorderedEvent,
@@ -245,6 +249,8 @@ Use them to refresh a plugin cache keyed by profile answers, or to notify a CRM 
 import {
   roleCreatedEvent,
   roleDeletedEvent,
+  roleSanctionAppliedEvent,
+  roleSanctionRevokedEvent,
   roleUpdatedEvent,
 } from '@vitnode/api/events/roles'
 ```

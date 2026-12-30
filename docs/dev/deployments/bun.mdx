@@ -15,7 +15,7 @@ VitNode runs on [Bun](https://bun.com) in development and production. The app bu
 
 ## Create a Bun app
 
-Answer **Bun** to "Where to deploy?" when you create the app. The option appears only when Bun is installed, and is the default when Bun is your package manager.
+Answer **Bun** to "Where do you want to deploy?" when you create the app. You can pick it only when Bun is installed, and is the default when Bun is your package manager.
 
 <Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Create a Bun app">
 
@@ -40,7 +40,7 @@ Any package manager can install the packages; the runtime is a separate choice. 
 | App `dev` / `build`  | `vitnode dev`, `vitnode build`     | `bun --bun vitnode dev`, `bun --bun vitnode build`    |
 | App `vite.config.ts` | Nitro's default Node server        | `nitro({ preset: "bun" })`                            |
 | API entry            | `@hono/node-server` and `ws`       | `export default { fetch, websocket }` with `@hono/bun` |
-| API `build`          | `tsc` into `dist`                  | None, Bun runs `src/index.ts`                         |
+| API `build`          | `vitnode build` into `dist`        | None, Bun runs `src/index.ts`                         |
 | `package.json`       | `"vitnode": { "runtime": "node" }` | `"vitnode": { "runtime": "bun" }`                     |
 
 `start` stays `vitnode start` in both. It reads the build's preset, or the API's `vitnode.runtime`, and starts the server with the matching runtime.

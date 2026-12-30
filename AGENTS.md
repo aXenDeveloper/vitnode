@@ -71,7 +71,7 @@ Every plugin exports a frontend half (`src/config.tsx` → `buildPlugin` from `@
 
 - `fetcher` from `@vitnode/core/tanstack/fetcher` is universal (SSR + browser) — never hand-roll `createIsomorphicFn().server().client()` for a fetch. Calls name the plugin: `fetcher({ plugin: "@vitnode/core", method: "get", module: "users", path: "/devices" })`; plugin/module/path/method/args/response are all inferred from `ApiPluginRegistry` (`@vitnode/api/lib/fetcher/registry`) and invalid combinations are compile errors. Write the route inline at the call site; never annotate the result; `args` is required exactly when the route has a body/params/query; `captchaToken` for captcha-gated routes.
 - `@vitnode/core/tanstack/fetcher/server` only for genuinely server-only work (server functions, cookie relay, cron, secrets, another origin). `rawFetcher` only for generated Content Engine admin modules; content types' public routes are typed as `module: "content/<publicApi.path>"`.
-- Client/SSR caching is TanStack Query: invalidate with `queryClient.invalidateQueries`; warm loaders with `queryClient.query({ ...options, staleTime: "static" })` (`infiniteQuery` for feeds). `ensureQueryData`/`fetchQuery`/`prefetchQuery` are deprecated. Server-side cache is `c.get("cache")` (Redis when `REDIS_URL` is set, otherwise a no-op).
+- Client/SSR caching is TanStack Query: invalidate with `queryClient.invalidateQueries`; warm loaders with `queryClient.query({ ...options, staleTime: "static" })` (`infiniteQuery` for feeds). `ensureQueryData`/`fetchQuery`/`prefetchQuery` are deprecated. Server-side cache is `c.get("cache")` (Redis when `REDIS_URL` is set, otherwise in process memory for at most 15 seconds).
 
 ### Performance and regression checks
 

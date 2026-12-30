@@ -101,8 +101,8 @@ Recovery codes and passkeys keep working, so someone guessing codes can't lock t
 
 <Callout type="info" title="Locked out">
   A member who lost both the app and the recovery codes can ask staff to use
-  **Security → Two-factor sign-in → Reset 2FA** on the AdminCP member page. It
-  needs `admin.users.can_reset_mfa` (plus `can_edit_admin` for a staff account),
+  **Password & passkeys → Two-factor sign-in → Reset 2FA** on the AdminCP member page. It
+  needs `users:can_reset_mfa` (plus `users:can_edit_admin` for a staff account),
   is written to the [activity log](/docs/dev/audit-logs) and notifies the member.
 </Callout>
 
@@ -124,8 +124,8 @@ Staff routes live under `/api/@vitnode/core/admin/users` and need an AdminCP ses
 
 | Method   | Path        | Staff permission            | Answers                                    |
 | :------- | :---------- | :-------------------------- | :----------------------------------------- |
-| `GET`    | `/{id}/mfa` | `admin.users.can_view`      | `200 { enabledAt, recoveryCodesLeft }`     |
-| `DELETE` | `/{id}/mfa` | `admin.users.can_reset_mfa` | `200 { ok: true }`; `409` when it's not on |
+| `GET`    | `/{id}/mfa` | `users:can_view`      | `200 { enabledAt, recoveryCodesLeft }`     |
+| `DELETE` | `/{id}/mfa` | `users:can_reset_mfa` | `200 { ok: true }`; `409` when it's not on |
 
 The `DELETE` also needs [Confirm it's you](/docs/dev/working-with-users/confirm-identity#api-routes), where the `/confirm` routes are listed. AdminCP setup routes are on [Require two-factor sign-in](/docs/dev/working-with-users/two-factor-policy#api-routes).
 

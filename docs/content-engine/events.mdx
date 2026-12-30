@@ -103,6 +103,8 @@ The events depend on what the definition enables. `newsroom.category` declares o
 | `duplicated`                | `{ actorUserId, contentId, contentTypeId, sourceId }`                                           | `duplication`                  |
 | `hidden`                    | `{ actorUserId, contentId, hiddenAt }`                                                          | `visibility`                   |
 | `unhidden`                  | `{ actorUserId, contentId }`                                                                    | `visibility`                   |
+| `closed`                    | `{ actorUserId, contentId, closedAt }`                                                          | `close`                        |
+| `reopened`                  | `{ actorUserId, contentId }`                                                                    | `close`                        |
 | `moved`                     | `{ actorUserId, contentId, field, from, to }`                                                   | `move`                         |
 | `attribution_changed`       | `{ contentId, field }`                                                                          | `historicalAttribution`        |
 
@@ -118,7 +120,7 @@ Field-by-field descriptions are in [Built-in events](/docs/dev/events/built-in-e
 | `contentId` | Typed by the [id strategy](/docs/content-engine/id-strategy): `number` for `serial`, `string` for `uuid` and `bigint`. A bigint arrives as its exact decimal string |
 | `changedFields` | Only fields whose value actually changed, typed as the content type's field names. On translation events, localized fields only |
 | `publishedAt` | When the record first went live. Never rewritten |
-| Dates (`publishedAt`, `scheduledFor`, `hiddenAt`) | Listeners get a `Date`. `emitContentEvent` takes a `Date` and sends an ISO string |
+| Dates (`publishedAt`, `scheduledFor`, `hiddenAt`, `closedAt`) | Listeners get a `Date`. `emitContentEvent` takes a `Date` and sends an ISO string |
 | `scheduledBy`, `scheduleId` | Set only when a schedule fired the change. `actorUserId` on `scheduled` is the later `scheduledBy` |
 | `restored` | Replaces `updated` for a rollback. Handle both if you track field changes |
 | `hidden`, `unhidden` | Never replace `published` or `unpublished`: [hiding](/docs/content-engine/content-visibility) doesn't change the status |

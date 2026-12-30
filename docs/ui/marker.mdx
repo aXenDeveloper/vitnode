@@ -68,10 +68,14 @@ Keep separator labels short. The lines only get the space the label leaves.
 Set `tone` when the note carries good or bad news. Colors match `Alert` and
 `Badge`, mixed toward the foreground to stay readable in both themes.
 
+```ts
+import { CheckCircleIcon } from '@phosphor-icons/react/ssr'
+```
+
 ```tsx
 <Marker tone="success">
   <MarkerIcon>
-    <CircleCheck />
+    <CheckCircleIcon aria-hidden weight="duotone" />
   </MarkerIcon>
   <MarkerContent>Build passed</MarkerContent>
 </Marker>

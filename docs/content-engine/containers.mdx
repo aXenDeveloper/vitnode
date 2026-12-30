@@ -99,6 +99,7 @@ Every container already has `id`, `parentId`, `name`, `slug`, `position` and `de
 | `delivery`     | `{ path: string; indexPath?: string }` \| `false` | No       | off                              | `path` is a container's public page, with exactly one `:slug`, such as `"/forum/:slug"`. `indexPath` lists the collection. The AdminCP previews and links both     |
 | `policies`     | `{ defaults?; contentTypes? }` \| `false`         | No       | off                              | Per-container publishing rules. See [Publishing rules](/docs/content-engine/container-policies)                                                                     |
 | `access`       | `true` \| `{ defaults }`                          | No       | off                              | Per-container view, read, create, reply and download rules. See [Access rules](/docs/content-engine/access)                                                                 |
+| `redirectField` | field name                                       | No       | off                              | A nullable `field.text()` holding a URL. A container with one set is a link and takes no new records |
 | `follow`       | `boolean`                                         | No       | `false`                          | Members follow a container to hear about new records. Needs `publicApi`. See [Follow containers](/docs/content-engine/container-follows)                             |
 
 `admin` options:
@@ -340,7 +341,8 @@ curl http://localhost:3000/api/newsroom/content/desks
         "description": "Parliament, parties and policy",
         "color": "#2563eb",
         "icon": null
-      }
+      },
+      "access": { "canView": true, "canRead": true, "canCreate": true, "canComment": true, "canDownloadAttachments": true }
     },
     {
       "id": 2,
@@ -349,13 +351,14 @@ curl http://localhost:3000/api/newsroom/content/desks
       "slug": "elections",
       "position": 0,
       "depth": 2,
-      "metadata": { "description": null, "color": null, "icon": null }
+      "metadata": { "description": null, "color": null, "icon": null },
+      "access": { "canView": true, "canRead": true, "canCreate": true, "canComment": true, "canDownloadAttachments": true }
     }
   ]
 }
 ```
 
-Items come in tree order: each parent, then its subtree. `metadata` holds only `publicApi.fields`; an unset value is `null`. [Container pages](/docs/content-engine/container-frontend) turns this into pages.
+Items come in tree order: each parent, then its subtree. `metadata` holds only `publicApi.fields`; an unset value is `null`. `access` holds the viewer's [access flags](/docs/content-engine/access-api#access-flags), all `true` without access rules. [Container pages](/docs/content-engine/container-frontend) turns this into pages.
 
 ## Definition errors
 
@@ -370,7 +373,7 @@ Items come in tree order: each parent, then its subtree. `metadata` holds only `
 | A field with `unique` or `ai`                                              | ``Field "x" is `unique: true` `` / ``Field "x" has `ai` ``                     |
 | `follow: true` without `publicApi`                                         | ``follow needs `publicApi` ``                                                  |
 | `maxDepth` below 2 or above 10                                             | `hierarchy.maxDepth must be a whole number from 2 to 10.`                      |
-| `publicApi.fields` naming an unknown or built-in field                     | `publicApi.fields references unknown field "x".`                               |
+| `publicApi.fields` naming an unknown field                                 | `publicApi.fields references unknown field "x".`                               |
 | Two collections with one id or one `admin.path`                            | `Duplicate container definition id` / `AdminCP path "x" is claimed by both`    |
 | A collection and a content type sharing a public path or permission module | `Public path "x" is claimed by both` / `Permission module "x" is used by both` |
 | Two `field.container()` in one content type                                | `Content type declares 2 container fields`                                     |

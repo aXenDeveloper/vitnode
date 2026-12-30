@@ -58,7 +58,7 @@ handler: async c => {
 },
 ```
 
-All five `c.get("realtime")` methods go through the hub. A push is fire-and-forget: the request's `waitUntil` keeps it alive, and a failure is logged, not thrown or retried.
+Every `c.get("realtime")` method goes through the hub. A push is fire-and-forget: the request's `waitUntil` keeps it alive, and a failure is logged, not thrown or retried.
 
 Code outside a request or socket event, such as a `scheduled` handler or a queue consumer, needs a scope. Open one with `runWithVitNodeCloudflare`:
 
@@ -87,8 +87,6 @@ Without it, a push logs `Realtime was used outside a VitNode execution scope` an
 3. As the admin, react to one of the member's posts. The member's notification bell updates without a reload; the admin's does not.
 4. Sign the member out in another tab of the same browser. Its socket closes with code `1008` (`Session revoked`) and reconnects as a guest.
 5. Sign the member in again, leave every tab idle for two minutes so the hub hibernates, then react to another of their posts. The bell still updates.
-
-The VitNode repository's `scripts/cloudflare-smoke/` runs these checks and more against a generated app, with one hub or several shards.
 
 ## Hibernation and costs
 

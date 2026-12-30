@@ -36,7 +36,8 @@ Add the item's label and the dialog's strings to the locale file:
     "report_dialog": {
       "title": "Report {name}?",
       "desc": "Moderators will review this member's recent activity.",
-      "submit": "Send report"
+      "submit": "Send report",
+      "sent": "Report sent"
     }
   }
 }
@@ -82,7 +83,7 @@ export const ReportDialog = ({
           onSubmit={async ({ onClose }) => {
             // Call your plugin's API with `fetcher` here.
             onClose()
-            toast.success(t('submit'))
+            toast.success(t('sent'), { description: user.name })
           }}
           textSubmit={
             <>
