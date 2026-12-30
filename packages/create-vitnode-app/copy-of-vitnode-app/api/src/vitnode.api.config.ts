@@ -28,7 +28,7 @@ export const vitNodeApiConfig = buildApiConfig({
     relations: coreRelations,
   }),
   // Redis is opt-in: only enabled when REDIS_URL is set. Without it the cache
-  // is a no-op, the rate limiter uses in-memory storage, and WebSockets run in
+  // lives in process memory, the rate limiter uses in-memory storage, and WebSockets run in
   // single-instance mode.
   redis: process.env.REDIS_URL
     ? { url: process.env.REDIS_URL, password: process.env.REDIS_PASSWORD }

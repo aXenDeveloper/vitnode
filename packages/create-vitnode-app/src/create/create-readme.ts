@@ -60,7 +60,7 @@ then run \`${run} check:cloudflare\` (a dry run) and
 \`Dockerfile\` builds the production image and \`docker-compose.prod.yml\` runs
 it with PostgreSQL, Redis and a one-off migration job. Put
 \`POSTGRES_PASSWORD\`, \`REDIS_PASSWORD\`, \`VITNODE_WEB_URL\` and \`CRON_SECRET\`${
-      mode === "apiMonorepo" ? " (and `VITNODE_API_URL`)" : ""
+      mode === "singleApp" ? "" : " (and `VITNODE_API_URL`)"
     }
 in \`.env.production\`, then:
 

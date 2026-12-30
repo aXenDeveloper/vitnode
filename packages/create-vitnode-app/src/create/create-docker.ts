@@ -398,7 +398,12 @@ x-server-env: &server-env
   POSTGRES_URL: postgresql://\${POSTGRES_USER:-vitnode}:\${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@database:5432/\${POSTGRES_DB:-vitnode}
   REDIS_URL: redis://cache:6379
   REDIS_PASSWORD: \${REDIS_PASSWORD:?Set REDIS_PASSWORD}
-  VITNODE_WEB_URL: \${VITNODE_WEB_URL:?Set VITNODE_WEB_URL to the site's public origin}
+  VITNODE_WEB_URL: \${VITNODE_WEB_URL:?Set VITNODE_WEB_URL to the site's public origin}${
+    layout.api
+      ? `
+  VITNODE_API_URL: \${VITNODE_API_URL:?Set VITNODE_API_URL to the API's public origin}`
+      : ""
+  }
   CRON_SECRET: \${CRON_SECRET:?Set CRON_SECRET to a long random string}
   # 0 when visitors reach the container directly, 1 behind one reverse proxy.
   # Above 0, anyone who reaches the port around the proxy can forge an address.
