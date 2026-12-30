@@ -171,8 +171,8 @@ export const vitNodeApiConfig = buildApiConfig({
       // TwitterSSOApiPlugin({ clientId: process.env.TWITTER_CLIENT_ID, clientSecret: process.env.TWITTER_CLIENT_SECRET }),
     ],
   },
-  // Bot protection on the routes that declare `withCaptcha` - register, log in,
-  // reset password. Unlike the SSO adapters above, it is *not* inert without its
+  // Bot protection on the routes that declare `withCaptcha` - register, resend
+  // the confirmation email, reset password. Unlike the SSO adapters above, it is *not* inert without its
   // keys: every one of those routes then rejects the request, so switching it on
   // without setting both keys locks people out of registration.
   //

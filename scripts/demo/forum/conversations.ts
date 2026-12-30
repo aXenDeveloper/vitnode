@@ -617,10 +617,10 @@ Za miesiąc powtarzamy. Napisz w odpowiedzi, która sobota ci pasuje i czy chces
       },
       {
         by: "nadia",
-        text: "Pinned for a week so nobody misses the date. Thanks for organising, everyone.",
+        text: "Going straight into my calendar so I don't miss the next one. Thanks for organising, everyone.",
         translation: {
           locale: "pl",
-          text: `Przypinam na tydzień, żeby nikt nie przegapił daty. Dzięki wszystkim za organizację.`,
+          text: `Od razu wpisuję do kalendarza, żeby nie przegapić następnego. Dzięki wszystkim za organizację.`,
         },
         react: { like: 3 },
       },
@@ -880,10 +880,10 @@ Tego będę używać bardzo często.`,
       },
       {
         by: "nadia",
-        text: "If something doesn't look the way you expect, post here and we'll take a look.",
+        text: "If something doesn't look the way you expect, start a topic and we'll take a look.",
         translation: {
           locale: "pl",
-          text: `Jeśli coś wygląda inaczej, niż się spodziewasz, napisz tutaj, a zerkniemy.`,
+          text: `Jeśli coś wygląda inaczej, niż się spodziewasz, załóż temat, a zerkniemy.`,
         },
         react: { like: 2 },
       },
@@ -1916,7 +1916,7 @@ AeroPress i French press robiłem według tych dwóch technik i obie biją na g�
 
 ---
 
-Thanks to @maya for the espresso row and @jonas for cold brew.`,
+Thanks to @maya for the espresso row and @dev for cold brew.`,
     translation: {
       locale: "pl",
       title: "Ściągawka z proporcji - każda metoda w jednej tabeli",
@@ -1941,7 +1941,7 @@ Thanks to @maya for the espresso row and @jonas for cold brew.`,
 
 ---
 
-Za wiersz o espresso dziękuję @maya, a za cold brew @jonas.
+Za wiersz o espresso dziękuję @maya, a za cold brew @dev.
 
 **Edycja:** kawiarka, na prośbę @priya:
 
@@ -1999,7 +1999,7 @@ W końcu ktoś to powiedział. Przeszedłem na filtrowaną wodę i moje ~~okropn
         react: { haha: 3, like: 2 },
       },
       {
-        by: "jonas",
+        by: "dev",
         text: "Happy to be credited for the easiest row in the table 😄",
         translation: {
           locale: "pl",
@@ -2037,7 +2037,7 @@ Widzę, co tu zrobiłeś.`,
     followers: ["tomasz", "hana"],
     text: `My brew notes lived on sticky notes until the sticky notes fell into the sink. So now it's a script.
 
-It takes the dose, the water and a refractometer reading, and tells me the extraction:
+It takes the dose, the weight of the brew and a refractometer reading, and tells me the extraction:
 
 \`\`\`python brew.py
 # Extraction yield, in percent
@@ -2292,7 +2292,7 @@ Verdict: iced filter for black coffee, cold brew for milk. Both stay in the rota
       text: `Po moim temacie o cold brew @tomasz ciągle powtarzał, że mrożony przelew jest lepszy. Zaparzyłem więc oba z tych samych ziaren.
 
 **Cold brew** (1:5, 18 godzin, rozcieńczony 1:1): gładki, czekoladowy, mało kwasowy, trochę płaski.
-**Mrożony przelew** (parzony na gorąco prosto na lód): jaśniejszy, bardziej aromatyczny, smakuje jak ziarno.
+**Mrożony przelew** (parzony na gorąco prosto na lód): żywszy, bardziej aromatyczny, smakuje jak ziarno.
 
 Tą metodą robiłem mrożony przelew:
 
@@ -2374,13 +2374,13 @@ Werdykt: mrożony przelew do czarnej, cold brew do mleka. Oba zostają na stałe
     daysAgo: 16,
     text: `I have a blade grinder and my coffee is inconsistent no matter what. What is the cheapest real improvement?
 
-I mostly make pour-over and AeroPress. Espresso is not in my budget right now.`,
+I mostly make pour-over and AeroPress. An espresso grinder is not in my budget right now.`,
     translation: {
       locale: "pl",
       title: "Z młynka ostrzowego na coś lepszego, za studenckie pieniądze",
       text: `Mam młynek ostrzowy i kawa za każdym razem wychodzi inaczej, cokolwiek zrobię. Jaka najtańsza zmiana naprawdę coś da?
 
-Robię głównie przelewy i AeroPress. Na espresso na razie mnie nie stać.`,
+Robię głównie przelewy i AeroPress. Na młynek do espresso na razie mnie nie stać.`,
     },
     replies: [
       {
@@ -2599,7 +2599,7 @@ Jak często, zależy od wody. Użyj odkamieniacza na bazie kwasku cytrynowego, a
 
 - [How espresso machines work](https://en.wikipedia.org/wiki/Espresso_machine)
 - [Why the grinder matters: burr grinders](https://en.wikipedia.org/wiki/Burr_mill)
-- @priya's thread about fast shots, a classic grinder problem.`,
+- @priya's thread about fast shots, a classic pressurised basket problem.`,
     translation: {
       locale: "pl",
       title: "Pierwszy ekspres do espresso: lista przed zakupem",
@@ -2626,19 +2626,19 @@ Jak często, zależy od wody. Użyj odkamieniacza na bazie kwasku cytrynowego, a
 
 - [Jak działają ekspresy do espresso](https://en.wikipedia.org/wiki/Espresso_machine)
 - [Dlaczego młynek ma znaczenie: młynki żarnowe](https://en.wikipedia.org/wiki/Burr_mill)
-- Temat o zbyt szybkim espresso, który założyła @priya, klasyczny kłopot z młynkiem.`,
+- Temat o zbyt szybkim espresso, który założyła @priya, klasyczny kłopot z sitkiem ciśnieniowym.`,
     },
     react: { like: 5, love: 1, thanks: 3, disagree: 1 },
     followers: ["ines", "hana", "sofia", "jonas"],
     replies: [
       {
         by: "priya",
-        text: `> Budget for a **grinder** too.
+        text: `> Avoid pressurised baskets if you want to learn.
 
 I wish I had read this a month ago. Learned it the hard way, as you all know 😅`,
         translation: {
           locale: "pl",
-          text: `> Zostaw budżet także na **młynek**.
+          text: `> Jeśli chcesz się uczyć, unikaj sitek ciśnieniowych.
 
 Szkoda, że nie przeczytałam tego miesiąc temu. Jak wszyscy wiecie, nauczyłam się na własnych błędach 😅`,
         },
@@ -2734,7 +2734,7 @@ Rested two days and brewed as pour-over. Bright and a little grassy, but *very* 
 
 ![Pierwsza partia, dwa dni po paleniu](beansPile)
 
-Po dwóch dniach odpoczynku zaparzyłem ją jako przelew. Jasna i trochę trawiasta, ale jak na pierwszy raz *całkiem* do picia. Na zewnątrz dym dało się znieść, ale nie próbujcie tego w małej kuchni.`,
+Po dwóch dniach odpoczynku zaparzyłem ją jako przelew. Żywa i trochę trawiasta, ale jak na pierwszy raz *całkiem* do picia. Na zewnątrz dym dało się znieść, ale nie próbujcie tego w małej kuchni.`,
     },
     react: { wow: 4, like: 5 },
     followers: ["oliver", "jonas"],
@@ -2798,7 +2798,7 @@ Po dwóch dniach odpoczynku zaparzyłem ją jako przelew. Jasna i trochę trawia
     suggestTags: ["Drum roaster"],
     daysAgo: 5,
     followers: ["jonas", "hana", "leo"],
-    text: `After a month of popcorn popper roasts, I got to use a small drum roaster at a local roastery. Totally different world.
+    text: `After a couple of popcorn popper roasts, I got to use a small drum roaster at a local roastery. Totally different world.
 
 ![Beans dropping into the cooling tray](coffeeRoaster)
 
@@ -2808,11 +2808,11 @@ Po dwóch dniach odpoczynku zaparzyłem ją jako przelew. Jasna i trochę trawia
 - Charged at 200 °C, first crack at 8:40.
 - Dropped at 10:30, about 1:50 of development.
 
-Much more even than anything I managed with the popper, and no chaff storm in the kitchen. Tasting it after three days of rest.`,
+Much more even than anything I managed with the popper, and no chaff storm on the balcony. Tasting it after three days of rest.`,
     translation: {
       locale: "pl",
       title: "Dziennik palenia nr 3: pierwsza partia w piecu bębnowym",
-      text: `Po miesiącu z maszynką do popcornu mogłem skorzystać z małego pieca bębnowego w lokalnej palarni. Zupełnie inny świat.
+      text: `Po kilku paleniach w maszynce do popcornu mogłem skorzystać z małego pieca bębnowego w lokalnej palarni. Zupełnie inny świat.
 
 ![Ziarna wysypujące się na tacę chłodzącą](coffeeRoaster)
 
@@ -2822,7 +2822,7 @@ Much more even than anything I managed with the popper, and no chaff storm in th
 - Wsyp przy 200 °C, pierwsze pęknięcie w 8:40.
 - Wysyp w 10:30, czyli jakieś 1:50 rozwinięcia.
 
-Dużo równiej niż cokolwiek, co udało mi się w maszynce, i bez burzy łusek w kuchni. Spróbuję po trzech dniach odpoczynku.
+Dużo równiej niż cokolwiek, co udało mi się w maszynce, i bez burzy łusek na balkonie. Spróbuję po trzech dniach odpoczynku.
 
 **Degustacja, dzień trzeci:** mleczna czekolada, czerwone jabłko, długi słodki finisz. Moje najlepsze palenie.
 
@@ -2843,7 +2843,7 @@ Dużo równiej niż cokolwiek, co udało mi się w maszynce, i bez burzy łusek 
         text: "I want to start with a popcorn popper first. Any guides you trust?",
         translation: {
           locale: "pl",
-          text: `Chcę najpierw zacząć od maszynki do popcornu. Znacie jakieś dobre poradniki?`,
+          text: `Chcę zacząć od maszynki do popcornu. Znacie jakieś dobre poradniki?`,
         },
       },
       {
@@ -3181,7 +3181,7 @@ Uśmiałam się, ale Kenia z palarni obok zmieniła moje zdanie. Żadnej cytryny
 | Smak | Zwykle oznacza |
 |---|---|
 | Kwaśny, trawiasty | Niedopalona kawa |
-| Kwaśny, jasny, słodki | Niedoekstrahowany napar |
+| Kwaśny, żywy, słodki | Niedoekstrahowany napar |
 | Owocowy, słodki, czysty | Dobra jasno palona, dobrze zaparzona |`,
         },
         react: { like: 5, wow: 4 },
@@ -3221,7 +3221,7 @@ Which feels extra fitting in this thread 😄`,
           locale: "pl",
           text: `@jonas tym razem to przesada i zespół już się odezwał. Poza tym dyskusja jest dobra, więc zostawiam ją otwartą. Przypomnienie z zasad:
 
-> Bądź miły. Każdy zaczynał od kwaśnego espresso.
+> Bądź życzliwy. Każdy zaczynał od kwaśnych espresso.
 
 W tym temacie pasuje to wyjątkowo 😄`,
         },
@@ -3613,7 +3613,7 @@ Odwiedź nasz sklep i zamów teraz, darmowa dostawa, najlepsze okazje każdego d
         description:
           "Spam - new account advertising a shop, posted in several places.",
       },
-      { by: "hana", description: "Looks like a scam shop." },
+      { by: "oliver", description: "Looks like a scam shop." },
     ],
     warning: {
       reason: "spam",
@@ -3795,7 +3795,7 @@ Po szczegóły napisz do mnie na Telegramie.`,
     translation: {
       locale: "pl",
       title: "Jaka proporcja cold brew na litrowy słoik?",
-      text: `W ten weekend robię pierwszą partię. Jakiej proporcji używacie na litrowy słoik i ile to maceruje?`,
+      text: `W ten weekend robię pierwszą partię. Jakiej proporcji używacie na litrowy słoik i ile to macerujecie?`,
     },
     replies: [
       {

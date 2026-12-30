@@ -803,7 +803,7 @@
         },
         "proposal": {
           "title": "A poll change is waiting for review",
-          "desc": "Proposed question: “{question}”. Readers see the current poll until it is applied.",
+          "desc": "Proposed question: “{question}”. Readers see the current poll until it’s applied.",
           "choices": "Proposed choices",
           "apply": "Apply change",
           "discard": "Discard change",
