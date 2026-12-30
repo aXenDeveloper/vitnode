@@ -59,7 +59,7 @@ class ServerTest(unittest.TestCase):
         for name in host.apps(self.cfg):
             port = 3000 if name == "app" else 8000
             services[name] = {"ports": [{"host_ip": "127.0.0.1", "target": port, "published": str(port)}]}
-        return {"services": services, "volumes": {s: {"name": "vitnode-server-" + s}
+        return {"services": services, "volumes": {s: {"name": "vitnode-server_" + s}
                                                  for s in ["uploads", "database"]}}
 
     def test_setup_strings(self):
