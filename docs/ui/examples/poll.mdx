@@ -1,0 +1,46 @@
+---
+title: Poll
+description: Collect up to two topic choices for a community workshop.
+---
+
+Keep the selected IDs in the parent so readers can change their answers before
+submitting a vote.
+
+## Usage
+
+```tsx
+import { useState } from 'react'
+import { Poll } from '@vitnode/core/components/ui/poll'
+
+export function PollExample() {
+  const [choices, setChoices] = useState<number[]>([])
+
+  return (
+    <>
+      <Poll
+        aria-label="Which topics should we cover?"
+        options={[
+          { id: 1, label: 'Forms' },
+          { id: 2, label: 'Testing' },
+          { id: 3, label: 'Themes' },
+        ]}
+        labels={{ votes: count => count + ' votes', yourChoice: 'Your choice' }}
+        value={choices}
+        maxChoices={2}
+        onValueChange={setChoices}
+      />
+      <output>{choices.length} of 2 selected</output>
+    </>
+  )
+}
+```
+
+## Check the result
+
+Choose two topics, deselect one and pick a replacement. The array contains option
+IDs. Submit them separately and pass `results` only when the viewer may see vote
+counts.
+
+## Related
+
+- [Activity Feed](/docs/ui/examples/activity-feed)

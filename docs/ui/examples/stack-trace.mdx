@@ -1,0 +1,37 @@
+---
+title: Stack Trace
+description: Inspect individual JavaScript frames and switch to the full log for context.
+---
+
+Pass the error message and stack frames together as one string. Keep the original
+line breaks.
+
+## Usage
+
+```tsx
+import { StackTrace } from '@vitnode/core/components/ui/stack-trace'
+
+export function StackTraceExample() {
+  return (
+    <StackTrace
+      framesLabel="Frames"
+      rawLabel="Full log"
+      value={[
+        'Error: Missing title',
+        '    at parseRow (/app/import.js:12:8)',
+        '    at run (/app/job.js:24:3)',
+      ].join('\n')}
+    />
+  )
+}
+```
+
+## Check the result
+
+Open **Full log** to see the original message and both calls. Unrecognized logs and
+logs over 500 lines fall back to plain text. Redact sensitive details before passing
+the log to the browser.
+
+## Related
+
+- [Run Logs](/docs/ui/examples/run-logs)

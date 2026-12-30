@@ -1,0 +1,39 @@
+---
+title: Spend Breakdown
+description: Explore how much each AI feature contributes to the monthly bill.
+---
+
+Group charges by feature and supply a currency formatter. The example splits one
+month of spending between summaries and translations.
+
+## Usage
+
+```tsx
+import { SpendBreakdown } from '@vitnode/core/components/ui/spend-breakdown'
+
+export function SpendBreakdownExample() {
+  return (
+    <SpendBreakdown
+      title="March AI spending"
+      caption="Cost by feature"
+      emptyLabel="No usage recorded"
+      formatter={
+        new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
+      }
+      items={[
+        { label: 'Summaries', value: 9 },
+        { label: 'Translations', value: 3 },
+      ]}
+    />
+  )
+}
+```
+
+## Check the result
+
+Select Summaries to inspect its 75% share. Select it again to return to the $12
+total. Convert every item to one currency before passing it to the chart.
+
+## Related
+
+- [Cost Estimate](/docs/ui/examples/cost-estimate)

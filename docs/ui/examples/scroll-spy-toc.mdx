@@ -1,0 +1,62 @@
+---
+title: Scroll-spy TOC
+description: Highlight the current heading in a table of contents as the reader scrolls.
+---
+
+Match each heading ID to an element in the article. The reader tracks which section
+is visible and passes its ID to `ScrollSpyToc`.
+
+## Usage
+
+```tsx
+import { useEffect, useState } from 'react'
+import { ScrollSpyToc } from '@vitnode/core/components/ui/scroll-spy-toc'
+
+export function ScrollSpyTocExample() {
+  const headings = [
+    { id: 'install', level: 2, title: 'Install' },
+    { id: 'verify', level: 3, title: 'Verify the installation' },
+  ] as const
+  const [active, setActive] = useState('install')
+
+  useEffect(() => {
+    const update = () => {
+      const second = document.getElementById('verify')
+      setActive(
+        second && second.getBoundingClientRect().top <= 48
+          ? 'verify'
+          : 'install',
+      )
+    }
+    update()
+    window.addEventListener('scroll', update)
+    return () => window.removeEventListener('scroll', update)
+  }, [])
+
+  return (
+    <div className="grid grid-cols-[minmax(6rem,10rem)_minmax(0,1fr)] gap-4">
+      <nav aria-label="On this page" className="sticky top-4 self-start">
+        <ScrollSpyToc headings={headings} activeId={active} />
+      </nav>
+      <article className="wrap-anywhere">
+        <section className="min-h-screen">
+          <h2 id="install">Install</h2>
+        </section>
+        <section className="min-h-screen">
+          <h3 id="verify">Verify the installation</h3>
+        </section>
+      </article>
+    </div>
+  )
+}
+```
+
+## Check the result
+
+Follow the second link, then scroll back to Install. The active marker follows the
+section at the top. With Fumadocs, pass the active heading ID from the reader in
+place of this scroll listener. Use `lastActiveId` to mark a range.
+
+## Related
+
+- [Tree View](/docs/ui/examples/tree-view)
