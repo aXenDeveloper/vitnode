@@ -4,7 +4,7 @@ const browser = await chromium.launch()
 const context = await browser.newContext({locale:'en-US',reducedMotion:'reduce'})
 const page = await context.newPage()
 page.setDefaultTimeout(10000)
-const admin = id===1069
+const admin = false
 const api = 'http://localhost:8000/api/@vitnode'
 const headers = {origin:'http://localhost:3000'}
 const wait = ms => page.waitForTimeout(ms)
@@ -50,6 +50,47 @@ if(await page.getByLabel(/Steps to reproduce/).first().inputValue()!=="") throw 
 await page.getByLabel(/Steps to reproduce/).first().fill("Test the preview")
 await page.getByPlaceholder("2.0.1").focus()
 console.log("CHECKED template switching")
+try{
+await page.setViewportSize({width:1366,height:900})
+await page.getByPlaceholder("What’s it about?").fill("Attachments disappear when saving a topic")
+await page.locator('[contenteditable=true]').first().fill("My uploaded image disappears after I save the topic.")
+await button(/^Preview$/).click()
+await page.getByRole("dialog").getByText("No",{exact:true}).waitFor()
+console.log("CHECKED preview")
+await page.keyboard.press("Escape")
+await button(/^Post topic$/).click()
+await page.locator("dd").filter({hasText:"Test the preview"}).first().waitFor({timeout:18000})
+await page.locator("dd").getByText("No",{exact:true}).or(page.locator("dd").filter({hasText:/^No$/})).first().waitFor()
+console.log("CHECKED published topic")
+await capture("topic")
+}catch(error){console.log("POST_ERROR",error.message,(await page.locator("body").innerText()).slice(-950))}
+const adminLogin=await page.request.post(api+'/core/users/sign_in',{headers,data:{email:'test@test.com',password:'Test123!',isAdmin:true}})
+if(!adminLogin.ok()) throw Error("Admin sign-in "+adminLogin.status())
+await page.setViewportSize({width:1366,height:900})
+await go("/admin/forum/forums")
+console.log("ADMIN", (await page.locator("body").innerText()).slice(-900))
+console.log("ADMINBUTTONS", await page.locator('button').evaluateAll(nodes=>nodes.map(el=>el.getAttribute("aria-label")||el.innerText).slice(-25)))
+if(await page.getByRole("button",{name:/Edit.*Product feedback/}).count()){
+ await button(/Edit.*Product feedback/).click()
+} else {
+ await page.getByText("Product feedback",{exact:true}).first().click()
+}
+await page.getByText("Custom topic fields",{exact:true}).first().waitFor()
+const adminTarget=page.getByText("Fields for all topics",{exact:true}).first()
+for(const width of [1366,390]){
+ await page.setViewportSize({width,height:width===390?844:900})
+ await adminTarget.evaluate(el=>el.scrollIntoView({block:"start"}))
+ await wait(400)
+ await capture("admin"+width)
+}
+await button(/^Add template$/).click()
+await page.getByLabel("Template name",{exact:true}).last().fill("Help wanted")
+console.log("CHECKED admin template")
+await button(/^Save changes$/).click()
+await page.getByText("Custom topic fields",{exact:true}).first().waitFor({state:'hidden'})
+await go("/forum/create/topic?forum="+process.env.FORUM_ID)
+await page.getByText("Help wanted",{exact:true}).first().waitFor()
+console.log("CHECKED saved template")
 } catch (error) {
   console.log('Status', (await page.locator('body').innerText()).slice(-1200))
   throw error

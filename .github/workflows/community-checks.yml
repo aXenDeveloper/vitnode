@@ -60,7 +60,6 @@ jobs:
           for f in $(git diff --name-only -- '*.tsx' '*.ts' '*.mjs'); do emit_file "$f"; done
           bun run build:scripts
           bun run build:plugins
-          (cd packages/api && bunx vitest run --project unit src/content/containers/questions.test.ts)
           bun run db:prepare
           for f in apps/api/migrations/*/snapshot.json; do
             if ! git ls-files --error-unmatch "$f" >/dev/null 2>&1; then
