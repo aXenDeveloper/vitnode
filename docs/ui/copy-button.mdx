@@ -1,6 +1,6 @@
 ---
 title: Copy Button
-description: A button that copies text to the clipboard, morphs its "Copy" label into "Copied" and shows a check mark.
+description: A button that copies text to the clipboard, rolls its "Copy" label to "Copied" and shows a check mark.
 icon: Copy
 ---
 
@@ -17,14 +17,14 @@ icon: Copy
     },
     children: {
       description:
-        'Replaces the "Copy" / "Copied" label and becomes the accessible name. A string label morphs whenever it changes.',
+        'Replaces the "Copy" / "Copied" label and becomes the accessible name. A string label rolls whenever it changes.',
       type: 'ReactNode',
     },
     animation: {
       description:
-        '`morph` shows a label that morphs from "Copy" to "Copied" and tints the button while copied. Icon sizes skip the label. `icon` swaps only the icon.',
-      type: 'icon | morph',
-      default: 'morph',
+        '`roll` shows a label that rolls from "Copy" to "Copied" and tints the button while copied. Icon sizes skip the label. `icon` swaps only the icon.',
+      type: 'icon | roll',
+      default: 'roll',
     },
     copied: { description: 'Controls the copied state.', type: 'boolean' },
     onCopiedChange: {
@@ -60,14 +60,13 @@ icon: Copy
 import { CopyButton } from '@vitnode/core/components/ui/copy-button'
 ```
 
-On click the "Copy" label morphs into "Copied" and the button tints. Shared
-letters stay in place; the others rise in or drop out. The copied state lasts
-for `delay` (2000ms), and each new copy restarts the timer.
+On click the "Copy" label rolls to "Copied" and the button tints. The copied
+state lasts for `delay` (2000ms), and each new copy restarts the timer.
 
 ## With your own label
 
-A string label morphs whenever it changes. Pair it with `copied` to morph your
-own wording.
+A string label rolls whenever it changes. Pair it with `copied` to roll between
+your own wording.
 
 ```tsx
 <CopyButton content={inviteLink} variant="secondary">
@@ -140,7 +139,7 @@ as a blocked clipboard.
 ## Accessibility
 
 - A polite live region announces "Copied".
-- With reduced motion, icons and the morph label only fade, and the check
+- With reduced motion, icons and the label only fade, and the check
   appears fully drawn.
 - A blocked clipboard (say, on plain HTTP) shows an error toast.
 - `event.preventDefault()` in your own `onClick` skips the copy.

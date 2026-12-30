@@ -697,9 +697,7 @@ export const ColorPickerPanel = ({
               aria-hidden
               className="text-muted-foreground size-3.5"
             />
-            <ActionSwapText animation="roll" value={format}>
-              {formatLabel}
-            </ActionSwapText>
+            <ActionSwapText value={format}>{formatLabel}</ActionSwapText>
           </Button>
 
           {format === "hex" ? (

@@ -1,12 +1,12 @@
 ---
 title: Action Swap
-description: Animate a button's icon and label when its state changes, while the button's width glides to fit.
+description: Roll a button's icon and label to the next state, while the button's width glides to fit.
 icon: Repeat
 ---
 
 Action Swap animates a button from one state to the next, like Follow →
-Following or Pin → Unpin. The new icon and label replace the old ones in place,
-and the width glides instead of jumping.
+Following or Pin → Unpin. The old icon and label slide up and out, the new ones
+rise into their place, and the width glides instead of jumping.
 
 ## Preview
 
@@ -18,11 +18,6 @@ and the width glides instead of jumping.
         'The states the button steps through: `{ id, label, icon?, ariaLabel? }`.',
       type: 'ActionSwapItem[]',
       required: true,
-    },
-    animation: {
-      description: 'How the icon and label swap.',
-      type: 'blur | roll | cascade | morph',
-      default: 'blur',
     },
     variant: {
       description: 'Button variant.',
@@ -163,18 +158,6 @@ import { ListIcon, SquaresFourIcon } from '@phosphor-icons/react/ssr'
 Pass `value` to control it, or `cycle={false}` to keep the item and handle the
 press yourself. `event.preventDefault()` in your `onClick` also skips the step.
 
-## Animations
-
-| Animation | Use it for                                                                      |
-| --------- | ------------------------------------------------------------------------------- |
-| `blur`    | The default. Most toggles: follow, pin, publish, show/hide.                     |
-| `roll`    | States that count up or move forward, like Send → Sent.                         |
-| `cascade` | A short, playful label. Rolls a string one letter at a time.                    |
-| `morph`   | Labels that share letters, like Copy → Copied. Shared letters glide into place. |
-
-`cascade` and `morph` need a plain string label. Icons and other labels play
-`roll`.
-
 ## When to use it
 
 - Use it when one button switches between two or more states and stays on
@@ -212,11 +195,6 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
       description: 'The icon or label for the current state.',
       type: 'ReactNode',
       required: true,
-    },
-    animation: {
-      description: 'How the old content leaves and the new content arrives.',
-      type: "'blur' | 'roll' | 'cascade' | 'morph'",
-      default: "'blur'",
     },
     className: { description: 'Classes on the wrapper.', type: 'string' },
   }}

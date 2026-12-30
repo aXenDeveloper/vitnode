@@ -23,14 +23,14 @@ type CopyButtonProps = Omit<
 > &
   VariantProps<typeof buttonVariants> & {
     /**
-     * `morph` shows a label that morphs letter by letter, keeping the letters
-     * "Copy" and "Copied" share, and tints the button while copied. Icon sizes
-     * skip the label. `icon` swaps only the icon. Defaults to `"morph"`.
+     * `roll` shows a label that rolls from "Copy" to "Copied" and tints the
+     * button while copied. Icon sizes skip the label. `icon` swaps only the
+     * icon. Defaults to `"roll"`.
      */
-    animation?: "icon" | "morph";
+    animation?: "icon" | "roll";
     /**
-     * Visible label. With `animation="morph"` it defaults to the translated
-     * "Copy" / "Copied" (except on icon sizes), and a string label morphs
+     * Visible label. With `animation="roll"` it defaults to the translated
+     * "Copy" / "Copied" (except on icon sizes), and a string label rolls
      * whenever it changes.
      */
     children?: React.ReactNode;
@@ -122,7 +122,7 @@ const CopiedCheck = ({
 
 /**
  * A button styled like {@link Button} that copies `content` to the clipboard,
- * swaps its icon for a check and morphs its "Copy" label into "Copied" while
+ * swaps its icon for a check and rolls its "Copy" label to "Copied" while
  * tinting itself. `variant` defaults to `"outline"`. Icon sizes show only the
  * icon, labelled "Copy" / "Copied" for screen readers. `animation="icon"` keeps
  * the plain icon swap. A failed copy shows an error toast.
@@ -132,7 +132,7 @@ const CopiedCheck = ({
  * <CopyButton aria-label="Copy install command" content={command} size="icon-sm" variant="ghost" />
  */
 function CopyButton({
-  animation = "morph",
+  animation = "roll",
   "aria-label": ariaLabel,
   children,
   className,
@@ -186,11 +186,12 @@ function CopyButton({
     }
   };
 
-  const isMorph = animation === "morph";
-  const showsMorphLabel = isMorph && !size?.startsWith("icon");
+  const isRoll = animation === "roll";
+  const showsRollLabel = isRoll && !size?.startsWith("icon");
   const hasLabel =
-    showsMorphLabel || (children !== undefined && children !== null);
+    showsRollLabel || (children !== undefined && children !== null);
   const stateLabel = isCopied ? t("copied") : t("copy");
+  const rollLabel = children ?? stateLabel;
 
   return (
     <MotionFeatures>
@@ -203,7 +204,7 @@ function CopyButton({
             size: size ?? (hasLabel ? "default" : "icon"),
           }),
           "relative",
-          isMorph &&
+          isRoll &&
             "data-copied:border-primary/30 data-copied:bg-primary/10 data-copied:text-primary data-copied:hover:bg-primary/15 data-copied:hover:text-primary",
           className,
         )}
@@ -236,12 +237,19 @@ function CopyButton({
             )}
           </m.span>
         </AnimatePresence>
-        {showsMorphLabel ? (
+        {showsRollLabel ? (
           <ActionSwapText
-            animation="morph"
-            value={isCopied ? "copied" : "copy"}
+            // A string is its own key, so a label that stays the same while
+            // copied doesn't roll into itself.
+            value={
+              typeof rollLabel === "string"
+                ? rollLabel
+                : isCopied
+                  ? "copied"
+                  : "copy"
+            }
           >
-            {children ?? stateLabel}
+            {rollLabel}
           </ActionSwapText>
         ) : (
           children

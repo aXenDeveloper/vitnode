@@ -5,6 +5,7 @@ import {
   type Transition,
   useInView,
   type UseInViewOptions,
+  type Variants,
 } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
@@ -13,7 +14,13 @@ import { MotionFeatures } from "@/components/motion-features";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { toGraphemes } from "@/lib/graphemes";
 
-import { ActionSwapText } from "./action-swap";
+import {
+  SWAP_BLUR,
+  SWAP_EXIT,
+  SWAP_FADE_VARIANTS,
+  SWAP_SPRING,
+  SwapTextFrame,
+} from "./swap-text-frame";
 import { textStagger } from "./text-stagger";
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
@@ -465,6 +472,25 @@ function TextSweep({
   );
 }
 
+const CASCADE_STAGGER = 0.025;
+
+const LETTER_VARIANTS: Variants = {
+  initial: { opacity: 0, y: "105%", filter: SWAP_BLUR },
+  animate: (delay: number) => ({
+    opacity: 1,
+    y: "0%",
+    filter: "blur(0px)",
+    transition: { ...SWAP_SPRING, delay },
+  }),
+  // Exits stagger at half speed, so the tail of the old label lingers briefly.
+  exit: (delay: number) => ({
+    opacity: 0,
+    y: "-105%",
+    filter: SWAP_BLUR,
+    transition: { ...SWAP_EXIT, delay: delay / 2 },
+  }),
+};
+
 interface TextCascadeProps {
   className?: string;
   /** The text to show. A new value rolls in one letter at a time. */
@@ -474,18 +500,52 @@ interface TextCascadeProps {
 /**
  * Rolls new text in one letter at a time when `text` changes: the old letters
  * drop away as the new ones land, start to end, and the width glides to fit.
- * The same motion as `ActionSwapText` with `animation="cascade"`, for text
- * outside a button. The first render shows the text as is. Reduced motion
- * crossfades.
+ * Inside a button use `ActionSwapText`. The first render shows the text as is.
+ * Reduced motion crossfades.
  *
  * @example
  * <TextCascade text={t(status)} />
  */
 function TextCascade({ className, text }: TextCascadeProps) {
+  const shouldReduceMotion = useReducedMotion();
+  const letters = shouldReduceMotion ? null : toGraphemes(text);
+  const step = textStagger(letters?.length ?? 0, CASCADE_STAGGER);
+
   return (
-    <ActionSwapText animation="cascade" className={className} value={text}>
-      {text}
-    </ActionSwapText>
+    <SwapTextFrame
+      className={className}
+      label={text}
+      slot="text-cascade"
+      value={text}
+    >
+      <m.span
+        animate="animate"
+        aria-hidden="true"
+        className="absolute start-0 top-0.5 inline-block whitespace-pre"
+        exit="exit"
+        initial="initial"
+        key={text}
+        variants={letters ? undefined : SWAP_FADE_VARIANTS}
+      >
+        {letters
+          ? letters.map((letter, index) => (
+              <m.span
+                animate="animate"
+                className="inline-block whitespace-pre"
+                custom={index * step}
+                exit="exit"
+                initial="initial"
+                // The position is the slot: the letter at it is what rolls.
+                // oxlint-disable-next-line react/no-array-index-key
+                key={index}
+                variants={LETTER_VARIANTS}
+              >
+                {letter}
+              </m.span>
+            ))
+          : text}
+      </m.span>
+    </SwapTextFrame>
   );
 }
 

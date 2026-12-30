@@ -197,6 +197,7 @@ export const MobileNavBar = ({
       <nav
         aria-label={t("label")}
         className="text-foreground pointer-events-none fixed inset-x-0 bottom-0 z-30 px-4 pb-[max(env(safe-area-inset-bottom),1rem)] transition-[top,bottom,translate] transition-discrete delay-200 duration-0 group-data-active/indent:delay-0 motion-safe:group-data-active/indent:top-(--page-indent-bottom) motion-safe:group-data-active/indent:bottom-auto motion-safe:group-data-active/indent:-translate-y-full sm:hidden"
+        data-page-indent
         data-slot="mobile-nav"
       >
         <MobileNavTabs

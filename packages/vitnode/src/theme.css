@@ -94,6 +94,13 @@
   --motion-ease-exit: cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
 
+/* Base UI sets this on the page wrapper as a drawer swipe starts and ends.
+   Inherited, it would restyle every element on the page mid-gesture. */
+@property --drawer-height {
+  syntax: "*";
+  inherits: false;
+}
+
 /* Brand ramp, H 262. 600 is the brand color. AA text: 600+ on light surfaces, 400 and lighter on dark. */
 @theme {
   --color-brand-50: oklch(0.97 0.005 262);
