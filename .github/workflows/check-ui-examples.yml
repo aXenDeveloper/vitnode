@@ -12,18 +12,21 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: bc544f0f35c3299d238c4c2d98d62b4ed9809390
+          ref: 0e04f7414143ebac957431de7a9cdf5a1aba54f9
           persist-credentials: false
       - uses: ./.github/actions/setup
       - name: Compile MDX and check sidebar and links
         run: |
           mkdir -p "$RUNNER_TEMP/qa" apps/demo/check-examples
           cd "$RUNNER_TEMP/qa"
-          npm install --ignore-scripts --no-audit --no-fund @mdx-js/mdx@3 yaml@2 prettier@3
+          npm install --ignore-scripts --no-audit --no-fund @mdx-js/mdx@3 yaml@2 prettier@3 react@19 react-dom@19
           node --input-type=module <<'JS'
           import fs from 'node:fs'
           import assert from 'node:assert/strict'
-          import {compile} from '@mdx-js/mdx'
+          import {compile,evaluate} from '@mdx-js/mdx'
+          import {createElement} from 'react'
+          import * as runtime from 'react/jsx-runtime'
+          import {renderToStaticMarkup} from 'react-dom/server'
           import {parse} from 'yaml'
           import {format} from 'prettier'
           process.chdir(process.env.GITHUB_WORKSPACE)
@@ -38,6 +41,12 @@ jobs:
             const meta=parse(front)
             assert(meta.title&&meta.description)
             await compile(body)
+            if(n!=='../index'){
+              const Page=(await evaluate(body,runtime)).default
+              const html=renderToStaticMarkup(createElement(Page))
+              assert(html.includes(n==='index'?'Editing and navigation':'Check the result'))
+              if(n!=='index')assert(html.includes('@vitnode/core/components/ui/'+n))
+            }
             for(const [,link] of body.matchAll(/\]\(\/(docs\/ui\/examples[^)#]*)\)/g)) assert(fs.existsSync(link+'.mdx')||fs.existsSync(link+'/index.mdx'),link)
             if(n.includes('index'))continue
             assert(read(dir+'index.mdx').includes('/docs/ui/examples/'+n+')'))
@@ -87,8 +96,22 @@ jobs:
                 fireEvent.change(input,{target:{value:'@Ad'}})
                 fireEvent.keyDown(input,{key:'Enter'})
                 expect(input.value.trim()).toBe('@Ada')
-                fireEvent.keyDown(input,{key:'Enter'})
+                fireEvent.submit(input.closest('form')!)
                 expect(view.container.querySelector('output')?.textContent?.trim()).toBe('@Ada')
+              }
+              if(name.endsWith('/cron-builder.tsx')){
+                expect(view.container.querySelector('input[name=schedule]')?.getAttribute('value')).toBe('0 3 * * 1')
+                expect(view.getByText('0 3 * * 1')).toBeTruthy()
+                fireEvent.change(view.getByRole('combobox',{name:'admin.advanced.cron.builder.hour'}),{target:{value:'4'}})
+                expect(view.container.querySelector('input[name=schedule]')?.getAttribute('value')).toBe('0 4 * * 1')
+              }
+              if(name.endsWith('/kanban-board.tsx')){
+                fireEvent.click(view.getByRole('button',{name:'Review'}))
+                expect(view.getByRole('button',{name:'Draft'})).toBeTruthy()
+              }
+              if(name.endsWith('/move-to-folder.tsx')){
+                fireEvent.click(view.getByRole('radio',{name:/Help/}))
+                expect(view.container.querySelector('output')?.textContent).toBe('help')
               }
               if(name.endsWith('/two-step-setup.tsx')){
                 fireEvent.click(view.getByRole('button'))
