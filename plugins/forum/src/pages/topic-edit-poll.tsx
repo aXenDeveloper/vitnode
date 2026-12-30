@@ -32,6 +32,7 @@ import type { PollDraft, PollDraftErrors } from "./poll/poll-draft";
 import {
   draftFromPoll,
   pollErrorKeyOf,
+  pollErrorsOfRejection,
   pollInputOf,
   validatePollDraft,
 } from "./poll/poll-draft";
@@ -54,7 +55,9 @@ export type TopicEditPollOutcome =
   | "removed"
   | "saved";
 
+// A deadline turned on but not filled in yet is a change too, so it is checked.
 const sameInput = (a: PollDraft, b: PollDraft) =>
+  a.hasDeadline === b.hasDeadline &&
   JSON.stringify(pollInputOf(a)) === JSON.stringify(pollInputOf(b));
 
 /**
@@ -114,6 +117,10 @@ export const useTopicEditPoll = ({
     });
   };
 
+  const reload = async () => {
+    await queryClient.invalidateQueries({ queryKey: viewerOptions.queryKey });
+  };
+
   const saveChange = async (): Promise<TopicEditPollOutcome> => {
     if (!poll || !changed) return "none";
 
@@ -132,6 +139,7 @@ export const useTopicEditPoll = ({
         return "removed";
       }
       const error = await readForumPollError(res);
+      if (res.status === 409) await reload();
       setErrors({ poll: error?.code ?? "unknown" });
 
       return "failed";
@@ -162,16 +170,19 @@ export const useTopicEditPoll = ({
 
       return next.proposed ? "proposed" : "saved";
     }
+    const rejected = await pollErrorsOfRejection(res);
     const error = await readForumPollError(res);
-    if (error?.code === "version_conflict") {
-      // Someone changed it meanwhile: show theirs, keep nothing stale.
+    if (res.status === 409) {
+      // Someone changed it or voted meanwhile: show theirs, keep nothing stale.
       setEdited(null);
-      await queryClient.invalidateQueries({ queryKey: viewerOptions.queryKey });
+      await reload();
     }
     setErrors(
       error
         ? { [pollErrorKeyOf(error.field)]: error.code }
-        : { poll: "unknown" },
+        : Object.keys(rejected).length > 0
+          ? rejected
+          : { poll: "unknown" },
     );
     frameRef.current?.scrollIntoView({ block: "start" });
 

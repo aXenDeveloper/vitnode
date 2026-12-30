@@ -25,10 +25,10 @@ export const TopicLabels = ({
   // As tall as the title's first line, in its size, so the marks centre on
   // that line at every breakpoint.
   return (
-    <span className="flex h-lh shrink-0 items-center gap-2 text-2xl leading-tight sm:text-3xl md:text-4xl">
+    <span className="flex h-lh shrink-0 items-center gap-2 text-2xl leading-tight sm:text-3xl">
       {pinned ? (
         <Badge
-          className="size-6 p-0 sm:size-7 md:size-8 [&>svg]:size-3.5! sm:[&>svg]:size-4! md:[&>svg]:size-4.5!"
+          className="size-6 p-0 sm:size-7 [&>svg]:size-3.5! sm:[&>svg]:size-4!"
           title={t("pinned_badge")}
         >
           <PushPinIcon aria-hidden="true" weight="duotone" />
@@ -39,7 +39,7 @@ export const TopicLabels = ({
         <span className="text-muted-foreground flex" title={t("closed_badge")}>
           <LockIcon
             aria-hidden="true"
-            className="size-5 sm:size-6 md:size-7"
+            className="size-5 sm:size-6"
             weight="duotone"
           />
           <span className="sr-only">{t("closed_badge")}</span>

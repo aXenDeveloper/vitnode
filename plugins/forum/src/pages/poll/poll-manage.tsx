@@ -49,6 +49,7 @@ import { FoldReveal } from "../fold-reveal";
 import {
   draftFromPoll,
   pollErrorKeyOf,
+  pollErrorsOfRejection,
   pollInputOf,
   validatePollDraft,
 } from "./poll-draft";
@@ -81,13 +82,18 @@ const EditPollDialog = ({
 }) => {
   const t = useTranslations("@vitnode/forum.polls.manage");
   const tErrors = useTranslations("@vitnode/forum.polls.errors");
+  const queryClient = useQueryClient();
   const poll = state.poll;
-  const [draft, setDraft] = React.useState<null | PollDraft>(() =>
-    poll ? draftFromPoll(poll) : null,
-  );
+  // Edits are kept per poll version, so a newer poll replaces a stale draft.
+  const [edited, setEdited] = React.useState<null | {
+    draft: PollDraft;
+    version: number;
+  }>(null);
   const [errors, setErrors] = React.useState<PollDraftErrors>({});
   const [saving, setSaving] = React.useState(false);
-  if (!poll || !draft) return null;
+  if (!poll) return null;
+  const draft =
+    edited?.version === poll.version ? edited.draft : draftFromPoll(poll);
 
   const save = async () => {
     const problems = validatePollDraft(draft);
@@ -117,12 +123,19 @@ const EditPollDialog = ({
 
         return;
       }
+      const rejected = await pollErrorsOfRejection(res);
+      if (Object.keys(rejected).length > 0) {
+        setErrors(rejected);
+
+        return;
+      }
       const error = await readForumPollError(res);
       if (res.status === 400 && error) {
         setErrors({ [pollErrorKeyOf(error.field)]: error.code });
 
         return;
       }
+      if (res.status === 409) await invalidateTopicPoll(queryClient, topicId);
       toast.error(t("edit.failed"), {
         description: error ? tErrors(error.code) : tErrors("unknown"),
       });
@@ -147,7 +160,7 @@ const EditPollDialog = ({
             allowResultsBeforeVote={allowResultsBeforeVote}
             errors={errors}
             onChange={next => {
-              setDraft(next);
+              setEdited({ draft: next, version: poll.version });
               if (Object.keys(errors).length) setErrors({});
             }}
             value={draft}

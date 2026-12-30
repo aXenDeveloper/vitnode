@@ -41,7 +41,8 @@ const CLOSE_DELAY = 150;
 const AIM_DELAY = 150;
 const SPRING = { type: "spring", visualDuration: 0.28, bounce: 0.12 } as const;
 
-type Stats = ReadonlyMap<number, ForumTreeStats>;
+/** `null` when the counts could not be loaded. */
+type Stats = null | ReadonlyMap<number, ForumTreeStats>;
 
 interface Point {
   x: number;
@@ -159,8 +160,16 @@ const Rows = ({
                       // The count rolls out and an arrow rolls in on the active row.
                       <span className="grid h-5 min-w-5 shrink-0 place-items-center justify-items-end overflow-hidden text-xs tabular-nums">
                         <span className="text-muted-foreground col-start-1 row-start-1 transition-[translate,opacity] duration-150 ease-out group-data-active/row:-translate-y-3 group-data-active/row:opacity-0 motion-reduce:translate-y-0!">
-                          <span className="sr-only">{t("stats.topics")}: </span>
-                          {format.number(stats.get(node.id)?.topicCount ?? 0)}
+                          {stats ? (
+                            <>
+                              <span className="sr-only">
+                                {t("stats.topics")}:{" "}
+                              </span>
+                              {format.number(
+                                stats.get(node.id)?.topicCount ?? 0,
+                              )}
+                            </>
+                          ) : null}
                         </span>
                         <ArrowRightIcon
                           aria-hidden="true"

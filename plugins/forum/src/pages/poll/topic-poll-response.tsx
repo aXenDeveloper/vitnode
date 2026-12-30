@@ -7,6 +7,7 @@ import {
   ProhibitIcon,
   SignInIcon,
 } from "@phosphor-icons/react/ssr";
+import { useLocation } from "@tanstack/react-router";
 import { buttonVariants } from "@vitnode/core/components/ui/button";
 import { SlidingNumber } from "@vitnode/core/components/ui/sliding-number";
 import { lineIcon } from "@vitnode/core/lib/line-icon";
@@ -16,6 +17,8 @@ import { useFormatter, useTranslations } from "use-intl";
 import type { ForumPollDescriptor, ForumPollViewer } from "@/polls/contract";
 
 import { pollLeaders } from "@/polls/contract";
+
+import { loginHref } from "../forum-links";
 
 const BLOCK_ICONS = {
   already_voted: CheckCircleIcon,
@@ -127,16 +130,26 @@ const PollBlockNote = ({
         <Icon aria-hidden className="size-4 shrink-0" weight="duotone" />
         {t(block)}
       </span>
-      {block === "sign_in" ? (
-        <HrefLink
-          className={buttonVariants({ size: "sm", variant: "outline" })}
-          href="/login"
-        >
-          <SignInIcon aria-hidden />
-          {t("sign_in_action")}
-        </HrefLink>
-      ) : null}
+      {block === "sign_in" ? <SignInLink /> : null}
     </div>
+  );
+};
+
+/** Signs the reader in and brings them back to the poll. */
+const SignInLink = () => {
+  const t = useTranslations("@vitnode/forum.polls.state");
+  const href = useLocation({
+    select: ({ pathname, searchStr }) => loginHref(`${pathname}${searchStr}`),
+  });
+
+  return (
+    <HrefLink
+      className={buttonVariants({ size: "sm", variant: "outline" })}
+      href={href}
+    >
+      <SignInIcon aria-hidden />
+      {t("sign_in_action")}
+    </HrefLink>
   );
 };
 

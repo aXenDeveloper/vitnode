@@ -13,6 +13,7 @@ import { useTranslations } from "use-intl";
 import type { PollDraft } from "./poll-draft";
 
 import { BallotChoices } from "./ballot-choices";
+import { pollInputOf } from "./poll-draft";
 import { PollRules } from "./poll-rules";
 
 /** A local test ballot. Preview positions never reference saved choices or send votes. */
@@ -50,11 +51,7 @@ export const PollPreview = ({ draft }: { draft: PollDraft }) => {
       </h3>
       <PollRules
         allowVoteChange={draft.allowVoteChange}
-        closesAt={
-          draft.hasDeadline && draft.closesAt
-            ? new Date(draft.closesAt).toISOString()
-            : null
-        }
+        closesAt={pollInputOf(draft).closesAt}
         maxChoices={maxChoices}
         mode={draft.mode}
         results={draft.results}

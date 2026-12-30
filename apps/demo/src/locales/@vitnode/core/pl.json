@@ -71,6 +71,16 @@
   "@vitnode/core:widgets": "Widżety",
   "@vitnode/core:widgets:can_edit": "Zmiana układu widżetów na stronach rdzenia",
   "admin": {
+    "role_automation": {
+      "grants": {
+        "user_card": {
+          "load_error": {
+            "title": "Nie udało się wczytać ról tymczasowych",
+            "desc": "Sprawdź połączenie i spróbuj ponownie."
+          }
+        }
+      }
+    },
     "advanced": {
       "cron": {
         "health": {
@@ -3832,7 +3842,8 @@
         },
         "locales": {
           "label": "Języki",
-          "desc": "Posty są tłumaczone tylko z tych języków i na te języki."
+          "desc": "Posty są tłumaczone tylko z tych języków i na te języki.",
+          "required": "Wybierz co najmniej jeden język."
         },
         "budget": {
           "label": "Miesięczny budżet na tłumaczenia",
@@ -3908,7 +3919,7 @@
       "delete": {
         "title": "Usunąć {reaction}?",
         "desc": "Zniknie ze wszystkich postów i komentarzy, a reputacja, którą dawała, zostanie odebrana. Tej operacji nie można cofnąć.",
-        "impact": "{reactions, plural, =0 {Nikt jeszcze jej nie użył.} one {Użyto jej # raz} few {Użyto jej # razy} many {Użyto jej # razy} other {Użyto jej # razy}}{reputation, select, 0 {.} other {, łącznie warta {reputation} reputacji.}}",
+        "impact": "{reactions, plural, =0 {Nikt jeszcze jej nie użył} one {Użyto jej # raz} few {Użyto jej # razy} many {Użyto jej # razy} other {Użyto jej # razy}}{reputation, select, 0 {.} other {, łącznie warta {reputation} reputacji.}}",
         "confirm": "Usuń reakcję",
         "success": "Reakcja usunięta",
         "success_desc": "{reaction} zniknęła. Reputacja jest przeliczana ponownie.",
@@ -3969,7 +3980,7 @@
         "role_unlimited": "Bez limitu",
         "role_per_day": "dziennie",
         "role_or": "lub",
-        "roles_load_error": "Nie udało się wczytać ról. Odśwież stronę, aby spróbować ponownie.",
+        "roles_load_error": "Nie udało się wczytać ról. Sprawdź połączenie i spróbuj ponownie.",
         "submit_create": "Dodaj reakcję",
         "submit_edit": "Zapisz reakcję",
         "created": "Reakcja dodana",
@@ -7204,7 +7215,8 @@
         "label": "Sortuj komentarze",
         "newest": "Najnowsze",
         "oldest": "Najstarsze",
-        "top": "Najwięcej punktów"
+        "top": "Najwięcej punktów",
+        "failed": "Nie udało się posortować według liczby punktów"
       },
       "edits": {
         "trigger": "edytowano",
@@ -7588,6 +7600,16 @@
         },
         "errors": {
           "version_conflict": "Ktoś inny zapisał ten język podczas Twojej edycji."
+        },
+        "freshness": {
+          "load_error": {
+            "title": "Nie można sprawdzić nieaktualnych tłumaczeń",
+            "desc": "Odśwież stronę, aby sprawdzić je ponownie."
+          },
+          "save_error": {
+            "title": "Nie zapisano statusu tłumaczeń",
+            "desc": "Twój tekst jest zapisany. Zapisz ponownie, aby zaktualizować status."
+          }
         }
       },
       "live": {
@@ -8929,6 +8951,16 @@
           "updated": "Zmieniono filtr słów",
           "deleted": "Usunięto filtr słów"
         },
+        "tag": {
+          "created": "Utworzono tag",
+          "updated": "Zmieniono nazwę tagu",
+          "options_changed": "Zmieniono ustawienia tagu",
+          "approved": "Zatwierdzono propozycję tagu",
+          "rejected": "Odrzucono propozycję tagu",
+          "merged": "Scalono tag z innym",
+          "archived": "Zarchiwizowano tag",
+          "restored": "Przywrócono tag"
+        },
         "profile_field_category": {
           "created": "Utworzono kategorię pól profilu",
           "updated": "Zmieniono kategorię pól profilu",
@@ -9562,6 +9594,7 @@
       "limit_exceeded": "Najwyżej {max, plural, one {# tag} few {# tagi} many {# tagów} other {# tagu}}. Usuń część, aby dodać inne.",
       "count_label": "Dodano {count} z {max} tagów",
       "paste_added": "{added, plural, one {Dodano # tag} few {Dodano # tagi} many {Dodano # tagów} other {Dodano # tagu}} z wklejonej listy.",
+      "paste_error": "Nie udało się sprawdzić wklejonych tagów. Sprawdź połączenie i wklej je ponownie.",
       "paste_partial": "Dodano {added} z wklejonej listy. Pominięto {skipped, plural, one {# etykietę} few {# etykiety} many {# etykiet} other {# etykiety}}, bo nie ma takiego tagu lub osiągnięto limit.",
       "list_label": "Tagi",
       "open_tag": "Szukaj tematów z tagiem {label}",

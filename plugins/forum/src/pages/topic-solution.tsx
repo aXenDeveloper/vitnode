@@ -376,6 +376,8 @@ export const useSolutionComments = ({
       toast.success(t(`done.${change.action}.title`), {
         description: t(`done.${change.action}.desc`),
       });
+    } catch {
+      toast.error(t("errors.title"), { description: t("errors.unknown") });
     } finally {
       setBusyId(null);
     }

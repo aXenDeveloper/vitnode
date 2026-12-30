@@ -172,12 +172,9 @@ export const vitNodeApiConfig = buildApiConfig({
     ],
   },
   // Bot protection on the routes that declare `withCaptcha` - register, log in,
-  // reset password. Also carried over from `apps/docs`, and left commented for a
-  // reason worth knowing before uncommenting: unlike the SSO adapters above,
-  // this one is *not* inert without its keys. Present-but-unconfigured means
-  // every one of those routes posts `secret: undefined` to Cloudflare, gets
-  // `success: false` back, and rejects the request - so switching it on without
-  // setting both keys locks people out of registration rather than degrading.
+  // reset password. Unlike the SSO adapters above, it is *not* inert without its
+  // keys: every one of those routes then rejects the request, so switching it on
+  // without setting both keys locks people out of registration.
   //
   // captcha: {
   //   type: "cloudflare_turnstile",
@@ -185,13 +182,14 @@ export const vitNodeApiConfig = buildApiConfig({
   //   secretKey: process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY,
   // },
   //
-  // And the rate limit `apps/docs` ran with. Sensible in production, and left
-  // off here because 20 requests a minute is easy to hit by hand while
-  // developing against this API.
+  // Requests are rate limited with built-in limits, except in development. This
+  // changes the cap on every request from one IP.
   //
   // rateLimiter: {
-  //   points: 20, // 20 requests
-  //   duration: 60, // per 60 seconds
+  //   safety: {
+  //     points: 500, // 500 requests
+  //     duration: 60, // per 60 seconds
+  //   },
   // },
   metadata: {
     title: "VitNode API",

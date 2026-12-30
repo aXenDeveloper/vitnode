@@ -1,3 +1,5 @@
+import { parseContentPublicWriteRejection } from "@vitnode/core/content";
+
 import type {
   ForumPollDescriptor,
   ForumPollInput,
@@ -47,6 +49,13 @@ export const toLocalDateTime = (iso: string): string => {
   return `${String(date.getFullYear())}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 };
 
+/** A `datetime-local` value as an ISO instant; `null` while it is empty or not a date, such as a 5-digit year. */
+const toInstant = (local: string): null | string => {
+  const time = Date.parse(local);
+
+  return Number.isNaN(time) ? null : new Date(time).toISOString();
+};
+
 /** The saved poll, ready to edit. */
 export const draftFromPoll = (poll: ForumPollDescriptor): PollDraft => ({
   allowVoteChange: poll.allowVoteChange,
@@ -70,10 +79,7 @@ export const draftFromPoll = (poll: ForumPollDescriptor): PollDraft => ({
  */
 export const pollInputOf = (draft: PollDraft): ForumPollInput => ({
   allowVoteChange: draft.allowVoteChange,
-  closesAt:
-    draft.hasDeadline && draft.closesAt !== ""
-      ? new Date(draft.closesAt).toISOString()
-      : null,
+  closesAt: draft.hasDeadline ? toInstant(draft.closesAt) : null,
   maxChoices: draft.mode === "single" ? 1 : draft.maxChoices,
   mode: draft.mode,
   options: draft.options.map(option => ({
@@ -98,14 +104,14 @@ export const validatePollDraft = (
 ): PollDraftErrors => {
   const errors: PollDraftErrors = {};
   if (draft.hasDeadline) {
-    const closesAt = draft.closesAt === "" ? NaN : Date.parse(draft.closesAt);
-    if (!Number.isFinite(closesAt) || closesAt <= now.getTime()) {
+    const closesAt = toInstant(draft.closesAt);
+    if (closesAt === null || Date.parse(closesAt) <= now.getTime()) {
       errors.closesAt = FORUM_POLL_ERRORS.closesAtPast;
     }
   }
-  const parsed = zodForumPollInput.safeParse({
-    ...pollInputOf({ ...draft, hasDeadline: false }),
-  });
+  const parsed = zodForumPollInput.safeParse(
+    pollInputOf({ ...draft, hasDeadline: false }),
+  );
   if (parsed.success) return errors;
 
   for (const issue of parsed.error.issues) {
@@ -129,4 +135,22 @@ export const pollErrorKeyOf = (field: null | string): string => {
   return option
     ? `options.${option[1] ?? "0"}`
     : (path.split(".")[0] ?? "poll");
+};
+
+/** The poll's problems in a refused content write, such as a filtered word; empty when it names none. */
+export const pollErrorsOfRejection = async (
+  res: Response,
+): Promise<PollDraftErrors> => {
+  const rejection = parseContentPublicWriteRejection(
+    await res
+      .clone()
+      .json()
+      .catch(() => null),
+  );
+
+  return Object.fromEntries(
+    (rejection?.issues ?? [])
+      .filter(issue => issue.field?.startsWith("poll") ?? false)
+      .map(issue => [pollErrorKeyOf(issue.field), issue.code]),
+  );
 };

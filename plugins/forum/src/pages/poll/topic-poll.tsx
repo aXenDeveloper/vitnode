@@ -85,7 +85,7 @@ const TopicPoll = ({
   const viewerOptions = pollViewerQueryOptions(topicId, userId);
   const query = useQuery({ ...viewerOptions, enabled: !session.isPending });
   const { refetch } = query;
-  const [selected, setSelected] = React.useState<number[]>([]);
+  const [picked, setPicked] = React.useState<number[]>([]);
   const [changing, setChanging] = React.useState(false);
   const [announcement, setAnnouncement] = React.useState("");
   const ballotRef = React.useRef<HTMLFormElement>(null);
@@ -193,7 +193,7 @@ const TopicPoll = ({
       queryClient.setQueryData(viewerOptions.queryKey, next);
       refocusBallot.current = true;
       setChanging(false);
-      setSelected([]);
+      setPicked([]);
       const message = t("vote.saved");
       setAnnouncement(message);
       toast.success(message, {
@@ -246,6 +246,10 @@ const TopicPoll = ({
     return state === undefined && query.errorUpdateCount > 0 ? loadError : null;
   }
 
+  // An edit can remove a picked choice while the ballot is open.
+  const selected = picked.filter(id =>
+    poll.options.some(option => option.id === id),
+  );
   const manages =
     viewer !== null &&
     (viewer.canEdit ||
@@ -259,7 +263,7 @@ const TopicPoll = ({
       <Button
         className="pointer-coarse:min-h-11"
         onClick={() => {
-          setSelected(viewer.ballot?.optionIds ?? []);
+          setPicked(viewer.ballot?.optionIds ?? []);
           refocusBallot.current = true;
           setChanging(true);
         }}
@@ -294,7 +298,7 @@ const TopicPoll = ({
           >
             <BallotChoices
               ballotIds={viewer.ballot?.optionIds}
-              onSelect={showForm ? setSelected : undefined}
+              onSelect={showForm ? setPicked : undefined}
               pending={vote.isPending}
               poll={poll}
               results={viewer.results}

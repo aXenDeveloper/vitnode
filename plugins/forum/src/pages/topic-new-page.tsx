@@ -26,7 +26,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@vitnode/core/components/ui/empty";
-import { parseContentPublicWriteRejection } from "@vitnode/core/content";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
 import {
   ContentRestrictionNotice,
@@ -41,6 +40,7 @@ import {
   PageWidgetsZone,
 } from "@vitnode/core/tanstack/widgets";
 import React, { useState } from "react";
+import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
 
 import {
@@ -64,7 +64,7 @@ import {
 } from "./forum-queries";
 import { BackLink, forumPageCrumbs } from "./forum-ui";
 import {
-  pollErrorKeyOf,
+  pollErrorsOfRejection,
   pollInputOf,
   validatePollDraft,
 } from "./poll/poll-draft";
@@ -294,29 +294,36 @@ const TopicNewPage = ({
     }
     // Without a poll a topic takes the Content Engine's own route; with one,
     // the forum's, which writes both in one transaction.
-    const res = poll
-      ? await fetcher({
-          plugin: manifest.id,
-          method: "post",
-          module: "forum",
-          path: "/topics/poll",
-          args: {
-            body: {
-              poll: pollInputOf({
-                ...poll,
-                results: effectivePollResults(poll.results, forumSettings),
-              }),
-              topic: { values: topicValues },
+    const create = async () =>
+      poll
+        ? await fetcher({
+            plugin: manifest.id,
+            method: "post",
+            module: "forum",
+            path: "/topics/poll",
+            args: {
+              body: {
+                poll: pollInputOf({
+                  ...poll,
+                  results: effectivePollResults(poll.results, forumSettings),
+                }),
+                topic: { values: topicValues },
+              },
             },
-          },
-        })
-      : await fetcher({
-          plugin: manifest.id,
-          method: "post",
-          module: "content/topics",
-          path: "/",
-          args: { body: { values: topicValues } },
-        });
+          })
+        : await fetcher({
+            plugin: manifest.id,
+            method: "post",
+            module: "content/topics",
+            path: "/",
+            args: { body: { values: topicValues } },
+          });
+    const res = await create().catch(() => null);
+    if (!res) {
+      toast.error(tErrors("title"), { description: tErrors("unknown") });
+
+      return;
+    }
 
     if (res.status === 201) {
       const record = await res.json();
@@ -343,21 +350,9 @@ const TopicNewPage = ({
       poll &&
       (res.status === 400 || res.status === 403 || res.status === 422)
     ) {
-      const rejection = parseContentPublicWriteRejection(
-        await res
-          .clone()
-          .json()
-          .catch(() => null),
-      );
-      const issues = (rejection?.issues ?? []).filter(
-        issue => issue.field?.startsWith("poll") ?? false,
-      );
-      if (issues.length > 0) {
-        setPollErrors(
-          Object.fromEntries(
-            issues.map(issue => [pollErrorKeyOf(issue.field), issue.code]),
-          ),
-        );
+      const rejected = await pollErrorsOfRejection(res);
+      if (Object.keys(rejected).length > 0) {
+        setPollErrors(rejected);
         pollFrameRef.current?.scrollIntoView({ block: "start" });
 
         return;

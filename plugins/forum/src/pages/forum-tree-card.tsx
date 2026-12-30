@@ -25,7 +25,8 @@ import { forumRedirect } from "./forum-redirect";
 import { ForumIcon, TimeAgo } from "./forum-ui";
 import { canStartTopic } from "./topic-destinations";
 
-type Stats = ReadonlyMap<number, ForumTreeStats>;
+/** `null` when the counts could not be loaded. */
+type Stats = null | ReadonlyMap<number, ForumTreeStats>;
 
 type LastPost = NonNullable<ForumTreeStats["lastPost"]>;
 
@@ -122,7 +123,7 @@ export const ForumTreeCard = ({
   const t = useTranslations("@vitnode/forum.forums");
   const format = useFormatter();
   const locale = useLocale();
-  const summary = forumBranchSummary(node, stats);
+  const summary = stats && forumBranchSummary(node, stats);
   const destination = forumRedirect(node, locale);
   if (destination)
     return <ForumLinkCard name={node.name} destination={destination} />;
@@ -132,7 +133,11 @@ export const ForumTreeCard = ({
 
   return (
     <div className="animate-in fade-in flex flex-col duration-150 motion-reduce:animate-none">
-      <ForumCover className="h-24" color={color} media={summary.cover} />
+      <ForumCover
+        className="h-24"
+        color={color}
+        media={summary?.cover ?? null}
+      />
       <div className="relative -mt-8 flex flex-col gap-3 px-4 pb-4">
         <ForumIconTile
           className="bg-popover size-16"
@@ -156,30 +161,37 @@ export const ForumTreeCard = ({
 
         {node.access.canRead ? (
           <>
-            <div className="text-muted-foreground flex flex-wrap gap-1.5 text-xs tabular-nums">
-              <span className="bg-muted rounded-full px-2.5 py-1">
-                {t.rich("card.topics", { count: summary.topics, n: number })}
-              </span>
-              <span className="bg-muted rounded-full px-2.5 py-1">
-                {t.rich("card.comments", {
-                  count: summary.comments,
-                  n: number,
-                })}
-              </span>
-            </div>
+            {summary ? (
+              <>
+                <div className="text-muted-foreground flex flex-wrap gap-1.5 text-xs tabular-nums">
+                  <span className="bg-muted rounded-full px-2.5 py-1">
+                    {t.rich("card.topics", {
+                      count: summary.topics,
+                      n: number,
+                    })}
+                  </span>
+                  <span className="bg-muted rounded-full px-2.5 py-1">
+                    {t.rich("card.comments", {
+                      count: summary.comments,
+                      n: number,
+                    })}
+                  </span>
+                </div>
 
-            <div className="-mx-2 flex flex-col gap-1">
-              <span className="text-muted-foreground px-2 text-xs font-medium">
-                {t("card.last_post")}
-              </span>
-              {summary.lastPost ? (
-                <LastPostCard post={summary.lastPost} />
-              ) : (
-                <p className="text-muted-foreground px-2 text-sm leading-relaxed">
-                  {t(canStartTopic(node) ? "no_topics_yet" : "no_topics")}
-                </p>
-              )}
-            </div>
+                <div className="-mx-2 flex flex-col gap-1">
+                  <span className="text-muted-foreground px-2 text-xs font-medium">
+                    {t("card.last_post")}
+                  </span>
+                  {summary.lastPost ? (
+                    <LastPostCard post={summary.lastPost} />
+                  ) : (
+                    <p className="text-muted-foreground px-2 text-sm leading-relaxed">
+                      {t(canStartTopic(node) ? "no_topics_yet" : "no_topics")}
+                    </p>
+                  )}
+                </div>
+              </>
+            ) : null}
 
             {node.children.length > 0 ? (
               <div className="-mx-1.5 flex flex-col gap-1 border-t pt-2">
@@ -208,14 +220,16 @@ export const ForumTreeCard = ({
                           {child.name}
                         </span>
                         {child.access.canRead ? (
-                          <span className="text-muted-foreground text-xs tabular-nums">
-                            <span className="sr-only">
-                              {t("stats.topics")}:{" "}
+                          stats && (
+                            <span className="text-muted-foreground text-xs tabular-nums">
+                              <span className="sr-only">
+                                {t("stats.topics")}:{" "}
+                              </span>
+                              {format.number(
+                                stats.get(child.id)?.topicCount ?? 0,
+                              )}
                             </span>
-                            {format.number(
-                              stats.get(child.id)?.topicCount ?? 0,
-                            )}
-                          </span>
+                          )
                         ) : (
                           <LockIcon
                             aria-label={t("members_only")}
