@@ -3,8 +3,12 @@ title: Tree View
 description: Browse a nested forum list and select a destination with the keyboard.
 ---
 
-Group two forums under Community. The tree manages expansion and the parent tracks
-the selected forum.
+Branches fold open and closed like an accordion, and one highlight follows the pointer.
+The tree manages expansion and the parent tracks the selected forum.
+
+## Preview
+
+<Preview name="tree-view" />
 
 ## Usage
 
@@ -37,6 +41,22 @@ export function TreeViewExample() {
   )
 }
 ```
+
+## Select several pages
+
+Set `multiple` and add or remove the ID in `onSelect`. Mark a leaf as `disabled` to keep it visible
+when it can't be chosen, and give the reason in `description`.
+
+<Preview name="tree-view-multiple" />
+
+## Open branches and search
+
+`defaultExpandedIds` opens single branches at first and `defaultExpanded` opens them all. When you
+filter `items`, pass the search text as `query`: every branch shows its matches at once, and
+clearing the search brings back the branches that were open before.
+
+Set `selectBranches` when a branch is also a choice. Its row then selects, and the caret or the
+arrow keys open it. [Move to Folder](/docs/ui/examples/move-to-folder) works this way.
 
 ## Check the result
 

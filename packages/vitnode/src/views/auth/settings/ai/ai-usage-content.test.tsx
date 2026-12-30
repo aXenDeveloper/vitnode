@@ -179,7 +179,9 @@ describe("AiUsageContent", () => {
   it("lists each feature by its title with today's use", () => {
     renderUsage(usage());
 
-    expect(screen.getByText("Generate excerpt")).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: /Generate excerpt/ }),
+    ).toBeTruthy();
     expect(screen.getAllByText(`${FEATURES}.today`).length).toBeGreaterThan(0);
   });
 

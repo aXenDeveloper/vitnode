@@ -6,6 +6,10 @@ description: Distinguish low, normal and high queue priorities with labeled bars
 Pair each job with a priority indicator. Supply a label when the job title alone
 leaves the priority unclear.
 
+## Preview
+
+<Preview name="priority-icon" />
+
 ## Usage
 
 ```tsx
@@ -28,6 +32,13 @@ export function PriorityIconExample() {
 }
 ```
 
+## Choose a priority
+
+Omit `label` when the priority is written next to the icon. Screen readers then skip
+the icon and read the text once.
+
+<Preview name="priority-icon-select" />
+
 ## Check the result
 
 Look for one, two and three bars. The sign of the number determines the level.
@@ -35,4 +46,4 @@ Increasing the last priority from 1 to 5 keeps the same icon.
 
 ## Related
 
-- [Attention Queue](/docs/ui/examples/attention-queue)
+- [Kanban Board](/docs/ui/examples/kanban-board)

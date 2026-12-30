@@ -1,10 +1,14 @@
 ---
 title: Inline Edit
-description: Rename an article in place while keeping its current title visible until the edit succeeds.
+description: Click a value to change it right where it stands, then see it save beside the text.
 ---
 
-Keep the saved title in the parent component. `InlineEdit` holds the draft while the
-author types.
+Click a value or press Enter on it to open the field. It keeps the text's size, position and line
+breaks, so nothing moves. Enter saves and Escape puts the old value back.
+
+## Preview
+
+<Preview name="inline-edit" />
 
 ## Usage
 
@@ -17,6 +21,7 @@ export function InlineEditExample() {
 
   return (
     <InlineEdit
+      className="text-xl font-semibold"
       label="Edit article title"
       value={title}
       minLength={3}
@@ -24,16 +29,40 @@ export function InlineEditExample() {
         setTitle(next)
         return true
       }}
-    />
+    >
+      {value => <h2>{value}</h2>}
+    </InlineEdit>
   )
 }
 ```
 
+Set the type size on `className`, not on the heading. The field inherits it.
+
+When `onSave` returns a promise, the new value shows at once with a small Saving status, then
+Saved. Leaving the field saves too.
+
+## Ask for a deliberate save
+
+Set `saveOnBlur={false}` for a value that shouldn't change by accident, such as a sign-in email.
+Cancel and Save then sit below the field, and the draft stays open until someone picks one. Set
+`type="email"` to check for a full address, and `readOnly` for a value the viewer can see but not
+change.
+
+<Preview name="inline-edit-fields" />
+
+## Refuse a value
+
+Return a message from `onSave` when a name is taken. The field opens again with the draft and shows
+the message below it. Try **Help** as the new name.
+
+<Preview name="inline-edit-refused" />
+
+Return `false` to keep the draft without a message, such as after a cancelled confirmation.
+
 ## Check the result
 
-Save a longer title, then start another edit and press Escape. The first change stays
-visible. For a remote save, return `true` after success or `false` to keep the editor
-open.
+Save a longer title, then start another edit and press Escape. The first change stays visible. On
+a touch screen, Cancel and Save always show below the field, because there is no Escape key.
 
 ## Related
 

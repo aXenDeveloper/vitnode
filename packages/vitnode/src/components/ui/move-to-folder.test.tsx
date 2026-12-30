@@ -22,9 +22,10 @@ describe("MoveToFolder", () => {
       onValueChange: change,
     };
     const { rerender } = render(<MoveToFolder {...props} />);
-    expect(
-      screen.getByRole("radio", { name: /Current/ }).hasAttribute("disabled"),
-    ).toBe(true);
+    const current = screen.getByRole("treeitem", { name: /Current/ });
+    expect(current.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(current);
+    expect(change).not.toHaveBeenCalled();
     const search = screen.getByRole("searchbox", { name: "Search folders" });
     fireEvent.change(search, { target: { value: "unknown" } });
     expect(screen.getByRole("status").textContent).toBe("No matches");
@@ -34,11 +35,11 @@ describe("MoveToFolder", () => {
     fireEvent.change(search, { target: { value: " ENGINE " } });
     expect(fireEvent.keyDown(search, { key: "Enter" })).toBe(false);
     expect(change).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("radio"));
+    fireEvent.click(screen.getByRole("treeitem"));
     expect(change).toHaveBeenCalledWith("b");
     rerender(<MoveToFolder {...props} value="b" />);
     expect(
-      screen.getByRole("radio", { checked: true }).getAttribute("value"),
-    ).toBe("b");
+      screen.getByRole("treeitem", { selected: true }).textContent,
+    ).toContain("Engineering");
   });
 });

@@ -10,7 +10,16 @@ import { DateFormat } from "@/components/date-format";
 import { ContentDataTable } from "@/components/table/content";
 import { PaginationDataTable } from "@/components/table/pagination";
 import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardFooter,
+  CardHeader,
+  CardIcon,
+  CardPanel,
+  CardTitle,
+} from "@/components/ui/card";
 import { RunLogs } from "@/components/ui/run-logs";
+import { SlidingNumber } from "@/components/ui/sliding-number";
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
@@ -61,46 +70,67 @@ export const SystemLogsContent = ({
       </ToggleGroup>
       {run ? (
         <>
-          <RunLogs
-            labels={{
-              title: t("run"),
-              search: t("search_page"),
-              errorsOnly: t("errors_only"),
-              empty: t("empty"),
-              noMatches: t("no_matches"),
-            }}
-            entries={data.edges.map(row => ({
-              id: row.id,
-              timestamp: <DateFormat date={row.createdAt} showFullDate />,
-              source: row.pluginId,
-              message: row.content,
-              status: <BadgeTypeLog type={row.type} />,
-              isError: row.type === "error",
-              actions: <MoreActionSystemLogs {...row} />,
-            }))}
-            actions={
-              <>
-                <div className="flex items-center gap-2 text-sm font-medium">
-                  <Switch
-                    aria-label={t("automatic")}
-                    checked={automatic}
-                    onCheckedChange={onAutomaticChange}
-                    size="sm"
-                  />
-                  {t("automatic")}
-                </div>
-                <Button
-                  aria-label={t("refresh")}
-                  isLoading={refreshing}
-                  onClick={onRefresh}
-                  size="icon-sm"
-                  variant="outline"
-                >
-                  <ArrowsClockwiseIcon aria-hidden />
-                </Button>
-              </>
-            }
-          />
+          <Card variant="secondary">
+            <CardHeader>
+              <CardIcon>
+                <TerminalWindowIcon aria-hidden weight="duotone" />
+              </CardIcon>
+              <CardTitle render={<h3 />}>{t("run")}</CardTitle>
+            </CardHeader>
+            <CardPanel>
+              <RunLogs
+                entries={data.edges.map(row => ({
+                  actions: <MoreActionSystemLogs {...row} />,
+                  id: row.id,
+                  level: row.type,
+                  message: row.content,
+                  source: row.pluginId,
+                  timestamp: <DateFormat date={row.createdAt} showFullDate />,
+                }))}
+                labels={{
+                  clear: t("clear_search"),
+                  empty: t("empty"),
+                  levels: {
+                    debug: t("types.debug"),
+                    error: t("types.error"),
+                    warn: t("types.warn"),
+                  },
+                  levelsTitle: t("type"),
+                  noMatches: t("no_matches"),
+                  search: t("search_page"),
+                  shown: count => (
+                    <>
+                      {t.rich("shown", {
+                        count,
+                        n: () => <SlidingNumber value={count} />,
+                      })}
+                    </>
+                  ),
+                  title: t("run"),
+                }}
+              />
+            </CardPanel>
+            <CardFooter className="justify-between">
+              <div className="text-foreground flex items-center gap-2 text-sm font-medium">
+                <Switch
+                  aria-label={t("automatic")}
+                  checked={automatic}
+                  onCheckedChange={onAutomaticChange}
+                  size="sm"
+                />
+                {t("automatic")}
+              </div>
+              <Button
+                aria-label={t("refresh")}
+                isLoading={refreshing}
+                onClick={onRefresh}
+                size="icon-sm"
+                variant="outline"
+              >
+                <ArrowsClockwiseIcon aria-hidden />
+              </Button>
+            </CardFooter>
+          </Card>
           {failed && (
             <p role="alert" className="text-destructive text-sm">
               {t("failed")}

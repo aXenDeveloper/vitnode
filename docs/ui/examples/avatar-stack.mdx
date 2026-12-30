@@ -6,6 +6,10 @@ description: Show article contributors in a fixed number of slots and count the 
 Reserve two slots for three authors. Use `overflowLabel` to explain the count to
 screen reader users.
 
+## Preview
+
+<Preview name="avatar-stack" />
+
 ## Usage
 
 ```tsx
@@ -28,6 +32,20 @@ export function AvatarStackExample() {
   )
 }
 ```
+
+## Update the count
+
+Change `users` when someone joins or leaves. The avatars stay within `slots` and the
+hidden count rolls to its new value.
+
+<Preview name="avatar-stack-attendees" />
+
+## Make each avatar selectable
+
+Use `renderMember` to wrap each avatar in a button, link or profile preview. Set
+`slots` high enough to reach everyone, because the overflow count isn't interactive.
+
+<Preview name="avatar-stack-select" />
 
 ## Check the result
 

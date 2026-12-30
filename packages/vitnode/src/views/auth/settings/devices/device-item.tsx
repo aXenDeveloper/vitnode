@@ -8,6 +8,7 @@ import { SignedInDevices } from "@/components/ui/signed-in-devices";
 import type { Device } from "./devices-query";
 import type { RevokeDevice } from "./devices-revoke";
 
+import { SettingsFacts } from "../settings-group";
 import { RevokeDeviceButton } from "./revoke-device-button";
 
 export const DeviceName = ({ device, id }: { device: Device; id?: string }) => {
@@ -37,13 +38,9 @@ export const DeviceList = ({
   const t = useTranslations("core.auth.settings.devices");
   return (
     <SignedInDevices
+      className="-mx-4 sm:-mx-5"
       devices={devices}
-      labels={{
-        activeNow: t("active_now"),
-        expires: t("session_expires"),
-        ipAddress: t("ip_address"),
-        lastActive: t("last_active"),
-      }}
+      labels={{ current: t("active_now") }}
       renderAction={(device, nameId) => (
         <RevokeDeviceButton
           browser={device.browser}
@@ -51,10 +48,32 @@ export const DeviceList = ({
           onRevoke={onRevoke}
           os={device.os}
           publicId={device.publicId}
+          withLabel
         />
       )}
-      renderExpiry={device => <DateFormat date={device.expiresAt} />}
-      renderLastActive={device => <DateFormat date={device.lastSeen} />}
+      renderDetails={device => (
+        <SettingsFacts
+          facts={[
+            {
+              hideLabel: true,
+              label: t("ip_address"),
+              value: <bdi>{device.ipAddress}</bdi>,
+            },
+            ...(device.isCurrent
+              ? []
+              : [
+                  {
+                    label: t("last_active"),
+                    value: <DateFormat date={device.lastSeen} />,
+                  },
+                ]),
+            {
+              label: t("session_expires"),
+              value: <DateFormat date={device.expiresAt} />,
+            },
+          ]}
+        />
+      )}
       renderName={device => <DeviceName device={device} />}
     />
   );

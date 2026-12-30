@@ -1,7 +1,6 @@
 import {
   CalendarIcon,
   GlobeIcon,
-  HardDrivesIcon,
   HashIcon,
   PlugIcon,
   UserIcon,
@@ -172,21 +171,19 @@ export const ContentMoreActionSystemLogs = ({
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <HardDrivesIcon aria-hidden className="size-4" weight="duotone" />
-            {t("log_content.title")}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <StackTrace
-            framesLabel={t("log_content.stack_trace")}
-            rawLabel={t("log_content.full_log")}
-            value={content}
-          />
-        </CardContent>
-      </Card>
+      <StackTrace
+        labels={{
+          copy: t("log_content.copy"),
+          fullLog: t("log_content.full_log"),
+          library: (count, names) => t("log_content.library", { count, names }),
+          line: line => t("log_content.line", { line: String(line) }),
+          steps: t("log_content.steps"),
+          summary: (steps, own) => t("log_content.summary", { own, steps }),
+          title: t("log_content.title"),
+        }}
+        value={content}
+        variant="default"
+      />
     </div>
   );
 };

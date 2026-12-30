@@ -1,8 +1,15 @@
-import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/ssr";
+import { Popover } from "@base-ui/react/popover";
+import {
+  ArrowClockwiseIcon,
+  ArrowCounterClockwiseIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
 import { useFormatter, useNow, useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
+import { MotionFeatures } from "@/components/motion-features";
 import { Button } from "@/components/ui/button";
 import { SaveStatus } from "@/components/ui/save-status";
 
@@ -62,26 +69,27 @@ const DiscardChanges = ({
     >
       <Button
         aria-label={t("discard_label")}
-        className="text-muted-foreground hover:text-foreground"
         size="xs"
         type="button"
         variant="ghost"
       >
         <ArrowCounterClockwiseIcon aria-hidden />
-        <span className="max-sm:sr-only">{t("discard")}</span>
+        {t("discard")}
       </Button>
     </ConfirmActionAlertDialog>
   );
 };
 
 /**
- * The live session's save state - saving, failed, an autosaved draft with a
- * Discard button, or when it was last saved - as a `role="status"` line.
+ * The live session's save state - saving, failed, an autosaved
+ * draft with a Discard button, or when it was last saved - as a `role="status"`
+ * line whose width stays the same.
  * Renders nothing outside a live editing session or before anything changes.
  * Place it in a custom content form layout's header.
  */
 export const ContentLiveStatus = ({ className }: { className?: string }) => {
   const t = useTranslations("core.content.live.status");
+  const tErrors = useTranslations("core.global.errors");
   const live = useContentLive();
   if (!live) return null;
 
@@ -96,23 +104,51 @@ export const ContentLiveStatus = ({ className }: { className?: string }) => {
         ? "draft"
         : "saved";
 
+  const saved = savedAt ? <SavedAt savedAt={savedAt} /> : t("autosaved");
+
   return (
-    <div className={cn("flex min-w-0 items-center gap-1", className)}>
+    <div className={cn("flex min-w-0 flex-wrap items-center gap-1", className)}>
       <SaveStatus
-        hint={state === "draft" ? t("autosaved_hint") : undefined}
+        hint={
+          state === "failed"
+            ? t("failed_hint")
+            : state === "saved"
+              ? undefined
+              : t("autosaved_hint")
+        }
+        labels={{
+          draft: saved,
+          failed: t("failed"),
+          saved,
+          saving: t("saving"),
+        }}
         state={state}
       >
-        {state === "saving" ? (
-          <span className="max-sm:sr-only">{t("saving")}</span>
-        ) : state === "failed" ? (
-          t("failed")
-        ) : (
-          <span className={dirty ? "max-sm:sr-only" : "max-lg:sr-only"}>
-            {savedAt ? <SavedAt savedAt={savedAt} /> : t("autosaved")}
-          </span>
-        )}
+        {state === "failed" ? (
+          <Popover.Close
+            render={<Button size="sm" variant="outline" />}
+            onClick={() => void live.autosave.flush()}
+          >
+            <ArrowClockwiseIcon aria-hidden />
+            {tErrors("try_again")}
+          </Popover.Close>
+        ) : null}
       </SaveStatus>
-      {dirty ? <DiscardChanges onDiscard={live.discard} /> : null}
+      <MotionFeatures>
+        <AnimatePresence initial={false}>
+          {dirty ? (
+            <m.span
+              animate={{ opacity: 1 }}
+              className="inline-flex"
+              exit={{ opacity: 0, transition: { duration: 0.15 } }}
+              initial={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+            >
+              <DiscardChanges onDiscard={live.discard} />
+            </m.span>
+          ) : null}
+        </AnimatePresence>
+      </MotionFeatures>
     </div>
   );
 };

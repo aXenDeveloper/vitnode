@@ -1,54 +1,91 @@
 ---
 title: Run Logs
-description: Search a job run and isolate failed entries without losing the full log.
+description: Follow a run line by line, search it and filter it by level.
 ---
 
-Give every entry a source and an outcome. The reader can search both stages of the
-import or focus on failures.
+New lines arrive at the end and stay in view until the reader scrolls up. Filters and
+search leave the full log untouched.
+
+## Preview
+
+<Preview className="*:max-w-160" name="run-logs" />
+
+Press **Run again** and scroll up while it runs. The log stops following and counts the
+lines you missed.
 
 ## Usage
 
 ```tsx
+import { Card, CardHeader, CardPanel, CardTitle } from '@vitnode/core/components/ui/card'
 import { RunLogs } from '@vitnode/core/components/ui/run-logs'
 
 export function RunLogsExample() {
   return (
-    <RunLogs
-      labels={{
-        title: 'Import run',
-        search: 'Search logs',
-        errorsOnly: 'Errors only',
-        empty: 'No entries yet',
-        noMatches: 'No matching entries',
-      }}
-      entries={[
-        {
-          id: 1,
-          timestamp: '09:00',
-          source: 'parser',
-          message: 'Read 25 rows',
-          status: 'OK',
-          isError: false,
-        },
-        {
-          id: 2,
-          timestamp: '09:01',
-          source: 'writer',
-          message: 'Missing title',
-          status: 'Failed',
-          isError: true,
-        },
-      ]}
-    />
+    <Card variant="secondary">
+      <CardHeader>
+        <CardTitle>Import run</CardTitle>
+      </CardHeader>
+      <CardPanel>
+        <RunLogs
+          labels={{
+            title: 'Import run',
+            search: 'Search logs',
+            clear: 'Clear search',
+            levelsTitle: 'Levels',
+            levels: { info: 'Info', error: 'Error' },
+            shown: count => `${count} shown`,
+            empty: 'No lines yet',
+            noMatches: 'No matching lines',
+          }}
+          entries={[
+            {
+              id: 1,
+              timestamp: '09:00',
+              level: 'info',
+              source: 'parser',
+              message: 'Read 25 rows',
+            },
+            {
+              id: 2,
+              timestamp: '09:01',
+              level: 'error',
+              source: 'writer',
+              message: 'Missing title',
+            },
+          ]}
+        />
+      </CardPanel>
+    </Card>
   )
 }
 ```
 
+Pass `follow` when lines are added at the end. It gives the log a fixed height and a
+switch that keeps the newest line in view:
+
+```tsx
+follow={{ label: 'Follow new lines', newEntries: count => `${count} new lines` }}
+```
+
+## Refresh a run that just started
+
+Pass an empty `entries` list to show the `empty` label. Put a refresh button in the card's
+header. The search and the filters stay as they are when new entries arrive.
+
+<Preview className="*:max-w-160" name="run-logs-empty" />
+
+## Open the details of an entry
+
+Give an entry its own `actions` when one line isn't enough. This one opens the
+[stack trace](/docs/ui/examples/stack-trace) in a dialog.
+
+<Preview className="*:max-w-160" name="run-logs-details" />
+
 ## Check the result
 
-Turn on **Errors only** to keep the missing title entry. Search for `parser` with
-that filter active to see the no-match message. Use the job outcome to set `isError`
-independently of the translated status.
+In the usage example, turn off **Info** to keep the missing title entry. Search for
+`parser` with that filter off to see the no-match message. Use the arrow keys on a copy
+button to move between lines.
 
 ## Related
 

@@ -1,10 +1,14 @@
 ---
 title: AI Summary
-description: Group a discussion summary into sections and link each point to its source.
+description: Fold a long discussion into one headline, with the original messages underneath.
 ---
 
-Give each decision a source link. This example links the launch decision to the
-comment below the summary.
+Readers get the point in one line and can check it against the messages below. Press
+the arrows in the header to write the summary again.
+
+## Preview
+
+<Preview name="ai-summary" />
 
 ## Usage
 
@@ -13,35 +17,42 @@ import { AiSummary } from '@vitnode/core/components/ui/ai-summary'
 
 export function AiSummaryExample() {
   return (
-    <>
-      <AiSummary
-        title="Release discussion"
-        defaultOpen
-        emptyState="No summary yet."
-        sections={[
-          {
-            id: 'decisions',
-            title: 'Decisions',
-            items: [
-              {
-                id: 'launch',
-                text: 'Publish the release notes on Monday.',
-                sources: <a href="#decision">Read Ada’s comment</a>,
-              },
-            ],
-          },
-        ]}
-      />
-      <p id="decision">Ada agreed to publish the notes on Monday.</p>
-    </>
+    <AiSummary
+      source="Release 2.0"
+      sourceMeta="2 messages"
+      headline="Release notes go out Monday"
+      detail="Maya adds the screenshots first."
+      byline="Summarized by AI"
+      messagesLabel="Messages in Release 2.0"
+      moreLabel={count => `+ ${count} more`}
+      lessLabel="Show less"
+      messages={[
+        { id: 'ada', author: 'Ada', text: <a href="#ada">Let’s publish on Monday.</a> },
+        { id: 'maya', author: 'Maya', text: 'I’ll add the screenshots.' },
+      ]}
+    />
   )
 }
 ```
 
+## Start collapsed
+
+Set `previewCount={0}` to fold every message under one button. Use `action` for a control in the
+header, such as a dismiss button.
+
+<Preview name="ai-summary-collapsed" />
+
+## Explain a missing summary
+
+`emptyState` takes the place of the summary until there is a `headline`. Say when one will be ready.
+
+<Preview name="ai-summary-empty" />
+
 ## Check the result
 
-Follow the source link to Ada’s comment. The panel displays supplied text. Your
-application generates the summary and filters its sources for the current reader.
+Set `status` to `summarizing` while the model works, then to `ready` with the new text. The words
+write themselves in. A summary that is there on load shows at once. The panel displays supplied
+text. Your application writes the summary and picks the messages the reader may see.
 
 ## Related
 

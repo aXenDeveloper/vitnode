@@ -6,6 +6,10 @@ description: Preview the passkey button and its fallback message without request
 Use an asynchronous callback to preview the button inside a sign-in screen. This
 example only displays a message.
 
+## Preview
+
+<Preview name="passkey-sign-in" />
+
 ## Usage
 
 ```tsx
@@ -30,6 +34,20 @@ export function PasskeySignInExample() {
   )
 }
 ```
+
+## Explain a missing browser feature
+
+Pass `isSupported={false}` when the browser can't use passkeys. The button is disabled and
+`unsupportedHint` names another way to sign in.
+
+<Preview name="passkey-sign-in-unsupported" />
+
+## Mark the last used method
+
+Place a badge beside the button and pass its ID as `aria-describedby`. This example also
+ends with the message to show when someone closes the passkey prompt.
+
+<Preview name="passkey-sign-in-last-used" />
 
 ## Check the result
 

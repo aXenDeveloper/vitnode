@@ -5,29 +5,50 @@ import { AgentPermissions } from "./agent-permissions";
 
 afterEach(cleanup);
 
-const labels = { granted: "Role grants access", ungranted: "No role grant" };
+const groups = [
+  {
+    id: "read",
+    label: "Read",
+    permissions: [
+      { id: "articles", label: "Read articles" },
+      { id: "topics", label: "Read topics" },
+    ],
+  },
+];
+const labels = {
+  count: (granted: React.ReactNode, total: number) => (
+    <>
+      {granted} of {total}
+    </>
+  ),
+};
 
-it("keeps the grant and the status controlled by the caller", () => {
+it("keeps the grants controlled by the caller", () => {
   const request = vi.fn();
   const view = render(
     <AgentPermissions
-      aria-label="MCP"
-      checked={false}
+      groups={groups}
       labels={labels}
-      onCheckedChange={request}
+      onValueChange={request}
+      value={["articles"]}
     />,
   );
-  fireEvent.click(view.getByRole("switch", { name: "MCP" }));
-  expect(request).toHaveBeenCalledWith(true);
-  expect(view.getByRole("status").textContent).toBe(labels.ungranted);
-  expect(view.getByRole("switch").getAttribute("aria-checked")).toBe("false");
+  fireEvent.click(view.getByRole("switch", { name: "Read topics" }));
+  expect(request).toHaveBeenCalledWith(["articles", "topics"]);
+  expect(
+    view
+      .getByRole("switch", { name: "Read topics" })
+      .getAttribute("aria-checked"),
+  ).toBe("false");
+  fireEvent.click(view.getByRole("switch", { name: "Read articles" }));
+  expect(request).toHaveBeenLastCalledWith([]);
 });
 
-it("disables edits when a grant is supplied for review only", () => {
+it("disables edits when grants are supplied for review only", () => {
   const view = render(
-    <AgentPermissions aria-label="MCP" checked labels={labels} />,
+    <AgentPermissions groups={groups} labels={labels} value={["articles"]} />,
   );
-  const control = view.getByRole("switch", { name: "MCP" });
+  const control = view.getByRole("switch", { name: "Read articles" });
   expect(control.hasAttribute("data-disabled")).toBe(true);
-  expect(view.getByRole("status").textContent).toBe(labels.granted);
+  expect(control.getAttribute("aria-checked")).toBe("true");
 });

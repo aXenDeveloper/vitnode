@@ -9,7 +9,7 @@ import type { SsoConnectionsApi } from "./sso-connections-query";
 import type { SsoProfileSnapshot } from "./sso-fields-group";
 
 import { normalizeSSOProviders } from "../../sso/providers";
-import { SETTINGS_ROW, SettingsGroup } from "../settings-group";
+import { SettingsGroup, SettingsRowSkeleton } from "../settings-group";
 import { type RenderSsoAccess, SsoAccountsGroup } from "./sso-accounts-group";
 import { SsoFieldsGroup } from "./sso-fields-group";
 import { SsoSyncGroup } from "./sso-sync-group";
@@ -61,14 +61,11 @@ const SkeletonGroup = ({ rows }: { rows: number }) => (
     <Skeleton className="mx-4 h-4 w-32" />
     <SettingsGroup>
       {Array.from({ length: rows }, (_, row) => (
-        <li className={SETTINGS_ROW} key={row}>
-          <Skeleton className="size-10 rounded-lg" />
-          <div className="flex flex-1 flex-col gap-2">
-            <Skeleton className="h-4 w-32" />
-            <Skeleton className="h-4 w-48" />
-          </div>
-          <Skeleton className="h-8 w-24 rounded-md" />
-        </li>
+        <SettingsRowSkeleton
+          control="h-8 w-24 rounded-md"
+          key={row}
+          media="size-10 rounded-lg"
+        />
       ))}
     </SettingsGroup>
   </div>

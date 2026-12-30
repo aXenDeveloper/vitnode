@@ -376,11 +376,8 @@ describe("UserNotificationsPanel", () => {
     );
 
     fireEvent.click(
-      await screen.findByRole("button", { name: "Example type" }),
+      await screen.findByRole("checkbox", { name: /^Example type, .*in_app$/ }),
     );
-    const [inApp] = screen.getAllByRole("switch");
-    if (!inApp) throw new Error("No in-app switch");
-    fireEvent.click(inApp);
 
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalled();

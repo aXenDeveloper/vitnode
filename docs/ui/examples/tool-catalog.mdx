@@ -1,43 +1,95 @@
 ---
 title: Tool Catalog
-description: Search available agent tools by name, description or input parameter.
+description: Choose which tools an agent may use, and which of them may change data.
 ---
 
-Describe each tool and its inputs. This example includes one tool with a required
-article ID and one that takes no arguments.
+Give each tool a `group` and say what it can do with `access`. A tool with `both` asks
+for read or write once it's on, and `risk` explains what writing allows.
+
+## Preview
+
+<Preview name="tool-catalog" />
 
 ## Usage
 
 ```tsx
-import { ToolCatalog } from '@vitnode/core/components/ui/tool-catalog'
+import { useState } from 'react'
+import { Card, CardContent } from '@vitnode/core/components/ui/card'
+import {
+  type ToolAccess,
+  ToolCatalog,
+} from '@vitnode/core/components/ui/tool-catalog'
 
 export function ToolCatalogExample() {
+  const [access, setAccess] = useState<Record<string, ToolAccess>>({
+    article_drafts: 'read',
+  })
+
   return (
-    <ToolCatalog
-      labels={{
-        search: 'Search tools',
-        empty: 'No tools available',
-        noMatches: 'No matching tools',
-        noInputs: 'No inputs',
-        required: 'Required',
-      }}
-      tools={[
-        {
-          name: 'read_article',
-          description: 'Read an article',
-          inputs: [{ name: 'articleId', required: true }],
-        },
-        { name: 'list_categories', description: 'List categories', inputs: [] },
-      ]}
-    />
+    <Card variant="secondary">
+      <CardContent>
+        <ToolCatalog
+          labels={{
+            access: tool => `Access for ${tool}`,
+            count: (on, total) => <>{on} of {total} on</>,
+            empty: 'No tools available',
+            noInputs: 'No inputs',
+            noMatches: 'No matching tools',
+            read: 'Read',
+            readWrite: 'Read and write',
+            required: 'Required',
+            search: 'Search tools',
+            summary: ({ on, total, writes }) => (
+              <>{on} of {total} on, {writes} can write</>
+            ),
+            writes: 'Writes',
+          }}
+          onValueChange={setAccess}
+          tools={[
+            {
+              access: 'both',
+              description: 'Unpublished drafts of every author',
+              group: 'Blog',
+              name: 'article_drafts',
+              risk: 'Can change drafts other people are writing',
+              title: 'Article drafts',
+            },
+            {
+              description: 'Public topics and replies',
+              group: 'Forum',
+              name: 'read_topics',
+              title: 'Forum topics',
+            },
+          ]}
+          value={access}
+        />
+      </CardContent>
+    </Card>
   )
 }
 ```
 
+The value maps each tool name to `off`, `read` or `write`. Turning a tool on starts with
+reading, unless it always writes.
+
+## Describe tools without switches
+
+Leave out `value` and `onValueChange` for a read-only list. Add `inputs` to let people
+open a tool and see what it takes. Search also matches input names.
+
+<Preview name="tool-catalog-read-only" />
+
+## Start without tools
+
+Pass an empty `tools` array for an agent that has none. The search field appears with
+the first tool, so `labels.empty` stands alone until then.
+
+<Preview name="tool-catalog-empty" />
+
 ## Check the result
 
-Search for `articleId` to isolate the article tool. The catalog displays metadata
-without calling the tool. Supply only entries the viewer may inspect.
+Switch Article drafts to Read and write. The warning opens and the count above the list
+goes up. Check access on the server when an agent calls a tool.
 
 ## Related
 

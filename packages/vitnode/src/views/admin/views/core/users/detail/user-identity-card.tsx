@@ -133,10 +133,11 @@ export const UserIdentityCard = ({
           )}
         </div>
 
-        <div className="flex w-full min-w-0 flex-col items-center gap-1">
+        <div className="flex w-full min-w-0 flex-col items-center gap-2">
           <EditUserFieldContent
             as="h2"
             canEdit={canEdit}
+            className="text-foreground text-2xl font-semibold"
             field="name"
             id={user.id}
             inline
@@ -144,7 +145,6 @@ export const UserIdentityCard = ({
             onUpdate={onUpdate}
             value={user.name}
             valueAttributes={sharedPagePart("title")}
-            valueClassName="text-foreground inline text-2xl font-semibold"
           />
           <div className="flex min-w-0 items-center gap-1">
             <span className="text-muted-foreground truncate text-sm">
@@ -188,13 +188,13 @@ export const UserIdentityCard = ({
         <div className="w-full text-start">
           <EditUserFieldContent
             canEdit={canEdit}
+            className="text-foreground"
             field="email"
             id={user.id}
             label={t("editEmail")}
             onUpdate={onUpdate}
             type="email"
             value={user.email}
-            valueClassName="text-foreground truncate text-sm"
           />
           <p className="text-muted-foreground text-sm">
             {t("joined")} <DateFormat date={user.createdAt} />

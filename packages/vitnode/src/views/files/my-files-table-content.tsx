@@ -1,5 +1,6 @@
 import { useTranslations } from "use-intl";
 
+import { Card, CardContent } from "@/components/ui/card";
 import { StorageMeter } from "@/components/ui/storage-meter";
 
 import type { DeleteMyFile, DeleteMyFiles } from "./my-files-delete";
@@ -23,11 +24,30 @@ export const MyFilesTableContent = ({
   return (
     <>
       {data.storage && (
-        <StorageMeter
-          className="bg-card text-card-foreground rounded-xl border p-4"
-          label={t("storage")}
-          {...data.storage}
-        />
+        <Card>
+          <CardContent>
+            <StorageMeter
+              label={t("storage")}
+              labels={{
+                almostFull: t("storage_meter.almost_full"),
+                free: size => (
+                  <>{t.rich("storage_meter.free", { size: () => size })}</>
+                ),
+                full: t("storage_meter.full"),
+                of: limit => t("storage_meter.of", { limit }),
+                percentUsed: percent => (
+                  <>
+                    {t.rich("storage_meter.percent_used", {
+                      percent: () => percent,
+                    })}
+                  </>
+                ),
+                used: t("storage_meter.used"),
+              }}
+              {...data.storage}
+            />
+          </CardContent>
+        </Card>
       )}
       <FilesTable
         actionsClassName="w-10"

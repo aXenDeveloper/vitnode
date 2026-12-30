@@ -6,6 +6,10 @@ description: Collect up to two topic choices for a community workshop.
 Keep the selected IDs in the parent so readers can change their answers before
 submitting a vote.
 
+## Preview
+
+<Preview name="poll" />
+
 ## Usage
 
 ```tsx
@@ -24,7 +28,10 @@ export function PollExample() {
           { id: 2, label: 'Testing' },
           { id: 3, label: 'Themes' },
         ]}
-        labels={{ votes: count => count + ' votes', yourChoice: 'Your choice' }}
+        labels={{
+          votes: count => (count === 1 ? 'vote' : 'votes'),
+          yourChoice: 'Your choice',
+        }}
         value={choices}
         maxChoices={2}
         onValueChange={setChoices}
@@ -34,6 +41,21 @@ export function PollExample() {
   )
 }
 ```
+
+## Show results during voting
+
+Pass `results` with `onValueChange` to keep the ballot open while the counts change.
+Omit `maxChoices` for a single answer. `labels.votes` returns only the word because the
+poll already renders the number.
+
+<Preview name="poll-live-results" />
+
+## Hide results until voting closes
+
+Omit `onValueChange` and `results` after someone votes. They still see their saved
+choice, and no counts reach the page.
+
+<Preview name="poll-hidden-results" />
 
 ## Check the result
 

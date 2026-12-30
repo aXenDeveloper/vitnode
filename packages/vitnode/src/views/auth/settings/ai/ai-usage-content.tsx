@@ -20,13 +20,15 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyMessage } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
-import { UsageMeter } from "@/components/ui/usage-meter";
+import { SlidingNumber } from "@/components/ui/sliding-number";
+import { UsageMeter, UsageMeterStatus } from "@/components/ui/usage-meter";
 import {
   type AiActionTranslate,
   translateAiActionText,
 } from "@/lib/ai/action-text";
 import { formatAiPoints } from "@/lib/ai/format-points";
 import { aiRunStatusVariant, isAiRunStatus } from "@/lib/ai/run-status";
+import { aiUsageBreakdown } from "@/lib/ai/usage-breakdown";
 import { LoadErrorEmpty } from "@/views/error/load-error";
 
 import type { AiHistoryItem, AiUsage, AiUsageAction } from "./ai-usage-query";
@@ -88,8 +90,12 @@ const AiUsageNoticeContent = ({ usage }: { usage: AiUsage }) => {
   return null;
 };
 
+/** Matches formatAiPoints, which never rounds points up. */
+const floorPoints = (points: number) => Math.floor(points * 10 + 1e-6) / 10;
+
 export const AiPointsContent = ({ usage }: { usage: AiUsage }) => {
   const t = useTranslations("core.auth.settings.ai.points");
+  const tAll = useTranslations() as unknown as AiActionTranslate;
   const locale = useLocale();
   const format = useFormatter();
   const { available, reserved, total, used } = usage.points;
@@ -120,6 +126,27 @@ export const AiPointsContent = ({ usage }: { usage: AiUsage }) => {
   const current = Math.min(Math.max(spent, 0), totalValue);
   const share = current / totalValue;
   const totalLabel = formatAiPoints(total, locale);
+  const tone = aiUsageTone(share);
+  const parts = aiUsageBreakdown(usage.actions).map(segment =>
+    segment.kind === "action"
+      ? {
+          id: segment.action.key,
+          label: translateAiActionText(tAll, segment.action.title),
+          value: floorPoints(segment.points),
+        }
+      : {
+          id: "features",
+          label: t("breakdown.other", { count: segment.count }),
+          value: floorPoints(segment.points),
+        },
+  );
+  // Runs in progress, and features the member can no longer use.
+  const rest = floorPoints(
+    current - parts.reduce((sum, part) => sum + part.value, 0),
+  );
+  if (parts.length > 0 && rest > 0) {
+    parts.push({ id: "rest", label: t("other"), value: rest });
+  }
 
   return (
     <UsageMeter
@@ -128,19 +155,34 @@ export const AiPointsContent = ({ usage }: { usage: AiUsage }) => {
           dateStyle: "long",
         }),
       })}
+      formatter={new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })}
+      hideLabel
       label={t("left", {
         available: formatAiPoints(available, locale),
         total: totalLabel,
       })}
       limit={totalValue}
-      summary={t("percent_used", {
-        percent: format.number(share, {
-          maximumFractionDigits: 0,
-          style: "percent",
-        }),
-      })}
-      tone={aiUsageTone(share)}
-      value={current}
+      limitText={t("of_total", { total: totalLabel })}
+      parts={parts}
+      status={
+        <UsageMeterStatus state="used" tone={tone}>
+          {t.rich("percent_used", {
+            percent: () => (
+              <SlidingNumber
+                formatter={
+                  new Intl.NumberFormat(locale, {
+                    maximumFractionDigits: 0,
+                    style: "percent",
+                  })
+                }
+                value={share}
+              />
+            ),
+          })}
+        </UsageMeterStatus>
+      }
+      tone={tone}
+      value={floorPoints(current)}
       valueText={t("used_of", {
         total: totalLabel,
         used: formatAiPoints(String(current), locale),

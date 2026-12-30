@@ -80,6 +80,7 @@ const useOperationItems = ({
       if (!isAllowed(operation)) continue;
       if (available.ask)
         commands.push({
+          group: heading,
           icon: operation.icon,
           keywords: operation.keywords,
           label: t(`operation.${operation.id}`),

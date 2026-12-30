@@ -144,6 +144,7 @@ export const SchedulerChecks = ({
   onCheck: () => void;
 }) => {
   const t = useTranslations("admin.advanced.cron.health");
+  const tStatus = useTranslations("admin.advanced.cron.list.status");
   const latest = {
     checkedAt,
     overdueJobs: health.overdueJobs,
@@ -163,17 +164,32 @@ export const SchedulerChecks = ({
           <AlertDescription>{t("history.error")}</AlertDescription>
         </Alert>
       )}
-      <div className="flex flex-wrap items-start gap-3">
+      <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
         <UptimeBars
           className="flex-1 basis-64"
           label={t("history.title")}
-          samples={checks.map(({ checkedAt: time, overdueJobs, state }) => ({
-            checkedAt: time,
-            label: t(state === "stopped" ? "stale.title" : `${state}.title`, {
-              count: overdueJobs,
-            }),
-            status: CHECK_STATUS[state],
-          }))}
+          services={[
+            {
+              id: "scheduler",
+              label: t("history.title"),
+              samples: checks.map(
+                ({ checkedAt: time, overdueJobs, state }) => ({
+                  checkedAt: time,
+                  label: t(
+                    state === "stopped" ? "stale.title" : `${state}.title`,
+                    { count: overdueJobs },
+                  ),
+                  status: CHECK_STATUS[state],
+                }),
+              ),
+            },
+          ]}
+          slots={CHECK_LIMIT}
+          statusLabels={{
+            degraded: tStatus("overdue"),
+            down: t("stale.title"),
+            up: tStatus("on_schedule"),
+          }}
         />
         <Button
           isLoading={isChecking}

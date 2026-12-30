@@ -1,124 +1,291 @@
-import { CaretDownIcon, SparkleIcon } from "@phosphor-icons/react/ssr";
+import { SparkleIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 
+import { ActionSwapText } from "./action-swap";
+import { AutoHeight } from "./auto-height";
 import {
   Card,
   CardAction,
-  CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardIcon,
+  CardPanel,
   CardTitle,
 } from "./card";
-import { EmptyMessage } from "./empty";
+import { Skeleton } from "./skeleton";
+import { Spinner } from "./spinner";
+import { ValueSwap } from "./value-swap";
+import { countWrittenWords, WrittenText } from "./written-text";
 
-export interface AiSummarySection {
-  id: string;
-  items: readonly {
-    id: React.Key;
-    /** Inline links or buttons that open the original sources. */
-    sources?: React.ReactNode;
-    text: React.ReactNode;
-  }[];
-  title: React.ReactNode;
+export interface AiSummaryMessage {
+  author: React.ReactNode;
+  id: React.Key;
+  /** What they wrote. Pass a link to let people open the original. */
+  text: React.ReactNode;
 }
 
 export interface AiSummaryProps {
-  /** An independent header control, such as a dismiss button. */
+  /** A control in the header, such as a dismiss button. */
   action?: React.ReactNode;
+  /** Credits the model: "Summarized by GPT-5". */
+  byline?: React.ReactNode;
   className?: string;
-  defaultOpen?: boolean;
-  description?: React.ReactNode;
-  emptyState: React.ReactNode;
-  footer?: React.ReactNode;
-  sections: readonly AiSummarySection[];
-  title: string;
+  defaultExpanded?: boolean;
+  /** The second line of the summary. Rendered as text. */
+  detail?: string;
+  /** Shown in place of the summary when there is no `headline` yet. */
+  emptyState?: React.ReactNode;
+  /** The summary in one line. Rendered as text. */
+  headline?: string;
+  /** Label of the button that folds the messages again. */
+  lessLabel: string;
+  /** The original messages under the summary. */
+  messages: readonly AiSummaryMessage[];
+  /** Names the messages for screen readers. */
+  messagesLabel: string;
+  /** Label of the button that shows the folded messages. */
+  moreLabel: (count: number) => string;
+  /** Messages shown before the rest folds. Defaults to `4`; `0` folds them all. */
+  previewCount?: number;
+  /** The topic, channel or inbox that was summarized. */
+  source: React.ReactNode;
+  sourceIcon?: React.ReactNode;
+  /** A short fact under the source, such as "6 messages". */
+  sourceMeta?: React.ReactNode;
+  /** `summarizing` shows placeholders. The words write themselves in once it is `ready`. */
+  status?: "ready" | "summarizing";
+  /** Replaces the byline while summarizing: "Summarizing 6 messages". */
+  summarizingLabel?: React.ReactNode;
+  /** When the discussion was last active. */
+  time?: React.ReactNode;
 }
 
-/** A disclosure for generated highlights. Consumers supply localized copy and source navigation. */
+/**
+ * A discussion folded into one headline, with the original messages underneath.
+ * The host writes the summary and decides which messages the reader may see.
+ *
+ * @example
+ * <AiSummary
+ *   byline="Summarized by GPT-5"
+ *   headline="Release moved to Monday"
+ *   lessLabel="Show less"
+ *   messages={messages}
+ *   messagesLabel="Messages in Release plan"
+ *   moreLabel={count => `+ ${count} more`}
+ *   source="Release plan"
+ * />
+ */
 export function AiSummary({
   action,
+  byline,
   className,
-  defaultOpen = true,
-  description,
+  defaultExpanded = false,
+  detail,
   emptyState,
-  footer,
-  sections,
-  title,
+  headline,
+  lessLabel,
+  messages,
+  messagesLabel,
+  moreLabel,
+  previewCount = 4,
+  source,
+  sourceIcon,
+  sourceMeta,
+  status = "ready",
+  summarizingLabel,
+  time,
 }: AiSummaryProps) {
-  const titleId = React.useId();
-  const contentId = React.useId();
-  const [isOpen, setIsOpen] = React.useState(defaultOpen);
-  const visible = sections.filter(section => section.items.length > 0);
+  const id = React.useId();
+  const [expanded, setExpanded] = React.useState(defaultExpanded);
+  const [written, setWritten] = React.useState({
+    detail,
+    headline,
+    status,
+    times: 0,
+  });
+  // A summary that was there on load is plain text. Each one after it is written in.
+  if (
+    written.status !== status ||
+    written.headline !== headline ||
+    written.detail !== detail
+  ) {
+    setWritten({
+      detail,
+      headline,
+      status,
+      times: written.times + Number(status === "ready"),
+    });
+  }
+
+  const summarizing = status === "summarizing";
+  const write = written.times > 0;
+  const hidden = Math.max(0, messages.length - previewCount);
+  const headlineWords = countWrittenWords(headline ?? "");
+  const words = headlineWords + countWrittenWords(detail ?? "");
+  const credit = summarizing ? summarizingLabel : headline ? byline : null;
 
   return (
     <Card
-      aria-labelledby={titleId}
+      aria-labelledby={`${id}-source`}
       className={className}
-      render={<section />}
-      size="sm"
+      render={<article />}
+      variant="secondary"
     >
-      <CardHeader>
-        <CardIcon>
-          <SparkleIcon aria-hidden weight="duotone" />
-        </CardIcon>
-        <CardTitle render={<h3 />} id={titleId}>
-          <button
-            aria-controls={contentId}
-            aria-expanded={isOpen}
-            className="focus-visible:outline-ring group flex w-full cursor-pointer items-center gap-2 rounded-sm text-start focus-visible:outline-2 focus-visible:outline-offset-2"
-            onClick={() => setIsOpen(open => !open)}
-            type="button"
-          >
-            {title}
-            <CaretDownIcon
-              aria-hidden
-              className="text-muted-foreground size-3.5 shrink-0 group-aria-expanded:rotate-180 motion-safe:transition-transform"
-            />
-          </button>
+      <CardHeader className="gap-x-3">
+        {sourceIcon && (
+          <CardIcon className="bg-background ring-border dark:bg-card row-end-3 size-9 rounded-lg ring-1 [&>svg:not([class*='size-'])]:size-4.5">
+            {sourceIcon}
+          </CardIcon>
+        )}
+        <CardTitle id={`${id}-source`} render={<h3 />}>
+          {source}
         </CardTitle>
-        {description && (
-          <CardDescription className="text-xs tabular-nums">
-            {description}
+        {sourceMeta && (
+          <CardDescription className="text-xs leading-4 tabular-nums">
+            {sourceMeta}
           </CardDescription>
         )}
-        {action && <CardAction>{action}</CardAction>}
+        {(time ?? action) && (
+          <CardAction className="text-muted-foreground text-xs">
+            {time}
+            {action}
+          </CardAction>
+        )}
       </CardHeader>
-      <div data-slot="ai-summary-content" hidden={!isOpen} id={contentId}>
-        <CardContent className="flex flex-col gap-3">
-          {visible.length === 0 ? (
-            <EmptyMessage
-              illustration="discussion"
-              icon={<SparkleIcon aria-hidden weight="duotone" />}
+
+      <div
+        aria-busy={summarizing}
+        aria-live="polite"
+        className="px-(--card-gap) pt-1 pb-3"
+        data-slot="ai-summary-text"
+      >
+        <AutoHeight>
+          <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
+            <span
+              aria-hidden
+              className="bg-primary/10 text-primary dark:bg-primary/20 grid size-9 place-items-center rounded-lg"
             >
-              {emptyState}
-            </EmptyMessage>
-          ) : (
-            visible.map(section => (
-              <section className="flex flex-col gap-1" key={section.id}>
-                <h4 className="font-medium">{section.title}</h4>
-                <ul className="marker:text-primary flex list-disc flex-col gap-1.5 ps-4.5">
-                  {section.items.map(item => (
-                    <li key={item.id}>
-                      {item.text}
-                      {item.sources && (
-                        <>
-                          {" "}
-                          <span className="inline-flex max-w-full flex-wrap gap-1 align-middle">
-                            {item.sources}
-                          </span>
-                        </>
+              <SparkleIcon className="size-4.5" weight="duotone" />
+            </span>
+            <div className="flex min-w-0 flex-col gap-2">
+              <div className="relative grid *:col-start-1 *:row-start-1">
+                <div
+                  aria-hidden={summarizing || undefined}
+                  className={
+                    summarizing
+                      ? "opacity-0 transition-opacity duration-150 motion-reduce:transition-none"
+                      : undefined
+                  }
+                  key={written.times}
+                >
+                  {headline ? (
+                    <>
+                      <h4 className="text-lg leading-7 font-semibold text-pretty">
+                        <WrittenText
+                          text={headline}
+                          total={words}
+                          write={write}
+                        />
+                      </h4>
+                      {detail && (
+                        <p className="text-muted-foreground leading-6 text-pretty">
+                          <WrittenText
+                            start={headlineWords}
+                            text={detail}
+                            total={words}
+                            write={write}
+                          />
+                        </p>
                       )}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))
-          )}
-        </CardContent>
-        {footer && <CardFooter>{footer}</CardFooter>}
+                    </>
+                  ) : (
+                    !summarizing && (
+                      <p className="text-muted-foreground py-1.5 leading-6 text-pretty">
+                        {emptyState}
+                      </p>
+                    )
+                  )}
+                </div>
+                <div
+                  aria-hidden
+                  className={
+                    summarizing
+                      ? "transition-opacity duration-200 motion-reduce:transition-none"
+                      : "invisible absolute inset-x-0 top-0 opacity-0 transition-[opacity,visibility] duration-150 motion-reduce:transition-none"
+                  }
+                >
+                  <div className="flex h-7 items-center">
+                    <Skeleton className="h-4 w-4/5" />
+                  </div>
+                  <div className="flex h-6 items-center">
+                    <Skeleton className="h-3 w-3/5" />
+                  </div>
+                </div>
+              </div>
+              {credit && (
+                <div className="text-muted-foreground flex min-h-5 text-xs font-medium">
+                  <ValueSwap swapKey={summarizing ? "summarizing" : "ready"}>
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      {summarizing && (
+                        <Spinner
+                          aria-hidden
+                          className="text-primary size-3.5"
+                        />
+                      )}
+                      <span className="min-w-0 truncate">{credit}</span>
+                    </span>
+                  </ValueSwap>
+                </div>
+              )}
+            </div>
+          </div>
+        </AutoHeight>
       </div>
+
+      {messages.length > 0 && (
+        <CardPanel className="flex-none px-(--card-gap) py-2">
+          <ul
+            aria-label={messagesLabel}
+            className="border-none!"
+            id={`${id}-messages`}
+          >
+            {messages.map((message, index) => {
+              const folded = !expanded && index >= previewCount;
+
+              return (
+                <li
+                  className="ease-fluid grid grid-rows-[1fr] transition-[grid-template-rows,opacity,visibility] duration-250 data-folded:invisible data-folded:grid-rows-[0fr] data-folded:opacity-0 data-folded:duration-180 data-folded:ease-in-out motion-reduce:transition-none"
+                  data-folded={folded || undefined}
+                  inert={folded}
+                  key={message.id}
+                >
+                  <div className="grid min-h-0 grid-cols-[4.5rem_minmax(0,1fr)] gap-x-3 overflow-hidden leading-5 sm:grid-cols-[6.5rem_minmax(0,1fr)]">
+                    <span className="truncate py-1 font-medium">
+                      {message.author}
+                    </span>
+                    <div className="text-muted-foreground min-w-0 py-1">
+                      {message.text}
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          {hidden > 0 && (
+            <button
+              aria-controls={`${id}-messages`}
+              aria-expanded={expanded}
+              className="text-muted-foreground hover:text-foreground focus-visible:outline-ring relative flex min-h-7 w-fit cursor-pointer items-center rounded-sm text-xs font-medium underline-offset-4 transition-colors duration-150 hover:underline focus-visible:outline-2 pointer-coarse:min-h-11"
+              onClick={() => setExpanded(!expanded)}
+              type="button"
+            >
+              <ActionSwapText value={expanded ? "less" : "more"}>
+                {expanded ? lessLabel : moreLabel(hidden)}
+              </ActionSwapText>
+            </button>
+          )}
+        </CardPanel>
+      )}
     </Card>
   );
 }

@@ -3,7 +3,12 @@ import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
-import { DialogSteps, StepText } from "@/components/step-transition";
+import { ConfirmationFrame } from "@/components/confirmation-frame";
+import {
+  StepPanels,
+  StepText,
+  useStepResize,
+} from "@/components/step-transition";
 import { DialogCancel, DialogContent } from "@/components/ui/dialog";
 import { TwoStepSetup } from "@/components/ui/two-step-setup";
 
@@ -12,6 +17,37 @@ import type { TwoFactorActions } from "./two-factor-content";
 import { AuthDialogHeader } from "../../auth-dialog-header";
 import { RecoveryCodeActions, RecoveryCodes } from "./recovery-codes";
 import { SetupScan, type SetupStep, SetupVerification } from "./setup-steps";
+
+/**
+ * The dialog's card, which glides to each step's height. It sits inside the
+ * dialog so the card exists when it's first measured. An expired key goes back
+ * to the first step, and the slide does too.
+ */
+const SetupFrame = ({
+  children,
+  footer,
+  header,
+  step,
+}: {
+  children: React.ReactNode;
+  footer: React.ReactNode;
+  header: React.ReactNode;
+  step: SetupStep["kind"];
+}) => {
+  const frameRef = useStepResize(step, "height");
+
+  return (
+    <ConfirmationFrame footer={footer} ref={frameRef}>
+      {header}
+      <StepPanels
+        direction={step === "verify" ? "back" : "forward"}
+        step={step}
+      >
+        {children}
+      </StepPanels>
+    </ConfirmationFrame>
+  );
+};
 
 /**
  * Setting up an authenticator app: confirm it is the member (password), scan
@@ -43,7 +79,7 @@ export const TwoFactorSetupDialogContent = ({
 
   return (
     <DialogContent framed>
-      <DialogSteps
+      <SetupFrame
         footer={
           step.kind === "codes" ? (
             <RecoveryCodeActions codes={step.codes} />
@@ -62,14 +98,14 @@ export const TwoFactorSetupDialogContent = ({
                 </StepText>
               }
             />
-            {step.kind !== "codes" ? (
-              <TwoStepSetup
-                completedLabel={t("progress.complete")}
-                label={t("progress.label")}
-                step={step.kind === "verify" ? 1 : 2}
-                steps={[t("progress.verify"), t("progress.connect")]}
-              />
-            ) : null}
+            <TwoStepSetup
+              completedLabel={t("progress.complete")}
+              label={t("progress.label")}
+              step={
+                step.kind === "verify" ? 1 : step.kind === "scan" ? 2 : "done"
+              }
+              steps={[t("progress.verify"), t("progress.connect")]}
+            />
           </>
         }
         step={step.kind}
@@ -109,7 +145,7 @@ export const TwoFactorSetupDialogContent = ({
             }}
           />
         ) : null}
-      </DialogSteps>
+      </SetupFrame>
     </DialogContent>
   );
 };

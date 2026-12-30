@@ -20,7 +20,10 @@ export interface KanbanBoardProps<Item, Status extends string> {
   onMove?: (item: Item, destination: Status) => void;
 }
 
-/** A controlled status board. Each allowed drag also has a keyboard and touch action. */
+/**
+ * A controlled status board. Each allowed drag also has a keyboard and touch
+ * action. After an action moves a card, focus follows it to the new column.
+ */
 export function KanbanBoard<Item, Status extends string>({
   label,
   className,
@@ -35,12 +38,30 @@ export function KanbanBoard<Item, Status extends string>({
   onMove,
 }: KanbanBoardProps<Item, Status>) {
   const [dragging, setDragging] = React.useState<React.Key | null>(null);
+  const cards = React.useRef(new Map<React.Key, HTMLLIElement>());
+  const moved = React.useRef<null | {
+    from: Status;
+    key: React.Key;
+    scroll: boolean;
+  }>(null);
   const source = items.find(item => getKey(item) === dragging);
   const action = (item: Item, column: (typeof columns)[number]) => {
     if (!onMove || column.id === getColumn(item)) return;
 
     return moveLabel ? moveLabel(item, column.id) : column.label;
   };
+
+  // The card remounts in its new column, which drops focus from the button.
+  React.useLayoutEffect(() => {
+    if (!moved.current) return;
+    const { from, key, scroll } = moved.current;
+    const item = items.find(candidate => getKey(candidate) === key);
+    if (item !== undefined && getColumn(item) === from) return;
+    moved.current = null;
+    if (document.activeElement && document.activeElement !== document.body)
+      return;
+    cards.current.get(key)?.focus({ preventScroll: !scroll });
+  }, [getColumn, getKey, items]);
 
   return (
     <section
@@ -53,7 +74,7 @@ export function KanbanBoard<Item, Status extends string>({
       )}
     >
       {columns.map(column => {
-        const cards = items.filter(item => getColumn(item) === column.id);
+        const columnItems = items.filter(item => getColumn(item) === column.id);
         const accepts =
           !disabled && source !== undefined && !!action(source, column);
 
@@ -79,10 +100,10 @@ export function KanbanBoard<Item, Status extends string>({
             <h2 className="flex items-center justify-between gap-2 px-1 py-2 text-sm font-semibold">
               {column.label}
               <span className="bg-background text-muted-foreground rounded-full px-2 text-xs tabular-nums">
-                {cards.length}
+                {columnItems.length}
               </span>
             </h2>
-            {cards.length === 0 && empty != null && (
+            {columnItems.length === 0 && empty != null && (
               <EmptyMessage
                 className="rounded-lg border border-dashed"
                 illustration="list"
@@ -92,7 +113,7 @@ export function KanbanBoard<Item, Status extends string>({
               </EmptyMessage>
             )}
             <ul className="grid gap-2">
-              {cards.map(item => {
+              {columnItems.map(item => {
                 const key = getKey(item);
                 const moves = columns.flatMap(target => {
                   const title = action(item, target);
@@ -103,9 +124,19 @@ export function KanbanBoard<Item, Status extends string>({
                 return (
                   <li
                     key={key}
+                    ref={node => {
+                      if (!node) return;
+                      cards.current.set(key, node);
+
+                      return () => {
+                        if (cards.current.get(key) === node)
+                          cards.current.delete(key);
+                      };
+                    }}
+                    tabIndex={-1}
                     data-slot="kanban-card"
                     className={cn(
-                      "bg-card text-card-foreground min-w-0 rounded-lg border wrap-anywhere shadow-sm",
+                      "bg-card text-card-foreground focus-visible:ring-ring min-w-0 rounded-lg border wrap-anywhere shadow-sm focus-visible:ring-2 focus-visible:outline-none",
                       !disabled &&
                         moves.length > 0 &&
                         "cursor-grab active:cursor-grabbing",
@@ -133,8 +164,16 @@ export function KanbanBoard<Item, Status extends string>({
                             key={move.id}
                             type="button"
                             disabled={disabled}
-                            className="text-muted-foreground hover:bg-muted hover:text-foreground rounded-md px-2 py-1.5 text-xs font-medium disabled:opacity-50"
-                            onClick={() => onMove?.(item, move.id)}
+                            className="text-muted-foreground hover:bg-muted hover:text-foreground rounded-md px-2 py-1.5 text-xs font-medium disabled:opacity-50 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+                            onClick={event => {
+                              moved.current = {
+                                from: getColumn(item),
+                                key,
+                                // Keyboard clicks have no pointer detail.
+                                scroll: event.detail === 0,
+                              };
+                              onMove?.(item, move.id);
+                            }}
                           >
                             {move.title}
                           </button>

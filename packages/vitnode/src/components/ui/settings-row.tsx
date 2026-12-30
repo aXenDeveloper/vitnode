@@ -24,10 +24,13 @@ export type SettingsRowProps = Omit<React.ComponentProps<"li">, "children"> & {
   labelFor?: string;
   /** ID for a control that uses aria-labelledby. */
   labelId?: string;
-  /** Leading avatar or provider logo. */
+  /** Leading avatar or provider logo. The description stays beside it in narrow rows. */
   media?: React.ReactNode;
-  /** Move wide controls below the description when the row is narrow. */
-  stacked?: boolean;
+  /**
+   * Move wide controls below the description when the row is narrow. `"wide"`
+   * keeps them there for longer, for two or three buttons.
+   */
+  stacked?: "wide" | boolean;
 };
 
 /**
@@ -56,6 +59,7 @@ export const SettingsRow = ({
 }: SettingsRowProps) => {
   const id = React.useId();
   const hasMedia = Boolean(Icon ?? media);
+  const isMedia = hasMedia && !Icon;
   const controlId =
     labelFor ?? (typeof children === "function" ? id : undefined);
   const hintId = descriptionId ?? `${id}-description`;
@@ -91,9 +95,11 @@ export const SettingsRow = ({
         )}
         <div
           className={cn(
-            "flex min-w-0 flex-col gap-1 @max-sm/setting:contents",
+            "flex min-w-0 flex-col gap-1",
+            !isMedia && "@max-sm/setting:contents",
             !actions && "col-span-2",
             stacked && "@max-lg/setting:col-span-2",
+            stacked === "wide" && "@max-2xl/setting:col-span-2",
           )}
         >
           <Label
@@ -121,7 +127,10 @@ export const SettingsRow = ({
         {actions ? (
           <div
             className={cn(
-              "flex min-w-0 flex-wrap items-center gap-2 @lg/setting:justify-end",
+              "flex min-w-0 flex-wrap items-center gap-2",
+              stacked === "wide"
+                ? "@max-2xl/setting:col-span-full @2xl/setting:justify-end"
+                : "@lg/setting:justify-end",
               stacked
                 ? "@max-lg/setting:col-span-full"
                 : "@max-sm/setting:col-start-[-2] @max-sm/setting:row-start-1",

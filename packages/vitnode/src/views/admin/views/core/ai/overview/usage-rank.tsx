@@ -3,7 +3,13 @@ import { Link } from "@tanstack/react-router";
 import React from "react";
 import { useTranslations } from "use-intl";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { CompactBreakdown } from "@/components/ui/compact-breakdown";
 import { EmptyMessage } from "@/components/ui/empty";
 import { SlidingNumber } from "@/components/ui/sliding-number";
@@ -196,6 +202,7 @@ export const AiUsageRank = ({
 }) => {
   const t = useTranslations("admin.ai");
   const fmt = useOverviewFormat();
+  const spendTitleId = React.useId();
   const { range } = data;
   const items = React.useMemo(() => {
     const ranked = rows
@@ -280,32 +287,41 @@ export const AiUsageRank = ({
               </CardContent>
             </Card>
           ) : metric === "spend" ? (
-            <SpendBreakdown
-              action={
-                <ToggleGroup
-                  aria-label={t("overview.breakdown.split")}
-                  className="max-w-full flex-wrap"
-                  onValueChange={([next]) => {
-                    if (next === "action" || next === "model")
-                      onGroupChange(next);
-                  }}
-                  size="sm"
-                  value={[group]}
-                >
-                  {periods.map(({ id, label }) => (
-                    <ToggleGroupItem key={id} value={id}>
-                      {label}
-                    </ToggleGroupItem>
-                  ))}
-                </ToggleGroup>
-              }
-              caption={fmt.range(range.start, range.end)}
-              emptyLabel={t("overview.breakdown.empty")}
-              footer={note}
-              formatter={fmt.numberFormat("usd", smallest)}
-              items={items}
-              title={t("overview.usage.known")}
-            />
+            <Card>
+              <CardHeader>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <CardTitle id={spendTitleId} render={<h3 />}>
+                    {t("overview.usage.known")}
+                  </CardTitle>
+                  <ToggleGroup
+                    aria-label={t("overview.breakdown.split")}
+                    className="max-w-full flex-wrap"
+                    onValueChange={([next]) => {
+                      if (next === "action" || next === "model")
+                        onGroupChange(next);
+                    }}
+                    size="sm"
+                    value={[group]}
+                  >
+                    {periods.map(({ id, label }) => (
+                      <ToggleGroupItem key={id} value={id}>
+                        {label}
+                      </ToggleGroupItem>
+                    ))}
+                  </ToggleGroup>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <SpendBreakdown
+                  aria-labelledby={spendTitleId}
+                  caption={fmt.range(range.start, range.end)}
+                  emptyLabel={t("overview.breakdown.empty")}
+                  formatter={fmt.numberFormat("usd", smallest)}
+                  items={items}
+                />
+              </CardContent>
+              {note && <CardFooter>{note}</CardFooter>}
+            </Card>
           ) : (
             <CompactBreakdown
               className="max-w-none"

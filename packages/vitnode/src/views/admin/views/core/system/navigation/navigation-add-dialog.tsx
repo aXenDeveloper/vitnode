@@ -292,9 +292,9 @@ export const AddDialog = ({
               id: `section:${section.id}`,
               label: section.title,
             }))}
-            key={query.trim()}
             multiple
             onSelect={togglePick}
+            query={query.trim()}
             selectedIds={picked}
           />
           {hasResults ? null : (

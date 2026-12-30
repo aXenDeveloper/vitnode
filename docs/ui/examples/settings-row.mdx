@@ -6,10 +6,14 @@ description: Pair a checkbox with a clickable label and a description in a setti
 Render `SettingsRow` inside a list. A function child receives the attributes for the
 row’s control.
 
+## Preview
+
+<Preview name="settings-row" />
+
 ## Usage
 
 ```tsx
-import { SettingsRow } from '@vitnode/core/components/ui/settings-row'
+import { SettingsRow } from "@vitnode/core/components/ui/settings-row";
 
 export function SettingsRowExample() {
   return (
@@ -21,9 +25,24 @@ export function SettingsRowExample() {
         {props => <input {...props} type="checkbox" />}
       </SettingsRow>
     </ul>
-  )
+  );
 }
 ```
+
+## Fit a wide control
+
+Set `stacked` for a select or an input. The control moves below the description when the row is
+narrow, so neither gets squeezed. For two or three buttons use `stacked="wide"`, which keeps them
+below until the row has room for all of them.
+
+<Preview name="settings-row-stacked" />
+
+## Show a status and an action
+
+Pass a button as a plain child when the row has nothing to toggle. Use `media` for a provider logo
+or an avatar, and keep the current status in `description`. In narrow rows it stays beside the media.
+
+<Preview name="settings-row-actions" />
 
 ## Check the result
 

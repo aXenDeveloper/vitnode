@@ -9,7 +9,9 @@ it("keeps the numeric reading in range and announces the translated amount", () 
       description="Resets tomorrow"
       label="Storage"
       limit={10}
-      summary="100%"
+      limitText="of 10 GB"
+      notice="Uploads are paused"
+      tone="critical"
       value={12}
       valueText="12 of 10 GB"
     />,
@@ -20,7 +22,7 @@ it("keeps the numeric reading in range and announces the translated amount", () 
   expect(meter.getAttribute("aria-describedby")).toBe(
     screen.getByText("Resets tomorrow").id,
   );
-  expect(screen.getByText("100%")).toBeTruthy();
+  expect(screen.getByRole("status").textContent).toBe("Uploads are paused");
 });
 
 it.each([null, 0, Number.NaN])(

@@ -14,9 +14,8 @@ import {
   useAdminStaffPermission,
 } from "@/components/staff-permission/provider";
 import { DataTableNavigationProvider } from "@/components/table/navigation";
-import { Card, CardContent, CardPanel } from "@/components/ui/card";
-import { CronBuilder } from "@/components/ui/cron-builder";
-import { MostErrored } from "@/components/ui/most-errored";
+import { Card, CardPanel } from "@/components/ui/card";
+import { CronBuilderCard } from "@/views/admin/views/core/advanced/cron/cron-builder-card";
 import { cronHealthQueryOptions } from "@/views/admin/views/core/advanced/cron/cron-query";
 import {
   CronSchedulerStatus,
@@ -33,6 +32,7 @@ import {
   IssueRow,
   SectionHeader,
 } from "@/views/admin/views/core/debug/sections/frame-row";
+import { MostErroredPlugins } from "@/views/admin/views/core/debug/system-logs/most-errored-plugins";
 import { SystemLogsContent } from "@/views/admin/views/core/debug/system-logs/system-logs-content";
 import { ToneBadge } from "@/views/admin/views/core/debug/tone";
 import { isAdminMutationError } from "@/views/admin/views/core/shared/admin-mutation";
@@ -211,11 +211,7 @@ export const DebugCronTab = ({
           onCheck={() => void healthQuery.refetch()}
         />
       </CronSchedulerStatus>
-      <Card variant="secondary">
-        <CardContent>
-          <CronBuilder />
-        </CardContent>
-      </Card>
+      <CronBuilderCard />
       <DataTableNavigationProvider value={navigation}>
         <CronTableContent data={data} onRun={onRun} />
       </DataTableNavigationProvider>
@@ -267,7 +263,6 @@ export const DebugLogsTab = ({
   navigate: AdminTableNavigate<DebugLogsRouteSearch>;
   search: DebugLogsRouteSearch;
 }) => {
-  const t = useTranslations("admin.debug.logs");
   const [automatic, setAutomatic] = React.useState(false);
   const { data, isFetching, isRefetchError, refetch } = useSuspenseQuery({
     ...debugLogsQuery({ params: debugLogsRouteParams(search) }),
@@ -283,12 +278,7 @@ export const DebugLogsTab = ({
   return (
     <div className="flex flex-col gap-6">
       <DiagnosticHeader tab="logs" />
-      <MostErrored
-        sources={data.edges
-          .filter(row => row.type === "error")
-          .map(row => row.pluginId)}
-        title={t("most_errored")}
-      />
+      <MostErroredPlugins logs={data.edges} />
       <DataTableNavigationProvider value={navigation}>
         <SystemLogsContent
           data={data}

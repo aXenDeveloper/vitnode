@@ -13,17 +13,41 @@ import {
   CardPanel,
   CardTitle,
 } from "@/components/ui/card";
+import { SettingsRow } from "@/components/ui/settings-row";
+import { Skeleton } from "@/components/ui/skeleton";
 
-export { SettingsRow } from "@/components/ui/settings-row";
+export { SettingsRow };
 
 /** A row of a settings card; the card brings the horizontal padding. */
 export const SETTINGS_ROW = "flex w-full items-center gap-3 py-3 text-start";
 
-/**
- * Stretches a pressable area or a band to the card's edges. On a child of the
- * `li` the row's divider stays inset; on the `li` itself it stretches too.
- */
-export const SETTINGS_ROW_BLEED = "-mx-4 px-4 sm:-mx-5 sm:px-5";
+/** A {@link SettingsRow} still loading, in the same place and size. */
+export const SettingsRowSkeleton = ({
+  control,
+  icon,
+  media = "size-9 rounded-full",
+  stacked,
+}: Pick<React.ComponentProps<typeof SettingsRow>, "icon" | "stacked"> & {
+  /** Size classes of the control. Defaults to a switch. */
+  control?: string;
+  /** Size classes of the leading avatar or logo of a row without an `icon`. */
+  media?: string;
+}) => (
+  <SettingsRow
+    aria-hidden
+    description={<Skeleton className="my-0.5 h-4.5 w-64 max-w-full" />}
+    icon={icon}
+    label={<Skeleton className="h-4.75 w-40 max-w-full" />}
+    media={<Skeleton className={media} />}
+    stacked={stacked}
+  >
+    <Skeleton
+      className={
+        control ?? "h-5 w-8 rounded-full pointer-coarse:h-6 pointer-coarse:w-10"
+      }
+    />
+  </SettingsRow>
+);
 
 /** The DOM id of a section, which the settings search links to. */
 export const settingsSectionId = (section: string) => `settings-${section}`;
@@ -91,7 +115,8 @@ export const SettingsGroup = ({
       ) : null}
       <CardPanel
         className={cn(
-          "@container px-4 shadow-none sm:px-5",
+          // `clip` lets the column headings of a long table stick to the page.
+          "@container overflow-clip px-4 shadow-none sm:px-5",
           tone === "danger" && "ring-destructive/30",
         )}
         data-slot="settings-card"
@@ -117,14 +142,14 @@ export interface SettingsFact {
 
 /** A row's details on one line, separated by dots; one per line on phones. */
 export const SettingsFacts = ({ facts }: { facts: SettingsFact[] }) => (
-  <dl className="flex flex-col gap-x-1.5 sm:flex-row sm:flex-wrap">
+  <dl className="flex flex-col sm:flex-row sm:flex-wrap">
     {facts.map(({ hideLabel, label, value }) => (
       <div
-        className="flex gap-1 sm:not-last:after:ms-0.5 sm:not-last:after:content-['·']"
+        className="sm:not-last:after:mx-1.5 sm:not-last:after:content-['·']"
         key={label}
       >
-        <dt className={hideLabel ? "sr-only" : undefined}>{label}</dt>
-        <dd className="wrap-anywhere tabular-nums">{value}</dd>
+        <dt className={hideLabel ? "sr-only" : "me-1 inline"}>{label}</dt>
+        <dd className="inline wrap-anywhere tabular-nums">{value}</dd>
       </div>
     ))}
   </dl>

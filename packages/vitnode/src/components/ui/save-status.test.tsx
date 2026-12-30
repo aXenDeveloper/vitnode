@@ -1,37 +1,55 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { SaveStatus } from "./save-status";
 
+const labels = {
+  failed: "Not saved",
+  saved: "Saved",
+  saving: "Saving…",
+};
+
 describe("SaveStatus", () => {
-  it("announces updates in one persistent region and keeps the spinner decorative", () => {
-    const { rerender } = render(
-      <SaveStatus state="saving">Saving…</SaveStatus>,
-    );
+  it("announces results in one persistent region and stays quiet while saving", () => {
+    const { rerender } = render(<SaveStatus labels={labels} state="saving" />);
     const region = screen.getByRole("status");
 
-    expect(region.textContent).toBe("Saving…");
-    expect(region.querySelector("svg")?.getAttribute("aria-hidden")).toBe(
-      "true",
-    );
+    expect(region.textContent).toBe("");
 
-    rerender(<SaveStatus state="failed">Couldn’t save. Try again.</SaveStatus>);
+    rerender(<SaveStatus labels={labels} state="saved" />);
+    expect(region.textContent).toBe("Saved");
 
+    rerender(<SaveStatus labels={labels} state="saving" />);
+    expect(region.textContent).toBe("Saved");
+
+    rerender(<SaveStatus labels={labels} state="failed" />);
     expect(screen.getByRole("status")).toBe(region);
-    expect(region.textContent).toBe("Couldn’t save. Try again.");
+    expect(region.textContent).toBe("Not saved");
   });
 
-  it("provides a keyboard focus target only when there is a hint", () => {
+  it("is a button only when there are details to open", () => {
     const { rerender } = render(
-      <SaveStatus hint="Only editors can see this draft." state="draft">
-        Draft saved
-      </SaveStatus>,
+      <SaveStatus hint="Not published yet." labels={labels} state="saved" />,
     );
 
-    expect(screen.getByText("Draft saved").getAttribute("tabindex")).toBe("0");
+    expect(screen.getByRole("button", { name: "Saved" })).toBeTruthy();
 
-    rerender(<SaveStatus state="saved">Saved</SaveStatus>);
+    rerender(<SaveStatus labels={labels} state="saved" />);
 
-    expect(screen.getByText("Saved").hasAttribute("tabindex")).toBe(false);
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("offers a retry only after a failed save", () => {
+    const props = { labels, onRetry: vi.fn() };
+    const { rerender } = render(<SaveStatus {...props} state="saved" />);
+
+    expect(screen.queryByRole("button")).toBeNull();
+
+    rerender(<SaveStatus {...props} state="failed" />);
+    screen
+      .getByRole("button", { name: "core.global.errors.try_again" })
+      .click();
+
+    expect(props.onRetry).toHaveBeenCalledOnce();
   });
 });

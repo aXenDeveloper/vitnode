@@ -6,6 +6,10 @@ description: Display recent community events in a page that scrolls as more entr
 Give each event a stable key and render its content with `renderItem`. The feed
 measures rows as the window scrolls.
 
+## Preview
+
+<Preview name="activity-feed" />
+
 ## Usage
 
 ```tsx
@@ -25,6 +29,13 @@ export function ActivityFeedExample() {
   )
 }
 ```
+
+## Filter the feed
+
+Omit `renderMarker` when each event is already a card. The feed renders an empty list
+when `items` is empty, so show your own message for a filter without matches.
+
+<Preview name="activity-feed-filter" />
 
 ## Check the result
 

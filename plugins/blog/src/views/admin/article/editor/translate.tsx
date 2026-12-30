@@ -11,6 +11,7 @@ import { Button } from "@vitnode/core/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@vitnode/core/components/ui/tabs";
 import { TooltipWithContent } from "@vitnode/core/components/ui/tooltip";
 import { TranslatePanel } from "@vitnode/core/components/ui/translate-panel";
+import { ValueSwap } from "@vitnode/core/components/ui/value-swap";
 import { ContentLiveLanguagePresence } from "@vitnode/core/content/admin-form";
 import { cn } from "cn";
 import { useTranslations } from "use-intl";
@@ -376,6 +377,13 @@ export const ContentTranslation = ({
   const missing = editor.statusOf("content", to) === "missing";
   const outdated = editor.freshness.outdatedFields(to).includes("content");
   const pending = isPending(editor, "content", to);
+  const state = pending
+    ? "pending"
+    : missing
+      ? "missing"
+      : outdated
+        ? "outdated"
+        : "done";
 
   return (
     <TranslatePanel
@@ -394,22 +402,23 @@ export const ContentTranslation = ({
             content={articleContent(editor.values, editor.source)}
           />
         ),
-        label: t("translate.source_label", { language: editor.sourceName }),
+        label: editor.sourceName,
         locale: editor.source,
         preview: text,
       }}
       status={
-        pending ? (
-          t("ai.translating")
-        ) : missing ? (
-          t("translate.status.missing")
-        ) : outdated ? (
-          <Badge variant="warning">{t("translate.outdated")}</Badge>
-        ) : (
-          t("translate.status.done")
-        )
+        <ValueSwap swapKey={state}>
+          {state === "outdated" ? (
+            <Badge variant="warning">{t("translate.outdated")}</Badge>
+          ) : state === "pending" ? (
+            t("ai.translating")
+          ) : (
+            t(`translate.status.${state}`)
+          )}
+        </ValueSwap>
       }
       target={{ label: editor.languageName(to), locale: to }}
+      translating={pending}
     >
       {editor.contentField}
     </TranslatePanel>

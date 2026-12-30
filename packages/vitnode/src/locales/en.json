@@ -637,6 +637,14 @@
       "theme_switcher": "Switch theme",
       "language_switcher": "Switch language",
       "toggle_sidebar": "Toggle sidebar",
+      "inline_edit": {
+        "saving": "Saving…",
+        "saved": "Saved",
+        "email": "Enter a full email address, like name@example.com."
+      },
+      "save_status": {
+        "last_saves": "Last saves"
+      },
       "skip_to_content": "Skip to content",
       "no_results": {
         "title": "No results found",
@@ -663,6 +671,15 @@
       "combobox": {
         "move": "to move",
         "toggle": "to toggle"
+      },
+      "time_zone_picker": {
+        "search": "City, country or UTC offset",
+        "local": "Your time zone",
+        "all": "All time zones",
+        "matches": "{count, plural, one {<number>#</number> match} other {<number>#</number> matches}}",
+        "matches_status": "{count, plural, one {# match} other {# matches}}",
+        "ahead": "{hours, plural, one {# hr ahead} other {# hrs ahead}}",
+        "behind": "{hours, plural, one {# hr behind} other {# hrs behind}}"
       },
       "options_error": "Couldn’t load the options. Check your connection and try again.",
       "selected_count": "<number>{count}</number> selected",
@@ -1305,6 +1322,14 @@
     },
     "files": {
       "storage": "Account storage",
+      "storage_meter": {
+        "used": "used",
+        "of": "of {limit}",
+        "free": "<size></size> free",
+        "percent_used": "<percent></percent> used",
+        "almost_full": "Almost full",
+        "full": "Storage full"
+      },
       "title": "My files",
       "desc": "Files you’ve uploaded to your account.",
       "list": {
@@ -1835,7 +1860,7 @@
           "regionTitle": "Region",
           "regionDesc": "Dates and email digests use this time zone.",
           "timeZone": "Time zone",
-          "timeZoneDesc": "Search by city.",
+          "timeZoneDesc": "Search by city, country or UTC offset.",
           "timeZoneAuto": "Based on your language",
           "timeZoneAutoBadge": "Auto",
           "emailVerified": "Verified",
@@ -2161,22 +2186,13 @@
             "title": "Notification types",
             "empty": "No notification types to set up yet.",
             "summary": {
-              "list": "Notification list",
               "push": "Push",
               "email": "Email",
-              "on": "on",
-              "off": "off",
               "unavailable": "not available"
             },
             "mandatory": "Security alerts are always on.",
             "locked": "Only an administrator can change this.",
-            "list_desc": "Show under the bell.",
-            "push_desc": "Send to devices with push notifications on.",
-            "email_off": "Don’t send email.",
-            "frequency_label": "How often to email {type}",
-            "email_immediate": "Send right away.",
-            "email_daily": "Include in the daily digest.",
-            "email_weekly": "Include in the weekly digest."
+            "frequency_label": "How often to email {type}"
           },
           "email_modes": {
             "none": "Off",
@@ -2280,8 +2296,10 @@
           },
           "points": {
             "left": "{available} of {total} points left",
-            "percent_used": "{percent} used",
+            "percent_used": "<percent></percent> used",
             "used_of": "{used} of {total} points used",
+            "of_total": "of {total} points",
+            "other": "Other",
             "renews": "Renews {date}",
             "unlimited": "Unlimited points",
             "unlimited_desc": "No monthly limit. Usage resets on {date}.",
@@ -3204,6 +3222,7 @@
           "saved_at": "Autosaved at {time}",
           "autosaved": "Autosaved",
           "autosaved_hint": "Your edits are saved automatically, but readers see them only after you save changes.",
+          "failed_hint": "Your latest edits are only on this page. They’re sent again with your next change.",
           "failed": "Autosave failed",
           "discard": "Discard",
           "discard_label": "Discard autosaved changes",
@@ -5943,22 +5962,56 @@
         "builder": {
           "title": "Cron builder",
           "help": "Preview a schedule in server time. Copy the expression into your plugin to use it.",
-          "frequency": "Repeat",
-          "options": {
-            "interval": "Every few minutes",
+          "minute": "Minute",
+          "hour": "Hour",
+          "day": "Day",
+          "month": "Month",
+          "weekday": "Weekday",
+          "expression": "Cron expression",
+          "server_time": "server time",
+          "week": "{range}, {zone}",
+          "paste": "Paste a whole expression into any field.",
+          "wrong": "{field} doesn’t work. {hint}",
+          "never": "No calendar has this day, so the job would never run. Change the day or the month.",
+          "short_month": "Months without this day are skipped.",
+          "hints": {
+            "minute": "0 to 59. Try 0, 0,30 or */10.",
+            "hour": "0 to 23. Try 3, 8-16 or */4.",
+            "day": "1 to 31. Try 1, 1,15 or */5.",
+            "month": "1 to 12. Try 6, 1-3 or JAN,JUL.",
+            "weekday": "0 to 6, where 0 is Sunday. Try 1-5 or SAT,SUN."
+          },
+          "presets": {
+            "title": "Ready-made schedules",
             "hourly": "Hourly",
             "daily": "Daily",
-            "weekdays": "Monday to Friday",
-            "weekly": "Weekly",
+            "weekdays": "Weekdays",
             "monthly": "Monthly"
           },
-          "interval": "Interval (minutes)",
-          "hour": "Hour",
-          "minute": "Minute",
-          "day": "Day of month",
-          "weekday": "Day of week",
-          "expression": "Cron expression",
-          "short_month": "Months without this day are skipped."
+          "runs": {
+            "week": "{count, plural, one {Once a week} other {<n></n> runs a week}}",
+            "month": "{count, plural, one {Once a month} other {<n></n> runs a month}}",
+            "year": "{count, plural, one {Once in {year}} other {<n></n> runs in {year}}}"
+          },
+          "words": {
+            "at": "At {times}",
+            "minutes": "{count, plural, one {Every minute} other {Every # minutes}}",
+            "hours": "{count, plural, one {Every hour} other {Every # hours}} at {minute}",
+            "at_minutes": "At minutes {minutes}",
+            "times_an_hour": "{count, plural, other {# times an hour}}",
+            "time_range": "{from} to {to}",
+            "in_hours": "in the hours {hours}",
+            "hours_a_day": "{count, plural, other {in # hours of the day}}",
+            "every_day": "every day",
+            "day_range": "{from} to {to}",
+            "on_weekdays": "on {days}",
+            "day": "{day, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}",
+            "on_days": "{count, plural, other {on the {days}}}",
+            "month_day_range": "day {from} to {to} of the month",
+            "days_a_month": "{count, plural, other {on # days of the month}}",
+            "either": "{days} or {weekdays}",
+            "in_months": "in {months}"
+          }
         },
         "list": {
           "name": "Name",
@@ -7761,7 +7814,15 @@
           "title": "Review changes",
           "saved": "Saved",
           "draft": "Draft",
-          "empty": "No changes to review."
+          "empty": "The draft matches the saved settings.",
+          "count": "{count, plural, =0 {No changes} one {# change} other {# changes}}",
+          "added": "is new.",
+          "removed": "is gone.",
+          "changed": "was {before} and is {after} now.",
+          "edited": "has a new value.",
+          "retyped": "was {before, select, array {a list} boolean {a yes or no} number {a number} object {a group} other {text}} and is {after, select, array {a list} boolean {a yes or no} number {a number} object {a group} other {text}} now.",
+          "missing": "Not here",
+          "more": "… {count} more"
         },
         "sections": {
           "identity": {
@@ -8789,12 +8850,20 @@
         }
       },
       "logs": {
-        "most_errored": "Plugins with the most errors on this page",
+        "most_errored": {
+          "title": "Plugins with the most errors",
+          "period": "On this page",
+          "failed": "{count, plural, one {error} other {errors}}",
+          "of": "of {total}",
+          "total": "of {total, plural, one {# log} other {# logs}}",
+          "note": "{name} fails most often, {every, plural, one {every log} other {1 log in #}}."
+        },
         "view": "Log view",
         "table": "Table",
         "run": "Run logs",
         "search_page": "Search this page",
-        "errors_only": "Errors only",
+        "clear_search": "Clear search",
+        "shown": "{count, plural, one {<n></n> entry shown} other {<n></n> entries shown}}",
         "empty": "No logs yet.",
         "no_matches": "No matching logs on this page.",
         "automatic": "Refresh every 10 seconds",
@@ -8831,7 +8900,11 @@
           "log_content": {
             "title": "Log content",
             "full_log": "Full log message",
-            "stack_trace": "Stack trace"
+            "copy": "Copy summary",
+            "steps": "Steps, latest first",
+            "summary": "{steps, plural, one {# step} other {# steps}}, {own} in your files",
+            "line": "line {line}",
+            "library": "{count} in {names}"
           }
         }
       },
@@ -9092,6 +9165,7 @@
           "model_default": "Site default",
           "estimate": {
             "label": "Estimated output cost",
+            "tokens": "Output tokens",
             "description": "One call to {model} at its base rate for {tokens, plural, one {# output token} other {# output tokens}}. Excludes input, fees and additional calls.",
             "unavailable": "Unknown",
             "missing": "No price is configured for {model}."

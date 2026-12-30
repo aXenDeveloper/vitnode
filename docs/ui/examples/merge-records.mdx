@@ -6,6 +6,10 @@ description: Compare a duplicate account with the account a moderator plans to k
 Identify which account will remain before showing the fields. Here the two accounts
 have the same role but different languages.
 
+## Preview
+
+<Preview name="merge-records" className="*:max-w-160" />
+
 ## Usage
 
 ```tsx
@@ -30,6 +34,13 @@ export function MergeRecordsExample() {
   )
 }
 ```
+
+## Confirm the merge in a dialog
+
+The records stack when space is tight. Use `notes` for a warning about one record and
+put the merge button in the dialog's footer.
+
+<Preview name="merge-records-dialog" />
 
 ## Check the result
 

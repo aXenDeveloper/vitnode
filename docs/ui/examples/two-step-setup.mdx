@@ -3,8 +3,12 @@ title: Two-step Setup
 description: Show progress as a member moves from authenticator setup to saving backup codes.
 ---
 
-Keep the current step in the surrounding form. The button below lets you inspect both
-stages without enrolling a device.
+Keep the current step in the surrounding form and pass what it shows as children. The content slides
+in the direction of travel while the number, bar and height follow.
+
+## Preview
+
+<Preview name="two-step-setup" />
 
 ## Usage
 
@@ -22,7 +26,9 @@ export function TwoStepSetupExample() {
         completedLabel="Complete"
         steps={['Connect authenticator', 'Save recovery codes']}
         step={step}
-      />
+      >
+        {step === 1 ? <p>Scan the code with your app.</p> : <p>Save these codes.</p>}
+      </TwoStepSetup>
       <button type="button" onClick={() => setStep(step === 1 ? 2 : 1)}>
         {step === 1 ? 'Preview second step' : 'Back'}
       </button>
@@ -31,11 +37,20 @@ export function TwoStepSetupExample() {
 }
 ```
 
+## Guide a decision in a dialog
+
+The same component works for any two-step task. Here the dialog owns the choice and keeps the next
+step disabled until a member is selected.
+
+<Preview name="two-step-setup-dialog" />
+
+Leave out the children when the dialog already moves its own steps, and use the progress alone.
+
 ## Check the result
 
-Preview the second step to see the completion mark on the first. The indicator only
-displays progress. Advance the actual form after the server verifies the
-authenticator code.
+Continue, then go back. The first number turns into a check and back again, and focus moves into the
+step that arrives. Advance the real form only after the server verifies the code. Pass
+`step="done"` to check both steps off.
 
 ## Related
 

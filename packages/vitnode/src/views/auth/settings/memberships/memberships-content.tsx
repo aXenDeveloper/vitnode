@@ -6,26 +6,27 @@ import { useFormatter, useNow, useTranslations } from "use-intl";
 import { RoleFormat } from "@/components/role-format";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SubscriptionManager } from "@/components/ui/subscription-manager";
+import { SubscriptionList } from "@/components/ui/subscription-list";
 import { LoadErrorEmpty } from "@/views/error/load-error";
 
 import type { Membership } from "./memberships-api";
 
-import { SETTINGS_ROW, SettingsGroup } from "../settings-group";
+import { SettingsGroup } from "../settings-group";
 import { MembershipsRequestError } from "./memberships-api";
 
 const RowsSkeleton = ({ rows }: { rows: number }) => (
-  <>
+  <div aria-hidden="true" className="divide-y">
     {Array.from({ length: rows }, (_, index) => (
-      <li aria-hidden="true" className={SETTINGS_ROW} key={index}>
-        <div className="flex flex-1 flex-col gap-2">
-          <Skeleton className="h-4 w-32" />
-          <Skeleton className="h-4 w-48" />
+      <div className="flex flex-col gap-3 py-4" key={index}>
+        <div className="flex items-center justify-between gap-3">
+          <Skeleton className="h-6 w-32" />
+          <Skeleton className="h-5 w-20" />
         </div>
-        <Skeleton className="h-8 w-20" />
-      </li>
+        <Skeleton className="h-1.5 w-full rounded-full" />
+        <Skeleton className="h-5.75 w-48" />
+      </div>
     ))}
-  </>
+  </div>
 );
 
 const LoadError = ({ query }: { query: UseQueryResult }) => {
@@ -67,12 +68,18 @@ export const MembershipsList = ({
 
   if (query.isPending) {
     return (
-      <SettingsGroup section="memberships" title={t("title")}>
+      <SettingsGroup list={false} section="memberships" title={t("title")}>
         <RowsSkeleton rows={2} />
       </SettingsGroup>
     );
   }
-  if (query.isLoadingError || (query.error instanceof MembershipsRequestError && query.error.status === 403)) return <LoadError query={query} />;
+  if (
+    query.isLoadingError ||
+    (query.error instanceof MembershipsRequestError &&
+      query.error.status === 403)
+  ) {
+    return <LoadError query={query} />;
+  }
 
   return (
     <>
@@ -82,7 +89,7 @@ export const MembershipsList = ({
         </Alert>
       )}
       <SettingsGroup list={false} section="memberships" title={t("title")}>
-        <SubscriptionManager
+        <SubscriptionList
           empty={t("empty")}
           now={now}
           items={query.data.map(membership => {

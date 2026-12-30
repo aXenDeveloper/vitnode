@@ -3,8 +3,15 @@ title: JSON Diff
 description: Compare a saved configuration with a draft before publishing a change.
 ---
 
-Pass the saved object and the proposed replacement. Here the draft turns on email
-delivery and keeps the existing retry count.
+Pass the original object and its replacement. Each change is one sentence. Open it to see
+the place in both versions.
+
+## Preview
+
+Here an API response changed. Keys that are gone, renamed, empty or of another type come
+first, and the rest waits in the footer.
+
+<Preview name="json-diff" className="*:max-w-full" />
 
 ## Usage
 
@@ -16,17 +23,53 @@ export function JsonDiffExample() {
     <JsonDiff
       before={{ email: { enabled: false }, retries: 3 }}
       after={{ email: { enabled: true }, retries: 3 }}
-      labels={{ before: 'Saved', after: 'Draft', empty: 'No changes' }}
+      labels={{
+        added: 'is new.',
+        after: 'Draft',
+        before: 'Saved',
+        changed: (before, after) => `was ${before} and is ${after} now.`,
+        edited: 'has a new value.',
+        empty: 'The draft matches the saved version',
+        missing: 'Not here',
+        more: count => `… ${count} more`,
+        removed: 'is gone.',
+        retyped: (before, after) => `was ${before} and is ${after} now.`,
+        title: count => `${count} changes`,
+      }}
     />
   )
 }
 ```
 
+Labels such as `added` follow the path of the change, so write them as the rest of a
+sentence. Add `copy` to show a button that copies the sentences as a list.
+
+## Put breaking changes first
+
+Pass the `breaking` labels when another app reads the old value. The card then looks for
+renamed keys and values that moved, and folds harmless changes away. Leave it out for
+settings, where nothing breaks.
+
+## Review a draft while editing
+
+Pass the form values as `after` to update the diff with every edit. Matching values
+show the `empty` label.
+
+<Preview name="json-diff-review" className="*:max-w-full" />
+
+## Compare lists
+
+Arrays are compared by index. Adding an item at the end shows one new path. Adding one
+at the start marks every item after it as changed.
+
+<Preview name="json-diff-lists" className="*:max-w-full" />
+
 ## Check the result
 
-Only the nested email flag changes. Give both sides the same values to see the empty
-message. Remove sensitive fields from both objects before rendering.
+In the usage example, only the nested email flag changes. Give both sides the same
+values to see the empty message. Remove sensitive fields from both objects before
+rendering.
 
 ## Related
 
-- [Version History](/docs/ui/examples/version-history)
+- [Run Logs](/docs/ui/examples/run-logs)

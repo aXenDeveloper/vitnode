@@ -1,32 +1,62 @@
 ---
 title: Storage Meter
-description: Show a member how much of their personal upload quota they have used.
+description: Show how full an account is, what takes the space and how to free it.
 ---
 
 Convert the quota and the size of the member’s files to bytes before rendering the
 meter.
 
+## Preview
+
+<Preview name="storage-meter" />
+
+Press Manage to see the details, then empty the trash or the old backups. The bar, the free space
+and every percentage follow.
+
 ## Usage
 
 ```tsx
-import { StorageMeter } from '@vitnode/core/components/ui/storage-meter'
+import { StorageMeter, type StorageMeterLabels } from '@vitnode/core/components/ui/storage-meter'
+
+const labels: StorageMeterLabels = {
+  almostFull: 'Almost full',
+  free: size => <>{size} free</>,
+  full: 'Storage full',
+  of: limit => `of ${limit}`,
+  percentUsed: percent => <>{percent} used</>,
+  used: 'used',
+}
 
 export function StorageMeterExample() {
   const mib = 1024 * 1024
 
   return (
-    <StorageMeter
-      label="My uploads"
-      usedBytes={384 * mib}
-      limitBytes={512 * mib}
-    />
+    <StorageMeter label="My uploads" labels={labels} usedBytes={384 * mib} limitBytes={512 * mib} />
   )
 }
 ```
 
+## Split the space by category
+
+Pass `categories` to split the bar and list each size. They should add up to `usedBytes`. Mark the
+ones a member can empty as `clearable`, add `labels.clear` and handle `onClear`. The buttons show
+while `managing` is true.
+
+`onClear` receives the category ID. Delete the files, then pass the new sizes back. If the files
+can't be restored, ask for confirmation first.
+
+## Compare several accounts
+
+Use the member’s name as the `label` in a staff list. When a member is over quota, the meter keeps
+their real usage and marks where the quota ends. Pass `limitBytes={null}` for a member without a
+quota.
+
+<Preview name="storage-meter-members" />
+
 ## Check the result
 
-The bar fills three quarters of its width. Both values use bytes. Omit `limitBytes`
+The bar fills three quarters of its width and reads 75% used. From 90% it says the space is
+almost full. Both values use bytes. Omit `limitBytes`
 if the account has no known quota.
 
 ## Related

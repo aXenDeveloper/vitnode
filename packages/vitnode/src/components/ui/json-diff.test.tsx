@@ -3,7 +3,24 @@ import { describe, expect, it } from "vitest";
 
 import { JsonDiff } from "./json-diff";
 
-const labels = { after: "Draft", before: "Saved", empty: "No changes" };
+const labels = {
+  added: "is new.",
+  after: "Draft",
+  before: "Saved",
+  changed: (before: string, after: string) =>
+    `was ${before} and is ${after} now.`,
+  edited: "has a new value.",
+  empty: "No changes",
+  missing: "Not here",
+  more: (count: number) => `… ${count} more`,
+  removed: "is gone.",
+  retyped: (before: string, after: string) =>
+    `was ${before} and is ${after} now.`,
+  title: (count: number) => `${count} changes`,
+};
+
+const sentences = () =>
+  screen.getAllByRole("button").map(button => button.textContent);
 
 describe("JsonDiff", () => {
   it("ignores key order and unchanged nested values", () => {
@@ -32,12 +49,7 @@ describe("JsonDiff", () => {
       />,
     );
 
-    expect(
-      screen.getByText("$.constructor").nextElementSibling?.textContent,
-    ).toBe("+Draftnull");
-    expect(screen.getByText("$.removed").nextElementSibling?.textContent).toBe(
-      "−Savedfalse",
-    );
+    expect(sentences()).toEqual(["removed is gone.", "constructor is new."]);
   });
 
   it("escapes literal dots, compares by index and omits unchanged siblings", () => {
@@ -49,9 +61,6 @@ describe("JsonDiff", () => {
       />,
     );
 
-    expect(screen.getByText('$["a.b"][1]')).toBeTruthy();
-    expect(screen.getByText("2")).toBeTruthy();
-    expect(screen.getByText('"2"')).toBeTruthy();
-    expect(screen.queryByText('"same"')).toBeNull();
+    expect(sentences()).toEqual(['["a.b"][1] was number and is string now.']);
   });
 });

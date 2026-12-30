@@ -30,36 +30,64 @@ describe("InlineEdit", () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 
-  it("locks a pending edit and keeps the draft for retry after a refused save", async () => {
-    const request = Promise.withResolvers<boolean>();
+  it("shows the new value while it saves and reopens the draft after a refusal", async () => {
+    const request = Promise.withResolvers<string>();
     const onSave = vi
-      .fn<(next: string) => Promise<boolean>>()
+      .fn<(next: string) => Promise<boolean | string>>()
       .mockReturnValueOnce(request.promise);
     render(<InlineEdit label="Edit title" onSave={onSave} value="News" />);
 
     fireEvent.click(edit());
-    const input = screen.getByRole("textbox");
-    fireEvent.change(input, { target: { value: " Arts " } });
-    fireEvent.click(save());
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: " Arts " },
+    });
+    fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" });
 
     expect(onSave).toHaveBeenCalledWith("Arts");
-    expect(input.hasAttribute("readonly")).toBe(true);
-    fireEvent.keyDown(input, { key: "Escape" });
-    expect(screen.getByRole("textbox")).toBe(input);
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.getByText("Arts")).toBeTruthy();
+    fireEvent.click(edit());
+    expect(screen.queryByRole("textbox")).toBeNull();
 
     await act(async () => {
-      request.resolve(false);
+      request.resolve("This title is taken.");
       await request.promise;
     });
 
-    expect(screen.getByRole<HTMLInputElement>("textbox").value).toBe(" Arts ");
-    expect(input.hasAttribute("readonly")).toBe(false);
+    expect(screen.getByRole<HTMLTextAreaElement>("textbox").value).toBe(
+      " Arts ",
+    );
+    expect(screen.getByRole("alert").textContent).toBe("This title is taken.");
     onSave.mockResolvedValueOnce(true);
     fireEvent.click(save());
     expect(await screen.findByRole("button", { name: "Edit title" })).toBe(
       document.activeElement,
     );
     expect(onSave).toHaveBeenCalledTimes(2);
+  });
+
+  it("saves on blur, or keeps the draft open when a save must be deliberate", () => {
+    const onSave = vi.fn(() => true);
+    const props = { label: "Edit title", onSave, value: "News" };
+    const { rerender } = render(<InlineEdit {...props} saveOnBlur={false} />);
+
+    fireEvent.click(edit());
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: "Arts" },
+    });
+    act(() => {
+      screen.getByRole("textbox").blur();
+    });
+    expect(screen.getByDisplayValue("Arts")).toBeTruthy();
+    expect(onSave).not.toHaveBeenCalled();
+
+    rerender(<InlineEdit {...props} />);
+    act(() => {
+      screen.getByRole("textbox").focus();
+      screen.getByRole("textbox").blur();
+    });
+    expect(onSave).toHaveBeenCalledWith("Arts");
+    expect(screen.queryByRole("textbox")).toBeNull();
   });
 
   it("removes the editor immediately if edit access is revoked", () => {

@@ -1,9 +1,17 @@
 ---
 title: Retry Timeline
-description: Explain why a queued job is waiting and when it can run again.
+description: Show each attempt of a failing job and count down to the next one.
 ---
 
-Use the job record to show why a delivery failed and when the queue can try again.
+Each attempt is a point on the line, and the waits between them read above it. Pick one to
+see what went wrong.
+
+## Preview
+
+<Preview name="retry-timeline" />
+
+Press **Resume** to start the countdown, or **Retry now** to skip it. The first retry
+fails and the second one works.
 
 ## Usage
 
@@ -13,32 +21,54 @@ import { RetryTimeline } from '@vitnode/core/components/ui/retry-timeline'
 export function RetryTimelineExample() {
   return (
     <RetryTimeline
-      job={{
-        status: 'pending',
-        attempts: 1,
-        maxAttempts: 3,
-        createdAt: '2026-03-10T09:00:00Z',
-        availableAt: '2026-03-10T09:05:00Z',
-        lastError: 'The mail service timed out.',
-      }}
+      attempts={[
+        {
+          startedAt: '2026-03-10T09:00:00Z',
+          durationMs: 800,
+          status: 'failed',
+          details: 'The mail service timed out.',
+        },
+      ]}
+      next={{ heldMs: 4000, waitMs: 4000, details: 'Waits 4 seconds before the next try.' }}
       labels={{
         attempts: 'Attempts',
-        createdAt: 'Queued',
-        availableAt: 'Available again',
-        started: 'Started',
-        finished: 'Finished',
-        lastError: 'Last error',
+        attempt: number => `Attempt ${number}`,
+        countdown: time => <>in {time}</>,
+        statuses: {
+          failed: 'Failed',
+          running: 'Running',
+          succeeded: 'Succeeded',
+          cancelled: 'Cancelled',
+          waiting: 'Waiting',
+          held: 'On hold',
+        },
       }}
     />
   )
 }
 ```
 
+Pass `at` instead of `heldMs` to count down to a start time. The timeline only shows the
+time. Start the job yourself and pass the new attempt. Render it inside the app's
+internationalization provider.
+
+## Add a try after the last one
+
+Leave out `next` when no more tries are planned. When someone queues the job again, pass
+`next` and the line makes room for it.
+
+<Preview name="retry-timeline-failed" />
+
+## Show other results
+
+Change the `status` of an attempt and its point changes in place.
+
+<Preview name="retry-timeline-statuses" />
+
 ## Check the result
 
-The job has used one of three attempts. Its next available time is five minutes after
-it entered the queue. Supply the latest job snapshot inside the app’s
-internationalization provider.
+Tab to the timeline and use the arrow keys, **Home** and **End** to read each attempt.
+When a new attempt appears, the timeline selects it.
 
 ## Related
 

@@ -6,6 +6,10 @@ description: Show a set of sample backup codes until the member confirms they sa
 Use these dummy values to test the confirmation screen. They cannot recover an
 account.
 
+## Preview
+
+<Preview name="recovery-codes" />
+
 ## Usage
 
 ```tsx
@@ -28,6 +32,20 @@ export function RecoveryCodesExample() {
   )
 }
 ```
+
+## Replace the codes
+
+Pass a new array when the member asks for new codes. Tick the box, then replace the
+codes: the confirmation clears because it belonged to the old set.
+
+<Preview name="recovery-codes-replace" />
+
+## Wait for the next page
+
+Set `isLeaving` while the app navigates away. It locks the checkbox and keeps the button
+busy, so nobody confirms twice.
+
+<Preview name="recovery-codes-leaving" />
 
 ## Check the result
 

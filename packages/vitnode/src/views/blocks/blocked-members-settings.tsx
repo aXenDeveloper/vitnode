@@ -21,7 +21,6 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
-import { Skeleton } from "@/components/ui/skeleton";
 import { userProfileHref } from "@/components/user-profile-href";
 import { sharedItemPart } from "@/tanstack/view-transitions/shared";
 import { LoadErrorEmpty } from "@/views/error/load-error";
@@ -30,6 +29,7 @@ import {
   SETTINGS_ROW,
   SettingsGroup,
   SettingsRow,
+  SettingsRowSkeleton,
 } from "../auth/settings/settings-group";
 import {
   invalidateUserBlocks,
@@ -209,15 +209,11 @@ export const BlockedMembersSettings = ({ viewerId }: { viewerId: number }) => {
       ) : null}
       {query.isPending ? (
         SKELETON_ROWS.map(id => (
-          <li aria-hidden className={SETTINGS_ROW} key={id}>
-            <Skeleton className="size-9 shrink-0 rounded-full" />
-            <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <Skeleton className="h-5 w-32 max-w-full" />
-              <Skeleton className="h-5 w-24 max-w-full" />
-            </div>
-            <Skeleton className="h-8 w-24" />
-            <Skeleton className="h-8 w-24" />
-          </li>
+          <SettingsRowSkeleton
+            control="h-8 w-52 rounded-md pointer-coarse:h-11"
+            key={id}
+            stacked
+          />
         ))
       ) : entries.length === 0 ? (
         <li className={SETTINGS_ROW}>

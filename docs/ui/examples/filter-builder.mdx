@@ -6,6 +6,10 @@ description: Add or remove title and author filters for a list of articles.
 Use the field IDs as keys in `FilterBuilderValue`. Start with a visible title filter
 and let the reader add an author.
 
+## Preview
+
+<Preview name="filter-builder" />
+
 ## Usage
 
 ```tsx
@@ -41,6 +45,13 @@ export function FilterBuilderExample() {
 }
 ```
 
+## Match any of several values
+
+Render a multiple select in `renderEditor` when a field accepts more than one value. Keep the value
+as a draft and apply it on submit if each change would start a slow query.
+
+<Preview name="filter-builder-multiple" />
+
 ## Check the result
 
 Add the author filter and type Ada. The output shows an array under `author`.
@@ -49,4 +60,4 @@ results.
 
 ## Related
 
-- [Export](/docs/ui/examples/export)
+- [Inline Edit](/docs/ui/examples/inline-edit)

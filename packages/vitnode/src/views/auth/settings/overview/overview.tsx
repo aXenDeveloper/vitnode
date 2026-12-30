@@ -24,7 +24,11 @@ import { SelfUserImageDialog } from "@/views/profile/images/self-image-dialog";
 import type { UpdatePersonalInformation } from "./personal-update";
 import type { UpdateTimeZone } from "./time-zone-update";
 
-import { SettingsGroup, settingsSectionId } from "../settings-group";
+import {
+  SettingsGroup,
+  SettingsRow,
+  settingsSectionId,
+} from "../settings-group";
 import { SettingsPageHeading } from "../settings-page-heading";
 import { OverviewFact } from "./overview-fact";
 import { ProfileForm } from "./profile-form";
@@ -93,15 +97,12 @@ export const OverviewSettingsContent = ({
         />
         <ProfileForm
           avatar={
-            <li className="flex min-w-0 items-center gap-3 py-4">
-              <Avatar
-                alt=""
-                className="ring-border size-12 ring-1 sm:size-14"
-                loading="eager"
-                size={56}
-                user={{ ...user, name: displayName }}
-              />
-              <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
+            <SettingsRow
+              className="py-4"
+              description={
+                <RoleFormat className="max-w-full" role={user.role} />
+              }
+              label={
                 <Link
                   className="inline-flex max-w-full items-center gap-1 text-base font-semibold underline-offset-4 hover:underline"
                   to={profileHref}
@@ -117,8 +118,17 @@ export const OverviewSettingsContent = ({
                     className="text-muted-foreground size-3.5 shrink-0 rtl:-scale-x-100"
                   />
                 </Link>
-                <RoleFormat className="max-w-full text-sm" role={user.role} />
-              </div>
+              }
+              media={
+                <Avatar
+                  alt=""
+                  className="ring-border size-12 ring-1 sm:size-14"
+                  loading="eager"
+                  size={56}
+                  user={{ ...user, name: displayName }}
+                />
+              }
+            >
               {editor ? (
                 <SelfUserImageDialog
                   editor={editor}
@@ -127,7 +137,7 @@ export const OverviewSettingsContent = ({
                   size="icon"
                 />
               ) : null}
-            </li>
+            </SettingsRow>
           }
           canEdit={canEditPersonalInfo}
           fields={personalFields}
@@ -160,7 +170,7 @@ export const OverviewSettingsContent = ({
           <OverviewFact
             label={t("secondaryRoles")}
             value={
-              <span className="flex flex-wrap gap-x-3 gap-y-1 @sm:justify-end">
+              <span className="flex flex-wrap gap-x-3 gap-y-1 @lg:justify-end">
                 {user.secondaryRoles.map(role => (
                   <RoleFormat key={role.id} role={role} />
                 ))}

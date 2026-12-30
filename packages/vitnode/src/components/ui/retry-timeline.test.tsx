@@ -1,60 +1,81 @@
-import { render } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { IntlProvider } from "use-intl";
-import { expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { RetryTimeline, type RetrySnapshot } from "./retry-timeline";
+import { RetryTimeline, type RetryTimelineProps } from "./retry-timeline";
 
-const labels = {
+const labels: RetryTimelineProps["labels"] = {
+  attempt: number => `Attempt ${number}`,
   attempts: "Attempts",
-  availableAt: "Available at",
-  createdAt: "Created at",
-  finished: "Finished",
-  lastError: "Last error",
-  started: "Started",
+  countdown: time => <>in {time}</>,
+  statuses: {
+    cancelled: "Cancelled",
+    failed: "Failed",
+    held: "On hold",
+    running: "Running",
+    succeeded: "Succeeded",
+    waiting: "Waiting",
+  },
 };
 
-const job: RetrySnapshot = {
-  attempts: 2,
-  availableAt: "2026-03-10T12:05:00.000Z",
-  createdAt: "2026-03-10T12:00:00.000Z",
-  lastError: "Delivery timed out",
-  maxAttempts: 3,
-  status: "pending",
-};
+const START = Date.UTC(2026, 2, 10, 12);
+const FAILED: RetryTimelineProps["attempts"] = [
+  {
+    details: "Timed out",
+    durationMs: 1000,
+    startedAt: START,
+    status: "failed",
+  },
+  {
+    details: "Connection refused",
+    durationMs: 1000,
+    startedAt: START + 3000,
+    status: "failed",
+  },
+];
 
-const timeline = (snapshot: RetrySnapshot) => (
+const timeline = (props: Omit<RetryTimelineProps, "labels">) => (
   <IntlProvider locale="en" messages={{}} timeZone="UTC">
-    <RetryTimeline job={snapshot} labels={labels} />
+    <RetryTimeline labels={labels} {...props} />
   </IntlProvider>
 );
+const checked = () =>
+  screen.getByRole("radio", { checked: true }).getAttribute("aria-label");
 
-it("distinguishes availability from a worker claim and never invents start times for earlier attempts", () => {
-  const view = render(timeline(job));
-  const timestamps = () =>
-    Array.from(view.container.querySelectorAll("time"), time =>
-      time.getAttribute("datetime"),
-    );
+beforeEach(() => {
+  vi.useFakeTimers({ now: START + 4000 });
+});
 
-  expect(timestamps()).toEqual([job.createdAt, job.availableAt]);
-  expect(view.getAllByRole("listitem")).toHaveLength(3);
-  expect(view.getByText("Delivery timed out")).toBeTruthy();
+afterEach(() => {
+  vi.useRealTimers();
+});
 
-  const reservedAt = "2026-03-10T12:07:00.000Z";
-  view.rerender(
-    timeline({ ...job, attempts: 3, reservedAt, status: "processing" }),
-  );
-  expect(timestamps()).toEqual([job.createdAt, reservedAt]);
-
-  const completedAt = "2026-03-10T12:08:00.000Z";
-  view.rerender(
+it("picks the newest attempt and lets the keyboard read earlier ones", () => {
+  const view = render(
     timeline({
-      ...job,
-      attempts: 3,
-      completedAt,
-      lastError: null,
-      status: "completed",
+      attempts: FAILED,
+      next: { at: START + 8000, waitMs: 4000 },
     }),
   );
-  expect(timestamps()).toEqual([job.createdAt, completedAt]);
-  expect(view.queryByText("Delivery timed out")).toBeNull();
+  expect(checked()).toBe("Attempt 3, Waiting");
+
+  fireEvent.keyDown(screen.getByRole("radiogroup"), { key: "Home" });
+  expect(checked()).toBe("Attempt 1, Failed");
+  expect(screen.getByText("Timed out")).toBeTruthy();
+
+  view.rerender(
+    timeline({
+      attempts: [...FAILED, { startedAt: START + 8000, status: "failed" }],
+      next: { heldMs: 6000, waitMs: 8000 },
+    }),
+  );
+  expect(checked()).toBe("Attempt 4, On hold");
+});
+
+it("keeps a held countdown still", () => {
+  render(timeline({ attempts: FAILED, next: { heldMs: 6000, waitMs: 8000 } }));
+  const next = () => screen.getByRole("radiogroup").textContent;
+  const before = next();
+  vi.advanceTimersByTime(3000);
+  expect(next()).toBe(before);
 });

@@ -6,6 +6,7 @@ import {
   CheckIcon,
   SquareIcon,
 } from "@phosphor-icons/react/ssr";
+import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -13,7 +14,12 @@ import type { AiAssistScope } from "@/lib/ai/stream-client";
 
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { SuggestedEdits } from "@/components/ui/suggested-edits";
+import {
+  diffSuggestedEdits,
+  SuggestedEdits,
+  SuggestedEditsText,
+} from "@/components/ui/suggested-edits";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { sendAiFeedback } from "@/lib/ai/assist-client";
 
 import type { QuickAskRequest, useQuickAskRun } from "./quick-ask-actions";
@@ -221,44 +227,69 @@ export const QuickAskReviewBar = ({
 }) => {
   const t = useTranslations("core.global.ai_assist.quick_ask.review");
   const { applied } = review;
+  const versions = applied?.versions;
+  const content = React.useMemo(() => {
+    if (!versions) return [];
+    const textOf = ({ content: slice }: QuickAskVersions["original"]) =>
+      slice.textBetween(0, slice.size, "\n", " ");
+
+    return diffSuggestedEdits(
+      textOf(versions.original),
+      textOf(versions.result),
+    );
+  }, [versions]);
   if (!applied) return null;
 
-  const preview = (version: Applied["showing"]) => {
-    const { content } = applied.versions[version];
-
-    return content.textBetween(0, content.size, "\n", " ");
-  };
+  const { showing } = applied;
 
   return (
-    <div className="flex w-[25rem] max-w-[calc(100vw-3rem)] flex-col gap-2">
-      <SuggestedEdits
-        className="max-h-[min(18rem,40dvh)] overflow-y-auto overscroll-contain"
-        label={t("compare")}
-        onValueChange={review.swap}
-        original={preview("original")}
-        originalLabel={t("original")}
-        result={preview("result")}
-        resultLabel={selection ? t("rewritten") : t("written")}
-        value={applied.showing}
-      />
-      <div className="flex flex-wrap items-center justify-end gap-1">
-        <Button
-          onClick={() => void review.tryAgain()}
+    <div className="flex w-[30rem] max-w-[calc(100vw-2rem)] flex-col">
+      <section
+        aria-label={t("compare")}
+        className={cn(
+          "focus-visible:outline-ring max-h-[min(18rem,40dvh)] overflow-y-auto overscroll-contain rounded-t-xl px-3.5 py-3 focus-visible:outline-2 focus-visible:-outline-offset-2 [&_:is(del,ins)]:transition-opacity [&_:is(del,ins)]:duration-150",
+          // The version that isn't in the document steps back.
+          showing === "result" ? "[&_del]:opacity-70" : "[&_ins]:opacity-50",
+        )}
+        tabIndex={0}
+      >
+        <SuggestedEdits content={content}>
+          <SuggestedEditsText />
+        </SuggestedEdits>
+      </section>
+      <div className="bg-muted/40 flex flex-wrap items-center gap-2 border-t p-2">
+        <ToggleGroup
+          aria-label={t("compare")}
+          onValueChange={([value]: string[]) => {
+            if (value === "original" || value === "result") review.swap(value);
+          }}
           size="sm"
-          type="button"
-          variant="ghost"
+          value={[showing]}
         >
-          <ArrowsClockwiseIcon aria-hidden="true" />
-          {t("retry")}
-        </Button>
-        <Button onClick={review.undo} size="sm" type="button" variant="ghost">
-          <ArrowUUpLeftIcon aria-hidden="true" />
-          {t("undo")}
-        </Button>
-        <Button autoFocus onClick={review.done} size="sm" type="button">
-          <CheckIcon aria-hidden="true" />
-          {t("done")}
-        </Button>
+          <ToggleGroupItem value="original">{t("original")}</ToggleGroupItem>
+          <ToggleGroupItem value="result">
+            {selection ? t("rewritten") : t("written")}
+          </ToggleGroupItem>
+        </ToggleGroup>
+        <div className="ms-auto flex items-center gap-1">
+          <Button
+            onClick={() => void review.tryAgain()}
+            size="sm"
+            type="button"
+            variant="ghost"
+          >
+            <ArrowsClockwiseIcon aria-hidden="true" />
+            {t("retry")}
+          </Button>
+          <Button onClick={review.undo} size="sm" type="button" variant="ghost">
+            <ArrowUUpLeftIcon aria-hidden="true" />
+            {t("undo")}
+          </Button>
+          <Button autoFocus onClick={review.done} size="sm" type="button">
+            <CheckIcon aria-hidden="true" />
+            {t("done")}
+          </Button>
+        </div>
       </div>
     </div>
   );

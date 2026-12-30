@@ -2,6 +2,13 @@ import { useRouterState } from "@tanstack/react-router";
 import { cn } from "cn";
 
 import { DataTableSkeleton } from "@/components/table/data-table-content";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import type { DebugTab } from "./route-search";
@@ -156,23 +163,54 @@ const SectionHeaderPending = ({
 );
 
 const CronSchedulerPending = () => (
-  <div className="bg-card ring-foreground/10 flex flex-col gap-5 rounded-xl p-5 shadow-xs ring-1 @3xl/debug-panel:flex-row @3xl/debug-panel:items-center @3xl/debug-panel:justify-between">
-    <div className="flex items-start gap-4">
-      <Skeleton className="size-10 shrink-0 rounded-full" />
-      <div className="flex flex-col gap-2 pt-1">
-        <Skeleton className="h-5 w-40" />
-        <Skeleton className="h-3.5 w-64 max-w-full" />
+  <div className="bg-card ring-foreground/10 flex flex-col gap-5 rounded-xl p-5 shadow-xs ring-1">
+    <div className="flex flex-col gap-5 @3xl/debug-panel:flex-row @3xl/debug-panel:items-center @3xl/debug-panel:justify-between">
+      <div className="flex items-start gap-4">
+        <Skeleton className="size-10 shrink-0 rounded-full" />
+        <div className="flex flex-col gap-2 pt-1">
+          <Skeleton className="h-5 w-40" />
+          <Skeleton className="h-3.5 w-64 max-w-full" />
+        </div>
+      </div>
+      <div className="grid shrink-0 grid-cols-3 gap-4 @3xl/debug-panel:gap-6">
+        {pendingRowKeys(3).map(key => (
+          <div className="flex flex-col gap-2" key={key}>
+            <Skeleton className="h-3.5 w-16" />
+            <Skeleton className="h-4 w-20" />
+          </div>
+        ))}
       </div>
     </div>
-    <div className="grid shrink-0 grid-cols-3 gap-4 @3xl/debug-panel:gap-6">
-      {pendingRowKeys(3).map(key => (
-        <div className="flex flex-col gap-2" key={key}>
-          <Skeleton className="h-3.5 w-16" />
-          <Skeleton className="h-4 w-20" />
-        </div>
-      ))}
+    <div className="flex flex-wrap items-start gap-x-6 gap-y-3 border-t pt-4">
+      <div className="flex flex-1 basis-64 flex-col gap-2">
+        <Skeleton className="h-4 w-40" />
+        <Skeleton className="h-6 w-full rounded-sm" />
+        <Skeleton className="h-3.5 w-52" />
+      </div>
+      <Skeleton className="h-8 w-26 rounded-md" />
     </div>
   </div>
+);
+
+const CronBuilderPending = () => (
+  <Card variant="secondary">
+    <CardHeader>
+      <CardTitle>
+        <Skeleton className="my-0.5 h-4 w-28" />
+      </CardTitle>
+      <CardDescription>
+        <Skeleton className="my-1 h-3.5 w-72 max-w-full" />
+      </CardDescription>
+    </CardHeader>
+    <CardContent className="@container">
+      <div className="mx-auto flex max-w-2xl flex-col gap-5">
+        <Skeleton className="h-17 rounded-lg @sm:h-9" />
+        <Skeleton className="h-6 w-56 max-w-full" />
+        <Skeleton className="h-58 rounded-md" />
+        <Skeleton className="h-16 rounded-md" />
+      </div>
+    </CardContent>
+  </Card>
 );
 
 const SearchStatsPending = () => (
@@ -226,6 +264,7 @@ const DEBUG_TAB_CONTENT_PENDING: Record<DebugTab, () => React.ReactNode> = {
     <>
       <SectionHeaderPending badge />
       <CronSchedulerPending />
+      <CronBuilderPending />
       <DataTableSkeleton columns={4} toolbar />
     </>
   ),

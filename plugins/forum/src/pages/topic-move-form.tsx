@@ -42,11 +42,15 @@ const MoveForumField = ({
   const paths = new Map<number, string[]>();
   const folders = forums.map(forum => {
     const name = forum.label ?? forum.name;
-    const path =
-      forum.parentId === null ? [] : (paths.get(forum.parentId) ?? []);
+    const { parentId } = forum;
+    const path = parentId === null ? [] : (paths.get(parentId) ?? []);
     paths.set(forum.id, [...path, name]);
 
-    return { id: String(forum.id), name, path };
+    return {
+      id: String(forum.id),
+      name,
+      parentId: parentId === null ? null : String(parentId),
+    };
   });
 
   return (

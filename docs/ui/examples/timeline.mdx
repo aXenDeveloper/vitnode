@@ -5,6 +5,10 @@ description: Show editorial milestones in a short, ordered history.
 
 Render each milestone as a `TimelineItem`. Use a native `time` element for its date.
 
+## Preview
+
+<Preview name="timeline" />
+
 ## Usage
 
 ```tsx
@@ -24,6 +28,13 @@ export function TimelineExample() {
 }
 ```
 
+## Use the default dot
+
+Leave out `marker` when every event has the same weight, such as the steps of a
+moderation report. Pass a Phosphor icon as `marker` when the type of event matters.
+
+<Preview name="timeline-compact" />
+
 ## Check the result
 
 Publication appears first because the list preserves the order of its children. Add
@@ -31,4 +42,4 @@ older entries at the end and keep each event’s meaning in its text.
 
 ## Related
 
-- [Version History](/docs/ui/examples/version-history)
+- [Activity Feed](/docs/ui/examples/activity-feed)

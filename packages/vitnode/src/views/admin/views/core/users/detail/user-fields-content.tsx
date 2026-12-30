@@ -28,6 +28,7 @@ export type UpdateAdminUser = (
 export const EditUserFieldContent = ({
   as: Tag = "span",
   canEdit = true,
+  className,
   field,
   id,
   inline = false,
@@ -37,10 +38,11 @@ export const EditUserFieldContent = ({
   type = "text",
   value,
   valueAttributes,
-  valueClassName,
 }: {
   as?: "h2" | "span";
   canEdit?: boolean;
+  /** Type size and weight, shared by the value and its field. */
+  className?: string;
   field: "email" | "name";
   id: number;
   inline?: boolean;
@@ -50,7 +52,6 @@ export const EditUserFieldContent = ({
   type?: "email" | "text";
   value: string;
   valueAttributes?: ReturnType<typeof sharedPagePart>;
-  valueClassName?: string;
 }) => {
   const t = useTranslations("admin.user");
   const tError = useTranslations("core.global.errors");
@@ -61,20 +62,13 @@ export const EditUserFieldContent = ({
     if ("error" in result) {
       if (isAdminConfirmationCancelled(result.error)) return false;
 
-      toast.error(tError("title"), {
-        description:
-          adminErrorCodeOf(result.error.message) === "account_held"
-            ? t("show.security.holds.email_locked")
-            : result.error.status === 409
-              ? t(
-                  field === "email"
-                    ? "create.email.exists"
-                    : "create.name.exists",
-                )
-              : tError("internal_server_error"),
-      });
+      if (adminErrorCodeOf(result.error.message) === "account_held") {
+        return t("show.security.holds.email_locked");
+      }
 
-      return false;
+      return result.error.status === 409
+        ? t(field === "email" ? "create.email.exists" : "create.name.exists")
+        : tError("internal_server_error");
     }
 
     toast.success(t(field === "email" ? "show.emailSaved" : "show.nameSaved"), {
@@ -84,42 +78,39 @@ export const EditUserFieldContent = ({
     return true;
   };
 
-  const display = (
-    <Tag className={valueClassName} {...valueAttributes}>
-      {value}
-    </Tag>
-  );
-
   return (
     <InlineEdit
-      inline={inline}
+      align={inline ? "center" : "start"}
+      className={className}
       key={`${id}-${field}-${canEdit}`}
       label={label}
       minLength={type === "email" ? undefined : 3}
       name={field}
       onSave={onSave}
       readOnly={!canEdit}
+      // Signing in depends on these, so leaving the field must not change them.
+      saveOnBlur={false}
       type={type}
       value={value}
     >
-      {inline ? (
-        display
-      ) : (
-        <div className="flex min-w-0 items-center gap-2">
-          {display}
-          {showUnverified && (
+      {shown => (
+        <span className="inline-flex max-w-full items-center gap-2">
+          <Tag className="min-w-0" {...valueAttributes}>
+            {shown}
+          </Tag>
+          {showUnverified && shown === value ? (
             <>
               <TooltipWithContent text={t("show.emailNotVerified")}>
                 <EnvelopeIcon
                   aria-hidden
-                  className="text-destructive size-5 shrink-0"
+                  className="text-destructive relative z-1 size-5 shrink-0"
                   weight="duotone"
                 />
               </TooltipWithContent>
               <span className="sr-only">{t("show.emailNotVerified")}</span>
             </>
-          )}
-        </div>
+          ) : null}
+        </span>
       )}
     </InlineEdit>
   );

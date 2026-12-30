@@ -1,10 +1,16 @@
 ---
 title: Save Status
-description: Announce the state of a draft as the author makes changes.
+description: Show whether work is saving, saved, kept on this device, refused or overtaken by someone else.
 ---
 
-Keep `SaveStatus` mounted as the message changes so a screen reader can announce the
-latest result.
+Keep `SaveStatus` mounted and change `state`. The icon and the words swap in place, and words two
+labels share stay still.
+
+## Preview
+
+Add an item, go offline and add another, or fail a save. Press the status to see the last saves.
+
+<Preview name="save-status" />
 
 ## Usage
 
@@ -20,19 +26,33 @@ export function SaveStatusExample() {
       <button type="button" onClick={() => setChanged(!changed)}>
         {changed ? 'Discard changes' : 'Edit draft'}
       </button>
-      <SaveStatus state={changed ? 'draft' : 'saved'}>
-        {changed ? 'Unsaved changes' : 'Draft saved'}
-      </SaveStatus>
+      <SaveStatus
+        labels={{ draft: 'Not saved yet', saved: 'Saved' }}
+        state={changed ? 'draft' : 'saved'}
+      />
     </>
   )
 }
 ```
 
+Give `labels` the words for every state you use: `draft`, `saving`, `saved`, `local`, `failed` and
+`conflict`. The longest one sets the width, so nothing beside the status moves.
+
+## Offer a retry
+
+Pass `onRetry` to show a button beside a failed save.
+
+<Preview name="save-status-failed" />
+
+## Show the details
+
+With `hint` or `saves`, the status is a button that opens a popover. Use `hint` for what the state
+means and `saves` for the last saves, newest first. Children go below them, such as a button that
+compares two versions.
+
 ## Check the result
 
-Edit the draft and discard the change to see both messages in the same live region.
-While a request runs, use `saving`. On failure, switch to `failed` and keep the retry
-button outside the status.
+Screen readers hear each result once. They don't hear Saving, so typing stays quiet.
 
 ## Related
 

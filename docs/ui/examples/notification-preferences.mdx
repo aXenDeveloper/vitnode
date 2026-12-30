@@ -1,45 +1,92 @@
 ---
 title: Notification Preferences
-description: Let members choose separate email and in-app settings for new replies.
+description: Let members choose how each kind of notification reaches them, and see how many would get through.
 ---
 
-Group two channels under the same event. Each channel has its own switch and change
-handler.
+Each kind of notification is a row and each channel is a column. Members mark the ones they want
+where the two meet.
+
+## Preview
+
+<Preview className="*:max-w-160" name="notification-preferences" />
 
 ## Usage
 
+Cells bring their own padding, so place the component directly in a `CardPanel`.
+
 ```tsx
-import { useState } from 'react'
+import { useState } from "react";
+import { Card, CardPanel } from "@vitnode/core/components/ui/card";
 import {
   NotificationPreferences,
-  NotificationPreferenceChannel,
-} from '@vitnode/core/components/ui/notification-preferences'
+  type NotificationPreferencesValue,
+} from "@vitnode/core/components/ui/notification-preferences";
 
 export function NotificationPreferencesExample() {
-  const [inApp, setInApp] = useState(true)
-  const [email, setEmail] = useState(false)
+  const [value, setValue] = useState<NotificationPreferencesValue>({
+    replies: ["app", "email"],
+    events: ["app"],
+  });
 
   return (
-    <NotificationPreferences label="Replies to my posts">
-      <NotificationPreferenceChannel
-        label="In app"
-        checked={inApp}
-        onCheckedChange={setInApp}
-      />
-      <NotificationPreferenceChannel
-        label="Email"
-        checked={email}
-        onCheckedChange={setEmail}
-      />
-    </NotificationPreferences>
-  )
+    <Card variant="secondary">
+      <CardPanel>
+        <NotificationPreferences
+          channels={[
+            { id: "app", label: "In the app" },
+            { id: "email", label: "Email" },
+          ]}
+          kinds={[
+            { id: "replies", label: "Replies to you" },
+            { id: "events", label: "Events near you" },
+          ]}
+          label="Notifications"
+          notAvailableLabel="Not available"
+          onValueChange={setValue}
+          value={value}
+        />
+      </CardPanel>
+    </Card>
+  );
 }
 ```
 
+## Show what gets through
+
+Give every kind a `count` and pass `summary`. The total, the bar and the number under each channel
+change with every mark. Only use real counts, such as what the member received last week.
+
+Mark the kinds that are about the member with `personal` and pass `personalLabel` to add the switch
+that keeps only those. Turning it off gives back what it took.
+
+## Add an email frequency
+
+Pass a control as the kind's `details` while email is on. It opens under the row and closes when you
+leave it out. Give it its own label.
+
+<Preview className="*:max-w-full" name="notification-preferences-frequency" />
+
+## Lock a kind
+
+Set `locked` to the reason nobody can change a row. List the possible `channels` of a kind that can't
+use all of them, and the other columns show a dash. `group` adds a heading above rows that belong
+together.
+
+<Preview className="*:max-w-160" name="notification-preferences-locked" />
+
+## Use the keyboard
+
+| Key                    | What it does                                     |
+| ---------------------- | ------------------------------------------------ |
+| **Tab**                | Moves to one mark in the table, then past it     |
+| **Arrow keys**         | Move between marks                               |
+| **Home** and **End**   | Go to the first or last kind in the same channel |
+| **Space** or **Enter** | Sets the mark or takes it away                   |
+
 ## Check the result
 
-Enable email and turn off in-app replies. Each channel retains its own value. Save
-both values with the member’s notification preferences.
+Mark **Email** for events and clear **In the app**. `onValueChange` gets the whole new value each
+time. Save it with the member's notification settings.
 
 ## Related
 

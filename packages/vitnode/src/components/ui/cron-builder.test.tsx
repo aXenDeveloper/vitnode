@@ -1,52 +1,55 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { IntlProvider } from "use-intl";
 import { describe, expect, it, vi } from "vitest";
 
 import { CronBuilder } from "./cron-builder";
 
-const namespace = "admin.advanced.cron.builder";
-const choose = (field: string, value: string) => {
-  fireEvent.change(
-    screen.getByRole("combobox", { name: `${namespace}.${field}` }),
-    {
-      target: { value },
-    },
+const renderBuilder = (props: React.ComponentProps<typeof CronBuilder>) =>
+  render(
+    <IntlProvider locale="en" messages={{}} timeZone="UTC">
+      <CronBuilder {...props} />
+    </IntlProvider>,
   );
-};
+const namespace = "admin.advanced.cron.builder";
+const field = (name: string) =>
+  screen.getByRole("textbox", { name: `${namespace}.${name}` });
+const type = (name: string, value: string) =>
+  fireEvent.change(field(name), { target: { value } });
 
 describe("CronBuilder", () => {
-  it("only uses active fields and keeps the time when switching recurrence", () => {
+  it("reports each edit and holds it back while a field is wrong", () => {
     const onValueChange = vi.fn();
-    render(<CronBuilder onValueChange={onValueChange} />);
-    const preview = screen.getByRole("status", {
-      name: `${namespace}.expression`,
-    });
-    expect(preview.textContent).toBe("0 3 * * *");
+    renderBuilder({ defaultValue: "0 3 * * *", onValueChange: onValueChange });
     expect(onValueChange).not.toHaveBeenCalled();
 
-    choose("hour", "23");
-    choose("minute", "59");
-    choose("frequency", "weekly");
-    choose("weekday", "0");
-    expect(preview.textContent).toBe("59 23 * * 0");
+    type("hour", "8-16/2");
+    expect(onValueChange).toHaveBeenLastCalledWith("0 8-16/2 * * *");
+    type("hour", "24");
+    expect(onValueChange).toHaveBeenLastCalledWith(null);
+    expect(field("hour").getAttribute("aria-invalid")).toBe("true");
 
-    choose("frequency", "hourly");
-    expect(preview.textContent).toBe("59 * * * *");
-    choose("frequency", "interval");
-    expect(preview.textContent).toBe("*/15 * * * *");
-    choose("interval", "1");
-    expect(preview.textContent).toBe("* * * * *");
-
-    choose("frequency", "weekdays");
-    expect(onValueChange).toHaveBeenLastCalledWith("59 23 * * 1-5");
-    expect(preview.textContent).toBe("59 23 * * 1-5");
+    fireEvent.click(
+      screen.getByRole("button", { name: `${namespace}.presets.weekdays` }),
+    );
+    expect(onValueChange).toHaveBeenLastCalledWith("0 9 * * 1-5");
+    expect(field("weekday").getAttribute("value")).toBe("1-5");
   });
 
-  it("explains when a monthly run may skip a month", () => {
-    render(<CronBuilder defaultFrequency="monthly" />);
-    choose("day", "31");
-    expect(screen.getByText("0 3 31 * *")).toBeTruthy();
+  it("fills every field from one pasted expression", () => {
+    const onValueChange = vi.fn();
+    renderBuilder({ onValueChange: onValueChange });
+    fireEvent.paste(field("minute"), {
+      clipboardData: { getData: () => " 15 6  1 */3 * " },
+    });
+    expect(onValueChange).toHaveBeenLastCalledWith("15 6 1 */3 *");
+  });
+
+  it("says when a schedule skips months and when it never runs", () => {
+    const onValueChange = vi.fn();
+    renderBuilder({ defaultValue: "0 3 31 * *", onValueChange: onValueChange });
     expect(screen.getByText(`${namespace}.short_month`)).toBeTruthy();
-    choose("day", "28");
-    expect(screen.queryByText(`${namespace}.short_month`)).toBeNull();
+    type("month", "2");
+    expect(screen.getByText(`${namespace}.never`)).toBeTruthy();
+    expect(onValueChange).toHaveBeenLastCalledWith(null);
   });
 });

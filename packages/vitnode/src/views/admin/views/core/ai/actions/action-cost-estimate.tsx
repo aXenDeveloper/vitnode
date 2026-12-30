@@ -1,6 +1,6 @@
 import { useSelector } from "@tanstack/react-form";
 import { AI_ACTION_LIMITS } from "@vitnode/api/lib/ai/action";
-import { useLocale, useTranslations } from "use-intl";
+import { useTranslations } from "use-intl";
 
 import { CostEstimate } from "@/components/ui/cost-estimate";
 import { useFormApi } from "@/components/ui/form";
@@ -17,7 +17,6 @@ export const ActionCostEstimate = ({
   models: AdminAiModel[];
 }) => {
   const t = useTranslations("admin.ai.actions.form.estimate");
-  const locale = useLocale();
   const { form } = useFormApi();
   const selected: unknown = useSelector(
     form.store,
@@ -57,9 +56,12 @@ export const ActionCostEstimate = ({
           ? t("missing", { model: model.name })
           : t("description", { model: model.name, tokens })
       }
-      label={t("label")}
-      locale={locale}
-      unavailable={t("unavailable")}
+      labels={{
+        cost: t("label"),
+        tokens: t("tokens"),
+        unavailable: t("unavailable"),
+      }}
+      tokens={tokens}
     />
   );
 };

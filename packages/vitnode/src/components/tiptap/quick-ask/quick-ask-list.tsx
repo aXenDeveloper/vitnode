@@ -10,6 +10,7 @@ import {
   MentionPrompt,
   type PromptSuggestion,
 } from "@/components/ui/mention-prompt";
+import { usePointerGlide } from "@/components/ui/use-pointer-glide";
 
 import type { QuickAskItem, QuickAskMenu } from "./use-quick-ask-menu";
 
@@ -173,6 +174,7 @@ export const QuickAskList = ({
   const { activeIndex, items, optionId, selection, setActive, tileCount } =
     menu;
 
+  const glide = usePointerGlide(menu.listRef);
   const optionProps = (item: QuickAskItem, index: number) => ({
     "aria-selected": index === activeIndex,
     "data-index": index,
@@ -186,6 +188,7 @@ export const QuickAskList = ({
     },
     onMouseMove: () => {
       if (index === activeIndex) return;
+      glide.leave();
       setActive(index);
     },
     role: "option" as const,

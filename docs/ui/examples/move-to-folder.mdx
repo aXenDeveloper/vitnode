@@ -3,8 +3,12 @@ title: Move to Folder
 description: Let moderators search eligible forums and select a destination for a topic.
 ---
 
-Use forum IDs as folder IDs. Include the current forum for context and pass parent
-names in `path` to distinguish similar destinations.
+Give each forum its `parentId` to nest it to any depth. The branch with the current forum
+starts open. Selecting a row picks it, and the caret opens its forums.
+
+## Preview
+
+<Preview name="move-to-folder" />
 
 ## Usage
 
@@ -20,9 +24,11 @@ export function MoveToFolderExample() {
       <MoveToFolder
         currentId="general"
         folders={[
-          { id: 'general', name: 'General', path: ['Community'] },
-          { id: 'help', name: 'Help', path: ['Support'] },
-          { id: 'ideas', name: 'Ideas', path: ['Community'] },
+          { id: 'community', name: 'Community' },
+          { id: 'general', name: 'General', parentId: 'community' },
+          { id: 'ideas', name: 'Ideas', parentId: 'community' },
+          { id: 'support', name: 'Support' },
+          { id: 'help', name: 'Help', parentId: 'support' },
         ]}
         labels={{
           current: 'Current forum',
@@ -39,10 +45,20 @@ export function MoveToFolderExample() {
 }
 ```
 
+A flat list works too: leave out `parentId`. Pass parent names in `path` when the parents aren't
+in the list. Set `disabled` on a folder that can't be a destination. People can still open it.
+
+## Confirm in a dialog
+
+Open the picker from a file or topic row when moving is a side task. The list scrolls inside the
+dialog, and the form around it owns the confirm button.
+
+<Preview name="move-to-folder-dialog" />
+
 ## Check the result
 
-Search for Help and select it to see `help`. General is the current forum and cannot
-be selected. Recheck destination permissions on the server when confirming the move.
+Search for Help and select it to see `help`. The search keeps Support above it, so you know
+where it belongs. General is the current forum and cannot be selected. Recheck destination permissions on the server when confirming the move.
 
 ## Related
 

@@ -10,11 +10,15 @@ const props = {
     currency: "EUR",
     style: "currency",
   }),
-  title: "Known spend",
+  "aria-label": "Known spend",
 };
 
+const total = () =>
+  screen.getByRole("strong").querySelector('[data-slot="sliding-number-value"]')
+    ?.textContent;
+
 describe("SpendBreakdown", () => {
-  it("ranks costs and lets the reader inspect a part and restore the localized total", () => {
+  it("lets the reader inspect a part and restore the localized total", () => {
     render(
       <SpendBreakdown
         {...props}
@@ -26,22 +30,15 @@ describe("SpendBreakdown", () => {
     );
 
     const row = screen.getByRole("button", { name: /Editing/ });
-    expect(screen.getAllByRole("button")[0]).toBe(row);
     expect(row.textContent).toContain("75");
-    expect(screen.getByRole("strong").textContent).toBe(
-      props.formatter.format(4),
-    );
+    expect(total()).toBe(props.formatter.format(4));
 
     fireEvent.click(row);
     expect(row.getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("strong").textContent).toBe(
-      props.formatter.format(3),
-    );
+    expect(total()).toBe(props.formatter.format(3));
 
     fireEvent.click(row);
-    expect(screen.getByRole("strong").textContent).toBe(
-      props.formatter.format(4),
-    );
+    expect(total()).toBe(props.formatter.format(4));
   });
 
   it("distinguishes unrecorded spend from a measured zero", () => {
@@ -61,9 +58,7 @@ describe("SpendBreakdown", () => {
     rerender(
       <SpendBreakdown {...props} items={[{ label: "Free", value: 0 }]} />,
     );
-    expect(screen.getByRole("strong").textContent).toBe(
-      props.formatter.format(0),
-    );
+    expect(total()).toBe(props.formatter.format(0));
     expect(screen.getByRole("button").textContent).toContain("—");
   });
 });

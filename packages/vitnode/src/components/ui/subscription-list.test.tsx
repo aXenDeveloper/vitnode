@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 
-import { SubscriptionManager } from "./subscription-manager";
+import { SubscriptionList } from "./subscription-list";
 
 it("shows progress and the fallback role only for a finite grant", () => {
   const grant = {
@@ -14,7 +14,7 @@ it("shows progress and the fallback role only for a finite grant", () => {
   };
   const page = document.createElement("div");
   page.innerHTML = renderToStaticMarkup(
-    <SubscriptionManager
+    <SubscriptionList
       empty="No roles"
       now={new Date("2027-01-06T00:00:00Z")}
       items={[
@@ -45,7 +45,7 @@ it("shows progress and the fallback role only for a finite grant", () => {
 it("uses the identity illustration when there are no grants", () => {
   const page = document.createElement("div");
   page.innerHTML = renderToStaticMarkup(
-    <SubscriptionManager empty="No roles" items={[]} now={new Date(0)} />,
+    <SubscriptionList empty="No roles" items={[]} now={new Date(0)} />,
   );
   expect(page.querySelector('[data-illustration="identity"] svg')).toBeTruthy();
   expect(page.textContent).toContain("No roles");

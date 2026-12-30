@@ -1,6 +1,8 @@
+import { KeyIcon } from "@phosphor-icons/react/ssr";
+
 import { Skeleton } from "@/components/ui/skeleton";
 
-import { SETTINGS_ROW, SettingsGroup } from "../settings-group";
+import { SettingsGroup, SettingsRowSkeleton } from "../settings-group";
 
 const ROW_IDS = Array.from({ length: 2 }, (_, i) => `s-passkey-${i}`);
 
@@ -10,13 +12,11 @@ export const PasskeysListSkeleton = () => (
     <Skeleton className="h-5 w-full max-w-md" />
     <SettingsGroup>
       {ROW_IDS.map(id => (
-        <li className={SETTINGS_ROW} key={id}>
-          <Skeleton className="size-9 shrink-0 rounded-lg" />
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <Skeleton className="h-5 w-40 max-w-full" />
-            <Skeleton className="h-5 w-56 max-w-full" />
-          </div>
-        </li>
+        <SettingsRowSkeleton
+          control="h-8 w-18 rounded-md"
+          icon={KeyIcon}
+          key={id}
+        />
       ))}
     </SettingsGroup>
   </div>

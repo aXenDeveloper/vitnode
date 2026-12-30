@@ -26,7 +26,7 @@ import {
   CardPanel,
   CardTitle,
 } from "@/components/ui/card";
-import { TokenBudget } from "@/components/ui/token-budget";
+import { TokenMeter } from "@/components/ui/token-budget";
 
 import type { AdminAiActionInput } from "../ai-mutations";
 import type { AdminAiAction, AdminAiModel } from "../ai-query";
@@ -236,7 +236,7 @@ export const AiActionFormContent = ({
                   value: defaults.maxOutputTokens,
                 })}
               />
-              <TokenBudget
+              <TokenMeter
                 label={t("max_output_tokens")}
                 limit={AI_ACTION_LIMITS.maxOutputTokens.max}
                 value={

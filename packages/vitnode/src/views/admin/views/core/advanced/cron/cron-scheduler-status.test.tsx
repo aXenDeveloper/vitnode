@@ -1,4 +1,4 @@
-import { fireEvent, render as renderDom, screen } from "@testing-library/react";
+import { render as renderDom, screen } from "@testing-library/react";
 import { IntlProvider } from "use-intl";
 import { describe, expect, it } from "vitest";
 
@@ -128,14 +128,16 @@ describe("SchedulerChecks", () => {
     rerender(checks(first + 1000));
     rerender(checks(first + 1000, true));
 
-    fireEvent.click(screen.getByText(`${NAMESPACE}.history.title`));
     expect(screen.getByRole("alert").textContent).toContain(
       `${NAMESPACE}.history.error`,
     );
     expect(
       screen
-        .getAllByRole("listitem")
-        .map(item => item.querySelector("time")?.dateTime),
-    ).toEqual(["2026-10-04T15:35:00.000Z", "2026-10-04T15:35:01.000Z"]);
+        .getAllByRole("gridcell")
+        .map(
+          cell =>
+            /\d+:\d+:\d+/.exec(cell.getAttribute("aria-label") ?? "")?.[0],
+        ),
+    ).toEqual(["3:35:00", "3:35:01"]);
   });
 });

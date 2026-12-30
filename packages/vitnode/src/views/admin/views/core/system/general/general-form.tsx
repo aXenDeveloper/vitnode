@@ -248,7 +248,19 @@ const DraftChanges = ({ initial }: { initial: GeneralFormValues }) => {
     <JsonDiff
       after={overridesOfFormValues(values)}
       before={overridesOfFormValues(initial)}
-      labels={{ after: t("draft"), before: t("saved"), empty: t("empty") }}
+      labels={{
+        added: t("added"),
+        after: t("draft"),
+        before: t("saved"),
+        changed: (from, to) => t("changed", { after: to, before: from }),
+        edited: t("edited"),
+        empty: t("empty"),
+        missing: t("missing"),
+        more: count => t("more", { count }),
+        removed: t("removed"),
+        retyped: (from, to) => t("retyped", { after: to, before: from }),
+        title: count => t("count", { count }),
+      }}
     />
   );
 };
@@ -472,7 +484,7 @@ export const GeneralSettingsForm = ({
                     {t("review.title")}
                   </CollapsibleTrigger>
                   <CollapsibleContent className="h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none">
-                    <div className="pt-3">
+                    <div className="p-px pt-3">
                       <DraftChanges initial={initial} />
                     </div>
                   </CollapsibleContent>
