@@ -6,6 +6,22 @@ description: Give a role a switch for one agent capability and display the draft
 Use one `AgentPermissions` control for each capability. This example lets an
 administrator preview a grant to read articles.
 
+## Preview
+
+<Playground
+  name="agent-permissions"
+  type={{
+    checked: {
+      description: "Grant article access in this preview.",
+      type: "boolean",
+    },
+    disabled: {
+      description: "Make the role grant read-only.",
+      type: "boolean",
+    },
+  }}
+/>
+
 ## Usage
 
 ```tsx

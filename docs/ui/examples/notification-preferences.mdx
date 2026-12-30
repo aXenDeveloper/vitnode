@@ -6,6 +6,22 @@ description: Let members choose separate email and in-app settings for new repli
 Group two channels under the same event. Each channel has its own switch and change
 handler.
 
+## Preview
+
+<Playground
+  name="notification-preferences"
+  type={{
+    label: {
+      description: "Name of this notification group.",
+      type: "string",
+    },
+    "Email.disabled": {
+      description: "Disable the email channel.",
+      type: "boolean",
+    },
+  }}
+/>
+
 ## Usage
 
 ```tsx

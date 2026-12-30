@@ -6,6 +6,26 @@ description: Compare a duplicate account with the account a moderator plans to k
 Identify which account will remain before showing the fields. Here the two accounts
 have the same role but different languages.
 
+## Preview
+
+<Playground
+  name="merge-records"
+  type={{
+    "source.name": {
+      description: "Duplicate account.",
+      type: "string",
+    },
+    "target.name": {
+      description: "Account to keep.",
+      type: "string",
+    },
+    "fields.0.source": {
+      description: "Compare the languages of both records.",
+      type: "Polish | English | German",
+    },
+  }}
+/>
+
 ## Usage
 
 ```tsx

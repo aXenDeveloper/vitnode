@@ -6,6 +6,22 @@ description: Announce the state of a draft as the author makes changes.
 Keep `SaveStatus` mounted as the message changes so a screen reader can announce the
 latest result.
 
+## Preview
+
+<Playground
+  name="save-status"
+  type={{
+    state: {
+      description: "Choose a state to see the icon and announcement.",
+      type: "draft | saving | saved | failed",
+    },
+    hint: {
+      description: "Extra information on hover or focus.",
+      type: "string",
+    },
+  }}
+/>
+
 ## Usage
 
 ```tsx

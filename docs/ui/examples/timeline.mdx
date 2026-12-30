@@ -5,6 +5,22 @@ description: Show editorial milestones in a short, ordered history.
 
 Render each milestone as a `TimelineItem`. Use a native `time` element for its date.
 
+## Preview
+
+<Playground
+  name="timeline"
+  type={{
+    "TimelineItem.children": {
+      description: "Text for the latest milestone.",
+      type: "string",
+    },
+    "aria-label": {
+      description: "Accessible name of the list.",
+      type: "string",
+    },
+  }}
+/>
+
 ## Usage
 
 ```tsx

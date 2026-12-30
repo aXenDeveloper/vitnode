@@ -6,6 +6,22 @@ description: Browse a nested forum list and select a destination with the keyboa
 Group two forums under Community. The tree manages expansion and the parent tracks
 the selected forum.
 
+## Preview
+
+<Playground
+  name="tree-view"
+  type={{
+    defaultExpanded: {
+      description: "Start with the Community branch open.",
+      type: "boolean",
+    },
+    multiple: {
+      description: "Keep several leaves selected at once.",
+      type: "boolean",
+    },
+  }}
+/>
+
 ## Usage
 
 ```tsx

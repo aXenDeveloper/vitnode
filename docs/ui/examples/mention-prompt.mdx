@@ -6,6 +6,22 @@ description: Suggest people and slash commands while keeping the submitted promp
 Keep the input and the submitted text separate so readers can see when Enter
 completes a suggestion and when it submits.
 
+## Preview
+
+<Playground
+  name="mention-prompt"
+  type={{
+    placeholder: {
+      description: "Hint shown in the empty prompt.",
+      type: "string",
+    },
+    emptyLabel: {
+      description: "Message when the current token has no matches.",
+      type: "string",
+    },
+  }}
+/>
+
 ## Usage
 
 ```tsx

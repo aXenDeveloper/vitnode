@@ -6,6 +6,26 @@ description: Show a member how much of their personal upload quota they have use
 Convert the quota and the size of the member’s files to bytes before rendering the
 meter.
 
+## Preview
+
+<Playground
+  name="storage-meter"
+  type={{
+    usedBytes: {
+      description: "Size of the uploaded files in bytes.",
+      type: "number",
+    },
+    limitBytes: {
+      description: "Quota in bytes. Try a value below the current usage.",
+      type: "number",
+    },
+    hideLabel: {
+      description: "Hide the heading when a panel already has one.",
+      type: "boolean",
+    },
+  }}
+/>
+
 ## Usage
 
 ```tsx

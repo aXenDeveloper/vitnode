@@ -6,6 +6,22 @@ description: Let moderators search eligible forums and select a destination for 
 Use forum IDs as folder IDs. Include the current forum for context and pass parent
 names in `path` to distinguish similar destinations.
 
+## Preview
+
+<Playground
+  name="move-to-folder"
+  type={{
+    currentId: {
+      description: "The current forum cannot be selected.",
+      type: "general | help | ideas",
+    },
+    "labels.search": {
+      description: "Label for the forum search field.",
+      type: "string",
+    },
+  }}
+/>
+
 ## Usage
 
 ```tsx

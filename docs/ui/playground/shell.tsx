@@ -66,6 +66,8 @@ export interface PlaygroundDefinition<V extends PlaygroundValues> {
    * as a pagination link moving the current page; presets get a no-op.
    */
   render: (values: V, set: (patch: Partial<V>) => void) => React.ReactNode;
+  /** Let Reset remount components that keep internal state, such as a filter or a draft. */
+  resetPreview?: boolean;
   /** Classes for the preview area, such as a taller `min-h-*`. */
   stageClassName?: string;
 }
@@ -262,6 +264,7 @@ const PlaygroundShell = <V extends PlaygroundValues>({
   definition,
   type,
 }: PlaygroundProps & { definition: PlaygroundDefinition<V> }) => {
+  const [revision, resetPreview] = React.useReducer((value: number) => value + 1, 0);
   const [values, setValues] = React.useState(definition.initial);
   const set = React.useCallback(
     (patch: Partial<V>) => setValues(prev => ({ ...prev, ...patch })),
@@ -281,7 +284,9 @@ const PlaygroundShell = <V extends PlaygroundValues>({
             definition.stageClassName,
           )}
         >
-          {definition.render(values, set)}
+          <React.Fragment key={revision}>
+            {definition.render(values, set)}
+          </React.Fragment>
         </div>
         {definition.presets?.length ? (
           <div
@@ -331,9 +336,12 @@ const PlaygroundShell = <V extends PlaygroundValues>({
         <div className="flex min-h-10 items-center justify-between gap-3 ps-3 pe-1">
           <span className="text-sm font-medium">Props</span>
           <Button
-            disabled={!changed}
+            disabled={!changed && !definition.resetPreview}
             focusableWhenDisabled
-            onClick={() => setValues(definition.initial)}
+            onClick={() => {
+              setValues(definition.initial);
+              if (definition.resetPreview) resetPreview();
+            }}
             size="sm"
             variant="ghost"
           >

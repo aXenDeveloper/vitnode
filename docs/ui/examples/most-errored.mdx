@@ -6,6 +6,22 @@ description: Rank the sources of failures in a selected log window.
 Pass one entry for each failed operation. This sample groups six errors by source and
 shows the two most frequent sources.
 
+## Preview
+
+<Playground
+  name="most-errored"
+  type={{
+    title: {
+      description: "Scope of the failure counts.",
+      type: "string",
+    },
+    limit: {
+      description: "Number of sources to rank.",
+      type: "number",
+    },
+  }}
+/>
+
 ## Usage
 
 ```tsx

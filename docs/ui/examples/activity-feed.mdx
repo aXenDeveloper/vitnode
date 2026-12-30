@@ -6,6 +6,22 @@ description: Display recent community events in a page that scrolls as more entr
 Give each event a stable key and render its content with `renderItem`. The feed
 measures rows as the window scrolls.
 
+## Preview
+
+<Playground
+  name="activity-feed"
+  type={{
+    "items.0.text": {
+      description: "Text for the latest event.",
+      type: "string",
+    },
+    hasMore: {
+      description: "Tell assistive technology more events can load.",
+      type: "boolean",
+    },
+  }}
+/>
+
 ## Usage
 
 ```tsx

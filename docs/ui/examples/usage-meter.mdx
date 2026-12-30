@@ -6,6 +6,26 @@ description: Show how many uploads a member has used during the current month.
 Set the quota and current usage in the same units. The example uses a warning tone at
 80 uploads.
 
+## Preview
+
+<Playground
+  name="usage-meter"
+  type={{
+    value: {
+      description: "Uploads used this month.",
+      type: "number",
+    },
+    limit: {
+      description: "Monthly allowance. Set zero to disable uploads.",
+      type: "number",
+    },
+    tone: {
+      description: "Choose the severity shown by the meter.",
+      type: "normal | warning | critical",
+    },
+  }}
+/>
+
 ## Usage
 
 ```tsx

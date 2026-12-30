@@ -6,6 +6,26 @@ description: Compare a draft prompt’s token count with the selected model’s 
 Pass the current token count and the input limit for the same model. The example
 leaves 1,024 tokens available.
 
+## Preview
+
+<Playground
+  name="token-budget"
+  type={{
+    value: {
+      description: "Tokens in the current request.",
+      type: "number",
+    },
+    limit: {
+      description: "Model input allowance.",
+      type: "number",
+    },
+    label: {
+      description: "Name of this allocation.",
+      type: "string",
+    },
+  }}
+/>
+
 ## Usage
 
 ```tsx

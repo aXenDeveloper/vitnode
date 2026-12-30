@@ -6,6 +6,22 @@ description: Move articles from the draft column to review using a card action o
 Use the same stage IDs for the columns and the cards. `getColumn` reads the stage and
 `onMove` updates it.
 
+## Preview
+
+<Playground
+  name="kanban-board"
+  type={{
+    disabled: {
+      description: "Prevent moving cards.",
+      type: "boolean",
+    },
+    "items.0.title": {
+      description: "Title of the sample card.",
+      type: "string",
+    },
+  }}
+/>
+
 ## Usage
 
 ```tsx

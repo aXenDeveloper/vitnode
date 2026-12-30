@@ -6,6 +6,22 @@ description: Compare a saved configuration with a draft before publishing a chan
 Pass the saved object and the proposed replacement. Here the draft turns on email
 delivery and keeps the existing retry count.
 
+## Preview
+
+<Playground
+  name="json-diff"
+  type={{
+    "after.email.enabled": {
+      description: "Enable email delivery. Turn it off with three retries to see the empty state.",
+      type: "boolean",
+    },
+    "after.retries": {
+      description: "Change the retry count or match the saved value.",
+      type: "number",
+    },
+  }}
+/>
+
 ## Usage
 
 ```tsx

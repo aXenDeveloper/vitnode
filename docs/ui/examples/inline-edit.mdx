@@ -6,6 +6,26 @@ description: Rename an article in place while keeping its current title visible 
 Keep the saved title in the parent component. `InlineEdit` holds the draft while the
 author types.
 
+## Preview
+
+<Playground
+  name="inline-edit"
+  type={{
+    value: {
+      description: "The saved title. Edit it here or in the preview.",
+      type: "string",
+    },
+    readOnly: {
+      description: "Keep the title visible without the edit action.",
+      type: "boolean",
+    },
+    minLength: {
+      description: "Minimum length for the new title.",
+      type: "number",
+    },
+  }}
+/>
+
 ## Usage
 
 ```tsx

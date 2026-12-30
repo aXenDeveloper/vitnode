@@ -6,6 +6,22 @@ description: Display a short history of scheduler checks and let operators inspe
 Record the time and result of each scheduler check. Include enough detail in the
 label to explain a slow or failed check.
 
+## Preview
+
+<Playground
+  name="uptime-bars"
+  type={{
+    label: {
+      description: "Name of the history.",
+      type: "string",
+    },
+    "samples.2.status": {
+      description: "Result of the latest check.",
+      type: "up | degraded | down | unknown",
+    },
+  }}
+/>
+
 ## Usage
 
 ```tsx

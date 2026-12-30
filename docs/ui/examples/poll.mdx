@@ -6,6 +6,22 @@ description: Collect up to two topic choices for a community workshop.
 Keep the selected IDs in the parent so readers can change their answers before
 submitting a vote.
 
+## Preview
+
+<Playground
+  name="poll"
+  type={{
+    maxChoices: {
+      description: "Number of topics a voter can pick.",
+      type: "number",
+    },
+    disabled: {
+      description: "Lock the current answer.",
+      type: "boolean",
+    },
+  }}
+/>
+
 ## Usage
 
 ```tsx

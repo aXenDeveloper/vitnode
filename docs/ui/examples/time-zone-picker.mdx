@@ -6,6 +6,22 @@ description: Choose an IANA time zone for scheduled notifications and preview a 
 Restrict the list to three cities. Passing a fixed `at` makes it easy to compare
 their local times on the same day.
 
+## Preview
+
+<Playground
+  name="time-zone-picker"
+  type={{
+    value: {
+      description: "Selected IANA identifier.",
+      type: "Europe/Warsaw | Europe/London | America/New_York",
+    },
+    disabled: {
+      description: "Lock the selection.",
+      type: "boolean",
+    },
+  }}
+/>
+
 ## Usage
 
 ```tsx

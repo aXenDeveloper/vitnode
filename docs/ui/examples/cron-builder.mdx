@@ -6,6 +6,18 @@ description: Let an administrator preview a weekly schedule before saving a job.
 Start with Monday at 03:00 in the scheduler’s time zone. Keep the expression in the
 form so an administrator can review it.
 
+## Preview
+
+<Playground
+  name="cron-builder"
+  type={{
+    defaultFrequency: {
+      description: "Start the builder with a recurrence. Changing it resets the schedule.",
+      type: "interval | hourly | daily | weekdays | weekly | monthly",
+    },
+  }}
+/>
+
 ## Usage
 
 ```tsx

@@ -6,6 +6,26 @@ description: Compare a suggested rewrite with the original sentence before repla
 Keep both headlines available while the author reviews the change. The selected
 version controls the preview below the comparison.
 
+## Preview
+
+<Playground
+  name="suggested-edits"
+  type={{
+    original: {
+      description: "Current headline.",
+      type: "string",
+    },
+    result: {
+      description: "Proposed replacement.",
+      type: "string",
+    },
+    value: {
+      description: "Choose the version to preview.",
+      type: "original | result",
+    },
+  }}
+/>
+
 ## Usage
 
 ```tsx

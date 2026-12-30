@@ -6,6 +6,22 @@ description: Add or remove title and author filters for a list of articles.
 Use the field IDs as keys in `FilterBuilderValue`. Start with a visible title filter
 and let the reader add an author.
 
+## Preview
+
+<Playground
+  name="filter-builder"
+  type={{
+    "fields.0.label": {
+      description: "Name of the first filter.",
+      type: "string",
+    },
+    "fields.1.label": {
+      description: "Name of the second filter.",
+      type: "string",
+    },
+  }}
+/>
+
 ## Usage
 
 ```tsx

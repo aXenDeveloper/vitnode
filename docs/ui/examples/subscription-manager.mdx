@@ -6,6 +6,26 @@ description: Display the remaining access period and explain what happens when i
 Use the plan’s start and end dates to show progress through a membership period.
 Supply a short description of the expiry policy.
 
+## Preview
+
+<Playground
+  name="subscription-manager"
+  type={{
+    "items.0.name": {
+      description: "Name of the membership.",
+      type: "string",
+    },
+    "items.0.outcome": {
+      description: "Explain what happens after expiry.",
+      type: "string",
+    },
+    now: {
+      description: "Preview progress through March.",
+      type: "2026-03-01 | 2026-03-08 | 2026-03-16 | 2026-03-30",
+    },
+  }}
+/>
+
 ## Usage
 
 ```tsx

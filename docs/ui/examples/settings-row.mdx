@@ -6,6 +6,26 @@ description: Pair a checkbox with a clickable label and a description in a setti
 Render `SettingsRow` inside a list. A function child receives the attributes for the
 row’s control.
 
+## Preview
+
+<Playground
+  name="settings-row"
+  type={{
+    label: {
+      description: "Clickable name of the setting.",
+      type: "string",
+    },
+    description: {
+      description: "Help text linked to the checkbox.",
+      type: "string",
+    },
+    stacked: {
+      description: "Put the control below the description.",
+      type: "boolean",
+    },
+  }}
+/>
+
 ## Usage
 
 ```tsx

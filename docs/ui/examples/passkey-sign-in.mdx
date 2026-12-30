@@ -6,6 +6,26 @@ description: Preview the passkey button and its fallback message without request
 Use an asynchronous callback to preview the button inside a sign-in screen. This
 example only displays a message.
 
+## Preview
+
+<Playground
+  name="passkey-sign-in"
+  type={{
+    isSupported: {
+      description: "Simulate a browser with or without passkey support.",
+      type: "boolean",
+    },
+    label: {
+      description: "Button text.",
+      type: "string",
+    },
+    unsupportedHint: {
+      description: "Fallback when passkeys are unavailable.",
+      type: "string",
+    },
+  }}
+/>
+
 ## Usage
 
 ```tsx

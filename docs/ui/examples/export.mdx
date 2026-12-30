@@ -6,6 +6,26 @@ description: Download selected article titles and view counts as a CSV file.
 Pass the rows the reader selected and specify the columns to include in the download.
 This example exports one article.
 
+## Preview
+
+<Playground
+  name="export"
+  type={{
+    children: {
+      description: "Button text for the CSV download.",
+      type: "string",
+    },
+    size: {
+      description: "Button height.",
+      type: "xs | sm | default | lg",
+    },
+    disabled: {
+      description: "Prevent the sample download.",
+      type: "boolean",
+    },
+  }}
+/>
+
 ## Usage
 
 ```tsx
