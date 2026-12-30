@@ -39,6 +39,7 @@ import type { Forum } from "./forum-data";
 
 import { TopicAnswers } from "./topic-answers";
 import { CheckMark, ComposerFrame, ProgressMeter } from "./topic-composer-ui";
+import { topicAnswersFor } from "./topic-fields";
 import { ForumLabel } from "./topic-forum-picker";
 
 const ListChecksLineIcon = lineIcon(ListChecksIcon);
@@ -309,7 +310,7 @@ export const PreviewDialog = ({
         </DialogHeader>
         <TopicAnswers
           config={selected?.metadata.topicFields}
-          raw={topicAnswers}
+          raw={topicAnswersFor(selected?.metadata.topicFields, topicAnswers).value}
         />
         {isBodyReady(body) ? (
           <RichTextContent

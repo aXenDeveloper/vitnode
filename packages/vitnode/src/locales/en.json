@@ -3221,7 +3221,19 @@
         "checkbox": "Confirmation",
         "options": "Choices separated by commas",
         "visibility": "Answers are visible to everyone who can read the post. Do not ask for private information.",
-        "invalid": "Enter a label for every field. For a list, add 2–20 distinct choices of up to 80 characters each."
+        "invalid": "Give templates unique names and label each field. Lists need 2–20 distinct choices of up to 80 characters each.",
+        "switch": "Yes/no switch",
+        "hint": "Help text (optional)",
+        "placeholder": "Placeholder (optional)",
+        "up": "Move field {number} up",
+        "down": "Move field {number} down",
+        "shared": "Fields for all topics",
+        "templates": "Add up to 5 templates for members to choose from. Each can include up to 12 fields, counting the shared ones.",
+        "name": "Template name",
+        "description": "Short description (optional)",
+        "remove_template": "Remove template",
+        "add_template": "Add template",
+        "too_large": "The last change didn’t fit. Shorten the form and try again."
       },
       "list": {
         "label": "{name} tree",

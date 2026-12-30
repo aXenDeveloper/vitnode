@@ -543,9 +543,11 @@
       "custom": {
         "title": "Topic details",
         "visibility": "Everyone who can read this topic can see your answers. Required fields have an asterisk.",
-        "invalid": "Complete the required fields and check your answers.",
+        "invalid": "Check the template selection and complete the required fields.",
         "choose": "Choose an option",
-        "confirmed": "Yes"
+        "confirmed": "Yes",
+        "template": "Topic template",
+        "off": "No"
       }
     },
     "comments": {

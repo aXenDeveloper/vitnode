@@ -227,21 +227,47 @@ export const forumDemo = defineDemoModule<ForumState>({
               description: forum.description,
               ...(forum.key === "introductions"
                 ? {
-                    topicFields: JSON.stringify([
-                      {
-                        id: "method",
-                        type: "choice",
-                        label: "Favourite brewing method",
-                        options: "Espresso, Pour-over, Cold brew, Other",
-                        required: false,
-                      },
-                      {
-                        id: "setup",
-                        type: "text",
-                        label: "Current setup",
-                        required: false,
-                      },
-                    ]),
+                    topicFields: JSON.stringify({
+                      fields: [
+                        {
+                          id: "method",
+                          type: "choice",
+                          label: "Favourite brewing method",
+                          options: "Espresso, Pour-over, Cold brew, Other",
+                          required: false,
+                        },
+                      ],
+                      templates: [
+                        {
+                          id: "hello",
+                          name: "Introduce yourself",
+                          description: "Tell the community how you got into coffee.",
+                          fields: [
+                            {
+                              id: "beginner",
+                              type: "switch",
+                              label: "I’m new to home brewing",
+                              required: false,
+                            },
+                          ],
+                        },
+                        {
+                          id: "tour",
+                          name: "Show your setup",
+                          description: "Share the gear you use every day.",
+                          fields: [
+                            {
+                              id: "setup",
+                              type: "text",
+                              label: "Current setup",
+                              hint: "Include your grinder and brewer.",
+                              placeholder: "Hand grinder and V60",
+                              required: true,
+                            },
+                          ],
+                        },
+                      ],
+                    }),
                   }
                 : {}),
               icon: forum.icon,
@@ -601,7 +627,7 @@ export const forumDemo = defineDemoModule<ForumState>({
             body: await documentOf(topicPost, author, attempt.text),
             forum: forumId,
             ...(topic.forum === "introductions"
-              ? { topicAnswers: JSON.stringify({ method: "Pour-over" }) }
+              ? { topicAnswers: JSON.stringify({ _template: "hello", method: "Pour-over", beginner: "no" }) }
               : {}),
             tags: tagIds,
             title: attempt.title,
