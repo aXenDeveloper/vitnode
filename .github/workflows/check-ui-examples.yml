@@ -1,4 +1,4 @@
-name: Verify 44 UI examples
+name: Check Mention Prompt in Chrome
 on:
   push:
     branches: [test/ui-examples-20261230]
@@ -8,116 +8,50 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 14
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v7
         with:
           ref: 0e04f7414143ebac957431de7a9cdf5a1aba54f9
           persist-credentials: false
-      - uses: ./.github/actions/setup
-      - name: Compile MDX and check sidebar and links
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+      - name: Run the documented keyboard sequence
         run: |
-          mkdir -p "$RUNNER_TEMP/qa" apps/demo/check-examples
-          cd "$RUNNER_TEMP/qa"
-          npm install --ignore-scripts --no-audit --no-fund @mdx-js/mdx@3 yaml@2 prettier@3 react@19 react-dom@19
+          mkdir -p "$RUNNER_TEMP/preview"
+          cd "$RUNNER_TEMP/preview"
+          npm install --ignore-scripts --no-audit --no-fund react@19 react-dom@19 cn@0.5.2 @phosphor-icons/react@2.1.10 esbuild@0.25 playwright@1.56.1
+          cp "$GITHUB_WORKSPACE/packages/vitnode/src/components/ui/mention-prompt.tsx" component.tsx
           node --input-type=module <<'JS'
           import fs from 'node:fs'
           import assert from 'node:assert/strict'
-          import {compile,evaluate} from '@mdx-js/mdx'
-          import {createElement} from 'react'
-          import * as runtime from 'react/jsx-runtime'
-          import {renderToStaticMarkup} from 'react-dom/server'
-          import {parse} from 'yaml'
-          import {format} from 'prettier'
-          process.chdir(process.env.GITHUB_WORKSPACE)
-          const dir='docs/ui/examples/'
-          const read=p=>fs.readFileSync(p,'utf8')
-          const pages=JSON.parse(read(dir+'meta.json')).pages.filter(n=>!n.startsWith('---'))
-          assert(JSON.parse(read('docs/ui/meta.json')).pages.includes('examples'))
-          assert.equal(pages.length,45)
-          assert.deepEqual(pages.map(n=>n+'.mdx').sort(),fs.readdirSync(dir).filter(n=>n.endsWith('.mdx')).sort())
-          for(const n of [...pages,'../index']){
-            const [,front,body]=read(dir+n+'.mdx').split(/^---\s*$/m)
-            const meta=parse(front)
-            assert(meta.title&&meta.description)
-            await compile(body)
-            if(n!=='../index'){
-              const Page=(await evaluate(body,runtime)).default
-              const html=renderToStaticMarkup(createElement(Page))
-              assert(html.includes(n==='index'?'Editing and navigation':'Check the result'))
-              if(n!=='index')assert(html.includes('@vitnode/core/components/ui/'+n))
+          import {build} from 'esbuild'
+          import {chromium} from 'playwright'
+          const source=fs.readFileSync(process.env.GITHUB_WORKSPACE+'/docs/ui/examples/mention-prompt.mdx','utf8')
+          const code=source.split('```tsx\n')[1].split('```')[0].replace('@vitnode/core/components/ui/mention-prompt','./component')
+          fs.writeFileSync('app.tsx',code+"\nimport {createRoot} from 'react-dom/client'\ncreateRoot(document.querySelector('main')).render(<MentionPromptExample />)")
+          await build({entryPoints:['app.tsx'],bundle:true,jsx:'automatic',outfile:'app.js'})
+          const browser=await chromium.launch({channel:'chrome'})
+          try{
+            for(const width of [390,1366]){
+              const page=await browser.newPage({viewport:{width,height:840}})
+              page.setDefaultTimeout(5000)
+              page.on('pageerror',err=>console.error(err.message))
+              await page.setContent('<main></main>')
+              await page.addScriptTag({path:'app.js'})
+              const input=page.getByRole('combobox')
+              for(const [query,result] of [['@Ad','@Ada'],['/brief','/Summarize']]){
+                await input.fill(query)
+                await page.getByRole('option').waitFor()
+                await input.press('Enter')
+                assert.equal((await input.inputValue()).trim(),result)
+                assert.notEqual((await page.locator('output').innerText()).trim(),result)
+                await input.press('Enter')
+                await page.waitForFunction(text=>document.querySelector('output').textContent.trim()===text,result)
+                console.log('Verified completion then native form submission',width,query,result)
+              }
+              await page.close()
             }
-            for(const [,link] of body.matchAll(/\]\(\/(docs\/ui\/examples[^)#]*)\)/g)) assert(fs.existsSync(link+'.mdx')||fs.existsSync(link+'/index.mdx'),link)
-            if(n.includes('index'))continue
-            assert(read(dir+'index.mdx').includes('/docs/ui/examples/'+n+')'))
-            const code=body.split('```tsx\n')[1].split('```')[0]
-            assert(code.includes('@vitnode/core/components/ui/'+n+"'"))
-            const formatted=await format(code,{parser:'typescript',singleQuote:true,semi:false,arrowParens:'avoid',printWidth:80})
-            assert(formatted.includes('export function'))
-            fs.writeFileSync('apps/demo/check-examples/'+n+'.tsx',code)
-          }
-          console.log('Validated 46 MDX pages, navigation, and 44 TSX examples')
+          }finally{await browser.close()}
           JS
-      - name: Build workspace packages
-        run: bun run turbo build:scripts build:plugins --concurrency=2
-      - name: Check examples against public exports
-        run: |
-          cd apps/demo
-          echo '{"extends":"../tsconfig.json","include":["./*.tsx"]}' > check-examples/tsconfig.json
-          ../../node_modules/.bin/tsc --noEmit -p check-examples --pretty false
-      - name: Mount all 44 examples in the VitNode DOM test environment
-        run: |
-          cd packages/vitnode
-          mkdir -p src/example-check
-          for file in ../../apps/demo/check-examples/*.tsx; do
-            sed 's|@vitnode/core/components/ui/|@/components/ui/|g' "$file" > "src/example-check/$(basename "$file")"
-          done
-          cat >src/verify-examples.test.tsx <<'TEST'
-          import { render, cleanup, fireEvent } from '@testing-library/react'
-          import { IntlProvider } from 'use-intl'
-          import { expect, it, afterEach } from 'vitest'
-          import type { ComponentType } from 'react'
-          const modules=import.meta.glob<Record<string,ComponentType>>('./example-check/*.tsx',{eager:true})
-          afterEach(cleanup)
-          it('has a page for every example',()=>expect(Object.keys(modules)).toHaveLength(44))
-          for(const [name,mod] of Object.entries(modules)){
-            it(name,()=>{
-              const Demo=Object.values(mod)[0]
-              const view=render(<IntlProvider timeZone="UTC" locale="en" messages={{}}><Demo /></IntlProvider>)
-              expect(view.container.childElementCount).toBeGreaterThan(0)
-              if(name.endsWith('/attention-queue.tsx')){
-                fireEvent.click(view.getByRole('button'))
-                fireEvent.click(view.getByRole('button'))
-                expect(view.getByText('All posts reviewed.')).toBeTruthy()
-              }
-              if(name.endsWith('/mention-prompt.tsx')){
-                const input=view.getByRole<HTMLInputElement>('combobox')
-                input.focus()
-                fireEvent.change(input,{target:{value:'@Ad'}})
-                fireEvent.keyDown(input,{key:'Enter'})
-                expect(input.value.trim()).toBe('@Ada')
-                fireEvent.submit(input.closest('form')!)
-                expect(view.container.querySelector('output')?.textContent?.trim()).toBe('@Ada')
-              }
-              if(name.endsWith('/cron-builder.tsx')){
-                expect(view.container.querySelector('input[name=schedule]')?.getAttribute('value')).toBe('0 3 * * 1')
-                expect(view.getByText('0 3 * * 1')).toBeTruthy()
-                fireEvent.change(view.getByRole('combobox',{name:'admin.advanced.cron.builder.hour'}),{target:{value:'4'}})
-                expect(view.container.querySelector('input[name=schedule]')?.getAttribute('value')).toBe('0 4 * * 1')
-              }
-              if(name.endsWith('/kanban-board.tsx')){
-                fireEvent.click(view.getByRole('button',{name:'Review'}))
-                expect(view.getByRole('button',{name:'Draft'})).toBeTruthy()
-              }
-              if(name.endsWith('/move-to-folder.tsx')){
-                fireEvent.click(view.getByRole('radio',{name:/Help/}))
-                expect(view.container.querySelector('output')?.textContent).toBe('help')
-              }
-              if(name.endsWith('/two-step-setup.tsx')){
-                fireEvent.click(view.getByRole('button'))
-                expect(view.container.querySelector('li[aria-current]')?.textContent).toContain('Save recovery codes')
-              }
-            })
-          }
-          TEST
-          bun run test src/verify-examples.test.tsx
