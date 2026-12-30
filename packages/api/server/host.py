@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import pwd
 import re
 import secrets
 import shutil
@@ -258,7 +259,8 @@ def compose(rev, *args, output=None, stdin=None):
     folder = release_dir(rev)
     return run("docker", "compose", "-p", PROJECT, "--env-file", ENV, "-f", folder / NAME,
                "-f", folder.parent / (rev + ".json"), *args, cwd=folder, output=output, stdin=stdin,
-               env={"PATH": os.environ["PATH"], "HOME": "/root"}, label="Compose " + args[0])
+               env={"PATH": os.environ["PATH"], "HOME": pwd.getpwuid(os.geteuid()).pw_dir},
+               label="Compose " + args[0])
 
 
 def validate(cfg, model):

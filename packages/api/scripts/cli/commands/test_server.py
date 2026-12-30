@@ -198,12 +198,20 @@ import {dockerLayout, dockerComposeProd} from './create-docker.js'
 const layout = dockerLayout(process.argv[1], true)
 process.stdout.write(dockerComposeProd({appName: 'example', layout}))
 """
+        def config_only(*args, **kw):
+            if "build" in args:
+                return ""
+            self.assertIn("config", args)
+            result = subprocess.run(args, cwd=kw["cwd"], env=kw["env"], text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            return result.stdout
+
+        self.replace("run", config_only)
         for api, mode in ((None, "singleApp"), ("api.example.org", "apiMonorepo")):
             self.cfg["api"] = api
             host.ENV.write_text(host.environment(self.cfg))
             model = REAL_RUN("node", "--input-type=module", "-e", generate, mode, cwd=generator.parent)
             (folder / host.NAME).write_text(model + "\n")
-            self.replace("run", lambda *args, **kw: "" if "build" in args else REAL_RUN(*args, **kw))
             host.build(self.cfg, self.new)
             config = json.loads(host.compose(self.new, "config", "--format", "json"))
             for name in host.apps(self.cfg):
