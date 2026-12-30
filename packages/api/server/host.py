@@ -357,7 +357,7 @@ def retire(cfg, state):
             for service in [*apps(cfg), "migrate"]:
                 tag = f"{PROJECT}-{service}:{rev}"
                 if run("docker", "image", "ls", "-q", tag):
-                    run("docker", "image", "rm", tag)
+                    run("docker", "image", "rm", "--no-prune", tag)
         except (OSError, Stop):
             print("Release cleanup incomplete. Check free space.")
 
@@ -400,7 +400,7 @@ def deploy(cfg, state, timer):
         raise
     state.update(active=rev, previous=active, pending=None)
     save(state)
-    if cfg["schedule"] != "off":
+    if cfg["schedule"] != "off" and not active:
         run("systemctl", "enable", "--now", "vitnode-server-backup.timer")
     if state.get("previous"):
         retire(cfg, state)

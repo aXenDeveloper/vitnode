@@ -28,7 +28,10 @@ it.skipIf(process.platform !== "linux")(
   () => {
     const script = join(import.meta.dirname, "test_server.py");
 
-    execFileSync("python3", ["-IB", script], { timeout: 25_000 });
+    execFileSync("python3", ["-IB", script, "-v"], {
+      stdio: "inherit",
+      timeout: 25_000,
+    });
   },
   30_000,
 );

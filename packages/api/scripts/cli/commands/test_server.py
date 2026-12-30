@@ -2,8 +2,10 @@
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -11,6 +13,8 @@ from unittest.mock import patch
 API = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(API / "server"))
 import host
+
+REAL_RUN = host.run
 
 
 class ServerTest(unittest.TestCase):
@@ -154,6 +158,63 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(self.state["active"], self.new)
         self.assertTrue(self.state["paused"])
         self.assertFalse(any("migrate" in cmd for cmd in self.commands))
+
+    def test_open_requires_admin_and_successful_reload(self):
+        self.state["opened"] = False
+        host.save(self.state)
+        (self.root / "config.json").write_text(json.dumps(self.cfg))
+        host.BIN.touch()
+        initial = host.site_config(self.cfg, False)
+        host.CADDY.write_text(initial)
+        self.replace("ask", lambda prompt: "no")
+        with self.assertRaises(host.Stop):
+            host.manage("open", False)
+        self.assertEqual(host.CADDY.read_text(), initial)
+        self.replace("ask", lambda prompt: "OPEN")
+        with patch("host.os.chown"), patch("host.grp.getgrnam"):
+            self.failure = "reload"
+            with self.assertRaises(host.Stop):
+                host.manage("open", False)
+            self.assertEqual(host.CADDY.read_text(), initial)
+            self.assertFalse(json.loads(host.STATE.read_text())["opened"])
+            self.failure = None
+            host.manage("open", False)
+        self.assertNotIn("remote_ip", host.CADDY.read_text())
+        self.assertTrue(json.loads(host.STATE.read_text())["opened"])
+        self.assertTrue(any("vitnode-server-deploy.timer" in cmd for cmd in self.commands))
+
+    def test_generated_compose_layouts(self):
+        # Resolve real generated Compose files offline without starting containers.
+        generator = API.parent / "create-vitnode-app/dist/src/create/create-docker.js"
+        if not generator.exists() or not shutil.which("docker"):
+            self.skipTest("Requires built generator and Docker Compose")
+        if subprocess.run(["docker", "compose", "version"], capture_output=True).returncode:
+            self.skipTest("Compose unavailable")
+        folder = host.release_dir(self.new)
+        folder.mkdir()
+        (folder / "Dockerfile").touch()
+        generate = """
+import {dockerLayout, dockerComposeProd} from './create-docker.js'
+const layout = dockerLayout(process.argv[1], true)
+process.stdout.write(dockerComposeProd({appName: 'example', layout}))
+"""
+        for api, mode in ((None, "singleApp"), ("api.example.org", "apiMonorepo")):
+            self.cfg["api"] = api
+            host.ENV.write_text(host.environment(self.cfg))
+            model = REAL_RUN("node", "--input-type=module", "-e", generate, mode, cwd=generator.parent)
+            (folder / host.NAME).write_text(model + "\n")
+            self.replace("run", lambda *args, **kw: "" if "build" in args else REAL_RUN(*args, **kw))
+            host.build(self.cfg, self.new)
+            config = json.loads(host.compose(self.new, "config", "--format", "json"))
+            for name in host.apps(self.cfg):
+                self.assertEqual(config["services"][name]["image"], f"vitnode-server-{name}:{self.new}")
+
+    def test_package_includes_controller(self):
+        subprocess.run(["bun", "pm", "pack", "--destination", str(self.root), "--quiet"],
+                       cwd=API, check=True, capture_output=True)
+        with tarfile.open(next(self.root.glob("*.tgz"))) as package:
+            self.assertIn("package/server/host.py", package.getnames())
+            self.assertNotIn("package/scripts/cli/commands/test_server.py", package.getnames())
 
     def test_cli_transport(self):
         # Exercise the real compiled CLI through an offline SSH stand-in.
