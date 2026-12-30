@@ -438,6 +438,7 @@ const deleteAll = async (
   ids: readonly number[],
   label: string,
   log: (line: string) => void,
+  refuse: (line: string) => void,
 ) => {
   let deleted = 0;
   for (const id of ids) {
@@ -446,7 +447,7 @@ const deleteAll = async (
     });
     if (result.ok) deleted++;
     else if (result.status !== 404) {
-      log(`${label} ${String(id)}: ${answerOf(result)}`);
+      refuse(`${label} ${String(id)}: ${answerOf(result)}`);
     }
   }
   log(`${label}s deleted: ${String(deleted)}`);
@@ -475,25 +476,30 @@ export const roleAutomationDemo = defineDemoModule<RoleAutomationState>({
     for (const grant of grants) await backdateGrant(sql, grant);
   },
 
-  cleanup: async (admin, { grants, rules }, log) => {
+  cleanup: async (admin, { grants, rules }, log, refuse) => {
     await deleteAll(
       admin,
       RULES,
       rules.map(rule => rule.id),
       "rule",
       log,
+      refuse,
     );
     // Accounts the run reused keep existing, so they get their roles back.
+    let endedNow = 0;
     for (const { ended, id } of grants) {
       if (ended) continue;
-      await admin.request(`${GRANTS}/${String(id)}/end`, {
+      const result = await admin.request(`${GRANTS}/${String(id)}/end`, {
         body: { keep: false },
         method: "POST",
       });
+      if (result.ok) endedNow++;
+      // 409: it has already ended.
+      else if (result.status !== 404 && result.status !== 409) {
+        refuse(`temporary role ${String(id)}: ${answerOf(result)}`);
+      }
     }
-    log(
-      `temporary roles ended: ${String(grants.filter(g => !g.ended).length)}`,
-    );
+    log(`temporary roles ended: ${String(endedNow)}`);
   },
 
   cleanupDatabase: async (sql, { grants, rules }) => {

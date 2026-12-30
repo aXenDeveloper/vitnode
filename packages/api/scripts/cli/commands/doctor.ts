@@ -262,6 +262,7 @@ export const runDoctorCommand = async (
         registryCheck(target.root),
         appRegistrationCheck({
           appRoot,
+          configError: target.configError,
           configured: target.configured,
           cwd,
           id: target.id,

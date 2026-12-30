@@ -274,24 +274,6 @@ export const createVitNode = async ({
     }
   }
 
-  // `src/styles.css` points Tailwind at `@vitnode/core`'s compiled components
-  // with a path relative to itself. npm installs into the *root* `node_modules`
-  // of a workspace rather than beside each app, so in that one layout the
-  // relative path has to climb further. pnpm links the package into the app's
-  // own `node_modules`, where the committed path is already correct.
-  spinner.message("Updating VitNode paths...");
-  if (monorepo && packageManager === "npm" && hasWeb) {
-    const stylesPath = join(webDir, "src", "styles.css");
-    const stylesContent = await readFile(stylesPath, "utf-8");
-    await writeFile(
-      stylesPath,
-      stylesContent.replaceAll(
-        '@source "../node_modules/@vitnode/',
-        '@source "../../../node_modules/@vitnode/',
-      ),
-    );
-  }
-
   if (mode === "apiMonorepo") {
     spinner.message("Setting up environment variables...");
     const envExamplePath = join(webDir, ".env.example");

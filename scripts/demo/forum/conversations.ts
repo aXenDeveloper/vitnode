@@ -348,7 +348,6 @@ export const DEMO_FORUMS: DemoForum[] = [
 ];
 
 export const DEMO_TOPICS: DemoTopic[] = [
-  // Announcements ---------------------------------------------------------------
   {
     forum: "announcements",
     by: "staff",
@@ -891,7 +890,6 @@ Tego będę używać bardzo często.`,
     ],
   },
 
-  // Introductions ---------------------------------------------------------------
   {
     forum: "introductions",
     by: "ines",
@@ -1059,7 +1057,6 @@ Właśnie kupiłam pierwszy ekspres (mały, z jednym bojlerem), więc szykujcie 
     ],
   },
 
-  // Espresso --------------------------------------------------------------------
   {
     forum: "espresso",
     by: "priya",
@@ -1585,7 +1582,6 @@ A ten świetnie pokazuje krok po kroku, jak trzymać dzbanek:
     ],
   },
 
-  // Pour-over -------------------------------------------------------------------
   {
     forum: "filter",
     by: "tomasz",
@@ -2171,7 +2167,6 @@ tds = 1.38  # trust me
     ],
   },
 
-  // Cold brew -------------------------------------------------------------------
   {
     forum: "coldbrew",
     by: "jonas",
@@ -2370,7 +2365,6 @@ Werdykt: mrożony przelew do czarnej, cold brew do mleka. Oba zostają na stałe
     ],
   },
 
-  // Grinders --------------------------------------------------------------------
   {
     forum: "grinders",
     by: "leo",
@@ -2518,7 +2512,6 @@ Czy warto dopłacić do cichszego, czy to tylko marketing? Ręczny to jakaś opc
     ],
   },
 
-  // Machines --------------------------------------------------------------------
   {
     forum: "machines",
     by: "ines",
@@ -2713,7 +2706,6 @@ Potwierdzam. Mój nie mieści się pod szafkami, więc co rano go wysuwam.`,
     ],
   },
 
-  // Roasting --------------------------------------------------------------------
   {
     forum: "roasting",
     by: "dev",
@@ -2906,7 +2898,6 @@ A ten wchodzi głębiej w czas i studzenie:
     ],
   },
 
-  // Beans -------------------------------------------------------------------------
   {
     forum: "beans",
     by: "nadia",
@@ -3253,7 +3244,6 @@ Odwołuję ~~połowę~~ jedną czwartą tego, co napisałem.`,
     ],
   },
 
-  // Written in Polish -----------------------------------------------------------------
   {
     forum: "filter",
     by: "tomasz",
@@ -3423,7 +3413,6 @@ Reply to tell us if you are coming and what you want to bring.`,
     ],
   },
 
-  // Off-topic -----------------------------------------------------------------------
   {
     forum: "offtopic",
     by: "sofia",

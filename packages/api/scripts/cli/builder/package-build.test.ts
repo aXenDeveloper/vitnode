@@ -190,7 +190,7 @@ describe("vitnode build in a plugin package", () => {
   beforeAll(async () => {
     createPackage();
     result = await build();
-  });
+  }, 120_000);
 
   afterAll(removePackage);
 
@@ -283,7 +283,7 @@ describe("vitnode build on a package that changes", () => {
 
   afterEach(removePackage);
 
-  it("fails on a type error, as tsc always made it", async () => {
+  it("fails on a type error, with the output of tsc", async () => {
     write("src/broken.ts", 'export const value: number = "text";\n');
 
     const failure = await build().catch((error: unknown) => error);

@@ -440,6 +440,7 @@ describe("vitnode db push", () => {
         { services: () => db.services },
       ),
     ).toBe(0);
+    expect(db.kitCalls).toContainEqual(["push", "--output", "json"]);
   });
 
   it("names data loss and refuses it from a script without --accept-data-loss", async () => {
@@ -460,7 +461,7 @@ describe("vitnode db push", () => {
     });
     const original = db.services.drizzleKit;
     db.services.drizzleKit = async (args, options) =>
-      args.includes("--hints")
+      args.includes("--hints") && args.includes("--explain")
         ? {
             code: 0,
             output: JSON.stringify({
@@ -536,5 +537,6 @@ describe("vitnode db push", () => {
     await runDbPushCommand(ctx, {}, { services: () => db.services });
 
     expect(runtime.output()).toContain("✓ Schema is already in sync.");
+    expect(db.kitCalls).not.toContainEqual(["push", "--output", "json"]);
   });
 });

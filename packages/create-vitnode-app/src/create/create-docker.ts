@@ -3,7 +3,7 @@ import { join } from "path";
 
 import type { CreateCliReturn } from "../questions.js";
 
-import { runtimeOf } from "./create-package-json.js";
+import { composeProjectOf, runtimeOf } from "./create-package-json.js";
 
 type Mode = CreateCliReturn["mode"];
 type Runtime = "bun" | "node";
@@ -392,7 +392,7 @@ ${
 # PostgreSQL and Redis are not published. The server ports listen on 127.0.0.1,
 # for a reverse proxy on this host. To let visitors reach them without a proxy,
 # set ${binds} and keep VITNODE_TRUSTED_PROXY_HOPS at 0.
-name: ${appName}
+name: ${composeProjectOf(appName)}
 
 x-server-env: &server-env
   POSTGRES_URL: postgresql://\${POSTGRES_USER:-vitnode}:\${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@database:5432/\${POSTGRES_DB:-vitnode}

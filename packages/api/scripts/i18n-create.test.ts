@@ -47,9 +47,7 @@ describe("addLocaleToConfig", () => {
     });
 
     expect(result).toContain('{ code: "de", name: "Deutsch" },');
-    // The existing entry survives.
     expect(result).toContain('{ code: "en", name: "English" },');
-    // New entry lands before the existing one in the array.
     const out = notNull(result);
     expect(out.indexOf('{ code: "de"')).toBeLessThan(
       out.indexOf('{ code: "en"'),
@@ -67,7 +65,6 @@ describe("addLocaleToConfig", () => {
       addLocaleToConfig(withMessages, { code: "de", name: 'Foo "Bar"' }),
     );
 
-    // The embedded quotes are escaped, not left to terminate the literal early.
     expect(out).toContain('{ code: "de", name: "Foo \\"Bar\\"" },');
     expect(out).not.toContain('name: "Foo "Bar""');
   });
@@ -128,9 +125,7 @@ describe("addLocaleToConfig (scoped to the i18n object)", () => {
       }),
     );
 
-    // The unrelated plugin array is left exactly as it was.
     expect(out).toContain('locales: ["decoy"],');
-    // The new entry lands inside the real i18n block, after `i18n:`.
     expect(out).toContain('{ code: "de", name: "Deutsch" },');
     expect(out.indexOf('{ code: "de"')).toBeGreaterThan(out.indexOf("i18n:"));
   });
@@ -145,9 +140,7 @@ describe("addMessagesToConfig (scoped to the i18n object)", () => {
       }),
     );
 
-    // The unrelated plugin object is left exactly as it was.
     expect(out).toContain("messages: { decoy: true },");
-    // The loader is wired into the real i18n block, after `i18n:`.
     expect(out).toContain(
       '"@vitnode/core": () => import("./locales/@vitnode/core/de.json"),',
     );
@@ -200,7 +193,6 @@ describe("addMessagesToConfig", () => {
     expect(result).toContain(
       '"@vitnode/core": () => import("./locales/@vitnode/core/de.json"),',
     );
-    // Sits after the locales array, before the closing `satisfies`.
     const out = notNull(result);
     expect(out.indexOf("messages:")).toBeGreaterThan(out.indexOf("locales:"));
     expect(out.indexOf("messages:")).toBeLessThan(out.indexOf("satisfies"));

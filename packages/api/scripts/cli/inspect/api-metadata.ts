@@ -8,7 +8,7 @@ import type { ModuleImporter } from "../plugins/validate";
 import { findNestedRegistrations } from "../../../src/lib/nested-registrations";
 import { routeStaffPermissions } from "../../../src/lib/route-metadata";
 import { matchesPlugin } from "../commands/plugin-validate";
-import { errorMessage } from "../errors";
+import { errorMessage, isCliError } from "../errors";
 import { joinEndpointPath } from "../generate/endpoints";
 import { discoverPlugins, isPluginPackage } from "../plugins/discover";
 import {
@@ -310,11 +310,19 @@ export const loadPluginApi = async (
   }
 };
 
+export interface DiagnosticTarget {
+  /** Why the app's config did not load, which leaves `configured` unknown. */
+  configError?: string;
+  configured: boolean;
+  id: string;
+  root: null | string;
+}
+
 export const diagnosticTargets = async (
   cwd: string,
   name: string | undefined,
   loadIds?: LoadConfiguredPluginIds,
-): Promise<{ configured: boolean; id: string; root: null | string }[]> => {
+): Promise<DiagnosticTarget[]> => {
   const packageRoot = findPackageRoot(cwd);
   if (
     name === undefined &&
@@ -322,17 +330,22 @@ export const diagnosticTargets = async (
     isPluginPackage(packageRoot)
   ) {
     const id = readPackageJson(packageRoot)?.name ?? packageRoot;
-    let configured = false;
     try {
       const { plugins } = await discoverPlugins(cwd, { loadIds });
-      configured = plugins.some(
+      const configured = plugins.some(
         plugin => plugin.id === id && plugin.configured,
       );
-    } catch {
-      configured = false;
-    }
 
-    return [{ configured, id, root: packageRoot }];
+      return [{ configured, id, root: packageRoot }];
+    } catch (error) {
+      // The plugin's own checks do not need the app.
+      const configError = [
+        errorMessage(error),
+        ...(isCliError(error) ? error.details : []),
+      ].join(" ");
+
+      return [{ configError, configured: false, id, root: packageRoot }];
+    }
   }
 
   const { plugins } = await discoverPlugins(cwd, { loadIds });

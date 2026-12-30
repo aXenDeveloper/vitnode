@@ -230,12 +230,12 @@ const translateBatch = async ({
  * `vitnode i18n update-ai [codes...]` - translates every string a language
  * file still has in the default language, with an AI model from the API
  * config. Languages and model come from the command line or, in a terminal,
- * from a question; a script that names neither gets every language and the
- * default model only if it named the languages.
+ * from a question. A script has to name the languages; without `model` it gets
+ * the first configured one.
  */
 export const i18nUpdateAi = async ({
   codes = [],
-  concurrency: requestedConcurrency,
+  concurrency = DEFAULT_CONCURRENCY,
   context,
   model: requestedModel,
 }: {
@@ -322,14 +322,6 @@ export const i18nUpdateAi = async ({
     code.split(/[\s,]+/).filter(Boolean),
   );
 
-  if (
-    requestedConcurrency !== undefined &&
-    (!Number.isInteger(requestedConcurrency) || requestedConcurrency < 1)
-  ) {
-    throw new UserError("--concurrency must be a whole number above 0.");
-  }
-  const concurrency = requestedConcurrency ?? DEFAULT_CONCURRENCY;
-
   // Which languages to translate from English - every one, ticked, so
   // Enter takes them all.
   let selectedLocales: string[];
@@ -381,13 +373,6 @@ export const i18nUpdateAi = async ({
     selectedModel = models.find(entry => entry.id === modelId) ?? models[0];
   } else {
     selectedModel = models[0];
-  }
-
-  if (selectedLocales.length === 0) {
-    ui.note("No languages selected.");
-    ui.line();
-
-    return EXIT_CODE.ok;
   }
 
   ui.info(
@@ -447,7 +432,7 @@ export const i18nUpdateAi = async ({
     ui.line();
 
     const progress = ui.task(`Translating ${tasks.length} batch(es)`);
-    let done = 0;
+    let translated = 0;
     const results = await mapPool(tasks, concurrency, async task => {
       let translations = new Map<string, string>();
       let error: unknown;
@@ -460,14 +445,14 @@ export const i18nUpdateAi = async ({
             sources: task.sources,
           }),
         );
+        translated += 1;
       } catch (batchError) {
         error = batchError;
       }
-      done += 1;
 
       return { error, locale: task.locale, translations };
     });
-    progress.succeed(`Translated ${done}/${tasks.length} batch(es)`);
+    progress.succeed(`Translated ${translated}/${tasks.length} batch(es)`);
     ui.line();
 
     for (const result of results) {

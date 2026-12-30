@@ -2,7 +2,7 @@
 import { count, sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { createJiti } from "jiti";
-import { join, relative, resolve } from "node:path";
+import { isAbsolute, join, relative, resolve } from "node:path";
 import postgres from "postgres";
 
 import { core_admin_permissions } from "@/database/admins.js";
@@ -20,17 +20,12 @@ import type { VitNodeApiI18nConfig } from "../src/lib/i18n/types.js";
 import type { VitNodeApiConfig } from "../src/vitnode.config.js";
 
 import { restoreMissingIndexes } from "./cli/db/missing-indexes.js";
-import { RuntimeError } from "./cli/errors.js";
+import { ConfigError, errorMessage, RuntimeError } from "./cli/errors.js";
 import { resolveBin } from "./cli/project/packages.js";
 import { runProcess } from "./cli/project/processes.js";
 import { findDrizzleConfig } from "./cli/project/project.js";
 import { getConfig } from "./get-config.js";
 
-/**
- * Runs the project's own `drizzle-kit` with Node, without a shell or an npm
- * script in between - the app needs `drizzle-kit` installed, not a
- * `"drizzle-kit"` entry in its `package.json`.
- */
 /**
  * Names the project's Drizzle config explicitly - `.mts`, `.js` or `.mjs` as
  * much as `.ts` - so drizzle-kit and the CLI never read two different files.
@@ -49,6 +44,11 @@ export const withConfigFlag = (
   return [command, "--config", relative(root, config), ...rest];
 };
 
+/**
+ * Runs the project's own `drizzle-kit` with Node, without a shell or an npm
+ * script in between - the app needs `drizzle-kit` installed, not a
+ * `"drizzle-kit"` entry in its `package.json`.
+ */
 export const runDrizzleKit = async (
   args: readonly string[],
   {
@@ -89,12 +89,33 @@ export interface DrizzleProjectConfig {
   migrationsFolder: string;
   migrationsSchema: string;
   migrationsTable: string;
+  /** Schema files and globs, when the config loaded and names any. */
+  schema?: string[];
 }
+
+/** The package an import could not find, or `null` for any other failure - a missing local file included. */
+const missingPackageOf = (error: unknown): null | string => {
+  const specifier = /^Cannot find (?:module|package) '([^']+)'/.exec(
+    errorMessage(error),
+  )?.[1];
+
+  return specifier === undefined ||
+    specifier.startsWith(".") ||
+    isAbsolute(specifier)
+    ? null
+    : specifier;
+};
 
 /**
  * The parts of the app's `drizzle.config.ts` the migrator and status need,
  * with drizzle's own defaults: `./migrations`, and `drizzle.__drizzle_migrations`
  * for the journal table.
+ *
+ * A production image may leave out `drizzle-kit`, which the config imports, so
+ * a package that is not installed warns and keeps the defaults.
+ *
+ * @throws ConfigError when the config fails to load for any other reason: the
+ * defaults could name another journal table than the one the app migrates with.
  */
 export const readDrizzleConfig = async (
   root: string = process.cwd(),
@@ -109,44 +130,51 @@ export const readDrizzleConfig = async (
 
   if (configPath === null) return config;
 
+  let loaded: Record<string, unknown> & { default?: Record<string, unknown> };
   try {
-    const jiti = createJiti(import.meta.url, { interopDefault: true });
-    const loaded = await jiti.import<
-      Record<string, unknown> & { default?: Record<string, unknown> }
-    >(configPath);
-    const declared = loaded.default ?? loaded;
-    const migrations = (declared.migrations ?? {}) as {
-      schema?: unknown;
-      table?: unknown;
-    };
+    const jiti = createJiti(import.meta.url, {
+      alias: { "@/": `${join(root, "src")}/` },
+      interopDefault: true,
+    });
+    loaded = await jiti.import(configPath);
+  } catch (error) {
+    const missing = missingPackageOf(error);
+    if (missing === null) {
+      throw new ConfigError(`Failed to load ${configPath}`, {
+        cause: error,
+        details: [errorMessage(error)],
+      });
+    }
+    console.warn(
+      `[VitNode] Could not load ${relative(root, configPath)}: "${missing}" is not installed. Using the default ./migrations folder and "drizzle.__drizzle_migrations" table.`,
+    );
 
-    if (typeof declared.out === "string" && declared.out.length > 0) {
-      config.migrationsFolder = resolve(root, declared.out);
-    }
-    if (typeof declared.dialect === "string") config.dialect = declared.dialect;
-    if (typeof migrations.table === "string") {
-      config.migrationsTable = migrations.table;
-    }
-    if (typeof migrations.schema === "string") {
-      config.migrationsSchema = migrations.schema;
-    }
-  } catch {
-    // Fall back to drizzle's defaults if the config can't be read.
+    return config;
   }
+
+  const declared = loaded.default ?? loaded;
+  const migrations = (declared.migrations ?? {}) as {
+    schema?: unknown;
+    table?: unknown;
+  };
+
+  if (typeof declared.out === "string" && declared.out.length > 0) {
+    config.migrationsFolder = resolve(root, declared.out);
+  }
+  if (typeof declared.dialect === "string") config.dialect = declared.dialect;
+  if (typeof migrations.table === "string") {
+    config.migrationsTable = migrations.table;
+  }
+  if (typeof migrations.schema === "string") {
+    config.migrationsSchema = migrations.schema;
+  }
+  const schema = (
+    Array.isArray(declared.schema) ? declared.schema : [declared.schema]
+  ).filter((pattern): pattern is string => typeof pattern === "string");
+  if (schema.length > 0) config.schema = schema;
 
   return config;
 };
-
-// Every `regconfig` literal referenced by the generated `search_vector` column
-// (see SEARCH_TEXT_CONFIGS) has to exist on the target database before the
-// column is created - Postgres resolves all branches of the `CASE`, even ones no
-// row will hit, at column-creation time. The Snowball configs (english, german,
-// ...) ship with every Postgres, but `polish` is a hunspell dictionary only
-// VitNode's Docker image bakes in. On managed hosts (e.g. Supabase) those
-// dictionary files can't be installed, so we register a `COPY = simple` fallback
-// for any missing config: search still tokenizes and matches, it just skips
-// stemming. Configs that already exist (including a real dictionary) are left
-// untouched.
 
 const isAlreadyCreatedError = (error: unknown): boolean => {
   const TOLERATED = new Set([
@@ -166,6 +194,16 @@ const isAlreadyCreatedError = (error: unknown): boolean => {
   return false;
 };
 
+// Every `regconfig` literal referenced by the generated `search_vector` column
+// (see SEARCH_TEXT_CONFIGS) has to exist on the target database before the
+// column is created - Postgres resolves all branches of the `CASE`, even ones no
+// row will hit, at column-creation time. The Snowball configs (english, german,
+// ...) ship with every Postgres, but `polish` is a hunspell dictionary only
+// VitNode's Docker image bakes in. On managed hosts (e.g. Supabase) those
+// dictionary files can't be installed, so we register a `COPY = simple` fallback
+// for any missing config: search still tokenizes and matches, it just skips
+// stemming. Configs that already exist (including a real dictionary) are left
+// untouched.
 const ensureSearchTextConfigs = async (
   dbClient: VitNodeApiConfig["dbProvider"],
 ): Promise<void> => {
@@ -248,19 +286,18 @@ export const runMigrations = async ({
   const config = given ?? (await getConfig({ type: "api.config" }));
 
   // Provision any missing text-search configs before applying migrations, so the
-  // generated `search_vector` column (0017/0018) can resolve every `regconfig`.
+  // generated `search_vector` column can resolve every `regconfig`.
   await ensureSearchTextConfigs(config.dbProvider);
 
-  const { migrationsFolder, migrationsSchema, migrationsTable } =
+  const { migrationsFolder, migrationsSchema, migrationsTable, schema } =
     drizzle ?? (await readDrizzleConfig(root));
 
   try {
     // Run migrations in-process instead of shelling out to `drizzle-kit migrate`:
     // that CLI swallows the underlying Postgres error and just exits 1, which
     // makes failures impossible to diagnose. The in-process migrator throws the
-    // real error, which we log in full below. Both use the journal table
-    // `drizzle.config.ts` names, so this resumes exactly where `drizzle-kit`
-    // left off.
+    // real error. Both use the journal table `drizzle.config.ts` names, so this
+    // resumes exactly where `drizzle-kit` left off.
     await migrate(config.dbProvider, {
       migrationsFolder,
       migrationsSchema,
@@ -281,6 +318,7 @@ export const runMigrations = async ({
       migrationsFolder,
       query: async text => await config.dbProvider.execute(sql.raw(text)),
       root,
+      schema: schema ?? [],
     });
   } catch (err) {
     throw new RuntimeError("Restoring missing indexes failed.", {
@@ -821,7 +859,7 @@ const seedReportReasons = async (
  * it.
  *
  * A record rather than a bare function so the *order* can be asserted without a
- * database. That is the whole reason this type is exported: the regression this
+ * database. That is the whole reason this type is exported: the failure this
  * layer exists to prevent is not a broken migration, it is a migration that runs
  * beside the dev server instead of before it, and no amount of Postgres proves
  * the difference. `database-bootstrap.test.ts` reads this list.
@@ -883,23 +921,10 @@ export const databaseBootstrapSteps = ({
  * terminal. So this resolves or it throws, and the caller starts nothing until it
  * has resolved.
  *
- * ## What it is not
- *
- * It was `vitnode init` until Stage 17, and the rename is not cosmetic. That
- * command had two responsibilities bolted together: it prepared the database,
- * and - through `preparePluginsFiles` - it copied every installed plugin's pages
- * into the host app so the host could see them. Removing the copier removed the
- * reason `init` was called `init`, and left a command whose name promised a
- * project-wide setup while doing one thing.
- *
- * A plugin's routes are compiled into a literal registry by the app's own Vite
- * plugin now, on every dev start and every build. Nothing here prepares a
- * plugin, nothing here writes a route file, and nothing here knows what a plugin
- * is. See `@vitnode/core/framework/vite`.
- *
- * `--web` is gone with it. A web app that talks to a separate API owns no
- * schema, so the honest answer is for its `dev` script not to call this at all
- * rather than for this to accept a flag meaning "do nothing".
+ * Nothing here prepares a plugin or writes a route file: a plugin's routes are
+ * compiled into a literal registry by the app's own Vite plugin, on every dev
+ * start and every build. See `@vitnode/core/framework/vite`. A web app that
+ * talks to a separate API owns no schema, so its `dev` script does not call this.
  */
 export const databaseBootstrap = async ({
   generate = true,

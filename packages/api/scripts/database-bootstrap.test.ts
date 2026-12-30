@@ -154,7 +154,6 @@ describe("the languages a fresh database is seeded with", () => {
     }
   });
 
-  /** Every configured locale, in configuration order. */
   it("inserts every configured locale", () => {
     expect(
       languagesFromApiConfig({
@@ -227,7 +226,6 @@ describe("the languages a fresh database is seeded with", () => {
     ).toBe("en");
   });
 
-  /** The installation's timezone, on every row. */
   it("propagates the configured timezone", () => {
     expect(
       languagesFromApiConfig({
@@ -376,7 +374,6 @@ describe("holding the lock costs the application pool nothing", () => {
     ).rejects.toThrow("pool exhausted");
   });
 
-  /** Released and closed even when the work throws. */
   it("releases and closes when the bootstrap fails", async () => {
     const { events, lock } = createFakeLock(null);
 

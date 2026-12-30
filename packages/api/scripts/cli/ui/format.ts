@@ -44,10 +44,9 @@ export const formatDuration = (ms: number): string => {
   if (ms < 1000) return `${String(Math.round(ms))}ms`;
   if (ms < 60_000) return `${(ms / 1000).toFixed(1)}s`;
 
-  const minutes = Math.floor(ms / 60_000);
-  const seconds = Math.round((ms % 60_000) / 1000);
+  const seconds = Math.round(ms / 1000);
 
-  return `${String(minutes)}m ${String(seconds)}s`;
+  return `${String(Math.floor(seconds / 60))}m ${String(seconds % 60)}s`;
 };
 
 /** `1 plugin`, `3 plugins`. */
