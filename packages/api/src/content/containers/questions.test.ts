@@ -65,4 +65,71 @@ describe("container questions", () => {
     ).toBe(false);
     expect(validAnswers(fields, JSON.stringify({ hours: "no" }))).toBe(false);
   });
+
+  const bug = {
+    id: "bug",
+    name: "Bug report",
+    description: "",
+    fields: [{ ...number, id: "steps", type: "paragraph" }],
+  };
+  const idea = {
+    id: "idea",
+    name: "Feature request",
+    description: "",
+    fields: [{ ...choices, id: "mobile", type: "switch" }],
+  };
+  const templates = JSON.stringify({
+    fields: [number],
+    templates: [bug, idea],
+  });
+
+  it("accepts shared and selected fields including an off switch", () => {
+    expect(
+      validAnswers(
+        templates,
+        JSON.stringify({
+          _template: "idea",
+          hours: "1",
+          mobile: "no",
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      validAnswers(
+        templates,
+        JSON.stringify({
+          _template: "bug",
+          hours: "0",
+          steps: "Open the page",
+        }),
+      ),
+    ).toBe(true);
+  });
+
+  it.each([
+    { hours: "1" },
+    { _template: "unknown", hours: "1" },
+    { _template: "bug", hours: "1" },
+    { _template: "bug", steps: "Open the page" },
+    { _template: "idea", hours: "1", steps: "Other form" },
+    { _template: "idea", hours: "1", mobile: "maybe" },
+  ])("rejects incomplete or mismatched template answers %j", answers => {
+    expect(validAnswers(templates, JSON.stringify(answers))).toBe(false);
+  });
+
+  it.each([
+    { ...idea, id: bug.id },
+    { ...idea, name: " BUG REPORT " },
+    { ...idea, fields: bug.fields },
+    { ...idea, fields: [number] },
+  ])("rejects ambiguous templates %j", other => {
+    expect(
+      validQuestions(
+        JSON.stringify({
+          fields: [number],
+          templates: [bug, other],
+        }),
+      ),
+    ).toBe(false);
+  });
 });

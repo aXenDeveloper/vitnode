@@ -142,9 +142,18 @@ const TitleWithSimilar = ({
   </TopicSimilarDropdown>
 );
 
-const NewTopicReadyFrame = ({ poll }: { poll: null | PollDraft }) => {
+const NewTopicReadyFrame = ({
+  forums,
+  poll,
+}: {
+  forums: Forum[];
+  poll: null | PollDraft;
+}) => {
   const t = useTranslations("@vitnode/forum.topics.new");
-  const { body, forum, title } = useDraft();
+  const { body, forum, title, topicAnswers } = useDraft();
+  const custom = useTranslations("@vitnode/forum.topics.custom");
+  const config = forums.find(item => String(item.id) === forum)?.metadata
+    .topicFields;
 
   return (
     <ReadyFrame
@@ -152,6 +161,15 @@ const NewTopicReadyFrame = ({ poll }: { poll: null | PollDraft }) => {
         { id: "forum", label: t("checks.forum"), ok: !!forum },
         { id: "title", label: t("checks.title"), ok: isTitleReady(title) },
         { id: "body", label: t("checks.body"), ok: isBodyReady(body) },
+        ...(config
+          ? [
+              {
+                id: "details",
+                label: custom("title"),
+                ok: topicAnswersFor(config, topicAnswers).valid,
+              },
+            ]
+          : []),
         ...(poll
           ? [
               {
@@ -491,7 +509,7 @@ const TopicNewPage = ({
                   >
                     {fields.forum}
                   </ComposerFrame>
-                  <NewTopicReadyFrame poll={poll} />
+                  <NewTopicReadyFrame forums={forums} poll={poll} />
                   <PageWidgetsZone
                     className="flex flex-col gap-4"
                     id={FORUM_NEW_TOPIC_ZONE_IDS.sidebarBottom}

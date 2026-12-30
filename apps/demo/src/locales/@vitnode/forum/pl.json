@@ -20,9 +20,11 @@
       "custom": {
         "title": "Szczegóły tematu",
         "visibility": "Odpowiedzi zobaczy każdy, kto może przeczytać ten temat. Gwiazdka oznacza pola wymagane.",
-        "invalid": "Uzupełnij wymagane pola i sprawdź swoje odpowiedzi.",
+        "invalid": "Sprawdź wybór szablonu i uzupełnij wymagane pola.",
         "choose": "Wybierz opcję",
-        "confirmed": "Tak"
+        "confirmed": "Tak",
+        "template": "Szablon tematu",
+        "off": "Nie"
       }
     },
     "content": {

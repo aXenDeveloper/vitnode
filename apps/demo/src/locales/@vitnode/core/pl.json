@@ -7648,7 +7648,19 @@
         "checkbox": "Potwierdzenie",
         "options": "Opcje oddzielone przecinkami",
         "visibility": "Odpowiedzi zobaczy każdy, kto może przeczytać wpis. Nie pytaj o prywatne informacje.",
-        "invalid": "Dodaj etykietę każdego pola. Na liście podaj od 2 do 20 różnych opcji o długości do 80 znaków."
+        "invalid": "Nadaj szablonom różne nazwy i dodaj etykiety pól. Na liście podaj od 2 do 20 różnych opcji o długości do 80 znaków.",
+        "switch": "Przełącznik tak/nie",
+        "hint": "Wskazówka (opcjonalnie)",
+        "placeholder": "Tekst zastępczy (opcjonalnie)",
+        "up": "Przenieś pole {number} w górę",
+        "down": "Przenieś pole {number} w dół",
+        "shared": "Pola wspólne dla wszystkich tematów",
+        "templates": "Dodaj do 5 szablonów do wyboru. Każdy może zawierać do 12 pól, wliczając pola wspólne.",
+        "name": "Nazwa szablonu",
+        "description": "Krótki opis (opcjonalnie)",
+        "remove_template": "Usuń szablon",
+        "add_template": "Dodaj szablon",
+        "too_large": "Ostatnia zmiana się nie zmieściła. Skróć formularz i spróbuj ponownie."
       },
       "list": {
         "label": "Drzewo: {name}",

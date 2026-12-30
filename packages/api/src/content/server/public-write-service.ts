@@ -690,19 +690,23 @@ export const createContentPublicWriteService = <
     values: Record<string, unknown>,
     operation: "create" | "update",
   ) => {
-    for (const name of publicWrite[operation].fields) {
+    const checks = publicWrite[operation].fields.flatMap(name => {
       const field = definition.fields[name];
-      if (field?.kind !== "textarea" || !field.answersFor) continue;
-      if (operation === "update" && !Object.hasOwn(values, name)) continue;
-      const [row] = container
-        ? await tx
-            .select({ metadata: core_content_containers.metadata })
-            .from(core_content_containers)
-            .where(eq(core_content_containers.id, container.container.id))
-            .limit(1)
-            .for("share")
-        : [];
-      if (!row || !validAnswers(row.metadata[field.answersFor], values[name])) {
+      if (field?.kind !== "textarea" || !field.answersFor) return [];
+      if (operation === "update" && !Object.hasOwn(values, name)) return [];
+      return [{ name, key: field.answersFor }];
+    });
+    if (!checks.length) return;
+    const [row] = container
+      ? await tx
+          .select({ metadata: core_content_containers.metadata })
+          .from(core_content_containers)
+          .where(eq(core_content_containers.id, container.container.id))
+          .limit(1)
+          .for("share")
+      : [];
+    for (const { name, key } of checks) {
+      if (!row || !validAnswers(row.metadata[key], values[name])) {
         throw new ContentPublicWriteInputError({
           contentTypeId,
           field: name,
