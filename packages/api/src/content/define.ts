@@ -665,6 +665,7 @@ export const defineContentType = <
       publicationEnabled,
       editorialEnabled,
       visibilityEnabled,
+      thread !== undefined && thread !== false,
     );
     assertFieldKind(id, name, fieldMap[name]);
     assertField(id, name, fieldMap[name]);

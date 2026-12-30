@@ -326,7 +326,7 @@
       "author": {
         "guest_mark": "(guest)",
         "guest_name": "{name} (guest)",
-        "deleted": "Deleted user",
+        "deleted": "Deleted member",
         "anonymous": "Anonymous author",
         "unknown": "Unknown author"
       },
@@ -1270,7 +1270,7 @@
         },
         "you_blocked": {
           "title": "You blocked {name}",
-          "desc": "They can’t follow, message or mention you, and their posts are hidden from you."
+          "desc": "They can’t open your profile or mention you, and their posts and comments are collapsed for you."
         }
       },
       "follows": {
@@ -1813,10 +1813,10 @@
           "realNameHidden": "Hidden",
           "personalTitle": "Personal details",
           "personalDesc": "Name, headline, phone and time zone.",
-          "nickname": "Nickname",
+          "nickname": "Username",
           "role": "Role",
           "showRealName": "Show my real name",
-          "showRealNameDesc": "Your name replaces your nickname on your profile. If you haven’t added a name, we’ll keep showing your nickname.",
+          "showRealNameDesc": "Your name replaces your username on your profile. If you haven’t added a name, we’ll keep showing your username.",
           "firstName": "First name",
           "lastName": "Last name",
           "phone": "Phone",
@@ -2662,7 +2662,7 @@
       "report_type": "comment",
       "more_actions": "More actions for the comment by {name}",
       "someone": "this comment",
-      "deleted_user": "Deleted user",
+      "deleted_user": "Deleted member",
       "removed": "This comment was removed.",
       "show_replies": "{count, plural, one {Show # reply} other {Show # replies}}",
       "hide_replies": "{count, plural, one {Hide # reply} other {Hide # replies}}",
@@ -3101,7 +3101,7 @@
         "cancel": "Cancel schedule",
         "cancelled": "Schedule cancelled",
         "success": "{name} scheduled",
-        "overdue": "Overdue - it hasn’t run",
+        "overdue": "Overdue. It hasn’t run.",
         "precision": "Schedules run once a minute, so expect up to a minute of delay. What’s published is the record as it is at that time, not as it is now.",
         "actions": {
           "publish": "Publish",
@@ -3826,7 +3826,7 @@
               "stale_title": "The live version changed",
               "stale_desc": "Someone edited the content after this was submitted. Reject the submission and ask the author to send it again."
             },
-            "own": "This is your own post, so another moderator has to approve it. You can still reject it."
+            "own": "This is your own content, so another moderator has to approve it. You can still reject it."
           },
           "filter_reasons": {
             "filtered_word": "Filtered word: {words}",
@@ -4839,7 +4839,7 @@
         "actions": {
           "view": {
             "label": "View",
-            "desc": "See that it exists - its name and description in lists and breadcrumbs."
+            "desc": "See that it exists: its name and description in lists and breadcrumbs."
           },
           "read": {
             "label": "Read",
@@ -6354,7 +6354,7 @@
           "visibility": "Presence visibility",
           "visible": "Visible to members",
           "hiddenFromPublic": "Hidden from members",
-          "unknown": "Hidden - you need permission to see it"
+          "unknown": "Hidden. You need permission to see it."
         },
         "delete": {
           "title": "Delete account",
@@ -6471,7 +6471,7 @@
       "ai": {
         "title": "AI access",
         "desc": "This member’s own rule, ahead of their roles.",
-        "follows_roles": "No exception - their roles decide.",
+        "follows_roles": "No exception. Their roles decide.",
         "blocked": "Blocked",
         "unlimited": "Unlimited",
         "points_month": "{points} points / month",
@@ -7239,7 +7239,7 @@
         "action": {
           "replace": "Replace",
           "replace_desc": "Saves the post with the match masked.",
-          "moderate": "Send to approval",
+          "moderate": "Send for approval",
           "moderate_desc": "Saves the post, but it waits for a moderator in the approval queue.",
           "reject": "Reject",
           "reject_desc": "Blocks the post and tells the member which words to remove."
@@ -7319,7 +7319,7 @@
           "turned_off": "Filters turned off",
           "action_set": {
             "replace": "Action set to Replace",
-            "moderate": "Action set to Send to approval",
+            "moderate": "Action set to Send for approval",
             "reject": "Action set to Reject"
           },
           "updated_desc": "{count, plural, one {# filter} other {# filters}} updated.",

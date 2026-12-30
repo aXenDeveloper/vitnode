@@ -226,8 +226,8 @@ export interface ContentCommentsConfig<
   /**
    * Keeps the thread current while it is on screen, over the shared
    * WebSocket: changed branches are re-read with `branches` (required) and
-   * merged in place, new comments at the end wait behind **Show new
-   * comments**, and a reconnect re-reads the loaded pages. Leave it out for a
+   * merged in place, new comments are added under a divider, and a
+   * reconnect re-reads the loaded pages. Leave it out for a
    * thread that only changes on reload.
    */
   live?: {

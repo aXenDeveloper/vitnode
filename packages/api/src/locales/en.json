@@ -161,7 +161,7 @@
           "label": "Passkey added",
           "description": "When a passkey is added to your account.",
           "title": "A passkey was added",
-          "body": "The passkey “{name}” can now sign in to your account. If this wasn’t you, delete it in your security settings and reset your password."
+          "body": "The passkey “{name}” can now sign in to your account. If this wasn’t you, remove it in your security settings and reset your password."
         },
         "passkey_removed": {
           "label": "Passkey removed",
