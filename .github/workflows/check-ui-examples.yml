@@ -1,0 +1,58 @@
+name: Verify 44 UI examples
+on:
+  push:
+    branches: [test/ui-examples-20261230]
+    paths: ['.github/workflows/check-ui-examples.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 34355da2a64d5f2c4c2524031dd2dfb01905373c
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Compile MDX and check sidebar and links
+        run: |
+          mkdir -p "$RUNNER_TEMP/qa" apps/demo/check-examples
+          cd "$RUNNER_TEMP/qa"
+          npm install --ignore-scripts --no-audit --no-fund @mdx-js/mdx@3 yaml@2 prettier@3
+          node --input-type=module <<'JS'
+          import fs from 'node:fs'
+          import assert from 'node:assert/strict'
+          import {compile} from '@mdx-js/mdx'
+          import {parse} from 'yaml'
+          import {format} from 'prettier'
+          process.chdir(process.env.GITHUB_WORKSPACE)
+          const dir='docs/ui/examples/'
+          const read=p=>fs.readFileSync(p,'utf8')
+          const pages=JSON.parse(read(dir+'meta.json')).pages.filter(n=>!n.startsWith('---'))
+          assert(JSON.parse(read('docs/ui/meta.json')).pages.includes('examples'))
+          assert.equal(pages.length,45)
+          assert.deepEqual(pages.map(n=>n+'.mdx').sort(),fs.readdirSync(dir).filter(n=>n.endsWith('.mdx')).sort())
+          for(const n of [...pages,'../index']){
+            const [,front,body]=read(dir+n+'.mdx').split(/^---\s*$/m)
+            const meta=parse(front)
+            assert(meta.title&&meta.description)
+            await compile(body)
+            for(const [,link] of body.matchAll(/\]\(\/(docs\/ui\/examples[^)#]*)\)/g)) assert(fs.existsSync(link+'.mdx')||fs.existsSync(link+'/index.mdx'),link)
+            if(n.includes('index'))continue
+            assert(read(dir+'index.mdx').includes('/docs/ui/examples/'+n+')'))
+            const code=body.split('```tsx\n')[1].split('```')[0]
+            assert(code.includes('@vitnode/core/components/ui/'+n+"'"))
+            const formatted=await format(code,{parser:'typescript',singleQuote:true,semi:false,arrowParens:'avoid',printWidth:80})
+            console.log('SAMPLE '+n+' '+JSON.stringify(formatted))
+            fs.writeFileSync('apps/demo/check-examples/'+n+'.tsx',code)
+          }
+          console.log('Validated 46 MDX pages, navigation, and 44 TSX examples')
+          JS
+      - name: Build workspace packages
+        run: bun run turbo build:scripts build:plugins --concurrency=2
+      - name: Check examples against public exports
+        run: |
+          cd apps/demo
+          echo '{"extends":"../tsconfig.json","include":["./*.tsx"]}' > check-examples/tsconfig.json
+          ../../node_modules/.bin/tsc --noEmit -p check-examples --pretty false
