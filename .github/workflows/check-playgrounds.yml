@@ -7,19 +7,17 @@ permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-24.04
     timeout-minutes: 14
     steps:
       - uses: actions/checkout@v7
         with:
           ref: 7cf17e061cde6f9520db008e391988794d866890
           persist-credentials: false
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
+      - uses: ./.github/actions/setup
       - name: Format and check playgrounds
         run: |
           cd docs/ui/playground
           files=$(node -p "require('../examples/meta.json').pages.filter(n=>!n.startsWith('-')&&n!=='index').map(n=>'components/'+n+'.tsx').join(' ')")
-          npx --yes oxfmt@0.83.0 shell.tsx $files
+          ../../../node_modules/.bin/oxfmt shell.tsx $files
           node -e "for(const path of process.argv.slice(1)) console.log('FMT '+path+' '+JSON.stringify(require('fs').readFileSync(path,'utf8')))" shell.tsx $files
