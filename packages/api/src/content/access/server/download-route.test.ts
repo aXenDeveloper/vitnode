@@ -6,6 +6,7 @@ import { defineContentType } from "@/content/define";
 import { field } from "@/content/fields";
 import { createContentModel } from "@/content/server/model";
 import { core_files } from "@/database/files";
+import { CONFIDENTIAL_FILE_METADATA } from "@/lib/confidential-files";
 import {
   ACCESS_PLUGIN_ID,
   accessTopics,
@@ -210,6 +211,14 @@ describe("a file nobody in the thread uploaded", () => {
         await db
           .update(core_files)
           .set({ visibility: "public" })
+          .where(eq(core_files.id, ARCHIVE_FILE.PDF)),
+    ],
+    [
+      "the file is one members sent each other",
+      async ({ db }) =>
+        await db
+          .update(core_files)
+          .set({ metadata: CONFIDENTIAL_FILE_METADATA })
           .where(eq(core_files.id, ARCHIVE_FILE.PDF)),
     ],
     [

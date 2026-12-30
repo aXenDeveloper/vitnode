@@ -1,0 +1,84 @@
+---
+title: Chat roles, limits and settings
+description: Defaults for chat role settings, site settings and staff permissions, and the order in which chat rules apply.
+icon: SlidersHorizontal
+---
+
+Three places decide what a member can do in chats: their roles, the site's settings and their own privacy choices. The server checks all three on every request, whatever the page shows.
+
+## Role settings
+
+Edit a role in **AdminCP → Core → Members → Roles** and open **Chats**. A member with several roles gets the most permissive value of each setting. Guests get nothing.
+
+| Setting                      | Default | Range                 |
+| :--------------------------- | :------ | :-------------------- |
+| `access.use`                 | On      |                       |
+| `conversations.start`        | On      |                       |
+| `conversations.new_per_day`  | 10      | 0 - 1,000, unlimited  |
+| `conversations.max_active`   | 50      | 0 - 10,000, unlimited |
+| `groups.create`              | On      |                       |
+| `groups.max_owned`           | 5       | 0 - 1,000, unlimited  |
+| `groups.max_members`         | 10      | 2 - 250               |
+| `messages.per_minute`        | 30      | 1 - 600, unlimited    |
+| `messages.max_length`        | 2,000   | 1 - 10,000 characters |
+| `messages.edit_minutes`      | 15      | 0 - 10,080, unlimited |
+| `messages.schedule`          | On      |                       |
+| `files.upload`               | On      |                       |
+| `files.max_size`             | 5 MB    | 1 - 100 MB            |
+| `global.read`, `global.post` | On      |                       |
+| `global.mention_all`         | Off     |                       |
+
+- `new_per_day` counts direct conversations, requests and groups started in the last 24 hours, not since midnight. A request sent again counts again. The refusal names the time the next one frees up.
+- `max_active` counts open conversations the member started, plus groups they own. The other member's limit is never used up.
+- `max_members` comes from the group owner's roles and includes the owner. Lowering it removes nobody, but no one can join until there is room.
+- A member can send 100 group invitations in 24 hours. After an invitation is declined or withdrawn, the same group can invite that member again a day later. Both limits are fixed.
+- Chat files also follow the upload limits of the member's [roles](/docs/guides/users/create-role): **Allow file upload**, **Maximum per post** (here, per message) and **Maximum total storage**. The kinds of files are a site setting below.
+- The API also allows every member 60 writes a minute across all of VitNode, so a higher `per_minute` has no effect.
+
+## Site settings
+
+**AdminCP → Chats** holds the switches for the whole site. A change reaches open pages right away.
+
+| Setting                                    | Default           |
+| :----------------------------------------- | :---------------- |
+| Private messages, groups                   | On                |
+| Scheduled messages                         | On                |
+| Global chat                                | Off               |
+| Files in private chats                     | On                |
+| Files in the global chat                   | Off               |
+| Allowed files                              | Images, documents |
+| Files per message                          | 5                 |
+| Keep private messages for                  | Forever           |
+| Keep global messages for                   | 90 days           |
+| Slow mode                                  | Off               |
+| AI in private chats, AI in the global chat | Off               |
+
+Turning private messages or groups off leaves existing conversations readable but read-only.
+
+## Staff permissions
+
+No staff permission opens a private conversation.
+
+| Permission                               | Type          | Allows                                         |
+| :--------------------------------------- | :------------ | :--------------------------------------------- |
+| `settings:can_view`, `can_edit`          | Administrator | Read and change the site settings              |
+| `restrictions:can_view`, `can_manage`    | Administrator | See, add and end silences in the global chat   |
+| `global:can_remove`                      | Moderator     | Remove messages in the global chat             |
+| `global:can_silence`                     | Moderator     | Stop a member writing there, for up to 30 days |
+| `global:can_pin`                         | Moderator     | Pin messages for everyone there                |
+| `global:can_view_reports` and the others | Moderator     | Handle reports of global messages              |
+
+Every action records who did it, the reason, the member it concerns and when it ends in the [audit log](/docs/dev/audit-logs), never the message text.
+
+## Which rule wins
+
+The first rule that applies decides:
+
+1. The account: a suspension, hold, posting restriction or pending deletion.
+2. The role: `access.use`, or `global.post` in the global chat.
+3. The global chat: a silence, then read-only.
+4. The member's own **Private messages** switch.
+5. A block in either direction, or the other member's **Private messages** switch.
+6. The conversation: a pending request, a declined one or a closed one.
+
+For a new conversation, **Who can message you** comes after step 5. A member outside that choice can send one text-only [message request](/docs/dev/plugins/chats/privacy#message-requests) when the recipient allows requests. **Nobody** turns requests off as well.

@@ -1,6 +1,6 @@
 ---
 title: Mobile navigation
-description: 'How VitNode menus work on phones: a floating bottom bar with up to three links and a Menu tab, plus a side drawer for the account.'
+description: 'How VitNode menus work on phones: a floating bottom bar with up to four links and a Menu tab, plus a side drawer for the account.'
 icon: DeviceMobile
 ---
 
@@ -50,13 +50,13 @@ export const vitNodeConfig = buildConfig({
 
 A new app has the `discover` and `search` labels. Add `"home": "Home"` next to
 them under `app.menu` in `src/locales/app/en.json` and every other language's
-file. A fourth link stops the app at startup with a `[VitNode navigation]`
+file. A fifth link stops the app at startup with a `[VitNode navigation]`
 error.
 
 | Key               | Where visitors see it                                                                                                | Holds                                                                                              |
 | :---------------- | :------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------- |
 | `header`          | In the header on tablets and desktops. On phones, in the Menu tab, or in the side drawer when there is no bottom bar | Any number of items, with dropdowns one level deep                                                 |
-| `mobileBottomBar` | Pinned to the bottom of the screen, on phones only                                                                   | Up to three links or [plugin items](/docs/ui/site/navigation-items), no dropdowns, plus a Menu tab |
+| `mobileBottomBar` | Pinned to the bottom of the screen, on phones only                                                                   | Up to four links or [plugin items](/docs/ui/site/navigation-items), no dropdowns, plus a Menu tab |
 
 A page can be in both menus.
 

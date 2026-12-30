@@ -4,6 +4,7 @@ import React from "react";
 
 import type { UpdatePrivacy } from "@/views/auth/settings/privacy/privacy-update";
 
+import { PluginSlot, pluginSlots } from "@/components/plugin-slot";
 import { personalInfoPolicyQueryKey } from "@/views/auth/settings/overview/personal-update";
 import { FollowPrivacySettings } from "@/views/auth/settings/privacy/follow-privacy-settings";
 import { PrivacySettingsContent } from "@/views/auth/settings/privacy/privacy-content";
@@ -87,6 +88,16 @@ export const PrivacyPanelContent = ({
               policy={policy.browseAnonymously}
             />
             <FollowPrivacySettings userId={userId} />
+            {pluginSlots(plugin => plugin.settings?.privacy).map(
+              ({ definition, key }) => (
+                <PluginSlot
+                  definition={definition}
+                  key={key}
+                  props={{ viewerId: userId }}
+                  resetKey={userId}
+                />
+              ),
+            )}
           </>
         ) : null
       }

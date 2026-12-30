@@ -235,6 +235,7 @@ To test the adapter alone, open **Debug Panel → Services** (`/admin/core/debug
 | `allowedMimeTypes` | `string[]`                | any type       | Other types are refused with `400`. An image whose first bytes don't match its type is refused too |
 | `keepFormat`       | `boolean`                 | `false`        | Store the bytes as uploaded and skip image processing, such as for a PNG icon or `.ico` favicon    |
 | `visibility`       | `"public"` \| `"private"` | `"public"`     | `private` needs an adapter with a private store, otherwise `409`                                   |
+| `confidential`     | `boolean`                 | `false`        | For files members send each other. With `visibility: "private"`, the AdminCP never lists or opens the file and no AI describes it |
 | `metadata`         | `Record<string, unknown>` |                | Extra data in `core_files.metadata`                                                                |
 | `userId`           | `number` \| `null`        | signed-in user | The owner recorded on the file. `null` for none                                                    |
 

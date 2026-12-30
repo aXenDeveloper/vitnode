@@ -27,9 +27,12 @@ const GLASS_CSS = `.vn-mobile-nav-glass{background:color-mix(in oklab,var(--popo
 // The selected tab keeps the normal text color; the glass lens marks it and
 // its icon takes the primary color.
 const tabClassName =
-  "relative isolate flex h-14 w-full min-w-0 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-foreground/75 transition-colors duration-150 ease-out outline-none select-none [-webkit-tap-highlight-color:transparent] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-[current=page]:text-foreground aria-expanded:text-foreground data-[current=true]:text-foreground [&_svg]:transition-transform [&_svg]:duration-150 [&_svg]:ease-out motion-safe:active:[&_svg]:scale-90";
+  "relative isolate flex h-14 w-full min-w-0 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-foreground/75 group-data-[crowded=true]/mobile-nav:px-0 transition-colors duration-150 ease-out outline-none select-none [-webkit-tap-highlight-color:transparent] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-[current=page]:text-foreground aria-expanded:text-foreground data-[current=true]:text-foreground [&_svg]:transition-transform [&_svg]:duration-150 [&_svg]:ease-out motion-safe:active:[&_svg]:scale-90";
 
-const tabLabelClassName = "w-full truncate text-center text-xs font-medium";
+// Five tabs leave about 70px each on a common phone, so long labels need the
+// smaller size to stay whole.
+const tabLabelClassName =
+  "w-full truncate text-center text-xs font-medium group-data-[crowded=true]/mobile-nav:text-[0.6875rem] group-data-[crowded=true]/mobile-nav:tracking-tight";
 
 /** The bar's built-in Menu tab, which opens the rest of the navigation. */
 export const MobileNavMenuButton = ({
@@ -117,6 +120,7 @@ export const MobileNavTabs = ({
   menuTab?: React.ReactNode;
 }) => {
   const isActive = useIsNavHrefActive();
+  const isCrowded = items.length + (menuTab ? 1 : 0) > 4;
 
   return (
     <MobileNavLensProvider>
@@ -124,7 +128,8 @@ export const MobileNavTabs = ({
         {GLASS_CSS}
       </style>
       <ul
-        className="vn-mobile-nav-glass pointer-events-auto mx-auto flex max-w-md items-stretch rounded-xl p-1"
+        className="group/mobile-nav vn-mobile-nav-glass pointer-events-auto mx-auto flex max-w-md items-stretch rounded-xl p-1"
+        data-crowded={isCrowded}
         data-page-chrome="mobile-nav"
       >
         {items.map(item =>

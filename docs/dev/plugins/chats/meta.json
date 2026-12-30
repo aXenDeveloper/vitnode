@@ -1,0 +1,13 @@
+{
+  "title": "Chats",
+  "icon": "ChatCircleText",
+  "pages": [
+    "index",
+    "permissions",
+    "privacy",
+    "ai",
+    "integrate",
+    "live-updates",
+    "operate"
+  ]
+}

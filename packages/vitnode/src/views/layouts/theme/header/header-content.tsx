@@ -59,6 +59,7 @@ export const HeaderLayoutContent = ({
 }: HeaderLayoutContentProps) => (
   <header
     className={cn(HEADER_VARIANT_CLASS_NAMES[variant].header, className)}
+    data-slot="site-header"
     {...props}
   >
     <div

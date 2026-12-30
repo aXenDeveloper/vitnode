@@ -25,6 +25,7 @@
     "site/profile-tabs",
     "site/profile-menu",
     "site/profile-blocks",
+    "site/plugin-overlays",
     "---Forms---",
     "auto-form",
     "stepper-form",

@@ -1,8 +1,9 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import { buildRoute } from "@/builders";
 import { core_files } from "@/database/files";
 import { downloadFileContract } from "@/lib/api/file-contracts";
+import { notConfidentialFile } from "@/lib/confidential-files";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { attachStoredFile } from "@/lib/file-download";
 
@@ -31,7 +32,7 @@ export const downloadFileAdminRoute = buildRoute({
         visibility: core_files.visibility,
       })
       .from(core_files)
-      .where(eq(core_files.id, fileId))
+      .where(and(eq(core_files.id, fileId), notConfidentialFile()))
       .limit(1);
 
     if (!file || !c.get("core").storage?.adapter) {

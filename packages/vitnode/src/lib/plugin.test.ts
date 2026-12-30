@@ -30,3 +30,26 @@ describe("buildPlugin manifest", () => {
     );
   });
 });
+
+describe("buildPlugin slots", () => {
+  const slot = {
+    id: "dock",
+    load: async () => Promise.resolve({ default: () => null }),
+  };
+
+  it("refuses an id listed twice in one place, but not in two", () => {
+    expect(() =>
+      buildPlugin({
+        layout: { overlays: [slot] },
+        manifest: BLOG,
+        settings: { privacy: [slot] },
+        share: { targets: [slot] },
+      }),
+    ).not.toThrow();
+    expect(() =>
+      buildPlugin({ layout: { overlays: [slot, slot] }, manifest: BLOG }),
+    ).toThrow(
+      '[VitNode plugin] The plugin "@acme/blog" lists the layout overlay "dock" twice.',
+    );
+  });
+});

@@ -1,6 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
 
-import { CatchBoundary } from "@tanstack/react-router";
 import React from "react";
 import { useLocale, useMessages } from "use-intl";
 
@@ -11,18 +10,16 @@ import type {
   ProfileTabDefinition,
 } from "@/lib/profile-menu";
 
+import { PluginSlot, warmPluginSlots } from "@/components/plugin-slot";
 import { Skeleton } from "@/components/ui/skeleton";
 import { navigationMessageNamespace } from "@/lib/navigation";
 import { getVitNodeConfig } from "@/vitnode.config";
 
-import { GLOBAL_NAMESPACE, intlQueryOptions } from "../i18n/query";
+import { intlQueryOptions } from "../i18n/query";
 import { RouteMessages } from "../i18n/route-messages";
 import { headerNavTranslator } from "../layout/navigation-messages";
 
-type ProfileComponent = React.ComponentType<ProfileExtensionProps>;
-
 interface RegisteredTab {
-  Component: ProfileComponent;
   definition: ProfileTabDefinition;
   pluginId: string;
 }
@@ -30,25 +27,9 @@ interface RegisteredTab {
 type SlotPlace = "header" | "sidebar" | "title";
 
 interface RegisteredSlot {
-  Component: ProfileComponent;
   definition: ProfileSlotDefinition;
   key: string;
 }
-
-const lazyComponents = new WeakMap<
-  ProfileSlotDefinition | ProfileTabDefinition,
-  ProfileComponent
->();
-
-/** One `React.lazy` per definition, so a tab's chunk loads once and only when it renders. */
-const lazyOf = (definition: ProfileSlotDefinition | ProfileTabDefinition) => {
-  const cached = lazyComponents.get(definition);
-  if (cached) return cached;
-  const Component = React.lazy(definition.load);
-  lazyComponents.set(definition, Component);
-
-  return Component;
-};
 
 const registries = new WeakMap<
   readonly BuildPluginReturn[],
@@ -75,7 +56,6 @@ const profileExtensions = (plugins: readonly BuildPluginReturn[]) => {
       if (taken.has(definition.id)) continue;
       taken.add(definition.id);
       tabs.push({
-        Component: lazyOf(definition),
         definition,
         pluginId: plugin.pluginId,
       });
@@ -84,7 +64,6 @@ const profileExtensions = (plugins: readonly BuildPluginReturn[]) => {
   const slots = (pick: SlotPlace) =>
     plugins.flatMap(plugin =>
       (plugin.profile?.[pick] ?? []).map(definition => ({
-        Component: lazyOf(definition),
         definition,
         key: `${plugin.pluginId}:${definition.id}`,
       })),
@@ -105,38 +84,6 @@ export const useProfileTabs = (props: ProfileExtensionProps) =>
   profileExtensions(getVitNodeConfig().plugins).tabs.filter(
     ({ definition }) => definition.visible?.(props) ?? true,
   );
-
-const messagesOf = (definition: { messages?: string[] }) => [
-  GLOBAL_NAMESPACE,
-  ...(definition.messages ?? []),
-];
-
-/**
- * A plugin component with its own messages, behind Suspense. A component that
- * throws renders nothing instead of taking the profile down with it.
- */
-const PluginComponent = ({
-  Component,
-  definition,
-  fallback,
-  props,
-}: {
-  Component: ProfileComponent;
-  definition: ProfileSlotDefinition | ProfileTabDefinition;
-  fallback: React.ReactNode;
-  props: ProfileExtensionProps;
-}) => (
-  <CatchBoundary
-    errorComponent={() => null}
-    getResetKey={() => `${definition.id}:${props.user.id}`}
-  >
-    <React.Suspense fallback={fallback}>
-      <RouteMessages namespaces={messagesOf(definition)}>
-        <Component {...props} />
-      </RouteMessages>
-    </React.Suspense>
-  </CatchBoundary>
-);
 
 const TabTitleText = ({ title }: { title: string }) => {
   const locale = useLocale();
@@ -168,8 +115,7 @@ export const ProfileTabPanel = ({
   props: ProfileExtensionProps;
   tab: RegisteredTab;
 }) => (
-  <PluginComponent
-    Component={tab.Component}
+  <PluginSlot
     definition={tab.definition}
     fallback={
       <div aria-busy="true" className="flex flex-col gap-3">
@@ -179,6 +125,7 @@ export const ProfileTabPanel = ({
       </div>
     }
     props={props}
+    resetKey={props.user.id}
   />
 );
 
@@ -196,19 +143,14 @@ export const ProfileSlots = ({
 
   return (
     <>
-      {slots.map(({ Component, definition, key }) => {
-        const Pending = definition.pending;
-
-        return (
-          <PluginComponent
-            Component={Component}
-            definition={definition}
-            fallback={Pending ? <Pending /> : null}
-            key={key}
-            props={props}
-          />
-        );
-      })}
+      {slots.map(({ definition, key }) => (
+        <PluginSlot
+          definition={definition}
+          key={key}
+          props={props}
+          resetKey={props.user.id}
+        />
+      ))}
     </>
   );
 };
@@ -238,24 +180,13 @@ export const warmProfileExtensions = async ({
     ({ definition }) => definition.visible?.(extension) ?? true,
   );
 
-  const tasks: Promise<unknown>[] = [];
-
-  for (const { definition } of visibleSlots) {
-    tasks.push(definition.load().catch(() => undefined));
-    if (definition.messages && definition.messages.length > 0) {
-      tasks.push(
-        queryClient
-          .query({
-            ...intlQueryOptions({
-              locale,
-              namespaces: messagesOf(definition),
-            }),
-            staleTime: "static",
-          })
-          .catch(() => undefined),
-      );
-    }
-  }
+  const tasks: Promise<unknown>[] = [
+    warmPluginSlots({
+      definitions: visibleSlots.map(({ definition }) => definition),
+      locale,
+      queryClient,
+    }),
+  ];
 
   for (const { definition } of visibleTabs) {
     const titleNamespaces = namespacesOfTitle(definition.title);

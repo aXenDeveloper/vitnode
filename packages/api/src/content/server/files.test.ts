@@ -2,10 +2,17 @@ import type { Context } from "hono";
 
 import { describe, expect, it, vi } from "vitest";
 
+import { CONFIDENTIAL_FILE_METADATA } from "@/lib/confidential-files";
+import { createTestCache } from "@/tests/cache";
 import {
   testFilePostContentType,
   testPostContentType,
 } from "@/tests/content-fixtures";
+import { documentWith } from "@/tests/content-provenance";
+import {
+  grantStaffPermissions,
+  ROOT_STAFF_PERMISSIONS,
+} from "@/tests/staff-permissions";
 
 import type { ContentFileDescriptor, ContentFileFieldValue } from "../files";
 import type { ContentFileReferenceError } from "./files";
@@ -73,6 +80,38 @@ const makeCtx = (
     select,
   };
 };
+
+describe("files named in a document", () => {
+  const save = async (metadata: Record<string, unknown>) => {
+    const cache = createTestCache();
+    await grantStaffPermissions(cache, {
+      permissions: ROOT_STAFF_PERMISSIONS,
+      userId: 9,
+    });
+    const file = {
+      ...fileRow(1, { metadata, userId: 4 }),
+      visibility: "private",
+    };
+    const { ctx } = makeCtx([file], {
+      adminId: 9,
+    });
+    const get = (key: string): unknown =>
+      key === "cache" ? cache : ctx.get(key as never);
+
+    await assertContentFileReferences(
+      { get } as unknown as Context,
+      testPostContentType,
+      { body: documentWith(1) },
+    );
+  };
+
+  it("may be anyone's for an admin who can download files, but not one members sent each other", async () => {
+    await expect(save({})).resolves.toBeUndefined();
+    await expect(save(CONFIDENTIAL_FILE_METADATA)).rejects.toThrow(
+      "that you can't add to it",
+    );
+  });
+});
 
 describe("contentFileFields", () => {
   it("finds every file field, and nothing else", () => {

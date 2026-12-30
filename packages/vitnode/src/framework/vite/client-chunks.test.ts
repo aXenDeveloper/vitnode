@@ -96,6 +96,64 @@ it("tree-shakes the SSR barrel and keeps deferred icons, controls and picker gro
   }
 });
 
+it("keeps the tables of @tiptap/pm out of the shared tiptap chunk", async () => {
+  const pm = "/node_modules/@tiptap/pm/dist/";
+  const sources = new Map([
+    [
+      "/index.js",
+      `console.log(() => import("/editor.js"), () => import("/table.js"));`,
+    ],
+    [
+      "/editor.js",
+      `import { core } from "/node_modules/@tiptap/core/dist/index.js";
+      import { state } from "${pm}state/index.js";
+      console.log(core, state);`,
+    ],
+    [
+      "/table.js",
+      `import { core } from "/node_modules/@tiptap/core/dist/index.js";
+      import { tables } from "${pm}tables/index.js";
+      console.log(core, tables);`,
+    ],
+    ["/node_modules/@tiptap/core/dist/index.js", 'export const core = "core";'],
+    [`${pm}state/index.js`, 'export const state = "state";'],
+    [
+      `${pm}tables/index.js`,
+      `import { tables as raw } from "/node_modules/prosemirror-tables/dist/index.js";
+      export const tables = [raw, Math.random()];`,
+    ],
+    [
+      "/node_modules/prosemirror-tables/dist/index.js",
+      'export const tables = "tables";',
+    ],
+  ]);
+  const output = await build({
+    build: { rolldownOptions: { input: "/index.js" }, write: false },
+    publicDir: false,
+    configFile: false,
+    logLevel: "silent",
+    plugins: [
+      vitNodeClientChunks(),
+      {
+        name: "sources",
+        enforce: "pre",
+        load: id => sources.get(id),
+        resolveId: id => (sources.has(id) ? id : null),
+      },
+    ],
+  });
+  const chunks = [output]
+    .flat()
+    .flatMap(item => ("output" in item ? item.output : []))
+    .filter(item => item.type === "chunk");
+  const tiptap = chunks.find(chunk => chunk.name === "tiptap");
+
+  expect(tiptap?.moduleIds.toSorted()).toEqual([
+    "/node_modules/@tiptap/core/dist/index.js",
+    `${pm}state/index.js`,
+  ]);
+});
+
 it("counts distinct consumers of named SSR imports, ignoring type bindings", () => {
   const icons = createSharedIcons();
   const file = phosphor + "ssr/ArrowUp.es.js";

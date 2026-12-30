@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 
@@ -6,6 +6,7 @@ import { buildRoute } from "@/builders";
 import { core_files, core_files_alt } from "@/database/files";
 import { core_languages } from "@/database/languages";
 import { filesAltUpdatedEvent } from "@/events/files";
+import { notConfidentialFile } from "@/lib/confidential-files";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { json, jsonBody } from "@/modules/openapi";
 
@@ -37,7 +38,7 @@ export const updateFileAltAdminRoute = buildRoute({
       db
         .select({ fingerprint: core_files.fingerprint })
         .from(core_files)
-        .where(eq(core_files.id, id)),
+        .where(and(eq(core_files.id, id), notConfidentialFile())),
       db
         .select({ code: core_languages.code })
         .from(core_languages)

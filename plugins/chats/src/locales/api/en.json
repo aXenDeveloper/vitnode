@@ -1,0 +1,17 @@
+{
+  "@vitnode/chats": {
+    "notifications": {
+      "someone": "Someone",
+      "group_invitation": {
+        "label": "Group invitations",
+        "description": "Someone invites you to a group chat.",
+        "title": "{actor} invited you to a group chat"
+      },
+      "message_request": {
+        "label": "Message requests",
+        "description": "Someone you don’t usually hear from wants to message you.",
+        "title": "{actor} wants to message you"
+      }
+    }
+  }
+}

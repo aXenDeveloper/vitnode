@@ -1,5 +1,6 @@
 import type { PluginRoutePageProps } from "@/routing";
 
+import { pluginSlots, warmPluginSlots } from "@/components/plugin-slot";
 import { defineAuthenticatedRoute } from "@/tanstack/plugin-routes";
 import { personalInfoPolicyQuery } from "@/tanstack/settings/personal-policy";
 import { PrivacyPanelContent } from "@/tanstack/settings/privacy-panel";
@@ -43,6 +44,13 @@ export const route = defineAuthenticatedRoute<PrivacyData>({
           staleTime: "static",
         })
         .catch(() => undefined),
+      warmPluginSlots({
+        definitions: pluginSlots(plugin => plugin.settings?.privacy).map(
+          ({ definition }) => definition,
+        ),
+        locale: context.locale,
+        queryClient: context.queryClient,
+      }),
     ]);
 
     return { userId, userName };

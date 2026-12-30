@@ -24,9 +24,11 @@ import type { PluginRoutes } from "../routing/tree";
 import type { AdminNavItem as ResolvedAdminNavItem } from "../views/admin/layouts/sidebar/nav/nav-model";
 import type { ContentFormSkeletonControl } from "../views/admin/views/content/form/skeleton";
 import type { PluginNavigation } from "./nav-items";
+import type { PluginLayout, PluginSettings, PluginShare } from "./plugin-slots";
 import type { PluginProfile } from "./profile-menu";
 
 import { assertPluginNavigation } from "./nav-items";
+import { assertPluginSlots } from "./plugin-slots";
 import { assertPluginProfile } from "./profile-menu";
 
 export type {
@@ -39,6 +41,19 @@ export type {
   PluginNavigation,
 } from "./nav-items";
 export { defineNavItem } from "./nav-items";
+export type {
+  LayoutOverlayContext,
+  LayoutOverlayDefinition,
+  LayoutOverlayProps,
+  PluginLayout,
+  PluginSettings,
+  PluginShare,
+  SettingsSectionDefinition,
+  SettingsSectionProps,
+  ShareContent,
+  ShareTargetDefinition,
+  ShareTargetProps,
+} from "./plugin-slots";
 export type {
   PluginProfile,
   ProfileComponentLoader,
@@ -394,6 +409,25 @@ export interface BuildPluginReturn<P extends string = string> {
    * plugin's build output, which no host bundler can follow.
    */
   localeFiles?: LocaleFilesMap;
+  /**
+   * UI that stays on every public page while the visitor moves around. Each
+   * overlay loads in its own chunk, in the browser only.
+   *
+   * @example
+   * ```ts
+   * layout: {
+   *   overlays: [
+   *     {
+   *       id: "player",
+   *       load: async () => await import("./player/player"),
+   *       messages: ["@acme/radio.player"],
+   *       visible: ({ viewerId }) => viewerId !== null,
+   *     },
+   *   ],
+   * },
+   * ```
+   */
+  layout?: PluginLayout;
   /** The plugin's generated manifest (`src/manifest.gen.ts`). */
   manifest?: PluginManifest<P>;
   /**
@@ -439,6 +473,16 @@ export interface BuildPluginReturn<P extends string = string> {
 
   /** The plugin's pages, mounted into the app's router. */
   routes?: PluginRoutes;
+  /**
+   * Sections on the member's own settings pages, such as **Privacy & data**.
+   * They need no page of their own and render behind core's sections.
+   */
+  settings?: PluginSettings;
+  /**
+   * Entries in the share menu of every page that has one, such as a forum
+   * topic. The page's plugin doesn't need to know about yours.
+   */
+  share?: PluginShare;
 }
 
 /** What {@link buildPlugin} accepts: everything it returns except `pluginId`, with `manifest` required. */
@@ -459,7 +503,8 @@ export type BuildPluginOptions<P extends string> = Omit<
  *
  * @throws When `manifest` is malformed (an invalid icon name or update source
  * URL), `navigation` lists an item twice or a header action that is not
- * one of its action items, or `profile.menuItems` lists an id twice.
+ * one of its action items, or `profile`, `layout`, `share` or `settings` lists
+ * an id twice.
  *
  * @example
  * ```ts
@@ -486,6 +531,7 @@ export function buildPlugin<const P extends string>({
   assertPluginManifest(manifest.id, manifest, "buildPlugin()");
   assertPluginNavigation(manifest.id, props.navigation);
   assertPluginProfile(manifest.id, props.profile);
+  assertPluginSlots(manifest.id, props);
 
   return { ...props, manifest, pluginId: manifest.id };
 }

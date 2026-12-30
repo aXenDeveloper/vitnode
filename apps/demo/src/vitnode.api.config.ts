@@ -4,6 +4,7 @@ import { VITNODE_LOGO_SVG } from '@vitnode/api/lib/og-image/vitnode-logo'
 import { postgresDatabase } from '@vitnode/api/lib/postgres-database'
 import { buildApiConfig } from '@vitnode/api/vitnode.config'
 import { blogApiPlugin } from '@vitnode/blog/config.api'
+import { chatsApiPlugin } from '@vitnode/chats/config.api'
 import { forumApiPlugin } from '@vitnode/forum/config.api'
 import { StripePaymentAdapter } from '@vitnode/stripe'
 import { SupabaseStorageAdapter } from '@vitnode/supabase-storage'
@@ -31,7 +32,7 @@ export const POSTGRES_URL =
 export const vitNodeApiConfig = buildApiConfig({
   // For a public demo: only admins can change anything.
   readOnly: process.env.VITNODE_READ_ONLY === 'true',
-  plugins: [blogApiPlugin(), forumApiPlugin()],
+  plugins: [blogApiPlugin(), forumApiPlugin(), chatsApiPlugin()],
   contentModules,
   frontendPlugins,
   storage: {

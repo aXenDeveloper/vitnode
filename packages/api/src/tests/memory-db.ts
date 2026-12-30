@@ -43,6 +43,7 @@ type Node =
   | { item: Node; kind: "not" }
   | { items: Node[]; kind: "and" | "or" }
   | { kind: "compare"; left: Node; operator: string; right: Node }
+  | { kind: "distinct"; left: Node; negated: boolean; right: Node }
   | {
       kind: "in";
       left: Node;
@@ -327,6 +328,12 @@ const parseTokens = (tokens: Token[], source: string) => {
       position++;
       const negated = isWord("not");
       if (negated) position++;
+      if (isWord("distinct")) {
+        position++;
+        expect("from");
+
+        return { kind: "distinct", left, negated, right: parseConcat() };
+      }
       expect("null");
 
       return { item: left, kind: "isNull", negated };
@@ -637,6 +644,11 @@ const evaluate = (
             undefined,
           ) === true,
       );
+    }
+    case "distinct": {
+      const [left, right] = [of(node.left) ?? null, of(node.right) ?? null];
+
+      return equal(left, right) === node.negated;
     }
     case "in": {
       const left = of(node.left);

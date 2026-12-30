@@ -99,6 +99,12 @@ interface AiActionDefinitionBase<
   outputSchema: OutputSchema;
   /** A permission key (not granted by default) or a full descriptor. */
   permission: AiPermissionDescriptor | string;
+  /**
+   * Set it when the input holds private text, such as messages between members.
+   * A provider's error can repeat what it was sent, so the site's logs then get
+   * only the kind of failure and its status code. Defaults to `false`.
+   */
+  privateInput?: boolean;
   /** Whole number of 1 or more, stored with every run. Bump it when the prompt changes meaningfully. */
   promptVersion: number;
   /** Model capabilities the action needs: at least one (normally `"text"`), plus `"structured-output"` for `output: "object"`. */

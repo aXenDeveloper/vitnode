@@ -78,11 +78,14 @@ function DialogClose({ ...props }: DialogPrimitive.Close.Props) {
 const DialogCloseButtonContext = React.createContext(false);
 
 /** A translated Cancel link for the footer of a framed dialog. */
-function DialogCancel() {
+function DialogCancel({ disabled }: { disabled?: boolean }) {
   const t = useTranslations("core.global");
 
   return (
-    <DialogClose render={<Button size="sm" type="button" variant="link" />}>
+    <DialogClose
+      disabled={disabled}
+      render={<Button size="sm" type="button" variant="link" />}
+    >
       {t("cancel")}
     </DialogClose>
   );
