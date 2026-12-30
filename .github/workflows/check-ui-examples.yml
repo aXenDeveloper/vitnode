@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: 34355da2a64d5f2c4c2524031dd2dfb01905373c
+          ref: bc544f0f35c3299d238c4c2d98d62b4ed9809390
           persist-credentials: false
       - uses: ./.github/actions/setup
       - name: Compile MDX and check sidebar and links
@@ -44,7 +44,7 @@ jobs:
             const code=body.split('```tsx\n')[1].split('```')[0]
             assert(code.includes('@vitnode/core/components/ui/'+n+"'"))
             const formatted=await format(code,{parser:'typescript',singleQuote:true,semi:false,arrowParens:'avoid',printWidth:80})
-            console.log('SAMPLE '+n+' '+JSON.stringify(formatted))
+            assert(formatted.includes('export function'))
             fs.writeFileSync('apps/demo/check-examples/'+n+'.tsx',code)
           }
           console.log('Validated 46 MDX pages, navigation, and 44 TSX examples')
@@ -56,3 +56,45 @@ jobs:
           cd apps/demo
           echo '{"extends":"../tsconfig.json","include":["./*.tsx"]}' > check-examples/tsconfig.json
           ../../node_modules/.bin/tsc --noEmit -p check-examples --pretty false
+      - name: Mount all 44 examples in the VitNode DOM test environment
+        run: |
+          cd packages/vitnode
+          mkdir -p src/example-check
+          for file in ../../apps/demo/check-examples/*.tsx; do
+            sed 's|@vitnode/core/components/ui/|@/components/ui/|g' "$file" > "src/example-check/$(basename "$file")"
+          done
+          cat >src/verify-examples.test.tsx <<'TEST'
+          import { render, cleanup, fireEvent } from '@testing-library/react'
+          import { IntlProvider } from 'use-intl'
+          import { expect, it, afterEach } from 'vitest'
+          import type { ComponentType } from 'react'
+          const modules=import.meta.glob<Record<string,ComponentType>>('./example-check/*.tsx',{eager:true})
+          afterEach(cleanup)
+          it('has a page for every example',()=>expect(Object.keys(modules)).toHaveLength(44))
+          for(const [name,mod] of Object.entries(modules)){
+            it(name,()=>{
+              const Demo=Object.values(mod)[0]
+              const view=render(<IntlProvider timeZone="UTC" locale="en" messages={{}}><Demo /></IntlProvider>)
+              expect(view.container.childElementCount).toBeGreaterThan(0)
+              if(name.endsWith('/attention-queue.tsx')){
+                fireEvent.click(view.getByRole('button'))
+                fireEvent.click(view.getByRole('button'))
+                expect(view.getByText('All posts reviewed.')).toBeTruthy()
+              }
+              if(name.endsWith('/mention-prompt.tsx')){
+                const input=view.getByRole<HTMLInputElement>('combobox')
+                input.focus()
+                fireEvent.change(input,{target:{value:'@Ad'}})
+                fireEvent.keyDown(input,{key:'Enter'})
+                expect(input.value.trim()).toBe('@Ada')
+                fireEvent.keyDown(input,{key:'Enter'})
+                expect(view.container.querySelector('output')?.textContent?.trim()).toBe('@Ada')
+              }
+              if(name.endsWith('/two-step-setup.tsx')){
+                fireEvent.click(view.getByRole('button'))
+                expect(view.container.querySelector('li[aria-current]')?.textContent).toContain('Save recovery codes')
+              }
+            })
+          }
+          TEST
+          bun run test src/verify-examples.test.tsx
