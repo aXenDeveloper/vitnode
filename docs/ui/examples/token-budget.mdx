@@ -1,0 +1,26 @@
+---
+title: Token Budget
+description: Compare a draft prompt’s token count with the selected model’s allowance.
+---
+
+Pass the current token count and the input limit for the same model. The example
+leaves 1,024 tokens available.
+
+## Usage
+
+```tsx
+import { TokenBudget } from '@vitnode/core/components/ui/token-budget'
+
+export function TokenBudgetExample() {
+  return <TokenBudget label="Input tokens" limit={4096} value={3072} />
+}
+```
+
+## Check the result
+
+The draft uses three quarters of its budget. Try `value={4200}` to see the excess
+while the bar stays full. Use whole token counts and a positive limit.
+
+## Related
+
+- [Cost Estimate](/docs/ui/examples/cost-estimate)

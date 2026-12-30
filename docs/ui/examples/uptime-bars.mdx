@@ -1,0 +1,48 @@
+---
+title: Uptime Bars
+description: Display a short history of scheduler checks and let operators inspect each observation.
+---
+
+Record the time and result of each scheduler check. Include enough detail in the
+label to explain a slow or failed check.
+
+## Usage
+
+```tsx
+import { UptimeBars } from '@vitnode/core/components/ui/uptime-bars'
+
+export function UptimeBarsExample() {
+  return (
+    <UptimeBars
+      label="Scheduler checks"
+      samples={[
+        {
+          checkedAt: Date.parse('2026-03-10T09:00:00Z'),
+          status: 'up',
+          label: 'Responded in 84 ms',
+        },
+        {
+          checkedAt: Date.parse('2026-03-10T09:05:00Z'),
+          status: 'degraded',
+          label: 'Responded in 2 s',
+        },
+        {
+          checkedAt: Date.parse('2026-03-10T09:10:00Z'),
+          status: 'down',
+          label: 'Timed out',
+        },
+      ]}
+    />
+  )
+}
+```
+
+## Check the result
+
+Expand the strip to read the times and results. Pass checks oldest first with unique
+timestamps in milliseconds. Each bar represents one observation, even if the
+intervals vary.
+
+## Related
+
+- [Run Logs](/docs/ui/examples/run-logs)

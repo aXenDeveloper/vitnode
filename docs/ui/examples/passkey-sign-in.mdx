@@ -1,0 +1,42 @@
+---
+title: Passkey Sign-in
+description: Preview the passkey button and its fallback message without requesting credentials.
+---
+
+Use an asynchronous callback to preview the button inside a sign-in screen. This
+example only displays a message.
+
+## Usage
+
+```tsx
+import { useState } from 'react'
+import { PasskeySignIn } from '@vitnode/core/components/ui/passkey-sign-in'
+
+export function PasskeySignInExample() {
+  const [message, setMessage] = useState('')
+
+  return (
+    <>
+      <PasskeySignIn
+        isSupported={true}
+        label="Try the passkey button"
+        unsupportedHint="Use your password on this device."
+        onSignIn={async () => {
+          setMessage('Preview only. No sign-in request was sent.')
+        }}
+      />
+      <output>{message}</output>
+    </>
+  )
+}
+```
+
+## Check the result
+
+Click the button to see the preview message. Set `isSupported` to `false` to check
+the fallback. In a sign-in form, use the app’s support check and return the promise
+for the entire passkey flow, including server verification.
+
+## Related
+
+- [Two-step Setup](/docs/ui/examples/two-step-setup)

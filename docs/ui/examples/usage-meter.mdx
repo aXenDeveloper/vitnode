@@ -1,0 +1,36 @@
+---
+title: Usage Meter
+description: Show how many uploads a member has used during the current month.
+---
+
+Set the quota and current usage in the same units. The example uses a warning tone at
+80 uploads.
+
+## Usage
+
+```tsx
+import { UsageMeter } from '@vitnode/core/components/ui/usage-meter'
+
+export function UsageMeterExample() {
+  return (
+    <UsageMeter
+      label="Monthly uploads"
+      limit={100}
+      value={80}
+      valueText="80 of 100 uploads used"
+      description="Resets on April 1."
+      tone="warning"
+    />
+  )
+}
+```
+
+## Check the result
+
+Check that 16 of 20 segments are filled. A `null` limit means unlimited and zero
+means disabled. Set `valueText` to describe either case when there is no numeric
+scale.
+
+## Related
+
+- [Storage Meter](/docs/ui/examples/storage-meter)
