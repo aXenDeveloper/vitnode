@@ -1,0 +1,51 @@
+---
+title: Server operations
+description: Check a managed VitNode server, deploy commits, back up PostgreSQL and uploads, roll back images and update the controller.
+icon: TerminalWindow
+---
+
+Use these commands after [server setup](/docs/dev/deployments/server). Run them in your app or API folder. Replace `club-vps` with your SSH alias. Omit `--host` to enter the destination at the prompt.
+
+```bash
+bun run vitnode server status --host club-vps
+```
+
+The controller holds a single lock for each operation. If another task is running, wait for it to finish.
+
+## Deploy a commit
+
+```bash
+bun run vitnode server deploy --host club-vps
+```
+
+The controller fetches the configured GitHub branch, checks for a fast-forward and asks you to review the commit. It builds versioned images, backs up an existing installation, runs migrations and checks the new containers. Keep database changes compatible with both releases. A deployment can briefly interrupt traffic.
+
+If configured, the release timer checks the branch every five minutes after you open the site. It skips a healthy current release. After a failed migration or switch, check the database and any pending revision before retrying. The controller tries to restart the last working images. An interrupted migration can require manual recovery.
+
+## Back up data
+
+```bash
+bun run vitnode server backup --host club-vps
+```
+
+Each completed directory under `/var/lib/vitnode-server/backups` contains `database.dump`, `uploads.tar` and the commit ID. The controller checks that PostgreSQL can list the dump and tar can read the archive. It retains the latest seven completed sets across scheduled, manual and pre-release backups. Writes continue during backups. For a consistent point in time, pause writes first.
+
+Copy backups off the host and test a restore separately. Save `/etc/vitnode-server` separately with restricted access. External storage, private paths outside the uploads volume and server credentials are outside the archive.
+
+## Roll back images
+
+```bash
+bun run vitnode server rollback --host club-vps
+```
+
+Confirm database compatibility first. The controller pauses automated releases, backs up data and restarts the previous images without rerunning migrations. If a deployment was interrupted, rollback returns to the last recorded active images. It does not undo schema changes or restore a dump.
+
+Check the site and API. Fix the tracked branch before using `bun run vitnode server resume --host club-vps` to allow automated deployments again.
+
+## Update the controller
+
+After upgrading the project's `@vitnode/api`, run `bun run vitnode server update --host club-vps`. Confirm the replacement. This keeps the previous script at `/opt/vitnode-server/host.previous` and leaves the application, systemd schedules and secrets in place.
+
+## Check the result
+
+Verify the active revision with `server status`. For timer failures inspect `sudo journalctl -u vitnode-server-deploy.service -u vitnode-server-backup.service -n 40` on the VPS. Resolve any pending release before resuming automation.

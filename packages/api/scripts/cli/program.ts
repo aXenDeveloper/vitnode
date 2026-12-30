@@ -101,6 +101,32 @@ export const createProgram = (hooks: ProgramHooks): Command => {
       run(async () => (await import("./commands/start")).runStartCommand),
     );
 
+  const server = program
+    .command("server")
+    .description(describe("server <task>"));
+
+  for (const [task, description] of [
+    ["setup", "Configure a dedicated Ubuntu host and deploy the first release"],
+    ["status", "Check the running release and readiness"],
+    ["deploy", "Deploy the latest commit on the configured branch"],
+    ["rollback", "Switch to the previous images and pause automatic releases"],
+    ["backup", "Back up PostgreSQL and uploads"],
+    ["update", "Update the VPS controller from this CLI"],
+    ["open", "Open the site after claiming the first administrator"],
+    ["resume", "Resume configured automatic releases after review"],
+  ] as const) {
+    outputOptions(server.command(task))
+      .description(description)
+      .option("--host <destination>", "SSH alias or user@hostname")
+      .option("--dry-run", "print the plan without connecting")
+      .action(
+        run(
+          async () => (await import("./commands/server")).runServerCommand,
+          () => ({ task }),
+        ),
+      );
+  }
+
   const plugin = program
     .command("plugin")
     .description("List and validate plugins")

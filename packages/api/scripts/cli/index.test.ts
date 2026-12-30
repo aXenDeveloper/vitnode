@@ -36,6 +36,7 @@ describe("vitnode", () => {
         build              Build for production
         start              Start the production server
         generate <kind>    Generate plugin API modules, routes, services and resources
+        server <task>      Set up and manage a VPS
         plugin list        List plugins
         plugin validate    Validate plugins
         doctor             Check plugins for configuration problems
@@ -118,6 +119,7 @@ describe("command help", () => {
     ["build", ["--analyze", "--plain", "--verbose"]],
     ["dev", ["--port", "--host"]],
     ["start", ["--port", "--host"]],
+    ["server", ["setup", "status", "deploy", "rollback", "backup", "update"]],
     ["db", ["generate", "migrate", "push", "status"]],
     ["plugin", ["create", "list", "validate"]],
   ])("vitnode %s --help documents its options", async (command, expected) => {

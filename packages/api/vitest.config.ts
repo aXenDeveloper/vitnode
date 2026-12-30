@@ -40,6 +40,7 @@ const INTEGRATION = [
   "scripts/cli/builder/scripts-build.test.ts",
   "scripts/cli/commands/generate-compile.test.ts",
   "scripts/cli/commands/plugin.test.ts",
+  "scripts/cli/commands/server.test.ts",
   "scripts/cli/commands/start.test.ts",
   "scripts/cli/dev/package-watch.test.ts",
   "scripts/watch-plugin-manifest.test.ts",

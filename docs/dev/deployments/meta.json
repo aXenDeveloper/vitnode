@@ -6,6 +6,8 @@
     "---Your own server---",
     "secure-vps",
     "upcloud-pritunl",
+    "server",
+    "server-operations",
     "vps",
     "auto-deploy",
     "production-env",

@@ -19,6 +19,7 @@ export const PUBLIC_COMMANDS = [
     description: "Generate plugin API modules, routes, services and resources",
     name: "generate <kind>",
   },
+  { description: "Set up and manage a VPS", name: "server <task>" },
   { description: "List plugins", name: "plugin list" },
   { description: "Validate plugins", name: "plugin validate" },
   { description: "Check plugins for configuration problems", name: "doctor" },

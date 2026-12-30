@@ -1,0 +1,94 @@
+---
+title: Server setup
+description: Set up a dedicated Ubuntu VPS over SSH and manage VitNode deployments, HTTPS, backups and rollbacks from the CLI.
+icon: HardDrives
+---
+
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
+
+Use `vitnode server` to run a Single App or a split site and API on one Ubuntu server. Docker builds the app from a trusted GitHub branch. Caddy serves HTTPS. Releases replace the running containers and can briefly interrupt requests.
+
+## Before you begin
+
+- Start with a dedicated Ubuntu 24.04 or 26.04 LTS VPS with Python 3, systemd and enough [build memory](/docs/dev/contribution#memory-for-development-and-builds). [Secure SSH](/docs/dev/deployments/secure-vps), test sudo and console recovery, and keep public web ports closed. Use an SSH alias such as `club-vps` for custom ports or keys.
+- Commit the [generated Docker files](/docs/dev/deployments/docker), lockfile and migrations to the root of your GitHub repository. Protect the release branch. **Anyone who controls this branch can control the server** through Docker. Review each change before merging.
+- Point the site hostname and any separate API hostname to the VPS with direct DNS. Use two names under the same parent domain for a split project. Leave the Cloudflare proxy off during registration.
+- For a private repository, verify [GitHub's SSH host key](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints) on the VPS for root. The wizard generates a separate read-only deploy key. Only its public half goes to GitHub.
+
+<Callout type="warn" title="Use a fresh host">
+  This workflow owns one Compose project and the default Caddyfile. Do not run setup on an existing installation. For a manually managed project see [Deploy to a VPS](/docs/dev/deployments/vps).
+</Callout>
+
+<Steps>
+<Step>
+
+### Preview the command
+
+From the app or API directory with `@vitnode/api` installed, replace `club-vps` with your SSH destination. The preview prints the action without connecting.
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Preview server setup">
+
+```bash tab="bun"
+bun run vitnode server setup --host club-vps --dry-run
+```
+
+```bash tab="pnpm"
+pnpm vitnode server setup --host club-vps --dry-run
+```
+
+```bash tab="npm"
+npx vitnode server setup --host club-vps --dry-run
+```
+
+</Tabs>
+
+</Step>
+<Step>
+
+### Configure the VPS
+
+```bash
+bun run vitnode server setup --host club-vps
+```
+
+Enter the repository, branch, site hostname, optional API hostname and the public IP of the browser that will register the first administrator. Select daily, weekly or manual backups. Automatic deployments start only after you open the site. You can omit `--host` to enter the SSH destination interactively.
+
+Choose package installation to install missing Ubuntu packages, including Docker, Compose, Buildx and Caddy. If the available Docker Engine is older than 28, install [Docker Engine and Compose](https://docs.docker.com/engine/install/ubuntu/) and retry. Review the target before typing `SETUP`. For private repositories add the displayed key in **Settings → Deploy keys** with write access off. Confirm the commit before building.
+
+</Step>
+<Step>
+
+### Claim the administrator
+
+After the local readiness check passes, allow TCP 80 and 443 for Caddy. Verify that a different network receives HTTP 403 for each hostname. From your allowed address, register, enable two-factor sign-in and confirm access to `/admin`. Back up `/etc/vitnode-server` securely off the VPS.
+
+</Step>
+<Step>
+
+### Open the site
+
+If you selected Cloudflare, prepare the [origin rule](#cloudflare) first. Run the command and type `OPEN` only after verifying the administrator account.
+
+```bash
+bun run vitnode server open --host club-vps
+```
+
+</Step>
+</Steps>
+
+## Check the result
+
+Run `bun run vitnode server status --host club-vps`. Check the active commit, local readiness, free space and configured timers. Load the public site and check `/api/health/ready` on its API origin. Expect `{"status":"ok"}`.
+
+## Cloudflare
+
+When selected, opening the site replaces the IP restriction with an origin header check. Create a [request header rule](https://developers.cloudflare.com/rules/transform/request-header-modification/) for each HTTPS hostname. **Set** the static header `X-VitNode-Origin` to the private value in `/etc/vitnode-server/origin.key`. Keep it out of logs and source control. Use **Full (strict)**. Enable the proxy after opening. Direct traffic will receive 403. Check [cache exclusions and certificate renewal](/docs/dev/deployments/vps#enable-the-cloudflare-proxy).
+
+## WireGuard
+
+For an optional management tunnel, generate a client key in WireGuard. Give the wizard only its public key. Configure the client with address `10.77.0.2/32`, the printed server public key, the VPS endpoint on UDP 51820 and allowed IP `10.77.0.1/32`. Allow that UDP port at your provider. Verify a second SSH session through the tunnel before changing public SSH access. The wizard leaves firewall and SSH rules untouched.
+
+## Related
+
+- [Manage releases and backups](/docs/dev/deployments/server-operations)
+- [Plan migrations](/docs/dev/deployments/migrations)
