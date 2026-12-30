@@ -94,11 +94,17 @@ jobs:
                 const input=view.getByRole<HTMLInputElement>('combobox')
                 input.focus()
                 fireEvent.change(input,{target:{value:'@Ad'}})
+                input.setSelectionRange(3,3)
+                fireEvent.select(input)
                 fireEvent.keyDown(input,{key:'Enter'})
                 expect(input.value.trim()).toBe('@Ada')
+                // happy-dom must receive the browser's selection update after completion.
+                input.setSelectionRange(input.value.length,input.value.length)
+                fireEvent.select(input)
                 expect(input.getAttribute('aria-expanded')).toBe('false')
                 expect(view.queryByRole('option')).toBeNull()
-                // Native submission on Enter is exercised separately in Chrome.
+                fireEvent.submit(input.closest('form')!)
+                expect(view.container.querySelector('output')?.textContent?.trim()).toBe('@Ada')
               }
               if(name.endsWith('/cron-builder.tsx')){
                 expect(view.container.querySelector('input[name=schedule]')?.getAttribute('value')).toBe('0 3 * * 1')
