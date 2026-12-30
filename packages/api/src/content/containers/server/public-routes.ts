@@ -65,16 +65,11 @@ export const contentContainerFollowRoutes = <P extends string>(
     pluginId,
     readableId: async c => {
       const id = idOf(c);
-      const all = await createContentContainerService(c, {
+      const container = await createContentContainerService(c, {
         definition,
         pluginId,
-      }).list();
-      // A container under one that is gone is gone too.
-      const chain = [
-        ...contentContainerAncestors(all, id),
-        all.find(item => item.id === id),
-      ];
-      if (chain.some(item => item === undefined)) {
+      }).findById(id);
+      if (!container) {
         throw new HTTPException(404, { message: "Container not found." });
       }
       const family = definition.access.enabled

@@ -107,11 +107,16 @@ export const contentContainerTree = <
   return roots;
 };
 
-export const contentContainerAncestors = <TRow extends ContentContainerTreeRow>(
-  rows: readonly TRow[],
+/**
+ * {@link contentContainerAncestors} from an index, for a caller that asks about
+ * every row of a collection.
+ */
+export const contentContainerAncestorsIn = <
+  TRow extends ContentContainerTreeRow,
+>(
+  byId: ReadonlyMap<number, TRow>,
   id: number,
 ): TRow[] => {
-  const byId = new Map(rows.map(row => [row.id, row]));
   const ancestors: TRow[] = [];
   const seen = new Set<number>([id]);
   let parentId = byId.get(id)?.parentId ?? null;
@@ -126,6 +131,12 @@ export const contentContainerAncestors = <TRow extends ContentContainerTreeRow>(
 
   return ancestors;
 };
+
+export const contentContainerAncestors = <TRow extends ContentContainerTreeRow>(
+  rows: readonly TRow[],
+  id: number,
+): TRow[] =>
+  contentContainerAncestorsIn(new Map(rows.map(row => [row.id, row])), id);
 
 /** All a parent/child walk reads off a row. */
 type ContentContainerLinkRow = Pick<ContentContainerTreeRow, "id" | "parentId">;

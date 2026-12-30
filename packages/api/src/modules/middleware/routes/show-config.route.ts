@@ -14,26 +14,23 @@ export const routeMiddleware = buildRoute({
     },
   },
   handler: c => {
-    const sso = c.get("core").authorization.ssoAdapters;
+    const { authorization, captcha, email, integrations } = c.get("core");
 
     return c.json(
       {
         ai: { models: c.get("ai").models() },
-        integrations: c.get("core").integrations?.length ? true : undefined,
-        isEmail: !!c.get("core").email?.adapter,
-        passkeys: c.get("core").authorization.passkeys.enabled,
-        password: c.get("core").authorization.password.enabled,
-        sso: sso.map(s => ({
+        integrations: integrations?.length ? true : undefined,
+        isEmail: !!email?.adapter,
+        passkeys: authorization.passkeys.enabled,
+        password: authorization.password.enabled,
+        sso: authorization.ssoAdapters.map(s => ({
           id: s.id,
           name: s.name,
           icon: s.icon,
           brandColor: s.brandColor,
         })),
-        captcha: c.get("core").captcha
-          ? {
-              siteKey: c.get("core").captcha?.siteKey ?? "",
-              type: c.get("core").captcha?.type ?? "cloudflare_turnstile",
-            }
+        captcha: captcha
+          ? { siteKey: captcha.siteKey ?? "", type: captcha.type }
           : undefined,
       },
       200,

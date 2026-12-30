@@ -142,7 +142,7 @@ describe("auto-form helpers", () => {
       expect(result.email).toHaveProperty("type", "email");
       expect(result.email).toHaveProperty("description", "Email address");
       expect(result.email).toHaveProperty("required", true);
-      expect(result.email).toHaveProperty("pattern"); // Email pattern is generated
+      expect(result.email).toHaveProperty("pattern");
     });
 
     it("should infer password type from field name", () => {
@@ -229,7 +229,7 @@ describe("auto-form helpers", () => {
       const zodSchema = z.object({
         name: z.string(),
         email: z.string(),
-        age: z.number().optional(), // Make this optional to test the difference
+        age: z.number().optional(),
       });
 
       const jsonSchema = z.toJSONSchema(zodSchema);
@@ -247,8 +247,8 @@ describe("auto-form helpers", () => {
 
       const jsonSchema = z.toJSONSchema(zodSchema);
       const result = getZodInputParams(jsonSchema);
-      expect(result).toHaveProperty("status");
-      expect(result).toHaveProperty("priority");
+      expect(result.status).toHaveProperty("required", true);
+      expect(result.priority).toHaveProperty("required", true);
     });
 
     it("should handle array types from Zod schema", () => {
@@ -265,7 +265,6 @@ describe("auto-form helpers", () => {
       const jsonSchema = z.toJSONSchema(zodSchema);
       const result = getZodInputParams(jsonSchema);
 
-      // Simple array case
       expect(result).toHaveProperty("tags");
       expect(result.tags).toEqual({
         required: true,
@@ -276,7 +275,6 @@ describe("auto-form helpers", () => {
         },
       });
 
-      // Object array case
       expect(result).toHaveProperty("guests");
       expect(result.guests).toEqual({
         required: true,
@@ -365,7 +363,7 @@ describe("auto-form helpers", () => {
 
     it("should handle empty path", () => {
       const result = getNestedParam(testObj, "");
-      expect(result).toBeUndefined(); // Empty string path returns undefined
+      expect(result).toBeUndefined();
     });
 
     it("should handle paths with array values safely", () => {
@@ -374,7 +372,7 @@ describe("auto-form helpers", () => {
       };
 
       const result = getNestedParam(objWithArray, "items.enum");
-      expect(result).toEqual(["a", "b", "c"]); // Arrays are accessible as normal properties
+      expect(result).toEqual(["a", "b", "c"]);
     });
   });
 });

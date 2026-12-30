@@ -24,6 +24,7 @@ import {
   moderationWarningIssuedEvent,
   moderationWarningRevokedEvent,
 } from "@/events/moderation";
+import { auditDiff } from "@/lib/audit/diff";
 import { isUniqueViolation } from "@/lib/db-errors";
 import { canOnReport } from "@/lib/moderation/access";
 import { MODERATION_PERMISSIONS } from "@/lib/moderation/const";
@@ -54,6 +55,7 @@ import {
 
 import type { ReportRow } from "./reports";
 
+import { recordReportAudit } from "./audit";
 import {
   appendReportEvent,
   authorizeReport,
@@ -647,6 +649,14 @@ export const issueWarning = async (
             resolvedById: moderator.user.id,
             status: "done",
           });
+          await recordReportAudit(c, tx, report, {
+            action: "resolved",
+            changes: auditDiff({
+              after: { resolution: "action_taken", status: "done" },
+              before: { resolution: report.resolution, status: report.status },
+            }),
+            metadata: { warningId: warning.id },
+          });
           await appendReportEvent(tx, {
             actorId: moderator.user.id,
             data: { resolution: "action_taken", warningId: warning.id },
@@ -776,7 +786,7 @@ export const revokeWarning = async (
       .set({
         revokedAt: now,
         revokedById: moderator.user.id,
-        revokeReason: reason.trim(),
+        revokeReason: reason,
       })
       .where(
         and(

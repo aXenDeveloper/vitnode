@@ -26,13 +26,11 @@ export const moduleTag = (pluginId: string, modules: readonly string[]) => {
  * parents' names too. Returns the tags it assigned, in declaration order, for
  * the document's own `tags` list.
  *
- * <Callout type="warn">
  * The tag array is edited **in place**. `OpenAPIHono#route` shallow-copies each
  * registered route when a module is mounted, so by the time a plugin is built
  * the same route already sits in one registry per level of nesting - all of them
  * sharing this one array. Replacing `route.tags` would only retag the deepest
  * copy, and the mounted parents would keep serving the old tag.
- * </Callout>
  */
 export const applyModuleTags = (
   module: BaseBuildModuleReturn,

@@ -108,21 +108,7 @@ describe("contentEditorialEffects", () => {
   });
 
   it("surfaces a listener failure rather than swallowing it", async () => {
-    const { c } = harness({
-      emit: vi.fn().mockResolvedValue({
-        delivered: 0,
-        eventId: "event-1",
-        failures: [
-          {
-            error: "Service unavailable",
-            listener: "send-notification",
-            module: "notifications",
-            pluginId: OWNER,
-          },
-        ],
-        status: "delivered",
-      }),
-    });
+    const { c } = harness({ emit: withFailure() });
 
     const result = await contentEditorialEffects(c, definition, outcome(), {
       pluginId: OWNER,
@@ -132,21 +118,7 @@ describe("contentEditorialEffects", () => {
   });
 
   it("still writes the search document when the event failed", async () => {
-    const { c, search } = harness({
-      emit: vi.fn().mockResolvedValue({
-        delivered: 0,
-        eventId: "event-1",
-        failures: [
-          {
-            error: "down",
-            listener: "l",
-            module: "m",
-            pluginId: OWNER,
-          },
-        ],
-        status: "delivered",
-      }),
-    });
+    const { c, search } = harness({ emit: withFailure() });
 
     await contentEditorialEffects(c, definition, outcome(), {
       pluginId: OWNER,

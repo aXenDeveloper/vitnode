@@ -765,8 +765,6 @@ export const defineContentType = <
     publicationEnabled,
   );
 
-  // Last, because it reads the field partition the other resolvers were checked
-  // against.
   const resolvedLocalization = resolveContentLocalization({
     fields: fieldMap,
     id,
@@ -813,6 +811,7 @@ export const defineContentType = <
       defaultThreadSearch({
         delivery: resolvedDelivery,
         fields: fieldMap,
+        id,
         publicApi: resolvedPublicApi,
         publicWrite: resolvedPublicWrite,
         thread: resolvedThread,

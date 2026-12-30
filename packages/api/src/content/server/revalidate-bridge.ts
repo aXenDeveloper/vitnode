@@ -19,6 +19,7 @@ export const CONTENT_REVALIDATE_TIMESTAMP_HEADER = "x-vitnode-timestamp";
 /** Two attempts, then give up and let the tag live out its own lifetime. */
 const ATTEMPTS = 2;
 const RETRY_DELAY_MS = 250;
+const REQUEST_TIMEOUT_MS = 10_000;
 
 export interface ContentRevalidationRequest extends ContentInvalidationInput {
   mode: ContentInvalidationMode;
@@ -62,12 +63,12 @@ const originsFor = (c: Context): string[] =>
  * engine calls it after a scheduled publish/unpublish runs and after a
  * hide/unhide that changes public reachability.
  *
- * Best effort and never throws: each origin gets two attempts (a `403` is not
- * retried), authenticated with `CRON_SECRET` as a bearer token and a timestamp
- * header. Nothing is sent when the write expired no tags, no origin is
- * configured, or `CRON_SECRET` is unset, or still the default outside
- * development. Outside development, only `https` origins (or `http` on
- * localhost) are notified.
+ * Best effort and never throws: each origin gets two attempts of at most 10
+ * seconds (a `403` is not retried), authenticated with `CRON_SECRET` as a
+ * bearer token and a timestamp header. Nothing is sent when the write expired
+ * no tags, no origin is configured, or `CRON_SECRET` is unset, or still the
+ * default outside development. Outside development, only `https` origins (or
+ * `http` on localhost) are notified.
  */
 export const dispatchContentRevalidation = async (
   c: Context,
@@ -207,6 +208,7 @@ const post = async (
             [CONTENT_REVALIDATE_TIMESTAMP_HEADER]: String(Date.now()),
           },
           method: "POST",
+          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         },
       );
 
@@ -250,7 +252,6 @@ const log = async (
   try {
     await c.get("log")?.[level](text);
   } catch {
-    // The logger writes to the database, so it can fail as the request did.
     // oxlint-disable-next-line no-console
     console.error(text);
   }

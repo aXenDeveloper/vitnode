@@ -3,9 +3,10 @@ import { MAX_SEARCH_SUGGESTIONS } from "@/lib/search-suggestions";
 /**
  * A query parameter as a positive integer, or nothing.
  *
- * Postgres rejects `NaN` and an Invalid Date, which would be a `500` and a
- * `core_logs` row per request on a public, unauthenticated endpoint. A filter
- * nobody can parse is not an error; it is a filter that was not asked for.
+ * Postgres rejects `NaN`, a number past `integer` and an Invalid Date, which
+ * would be a `500` and a `core_logs` row per request on a public,
+ * unauthenticated endpoint. A filter nobody can parse is not an error; it is a
+ * filter that was not asked for.
  */
 export const positiveIntOrUndefined = (
   value: string | undefined,
@@ -14,7 +15,9 @@ export const positiveIntOrUndefined = (
 
   const parsed = Number(value);
 
-  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : undefined;
+  return Number.isInteger(parsed) && parsed > 0 && parsed <= 2_147_483_647
+    ? parsed
+    : undefined;
 };
 
 export const MAX_SEARCH_AUTHOR_IDS = 20;

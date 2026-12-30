@@ -205,7 +205,12 @@ export const removeMemberAccess = async (
     await store.revokeIfUnused(provider, grant.accountId, async () => {
       await adapter
         .revoke(grant.refreshToken ?? grant.accessToken)
-        .catch(() => undefined);
+        .catch((error: unknown) => {
+          // oxlint-disable-next-line no-console
+          console.warn(
+            `[vitnode] revoking the ${provider} access of user ${userId} failed, so the token may still work there: ${describeError(error)}`,
+          );
+        });
     });
   }
   for (const item of items)

@@ -30,7 +30,8 @@ export interface ContentNotificationRegistry {
   ) => RegisteredContentNotificationRule[];
 }
 
-const threadRootOf = (
+/** The content type `thread.rootField` points at, or `null` without a thread. */
+export const threadRootOf = (
   definition: AnyContentTypeDefinition,
 ): AnyContentTypeDefinition | null => {
   if (!definition.thread.enabled) return null;

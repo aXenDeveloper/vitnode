@@ -92,7 +92,8 @@ export const visibilityValues = (
       }
     : { hiddenAt: null, hiddenBy: null, hiddenReason: null };
 
-const toDate = (value: unknown): Date | null => {
+/** A date column as a `Date`, or `null` when it holds none. */
+export const toDate = (value: unknown): Date | null => {
   if (value instanceof Date) return value;
   if (typeof value !== "string") return null;
 

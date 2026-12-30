@@ -34,14 +34,12 @@ export const markNotificationReadRoute = buildRoute({
   handler: async c => {
     const user = requireNotificationUser(c);
     const { id } = c.req.valid("param");
-    const body = c.req.header("content-type")?.includes("application/json")
-      ? c.req.valid("json")
-      : {};
+    const { throughSeq } = c.req.valid("json");
 
     return c.json(
       await markNotificationRead(c, {
         notificationId: id,
-        throughSeq: body.throughSeq,
+        throughSeq,
         userId: user.id,
       }),
     );

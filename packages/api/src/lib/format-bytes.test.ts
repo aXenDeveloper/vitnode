@@ -31,6 +31,6 @@ describe("formatBytes", () => {
 
   it("caps at the largest known unit", () => {
     expect(formatBytes(1024 ** 5)).toBe("1 PB");
-    expect(formatBytes(1024 ** 6)).toContain("PB");
+    expect(formatBytes(1024 ** 6)).toBe("1024 PB");
   });
 });

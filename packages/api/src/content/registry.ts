@@ -586,7 +586,8 @@ export const orderableColumns = (
  *
  * - A filterable kind, from `CONTENT_FILTERABLE_FIELD_KINDS`.
  * - Not localized: such a field has no column on the row being filtered.
- * - Plus `status`, with publication: it is not a declared field.
+ * - Plus `status`, with publication, and `visibility`, with visibility: neither
+ *   is a declared field.
  *
  * Sorted, so the set is deterministic wherever it is compared or serialised.
  */

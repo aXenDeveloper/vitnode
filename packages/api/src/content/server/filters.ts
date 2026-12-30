@@ -133,11 +133,17 @@ const leadsOffSite = (src: string): boolean => {
 };
 
 /**
+ * A document of `RICH_TEXT_MAX_DEPTH` levels nests about twice as deep here,
+ * because every level is an array and a node.
+ */
+const LINK_MAX_DEPTH = 256;
+
+/**
  * Whether a field value holds a link: a full URL anywhere in it, a link mark,
  * or an image, video or attachment from another site.
  */
 export const hasLink = (value: unknown, depth = 0): boolean => {
-  if (depth > 64) return false;
+  if (depth > LINK_MAX_DEPTH) return false;
   if (typeof value === "string") return URL_IN_TEXT.test(value);
   if (Array.isArray(value)) {
     return value.some(entry => hasLink(entry, depth + 1));

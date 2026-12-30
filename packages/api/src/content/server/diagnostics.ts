@@ -1,27 +1,23 @@
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { Context } from "hono";
 
-import { and, count, eq, inArray, sql } from "drizzle-orm";
+import { count, eq, inArray, sql } from "drizzle-orm";
 
 import type { RegisteredContentModel } from "./model";
 
 import { core_content_schedules } from "../../database/content";
 import { core_search_index } from "../../database/search";
 import { normalizeContentLocale } from "../locale";
+import { logContentFailure } from "./effects-log";
 import { listContentLanguages } from "./language-resolver";
 import { contentDefinitionOf } from "./model";
-import {
-  contentTranslationPublicationColumns,
-  publicationColumns,
-  publishedCondition,
-} from "./publication";
 
 /** One locale's share of a content type's index, from every storage that has one. */
 export interface ContentSearchDriftLocale {
   canonicalHealthy: boolean;
   /** Documents the canonical `core_search_index` holds for this locale. */
   canonicalIndexed: number;
-  /** Published rows - or published translations - the database holds. */
+  /** Rows - or translations - the database holds, drafts and hidden ones included. */
   expected: number;
 
   locale: string;
@@ -50,7 +46,7 @@ export interface ContentSearchDrift {
   /** Documents `core_search_index` holds for this content type, all locales. */
   canonicalIndexedTotal: number;
   contentTypeId: string;
-  /** Published rows - or published translations - the database holds, all locales. */
+  /** Rows - or translations - the database holds, all locales. */
   expectedTotal: number;
 
   healthy: boolean;
@@ -207,7 +203,7 @@ const providerCounts = async (
     return { byLocale, canonical: false, name, total, verified: true };
   } catch (error) {
     const message = error instanceof Error ? error.message : "unknown error";
-    await logDiagnosticFailure(
+    await logContentFailure(
       c,
       `${CONTENT_DIAGNOSTICS_LOG_PREFIX} ${JSON.stringify({
         contentTypeId,
@@ -230,40 +226,25 @@ const providerCounts = async (
 /** The prefix a provider diagnostic failure is logged behind. */
 export const CONTENT_DIAGNOSTICS_LOG_PREFIX = "[content-diagnostics]";
 
-/** Logging is best effort: it writes to the database, so it can fail too. */
-const logDiagnosticFailure = async (
-  c: Context,
-  message: string,
-): Promise<void> => {
-  try {
-    await c.get("log").error(message);
-  } catch {
-    // oxlint-disable-next-line no-console
-    console.error(`[VitNode] ${message}`);
-  }
-};
-
 /**
- * How many documents this content type's rows should produce, per locale. Empty
- * without `publication`: the indexer writes nothing for it either.
+ * How many documents this content type's rows should produce, per locale. Every
+ * row counts, as in the indexer: a draft or a hidden record is indexed as a
+ * private document. Empty without `publication`: the indexer writes nothing for
+ * it either.
  */
 const expectedDocuments = async (
   c: Context,
   model: RegisteredContentModel["model"],
 ): Promise<Map<string, number>> => {
   const definition = contentDefinitionOf(model);
-  const columns = model.columns;
 
   if (!definition.publication.enabled) return new Map();
-
-  const published = publicationColumns(definition, columns);
 
   if (!definition.localization.enabled) {
     const [row] = await c
       .get("db")
       .select({ value: count() })
-      .from(model.table)
-      .where(publishedCondition(published));
+      .from(model.table);
 
     // A non-localized document is stored under an actual `''`.
     return new Map([["", row?.value ?? 0]]);
@@ -274,11 +255,6 @@ const expectedDocuments = async (
     model.translationColumns;
   if (!translationTable || !translationColumns) return new Map();
 
-  const translation = contentTranslationPublicationColumns(
-    definition,
-    translationColumns,
-  );
-
   const rows = await c
     .get("db")
     .select({
@@ -286,8 +262,6 @@ const expectedDocuments = async (
       value: count(),
     })
     .from(translationTable)
-    .innerJoin(model.table, eq(translationColumns.itemId, columns.id))
-    .where(and(publishedCondition(published), publishedCondition(translation)))
     .groupBy(translationColumns.languageId);
 
   const languages = await listContentLanguages(c);

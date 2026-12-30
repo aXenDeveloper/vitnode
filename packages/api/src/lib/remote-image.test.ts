@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { pngHeader } from "@/tests/images";
+
 import type { RemoteImageResponse, RemoteImageTransport } from "./remote-image";
 
 import {
@@ -11,17 +13,6 @@ import {
   RemoteImageError,
   sniffImageMimeType,
 } from "./remote-image";
-
-const png = (width: number, height: number, extra = 0): Uint8Array => {
-  const bytes = new Uint8Array(33 + extra);
-  bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0);
-  bytes.set([0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52], 8);
-  const view = new DataView(bytes.buffer);
-  view.setUint32(16, width);
-  view.setUint32(20, height);
-
-  return bytes;
-};
 
 const reply = (
   status: number,
@@ -106,10 +97,11 @@ describe("downloading a provider avatar", () => {
   it("returns the bytes of a real image with its sniffed type", async () => {
     const image = await download(
       "https://lh3.googleusercontent.com/a/photo",
-      async () => Promise.resolve(reply(200, { body: png(96, 96) })),
+      async () => Promise.resolve(reply(200, { body: pngHeader(96, 96) })),
     );
 
-    expect(image).toMatchObject({
+    expect(image).toEqual({
+      bytes: pngHeader(96, 96),
       height: 96,
       mimeType: "image/png",
       width: 96,
@@ -167,7 +159,7 @@ describe("downloading a provider avatar", () => {
     const transport = vi
       .fn<RemoteImageTransport>()
       .mockResolvedValueOnce(reply(301, { location: "/a/photo-large" }))
-      .mockResolvedValueOnce(reply(200, { body: png(512, 512) }));
+      .mockResolvedValueOnce(reply(200, { body: pngHeader(512, 512) }));
 
     const image = await download(
       "https://lh3.googleusercontent.com/a/photo",
@@ -197,7 +189,7 @@ describe("downloading a provider avatar", () => {
           "https://lh3.googleusercontent.com/a",
           async () =>
             Promise.resolve(
-              reply(200, { body: png(1, 1), contentLength: 5000 }),
+              reply(200, { body: pngHeader(1, 1), contentLength: 5000 }),
             ),
           1000,
         ),
@@ -207,7 +199,15 @@ describe("downloading a provider avatar", () => {
       await failure(
         download(
           "https://lh3.googleusercontent.com/a",
-          async () => Promise.resolve(reply(200, { body: png(1, 1, 2000) })),
+          async () =>
+            Promise.resolve(
+              reply(200, {
+                body: new Uint8Array([
+                  ...pngHeader(1, 1),
+                  ...new Uint8Array(2000),
+                ]),
+              }),
+            ),
           1000,
         ),
       ),
@@ -218,7 +218,7 @@ describe("downloading a provider avatar", () => {
     const transport = async () =>
       Promise.resolve(
         reply(200, {
-          body: png(1, 1),
+          body: pngHeader(1, 1),
           contentLength: REMOTE_IMAGE_MAX_BYTES + 1,
         }),
       );
@@ -250,7 +250,7 @@ describe("downloading a provider avatar", () => {
     expect(
       await failure(
         download("https://lh3.googleusercontent.com/a", async () =>
-          Promise.resolve(reply(200, { body: png(20_000, 20_000) })),
+          Promise.resolve(reply(200, { body: pngHeader(20_000, 20_000) })),
         ),
       ),
     ).toBe("unsupported_type");
@@ -279,7 +279,7 @@ describe("sniffing an image type", () => {
     expect(sniffImageMimeType(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]))).toBe(
       "image/jpeg",
     );
-    expect(sniffImageMimeType(png(1, 1))).toBe("image/png");
+    expect(sniffImageMimeType(pngHeader(1, 1))).toBe("image/png");
     expect(
       sniffImageMimeType(
         new TextEncoder().encode("RIFF\u0000\u0000\u0000\u0000WEBPVP8 "),

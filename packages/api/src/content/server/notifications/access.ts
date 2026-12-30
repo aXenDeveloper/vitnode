@@ -8,7 +8,6 @@ import type { NotificationAccessArgs } from "../../../lib/notifications/registry
 import type { EnvVitNode } from "../../../middlewares/global.middleware";
 import type { ContentSubmissionReviewScope } from "../../approvals/server/reviewers";
 import type { AnyContentTypeDefinition } from "../../types";
-import type { AnyContentModel } from "../model";
 import type { ContentNotificationAccessFilter } from "./define";
 
 import { core_content_submissions } from "../../../database/content-submissions";
@@ -25,6 +24,7 @@ import {
 import { contentIdFromKey, contentIdKey, parseContentId } from "../../ids";
 import { contentDefinitionOf, findContentModel } from "../model";
 import { isContentBaseRowPublic } from "../visibility";
+import { threadRootOf } from "./registry";
 
 /**
  * The record ids a content notification's `data` carries so its access can be
@@ -155,13 +155,6 @@ const cachedReviewScope = async (
   return await scope;
 };
 
-const rootTypeIdOf = (definition: AnyContentTypeDefinition): null | string => {
-  if (!definition.thread.enabled) return null;
-  const field = definition.fields[definition.thread.rootField];
-
-  return field?.kind === "relation" ? field.target().id : null;
-};
-
 /** Whether the thread root a notification points at is still public. */
 const isRootPublic = async (
   c: Context<EnvVitNode>,
@@ -169,9 +162,9 @@ const isRootPublic = async (
   rootId: null | string | undefined,
 ): Promise<boolean> => {
   if (!rootId) return true;
-  const rootTypeId = rootTypeIdOf(definition);
-  if (!rootTypeId) return true;
-  const root = await cachedRow(c, rootTypeId, rootId);
+  const rootType = threadRootOf(definition);
+  if (!rootType) return true;
+  const root = await cachedRow(c, rootType.id, rootId);
 
   return root !== null && isContentBaseRowPublic(root);
 };
@@ -187,9 +180,10 @@ const readersOf = async (
   contentId: number | string,
   userIds: number[],
 ): Promise<number[]> => {
-  const model = (
-    (c.get("core")?.contentModels ?? []) as { model: AnyContentModel }[]
-  ).find(entry => entry.model.definition.id === content.id)?.model;
+  const model = findContentModel(
+    c.get("core").contentModels,
+    content.id,
+  )?.model;
   if (!model || !contentAccessSourceOf(c, model)) return userIds;
 
   const itemId = parseContentId(content.idStrategy, contentId);

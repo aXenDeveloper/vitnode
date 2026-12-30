@@ -59,8 +59,8 @@ export interface ElasticsearchAdapterOptions {
 }
 
 interface EsSource {
-  /** `family:scopeId` of every access scope the item is filed in. */
   accessScopeCount?: number;
+  /** `family:scopeId` of every access scope the item is filed in. */
   accessScopes?: string[];
   authorIds?: number[];
   containerId: null | number;

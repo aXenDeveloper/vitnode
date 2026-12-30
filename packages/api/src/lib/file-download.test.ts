@@ -1,6 +1,6 @@
 import type { Context } from "hono";
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { EnvVitNode } from "../middlewares/global.middleware";
 
@@ -44,6 +44,10 @@ beforeEach(() => {
   getUrl.mockClear();
   answers("bytes", { status: 200 });
   vi.stubGlobal("fetch", upstreamFetch);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
 describe("fetching the object", () => {
@@ -169,8 +173,7 @@ describe("the content length", () => {
   });
 
   it("forwards a reported zero, which is a length and not an absence", async () => {
-    // `"0"` is a non-empty string, so the guard lets it through - the same
-    // answer the routes gave before they shared this helper.
+    // Only a missing size leaves the header off.
     answers("", { headers: { "content-length": "0" }, status: 200 });
     const { context: c, headers } = context();
 

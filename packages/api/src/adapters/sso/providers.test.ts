@@ -56,6 +56,7 @@ beforeAll(async () => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -1054,7 +1055,6 @@ describe("OpenID Connect providers", () => {
       await adapter.fetchToken("c", CONTEXT);
       vi.setSystemTime(Date.now() + 23.5 * 60 * 60_000);
       await adapter.fetchToken("c", CONTEXT);
-      vi.useRealTimers();
 
       const secrets = calls.map(call => call.body?.get("client_secret"));
       expect(secrets[0]).toBe(secrets[1]);

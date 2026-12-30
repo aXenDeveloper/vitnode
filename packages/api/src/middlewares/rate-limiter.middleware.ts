@@ -282,7 +282,6 @@ export const rateLimiterMiddleware = (
   }
 
   if (CONFIG.node_development) {
-    // In development, we disable the rate limiter for easier testing
     const skip: MiddlewareHandler = async (_c, next) => {
       await next();
     };

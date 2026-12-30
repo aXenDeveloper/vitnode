@@ -21,6 +21,7 @@ import { buildNotificationType } from "../../../lib/notifications/registry";
 import { contentContainerFieldOf } from "../../containers/association";
 import { ContentEngineError } from "../../errors";
 import { contentNotificationAccess } from "./access";
+import { threadRootOf } from "./registry";
 
 /**
  * When a content notification rule runs.
@@ -140,8 +141,9 @@ interface ContentNotificationPresetBase {
   /**
    * Phosphor icon name in kebab case shown next to the type on the preferences
    * page and in the AdminCP. Defaults to `"chat-circle-dots"` for
-   * `threadReply`, `"gavel"` for `moderationDecision` and `"hourglass"` for
-   * `approvalPending`.
+   * `threadReply`, `"bell-ringing"` for `containerPublication`, `"user"` for
+   * `authorPublication`, `"gavel"` for `moderationDecision` and `"hourglass"`
+   * for `approvalPending`.
    */
   icon?: string;
   /**
@@ -1019,21 +1021,17 @@ export function buildContentNotifications<
 
       const rootFollowers = rule.recipients.rootFollowers === true;
       if (rootFollowers) {
-        if (!root?.follow.enabled) {
+        if (!root.follow.enabled) {
           fail(
             content.id,
-            `rule "${key}" sets \`recipients.rootFollowers\`, so the root "${root?.id}" needs \`follow: true\`.`,
+            `rule "${key}" sets \`recipients.rootFollowers\`, so the root "${root.id}" needs \`follow: true\`.`,
           );
         }
-        const threadRoot = content.thread.enabled
-          ? content.fields[content.thread.rootField]
-          : undefined;
-        const threadRootId =
-          threadRoot?.kind === "relation" ? threadRoot.target().id : undefined;
-        if (threadRootId !== root?.id) {
+        const threadRootId = threadRootOf(content)?.id;
+        if (threadRootId !== root.id) {
           fail(
             content.id,
-            `rule "${key}" sets \`recipients.rootFollowers\` on "${root?.id}", but \`thread.root\` points at "${threadRootId}".`,
+            `rule "${key}" sets \`recipients.rootFollowers\` on "${root.id}", but \`thread.root\` points at "${threadRootId}".`,
           );
         }
         if (!rule.messages.followed) {
@@ -1046,7 +1044,7 @@ export function buildContentNotifications<
 
       const issues = [
         userFieldIssue(content, rule.recipients.authorField),
-        rule.recipients.rootAuthorField === undefined || !root
+        rule.recipients.rootAuthorField === undefined
           ? null
           : userFieldIssue(root, rule.recipients.rootAuthorField),
       ].filter(issue => issue !== null);
@@ -1065,18 +1063,17 @@ export function buildContentNotifications<
         defaults,
         description: messages.description,
         email,
-        follow:
-          rootFollowers && root
-            ? ({ data }) =>
-                data.followSince
-                  ? {
-                      contentTypeId: root.id,
-                      itemId: data.rootId,
-                      only: data.relation === "followed",
-                      since: new Date(data.followSince),
-                    }
-                  : null
-            : undefined,
+        follow: rootFollowers
+          ? ({ data }) =>
+              data.followSince
+                ? {
+                    contentTypeId: root.id,
+                    itemId: data.rootId,
+                    only: data.relation === "followed",
+                    since: new Date(data.followSince),
+                  }
+                : null
+          : undefined,
         grouping: rule.grouping
           ? {
               key: ({ data }) => `${data.rootId}:${data.relation}`,

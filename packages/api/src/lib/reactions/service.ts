@@ -1,6 +1,6 @@
 import type { Context } from "hono";
 
-import { and, eq, gte, inArray, max, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, max, sql } from "drizzle-orm";
 
 import type { ContentDatabase } from "@/content/server/service";
 
@@ -327,7 +327,8 @@ const addReputation = async (
   deltas: Map<number, number>,
 ): Promise<{ delta: number; total: number; userId: number }[]> => {
   const changed: { delta: number; total: number; userId: number }[] = [];
-  for (const [userId, delta] of deltas) {
+  // In id order, so two writes can't wait for each other's members.
+  for (const [userId, delta] of [...deltas].sort(([a], [b]) => a - b)) {
     if (delta === 0) continue;
     const [row] = await tx
       .update(core_users)
@@ -504,11 +505,19 @@ export const addReaction = async (
 
   const outcome = await c.get("db").transaction(async (tx: ContentDatabase) => {
     await lockTarget(tx, target, id);
+    // The author too, in id order: two members who react to each other at once
+    // would otherwise each hold the row the other one needs.
     await tx
       .select({ id: core_users.id })
       .from(core_users)
-      .where(eq(core_users.id, user.id))
-      .for("update");
+      .where(
+        inArray(
+          core_users.id,
+          targetAuthorId === null ? [user.id] : [user.id, targetAuthorId],
+        ),
+      )
+      .orderBy(asc(core_users.id))
+      .for("no key update");
 
     const mine = await tx
       .select({
@@ -758,6 +767,7 @@ export const deleteReactions = async (
   const reputation = await c
     .get("db")
     .transaction(async (tx: ContentDatabase) => {
+      await lockReactionTargets(tx, target, ids);
       const removed = await tx
         .delete(core_reactions_entries)
         .where(reactionEntriesWhere(target, ids))

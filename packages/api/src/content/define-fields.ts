@@ -453,7 +453,7 @@ export const assertSlugSources = (
       );
     }
 
-    if (fieldValue.idPrefix === true && idStrategy !== "uuid") {
+    if (fieldValue.idPrefix === true) {
       // The largest id, its `-`, and at least one character of the title.
       const largestId =
         idStrategy === "bigint"

@@ -32,7 +32,7 @@ export interface PageLayoutSave {
 
 type PageLayoutDatabase = Omit<Context["var"]["db"], "$client">;
 
-const quoted = (values: readonly string[]): string =>
+export const quoted = (values: readonly string[]): string =>
   values.map(value => JSON.stringify(value)).join(", ");
 
 const describeStored = (value: unknown): string => {

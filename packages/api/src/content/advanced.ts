@@ -32,15 +32,8 @@ import {
   partitionContentStorage,
 } from "./paths";
 
-const emptyAdvanced: ResolvedContentAdvancedConfig = {
-  junctions: [],
-  leaves: [],
-  repeatables: [],
-};
-
 /** The disabled default, for a content type with no advanced field. */
 export const contentAdvancedDisabled = (): ResolvedContentAdvancedConfig => ({
-  ...emptyAdvanced,
   junctions: [],
   leaves: [],
   repeatables: [],
@@ -119,7 +112,7 @@ const assertLeafFields = ({
 
     if (reserved.includes(leaf)) {
       throw new ContentEngineError(
-        `Leaf "${container}.${leaf}" collides with a generated column. The ${kind === "group" ? "junction" : "child"} table always carries ${reserved.join(", ")}. Rename the leaf.`,
+        `Leaf "${container}.${leaf}" collides with a generated column. The child table always carries ${reserved.join(", ")}. Rename the leaf.`,
         { contentTypeId: id },
       );
     }

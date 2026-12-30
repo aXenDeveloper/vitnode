@@ -290,11 +290,15 @@ const finishRevocation = async (
       if (attempt < CLEANUP_ATTEMPTS) continue;
       // The step that failed may have come before the sockets were closed.
       c.get("realtime")?.closeUserConnections(revoked.scope.userId);
-      await c
-        .get("log")
-        ?.error(
-          `Account hold: clean-up after revoking the sessions of user ${revoked.scope.userId} failed. ${describeError(error)}`,
-        );
+      try {
+        await c
+          .get("log")
+          ?.error(
+            `Account hold: clean-up after revoking the sessions of user ${revoked.scope.userId} failed. ${describeError(error)}`,
+          );
+      } catch {
+        // The logger writes to the same database; nothing more to do.
+      }
 
       return;
     }

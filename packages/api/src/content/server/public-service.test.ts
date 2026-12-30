@@ -220,12 +220,11 @@ describe("the published invariant", () => {
 
     await service.findMany();
 
-    expect(opsOf(calls, "where").length).toBeGreaterThan(0);
-    expect(
-      opsOf(calls, "where").some(condition =>
-        dialect.sqlToQuery(condition as never).sql.includes(PREDICATE),
-      ),
-    ).toBe(true);
+    const wheres = opsOf(calls, "where");
+    expect(wheres).toHaveLength(2);
+    for (const condition of wheres) {
+      expect(dialect.sqlToQuery(condition as never).sql).toContain(PREDICATE);
+    }
   });
 
   it("cannot be turned off by a caller", async () => {
@@ -404,12 +403,17 @@ describe("search", () => {
 });
 
 describe("ordering", () => {
+  const orderedBy = (calls: RecordedCall[]) =>
+    dialect.sqlToQuery(opsOf(calls, "orderBy")[0] as never).sql;
+
   it("accepts a column from the public allowlist", async () => {
     const { calls, service } = publicService([[{ count: 0 }], []]);
 
     await service.findMany({ orderBy: { column: "title", order: "asc" } });
 
-    expect(opsOf(calls, "orderBy")).toHaveLength(1);
+    expect(orderedBy(calls)).toBe(
+      '"test_posts"."title" asc, "test_posts"."id" asc',
+    );
   });
 
   it("rejects a column the public allowlist does not name", async () => {
@@ -434,7 +438,9 @@ describe("ordering", () => {
 
     await service.findMany();
 
-    expect(opsOf(calls, "orderBy")).toHaveLength(1);
+    expect(orderedBy(calls)).toBe(
+      '"test_posts"."publishedAt" desc, "test_posts"."id" desc',
+    );
   });
 });
 

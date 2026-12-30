@@ -394,7 +394,7 @@ export class AiRunner {
     try {
       await this.c.get("events").emit(event, payload);
     } catch {
-      return;
+      /* a run is settled whether or not its event goes out */
     }
   }
 
@@ -517,7 +517,7 @@ export class AiRunner {
           `[AI] ${model.definition.id} (${model.providerModelId}) failed: ${describeError(error)}`,
         );
     } catch {
-      return;
+      /* the failed call still has to be recorded */
     }
   }
 

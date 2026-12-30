@@ -31,7 +31,10 @@ import {
   expandContentContainerScope,
   resolveContentRowContainer,
 } from "../../containers/server/policy";
-import { contentContainerAncestors } from "../../containers/tree";
+import {
+  contentContainerAncestors,
+  contentContainerAncestorsIn,
+} from "../../containers/tree";
 import { parseContentId } from "../../ids";
 import { contentDefinitionOf } from "../../server/model";
 import { isContentBaseRowPublic } from "../../server/visibility";
@@ -609,6 +612,7 @@ export const contentSubmissionFilters = async (
             asc(core_content_containers.id),
           );
 
+  const byId = new Map(rows.map(row => [row.id, row]));
   const covered = (definitionId: string, id: number) =>
     types.some(
       entry =>
@@ -621,7 +625,7 @@ export const contentSubmissionFilters = async (
       .filter(row => covered(row.definitionId, row.id))
       .map(row => ({
         definitionId: row.definitionId,
-        depth: contentContainerAncestors(rows, row.id).length + 1,
+        depth: contentContainerAncestorsIn(byId, row.id).length + 1,
         id: row.id,
         name: row.name,
       })),

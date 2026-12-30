@@ -237,7 +237,6 @@ const deliverNotificationEmail = async (
   const { locale, t } = await translator(user.language);
   const emailModel = c.get("email");
   const commonProps = {
-    actionLabel: t("core.notifications.email.action"),
     preferencesLabel: t("core.notifications.email.preferences"),
     preferencesUrl: preferencesUrl(),
   };
@@ -272,7 +271,7 @@ const deliverNotificationEmail = async (
   const preferences = user.preferences ?? {};
   const dropped: number[] = [];
   const replan: number[] = [];
-  const kept: { event: NotificationEventRow; receipt: ClaimedReceipt }[] = [];
+  const kept: NotificationEventRow[] = [];
 
   // Read now, not when it was queued: an unfollow, a re-follow after the
   // event or a changed follow mode applies to email still waiting.
@@ -302,19 +301,22 @@ const deliverNotificationEmail = async (
     } else if (handledByUser.has(receipt.eventId)) {
       dropped.push(receipt.eventId);
     } else {
-      kept.push({ event: receipt.event, receipt });
+      kept.push(receipt.event);
     }
   }
 
   const actors = await loadActors(
     c,
-    kept.map(entry => entry.event.actorId).filter(id => id !== null),
+    kept.map(event => event.actorId).filter(id => id !== null),
   );
-  const entries: (NotificationEmailEntry & { subject: string })[] = [];
+  const entries: (NotificationEmailEntry & {
+    actionLabel?: string;
+    subject: string;
+  })[] = [];
 
   // Every entry's plugin `access` hook at once; `Promise.all` keeps the order.
   const presentedEntries = await Promise.all(
-    kept.map(async ({ event }) => {
+    kept.map(async event => {
       const resolved = resolveEvent(c, event);
       if (!resolved) return { event, presented: null };
 
@@ -352,6 +354,7 @@ const deliverNotificationEmail = async (
     }
 
     entries.push({
+      actionLabel: presented.actionLabel,
       body: presented.body,
       subject: presented.subject,
       title: presented.title,
@@ -378,6 +381,9 @@ const deliverNotificationEmail = async (
       createElement(NotificationEmailTemplate, {
         ...props,
         ...commonProps,
+        actionLabel:
+          (entries.length === 1 ? first.actionLabel : undefined) ??
+          t("core.notifications.email.action"),
         entries: shown,
         heading: isDigest
           ? t(`core.notifications.email.digest_heading_${delivery.mode}`)

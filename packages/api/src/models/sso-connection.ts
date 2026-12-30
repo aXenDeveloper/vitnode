@@ -24,7 +24,6 @@ import {
   bindAuthProof,
   lockEligibleAccount,
 } from "@/lib/account-holds/auth-state";
-import { CONFIG } from "@/lib/config";
 import { describeError } from "@/lib/error-details";
 import { profileTextRefusal } from "@/lib/moderation/spam/profile";
 import { skipsWordFilter } from "@/lib/moderation/spam/trust";
@@ -221,7 +220,7 @@ export class SsoConnectionModel {
 
       return "updated";
     } catch (error) {
-      this.warn("avatar import", error);
+      await this.warn("avatar import", error);
 
       return "failed";
     }
@@ -311,7 +310,7 @@ export class SsoConnectionModel {
       if (error instanceof SSOCancelledError) {
         throw new SsoConnectionError("access_denied", 400);
       }
-      this.warn("provider request", error);
+      await this.warn("provider request", error);
       throw new SsoConnectionError("provider_error", 502);
     }
   }
@@ -382,13 +381,14 @@ export class SsoConnectionModel {
     );
   }
 
-  private warn(step: string, error: unknown) {
-    if (!CONFIG.node_development) return;
-
-    // oxlint-disable-next-line no-console
-    console.warn(
-      `\x1b[34m[VitNode]\x1b[0m \x1b[33mSSO connection ${step} failed:\x1b[0m ${describeError(error)}`,
-    );
+  private async warn(step: string, error: unknown) {
+    try {
+      await this.c
+        .get("log")
+        .warn(`SSO connection ${step} failed: ${describeError(error)}`);
+    } catch {
+      // The logger writes to the same database; nothing more to do.
+    }
   }
 
   async afterSignIn({
@@ -431,7 +431,7 @@ export class SsoConnectionModel {
         trigger: "sign_in",
       });
     } catch (error) {
-      this.warn("sign-in sync", error);
+      await this.warn("sign-in sync", error);
     }
   }
 
@@ -797,7 +797,7 @@ export class SsoConnectionModel {
         userId,
       });
     } catch (error) {
-      this.warn("plugin permission removal", error);
+      await this.warn("plugin permission removal", error);
     }
   }
 

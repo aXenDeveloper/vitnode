@@ -3,7 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { SearchIndexerConfig } from "@/models/search";
 
-import { clearSearchDebugAdminRoute } from "./clear-search.route";
+import {
+  clearSearchDebugAdminRoute,
+  zodClearSearchSchema,
+} from "./clear-search.route";
 import { rebuildSearchDebugAdminRoute } from "./rebuild-search.route";
 
 const indexer = (itemType: string): SearchIndexerConfig => ({
@@ -175,7 +178,10 @@ describe("POST /search/clear", () => {
 
     await clearSearchDebugAdminRoute.handler(c);
 
-    expect(cleared).not.toContain(undefined);
+    expect(cleared).toEqual(["removed.collection"]);
+    for (const body of [{}, { itemType: "" }]) {
+      expect(zodClearSearchSchema.safeParse(body).success).toBe(false);
+    }
   });
 
   it("writes a neutral audit warning", async () => {

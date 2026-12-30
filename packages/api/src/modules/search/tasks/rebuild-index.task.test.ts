@@ -94,9 +94,9 @@ const harness = (indexers: SearchIndexerConfig[]) => {
 
 describe("rebuild-search-index", () => {
   it("keeps paging after a page that produced no documents", async () => {
-    // The regression: every row on page 1 is rejected by the mapper. Treating an
-    // empty document array as end-of-source would stop here and never index the
-    // valid row on page 2.
+    // Every row on page 1 is rejected by the mapper. Treating an empty document
+    // array as end-of-source would stop here and never index the valid row on
+    // page 2.
     const { config, offsets } = scriptedIndexer({
       itemType: "test.searchable",
       pages: [
@@ -360,10 +360,7 @@ describe("rebuild-search-index", () => {
     expect(indexed.flat().map(doc => doc.itemId)).toEqual([1]);
   });
 
-  it("does not loop forever on a broken indexer", async () => {
-    // A page that reports rows but never advances past them would spin. The
-    // cursor is the indexer's own `itemsRead`, so this asserts the loop is driven
-    // by data rather than by a fixed page size.
+  it("reads on after a short page, and stops at the first one without rows", async () => {
     const load = vi.fn(
       async (_c: Context, offset: number) =>
         await Promise.resolve(

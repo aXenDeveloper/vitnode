@@ -11,6 +11,7 @@ import { isStaff } from "../../lib/check-staff-permission";
 import { queueRecordAutoTranslations } from "../../lib/content-translation/service";
 import { describeError } from "../../lib/error-details";
 import { contentIdKey } from "../ids";
+import { logContentFailure } from "./effects-log";
 
 const TRANSLATING_ACTIONS: ReadonlySet<ContentEventAction> = new Set([
   "created",
@@ -79,11 +80,11 @@ export const queueContentAutoTranslations = (
         ids: [contentIdKey(contentId)],
         writerId: await limitedWriterId(c),
       }))().catch(async (error: unknown) => {
-      await c
-        .get("log")
-        ?.warn(
-          `[Content translation] ${definition.id}: translations of a written record were not queued (${describeError(error)}). Readers queue them on demand.`,
-        );
+      await logContentFailure(
+        c,
+        `[Content translation] ${definition.id}: translations of a written record were not queued (${describeError(error)}). Readers queue them on demand.`,
+        "warn",
+      );
     }),
   );
 };

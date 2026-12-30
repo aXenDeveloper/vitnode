@@ -36,6 +36,7 @@ import {
   isEmailConfigured,
   isPushConfigured,
   loadNotificationSettings,
+  logNotificationError,
   sendNotificationStates,
 } from "./shared";
 
@@ -236,7 +237,18 @@ const processBatch = async (
   const policy = settings.policies.get(definition.id);
   // A follow is read again for every batch: a member who unfollowed, or
   // followed only after the event, gets nothing through it.
-  const followContext = notificationFollowContextOf(registered, event, data);
+  const followContext = notificationFollowContextOf(
+    registered,
+    event,
+    data,
+    error => {
+      void logNotificationError(
+        c,
+        `The follow hook of "${definition.id}" failed, so follows were not applied`,
+        error,
+      );
+    },
+  );
   const followOf = followContext
     ? await loadActiveFollows(tx, {
         contexts: [followContext],

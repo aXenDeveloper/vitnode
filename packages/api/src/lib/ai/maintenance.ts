@@ -186,8 +186,34 @@ export const applyAiCostAdjustment = async (
 export const reconcileAiCosts = async (
   db: AiDatabase,
   adapters: AiProviderAdapter[],
-  { limit = 50, now = new Date() }: { limit?: number; now?: Date } = {},
+  {
+    limit = 50,
+    now = new Date(),
+    onLookupError,
+  }: {
+    limit?: number;
+    now?: Date;
+    /** Told about each failed `lookupCost`; the call is tried again later. */
+    onLookupError?: (error: unknown) => void;
+  } = {},
 ): Promise<number> => {
+  const unreconciled = and(
+    inArray(core_ai_calls.costSource, ["pricing", "unknown"]),
+    isNotNull(core_ai_calls.providerRequestId),
+    isNull(core_ai_calls.reconciledAt),
+    lt(core_ai_calls.startedAt, new Date(now.getTime() - 60_000)),
+    gt(core_ai_calls.startedAt, new Date(now.getTime() - 7 * 86_400_000)),
+  );
+  const rows = await db
+    .selectDistinct({ provider: core_ai_calls.provider })
+    .from(core_ai_calls)
+    .where(unreconciled);
+  const providers = rows.flatMap(({ provider }) =>
+    resolveProviderAdapter(adapters, provider).lookupCost ? [provider] : [],
+  );
+  if (providers.length === 0) return 0;
+
+  // In random order, so calls whose lookup keeps failing can't fill every batch.
   const candidates = await db
     .select({
       id: core_ai_calls.id,
@@ -195,15 +221,8 @@ export const reconcileAiCosts = async (
       providerRequestId: core_ai_calls.providerRequestId,
     })
     .from(core_ai_calls)
-    .where(
-      and(
-        inArray(core_ai_calls.costSource, ["pricing", "unknown"]),
-        isNotNull(core_ai_calls.providerRequestId),
-        isNull(core_ai_calls.reconciledAt),
-        lt(core_ai_calls.startedAt, new Date(now.getTime() - 60_000)),
-        gt(core_ai_calls.startedAt, new Date(now.getTime() - 7 * 86_400_000)),
-      ),
-    )
+    .where(and(unreconciled, inArray(core_ai_calls.provider, providers)))
+    .orderBy(sql`random()`)
     .limit(limit);
 
   let adjusted = 0;
@@ -214,7 +233,8 @@ export const reconcileAiCosts = async (
     let billed: Decimal | null;
     try {
       billed = await adapter.lookupCost(call.providerRequestId);
-    } catch {
+    } catch (error) {
+      onLookupError?.(error);
       continue;
     }
     if (billed !== null) {

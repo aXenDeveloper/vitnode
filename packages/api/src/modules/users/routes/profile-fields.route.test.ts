@@ -232,7 +232,7 @@ describe("PATCH /me with custom answers", () => {
   });
 
   it("answers 409 for a stale form and saves nothing", async () => {
-    const { patch } = await setup();
+    const { patch, rows } = await setup();
     const response = await patch({
       profileFields: {
         revision: "0-00000000",
@@ -241,6 +241,9 @@ describe("PATCH /me with custom answers", () => {
     });
 
     expect(response.status).toBe(409);
+    expect(
+      rows(core_profile_field_values).find(row => row.fieldId === 1)?.value,
+    ).toBe("https://a.example/");
   });
 
   it("makes every custom field read-only when a role locks personal information", async () => {
@@ -252,6 +255,7 @@ describe("PATCH /me with custom answers", () => {
       },
     });
 
+    expect(response.status).toBe(422);
     expect(await response.json()).toMatchObject({
       fields: [{ code: "not_editable", fieldId: 1 }],
     });

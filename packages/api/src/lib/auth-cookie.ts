@@ -9,8 +9,8 @@ const authCookieOptions = (c: Context): CookieOptions => {
   const { cookieDomain, cookieSecure } = c.get("core").authorization;
 
   return {
-    // `undefined` emits no `Domain` attribute at all, which is the host-only
-    // default described above - not a domain of `"undefined"`.
+    // `undefined` emits no `Domain` attribute at all, which makes the cookie
+    // host-only.
     domain: cookieDomain,
     httpOnly: true,
     path: "/",

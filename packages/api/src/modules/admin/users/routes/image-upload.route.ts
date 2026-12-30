@@ -9,7 +9,7 @@ import { resolveUserImagePolicy, zodUserImageKind } from "@/lib/user-images";
 import { fileBody, json } from "@/modules/openapi";
 
 import { assertCanEditAdminTarget } from "../lib/assert-edit-user-permission";
-import { userNotFoundResponse } from "../lib/target-user";
+import { parseEntityId, userNotFoundResponse } from "../lib/target-user";
 
 export const uploadUserImageAdminRoute = buildRoute({
   adminStaffPermission: coreStaffPermissions.admin.users.canEdit,
@@ -44,8 +44,8 @@ export const uploadUserImageAdminRoute = buildRoute({
     const { id, kind } = c.req.valid("param");
     const { file } = c.req.valid("form");
 
-    const userId = Number(id);
-    if (!Number.isInteger(userId)) {
+    const userId = parseEntityId(id);
+    if (userId === null) {
       return c.json({ error: "User not found" }, 404);
     }
 

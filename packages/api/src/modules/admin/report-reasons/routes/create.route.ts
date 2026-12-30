@@ -57,6 +57,7 @@ export const createReportReasonAdminRoute = buildRoute({
           requiresDetails: body.requiresDetails,
         })
         .returning({ id: core_moderation_report_reasons.id });
+      await saveReasonWords(tx, row.id, body);
 
       await writeAuditLog(
         c,
@@ -82,7 +83,6 @@ export const createReportReasonAdminRoute = buildRoute({
     });
     if (!created) return c.json({ error: "limit_reached" }, 409);
 
-    await saveReasonWords(c, created.id, body);
     await c
       .get("events")
       .emit(moderationReportReasonCreatedEvent, { code, reasonId: created.id });

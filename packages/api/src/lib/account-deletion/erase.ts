@@ -185,7 +185,7 @@ export const eraseAccount = async (
       await db
         .update(core_users_deletions)
         .set({ status: "failed" })
-        .where(eq(core_users_deletions.id, deletionId));
+        .where(openRequest);
     }
 
     await c

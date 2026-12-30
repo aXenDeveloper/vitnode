@@ -4,6 +4,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
 import { core_files } from "@/database/files";
+import { describeError } from "@/lib/error-details";
 import {
   REACTION_IMAGE_MIME_TYPES,
   REACTIONS_LIMITS,
@@ -69,9 +70,8 @@ export const storeReactionImage = async (
   const mimeType = FORMATS[format];
   const animated = (metadata.pages ?? 1) > 1;
   const side = REACTIONS_LIMITS.imageMaxSide;
-  const width = metadata.width ?? null;
-  const height = metadata.pageHeight ?? metadata.height ?? null;
-  const tooBig = (width ?? 0) > side || (height ?? 0) > side;
+  const height = metadata.pageHeight ?? metadata.height;
+  const tooBig = metadata.width > side || height > side;
 
   const body = tooBig
     ? await sharp(input, { animated: true })
@@ -82,8 +82,8 @@ export const storeReactionImage = async (
   const scaled = tooBig
     ? await sharp(body, { animated: true }).metadata()
     : metadata;
-  const finalWidth = scaled.width ?? width;
-  const finalHeight = scaled.pageHeight ?? scaled.height ?? height;
+  const finalWidth = scaled.width;
+  const finalHeight = scaled.pageHeight ?? scaled.height;
   const baseName = file.name.replace(/\.[^.]+$/, "") || "reaction";
   const storage = c.get("storage");
 
@@ -198,13 +198,29 @@ export const deleteReactionFiles = async (
   ids: readonly (null | number)[],
 ): Promise<void> => {
   const storage = c.get("storage");
+  const logFailure = async (error: unknown) => {
+    await c
+      .get("log")
+      .warn(
+        `[Reactions] Unused image files were not deleted: ${describeError(error)}`,
+      )
+      .catch(() => undefined);
+  };
   const sources = await reactionFileSources(
     c,
     ids.filter(id => id !== null),
-  ).catch(() => new Map<number, unknown>());
+  ).catch(async (error: unknown) => {
+    await logFailure(error);
+
+    return new Map<number, unknown>();
+  });
   await Promise.all(
     [...sources.keys()].map(async id =>
-      storage.deleteFile(id).catch(() => undefined),
+      storage.deleteFile(id).catch(async (error: unknown) => {
+        // Another reaction still uses the file.
+        if (error instanceof HTTPException && error.status === 409) return;
+        await logFailure(error);
+      }),
     ),
   );
 };

@@ -62,6 +62,7 @@ import {
   zodContentFileReferenceRejection,
 } from "../files";
 import {
+  CONTENT_SERIAL_MAX,
   contentIdKey,
   contentIdSchema,
   contentRelationStrategy,
@@ -422,7 +423,6 @@ export const buildContentRoutes = <
 
   const previewEnabled = definition.editorial.preview.enabled;
 
-  const previewSecret = contentPreviewSecret;
   const previewUrl = (
     c: Context,
     token: string,
@@ -436,7 +436,6 @@ export const buildContentRoutes = <
       slug: target.slug,
       token,
     });
-  const assertPreviewIsServable = assertContentPreviewIsServable;
 
   const list = buildRoute({
     pluginId,
@@ -1689,14 +1688,6 @@ export const buildContentRoutes = <
     },
   });
 
-  /**
-   * Mints a preview link for the record's newest revision. `can_view` is
-   * enough, as a preview shows what the public route would; from there on the
-   * link itself is the credential.
-   *
-   * Minted on demand, never with the list payload: a table of 25 rows must not
-   * be 25 live bearer tokens for unpublished records in a browser's memory.
-   */
   const livePreviewPeople = buildRoute({
     pluginId,
     adminStaffPermission: staffPermission(CONTENT_PERMISSIONS.view),
@@ -1737,6 +1728,14 @@ export const buildContentRoutes = <
     },
   });
 
+  /**
+   * Mints a preview link for the record's newest revision. `can_view` is
+   * enough, as a preview shows what the public route would; from there on the
+   * link itself is the credential.
+   *
+   * Minted on demand, never with the list payload: a table of 25 rows must not
+   * be 25 live bearer tokens for unpublished records in a browser's memory.
+   */
   const previewToken = buildRoute({
     pluginId,
     adminStaffPermission: staffPermission(CONTENT_PERMISSIONS.view),
@@ -1758,7 +1757,7 @@ export const buildContentRoutes = <
     handler: async c => {
       // Before the lookup, so a misconfigured install answers the same way for
       // a record that exists and one that does not.
-      assertPreviewIsServable();
+      assertContentPreviewIsServable();
 
       const id = contentIdentifier(c, definition);
 
@@ -1794,7 +1793,7 @@ export const buildContentRoutes = <
         locale: target.locale,
         pluginId,
         revisionId: latest?.id ?? 0,
-        secret: await previewSecret(c),
+        secret: await contentPreviewSecret(c),
         translationRevisionId,
         version: latest?.version ?? (typeof version === "number" ? version : 1),
       });
@@ -1955,7 +1954,11 @@ export const buildContentRoutes = <
       handler: async c => {
         const id = contentIdentifier(c, definition);
         const scheduleId = Number(c.req.param("scheduleId"));
-        if (!Number.isInteger(scheduleId) || scheduleId <= 0) {
+        if (
+          !Number.isInteger(scheduleId) ||
+          scheduleId <= 0 ||
+          scheduleId > CONTENT_SERIAL_MAX
+        ) {
           throw new HTTPException(400, {
             message: "Invalid schedule identifier.",
           });

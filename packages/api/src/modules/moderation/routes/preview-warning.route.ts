@@ -4,6 +4,8 @@ import { HTTPException } from "hono/http-exception";
 
 import { buildRoute } from "@/builders";
 import { core_moderation_warnings } from "@/database/warnings";
+import { canOnReport } from "@/lib/moderation/access";
+import { MODERATION_PERMISSIONS } from "@/lib/moderation/const";
 import {
   WARNING_PERMISSIONS,
   WARNING_THRESHOLD_ACTIONS,
@@ -137,7 +139,18 @@ export const previewWarningRoute = buildRoute({
             WARNING_PERMISSIONS.overrideExpiration,
           ),
           resolveReport:
-            draft.report !== null && draft.report.status !== "done",
+            draft.report !== null &&
+            draft.report.status !== "done" &&
+            canOnReport(
+              c,
+              moderator.set,
+              {
+                pluginId: draft.report.pluginId,
+                scopeId: draft.report.scopeId,
+                targetType: draft.report.targetType,
+              },
+              MODERATION_PERMISSIONS.manageReports,
+            ),
           viewWarnings: hasWarningPermission(
             moderator.set,
             WARNING_PERMISSIONS.view,

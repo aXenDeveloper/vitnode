@@ -144,7 +144,10 @@ import {
 } from "./revision-snapshot";
 import { createContentRevisionsModel } from "./revisions-model";
 import { createContentSchedulesModel } from "./schedules-model";
-import { assertContentThreadPlacement } from "./thread";
+import {
+  assertContentThreadPlacement,
+  ContentThreadPlacementError,
+} from "./thread";
 import { deleteContentViews } from "./views";
 import {
   isContentBaseRowPublic,
@@ -562,7 +565,6 @@ export const createContentEditorialService = <
     row: Record<string, unknown>,
   ): Record<string, unknown> => ({
     ...row,
-    publishedAt: row.publishedAt,
     status: operation === "publish" ? "draft" : "published",
   });
 
@@ -1565,6 +1567,7 @@ export const createContentEditorialService = <
         }
 
         const patch = withUpdateSlugs(prepared.patch, { id });
+        const changedPaths = diffChangedPaths(fields, current, patch);
 
         // A restore's file ids come from the past, so a rejection means the
         // field's rules changed since: "this version no longer fits", the 422 a
@@ -1574,6 +1577,19 @@ export const createContentEditorialService = <
           await assertContentFileReferences(c, definition, patch, tx, {
             existing: async () => Promise.resolve(patch),
           });
+          // The replies around it may have moved since that revision. Only for a
+          // restore that moves the reply: a lowered `maxDepth` must not keep an
+          // old text from coming back.
+          await assertContentThreadPlacement(
+            tx,
+            { columns, definition, table },
+            {
+              id,
+              values: Object.fromEntries(
+                changedPaths.map(path => [path, patch[path]]),
+              ),
+            },
+          );
           await resolveContentContainerAssignment(
             tx,
             definition,
@@ -1583,6 +1599,7 @@ export const createContentEditorialService = <
         } catch (error) {
           if (
             !(error instanceof ContentFileReferenceError) &&
+            !(error instanceof ContentThreadPlacementError) &&
             !(error instanceof ContentContainerAssignmentError)
           ) {
             throw error;
@@ -1595,7 +1612,6 @@ export const createContentEditorialService = <
           });
         }
 
-        const changedPaths = diffChangedPaths(fields, current, patch);
         const collections = await prepareCollectionWrite(store, tx, id, patch);
         const changedFields = [
           ...changedPaths,

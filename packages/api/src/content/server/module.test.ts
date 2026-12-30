@@ -1,3 +1,5 @@
+import type { Context } from "hono";
+
 import { describe, expect, it } from "vitest";
 
 import {
@@ -6,6 +8,7 @@ import {
   testSearchablePostContentType,
 } from "@/tests/content-fixtures";
 import { testManifest } from "@/tests/manifest";
+import { createMemoryDb } from "@/tests/memory-db";
 
 import { buildApiPlugin } from "../../lib/plugin";
 import { createContentModel } from "./model";
@@ -36,21 +39,39 @@ describe("buildContentAdminModule search indexers", () => {
     expect(adminModule([categories, posts]).searchIndexers).toEqual([]);
   });
 
-  it("stamps the owning plugin on every generated indexer", () => {
+  it("stamps the owning plugin on every generated indexer", async () => {
     // The indexer keeps its owner because the rebuild runs in the core cron
     // request, where `c.get("plugin")` is core rather than the content's plugin.
-    const [generated] = adminModule([searchablePosts]).searchIndexers ?? [];
-
-    expect(generated).toBeDefined();
-
     const plugin = buildApiPlugin({
       manifest: testManifest(PLUGIN_ID),
       modules: [adminModule([searchablePosts])],
     });
-
-    expect(plugin.searchIndexers?.map(item => item.itemType)).toEqual([
-      "test.searchable",
+    const at = new Date("2026-01-01T00:00:00.000Z");
+    const { db } = createMemoryDb([
+      [
+        searchablePosts.table,
+        [
+          {
+            createdAt: at,
+            id: 1,
+            publishedAt: at,
+            slug: "hello",
+            status: "published",
+            title: "Hello",
+            updatedAt: at,
+          },
+        ],
+      ],
     ]);
+    const c = {
+      get: (key: string) => (key === "db" ? db : undefined),
+    } as unknown as Context;
+    const [indexer] = plugin.searchIndexers ?? [];
+
+    expect(plugin.searchIndexers).toHaveLength(1);
+    await expect(indexer.load(c, 0, 10)).resolves.toMatchObject({
+      documents: [{ itemType: "test.searchable", pluginId: PLUGIN_ID }],
+    });
   });
 
   it("keeps a manual indexer alongside a generated one", () => {

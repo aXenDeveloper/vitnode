@@ -91,14 +91,14 @@ describe("projectProfileFields", () => {
   );
 
   it("never shows staff-only answers on a profile, nor disabled, ineligible or empty ones", () => {
-    expect(keys("owner")).not.toEqual(
-      expect.arrayContaining([
-        "custom.note",
-        "custom.disabled",
-        "custom.mods",
-        "custom.empty",
-      ]),
-    );
+    for (const key of [
+      "custom.note",
+      "custom.disabled",
+      "custom.mods",
+      "custom.empty",
+    ]) {
+      expect(keys("owner")).not.toContain(key);
+    }
     expect(keys("guest", [1, 9])).toContain("custom.mods");
   });
 

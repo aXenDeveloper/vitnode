@@ -12,9 +12,9 @@ const BATCH = 500;
 export const authorsOfReaction = async (
   c: Context,
   reactionId: number,
+  db: Pick<Context["var"]["db"], "selectDistinct"> = c.get("db"),
 ): Promise<number[]> => {
-  const rows = await c
-    .get("db")
+  const rows = await db
     .selectDistinct({ userId: core_reactions_entries.targetAuthorId })
     .from(core_reactions_entries)
     .where(

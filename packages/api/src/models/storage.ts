@@ -15,6 +15,7 @@ import {
   replaceFileExtension,
   storedContentType,
 } from "@/lib/api/upload";
+import { describeError } from "@/lib/error-details";
 import { STORAGE_FILE_IN_USE } from "@/lib/files/in-use";
 import {
   type CommittedDeletion,
@@ -485,6 +486,16 @@ export class StorageModel {
     );
   }
 
+  private async logFailedRead(reason: string): Promise<void> {
+    try {
+      await this.c
+        .get("log")
+        .warn(`[Storage] A public file could not be read: ${reason}`);
+    } catch {
+      // The logger writes to the database, which may be down as well.
+    }
+  }
+
   // Re-encodes images with sharp when `storage.image` is set: shrinks them at
   // the configured quality, converts to WebP unless disabled, and reads their
   // pixel dimensions. Non-image files (and everything when `image` is off) pass
@@ -763,7 +774,8 @@ export class StorageModel {
 
   /**
    * Streams one stored file, public or private, for a route that already
-   * decided the visitor may have it. `null` when the object is missing.
+   * decided the visitor may have it. `null` when the object is missing, and
+   * when a public one can't be fetched, which is logged.
    */
   async openFile({
     key,
@@ -777,8 +789,23 @@ export class StorageModel {
       return (await provider.private?.read(key)) ?? null;
     }
 
-    const response = await fetch(provider.getUrl(key)).catch(() => null);
-    if (!response?.ok || !response.body) return null;
+    const response = await fetch(provider.getUrl(key)).catch(
+      async (error: unknown) => {
+        await this.logFailedRead(describeError(error));
+
+        return null;
+      },
+    );
+    if (!response) return null;
+    if (!response.ok) {
+      await response.body?.cancel();
+      if (response.status !== 404) {
+        await this.logFailedRead(`the storage answered ${response.status}`);
+      }
+
+      return null;
+    }
+    if (!response.body) return null;
     const length = response.headers.get("content-length");
     const declared = length === null ? Number.NaN : Number(length);
 
@@ -956,7 +983,7 @@ export class StorageModel {
             .update(processed.body)
             .digest("hex"),
           metadata: {
-            ...(metadata ?? {}),
+            ...metadata,
             ...(processed.dimensions
               ? { dimensions: processed.dimensions }
               : {}),
