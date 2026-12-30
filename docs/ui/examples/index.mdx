@@ -1,0 +1,71 @@
+---
+title: UI examples
+description: Find a working React example for editing content, managing accounts, monitoring jobs or adding AI features to a VitNode plugin.
+icon: Code
+---
+
+Choose a task, copy the TSX into a component file in your VitNode app and render the exported component on a plugin page. The examples use the app’s existing theme and translation providers.
+
+The sample data stays in the browser. Refresh the page to reset edits. For real accounts and jobs, connect the callbacks to your application and check permissions on the server.
+
+## Editing and navigation
+
+- [Inline Edit](/docs/ui/examples/inline-edit) — Rename an article in place while keeping its current title visible until the edit succeeds.
+- [Save Status](/docs/ui/examples/save-status) — Announce the state of a draft as the author makes changes.
+- [Settings Row](/docs/ui/examples/settings-row) — Pair a checkbox with a clickable label and a description in a settings list.
+- [Filter Builder](/docs/ui/examples/filter-builder) — Add or remove title and author filters for a list of articles.
+- [Export](/docs/ui/examples/export) — Download selected article titles and view counts as a CSV file.
+- [Tree View](/docs/ui/examples/tree-view) — Browse a nested forum list and select a destination with the keyboard.
+- [Move to Folder](/docs/ui/examples/move-to-folder) — Let moderators search eligible forums and select a destination for a topic.
+- [Scroll-spy TOC](/docs/ui/examples/scroll-spy-toc) — Highlight the current heading in a table of contents as the reader scrolls.
+- [Coachmark](/docs/ui/examples/coachmark) — Put a short explanation beside a setting that readers may need help with.
+
+## Community and moderation
+
+- [Activity Feed](/docs/ui/examples/activity-feed) — Display recent community events in a page that scrolls as more entries load.
+- [Avatar Stack](/docs/ui/examples/avatar-stack) — Show article contributors in a fixed number of slots and count the remaining authors.
+- [Poll](/docs/ui/examples/poll) — Collect up to two topic choices for a community workshop.
+- [Timeline](/docs/ui/examples/timeline) — Show editorial milestones in a short, ordered history.
+- [Version History](/docs/ui/examples/version-history) — Keep the revision a reader opened distinct from the latest published revision.
+- [Attention Queue](/docs/ui/examples/attention-queue) — Let a moderator work through pending posts one at a time.
+- [Priority Icon](/docs/ui/examples/priority-icon) — Distinguish low, normal and high queue priorities with labeled bars.
+- [Kanban Board](/docs/ui/examples/kanban-board) — Move articles from the draft column to review using a card action or drag and drop.
+- [Merge Records](/docs/ui/examples/merge-records) — Compare a duplicate account with the account a moderator plans to keep.
+
+## Accounts and access
+
+- [Permission Matrix](/docs/ui/examples/permission-matrix) — Compare a read-only role with an editable set of moderator permissions.
+- [Two-step Setup](/docs/ui/examples/two-step-setup) — Show progress as a member moves from authenticator setup to saving backup codes.
+- [Recovery Codes](/docs/ui/examples/recovery-codes) — Show a set of sample backup codes until the member confirms they saved them.
+- [Passkey Sign-in](/docs/ui/examples/passkey-sign-in) — Preview the passkey button and its fallback message without requesting credentials.
+- [Signed-in Devices](/docs/ui/examples/signed-in-devices) — List current and previous sessions with a separate action for other devices.
+- [Notification Preferences](/docs/ui/examples/notification-preferences) — Let members choose separate email and in-app settings for new replies.
+- [Time Zone Picker](/docs/ui/examples/time-zone-picker) — Choose an IANA time zone for scheduled notifications and preview a fixed instant.
+
+## Jobs and diagnostics
+
+- [Cron Builder](/docs/ui/examples/cron-builder) — Let an administrator preview a weekly schedule before saving a job.
+- [Retry Timeline](/docs/ui/examples/retry-timeline) — Explain why a queued job is waiting and when it can run again.
+- [Run Logs](/docs/ui/examples/run-logs) — Search a job run and isolate failed entries without losing the full log.
+- [Stack Trace](/docs/ui/examples/stack-trace) — Inspect individual JavaScript frames and switch to the full log for context.
+- [Most Errored](/docs/ui/examples/most-errored) — Rank the sources of failures in a selected log window.
+- [Uptime Bars](/docs/ui/examples/uptime-bars) — Display a short history of scheduler checks and let operators inspect each observation.
+- [JSON Diff](/docs/ui/examples/json-diff) — Compare a saved configuration with a draft before publishing a change.
+
+## Plans and quotas
+
+- [Usage Meter](/docs/ui/examples/usage-meter) — Show how many uploads a member has used during the current month.
+- [Storage Meter](/docs/ui/examples/storage-meter) — Show a member how much of their personal upload quota they have used.
+- [Subscription Manager](/docs/ui/examples/subscription-manager) — Display the remaining access period and explain what happens when it ends.
+
+## AI and agents
+
+- [Mention Prompt](/docs/ui/examples/mention-prompt) — Suggest people and slash commands while keeping the submitted prompt as plain text.
+- [AI Summary](/docs/ui/examples/ai-summary) — Group a discussion summary into sections and link each point to its source.
+- [Suggested Edits](/docs/ui/examples/suggested-edits) — Compare a suggested rewrite with the original sentence before replacing it.
+- [Translate Panel](/docs/ui/examples/translate-panel) — Let readers compare a translated article with its original text.
+- [Token Budget](/docs/ui/examples/token-budget) — Compare a draft prompt’s token count with the selected model’s allowance.
+- [Cost Estimate](/docs/ui/examples/cost-estimate) — Preview the price of one AI request using the selected model’s input rate.
+- [Spend Breakdown](/docs/ui/examples/spend-breakdown) — Explore how much each AI feature contributes to the monthly bill.
+- [Agent Permissions](/docs/ui/examples/agent-permissions) — Give a role a switch for one agent capability and display the draft grant.
+- [Tool Catalog](/docs/ui/examples/tool-catalog) — Search available agent tools by name, description or input parameter.

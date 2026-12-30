@@ -1,0 +1,35 @@
+---
+title: Retry Timeline
+description: Explain why a queued job is waiting and when it can run again.
+---
+
+## Usage
+
+```tsx
+import { RetryTimeline } from '@vitnode/core/components/ui/retry-timeline'
+
+export function RetryTimelineExample() {
+return (
+<RetryTimeline
+ job={{
+   status: 'pending', attempts: 1, maxAttempts: 3,
+   createdAt: '2026-03-10T09:00:00Z',
+   availableAt: '2026-03-10T09:05:00Z',
+   lastError: 'The mail service timed out.',
+ }}
+ labels={{
+   attempts: 'Attempts', createdAt: 'Queued', availableAt: 'Available again',
+   started: 'Started', finished: 'Finished', lastError: 'Last error',
+ }}
+/>
+)
+}
+```
+
+## Check the result
+
+The job has used one of three attempts. Its next available time is five minutes after it entered the queue. Supply the latest job snapshot inside the app’s internationalization provider.
+
+## Related
+
+- [Cron Builder](/docs/ui/examples/cron-builder)

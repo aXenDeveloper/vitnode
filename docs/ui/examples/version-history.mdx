@@ -1,0 +1,36 @@
+---
+title: Version History
+description: Keep the revision a reader opened distinct from the latest published revision.
+---
+
+## Usage
+
+```tsx
+import { useState } from 'react'
+import { VersionHistory } from '@vitnode/core/components/ui/version-history'
+
+export function VersionHistoryExample() {
+const [version, setVersion] = useState(1)
+
+return (
+<>
+ <VersionHistory
+   currentId={version}
+   entries={[
+     { id: 2, label: 'Version 2', status: 'Published', link: <a href="#v2" onClick={() => setVersion(2)} /> },
+     { id: 1, label: 'Version 1', metadata: 'First draft', link: <a href="#v1" onClick={() => setVersion(1)} /> },
+   ]}
+ />
+ <p id={'v' + version}>{version === 1 ? 'Draft policy' : 'Published policy'}</p>
+</>
+)
+}
+```
+
+## Check the result
+
+Version 1 starts as the current revision even though Version 2 is published. Select Version 2 to update the marker. In a routed page, derive `currentId` from the revision you loaded.
+
+## Related
+
+- [Timeline](/docs/ui/examples/timeline)

@@ -1,0 +1,32 @@
+---
+title: Agent Permissions
+description: Give a role a switch for one agent capability and display the draft grant.
+---
+
+## Usage
+
+```tsx
+import { useState } from 'react'
+import { AgentPermissions } from '@vitnode/core/components/ui/agent-permissions'
+
+export function AgentPermissionsExample() {
+const [allowed, setAllowed] = useState(false)
+
+return (
+<AgentPermissions
+  aria-label="Allow the agent to read articles"
+  checked={allowed}
+  labels={{ granted: 'Read access granted', ungranted: 'No grant from this role' }}
+  onCheckedChange={setAllowed}
+/>
+)
+}
+```
+
+## Check the result
+
+Toggle the switch to change the badge. The badge describes this role alone. Check effective access on the server when an agent requests a tool.
+
+## Related
+
+- [Tool Catalog](/docs/ui/examples/tool-catalog)

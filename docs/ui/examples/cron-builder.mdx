@@ -1,0 +1,30 @@
+---
+title: Cron Builder
+description: Let an administrator preview a weekly schedule before saving a job.
+---
+
+## Usage
+
+```tsx
+import { useState } from 'react'
+import { CronBuilder } from '@vitnode/core/components/ui/cron-builder'
+
+export function CronBuilderExample() {
+const [expression, setExpression] = useState('0 3 * * 1')
+
+return (
+<>
+  <CronBuilder defaultFrequency="weekly" onValueChange={setExpression} />
+  <output>{expression}</output>
+</>
+)
+}
+```
+
+## Check the result
+
+Change the weekday or hour and watch the five fields update. The callback runs on changes. Validate and save the expression in your scheduler to run the job.
+
+## Related
+
+- [Retry Timeline](/docs/ui/examples/retry-timeline)

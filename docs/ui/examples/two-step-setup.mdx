@@ -1,0 +1,37 @@
+---
+title: Two-step Setup
+description: Show progress as a member moves from authenticator setup to saving backup codes.
+---
+
+## Usage
+
+```tsx
+import { useState } from 'react'
+import { TwoStepSetup } from '@vitnode/core/components/ui/two-step-setup'
+
+export function TwoStepSetupExample() {
+const [step, setStep] = useState<1 | 2>(1)
+
+return (
+<>
+ <TwoStepSetup
+   label="Account protection"
+   completedLabel="Complete"
+   steps={['Connect authenticator', 'Save recovery codes']}
+   step={step}
+ />
+ <button type="button" onClick={() => setStep(step === 1 ? 2 : 1)}>
+   {step === 1 ? 'Preview second step' : 'Back'}
+ </button>
+</>
+)
+}
+```
+
+## Check the result
+
+Preview the second step to see the completion mark on the first. The indicator only displays progress. Advance the actual form after the server verifies the authenticator code.
+
+## Related
+
+- [Recovery Codes](/docs/ui/examples/recovery-codes)

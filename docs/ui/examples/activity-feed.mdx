@@ -1,0 +1,32 @@
+---
+title: Activity Feed
+description: Display recent community events in a page that scrolls as more entries load.
+---
+
+## Usage
+
+```tsx
+import { ActivityFeed } from '@vitnode/core/components/ui/activity-feed'
+
+export function ActivityFeedExample() {
+return (
+<ActivityFeed
+  aria-label="Recent activity"
+  items={[
+    { id: 12, text: 'Ada pinned the release notes.' },
+    { id: 11, text: 'Sam published the release notes.' },
+  ]}
+  getKey={event => event.id}
+  renderItem={event => <article>{event.text}</article>}
+/>
+)
+}
+```
+
+## Check the result
+
+Ada’s update appears first. Keep each event ID stable when appending older pages so the list can measure and reuse rows. Load the next page outside the feed.
+
+## Related
+
+- [Timeline](/docs/ui/examples/timeline)

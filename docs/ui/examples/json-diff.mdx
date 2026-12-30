@@ -1,0 +1,28 @@
+---
+title: JSON Diff
+description: Compare a saved configuration with a draft before publishing a change.
+---
+
+## Usage
+
+```tsx
+import { JsonDiff } from '@vitnode/core/components/ui/json-diff'
+
+export function JsonDiffExample() {
+return (
+<JsonDiff
+  before={{ email: { enabled: false }, retries: 3 }}
+  after={{ email: { enabled: true }, retries: 3 }}
+  labels={{ before: 'Saved', after: 'Draft', empty: 'No changes' }}
+/>
+)
+}
+```
+
+## Check the result
+
+Only the nested email flag changes. Give both sides the same values to see the empty message. Remove sensitive fields from both objects before rendering.
+
+## Related
+
+- [Version History](/docs/ui/examples/version-history)

@@ -1,0 +1,34 @@
+---
+title: Cost Estimate
+description: Preview the price of one AI request using the selected model’s input rate.
+---
+
+## Usage
+
+```tsx
+import { CostEstimate } from '@vitnode/core/components/ui/cost-estimate'
+
+export function CostEstimateExample() {
+const inputTokens = 2_000
+const pricePerMillion = 2.5
+
+return (
+<CostEstimate
+  label="Estimated input cost"
+  amount={inputTokens * pricePerMillion / 1_000_000}
+  currency="USD"
+  locale="en-US"
+  description="Excludes output tokens."
+  unavailable="No rate available"
+/>
+)
+}
+```
+
+## Check the result
+
+The estimate for 2,000 tokens is $0.005 at this sample rate. Pass `null` when the price is unknown. A zero amount means the request is free.
+
+## Related
+
+- [Spend Breakdown](/docs/ui/examples/spend-breakdown)

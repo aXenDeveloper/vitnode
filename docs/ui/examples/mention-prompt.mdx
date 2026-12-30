@@ -1,0 +1,41 @@
+---
+title: Mention Prompt
+description: Suggest people and slash commands while keeping the submitted prompt as plain text.
+---
+
+## Usage
+
+```tsx
+import { useState } from 'react'
+import { MentionPrompt } from '@vitnode/core/components/ui/mention-prompt'
+
+export function MentionPromptExample() {
+const [prompt, setPrompt] = useState('')
+const [submitted, setSubmitted] = useState('')
+
+return (
+<>
+ <MentionPrompt
+   label="Ask about an article"
+   emptyLabel="No suggestions"
+   value={prompt}
+   onValueChange={setPrompt}
+   suggestions={[
+     { trigger: '@', label: 'Ada' },
+     { trigger: '/', label: 'Summarize', keywords: 'brief' },
+   ]}
+   onSubmit={() => setSubmitted(prompt)}
+ />
+ <output>{submitted}</output>
+</>
+)
+}
+```
+
+## Check the result
+
+Type `@Ad` and press Enter to insert `@Ada`. Press Enter again to display the submitted text. Try `/brief` to find the command by keyword. Only offer names the reader may see.
+
+## Related
+
+- [AI Summary](/docs/ui/examples/ai-summary)

@@ -1,0 +1,35 @@
+---
+title: Recovery Codes
+description: Show a set of sample backup codes until the member confirms they saved them.
+---
+
+## Usage
+
+```tsx
+import { useState } from 'react'
+import { RecoveryCodes } from '@vitnode/core/components/ui/recovery-codes'
+
+export function RecoveryCodesExample() {
+const [codes, setCodes] = useState(['DEMO-ONLY-01', 'DEMO-ONLY-02'])
+
+return (
+codes.length ? (
+ <RecoveryCodes
+   codes={codes}
+   listLabel="Sample recovery codes"
+   savedLabel="I saved my codes"
+   doneLabel="Done"
+   onDone={() => setCodes([])}
+ />
+) : <p>Setup complete.</p>
+)
+}
+```
+
+## Check the result
+
+Confirm that you saved the sample codes and choose **Done**. The parent clears them from state. For real accounts, show newly issued codes only to their owner and keep them out of logs.
+
+## Related
+
+- [Two-step Setup](/docs/ui/examples/two-step-setup)

@@ -1,0 +1,37 @@
+---
+title: Kanban Board
+description: Move articles from the draft column to review using a card action or drag and drop.
+---
+
+## Usage
+
+```tsx
+import { useState } from 'react'
+import { KanbanBoard } from '@vitnode/core/components/ui/kanban-board'
+
+export function KanbanBoardExample() {
+const [cards, setCards] = useState([{ id: 1, title: 'Release notes', stage: 'draft' }])
+
+return (
+<KanbanBoard
+ label="Editorial board"
+ columns={[{ id: 'draft', label: 'Draft' }, { id: 'review', label: 'Review' }]}
+ items={cards}
+ getKey={card => card.id}
+ getColumn={card => card.stage}
+ renderCard={card => card.title}
+ onMove={(card, stage) => setCards(cards.map(item =>
+   item.id === card.id ? { ...item, stage } : item
+ ))}
+/>
+)
+}
+```
+
+## Check the result
+
+Move Release notes to Review and back. The board reads the column from each item, so update the item’s stage when a move succeeds.
+
+## Related
+
+- [Attention Queue](/docs/ui/examples/attention-queue)

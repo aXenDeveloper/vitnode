@@ -1,0 +1,28 @@
+---
+title: Priority Icon
+description: Distinguish low, normal and high queue priorities with labeled bars.
+---
+
+## Usage
+
+```tsx
+import { PriorityIcon } from '@vitnode/core/components/ui/priority-icon'
+
+export function PriorityIconExample() {
+return (
+<ul>
+ <li><PriorityIcon priority={-1} label="Low priority" /> Archive logs</li>
+ <li><PriorityIcon priority={0} label="Normal priority" /> Rebuild the index</li>
+ <li><PriorityIcon priority={1} label="High priority" /> Send a sign-in link</li>
+</ul>
+)
+}
+```
+
+## Check the result
+
+Look for one, two and three bars. The sign of the number determines the level. Increasing the last priority from 1 to 5 keeps the same icon.
+
+## Related
+
+- [Attention Queue](/docs/ui/examples/attention-queue)

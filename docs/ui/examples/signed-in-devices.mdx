@@ -1,0 +1,47 @@
+---
+title: Signed-in Devices
+description: List current and previous sessions with a separate action for other devices.
+---
+
+## Usage
+
+```tsx
+import { useState } from 'react'
+import { SignedInDevices } from '@vitnode/core/components/ui/signed-in-devices'
+
+export function SignedInDevicesExample() {
+const [devices, setDevices] = useState([
+ { publicId: 'desk', deviceType: 'desktop' as const, name: 'Desktop', isCurrent: true,
+   ipAddress: '192.0.2.1', activity: 'Now', expires: 'Friday' },
+ { publicId: 'phone', deviceType: 'mobile' as const, name: 'Phone', isCurrent: false,
+   ipAddress: '192.0.2.2', activity: 'Yesterday', expires: 'Thursday' },
+])
+
+return (
+<SignedInDevices
+ devices={devices}
+ labels={{ activeNow: 'This device', expires: 'Expires', ipAddress: 'IP address', lastActive: 'Last active' }}
+ renderName={device => device.name}
+ renderExpiry={device => device.expires}
+ renderLastActive={device => device.activity}
+ renderAction={(device, nameId) => (
+   <button
+     type="button"
+     aria-describedby={nameId}
+     onClick={() => setDevices(devices.filter(item => item.publicId !== device.publicId))}
+   >
+     Remove from preview
+   </button>
+ )}
+/>
+)
+}
+```
+
+## Check the result
+
+Only the phone offers an action. Removing it changes the local preview. In an account screen, revoke the session on the server before removing the row.
+
+## Related
+
+- [Passkey Sign-in](/docs/ui/examples/passkey-sign-in)

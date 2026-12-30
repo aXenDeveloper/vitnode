@@ -1,0 +1,34 @@
+---
+title: Translate Panel
+description: Let readers compare a translated article with its original text.
+---
+
+## Usage
+
+```tsx
+import { TranslatePanel } from '@vitnode/core/components/ui/translate-panel'
+
+export function TranslatePanelExample() {
+return (
+<TranslatePanel
+ source={{
+   locale: 'pl', label: 'Polish', preview: 'Witamy!',
+   content: <p>Witamy w naszej społeczności!</p>,
+ }}
+ target={{ locale: 'en', label: 'English' }}
+ showSourceLabel="Show original"
+ hideSourceLabel="Hide original"
+>
+ <p>Welcome to our community!</p>
+</TranslatePanel>
+)
+}
+```
+
+## Check the result
+
+Show the original to compare both languages, then collapse it. Provide the translated content as children. The panel makes no translation request.
+
+## Related
+
+- [Suggested Edits](/docs/ui/examples/suggested-edits)

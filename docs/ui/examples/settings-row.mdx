@@ -1,0 +1,31 @@
+---
+title: Settings Row
+description: Pair a checkbox with a clickable label and a description in a settings list.
+---
+
+## Usage
+
+```tsx
+import { SettingsRow } from '@vitnode/core/components/ui/settings-row'
+
+export function SettingsRowExample() {
+return (
+<ul>
+ <SettingsRow
+   label="Weekly digest"
+   description="Receive a summary of new replies every Monday."
+ >
+   {props => <input {...props} type="checkbox" />}
+ </SettingsRow>
+</ul>
+)
+}
+```
+
+## Check the result
+
+Click **Weekly digest** to toggle the checkbox. Spreading the supplied props connects the generated ID and accessible description to the control.
+
+## Related
+
+- [Notification Preferences](/docs/ui/examples/notification-preferences)
