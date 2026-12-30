@@ -139,6 +139,9 @@ describe("the mobile user menu", () => {
   it("shows a skeleton while the session loads", async () => {
     await mount({ state: { status: "loading" } });
 
+    await waitFor(() => {
+      expect(document.querySelector("[data-slot=skeleton]")).not.toBeNull();
+    });
     expect(
       screen.queryByRole("button", { name: "core.global.mobile_nav.menu" }),
     ).toBeNull();

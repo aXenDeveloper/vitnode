@@ -3,8 +3,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import {
-  externalGraph,
   offenders,
+  reachedFiles,
   runtimeImports,
   SRC_ROOT,
 } from "@/tests/import-graph";
@@ -20,16 +20,16 @@ const sharedEntries = Object.entries(SHARED).map(([name, path]) => ({
   path,
 }));
 
-describe("the shared header is framework-neutral", () => {
+describe("the shared header", () => {
   it.each(sharedEntries)(
     "$name never reaches a server-only module",
     ({ path }) => {
       // Importing one pulls the fetcher and the whole API module graph behind
       // it. The header's one mutation - sign-out - lives in the user slot,
       // which is a prop.
-      const reached = [...externalGraph(path).keys()];
-
-      expect(reached.some(one => one.endsWith(".server"))).toBe(false);
+      expect(
+        reachedFiles(path).filter(file => /\.server\.tsx?$/.test(file)),
+      ).toEqual([]);
       expect(runtimeImports(path).some(one => one.includes(".server"))).toBe(
         false,
       );

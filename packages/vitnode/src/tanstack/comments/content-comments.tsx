@@ -42,6 +42,7 @@ import { useWindowVirtualList } from "@/hooks/use-window-virtual-list";
 import { lineIcon } from "@/lib/line-icon";
 import {
   reactionsCatalogQueryOptions,
+  ReactionsRequestError,
   reactionSummaryQueryOptions,
 } from "@/tanstack/reactions/query";
 import { ReactionBar } from "@/tanstack/reactions/reaction-bar";
@@ -835,21 +836,29 @@ const usePointTotals = (tree: readonly CommentTreeNode[]) => {
   };
 
   const load = async (): Promise<PointTotals> => {
-    const catalog = await queryClient
-      .query(reactionsCatalogQueryOptions(comments.userId))
-      .catch(() => null);
+    const catalog = await queryClient.query(
+      reactionsCatalogQueryOptions(comments.userId),
+    );
     const totals = await Promise.all(
       tree.map(async node => {
         const target = node.record ? comments.reactionTarget(node.id) : null;
-        if (!target || !catalog) return [node.id, 0] as const;
+        if (!target) return [node.id, 0] as const;
         try {
           const summary = await queryClient.query(
             reactionSummaryQueryOptions(target, comments.userId),
           );
 
           return [node.id, reactionPoints(summary, catalog)] as const;
-        } catch {
-          return [node.id, 0] as const;
+        } catch (error) {
+          // Removed since it loaded, so it has no points left to rank by.
+          if (
+            error instanceof ReactionsRequestError &&
+            error.code === "not_found"
+          ) {
+            return [node.id, 0] as const;
+          }
+
+          throw error;
         }
       }),
     );
@@ -1171,7 +1180,9 @@ const CommentList = ({
   });
   // A saved `top` with nothing warmed shows a skeleton until it is ranked,
   // never a stand-in order that reshuffles once the points arrive.
-  const waitingForPoints = sort === "top" && !pointsQuery.data;
+  const isUnranked = sort === "top" && !pointsQuery.data;
+  const waitingForPoints = isUnranked && !pointsQuery.isFetched;
+  const hasPointsFailed = isUnranked && pointsQuery.isFetched;
   const visible = useStableOrder(
     tree,
     sort,
@@ -1270,6 +1281,8 @@ const CommentList = ({
       await queryClient.query({ ...pointsOptions, staleTime: 0 });
       captureSort();
       saveCommentSort("top");
+    } catch {
+      toast.error(t("sort.failed"), { description: t("load_failed.desc") });
     } finally {
       setIsPicking(false);
     }
@@ -1306,6 +1319,24 @@ const CommentList = ({
         ) : null}
         <ContentCommentsSelectToolbar />
       </div>
+      {hasPointsFailed ? (
+        <div className="flex flex-wrap items-center gap-3" role="alert">
+          <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
+            {t("sort.failed")}
+          </p>
+          <Button
+            isLoading={pointsQuery.isFetching}
+            onClick={() => {
+              void pointsQuery.refetch();
+            }}
+            size="sm"
+            variant="ghost"
+          >
+            <ArrowClockwiseIcon aria-hidden="true" />
+            {t("live.retry")}
+          </Button>
+        </div>
+      ) : null}
       {composer}
       {waitingForPoints ? (
         <CommentsSkeleton label={t("loading")} />
@@ -1600,9 +1631,9 @@ const ContentCommentsSection = ({
  * Oldest, Newest or Most points (reaction points), saved in the
  * `vitnode_comments_sort` cookie for every section; the conversations are a
  * window-scrolled virtual list, so only those near the screen are mounted.
- * Below: load more, live status and the composer or a sign-in link - the
- * composer sits above the list instead while Newest is saved. Scrolls to and rings the comment a `#comment-...` link points
- * to, loading more pages until it appears.
+ * Below: live status, load more and the composer - the composer sits above
+ * the list instead while Newest is saved. Scrolls to and rings the comment a
+ * `#comment-...` link points to, loading more pages until it appears.
  *
  * For your own layout, use `ContentCommentsRoot` with `ContentCommentItem`,
  * `ContentCommentActions` and `ContentCommentComposer` instead.

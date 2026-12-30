@@ -187,9 +187,10 @@ describe("useRowOrderDataTable", () => {
       overId: 3,
       to: 2,
     });
-    await waitFor(() => {
-      expect(result.current.rows.map(row => row.id)).toEqual([2, 3, 1]);
+    await act(async () => {
+      await onReorder.mock.results[0]?.value;
     });
+    expect(result.current.rows.map(row => row.id)).toEqual([2, 3, 1]);
   });
 
   it("rolls back and shows an error toast when saving fails", async () => {

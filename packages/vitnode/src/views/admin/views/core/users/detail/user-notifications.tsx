@@ -66,8 +66,6 @@ export const UserNotificationsPanel = ({
   const [openId, setOpenId] = React.useState<null | string>(null);
 
   const save = async (typeId: string, patch: AdminUserNotificationPatch) => {
-    const previous =
-      queryClient.getQueryData<NotificationPreferenceTypeView[]>(queryKey);
     queryClient.setQueryData<NotificationPreferenceTypeView[]>(
       queryKey,
       current =>
@@ -83,16 +81,15 @@ export const UserNotificationsPanel = ({
     });
 
     if ("error" in result) {
-      queryClient.setQueryData(queryKey, previous);
       showFailure();
-
-      return;
+    } else {
+      toast.success(t("saved"), {
+        description: t("savedDesc", { name: user.name }),
+      });
     }
-
-    queryClient.setQueryData(queryKey, result.data);
-    toast.success(t("saved"), {
-      description: t("savedDesc", { name: user.name }),
-    });
+    // Two quick changes can be answered out of order, so neither answer is
+    // kept: the last save to finish reads what is stored.
+    await queryClient.invalidateQueries({ queryKey });
   };
 
   if (isPending) {

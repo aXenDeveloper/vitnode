@@ -63,6 +63,8 @@ export const AiFieldAssist = ({
   );
   const controllerRef = React.useRef<AbortController | null>(null);
 
+  React.useEffect(() => () => controllerRef.current?.abort(), []);
+
   if (!available.includes(ai.action)) return null;
 
   const currentTarget = fieldTextOf(values[fieldName], language);

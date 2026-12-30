@@ -40,7 +40,11 @@ import {
   TabsPanels,
   TabsTrigger,
 } from "../ui/tabs";
-import { type AutoFormStep, AutoFormStepper } from "./auto-form-stepper";
+import {
+  type AutoFormStep,
+  AutoFormStepper,
+  ownsField,
+} from "./auto-form-stepper";
 import { AutoFormStickyFooter } from "./auto-form-sticky-footer";
 import { AutoFormStickyHeader } from "./auto-form-sticky-header";
 import { AutoFormFieldCollapse } from "./common/field-collapse";
@@ -342,11 +346,6 @@ const AutoFormFieldShell = ({
   );
 };
 
-const belongsToField = (fieldName: string, itemId: string) =>
-  fieldName === itemId ||
-  fieldName.startsWith(`${itemId}.`) ||
-  fieldName.startsWith(`${itemId}[`);
-
 type SubmitButtonProps =
   React.ComponentProps<typeof Button> extends infer Props
     ? Props extends unknown
@@ -460,13 +459,13 @@ const invalidTabsOf = <T extends z.ZodObject<z.ZodRawShape>>({
     .map(([name]) => name);
 
   return tabs
-    .filter(tab =>
-      fields.some(
-        item =>
-          (item.tab ?? tabs[0].value) === tab.value &&
-          invalidNames.some(name => belongsToField(name, item.id)),
-      ),
-    )
+    .filter(tab => {
+      const tabFields = fields.filter(
+        item => (item.tab ?? tabs[0].value) === tab.value,
+      );
+
+      return invalidNames.some(name => ownsField(tabFields, name));
+    })
     .map(tab => tab.value)
     .join("\n");
 };
@@ -672,16 +671,17 @@ export function AutoForm<T extends z.ZodObject<z.ZodRawShape>>({
       const parsedValues = formSchema.safeParse(value);
       if (!parsedValues.success) return;
 
-      await onSubmitProp?.(parsedValues.data, formApi, {
-        captchaToken: captcha ? await getTokenCaptcha() : "",
-        intent: meta.intent,
-      });
+      try {
+        await onSubmitProp?.(parsedValues.data, formApi, {
+          captchaToken: captcha ? await getTokenCaptcha() : "",
+          intent: meta.intent,
+        });
+      } finally {
+        if (captcha) onResetCaptcha();
+      }
 
       // A server error may belong to a field on an earlier step.
       if (stepper && !formApi.state.isFieldsValid) revealErrors();
-      if (captcha) {
-        onResetCaptcha();
-      }
     },
     onSubmitInvalid: revealErrors,
     onSubmitMeta: emptySubmitMeta,

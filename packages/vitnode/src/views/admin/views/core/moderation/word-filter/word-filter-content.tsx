@@ -712,15 +712,13 @@ export const WordFilterContent = ({
                 const removed =
                   created.length > 0 ? await actions.bulkDelete(created) : null;
                 if (removed && "error" in removed) return false;
-                for (const filter of previous) {
-                  const restored = await actions.save({
-                    id: filter.id,
-                    values: inputOf(filter),
-                  });
-                  if ("error" in restored) return false;
-                }
+                if (previous.length === 0) return true;
+                const restored = await actions.importFilters({
+                  filters: previous.map(inputOf),
+                  overwrite: true,
+                });
 
-                return true;
+                return !("error" in restored);
               }}
             />
           </React.Suspense>

@@ -38,6 +38,7 @@ import {
   retryAdminLegalDeliveries,
 } from "./legal-admin-query";
 import { LegalLoadError } from "./legal-load-error";
+import { legalRecipientsOf } from "./legal-versions";
 
 type VersionDetail = Awaited<
   ReturnType<
@@ -62,9 +63,6 @@ const emailCountsOf = ({ deliveries: d }: VersionDetail) => ({
   pending: d.queued + d.attempted,
   skipped: d.skipped,
 });
-
-const recipientsOf = ({ deliveries: d }: VersionDetail) =>
-  d.accepted + d.attempted + d.failed + d.queued + d.skipped;
 
 const SheetPending = () => (
   <div aria-busy="true" className="flex flex-col gap-3 p-6">
@@ -171,7 +169,7 @@ const VersionRail = ({
   const locale = useLocale();
   const format = useFormatter();
   const counts = emailCountsOf(detail);
-  const total = recipientsOf(detail);
+  const total = legalRecipientsOf(detail);
   const requires = kind === "terms" && detail.action === "require";
 
   return (
@@ -309,7 +307,11 @@ export const LegalVersionSheet = ({
   const t = useTranslations("admin.system.legal");
   const tKind = useTranslations("core.legal.kind");
   const locale = useLocale();
-  const query = useQuery(adminLegalVersionQueryOptions(kind, version));
+  const query = useQuery({
+    ...adminLegalVersionQueryOptions(kind, version),
+    // The text never changes, but the status, emails and acceptances do.
+    refetchOnMount: true,
+  });
   const [language, setLanguage] = React.useState<null | string>(null);
   const [view, setView] = React.useState<"changes" | "text">("text");
   const detail = query.data;
@@ -366,7 +368,7 @@ export const LegalVersionSheet = ({
 
         {query.isPending ? (
           <SheetPending />
-        ) : query.isError || !detail ? (
+        ) : !detail ? (
           <LegalLoadError
             className="m-6"
             isLoading={query.isFetching}

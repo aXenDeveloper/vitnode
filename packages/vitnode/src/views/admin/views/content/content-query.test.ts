@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { ADMIN_SESSION_QUERY_KEY } from "@/tanstack/admin/state";
 import { ADMIN_QUERY_ROOT } from "@/views/admin/table/query";
 
 import {
@@ -54,8 +55,8 @@ describe("the content root", () => {
   });
 
   it("cannot collide with the admin session entry", () => {
-    expect(contentQueryRoot()[1]).toBe("admin");
-    expect(contentQueryRoot()[1]).not.toBe("admin-session");
+    expect(isPrefixOf(ADMIN_SESSION_QUERY_KEY, contentQueryRoot())).toBe(false);
+    expect(isPrefixOf(contentQueryRoot(), ADMIN_SESSION_QUERY_KEY)).toBe(false);
   });
 });
 

@@ -1,3 +1,5 @@
+import type { AuditStaffLog } from "@vitnode/api/lib/audit/const";
+
 import {
   CheckIcon,
   FunnelXIcon,
@@ -11,6 +13,7 @@ import { useTranslations } from "use-intl";
 
 import type { FilterDataTable } from "@/components/table/filters";
 
+import { OptionsError } from "@/components/options-error";
 import { useDataTableUrl } from "@/components/table/navigation";
 import { readTableFilter, withTableFilter } from "@/components/table/url-state";
 import { Button } from "@/components/ui/button";
@@ -25,6 +28,8 @@ import {
 } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+
+import { ACTIVITY_QUERY_ROOT } from "./activity-query";
 
 const COLLAPSED_OPTIONS = 8;
 
@@ -54,7 +59,13 @@ export const OptionChip = ({
   </button>
 );
 
-const FilterSection = ({ filter }: { filter: FilterDataTable }) => {
+const FilterSection = ({
+  filter,
+  staff,
+}: {
+  filter: FilterDataTable;
+  staff: AuditStaffLog;
+}) => {
   const t = useTranslations("core.activity_logs.filters");
   const { navigate, searchParams } = useDataTableUrl();
   const selected = readTableFilter(searchParams, filter.id);
@@ -67,7 +78,13 @@ const FilterSection = ({ filter }: { filter: FilterDataTable }) => {
     enabled: Boolean(onSearch),
     placeholderData: keepPreviousData,
     queryFn: async () => (onSearch ? await onSearch(term) : []),
-    queryKey: ["vitnode", "activity-logs", "filter-options", filter.id, term],
+    queryKey: [
+      ...ACTIVITY_QUERY_ROOT,
+      "filter-options",
+      staff,
+      filter.id,
+      term,
+    ],
     retry: false,
   });
   const isSearching = asyncOptions.isFetching;
@@ -174,8 +191,10 @@ const FilterSection = ({ filter }: { filter: FilterDataTable }) => {
             {t("show_all", { count: staticOptions.length })}
           </button>
         ) : null}
-        {options.length === 0 &&
-        (filter.onSearch ? !isSearching : localTerm) ? (
+        {asyncOptions.isError ? (
+          <OptionsError onRetry={() => void asyncOptions.refetch()} />
+        ) : options.length === 0 &&
+          (filter.onSearch ? !isSearching : localTerm) ? (
           <p className="text-muted-foreground py-2 text-sm">
             {t("no_options")}
           </p>
@@ -195,6 +214,7 @@ export const ActivityFiltersDrawer = ({
   extra,
   filters,
   resultCount,
+  staff,
 }: {
   /**
    * A filter that is not a faceted one, such as the date range: its section
@@ -204,6 +224,8 @@ export const ActivityFiltersDrawer = ({
   filters: FilterDataTable[];
   /** Entries matching the current filters, for the close button; absent while loading. */
   resultCount?: number;
+  /** Which staff log the filters' own options come from. */
+  staff: AuditStaffLog;
 }) => {
   const t = useTranslations("core.activity_logs.filters");
   const { navigate, searchParams } = useDataTableUrl();
@@ -264,7 +286,7 @@ export const ActivityFiltersDrawer = ({
         <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-4 py-5">
           {extra?.section}
           {filters.map(filter => (
-            <FilterSection filter={filter} key={filter.id} />
+            <FilterSection filter={filter} key={filter.id} staff={staff} />
           ))}
         </div>
         <DrawerFooter className="border-t pb-[max(env(safe-area-inset-bottom),1rem)]">

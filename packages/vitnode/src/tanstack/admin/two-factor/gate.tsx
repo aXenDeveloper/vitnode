@@ -12,8 +12,10 @@ import { ADMIN_TWO_FACTOR_SETUP_PATH } from "./route";
  * navigation. Renders nothing.
  */
 export const AdminTwoFactorGate = () => {
-  const away = needsAdminTwoFactorSetup(useAdminAccess());
+  const isRequired = needsAdminTwoFactorSetup(useAdminAccess());
   const { hash, pathname, searchStr } = useLocation();
+  // The location changes before the setup screen replaces this shell.
+  const away = isRequired && pathname !== ADMIN_TWO_FACTOR_SETUP_PATH;
   const navigate = useNavigate();
   const returnTo = adminReturnToFor({ hash, pathname, searchStr });
 

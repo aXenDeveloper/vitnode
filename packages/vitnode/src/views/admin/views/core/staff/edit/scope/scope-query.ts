@@ -59,6 +59,7 @@ export const staffScopeResourcesQueryOptions = ({
     queryFn: async ({ pageParam }) =>
       await fetchScopeResources({ cursor: pageParam, family, search }),
     queryKey: ["vitnode", "admin", "staff", "scope", family, "list", search],
+    refetchOnMount: true,
     retry: false,
     staleTime: 30_000,
   });
@@ -82,6 +83,7 @@ export const staffScopeSelectionQueryOptions = ({
       "selection",
       [...ids].sort().join(","),
     ],
+    refetchOnMount: true,
     retry: false,
     staleTime: 30_000,
   });

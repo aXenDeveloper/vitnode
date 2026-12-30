@@ -454,6 +454,7 @@ export const createContentCommentsLive = <TRecord, TId extends ContentId>({
         : old,
     );
     for (const key of keys) {
+      if ((applied.get(key) ?? 0) > request) continue;
       applied.set(key, request);
       removals.delete(key);
       failed.delete(key);

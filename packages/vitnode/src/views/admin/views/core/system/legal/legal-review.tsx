@@ -422,6 +422,10 @@ export const LegalAnnounceButton = ({
       }
       setTarget(saved);
       setOpen(true);
+    } catch {
+      toast.error(t("announce.error_title"), {
+        description: t("announce.errors.unknown"),
+      });
     } finally {
       setIsSaving(false);
     }

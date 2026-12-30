@@ -4,8 +4,7 @@ export const SETTINGS_NAMESPACES = [
   "ai_actions",
   "core.auth.settings",
   "core.global",
-  "core.profile.images",
-  "core.profile.memberSince",
+  "core.profile",
   "core.profile_fields",
 ] as const;
 

@@ -135,7 +135,7 @@ describe("a staff entry id out of the URL", () => {
     expect(normalizeStaffEntryId(raw)).toBeNull();
   });
 
-  it("refuses a missing or repeated parameter", () => {
+  it("refuses a missing parameter and takes the first of a repeated one", () => {
     expect(normalizeStaffEntryId(undefined)).toBeNull();
     expect(normalizeStaffEntryId(null)).toBeNull();
     expect(normalizeStaffEntryId(["1", "2"])).toBe("1");

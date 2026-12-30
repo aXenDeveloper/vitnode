@@ -158,7 +158,14 @@ const useToggle = (
       return { previous };
     },
     onError: (error, { code }, context) => {
-      if (context?.previous) queryClient.setQueryData(key, context.previous);
+      const previous = context?.previous;
+      if (previous) {
+        queryClient.setQueryData<ReactionSummary>(key, current =>
+          current && current.seq > previous.seq
+            ? { ...current, viewer: previous.viewer }
+            : previous,
+        );
+      }
       const catalog = queryClient.getQueryData(
         reactionsCatalogQueryOptions(viewerId).queryKey,
       );
@@ -190,6 +197,15 @@ const useToggle = (
           ? { ...current, viewer: summary.viewer }
           : summary,
       );
+      void queryClient.invalidateQueries({
+        queryKey: [
+          ...REACTIONS_QUERY_ROOT,
+          "users",
+          target.pluginId,
+          target.type,
+          target.id,
+        ],
+      });
     },
   });
 };
@@ -647,7 +663,8 @@ const ReactionBarInner = ({
  * screen. Guests see the counts and, in the picker's place, a button that
  * leads to sign-in and back, so the bar is the same size for everyone; how
  * many reactions per item and per day is up to the viewer's roles.
- * Browser-rendered; data is read per viewer.
+ * Data is read per viewer: warm it with `queryReactions` in the route's
+ * loader, or the bar starts as a skeleton.
  *
  * @example
  * ```tsx

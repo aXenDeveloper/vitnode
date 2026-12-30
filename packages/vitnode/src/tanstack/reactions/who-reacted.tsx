@@ -67,6 +67,7 @@ const WhoReactedSheet = ({
   const query = useInfiniteQuery({
     ...whoReactedQueryOptions(target, filter === ALL ? null : filter),
     placeholderData: keepPreviousData,
+    refetchOnMount: true,
   });
   const byCode = new Map(catalog.map(item => [item.code, item]));
   const edges = query.data?.pages.flatMap(page => page.edges) ?? [];

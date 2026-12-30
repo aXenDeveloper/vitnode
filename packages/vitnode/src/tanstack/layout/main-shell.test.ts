@@ -1,7 +1,7 @@
 import { BookOpenIcon } from "@phosphor-icons/react/ssr";
 import { dehydrate, hydrate, QueryClient } from "@tanstack/react-query";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { offenders, SRC_ROOT } from "@/tests/import-graph";
 
@@ -14,7 +14,7 @@ import {
   middlewareConfigQueryOptions,
   UNKNOWN_MIDDLEWARE_CONFIG,
 } from "../auth/middleware-config";
-import { setAuthTransport } from "../auth/transport";
+import { resetAuthTransport, setAuthTransport } from "../auth/transport";
 import { configureIntl, resetIntlRuntime } from "../i18n/runtime";
 import { prepareHeaderSearch } from "../search/header-search-messages";
 import { configureSearchSources, getSearchSources } from "../search/sources";
@@ -94,6 +94,7 @@ beforeEach(() => {
 });
 
 afterEach(resetIntlRuntime);
+afterAll(resetAuthTransport);
 
 describe("loadMainShell", () => {
   it.each([true, false])(

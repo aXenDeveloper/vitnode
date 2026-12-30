@@ -118,6 +118,11 @@ export const createContentDocProvider = ({
     sendAwareness();
   };
 
+  // One open at a time: the reply to it holds every update this tab missed.
+  const resync = (): void => {
+    if (!awaitingOpen && seated) open();
+  };
+
   const deliverSeed = (): void => {
     if (seed !== "pending" || seedListeners.size === 0) return;
 
@@ -181,8 +186,9 @@ export const createContentDocProvider = ({
           update: encodeContentDocBytes(missing),
         });
       }
-    } catch {
-      return;
+    } catch (error) {
+      // oxlint-disable-next-line no-console
+      console.error("[content live] could not send missing edits", error);
     }
   };
 
@@ -202,8 +208,13 @@ export const createContentDocProvider = ({
           } else {
             applyAwarenessUpdate(awareness, bytes, REMOTE_ORIGIN);
           }
-        } catch {
-          return;
+        } catch (error) {
+          // oxlint-disable-next-line no-console
+          console.error(
+            `[content live] could not apply ${message.type}`,
+            error,
+          );
+          if (message.type === "doc:update") resync();
         }
 
         return;
@@ -230,7 +241,7 @@ export const createContentDocProvider = ({
           return;
         }
         if (message.room && !sameContentLiveRoom(message.room, doc)) return;
-        if (!awaitingOpen && seated) open();
+        resync();
 
         return;
       case "joined":

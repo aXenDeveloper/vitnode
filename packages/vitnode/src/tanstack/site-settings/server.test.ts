@@ -1,7 +1,7 @@
 import type { PublicSiteSettings } from "@vitnode/api/lib/site-settings";
 
 import { notifySiteSettingsChanged } from "@vitnode/api/lib/site-settings-signal";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createSiteManifestHandler } from "./server";
 
@@ -37,6 +37,10 @@ const setup = (fetchSettings: () => Promise<PublicSiteSettings>) => {
     request,
   };
 };
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("createSiteManifestHandler", () => {
   it("serves the manifest with the saved settings, revalidated by ETag", async () => {

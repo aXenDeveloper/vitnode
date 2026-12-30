@@ -76,6 +76,8 @@ const navLinkRender = (
   return <Link rel={rel} target={target} to={href} />;
 };
 
+const CHEVRON_HIT_PADDING = 4;
+
 /**
  * Whether a click landed on the chevron rather than on the rest of the item.
  *
@@ -87,8 +89,6 @@ const navLinkRender = (
  * A keyboard "click" carries no coordinates, lands at the origin, and so
  * follows the link, which is what Enter on a link should do.
  */
-const CHEVRON_HIT_PADDING = 4;
-
 const isChevronClick = (event: React.MouseEvent<HTMLElement>): boolean => {
   const chevron = event.currentTarget.querySelector(
     '[data-slot="navigation-menu-chevron"]',

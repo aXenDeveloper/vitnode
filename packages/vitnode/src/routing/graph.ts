@@ -263,7 +263,6 @@ export const buildPluginRouteGraph = (
 
   for (const claimants of byMatchKey.values()) {
     if (claimants.length < 2) continue;
-    // The only legal pair is a layout and its own index page.
     const [a, b] = claimants;
     if (
       claimants.length === 2 &&

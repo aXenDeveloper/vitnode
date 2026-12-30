@@ -537,7 +537,7 @@ const baseFieldSchema = (spec: ContentFormFieldSpec): z.ZodType => {
       return leafObjectSchema(spec);
     case "number": {
       // A number input hands the form a string, so the form schema
-      // coerces - `z.number()` would reject "0" and disable submit.
+      // coerces - `z.number()` would reject "0" and block the save.
       let schema = spec.integer ? z.coerce.number().int() : z.coerce.number();
       if (spec.min !== undefined) schema = schema.min(spec.min);
       if (spec.max !== undefined) schema = schema.max(spec.max);

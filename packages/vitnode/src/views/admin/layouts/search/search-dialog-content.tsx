@@ -24,6 +24,7 @@ import {
 } from "@/views/search/search-highlight";
 import { SearchHighlightText } from "@/views/search/search-highlight-text";
 import { SearchKeyHints } from "@/views/search/search-key-hints";
+import { SearchResultGroup } from "@/views/search/search-result-group";
 
 import type { AdminSearchNavItem } from "./flatten-nav";
 import type { AdminSearchUser, AdminUserSearch } from "./search-users";
@@ -212,32 +213,6 @@ const UserRow = ({
     </span>
   </div>
 );
-
-const ResultGroup = ({
-  children,
-  label,
-}: {
-  children: React.ReactNode;
-  label: string;
-}) => {
-  const labelId = React.useId();
-
-  return (
-    <div
-      aria-labelledby={labelId}
-      className="flex flex-col gap-0.5"
-      role="group"
-    >
-      <div
-        className="text-muted-foreground px-2 pt-1 pb-1.5 text-xs font-medium"
-        id={labelId}
-      >
-        {label}
-      </div>
-      {children}
-    </div>
-  );
-};
 
 export interface SearchAdminDialogContentProps {
   items: AdminSearchNavItem[];
@@ -541,23 +516,23 @@ export const SearchAdminDialogContent = ({
               role="listbox"
             >
               {recentEntries.length > 0 && (
-                <ResultGroup label={t("search.recent")}>
+                <SearchResultGroup label={t("search.recent")}>
                   {renderPages(recentEntries)}
-                </ResultGroup>
+                </SearchResultGroup>
               )}
 
               {pageEntries.length > 0 && (
-                <ResultGroup
+                <SearchResultGroup
                   label={
                     trimmedQuery ? t("search.results") : t("search.jump_to")
                   }
                 >
                   {renderPages(pageEntries)}
-                </ResultGroup>
+                </SearchResultGroup>
               )}
 
               {userEntries.length > 0 && (
-                <ResultGroup label={t("nav.users.title")}>
+                <SearchResultGroup label={t("nav.users.title")}>
                   {userEntries.map(
                     entry =>
                       entry.kind === "user" && (
@@ -570,7 +545,7 @@ export const SearchAdminDialogContent = ({
                         />
                       ),
                   )}
-                </ResultGroup>
+                </SearchResultGroup>
               )}
             </div>
 

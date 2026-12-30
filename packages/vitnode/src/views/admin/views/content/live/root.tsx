@@ -157,7 +157,8 @@ export const ContentLiveRoot = ({
   );
 
   const reloadDrafts = React.useCallback(async () => {
-    setDrafts(await readDrafts());
+    const read = await readDrafts();
+    if (read) setDrafts(read);
   }, [readDrafts]);
 
   React.useEffect(

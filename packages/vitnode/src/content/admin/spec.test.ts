@@ -426,8 +426,6 @@ describe("buildFormSchemaFromSpec", () => {
   });
 
   it("stays valid with every value exactly as the DOM reports it", () => {
-    // This is the combination that previously left the submit button disabled
-    // forever with no visible error.
     const result = schema.safeParse({
       author: null,
       category: { label: "News", value: "1" },
@@ -443,8 +441,8 @@ describe("buildFormSchemaFromSpec", () => {
   });
 
   it("opens a required rich text field on an empty paragraph, still refused as empty", () => {
-    // `{}` is what a create form started from before - the editor cannot open
-    // it and the "is empty" rule can never accept it, so the save never fired.
+    // Not `{}`: the editor cannot open it and the "is empty" rule can never
+    // accept it, so the save would never fire.
     const richSchema = buildFormSchemaFromSpec(
       buildContentFormSpec({
         definition: defineContentType({

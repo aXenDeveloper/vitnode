@@ -433,11 +433,18 @@ export const DashboardBoardProvider = ({
 
   const refreshWidget = React.useCallback(
     (instanceId: string) => {
-      const content = actions.loadWidgetContent(instanceId).catch(() => (
-        <p className="text-destructive text-sm" role="alert">
-          {t("refresh_error")}
-        </p>
-      ));
+      const content = actions
+        .loadWidgetContent(instanceId)
+        .catch((error: unknown) => {
+          // oxlint-disable-next-line no-console
+          console.error("[dashboard] a widget could not be refreshed", error);
+
+          return (
+            <p className="text-destructive text-sm" role="alert">
+              {t("refresh_error")}
+            </p>
+          );
+        });
 
       setRefreshed(current => ({
         ...current,

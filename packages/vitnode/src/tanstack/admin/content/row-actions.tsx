@@ -158,12 +158,14 @@ const PublishRowAction = ({
     permission: CONTENT_PERMISSIONS.publish,
     plugin: pluginId,
   });
+  const current = contentPublicationTransition(row.status);
+  // The list refreshes under an open dialog, and "Publish" must not turn into
+  // "Unpublish" there.
+  const [asked, setAsked] = React.useState<null | typeof current>(null);
 
   if (!definition.publication.enabled || !canPublish) return null;
 
-  const { action, destructive: published } = contentPublicationTransition(
-    row.status,
-  );
+  const { action, destructive: published } = asked ?? current;
   const t = published ? tUnpublish : tPublish;
   const label = tActions(action);
   const Icon = published ? FileIcon : PaperPlaneTiltIcon;
@@ -181,6 +183,12 @@ const PublishRowAction = ({
         )
       }
       icon={<Icon aria-hidden weight="duotone" />}
+      onOpenChange={open => {
+        if (open) setAsked(current);
+      }}
+      onOpenChangeComplete={open => {
+        if (!open) setAsked(null);
+      }}
       onSubmit={async ({ onClose }) => {
         const result = await setContentPublication(queryClient, {
           action,
@@ -627,6 +635,8 @@ const ContentRowActionsMenu = ({
     open: boolean;
     /** New on every open, so a dialog still closing never lends its form. */
     session: number;
+    /** What the visibility dialog asks, whatever the row refreshes to. */
+    visibilityAction: ContentVisibilityAction;
   }>(null);
 
   const {
@@ -692,6 +702,7 @@ const ContentRowActionsMenu = ({
       id,
       open: true,
       session: (current?.session ?? 0) + 1,
+      visibilityAction: visibility.action,
     }));
   };
 
@@ -797,7 +808,7 @@ const ContentRowActionsMenu = ({
       {panel?.id === "visibility" ? (
         <VisibilityRowPanel
           {...panelProps}
-          action={visibility.action}
+          action={panel.visibilityAction}
           row={row}
         />
       ) : null}

@@ -176,7 +176,9 @@ const RangePanel = <TKey extends string>({
       : month;
   };
   const [month, setMonth] = React.useState(() =>
-    firstMonth(value?.to ?? endMonth ?? reference),
+    firstMonth(
+      value?.to ?? (endMonth && endMonth < reference ? endMonth : reference),
+    ),
   );
   const dayFormat = React.useMemo(
     () =>

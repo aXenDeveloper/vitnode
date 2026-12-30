@@ -30,6 +30,7 @@ import {
 import { SearchHighlightText } from "@/views/search/search-highlight-text";
 import { SearchKeyHints } from "@/views/search/search-key-hints";
 import { MIN_SEARCH_TERM_LENGTH } from "@/views/search/search-params";
+import { SearchResultGroup } from "@/views/search/search-result-group";
 import {
   recordSearchPopularity,
   SEARCH_SUGGEST_DEBOUNCE_MS,
@@ -250,32 +251,6 @@ const ItemRow = ({
   );
 };
 
-const ResultGroup = ({
-  children,
-  label,
-}: {
-  children: React.ReactNode;
-  label: string;
-}) => {
-  const labelId = React.useId();
-
-  return (
-    <div
-      aria-labelledby={labelId}
-      className="flex flex-col gap-0.5"
-      role="group"
-    >
-      <div
-        className="text-muted-foreground px-2 pt-1 pb-1.5 text-xs font-medium"
-        id={labelId}
-      >
-        {label}
-      </div>
-      {children}
-    </div>
-  );
-};
-
 const HeaderSearchMorph = ({
   firstSourceId,
   onNavigate,
@@ -364,6 +339,9 @@ const HeaderSearchMorph = ({
     ? (!suggestions.data && (suggestions.isFetching || !canSuggest)) ||
       (items.length === 0 && sourceEntries.length === 0 && isSourcePending)
     : popular.isPending;
+  const hasFailed =
+    active.isError ||
+    (isSuggesting && sourceResults.some(result => result.isError));
   const resultCount = items.length + sourceEntries.length + tagEntries.length;
   const canSeeAll = trimmedQuery.length >= MIN_SEARCH_TERM_LENGTH;
   const pattern = isSuggesting
@@ -469,7 +447,10 @@ const HeaderSearchMorph = ({
   const positionOf = (entry: HeaderSearchEntry) => entries.indexOf(entry);
 
   const renderSourceGroup = (group: SearchSourceGroup) => (
-    <ResultGroup key={group.source.id} label={tSource(group.source.labelKey)}>
+    <SearchResultGroup
+      key={group.source.id}
+      label={tSource(group.source.labelKey)}
+    >
       {group.entries.map(entry => (
         <ItemRow
           active={activeEntry?.id === entry.id}
@@ -487,7 +468,7 @@ const HeaderSearchMorph = ({
           title={entry.item.title}
         />
       ))}
-    </ResultGroup>
+    </SearchResultGroup>
   );
 
   return (
@@ -580,7 +561,7 @@ const HeaderSearchMorph = ({
               </div>
             ) : (
               resultCount === 0 &&
-              (active.isError ? (
+              (hasFailed ? (
                 <p
                   role="alert"
                   className="text-muted-foreground px-3 py-6 text-center text-sm leading-relaxed text-pretty"
@@ -609,7 +590,7 @@ const HeaderSearchMorph = ({
             >
               {!isLoading && leadingGroups.map(renderSourceGroup)}
               {!isLoading && items.length > 0 && (
-                <ResultGroup
+                <SearchResultGroup
                   label={
                     isSuggesting ? t("dialog.suggestions") : t("dialog.popular")
                   }
@@ -630,10 +611,10 @@ const HeaderSearchMorph = ({
                         />
                       ),
                   )}
-                </ResultGroup>
+                </SearchResultGroup>
               )}
               {!isLoading && tagEntries.length > 0 && (
-                <ResultGroup label={tTags("search_group")}>
+                <SearchResultGroup label={tTags("search_group")}>
                   {tagEntries.map(entry => (
                     <ItemRow
                       active={activeEntry?.id === entry.id}
@@ -645,7 +626,7 @@ const HeaderSearchMorph = ({
                       title={entry.tag.label}
                     />
                   ))}
-                </ResultGroup>
+                </SearchResultGroup>
               )}
               {!isLoading && trailingGroups.map(renderSourceGroup)}
               {!isLoading &&

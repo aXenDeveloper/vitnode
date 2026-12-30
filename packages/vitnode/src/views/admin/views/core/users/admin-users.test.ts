@@ -226,8 +226,11 @@ describe("cache partitioning", () => {
     // call site sends `args: { query: params }`, and the API answers from the
     // cookie.
     expect(
-      JSON.stringify(normalizeAdminUsersParams({ roleId: "2" })),
-    ).not.toContain("7");
+      normalizeAdminUsersParams({
+        adminUserId: "7",
+        roleId: "2",
+      } as Parameters<typeof normalizeAdminUsersParams>[0]),
+    ).toEqual({ first: "10", roleId: "2" });
   });
 });
 

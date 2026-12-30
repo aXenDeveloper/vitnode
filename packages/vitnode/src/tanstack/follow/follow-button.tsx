@@ -698,7 +698,7 @@ const PrimarySeparator = () => (
  * notifications, an email mode (only when the site sends email) and whether
  * to follow anonymously; it saves on **Follow** or **Save**. Guests get a
  * sign-in link and never query follow state. Universal; renders on the
- * server as a skeleton.
+ * server as a skeleton unless the loader warmed it with `queryContentFollow`.
  *
  * The plugin passes typed handlers that call `fetcher` inline.
  *
@@ -766,7 +766,7 @@ export const ContentFollowButton = ({
    */
   hideCount?: boolean;
   /**
-   * Only the bell, as a 36px icon button: a member toggles following, a guest
+   * Only the toggle, as a 36px icon button: a member toggles following, a guest
    * signs in; the label is spoken, not shown. The follower count and the
    * delivery panel stay out, so render the full control somewhere too.
    */

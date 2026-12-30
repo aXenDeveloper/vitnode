@@ -33,7 +33,10 @@ const PeekPeople = ({
   target: ContentTarget;
 }) => {
   const t = useTranslations("core.reactions");
-  const query = useInfiniteQuery(whoReactedQueryOptions(target, code));
+  const query = useInfiniteQuery({
+    ...whoReactedQueryOptions(target, code),
+    refetchOnMount: true,
+  });
 
   if (query.isPending) {
     return (

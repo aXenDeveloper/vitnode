@@ -17,6 +17,7 @@ import {
 import { isContentPublished } from "@vitnode/api/content/publication";
 import { isRichTextDocument } from "@vitnode/api/content/rich-text/document";
 import { richTextToPlainText } from "@vitnode/api/content/rich-text/plain-text";
+import { useTranslations } from "use-intl";
 
 import type { ContentColumnSpec } from "@/content/admin/spec";
 
@@ -175,6 +176,20 @@ const ContentContainerCellValue = ({
   );
 };
 
+const ContentBooleanCellValue = ({ value }: { value: boolean }) => {
+  const t = useTranslations("core.content.form.boolean");
+
+  return value ? (
+    <CheckIcon aria-label={t("on")} className="size-4" role="img" />
+  ) : (
+    <MinusIcon
+      aria-label={t("off")}
+      className="text-muted-foreground size-4"
+      role="img"
+    />
+  );
+};
+
 export interface ContentStatusLabels {
   draft: string;
   published: string;
@@ -240,11 +255,7 @@ const ContentCellValue = ({
 
   switch (spec.kind) {
     case "boolean":
-      return value === true ? (
-        <CheckIcon aria-hidden className="size-4" />
-      ) : (
-        <MinusIcon aria-hidden className="text-muted-foreground size-4" />
-      );
+      return <ContentBooleanCellValue value={value === true} />;
 
     case "container":
       return typeof value === "number" ? (

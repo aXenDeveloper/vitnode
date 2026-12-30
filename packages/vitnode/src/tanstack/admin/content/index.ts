@@ -78,10 +78,6 @@ export {
   flattenContentRevisionPages,
   nextContentRevisionCursor,
 } from "@/views/admin/views/content/actions/editorial-query";
-/**
- * The canonical query key family, re-exported so a screen imports its keys from
- * the same place it imports its loader.
- */
 export type {
   ContentEditorialSettled,
   ContentEditorialTransport,

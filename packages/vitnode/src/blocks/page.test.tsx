@@ -73,6 +73,29 @@ const layout = {
   zones: { main: [block("Stored", "s1")] },
 };
 
+/** The mount `zone` registers with the editor, rendered inside `wrap`. */
+const registeredMount = (
+  zone: ReactNode,
+  wrap: (edited: ReactNode) => ReactNode,
+): ContentZoneMount => {
+  const mounts: ContentZoneMount[] = [];
+  const runtime: ContentEditRuntime = {
+    preview: false,
+    registerZone: entry => {
+      mounts.push(entry.mount);
+    },
+    releaseZone: () => undefined,
+  };
+
+  render(wrap(<ContentEditContext value={runtime}>{zone}</ContentEditContext>));
+
+  const last = mounts.at(-1);
+
+  if (!last) throw new Error("the zone registered no mount with the editor");
+
+  return last;
+};
+
 afterEach(() => {
   vi.restoreAllMocks();
 });
@@ -369,28 +392,12 @@ describe("what a page renders once a save lands", () => {
 });
 
 describe("the bounds a zone hands the editor", () => {
-  const mountOf = (zone: ReactNode): ContentZoneMount => {
-    const mounts: ContentZoneMount[] = [];
-    const runtime: ContentEditRuntime = {
-      preview: false,
-      registerZone: entry => {
-        mounts.push(entry.mount);
-      },
-      releaseZone: () => undefined,
-    };
-
-    render(
+  const mountOf = (zone: ReactNode): ContentZoneMount =>
+    registeredMount(zone, edited => (
       <EditablePage layout={layout} page={page}>
-        <ContentEditContext value={runtime}>{zone}</ContentEditContext>
-      </EditablePage>,
-    );
-
-    const last = mounts.at(-1);
-
-    if (!last) throw new Error("the zone registered no mount with the editor");
-
-    return last;
-  };
+        {edited}
+      </EditablePage>
+    ));
 
   it("takes them from the page the zone belongs to", () => {
     const mount = mountOf(<ContentZone id="sidebar" registry={registry} />);
@@ -456,29 +463,10 @@ describe("the bounds a call site may and may not ask for", () => {
     },
   });
 
-  const registered = (zone: ReactNode, inPage = true): ContentZoneMount => {
-    const mounts: ContentZoneMount[] = [];
-    const runtime: ContentEditRuntime = {
-      preview: false,
-      registerZone: entry => {
-        mounts.push(entry.mount);
-      },
-      releaseZone: () => undefined,
-    };
-    const edited = (
-      <ContentEditContext value={runtime}>{zone}</ContentEditContext>
-    );
-
-    render(
+  const registered = (zone: ReactNode, inPage = true): ContentZoneMount =>
+    registeredMount(zone, edited =>
       inPage ? <EditablePage page={bounded}>{edited}</EditablePage> : edited,
     );
-
-    const last = mounts.at(-1);
-
-    if (!last) throw new Error("the zone registered no mount with the editor");
-
-    return last;
-  };
 
   it("keeps the page's max when the call site asks for a looser one", () => {
     expect(
@@ -563,29 +551,10 @@ describe("the allowlist a call site may and may not ask for", () => {
     },
   });
 
-  const registered = (zone: ReactNode, inPage = true): ContentZoneMount => {
-    const mounts: ContentZoneMount[] = [];
-    const runtime: ContentEditRuntime = {
-      preview: false,
-      registerZone: entry => {
-        mounts.push(entry.mount);
-      },
-      releaseZone: () => undefined,
-    };
-    const edited = (
-      <ContentEditContext value={runtime}>{zone}</ContentEditContext>
-    );
-
-    render(
+  const registered = (zone: ReactNode, inPage = true): ContentZoneMount =>
+    registeredMount(zone, edited =>
       inPage ? <EditablePage page={gated}>{edited}</EditablePage> : edited,
     );
-
-    const last = mounts.at(-1);
-
-    if (!last) throw new Error("the zone registered no mount with the editor");
-
-    return last;
-  };
 
   it("cannot be widened to everything by the call site", () => {
     expect(
@@ -704,28 +673,10 @@ describe("the max a page zone hands the editor when it declares none", () => {
     },
   });
 
-  const registered = (zone: ReactNode): ContentZoneMount => {
-    const mounts: ContentZoneMount[] = [];
-    const runtime: ContentEditRuntime = {
-      preview: false,
-      registerZone: entry => {
-        mounts.push(entry.mount);
-      },
-      releaseZone: () => undefined,
-    };
-
-    render(
-      <EditablePage page={open}>
-        <ContentEditContext value={runtime}>{zone}</ContentEditContext>
-      </EditablePage>,
-    );
-
-    const last = mounts.at(-1);
-
-    if (!last) throw new Error("the zone registered no mount with the editor");
-
-    return last;
-  };
+  const registered = (zone: ReactNode): ContentZoneMount =>
+    registeredMount(zone, edited => (
+      <EditablePage page={open}>{edited}</EditablePage>
+    ));
 
   it("hands the editor the same default the server validates through", () => {
     expect(registered(<ContentZone id="plain" registry={registry} />).max).toBe(

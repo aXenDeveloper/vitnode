@@ -300,7 +300,15 @@ export const StaffScopeDialogContent = ({
               </ul>
             )}
             {list.hasNextPage ? (
-              <div className="border-t p-2">
+              <div className="flex flex-col gap-2 border-t p-2">
+                {list.isFetchNextPageError ? (
+                  <p
+                    className="text-destructive text-center text-sm text-pretty"
+                    role="alert"
+                  >
+                    {t("load_error")}
+                  </p>
+                ) : null}
                 <Button
                   className="w-full"
                   isLoading={list.isFetchingNextPage}

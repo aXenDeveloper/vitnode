@@ -10,11 +10,11 @@ import { EmptyMessage } from "@/components/ui/empty";
 import { ReportReasonLabel } from "@/views/moderation/report-reason-label";
 
 import type { ModcpReportDetail } from "./modcp-query";
-import type { ReportPerson } from "./report-tone";
 
 import { invalidateModcp, modcpReportQueryOptions } from "./modcp-query";
 import { ModcpPluginMessages } from "./plugin-messages";
 import { ReportActivity } from "./report-activity";
+import { peopleOf } from "./report-event-text";
 import { ReportSidebar } from "./report-sidebar";
 import { SnapshotPeek } from "./report-snapshot-peek";
 import {
@@ -184,19 +184,7 @@ const ModcpReportDetailView = ({
     : report.pluginId;
   const author = data.authors.at(0) ?? null;
 
-  const people = React.useMemo(() => {
-    const map = new Map<number, ReportPerson>();
-    for (const person of [
-      data.reporter,
-      data.assignee,
-      ...data.authors,
-      ...data.events.map(event => event.actor),
-    ]) {
-      if (person) map.set(person.id, person);
-    }
-
-    return map;
-  }, [data]);
+  const people = React.useMemo(() => peopleOf(data), [data]);
 
   const refresh = async () => {
     await invalidateModcp(queryClient);

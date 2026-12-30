@@ -46,8 +46,8 @@ describe("resolveFormFiles", () => {
   });
 
   it("brings the preview back when the value comes back", () => {
-    // The reported bug, in one line: remove, abandon the form, and the record's
-    // own identifier is what the control is handed again. Because the lookup is
+    // Remove, abandon the form, and the record's own identifier is what the
+    // control is handed again. Because the lookup is
     // independent of the value, the file describes itself once more - nothing
     // has to re-fetch, and nothing had to be kept in sync.
     const known = [file(7)];

@@ -739,10 +739,10 @@ export const ModcpReportsBoard = ({
             if (pending !== null) setOverride(pending.row.id, null);
             setPending(null);
           }}
-          onDone={async () => {
+          onDone={async saved => {
             setPending(null);
             if (pending === null) return;
-            await savePlace(pending.row.id, pending.place);
+            if (saved) await savePlace(pending.row.id, pending.place);
             await settle(pending.row.id);
           }}
           onReopened={onReopened}

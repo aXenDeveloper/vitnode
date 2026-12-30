@@ -137,6 +137,14 @@ export const AutoFormFiles = ({
         await latestRef.current.upload.mutateAsync({ file, options }),
     }));
 
+  React.useEffect(
+    () => () => {
+      const queue = queueRef.current;
+      for (const { order } of queue?.state.pending ?? []) queue?.cancel(order);
+    },
+    [],
+  );
+
   const pending = queued.pending;
   useFormPendingUpload(pending.length > 0);
   const remaining = maxItems - ids.length - pending.length;

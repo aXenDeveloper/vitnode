@@ -123,7 +123,7 @@ interface ContainerRowMenuProps {
 
 const ContainerRowMenu = (props: ContainerRowMenuProps) => {
   const t = useTranslations("core.containers.list");
-  const { name } = props.container;
+  const name = containerLabel(props.container);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger

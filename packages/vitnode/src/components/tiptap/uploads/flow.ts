@@ -16,7 +16,11 @@ import {
 
 import type { EditorUploadRuntime } from "./runtime";
 
-import { EditorFileTooLargeError, EditorStorageFullError } from "./upload";
+import {
+  EditorFileTooLargeError,
+  EditorStorageFullError,
+  EditorUploadRefusedError,
+} from "./upload";
 
 export const EDITOR_IMAGE_NODE = "image";
 
@@ -273,7 +277,10 @@ const startUpload = (
         runtime.onReject("too_large", file, { maxBytes: error.limit });
       } else {
         runtime.onReject("upload", file, {
-          detail: error instanceof Error ? error.message : undefined,
+          detail:
+            error instanceof EditorUploadRefusedError
+              ? error.message
+              : undefined,
         });
       }
       uploading.delete(uploadId);

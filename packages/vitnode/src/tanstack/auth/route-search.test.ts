@@ -77,23 +77,28 @@ describe("normalizeSsoCallbackSearch", () => {
   });
 
   it("hands parseSsoCallback something it can classify, whatever arrived", () => {
-    const cases: Record<string, unknown>[] = [
-      {},
-      { error: "access_denied" },
-      { code: 1, state: 2 },
-      { code: "abc", state: "xyz" },
-      { code: null, error: "", state: undefined },
+    const invalid = { ok: false, reason: "invalid_callback" };
+    const cases: [Record<string, unknown>, object][] = [
+      [{}, invalid],
+      [{ error: "access_denied" }, { ok: false, reason: "access_denied" }],
+      [{ code: 1, state: 2 }, invalid],
+      [
+        { code: "abc", state: "xyz" },
+        {
+          ok: true,
+          params: { code: "abc", providerId: "google", state: "xyz" },
+        },
+      ],
+      [{ code: null, error: "", state: undefined }, invalid],
     ];
 
-    for (const query of cases) {
-      const parsed = parseSsoCallback({
-        providerId: "google",
-        query: normalizeSsoCallbackSearch(query),
-      });
-
-      // A closed union every time - never a throw, which is the property the
-      // route depends on.
-      expect(typeof parsed.ok).toBe("boolean");
+    for (const [query, expected] of cases) {
+      expect(
+        parseSsoCallback({
+          providerId: "google",
+          query: normalizeSsoCallbackSearch(query),
+        }),
+      ).toEqual(expected);
     }
   });
 

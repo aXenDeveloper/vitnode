@@ -143,7 +143,7 @@ interface ActionSwapIconProps {
  * @example
  * <Button onClick={toggle} variant="outline">
  *   <ActionSwapIcon value={pinned ? "unpin" : "pin"}>
- *     {pinned ? <PinOffIcon /> : <PinIcon />}
+ *     {pinned ? <PushPinSlashIcon /> : <PushPinIcon />}
  *   </ActionSwapIcon>
  *   <ActionSwapText value={pinned ? "unpin" : "pin"}>
  *     {pinned ? t("unpin") : t("pin")}

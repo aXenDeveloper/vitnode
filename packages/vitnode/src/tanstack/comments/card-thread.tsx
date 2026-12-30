@@ -906,6 +906,7 @@ const ReplyRow = ({
                                   onClick={() => {
                                     if (entry.item.isReplying) {
                                       entry.item.setIsReplying(false);
+                                      clearQuote();
                                     } else {
                                       void openContentCommentComposer(() => {
                                         entry.item.setIsReplying(true);
@@ -952,7 +953,10 @@ const ThreadReplyField = ({
   quote: null | Quote;
 }) => {
   const t = useTranslations("core.comments");
-  if (!entry.record || !entry.item.canReply) return null;
+  // An open form outlives the permission, so what was typed isn't lost.
+  if (!entry.record || (!entry.item.canReply && !entry.item.isReplying)) {
+    return null;
+  }
 
   return (
     <CommentReveal>

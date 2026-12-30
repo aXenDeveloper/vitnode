@@ -154,7 +154,7 @@ const ContentNumberField = ({ spec, ...props }: ContentKindFieldProps) => {
       label={spec.label}
       max={spec.max}
       min={spec.min}
-      toggleLabel={t("boolean.off")}
+      toggleLabel={t("container.none")}
       {...props}
     />
   ) : (

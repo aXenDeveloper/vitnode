@@ -1,5 +1,3 @@
-import type React from "react";
-
 import {
   IdentificationCardIcon,
   ImageIcon,
@@ -33,6 +31,7 @@ import {
   EDITOR_UPLOAD_KINDS,
   type EditorUploadKind,
 } from "@vitnode/api/lib/shared/editor-uploads";
+import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
@@ -200,9 +199,13 @@ export interface AdminRoleFormData {
 export interface AdminRoleFormProps {
   ai?: AdminAiRoleAccess;
   data?: AdminRoleFormData;
-  /** Performs the write. `id` is present exactly when this is an edit. */
+  /**
+   * Performs the write. `id` is absent until the role exists: call `onCreated`
+   * once it does, so saving again after a later step failed updates that role.
+   */
   onSave: (args: {
     id?: number;
+    onCreated: (id: number) => void;
     values: AdminRoleFormValues;
   }) => Promise<AdminMutationResult<unknown>>;
   /** Called once, after a save the API accepted. */
@@ -500,6 +503,8 @@ export const AdminRoleFormContent = ({
     ...plugins.shape,
   });
 
+  const createdIdRef = React.useRef<number>(undefined);
+
   const onSubmit: AutoFormOnSubmit<typeof formSchema> = async values => {
     const {
       [EDITOR_UPLOAD_FIELD_IDS.attachment]: _attachment,
@@ -508,7 +513,10 @@ export const AdminRoleFormContent = ({
       ...rest
     } = values;
     const result = await onSave({
-      id: data?.id,
+      id: data?.id ?? createdIdRef.current,
+      onCreated: id => {
+        createdIdRef.current = id;
+      },
       values: {
         ...rest,
         editorUploadKinds: editorUploadKindsOf(values),

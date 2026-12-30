@@ -104,7 +104,9 @@ describe("what a file field may not be", () => {
           fields: { cover: coverImage as never },
         }),
       }),
-    ).toThrow(/file/);
+    ).toThrow(
+      /"seo\.cover" is a "file" field, which cannot sit inside a group/,
+    );
   });
 
   it("rejects it as a public filter or sort", () => {

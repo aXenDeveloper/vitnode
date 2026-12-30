@@ -89,13 +89,9 @@ export const Img = ({
   // The blur is decoded only in the browser (a few KB per image is too much to
   // ship in HTML), and only for an image still on its way when it mounts.
   const setRef = (node: HTMLImageElement | null) => {
-    if (
-      node &&
-      placeholder &&
-      state === "pending" &&
-      !(node.complete && node.naturalWidth > 0)
-    ) {
-      setState("blurred");
+    if (node && placeholder && state === "pending") {
+      // An image loaded before hydration never fires `onLoad`.
+      setState(node.complete && node.naturalWidth > 0 ? "loaded" : "blurred");
     }
     if (typeof ref === "function") return ref(node);
     if (ref) ref.current = node;

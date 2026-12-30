@@ -75,7 +75,6 @@ export const ContentTestStorage = () => {
   const reset = () => {
     upload.reset();
     setFileName(undefined);
-    if (inputRef.current) inputRef.current.value = "";
   };
 
   return (

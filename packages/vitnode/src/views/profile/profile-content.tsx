@@ -553,7 +553,6 @@ export const ProfileContent = ({
                 {badge}
               </p>
 
-              {/* Online status and joined date stay visible right under handle & role on mobile and desktop. */}
               {restricted ? null : (
                 <div className="text-muted-foreground flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm">
                   {presence ? (

@@ -282,9 +282,17 @@ export const ContentContainerManager = ({
   // Moving relative to hidden siblings would give a misleading drop position.
   const canMove = !query && canEdit && canRearrangeContainers(rules);
   const permissions = { canCreate, canDelete, canEdit, canMove };
+  const { redirectField } = definition;
+  // A container with a redirect is only a link, so nothing can be filed in it.
   const deleteTargets = React.useMemo(
-    () => containerSelectOptions(records ?? []),
-    [records],
+    () =>
+      containerSelectOptions(
+        (records ?? []).filter(
+          record =>
+            redirectField === undefined || !record.metadata[redirectField],
+        ),
+      ),
+    [records, redirectField],
   );
 
   const [ordered, setOrdered] = React.useState(records ?? []);

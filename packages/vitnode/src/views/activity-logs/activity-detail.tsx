@@ -10,6 +10,7 @@ import {
   activityChangedFields,
   activityChangeRows,
   ActivityChanges,
+  ActivityDetailError,
   ActivityEntryActions,
   ActivityFieldBadges,
   activityRevisionRows,
@@ -67,14 +68,15 @@ export const ActivityDetailContent = ({
 }) => {
   const t = useTranslations("core.activity_logs.detail");
   const labels = useActivityLabels(plugins);
-  const { data: entry, isError } = useQuery(activityDetailQueryOptions(id));
+  const {
+    data: entry,
+    error,
+    isLoadingError,
+    refetch,
+  } = useQuery(activityDetailQueryOptions(id));
 
-  if (isError && !entry) {
-    return (
-      <p className="text-muted-foreground text-sm leading-relaxed" role="alert">
-        {t("not_found")}
-      </p>
-    );
+  if (isLoadingError) {
+    return <ActivityDetailError error={error} onRetry={() => void refetch()} />;
   }
   if (!entry) return <ActivityDetailPending />;
 

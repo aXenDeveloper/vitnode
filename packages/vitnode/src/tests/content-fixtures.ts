@@ -24,10 +24,7 @@ export const testCategoryContentType = defineContentType({
   },
 });
 
-/**
- * Stage 1 shape, kept deliberately unchanged: it declares its own `status` and
- * `publishedAt` fields, so it doubles as the backward-compatibility fixture.
- */
+/** Declares its own `status` and `publishedAt`, without `publication`. */
 export const testArticleContentType = defineContentType({
   id: "test.article",
   tableName: "test_articles",
@@ -62,7 +59,7 @@ export const testArticleContentType = defineContentType({
 });
 
 /**
- * The Stage 2 shape: `status` and `publishedAt` come from `publication`, and
+ * `publication` enabled: `status` and `publishedAt` come from `publication`, and
  * the URL segment from a `slug` field derived from the title.
  */
 export const testPostContentType = defineContentType({
@@ -81,8 +78,7 @@ export const testPostContentType = defineContentType({
     }),
   },
   publication: true,
-  // `views` and `author` are deliberately absent from `fields`: they are the
-  // "a private field never leaves Postgres" assertion in the public tests.
+  // `views` and `author` are private.
   publicApi: {
     path: "posts",
     fields: ["title", "slug", "excerpt", "category", "publishedAt"],
@@ -118,8 +114,6 @@ export const testLocalizedArticleContentType = defineContentType({
     }),
     slug: field.slug({ localized: true, source: "title" }),
     body: field.textarea({ localized: true, nullable: true }),
-    // Shared, and deliberately the only one: "a localized field is absent from
-    // the base table" needs something present there to be contrasted with.
     featured: field.boolean({ defaultValue: false }),
     views: field.number({ integer: true, min: 0, defaultValue: 0 }),
   },
@@ -167,8 +161,8 @@ export const testAdvancedLocalizedContentType = defineContentType({
       },
     }),
     featured: field.boolean({ defaultValue: false }),
-    // Shared, like every Stage 6 repeatable - so every locale's document is
-    // built from the same children, and all of them have to contain them.
+    // Shared, like every repeatable - so every locale's document is built
+    // from the same children, and all of them have to contain them.
     faq: field.repeatable({
       fields: {
         question: field.text({ required: true, maxLength: 200 }),
@@ -317,8 +311,7 @@ export const testFileGalleryContentType = defineContentType({
       allowedExtensions: [".jpg", ".jpeg", ".png", ".webp", ".avif"],
       allowedMimeTypes: ["image/jpeg", "image/png", "image/webp", "image/avif"],
     }),
-    // Unordered on purpose, so "the stored order is ascending file id" has
-    // something to be true of - the gallery above proves the other branch.
+    // Unordered, unlike the gallery.
     attachments: field.file({
       multiple: true,
       ordered: false,
@@ -338,48 +331,5 @@ export const testFileGalleryContentType = defineContentType({
     // The gallery is deliberately absent: it is not one column, so
     // `admin.list.columns` refuses it and the list response loads no junction.
     list: { columns: ["cover", "title", "status", "updatedAt"] },
-  },
-});
-
-export const testForumContentType = defineContentType({
-  id: "test.forum",
-  tableName: "test_forums",
-  publication: true,
-  visibility: true,
-  fields: {
-    title: field.text({ required: true, maxLength: 100 }),
-    slug: field.slug({ source: "title" }),
-  },
-  publicApi: {
-    path: "forums",
-    fields: ["id", "title", "slug", "publishedAt"],
-  },
-});
-
-export const testTopicContentType = defineContentType({
-  id: "test.topic",
-  tableName: "test_topics",
-  publication: true,
-  visibility: true,
-  fields: {
-    title: field.text({ required: true, minLength: 3, maxLength: 200 }),
-    slug: field.slug({ source: "title" }),
-    body: field.richText({ required: true, maxBytes: 2000 }),
-    pinned: field.boolean({ defaultValue: false }),
-    author: field.user(),
-    forum: field.relation({
-      required: true,
-      onDelete: "restrict",
-      target: () => testForumContentType,
-    }),
-  },
-  publicApi: {
-    path: "topics",
-    fields: ["id", "title", "slug", "forum", "publishedAt"],
-  },
-  publicWrite: {
-    ownership: { field: "author" },
-    create: { fields: ["title", "body", "forum"], status: "published" },
-    update: { fields: ["title", "body", "forum"] },
   },
 });

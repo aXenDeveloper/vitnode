@@ -2735,7 +2735,8 @@
         "label": "Sort comments",
         "newest": "Newest",
         "oldest": "Oldest",
-        "top": "Most points"
+        "top": "Most points",
+        "failed": "Couldn’t sort by most points"
       },
       "edits": {
         "trigger": "edited",
@@ -3161,6 +3162,16 @@
         },
         "errors": {
           "version_conflict": "Someone else saved this language while you were editing."
+        },
+        "freshness": {
+          "load_error": {
+            "title": "Outdated translations can’t be checked",
+            "desc": "Reload the page to check them again."
+          },
+          "save_error": {
+            "title": "Translation status wasn’t saved",
+            "desc": "Your text is saved. Save again to update the status."
+          }
         }
       },
       "live": {
@@ -4712,6 +4723,16 @@
           "updated": "Changed a word filter",
           "deleted": "Deleted a word filter"
         },
+        "tag": {
+          "created": "Created a tag",
+          "updated": "Renamed a tag",
+          "options_changed": "Changed a tag’s settings",
+          "approved": "Approved a suggested tag",
+          "rejected": "Rejected a suggested tag",
+          "merged": "Merged a tag into another",
+          "archived": "Archived a tag",
+          "restored": "Restored a tag"
+        },
         "role_promotion": {
           "created": "Created a promotion rule",
           "updated": "Updated a promotion rule",
@@ -5274,6 +5295,7 @@
       "limit_exceeded": "Up to {max, plural, one {# tag} other {# tags}}. Remove some to add others.",
       "count_label": "{count} of {max} tags added",
       "paste_added": "{added, plural, one {Added # tag} other {Added # tags}} from the pasted list.",
+      "paste_error": "Couldn’t look up the pasted tags. Check your connection and paste them again.",
       "paste_partial": "Added {added} from the pasted list. Skipped {skipped, plural, one {# label} other {# labels}} because there’s no such tag or the limit was reached.",
       "list_label": "Tags",
       "open_tag": "Search topics tagged {label}",
@@ -9132,7 +9154,8 @@
         },
         "locales": {
           "label": "Languages",
-          "desc": "Posts are translated only from and into these languages."
+          "desc": "Posts are translated only from and into these languages.",
+          "required": "Choose at least one language."
         },
         "budget": {
           "label": "Monthly translation budget",
@@ -9208,7 +9231,7 @@
       "delete": {
         "title": "Delete {reaction}?",
         "desc": "It disappears from every post and comment, and the reputation it gave is taken back. You can’t undo this.",
-        "impact": "{reactions, plural, =0 {Nobody used it yet.} one {It was given # time} other {It was given # times}}{reputation, select, 0 {.} other {, worth {reputation} reputation in total.}}",
+        "impact": "{reactions, plural, =0 {Nobody used it yet} one {It was given # time} other {It was given # times}}{reputation, select, 0 {.} other {, worth {reputation} reputation in total.}}",
         "confirm": "Delete reaction",
         "success": "Reaction deleted",
         "success_desc": "{reaction} is gone. Reputation is being recounted.",
@@ -9269,7 +9292,7 @@
         "role_unlimited": "Unlimited",
         "role_per_day": "per day",
         "role_or": "or",
-        "roles_load_error": "Couldn’t load the roles. Refresh the page to try again.",
+        "roles_load_error": "Couldn’t load the roles. Check your connection and try again.",
         "submit_create": "Add reaction",
         "submit_edit": "Save reaction",
         "created": "Reaction added",
@@ -9405,6 +9428,10 @@
           "empty": "No temporary roles.",
           "view_all": "See all temporary roles",
           "ended_title": "Recently ended",
+          "load_error": {
+            "title": "Couldn’t load temporary roles",
+            "desc": "Check your connection and try again."
+          },
           "after": "Then: {role}",
           "until": "Until {date}"
         }

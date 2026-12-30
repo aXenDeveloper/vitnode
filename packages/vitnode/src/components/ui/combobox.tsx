@@ -454,14 +454,8 @@ function ComboboxLeavingItem({
 }
 
 /** Groups related options under a shared label. */
-function ComboboxGroup({ className, ...props }: ComboboxPrimitive.Group.Props) {
-  return (
-    <ComboboxPrimitive.Group
-      className={cn(className)}
-      data-slot="combobox-group"
-      {...props}
-    />
-  );
+function ComboboxGroup({ ...props }: ComboboxPrimitive.Group.Props) {
+  return <ComboboxPrimitive.Group data-slot="combobox-group" {...props} />;
 }
 
 /** Visible heading for an option group. */

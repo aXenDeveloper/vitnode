@@ -10,6 +10,23 @@ type ReportEvent = ModcpReportDetail["events"][number];
 export const isUnhide = (event: ReportEvent) =>
   event.type === "action" && event.data.action === "unhide";
 
+/** Everyone a report's events can name, by user ID. */
+export const peopleOf = (
+  data: ModcpReportDetail,
+): Map<number, ReportPerson> => {
+  const people = new Map<number, ReportPerson>();
+  for (const person of [
+    data.reporter,
+    data.assignee,
+    ...data.authors,
+    ...data.events.map(event => event.actor),
+  ]) {
+    if (person) people.set(person.id, person);
+  }
+
+  return people;
+};
+
 const isStatus = (value: unknown): value is "done" | "in_progress" | "new" =>
   value === "new" || value === "in_progress" || value === "done";
 

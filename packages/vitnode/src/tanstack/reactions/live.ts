@@ -218,7 +218,7 @@ export const useReactionsLive = (
 
     const observer = new IntersectionObserver(
       entries => {
-        const isVisible = entries.some(entry => entry.isIntersecting);
+        const isVisible = entries.at(-1)?.isIntersecting ?? false;
         if (isVisible === visible) return;
         visible = isVisible;
         if (visible) follower.acquire(current);

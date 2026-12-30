@@ -272,10 +272,15 @@ const ProfileTabs = ({
   const t = useTranslations("core.profile");
   const titleId = React.useId();
   const tabs = useProfileTabs(extension);
-  const [localTab, setLocalTab] = React.useState(PROFILE_TIMELINE_TAB);
-  const requested = tab ?? localTab;
-  const active = tabs.some(({ definition }) => definition.id === requested)
-    ? requested
+  const [openTab, setOpenTab] = React.useState(tab ?? PROFILE_TIMELINE_TAB);
+  const [urlTab, setUrlTab] = React.useState(tab);
+  // Back, or another member's profile, changes the tab in the URL.
+  if (urlTab !== tab) {
+    setUrlTab(tab);
+    setOpenTab(tab ?? PROFILE_TIMELINE_TAB);
+  }
+  const active = tabs.some(({ definition }) => definition.id === openTab)
+    ? openTab
     : PROFILE_TIMELINE_TAB;
   // Leave room for the compact profile header above the sticky day picker.
   const feed = (
@@ -300,7 +305,7 @@ const ProfileTabs = ({
       className="gap-4"
       onValueChange={value => {
         const next = String(value);
-        setLocalTab(next);
+        setOpenTab(next);
         onTabChange?.(next);
       }}
       value={active}

@@ -197,14 +197,14 @@ export const useAutoTranslation = <TFields extends Record<string, unknown>>({
   );
 
   React.useEffect(
-    () => (enabled && !readOnly ? context?.register(target) : undefined),
+    () => (enabled && !readOnly ? context.register(target) : undefined),
     [context, enabled, readOnly, target],
   );
 
   const [element, setElement] = React.useState<Element | null>(null);
   React.useEffect(
     () =>
-      enabled && !readOnly && element && context
+      enabled && !readOnly && element
         ? context.observe(element, item)
         : undefined,
     [context, element, enabled, item, readOnly],

@@ -116,7 +116,7 @@ const UserTemporaryRoles = ({
   canEdit: boolean;
   user: { avatarColor: string; id: number; name: string; nameCode: string };
 }) => {
-  const { data } = useQuery(
+  const { data, isError, isFetching, refetch } = useQuery(
     adminUserRoleGrantsQuery({ adminUserId, userId: user.id }),
   );
   const canManage =
@@ -128,6 +128,9 @@ const UserTemporaryRoles = ({
       {...mutations}
       canManage={canManage}
       data={data}
+      isError={isError}
+      isFetching={isFetching}
+      onRetry={() => void refetch()}
       searchRoles={searchAdminRolesInBrowser}
       searchUsers={searchAdminUsersInBrowser}
       user={user}

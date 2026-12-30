@@ -388,8 +388,13 @@ export const LightboxSlide = ({
       if (Math.hypot(dx, dy) < TAP_SLOP) return;
       if (state.origin.scale > ZOOMED) state.mode = "pan";
       else if (Math.abs(dy) > Math.abs(dx)) state.mode = "dismiss";
-      // Sideways on an unzoomed picture: the carousel's drag.
-      else state.mode = "swipe";
+      else {
+        // Sideways on an unzoomed picture: the carousel's drag. The press may
+        // have stopped the picture on its way back to the middle.
+        state.mode = "swipe";
+        settle({ scale: 1, x: 0, y: 0 });
+        onDragProgress(1);
+      }
     }
 
     if (state.mode === "pan") {

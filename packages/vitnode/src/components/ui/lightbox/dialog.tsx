@@ -244,6 +244,8 @@ export const LightboxDialog = ({
             )}
             data-slot="lightbox"
             onKeyDown={event => {
+              // Browser zoom and history shortcuts keep working.
+              if (event.altKey || event.ctrlKey || event.metaKey) return;
               if (event.key === "ArrowLeft") go(selected - 1);
               else if (event.key === "ArrowRight") go(selected + 1);
               else if (event.key === "+" || event.key === "=") {

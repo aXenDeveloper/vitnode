@@ -91,6 +91,7 @@ export const activityListQueryOptions = (
     placeholderData: keepPreviousData,
     queryFn: async () => await fetchPage(filters, pagination),
     queryKey: [...ACTIVITY_QUERY_ROOT, "list", filters, pagination],
+    refetchOnMount: true,
     retry: false,
     staleTime: OPERATIONAL_STALE_TIME,
   });
@@ -180,6 +181,7 @@ export const activityEntityQueryOptions = (target: {
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ pageParam }) => await fetchEntityPage(target, pageParam),
     queryKey: [...ACTIVITY_QUERY_ROOT, "entity", target],
+    refetchOnMount: "always",
     retry: false,
     staleTime: OPERATIONAL_STALE_TIME,
   });

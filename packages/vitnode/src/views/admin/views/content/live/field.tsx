@@ -187,7 +187,12 @@ const LiveField = ({
   );
 
   React.useEffect(() => {
-    if (!heldRef.current || heldLocaleRef.current === locale) return;
+    // Focused but not held yet: the request on its way may be for the language
+    // shown before.
+    const settled = heldRef.current
+      ? heldLocaleRef.current === locale
+      : !focusedRef.current;
+    if (settled) return;
 
     run("release");
     if (focusedRef.current) run("acquire");

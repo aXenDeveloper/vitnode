@@ -2,7 +2,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { externalGraph } from "@/tests/import-graph";
+import { reachedFiles } from "@/tests/import-graph";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const srcRoot = resolve(here, "../../..");
@@ -28,10 +28,10 @@ const sharedEntries = Object.entries(SHARED).map(([name, path]) => ({
   path,
 }));
 
-describe("the shared AdminCP shell is framework-neutral", () => {
+describe("the shared AdminCP shell", () => {
   it.each(sharedEntries)("$name imports no server-only module", ({ path }) => {
-    const serverModules = [...externalGraph(path).keys()].filter(specifier =>
-      specifier.endsWith(".server"),
+    const serverModules = reachedFiles(path).filter(file =>
+      /\.server\.tsx?$/.test(file),
     );
 
     expect(serverModules).toEqual([]);

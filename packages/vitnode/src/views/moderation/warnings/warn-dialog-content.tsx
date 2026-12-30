@@ -42,7 +42,7 @@ import type {
   WarningPreview,
 } from "./warnings-api";
 
-import { ModcpRequestError } from "../modcp/modcp-query";
+import { invalidateModcp, ModcpRequestError } from "../modcp/modcp-query";
 import { ModerationDialogCard } from "../moderation-dialog-card";
 import { WarnDialogFrame, WarnDialogSkeleton } from "./warn-dialog-frame";
 import {
@@ -167,6 +167,7 @@ const LiveOutcome = ({
       return result.data;
     },
     queryKey: [...WARNINGS_QUERY_ROOT, "preview", draft],
+    refetchOnMount: true,
     retry: false,
     staleTime: 5_000,
   });
@@ -361,9 +362,7 @@ const WarnForm = ({
         .filter(Boolean)
         .join(" "),
     });
-    await queryClient.invalidateQueries({
-      queryKey: ["vitnode", "moderation"],
-    });
+    await invalidateModcp(queryClient);
     onIssued?.(data);
     onClose();
   };
@@ -632,6 +631,7 @@ export const WarnDialogContent = ({
       return result.data;
     },
     queryKey: [...WARNINGS_QUERY_ROOT, "initial", base, first?.id ?? null],
+    refetchOnMount: true,
     retry: false,
     staleTime: 0,
   });
@@ -642,8 +642,10 @@ export const WarnDialogContent = ({
     );
   }
 
-  const error = reasons.error ?? initial.error;
-  if (error || !initial.data || !reasons.data) {
+  // A failed refetch keeps its data, and with it the warning being written.
+  if (!initial.data || !reasons.data) {
+    const error = reasons.error ?? initial.error;
+
     return (
       <ModerationDialogCard
         description={<span role="alert">{failure(failureOfError(error))}</span>}

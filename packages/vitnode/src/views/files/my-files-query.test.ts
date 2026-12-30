@@ -202,11 +202,15 @@ describe("myFilesQueryKey", () => {
   });
 
   it("does not vary by language, because the rows do not", () => {
-    expect(JSON.stringify(keyFor(10))).not.toContain("locale");
+    expect(keyFor(10)).toEqual([...myFilesQueryRoot(10), { first: "10" }]);
   });
 
   it("sends no owner to the API, which reads it from the session cookie", () => {
-    expect(normalizeMyFilesParams()).not.toHaveProperty("userId");
+    expect(
+      normalizeMyFilesParams({ first: "10", userId: "20" } as Parameters<
+        typeof normalizeMyFilesParams
+      >[0]),
+    ).toEqual({ first: "10" });
   });
 });
 

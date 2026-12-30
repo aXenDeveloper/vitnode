@@ -15,6 +15,7 @@ import React from "react";
 import { useDebouncedCallback } from "use-debounce";
 import { useTranslations } from "use-intl";
 
+import { OptionsError } from "@/components/options-error";
 import {
   Combobox,
   ComboboxChip,
@@ -163,11 +164,17 @@ export const ContentTagInput = ({
     value.length > max ? "limit_exceeded" : "limit_reached",
     { max },
   );
-  const { data, isFetching, isPending, isPlaceholderData } = useQuery({
-    ...contentTagPickerQueryOptions({ search }),
-    enabled: !disabled,
-    placeholderData: keepPreviousData,
-  });
+  const { data, isError, isFetching, isPending, isPlaceholderData, refetch } =
+    useQuery({
+      ...contentTagPickerQueryOptions({ search }),
+      enabled: !disabled,
+      placeholderData: keepPreviousData,
+    });
+  // A suggestion or a pasted list lands later, on the tags chosen by then.
+  const valueRef = React.useRef(value);
+  React.useLayoutEffect(() => {
+    valueRef.current = value;
+  }, [value]);
   const chosenIds = new Set(value.map(tag => tag.id));
   const available = (data?.tags ?? []).filter(tag => !chosenIds.has(tag.id));
   const updateSearch = useDebouncedCallback((next: string) => {
@@ -218,7 +225,8 @@ export const ContentTagInput = ({
   };
 
   const add = (tags: readonly ContentTagChoice[]) => {
-    const next = [...value];
+    const current = valueRef.current;
+    const next = [...current];
     for (const tag of tags) {
       if (next.length >= max) break;
       if (!next.some(entry => entry.id === tag.id)) next.push(tag);
@@ -226,7 +234,7 @@ export const ContentTagInput = ({
     onChange(next);
     if (open && next.length >= max) changeOpen(false);
 
-    return next.length - value.length;
+    return next.length - current.length;
   };
 
   const suggest = async (label: string) => {
@@ -262,17 +270,24 @@ export const ContentTagInput = ({
     if (labels.length < 2) return;
     event.preventDefault();
 
-    const found = await Promise.all(
-      labels.map(async label => {
-        const { tags } = await fetchContentTagPicker({
-          exclude: [...chosenIds],
-          search: label,
-        });
-        const key = contentTagKey(label);
+    let found: (ContentTagChoice | null)[];
+    try {
+      found = await Promise.all(
+        labels.map(async label => {
+          const { tags } = await fetchContentTagPicker({
+            exclude: [...chosenIds],
+            search: label,
+          });
+          const key = contentTagKey(label);
 
-        return tags.find(tag => contentTagKey(tag.label) === key) ?? null;
-      }),
-    );
+          return tags.find(tag => contentTagKey(tag.label) === key) ?? null;
+        }),
+      );
+    } catch {
+      setNotice(t("paste_error"));
+
+      return;
+    }
     const matches = found.filter(tag => tag !== null);
     const added = add(matches);
     const skipped = labels.length - added;
@@ -415,6 +430,8 @@ export const ContentTagInput = ({
               <Skeleton className="h-6 rounded-sm" />
               <Skeleton className="h-6 rounded-sm" />
             </div>
+          ) : isError && !data ? (
+            <OptionsError onRetry={() => void refetch()} />
           ) : (
             <>
               <ComboboxEmpty>

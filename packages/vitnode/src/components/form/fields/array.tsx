@@ -206,7 +206,7 @@ export const AutoFormArray = ({
               );
             })}
 
-            {canRemove && showRemoveButton && length > 0 && (
+            {canRemove && showRemoveButton && (
               <FieldLegend className="mb-2 flex justify-end">
                 <Button
                   aria-label={t("remove")}
