@@ -1,0 +1,39 @@
+---
+title: Avatar Stack
+description: Show article contributors in a fixed number of slots and count the remaining authors.
+---
+
+Reserve two slots for three authors. Use `overflowLabel` to explain the count to
+screen reader users.
+
+## Usage
+
+```tsx
+import { AvatarStack } from '@vitnode/core/components/ui/avatar-stack'
+
+export function AvatarStackExample() {
+  const authors = ['Ada', 'Sam', 'Jo'].map(name => ({
+    id: name,
+    name,
+    nameCode: name.toLowerCase(),
+    avatarColor: '156580',
+  }))
+
+  return (
+    <AvatarStack
+      slots={2}
+      users={authors}
+      overflowLabel={count => 'Additional authors: ' + count}
+    />
+  )
+}
+```
+
+## Check the result
+
+With three authors and two slots, Ada gets an avatar and the second slot counts two
+more people. Increase `slots` to three to see every author.
+
+## Related
+
+- [Activity Feed](/docs/ui/examples/activity-feed)

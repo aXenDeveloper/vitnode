@@ -1,0 +1,48 @@
+---
+title: AI Summary
+description: Group a discussion summary into sections and link each point to its source.
+---
+
+Give each decision a source link. This example links the launch decision to the
+comment below the summary.
+
+## Usage
+
+```tsx
+import { AiSummary } from '@vitnode/core/components/ui/ai-summary'
+
+export function AiSummaryExample() {
+  return (
+    <>
+      <AiSummary
+        title="Release discussion"
+        defaultOpen
+        emptyState="No summary yet."
+        sections={[
+          {
+            id: 'decisions',
+            title: 'Decisions',
+            items: [
+              {
+                id: 'launch',
+                text: 'Publish the release notes on Monday.',
+                sources: <a href="#decision">Read Ada’s comment</a>,
+              },
+            ],
+          },
+        ]}
+      />
+      <p id="decision">Ada agreed to publish the notes on Monday.</p>
+    </>
+  )
+}
+```
+
+## Check the result
+
+Follow the source link to Ada’s comment. The panel displays supplied text. Your
+application generates the summary and filters its sources for the current reader.
+
+## Related
+
+- [Suggested Edits](/docs/ui/examples/suggested-edits)

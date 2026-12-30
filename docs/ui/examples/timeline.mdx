@@ -1,0 +1,34 @@
+---
+title: Timeline
+description: Show editorial milestones in a short, ordered history.
+---
+
+Render each milestone as a `TimelineItem`. Use a native `time` element for its date.
+
+## Usage
+
+```tsx
+import { Timeline, TimelineItem } from '@vitnode/core/components/ui/timeline'
+
+export function TimelineExample() {
+  return (
+    <Timeline aria-label="Article history">
+      <TimelineItem>
+        <time dateTime="2026-03-12">March 12</time> · Published
+      </TimelineItem>
+      <TimelineItem>
+        <time dateTime="2026-03-10">March 10</time> · Draft created
+      </TimelineItem>
+    </Timeline>
+  )
+}
+```
+
+## Check the result
+
+Publication appears first because the list preserves the order of its children. Add
+older entries at the end and keep each event’s meaning in its text.
+
+## Related
+
+- [Version History](/docs/ui/examples/version-history)

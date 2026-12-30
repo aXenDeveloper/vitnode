@@ -1,0 +1,52 @@
+---
+title: Filter Builder
+description: Add or remove title and author filters for a list of articles.
+---
+
+Use the field IDs as keys in `FilterBuilderValue`. Start with a visible title filter
+and let the reader add an author.
+
+## Usage
+
+```tsx
+import { useState } from 'react'
+import {
+  FilterBuilder,
+  type FilterBuilderValue,
+} from '@vitnode/core/components/ui/filter-builder'
+
+export function FilterBuilderExample() {
+  const [filters, setFilters] = useState<FilterBuilderValue>({ title: [] })
+
+  return (
+    <>
+      <FilterBuilder
+        fields={[
+          { id: 'title', label: 'Title' },
+          { id: 'author', label: 'Author' },
+        ]}
+        value={filters}
+        onChange={setFilters}
+        renderEditor={({ field, values, onChange }) => (
+          <input
+            aria-label={field.label}
+            value={values[0] ?? ''}
+            onChange={event => onChange([event.target.value])}
+          />
+        )}
+      />
+      <output>{JSON.stringify(filters)}</output>
+    </>
+  )
+}
+```
+
+## Check the result
+
+Add the author filter and type Ada. The output shows an array under `author`.
+Removing a filter deletes its key. Pass this state to your query to narrow the
+results.
+
+## Related
+
+- [Export](/docs/ui/examples/export)

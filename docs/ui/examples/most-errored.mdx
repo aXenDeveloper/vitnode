@@ -1,0 +1,32 @@
+---
+title: Most Errored
+description: Rank the sources of failures in a selected log window.
+---
+
+Pass one entry for each failed operation. This sample groups six errors by source and
+shows the two most frequent sources.
+
+## Usage
+
+```tsx
+import { MostErrored } from '@vitnode/core/components/ui/most-errored'
+
+export function MostErroredExample() {
+  return (
+    <MostErrored
+      title="Errors in the last hour"
+      sources={['mailer', 'indexer', 'mailer', 'uploads', 'mailer', 'indexer']}
+      limit={2}
+    />
+  )
+}
+```
+
+## Check the result
+
+The mailer appears first with three errors and the indexer follows with two. Supply
+one source per failure. Removing duplicates before rendering would lose the counts.
+
+## Related
+
+- [Run Logs](/docs/ui/examples/run-logs)

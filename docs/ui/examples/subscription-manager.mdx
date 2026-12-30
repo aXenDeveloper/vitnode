@@ -1,0 +1,42 @@
+---
+title: Subscription Manager
+description: Display the remaining access period and explain what happens when it ends.
+---
+
+Use the plan’s start and end dates to show progress through a membership period.
+Supply a short description of the expiry policy.
+
+## Usage
+
+```tsx
+import { SubscriptionManager } from '@vitnode/core/components/ui/subscription-manager'
+
+export function SubscriptionManagerExample() {
+  return (
+    <SubscriptionManager
+      now={new Date('2026-03-16T00:00:00Z')}
+      empty="No active plans"
+      items={[
+        {
+          id: 'supporter',
+          name: 'Supporter',
+          badge: 'Active',
+          startsAt: '2026-03-01T00:00:00Z',
+          endsAt: '2026-03-31T00:00:00Z',
+          schedule: 'Expires March 31 at 00:00 UTC',
+          outcome: 'Your account returns to the Member role.',
+        },
+      ]}
+    />
+  )
+}
+```
+
+## Check the result
+
+The fixed date puts the example halfway through the period. Pass the same clock you
+use for relative dates and set `endsAt` to `null` for open-ended access.
+
+## Related
+
+- [Usage Meter](/docs/ui/examples/usage-meter)
