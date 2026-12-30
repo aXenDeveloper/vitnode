@@ -6,6 +6,22 @@ description: Explore how much each AI feature contributes to the monthly bill.
 Group charges by feature and supply a currency formatter. The example splits one
 month of spending between summaries and translations.
 
+## Preview
+
+<Playground
+  name="spend-breakdown"
+  type={{
+    "items.0.value": {
+      description: "Monthly spending on summaries in USD.",
+      type: "number",
+    },
+    "items.1.value": {
+      description: "Monthly spending on translations in USD.",
+      type: "number",
+    },
+  }}
+/>
+
 ## Usage
 
 ```tsx

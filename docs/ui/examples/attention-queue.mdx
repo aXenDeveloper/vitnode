@@ -6,6 +6,26 @@ description: Let a moderator work through pending posts one at a time.
 Pass pending posts in review order. The `action` callback receives the first post, so
 the button can name the post it affects.
 
+## Preview
+
+<Playground
+  name="attention-queue"
+  type={{
+    label: {
+      description: "Heading next to the count.",
+      type: "string",
+    },
+    empty: {
+      description: "Message after reviewing the last post.",
+      type: "string",
+    },
+    busy: {
+      description: "Indicate a pending review and disable the sample action.",
+      type: "boolean",
+    },
+  }}
+/>
+
 ## Usage
 
 ```tsx

@@ -5,6 +5,26 @@ description: Explain why a queued job is waiting and when it can run again.
 
 Use the job record to show why a delivery failed and when the queue can try again.
 
+## Preview
+
+<Playground
+  name="retry-timeline"
+  type={{
+    "job.status": {
+      description: "Inspect the next retry, active attempt or final outcome.",
+      type: "pending | processing | failed | completed | cancelled",
+    },
+    "job.attempts": {
+      description: "Attempts used out of three.",
+      type: "number",
+    },
+    "job.lastError": {
+      description: "Message for the last failed attempt.",
+      type: "string",
+    },
+  }}
+/>
+
 ## Usage
 
 ```tsx

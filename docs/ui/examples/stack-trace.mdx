@@ -6,6 +6,22 @@ description: Inspect individual JavaScript frames and switch to the full log for
 Pass the error message and stack frames together as one string. Keep the original
 line breaks.
 
+## Preview
+
+<Playground
+  name="stack-trace"
+  type={{
+    framesLabel: {
+      description: "Name of the parsed stack tab.",
+      type: "string",
+    },
+    rawLabel: {
+      description: "Name of the original log tab.",
+      type: "string",
+    },
+  }}
+/>
+
 ## Usage
 
 ```tsx

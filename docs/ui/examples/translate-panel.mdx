@@ -6,6 +6,22 @@ description: Let readers compare a translated article with its original text.
 Provide the original text, a short preview and the translated passage together. The
 reader can reveal the original on demand.
 
+## Preview
+
+<Playground
+  name="translate-panel"
+  type={{
+    defaultExpanded: {
+      description: "Show the original on first render.",
+      type: "boolean",
+    },
+    children: {
+      description: "English translation.",
+      type: "string",
+    },
+  }}
+/>
+
 ## Usage
 
 ```tsx

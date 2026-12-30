@@ -6,6 +6,26 @@ description: Group a discussion summary into sections and link each point to its
 Give each decision a source link. This example links the launch decision to the
 comment below the summary.
 
+## Preview
+
+<Playground
+  name="ai-summary"
+  type={{
+    title: {
+      description: "Name of the summary.",
+      type: "string",
+    },
+    defaultOpen: {
+      description: "Start expanded or collapsed.",
+      type: "boolean",
+    },
+    "sections.0.title": {
+      description: "Heading for the first group of points.",
+      type: "string",
+    },
+  }}
+/>
+
 ## Usage
 
 ```tsx

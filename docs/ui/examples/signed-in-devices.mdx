@@ -6,6 +6,22 @@ description: List current and previous sessions with a separate action for other
 Identify the current session with `isCurrent`. Use the device name ID to associate
 each action with its session.
 
+## Preview
+
+<Playground
+  name="signed-in-devices"
+  type={{
+    "labels.activeNow": {
+      description: "Badge on the current session.",
+      type: "string",
+    },
+    "labels.expires": {
+      description: "Label for the expiry date.",
+      type: "string",
+    },
+  }}
+/>
+
 ## Usage
 
 ```tsx

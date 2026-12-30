@@ -6,6 +6,26 @@ description: Search available agent tools by name, description or input paramete
 Describe each tool and its inputs. This example includes one tool with a required
 article ID and one that takes no arguments.
 
+## Preview
+
+<Playground
+  name="tool-catalog"
+  type={{
+    "tools.0.name": {
+      description: "Name of the searchable article tool.",
+      type: "string",
+    },
+    "tools.0.inputs.0.required": {
+      description: "Require an article ID.",
+      type: "boolean",
+    },
+    "labels.search": {
+      description: "Label for the catalog search.",
+      type: "string",
+    },
+  }}
+/>
+
 ## Usage
 
 ```tsx

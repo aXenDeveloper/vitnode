@@ -6,6 +6,22 @@ description: Show progress as a member moves from authenticator setup to saving 
 Keep the current step in the surrounding form. The button below lets you inspect both
 stages without enrolling a device.
 
+## Preview
+
+<Playground
+  name="two-step-setup"
+  type={{
+    completedLabel: {
+      description: "Accessible description of the check mark.",
+      type: "string",
+    },
+    "steps.1": {
+      description: "Name of the second step.",
+      type: "string",
+    },
+  }}
+/>
+
 ## Usage
 
 ```tsx

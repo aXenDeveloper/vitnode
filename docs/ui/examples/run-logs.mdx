@@ -6,6 +6,22 @@ description: Search a job run and isolate failed entries without losing the full
 Give every entry a source and an outcome. The reader can search both stages of the
 import or focus on failures.
 
+## Preview
+
+<Playground
+  name="run-logs"
+  type={{
+    "labels.title": {
+      description: "Name of the job run.",
+      type: "string",
+    },
+    "entries.1.isError": {
+      description: "Mark the second log line as a failure. Try Errors only.",
+      type: "boolean",
+    },
+  }}
+/>
+
 ## Usage
 
 ```tsx

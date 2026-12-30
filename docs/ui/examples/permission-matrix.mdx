@@ -6,6 +6,22 @@ description: Compare a read-only role with an editable set of moderator permissi
 Put permission keys in rows and one set of grants in each role column. Only the Edit
 grant in the Moderator column can change here.
 
+## Preview
+
+<Playground
+  name="permission-matrix"
+  type={{
+    label: {
+      description: "Accessible name of the comparison.",
+      type: "string",
+    },
+    "columns.1.label": {
+      description: "Role that can receive the Edit grant.",
+      type: "string",
+    },
+  }}
+/>
+
 ## Usage
 
 ```tsx

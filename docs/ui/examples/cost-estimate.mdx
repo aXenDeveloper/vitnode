@@ -6,6 +6,26 @@ description: Preview the price of one AI request using the selected model’s in
 Multiply the estimated input length by the model’s price per token. This example uses
 a fictional rate of $2.50 per million tokens.
 
+## Preview
+
+<Playground
+  name="cost-estimate"
+  type={{
+    amount: {
+      description: "Price of this request in the selected currency.",
+      type: "number",
+    },
+    currency: {
+      description: "Currency for display. Changing it does not convert the amount.",
+      type: "USD | PLN | EUR",
+    },
+    locale: {
+      description: "Number and currency formatting.",
+      type: "en-US | pl-PL | de-DE",
+    },
+  }}
+/>
+
 ## Usage
 
 ```tsx

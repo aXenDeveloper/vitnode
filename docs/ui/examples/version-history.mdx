@@ -6,6 +6,22 @@ description: Keep the revision a reader opened distinct from the latest publishe
 Give each entry a link and track the revision being read separately from its
 publication status.
 
+## Preview
+
+<Playground
+  name="version-history"
+  type={{
+    "entries.0.status": {
+      description: "Publication state of the latest version.",
+      type: "string",
+    },
+    "entries.1.metadata": {
+      description: "Note beside the older revision.",
+      type: "string",
+    },
+  }}
+/>
+
 ## Usage
 
 ```tsx
