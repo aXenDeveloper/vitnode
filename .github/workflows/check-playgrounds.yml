@@ -1,0 +1,64 @@
+name: UI Playground checks
+on:
+  push:
+    branches: [test/docs-playgrounds-44-20261230]
+    paths: ['.github/workflows/check-playgrounds.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: aa4343d5d1423e7e016024b841f6fc5a4e385c4b
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Format and check playgrounds
+        run: |
+          cd docs/ui/playground
+          files=$(node -p "require('../examples/meta.json').pages.filter(n=>!n.startsWith('-')&&n!=='index').map(n=>'components/'+n+'.tsx').join(' ')")
+          ../../../node_modules/.bin/oxfmt shell.tsx $files
+          node -e "for(const path of process.argv.slice(1)) console.log('FMT '+path+' '+JSON.stringify(require('fs').readFileSync(path,'utf8')))" shell.tsx $files
+      - name: Build VitNode
+        run: bun run turbo build:scripts build:plugins --concurrency=2
+      - name: Compile all pages and load Playground props
+        run: |
+          mkdir -p "$RUNNER_TEMP/qa" apps/demo/check/components
+          cp docs/ui/playground/{shell,jsx-code}.tsx apps/demo/check/
+          cd "$RUNNER_TEMP/qa"
+          npm install --ignore-scripts --no-audit --no-fund --legacy-peer-deps @mdx-js/mdx@3 react@19 react-dom@19 fumadocs-ui@17.0.1 cn@0.5.2 esbuild@0.25 playwright@1.56.1
+          node --input-type=module <<'JS'
+          import fs from 'node:fs'
+          import {evaluate} from '@mdx-js/mdx'
+          import {createElement} from 'react'
+          import * as runtime from 'react/jsx-runtime'
+          import {renderToStaticMarkup} from 'react-dom/server'
+          import assert from 'node:assert/strict'
+          process.chdir(process.env.GITHUB_WORKSPACE)
+          const dir='docs/ui/examples/'
+          const read=p=>fs.readFileSync(p,'utf8')
+          const pages=JSON.parse(read(dir+'meta.json')).pages.filter(n=>!n.startsWith('---')&&n!=='index')
+          assert.equal(pages.length,44)
+          const data={}
+          for(const n of pages){
+            const body=read(dir+n+'.mdx').split(/^---\s*$/m)[2]
+            const Page=(await evaluate(body,runtime)).default
+            const html=renderToStaticMarkup(createElement(Page,{components:{Playground:({name,type})=>{assert.equal(n,name);assert(Object.keys(type).length>0);data[name]=type;return 'Playground'}}}))
+            assert(html.includes('Playground')&&html.includes('Check the result'))
+            fs.copyFileSync('docs/ui/playground/components/'+n+'.tsx','apps/demo/check/components/'+n+'.tsx')
+          }
+          assert.equal(Object.keys(data).length,44)
+          fs.writeFileSync('apps/demo/check/data.json',JSON.stringify(data))
+          console.log('Compiled all 44 MDX files with matching playgrounds')
+          JS
+      - name: Typecheck all 44 modules
+        run: |
+          cd apps/demo/check
+          mkdir -p node_modules
+          ln -s "$RUNNER_TEMP/qa/node_modules/fumadocs-ui" node_modules/
+          ln -s "$RUNNER_TEMP/qa/node_modules/cn" node_modules/
+          echo 'import type {ComponentProps} from "react"; export const DocsCodeBlock=(props:ComponentProps<"pre">)=><pre {...props}/>' > code-block.tsx
+          echo '{"extends":"../tsconfig.json","compilerOptions":{"paths":{"@/docs/code-block":["./code-block.tsx"]}},"include":["*.tsx","components/*.tsx"]}' > tsconfig.json
+          ../../../node_modules/.bin/tsc --noEmit -p . --pretty false
