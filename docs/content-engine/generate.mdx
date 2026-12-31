@@ -160,7 +160,7 @@ The `feed` preset includes the five CRUD pages and tests. The list shows the aut
 
 Open `/posts` and choose **Write a post**. A signed-in author can manage posts in **My posts**. Another member can react or open **Comments** to read and reply in place. Each thread loads on demand. The title opens the full post.
 
-The list asks for [permissions](/docs/content-engine/public-permissions) in batches. **Report** sends a post to the [moderation queue](/docs/content-engine/reports). **Hide** asks for confirmation and removes the post from the feed only after the server accepts the action. Give reviewers the appropriate moderator permissions. The preset grants no role permissions.
+The list asks for [permissions](/docs/content-engine/public-permissions) in batches. **Report** sends a post to the [moderation queue](/docs/content-engine/reports). **Hide** asks for confirmation and removes the post from the feed only after the server accepts the action. Give reviewers `can_view_reports` to see reports. Hiding posts requires `can_view_hidden` and `can_hide`. The preset grants no role permissions.
 
 For approval before publication, include `--approval` when generating the resource. Create a section and assign a reviewer before testing. Without that flag, posts publish immediately unless a content filter requires review.
 

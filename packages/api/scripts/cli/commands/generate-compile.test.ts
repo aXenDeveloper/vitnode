@@ -297,6 +297,11 @@ describe("a plugin grown by vitnode generate", () => {
         plugins: [plugin],
       }),
     });
+    // Reportable types add hiding through the moderation registry.
+    expect(plugin.permissionStaff?.moderator?.posts).toContainEqual({
+      dependsOn: ["can_view_hidden"],
+      permission: "can_hide",
+    });
     const paths = app.routes.map(route => route.path);
     for (const resource of ["listings", "reviews", "posts", "posts-comments"]) {
       expect(paths).toContain(`/api/@acme/notes/content/${resource}`);
@@ -314,9 +319,7 @@ describe("a plugin grown by vitnode generate", () => {
     expect(posts.reactions.enabled).toBe(true);
     expect(posts.reports.enabled).toBe(true);
     expect(posts.publicWrite.create.fields).toEqual(["title", "body"]);
-    expect(contentModeratorPermissionEntries(posts)).toContainEqual(
-      expect.objectContaining({ permission: "can_hide" }),
-    );
+    expect(posts.visibility.enabled).toBe(true);
   });
 
   it("scopes review to the same sections for listings and their comments", () => {
