@@ -1,0 +1,20 @@
+name: Content Engine browser review
+on:
+  push:
+    branches: [test/content-engine-previews-59279bf]
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Check browser and build tooling
+        run: |
+          google-chrome --version
+          bunx oxfmt --version
+          bun run build:scripts
