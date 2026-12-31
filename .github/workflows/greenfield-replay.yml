@@ -1,12 +1,24 @@
 name: App output replay
 on:
   workflow_dispatch:
+  pull_request:
+    types: [synchronize]
 
 permissions:
   contents: read
 
 jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: |
+          npx --yes oxfmt@0.83.0 packages/vitnode/src/hooks/use-json-resource.{ts,test.tsx}
+          git diff -- packages/vitnode/src/hooks/use-json-resource.{ts,test.tsx}
   replay:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 18
     strategy:
