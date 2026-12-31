@@ -348,6 +348,8 @@ export interface ContentRepeatableField<
 > extends ContentFieldShared<false, false> {
   fields: TFields;
   kind: "repeatable";
+  /** Cross-plugin links stored in the ordered child table. */
+  contentReference?: true;
   /** Upper bound on child rows. Enforced by the generated schema. */
   max?: number;
   /** Lower bound on child rows. Enforced by the generated schema. */

@@ -1,0 +1,77 @@
+---
+title: Link content across plugins
+description: Store ordered article and topic references and resolve them for one reader.
+---
+
+Use a [relation](/docs/content-engine/relations) for a required dependency with a foreign key. Use a reference when a target plugin can be absent, or one list mixes content types.
+
+## Store the picks
+
+Add a field to your content type. The generated editor uses ordered rows. Each row has a type selector and a text key. Keep the key as a string, including bigint and UUID keys.
+
+```ts title="plugins/newsroom/src/content/story.ts (inside fields)"
+related: field.contentReference({
+  types: ["blog.post", "forum.topic"],
+  max: 8,
+}),
+```
+
+Export the generated table alongside your model and [apply the migration](/docs/content-engine/database).
+
+```ts title="plugins/newsroom/src/database/stories.ts"
+export const newsroom_story_links = storyContent.advancedTables.repeatables.related;
+```
+
+A write can now send `related: [{ targetType: "forum.topic", targetKey: "86" }]`. Keys must be unique within each type. Set `multiple: false` for one row at most. The value is always an array. A plugin that is offline during an import can resolve links later.
+
+## Read links for a visitor
+
+In a server route, register the installed models and the **public** fields each card can show. Expose `id` on each target's public API. Resolve the source key from validated route parameters. Never pass a request's choice of models or fields to this function.
+
+```ts title="plugins/newsroom/src/api/links.ts"
+import type { Context } from "hono";
+import type { AnyContentModel } from "@vitnode/api/content/server";
+import { createContentReferences } from "@vitnode/api/content/server";
+import { queryContentReferences } from "@vitnode/api/content";
+import { storyContent } from "../database/stories";
+
+export const storyLinks = async (
+  c: Context, key: string, locale: string, installed: readonly AnyContentModel[],
+) => {
+  const links = createContentReferences(c, [
+    { model: storyContent, select: ["title"] },
+    ...installed.flatMap(model => {
+      if (model.definition.id === "forum.topic") return [{ model, select: ["title", "slug"] }];
+      if (model.definition.id === "blog.post") return [{ model, select: ["title", "friendlyUrl"] }];
+      return [];
+    }),
+  ], locale);
+  const source = { targetType: storyContent.definition.id, targetKey: key };
+  const rows = await links.outgoing(source, "related");
+  return queryContentReferences(rows, ["targetType"], { first: 5 });
+};
+```
+
+Keep these responses private to the visitor. The source and every linked record must pass the public service. The engine rejects raw reference leaves in `publicApi.fields`. A hidden topic or missing plugin leaves no placeholder. To show a reverse preview, use `links.backlinks(topic, storyContent.definition.id, "related")`. It considers up to 500 incoming rows, then omits inaccessible ones. Do not treat this as an exhaustive deletion check.
+
+## Filter and page a small set
+
+`links.expand(references)` accepts up to 500 keys across 16 types and returns visible cards in the input order. For an existing relation, map each id to its type and string key first. Queries support nested `and`, `or`, `in` and inclusive numeric `between` conditions, with at most four levels and 32 clauses. Only include fields already authorized for this reader.
+
+```ts
+const page = queryContentReferences(cards, ["targetType", "replyCount"], {
+  where: { and: [
+    { field: "targetType", in: ["forum.topic"] },
+    { field: "replyCount", between: [1, 100] },
+  ] },
+  order: { by: "replyCount", direction: "desc" },
+  average: "replyCount",
+  first: 10,
+});
+```
+
+Here `cards` are already expanded with a numeric `replyCount` from your plugin. Pass `page.next` as `after` on the same query when it is present. If the cursor disappears, restart from the first page.
+
+## Check the result
+
+Open `/content-references` in the demo. Search the example records and select two items. The preview keeps the selected order when you change the filter. This picker uses fixtures and stores no changes. In your plugin, hide one of the linked records, then repeat the read as a guest. The card should disappear.

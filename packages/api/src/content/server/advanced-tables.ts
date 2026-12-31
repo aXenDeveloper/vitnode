@@ -99,6 +99,9 @@ export const createContentJunctionTable = ({
           name: primaryKeyName,
         }),
         uniqueIndex(positionIndexName).on(columnMap.itemId, columnMap.position),
+        ...(contentReference
+          ? [index().on(columnMap.targetType, columnMap.targetKey, columnMap.itemId)]
+          : []),
         // The primary key serves `(itemId, ...)`; only the reverse direction,
         // which an `ON DELETE RESTRICT` check on the target uses, needs an
         // index.
@@ -111,6 +114,7 @@ export const createContentJunctionTable = ({
 export const createContentRepeatableTable = ({
   contentTypeId,
   fields,
+  contentReference = false,
   itemReference,
   itemStrategy,
   positionIndexName,
@@ -118,6 +122,7 @@ export const createContentRepeatableTable = ({
 }: {
   contentTypeId: string;
   fields: ContentFieldMap;
+  contentReference?: boolean;
   itemReference: ColumnReferenceThunk;
   itemStrategy: ContentIdStrategy;
   positionIndexName: string;
@@ -235,7 +240,9 @@ export const createContentAdvancedTables = <
 
   const repeatables: ContentAdvancedTables["repeatables"] = {};
   for (const entry of advanced.repeatables) {
+    const definitionField = fields[entry.field];
     repeatables[entry.field] = createContentRepeatableTable({
+      contentReference: definitionField.kind === "repeatable" && definitionField.contentReference,
       contentTypeId,
       // A no-op today, as a repeatable's leaves are scalars; it makes a future
       // nested leaf a compile error rather than a column that never appears.

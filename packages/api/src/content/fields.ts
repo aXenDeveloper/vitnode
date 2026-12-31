@@ -618,6 +618,36 @@ export const field = {
    * AdminCP. Containers only - stored as `emoji:…`, `icon:…` or `image:<url>`.
    */
   icon,
+  /**
+   * Ordered links to allowlisted content types, including optional plugins.
+   * Keep these leaves private and expand through the reader's public services.
+   */
+  contentReference: <const T extends readonly [string, ...string[]]>(args: {
+    types: T;
+    max?: number;
+    min?: number;
+    multiple?: boolean;
+  }) => {
+    if (
+      (args.max ?? 10) > 500 || !args.types.length ||
+      new Set(args.types).size !== args.types.length ||
+      args.types.some(type => !type.trim() || type.length > 128)
+    ) {
+      throw new TypeError("Provide unique content type ids of 1–128 characters.");
+    }
+
+    return {
+      ...repeatable({
+        fields: {
+          targetType: enumField({ values: args.types, length: 128, required: true }),
+          targetKey: text({ required: true, minLength: 1, maxLength: 36 }),
+        },
+        max: args.multiple === false ? 1 : (args.max ?? 10),
+        min: args.min,
+      }),
+      contentReference: true as const,
+    };
+  },
   /** The content container (e.g. a forum board) a record belongs to. At most one per content type. */
   container,
   /** A `timestamp` column, read as a `Date`. */

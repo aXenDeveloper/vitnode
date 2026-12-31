@@ -382,6 +382,8 @@ export type {
   ContentUpdatedPayload,
 } from "./events";
 export { field } from "./fields";
+export { queryContentReferences } from "./reference-query";
+export type { ContentReference, ReferenceFilter } from "./reference-query";
 export {
   assertContentFileMaxBytes,
   contentFileAccept,
