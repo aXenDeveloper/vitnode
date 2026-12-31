@@ -64,7 +64,10 @@ const examples = import.meta.glob<{
 }>('../examples/*.tsx')
 
 const previews = new Map(
-  Object.entries(examples).map(([path, load]) => [path, lazy(load)] as const),
+  Object.entries(examples).map(([path, load]) => {
+    const Example = lazy(load)
+    return [path, { en: <Example />, pl: <Example pl /> }] as const
+  }),
 )
 
 export const DemoHome = () => {
@@ -72,11 +75,11 @@ export const DemoHome = () => {
     select: location => new URLSearchParams(location.searchStr).get('example'),
   })
   const locale = useLocale()
-  const Preview = name && previews.get(`../examples/${name}.tsx`)
+  const preview = name && previews.get(`../examples/${name}.tsx`)
 
-  return Preview ? (
+  return preview ? (
     <Suspense fallback={null}>
-      <Preview pl={locale === 'pl'} />
+      {locale === 'pl' ? preview.pl : preview.en}
     </Suspense>
   ) : (
     <Home />
