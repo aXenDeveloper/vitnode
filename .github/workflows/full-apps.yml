@@ -1,8 +1,6 @@
 name: Full app generation
 
 on:
-  pull_request:
-    types: [synchronize]
   workflow_dispatch:
     inputs:
       mode:
@@ -12,7 +10,7 @@ on:
         default: json
 
 env:
-  TRIAL_MODE: ${{ inputs.mode || 'reasoning' }}
+  TRIAL_MODE: ${{ inputs.mode || 'json' }}
 
 permissions:
   contents: read
@@ -22,24 +20,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  probe:
-    if: github.head_ref == 'feat/ai-plugin-toolkit'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - run: |
-          cd benchmarks/greenfield
-          cp ../../packages/api/src/lib/query-resource.ts .
-          cp ../../packages/api/src/lib/json-resource.ts .
-          cp ../../packages/vitnode/src/hooks/use-json-resource.ts .
-          docker build --tag blank .
-          cd ../..
-          python3 -m unittest discover -s benchmarks/greenfield
-          python3 benchmarks/greenfield/preflight.py vit
   generate:
-    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 135
     strategy:

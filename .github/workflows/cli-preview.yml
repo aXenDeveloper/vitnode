@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/cli-preview.yml"
       - "benchmarks/cli/**"
+      - "benchmarks/greenfield/**"
       - "packages/api/scripts/cli/commands/context.ts"
       - "packages/api/scripts/cli/project/context.ts"
       - "packages/api/scripts/cli/commands/generate.test.ts"
@@ -26,6 +27,8 @@ jobs:
       - uses: ./.github/actions/setup
       - run: bun run build:scripts
       - run: python3 -m pip install tiktoken==0.12.0
+      - name: Verify prompt constraints and archived model usage
+        run: python3 -m unittest discover -s benchmarks/greenfield
       - name: Measure project context
         run: python3 benchmarks/cli/context.py
       - name: Measure five plugin previews
