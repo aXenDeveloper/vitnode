@@ -49,6 +49,25 @@ const nowMinutes = () => {
   return now.getHours() * 60 + now.getMinutes();
 };
 
+/** The suggested times: `count` of them, `interval` minutes apart from `first`. */
+const suggestionRange = (
+  min: string | undefined,
+  max: string | undefined,
+  step: number,
+) => {
+  const first = timeMinutes(min) ?? 0;
+  const end = timeMinutes(max) ?? 1439;
+  const last = end < first ? 1439 : end;
+  const interval = Number.isInteger(step) && step > 0 ? step : 15;
+
+  return {
+    count: Math.floor((last - first) / interval) + 1,
+    first,
+    interval,
+    last,
+  };
+};
+
 interface Cursor {
   index: number;
   source: "closed" | "input" | "keyboard" | "pointer";
@@ -97,11 +116,7 @@ export const TimePicker = (props: TimePickerProps) => {
     () => createTimeFormat(locale ?? appLocale, hourCycle),
     [locale, appLocale, hourCycle],
   );
-  const first = timeMinutes(min) ?? 0;
-  const end = timeMinutes(max) ?? 1439;
-  const last = end < first ? 1439 : end;
-  const interval = Number.isInteger(step) && step > 0 ? step : 15;
-  const count = Math.floor((last - first) / interval) + 1;
+  const { count, first, interval, last } = suggestionRange(min, max, step);
   const clamp = (index: number) => Math.max(0, Math.min(count - 1, index));
   const nearest = (minute: number) =>
     clamp(Math.round((minute - first) / interval));

@@ -128,6 +128,9 @@ export const useWindowVirtualList = <TList extends HTMLElement>({
     },
     scrollMargin: listTop ?? 0,
   });
+  // The hook keeps one instance for its life, so a replayed render writes the
+  // same value. The layout effect above reads it on mount.
+  // react-doctor-disable-next-line react-doctor/no-ref-current-in-render
   virtualizerRef.current = virtualizer;
   const isMeasured = listTop !== null;
   const scrollMargin = listTop ?? 0;

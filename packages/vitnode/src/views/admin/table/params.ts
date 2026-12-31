@@ -43,8 +43,9 @@ const readStatus = (
   raw: string,
   allowed: readonly string[],
 ): string | undefined => {
+  const accepted = new Set(allowed);
   const values = [
-    ...new Set(raw.split(",").filter(value => allowed.includes(value))),
+    ...new Set(raw.split(",").filter(value => accepted.has(value))),
   ].sort((a, b) => a.localeCompare(b));
 
   return values.length > 0 ? values.join(",") : undefined;

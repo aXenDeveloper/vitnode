@@ -112,6 +112,8 @@ export const AiFieldAssist = ({
         description: t(`error.${aiErrorCodeOf(error)}`),
       });
     } finally {
+      // A newer request owns the flag and resets it in its own `finally`.
+      // react-doctor-disable-next-line react-doctor/no-loading-flag-reset-outside-finally
       if (controllerRef.current === abort) setPending(false);
     }
   };

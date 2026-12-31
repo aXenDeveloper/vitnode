@@ -282,6 +282,211 @@ const VersionRail = ({
   );
 };
 
+type VersionView = "changes" | "text";
+
+type VersionTranslation = VersionDetail["translations"][number];
+
+/** Switches the language, and between the text and what changed in it. */
+const VersionToolbar = ({
+  detail,
+  language,
+  onLanguageChange,
+  onViewChange,
+  view,
+}: {
+  detail: VersionDetail;
+  language: string | undefined;
+  onLanguageChange: (language: string) => void;
+  onViewChange: (view: VersionView) => void;
+  view: VersionView;
+}) => {
+  const t = useTranslations("admin.system.legal");
+  const locale = useLocale();
+
+  return (
+    <div className="bg-background/95 sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b px-6 py-3 backdrop-blur">
+      {detail.translations.length > 1 ? (
+        <ToggleGroup
+          aria-label={t("language")}
+          className="max-w-full flex-wrap"
+          onValueChange={next => {
+            const code = next[0];
+            if (code) onLanguageChange(code);
+          }}
+          size="sm"
+          value={[language ?? ""]}
+          variant="outline"
+        >
+          {detail.translations.map(item => (
+            <ToggleGroupItem key={item.languageCode} value={item.languageCode}>
+              {languageName(item.languageCode, locale)}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      ) : null}
+      {detail.version > 1 ? (
+        <ToggleGroup
+          aria-label={t("sheet.view")}
+          className="ms-auto"
+          onValueChange={next => {
+            const value = next[0];
+            if (value === "changes" || value === "text") {
+              onViewChange(value);
+            }
+          }}
+          size="sm"
+          value={[view]}
+          variant="outline"
+        >
+          <ToggleGroupItem value="text">{t("sheet.full_text")}</ToggleGroupItem>
+          <ToggleGroupItem value="changes">
+            <GitDiffIcon aria-hidden="true" weight="duotone" />
+            {t("sheet.compare", { version: detail.version - 1 })}
+          </ToggleGroupItem>
+        </ToggleGroup>
+      ) : null}
+    </div>
+  );
+};
+
+/**
+ * What changed since the version before. Archived versions have no public page,
+ * so the comparison lives here.
+ */
+const VersionChanges = ({
+  kind,
+  translation,
+  version,
+}: {
+  kind: LegalDocumentKind;
+  translation: undefined | VersionTranslation;
+  version: number;
+}) => {
+  const previousQuery = useQuery(
+    adminLegalVersionQueryOptions(kind, version - 1),
+  );
+  const previous = previousQuery.data;
+  const previousTranslation =
+    previous && translation
+      ? pickLegalTranslation(
+          previous.translations,
+          translation.languageCode,
+          previous.defaultLanguageCode,
+        )?.translation
+      : undefined;
+
+  return (
+    <div
+      className={cn(
+        "flex max-w-prose flex-col gap-4 px-6 py-5",
+        PANEL_HEADINGS,
+      )}
+    >
+      {previousQuery.isPending ? (
+        <SheetPending />
+      ) : previousQuery.isError ? (
+        <LegalLoadError
+          isLoading={previousQuery.isFetching}
+          onRetry={() => void previousQuery.refetch()}
+        />
+      ) : (
+        <LegalDiff
+          blocks={diffLegalDocuments(
+            previousTranslation?.body,
+            translation?.body,
+          )}
+        />
+      )}
+    </div>
+  );
+};
+
+const VersionText = ({
+  kind,
+  translation,
+}: {
+  kind: LegalDocumentKind;
+  translation: VersionTranslation;
+}) => {
+  const t = useTranslations("admin.system.legal");
+
+  return (
+    <article
+      className="flex max-w-prose flex-col gap-4 px-6 py-5"
+      lang={translation.languageCode}
+    >
+      {translation.summary ? (
+        <p className="bg-muted/70 rounded-lg px-4 py-3 text-sm leading-relaxed text-pretty whitespace-pre-line">
+          {translation.summary}
+        </p>
+      ) : null}
+      {kind === "terms" && translation.acceptanceLabel ? (
+        <p className="text-muted-foreground text-sm">
+          {t("sheet.members_confirm")}{" "}
+          <span className="text-foreground">
+            “{translation.acceptanceLabel}”
+          </span>
+        </p>
+      ) : null}
+      <RichTextContent
+        className={cn("leading-relaxed", PANEL_HEADINGS)}
+        content={translation.body}
+        zoomImages={false}
+      />
+    </article>
+  );
+};
+
+/** The text, or what changed in it, beside the rail of records. */
+const VersionBody = ({
+  detail,
+  kind,
+  onLanguageChange,
+  onViewChange,
+  translation,
+  view,
+}: {
+  detail: VersionDetail;
+  kind: LegalDocumentKind;
+  onLanguageChange: (language: string) => void;
+  onViewChange: (view: VersionView) => void;
+  translation: undefined | VersionTranslation;
+  view: VersionView;
+}) => {
+  const t = useTranslations("admin.system.legal");
+
+  return (
+    <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_20rem] lg:overflow-hidden">
+      <div className="flex min-w-0 flex-col lg:overflow-y-auto">
+        {detail.translations.length > 1 || detail.version > 1 ? (
+          <VersionToolbar
+            detail={detail}
+            language={translation?.languageCode}
+            onLanguageChange={onLanguageChange}
+            onViewChange={onViewChange}
+            view={view}
+          />
+        ) : null}
+        {view === "changes" && detail.version > 1 ? (
+          <VersionChanges
+            kind={kind}
+            translation={translation}
+            version={detail.version}
+          />
+        ) : translation ? (
+          <VersionText kind={kind} translation={translation} />
+        ) : null}
+      </div>
+      <aside
+        aria-label={t("sheet.records")}
+        className="bg-muted/40 border-t px-5 py-5 lg:overflow-y-auto lg:border-s lg:border-t-0"
+      >
+        <VersionRail detail={detail} kind={kind} />
+      </aside>
+    </div>
+  );
+};
+
 /**
  * One announced version in a wide side sheet: its text on the left, in any
  * of its languages, with a link to the public comparison with the previous
@@ -313,7 +518,7 @@ export const LegalVersionSheet = ({
     refetchOnMount: true,
   });
   const [language, setLanguage] = React.useState<null | string>(null);
-  const [view, setView] = React.useState<"changes" | "text">("text");
+  const [view, setView] = React.useState<VersionView>("text");
   const detail = query.data;
   const translation = detail
     ? pickLegalTranslation(
@@ -322,20 +527,6 @@ export const LegalVersionSheet = ({
         detail.defaultLanguageCode,
       )?.translation
     : undefined;
-  // Archived versions have no public page, so the comparison lives here.
-  const previousQuery = useQuery({
-    ...adminLegalVersionQueryOptions(kind, version - 1),
-    enabled: view === "changes" && version > 1,
-  });
-  const previous = previousQuery.data;
-  const previousTranslation =
-    previous && translation
-      ? pickLegalTranslation(
-          previous.translations,
-          translation.languageCode,
-          previous.defaultLanguageCode,
-        )?.translation
-      : undefined;
 
   return (
     <Dialog
@@ -375,113 +566,14 @@ export const LegalVersionSheet = ({
             onRetry={() => void query.refetch()}
           />
         ) : (
-          <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_20rem] lg:overflow-hidden">
-            <div className="flex min-w-0 flex-col lg:overflow-y-auto">
-              {detail.translations.length > 1 || detail.version > 1 ? (
-                <div className="bg-background/95 sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b px-6 py-3 backdrop-blur">
-                  {detail.translations.length > 1 ? (
-                    <ToggleGroup
-                      aria-label={t("language")}
-                      className="max-w-full flex-wrap"
-                      onValueChange={next => {
-                        const code = next[0];
-                        if (code) setLanguage(code);
-                      }}
-                      size="sm"
-                      value={[translation?.languageCode ?? ""]}
-                      variant="outline"
-                    >
-                      {detail.translations.map(item => (
-                        <ToggleGroupItem
-                          key={item.languageCode}
-                          value={item.languageCode}
-                        >
-                          {languageName(item.languageCode, locale)}
-                        </ToggleGroupItem>
-                      ))}
-                    </ToggleGroup>
-                  ) : null}
-                  {detail.version > 1 ? (
-                    <ToggleGroup
-                      aria-label={t("sheet.view")}
-                      className="ms-auto"
-                      onValueChange={next => {
-                        const value = next[0];
-                        if (value === "changes" || value === "text") {
-                          setView(value);
-                        }
-                      }}
-                      size="sm"
-                      value={[view]}
-                      variant="outline"
-                    >
-                      <ToggleGroupItem value="text">
-                        {t("sheet.full_text")}
-                      </ToggleGroupItem>
-                      <ToggleGroupItem value="changes">
-                        <GitDiffIcon aria-hidden="true" weight="duotone" />
-                        {t("sheet.compare", { version: detail.version - 1 })}
-                      </ToggleGroupItem>
-                    </ToggleGroup>
-                  ) : null}
-                </div>
-              ) : null}
-              {view === "changes" && detail.version > 1 ? (
-                <div
-                  className={cn(
-                    "flex max-w-prose flex-col gap-4 px-6 py-5",
-                    PANEL_HEADINGS,
-                  )}
-                >
-                  {previousQuery.isPending ? (
-                    <SheetPending />
-                  ) : previousQuery.isError ? (
-                    <LegalLoadError
-                      isLoading={previousQuery.isFetching}
-                      onRetry={() => void previousQuery.refetch()}
-                    />
-                  ) : (
-                    <LegalDiff
-                      blocks={diffLegalDocuments(
-                        previousTranslation?.body,
-                        translation?.body,
-                      )}
-                    />
-                  )}
-                </div>
-              ) : translation ? (
-                <article
-                  className="flex max-w-prose flex-col gap-4 px-6 py-5"
-                  lang={translation.languageCode}
-                >
-                  {translation.summary ? (
-                    <p className="bg-muted/70 rounded-lg px-4 py-3 text-sm leading-relaxed text-pretty whitespace-pre-line">
-                      {translation.summary}
-                    </p>
-                  ) : null}
-                  {kind === "terms" && translation.acceptanceLabel ? (
-                    <p className="text-muted-foreground text-sm">
-                      {t("sheet.members_confirm")}{" "}
-                      <span className="text-foreground">
-                        “{translation.acceptanceLabel}”
-                      </span>
-                    </p>
-                  ) : null}
-                  <RichTextContent
-                    className={cn("leading-relaxed", PANEL_HEADINGS)}
-                    content={translation.body}
-                    zoomImages={false}
-                  />
-                </article>
-              ) : null}
-            </div>
-            <aside
-              aria-label={t("sheet.records")}
-              className="bg-muted/40 border-t px-5 py-5 lg:overflow-y-auto lg:border-s lg:border-t-0"
-            >
-              <VersionRail detail={detail} kind={kind} />
-            </aside>
-          </div>
+          <VersionBody
+            detail={detail}
+            kind={kind}
+            onLanguageChange={setLanguage}
+            onViewChange={setView}
+            translation={translation}
+            view={view}
+          />
         )}
       </SheetContent>
     </Dialog>

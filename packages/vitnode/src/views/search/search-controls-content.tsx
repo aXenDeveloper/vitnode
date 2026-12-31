@@ -228,6 +228,7 @@ export const SearchControlsContent = ({
   const total = firstPage?.pageInfo.totalCount;
   const resolvedTags = firstPage?.tags;
   const missingTags = firstPage?.missingTags ?? [];
+  const missingTagSet = new Set(missingTags);
   const tagsEnabled = onTagsChange !== undefined;
   const active =
     activeSearchFilterCount(filters) + (tagsEnabled ? tags.length : 0);
@@ -372,7 +373,7 @@ export const SearchControlsContent = ({
             <SearchMissingTags
               missing={missingTags}
               onRemove={() =>
-                setTags(tags.filter(slug => !missingTags.includes(slug)))
+                setTags(tags.filter(slug => !missingTagSet.has(slug)))
               }
             />
           </>

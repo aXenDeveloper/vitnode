@@ -208,8 +208,9 @@ export const useContentPublicWrite = <
       isKnownIssue(issue.code)
         ? t(`issues.${ISSUE_MESSAGES[issue.code]}`, { words: issue.message })
         : t("issues.invalid");
+    const formFields = new Set<string>(fields);
     const unmatched = (rejection?.issues ?? []).filter(issue => {
-      if (issue.field === null || !fields.includes(issue.field)) return true;
+      if (issue.field === null || !formFields.has(issue.field)) return true;
       setFormFieldError(form, issue.field, messageOf(issue));
 
       return false;
