@@ -42,6 +42,19 @@ jobs:
                       p.write_text(prefix+theirs+'        diagnostics          Summarize TypeScript or Vitest errors\n'+suffix)
                       run('git','add',str(p))
                       continue
+                  if n==1027 and paths==['scripts/update-manifest/publish-update-manifest.ts']:
+                      p=pathlib.Path(paths[0])
+                      old=git('show',':2:'+str(p))
+                      merged=p.read_text()
+                      start=merged.index('\n',merged.index('run("git", ["commit", "--quiet"'))
+                      end=merged.index('const readSecurityUpdates =',start)
+                      tail=old[old.index('\n',old.index('run("git", ["commit", "--quiet"')):old.index('const readSecurityUpdates =')]
+                      tail=tail.replace('console.log(`Published ${FILE} to ${BRANCH}.`);','console.log(\n        `Published ${changed.map(([name]) => name).join(" and ")} to ${BRANCH}.`,\n      );').replace('Could not publish ${FILE} after','Could not publish to ${BRANCH} after')
+                      merged=merged[:start]+tail+merged[end:]
+                      assert '<<<<<<<' not in merged and 'changed.map' in merged and 'lastError' in merged
+                      p.write_text(merged)
+                      run('git','add',str(p))
+                      continue
                   for path in paths:
                       print("CONFLICT",n,path,flush=True)
                       content=pathlib.Path(path).read_text()
