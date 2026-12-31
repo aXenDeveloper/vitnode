@@ -17,6 +17,7 @@ import {
   topLevelNames,
   unwrap,
 } from "./ast";
+import { contentFeedCard, feedItem, feedPermissions } from "./content-feed";
 import { contentFormPage } from "./content-form-page";
 import { planLabels } from "./content-labels";
 import { contentOwnerPage } from "./content-owner-page";
@@ -128,10 +129,12 @@ const listPage = (
   listName: string,
   search: boolean,
   sort: boolean,
+  feed = false,
 ) => {
   const { fields, manifest, module, namespace, pages, path, title } = page;
   const create = pages.has("create");
   const mine = pages.has("mine");
+  const refresh = mine && create;
   const ownerLink = mine
     ? `        <HrefLink className="underline-offset-4 hover:underline" href="${path}/owner/items">{t("pages.mine")}</HrefLink>`
     : "";
@@ -140,13 +143,23 @@ const listPage = (
       field.name !== title && ["text", "int", "number"].includes(field.type),
   );
 
+  const row = `<>
+            ${
+              pages.has("details")
+                ? `<HrefLink className="text-lg font-medium underline-offset-4 hover:underline" href={"${path}/" + encodeURIComponent(item.slug)}>{item.${title}}</HrefLink>`
+                : `<h2 className="text-lg font-medium text-balance">{item.${title}}</h2>`
+            }
+${extras.map(({ name }) => `            {item.${name} != null && <p className="text-muted-foreground text-sm leading-relaxed">{t("fields.${name}")} · {item.${name}}</p>}`).join("\n")}
+          </>`;
+
   return `import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
+${refresh ? 'import { ArrowClockwiseIcon } from "@phosphor-icons/react/ssr";\nimport { Button } from "@vitnode/core/components/ui/button";\nimport { useState } from "react";\nimport { toast } from "sonner";' : ""}
 ${create ? 'import { PlusIcon } from "@phosphor-icons/react/ssr";\nimport { buttonVariants } from "@vitnode/core/components/ui/button";' : ""}
 ${search ? 'import { Input } from "@vitnode/core/components/ui/input";' : ""}
 ${sort ? 'import { NativeSelect, NativeSelectOption } from "@vitnode/core/components/ui/native-select";' : ""}
 import { PageTitle } from "@vitnode/core/components/ui/page-title";
-import { ContentListPagination, ContentListResults, contentListPageHead${search ? ", useContentListSearchInput" : ""} } from "@vitnode/core/tanstack/content";
+import { ContentListPagination, ContentListResults, contentListPageHead${feed ? ", useContentPermissions" : ""}${search ? ", useContentListSearchInput" : ""} } from "@vitnode/core/tanstack/content";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 ${create || mine || pages.has("details") ? 'import { HrefLink } from "@vitnode/core/tanstack/link";' : ""}
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
@@ -155,6 +168,7 @@ import { useTranslations } from "use-intl";
 
 import { manifest } from "${manifest}";
 import { ${listName} as list } from "./list";
+${feed ? 'import { FeedCard } from "./feed-card";' : ""}
 
 type Search = ReturnType<typeof list.parseSearch>;
 
@@ -172,6 +186,7 @@ const load = async (search: Search) => {
 };
 
 type Data = Awaited<ReturnType<typeof load>>;
+${feed ? 'export type FeedItem = Data["edges"][number];' : ""}
 
 export const route = defineRoute<Data, Search>({
   load: async ({ search }) => await load(search),
@@ -182,6 +197,24 @@ export const route = defineRoute<Data, Search>({
 
 const ListPage = ({ loaderData, ${search || sort ? "navigate, " : ""}search }: PluginRoutePageProps<Data, Search>) => {
   const t = useTranslations("${namespace}");
+${
+  refresh
+    ? `  const [snapshot, setSnapshot] = useState<{ base: Data; page: Data }>();
+  const [refreshing, setRefreshing] = useState(false);
+  const page = snapshot?.base === loaderData ? snapshot.page : loaderData;
+  const refresh = async () => {
+    if (refreshing) return;
+    setRefreshing(true);
+    try {
+      setSnapshot({ base: loaderData, page: await load(search) });
+    } catch {
+      toast.error(t("pages.reload_error"));
+    } finally {
+      setRefreshing(false);
+    }
+  };`
+    : ""
+}
 ${
   search || sort
     ? `  const [pending, startTransition] = useTransition();
@@ -201,6 +234,7 @@ ${
     : ""
 }
 
+${feed ? feedPermissions(module) : ""}
   return (
     <div className="container mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8">
       <PageTitle h1={t("title")}>
@@ -212,6 +246,13 @@ ${
     : ""
 }
 ${ownerLink}
+${
+  refresh
+    ? `        <Button variant="outline" disabled={refreshing} onClick={refresh}>
+          <ArrowClockwiseIcon aria-hidden />{t("pages.refresh")}
+        </Button>`
+    : ""
+}
       </PageTitle>
 ${
   search
@@ -249,22 +290,15 @@ ${
         ${search || sort ? "isFetching={pending}" : ""}
         isFiltered={list.isFiltered(search)}
         itemClassName="flex flex-col gap-2 p-4 wrap-anywhere"
-        items={loaderData.edges}
+        items={${refresh ? "page" : "loaderData"}.edges}
         label={t("title")}
         loading={null}
         noResults={<p>{t("pages.no_results")}</p>}
         renderItem={item => (
-          <>
-            ${
-              pages.has("details")
-                ? `<HrefLink className="text-lg font-medium underline-offset-4 hover:underline" href={"${path}/" + encodeURIComponent(item.slug)}>{item.${title}}</HrefLink>`
-                : `<h2 className="text-lg font-medium text-balance">{item.${title}}</h2>`
-            }
-${extras.map(({ name }) => `            {item.${name} != null && <p className="text-muted-foreground text-sm leading-relaxed">{t("fields.${name}")} · {item.${name}}</p>}`).join("\n")}
-          </>
+          ${feed ? feedItem : row}
         )}
       />
-      <ContentListPagination hrefFor={page => list.href("${path}", { ...search, page })} label={t("pages.pagination")} pageInfo={loaderData.pageInfo} />
+      <ContentListPagination hrefFor={page => list.href("${path}", { ...search, page })} label={t("pages.pagination")} pageInfo={${refresh ? "page" : "loaderData"}.pageInfo} />
     </div>
   );
 };
@@ -287,6 +321,7 @@ const detailsPage = (page: PageOptions, options: ContentResourceOptions) => {
   } = page;
   const { comments, reactions } = options;
   const edit = pages.has("edit");
+  const remove = edit && pages.has("mine");
   const rich = fields.some(field => field.type === "richText");
   const values = fields
     .filter(field => field.name !== title)
@@ -307,6 +342,7 @@ const detailsPage = (page: PageOptions, options: ContentResourceOptions) => {
 
   return `import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
+${remove ? 'import { TrashIcon } from "@phosphor-icons/react/ssr";\nimport { ConfirmActionAlertDialog } from "@vitnode/core/components/confirm-action/confirm-action-alert-dialog";\nimport { Button } from "@vitnode/core/components/ui/button";\nimport { parseContentIdOf } from "@vitnode/core/content";\nimport { useHrefNavigate } from "@vitnode/core/tanstack/link";\nimport { toast } from "sonner";' : ""}
 ${edit ? 'import { PencilSimpleIcon } from "@phosphor-icons/react/ssr";\nimport { buttonVariants } from "@vitnode/core/components/ui/button";\nimport { HrefLink } from "@vitnode/core/tanstack/link";' : ""}
 ${rich ? 'import { RichTextContent } from "@vitnode/core/components/rich-text";\nimport { zodRichTextDocument } from "@vitnode/core/content";' : ""}
 import { PageTitle } from "@vitnode/core/components/ui/page-title";
@@ -317,7 +353,7 @@ import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
 ${reactions ? 'import { contentTarget } from "@vitnode/api/content/target";\nimport { ReactionBar } from "@vitnode/core/tanstack/reactions";' : ""}
 import { useTranslations } from "use-intl";
 
-${reactions ? `import { ${definition} } from "${definitionPath}";` : ""}
+${reactions || remove ? `import { ${definition} } from "${definitionPath}";` : ""}
 import { manifest } from "${manifest}";
 
 const load = async (slug: string) => {
@@ -344,7 +380,7 @@ const thread = (root: Item["id"]) => ({
     }),
 });
 
-const Comments = ({ root }: { root: Item["id"] }) => {
+${options.feed ? "export " : ""}const Comments = ({ root }: { root: Item["id"] }) => {
   const comments = useContentComments({
     ...thread(root),
     create: async ({ body, parentId }) =>
@@ -373,7 +409,7 @@ const DetailsPage = ({ loaderData: item }: PluginRoutePageProps<Item>) => {
   const t = useTranslations("${namespace}");
 ${
   edit
-    ? `  const { canEdit } = useContentPermissions({
+    ? `  const { canEdit${remove ? ", canDelete" : ""} } = useContentPermissions({
     ids: [item.id],
     queryKey: [manifest.id, "${module}"],
     fetch: async ids => {
@@ -389,6 +425,28 @@ ${
     : ""
 }
 
+${
+  remove
+    ? `  const navigate = useHrefNavigate();
+  const remove = async (close: () => void) => {
+    try {
+      const id = parseContentIdOf(${definition}, String(item.id));
+      if (id === null) throw new Error("Invalid id");
+      const result = await fetcher({
+        plugin: manifest.id, module: "${module}", method: "post", path: "/{id}/delete",
+        args: { params: { id } },
+      });
+      if (result.status !== 200) throw new Error("Delete failed");
+    } catch {
+      toast.error(t("pages.delete_error"));
+      return;
+    }
+    close();
+    toast.success(t("pages.deleted"));
+    await navigate("${pages.has("list") ? path : "/"}", { replace: true });
+  };`
+    : ""
+}
   return (
     <article className="container mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8 wrap-anywhere">
       <PageTitle back={{ href: "${pages.has("list") ? path : "/"}", label: t("pages.back") }} h1={item.${title}}>
@@ -397,6 +455,18 @@ ${
     ? `        {canEdit && <HrefLink className={buttonVariants({ variant: "outline" })} href={"${path}/" + item.id + "/edit"}>
           <PencilSimpleIcon aria-hidden weight="duotone" />{t("pages.edit")}
         </HrefLink>}`
+    : ""
+}
+${
+  remove
+    ? `        {canDelete && <ConfirmActionAlertDialog
+          title={t("pages.delete_title", { title: item.${title} })}
+          description={t("pages.delete_description")}
+          textSubmit={t("pages.delete")}
+          onSubmit={async ({ onClose }) => await remove(onClose)}
+        >
+          <Button variant="destructive"><TrashIcon aria-hidden weight="duotone" />{t("pages.delete")}</Button>
+        </ConfirmActionAlertDialog>}`
     : ""
 }
       </PageTitle>
@@ -448,7 +518,10 @@ export const planContentPages = (
     const file = `${directory}/${key}-page.tsx`;
     const url = path + suffix;
     const messages = [namespace];
-    if (options.comments && key === "details") messages.push("core.comments");
+    const discussion = key === "details" || (options.feed && key === "list");
+    if (options.comments && discussion) {
+      messages.push("core.comments");
+    }
     routes.set(
       url,
       `page("${url}", {
@@ -493,7 +566,17 @@ it("keeps the sort and page of a shared ${name} link", () => {
         "public list regression test",
       );
     }
-    add("list", "", listPage(page, listName, !!options.search, !!sorts.length));
+    if (options.feed) {
+      const file = `${directory}/feed-card.tsx`;
+      const source = contentFeedCard(page);
+      parseSource(file, source);
+      plan.create(file, source, "social feed card");
+    }
+    add(
+      "list",
+      "",
+      listPage(page, listName, !!options.search, !!sorts.length, options.feed),
+    );
   }
   if (pages.has("create"))
     add(
@@ -511,7 +594,20 @@ it("keeps the sort and page of a shared ${name} link", () => {
   const label = humanize(name).toLowerCase();
   const labels = {
     back: pages.has("list") ? `Back to ${label}` : "Back home",
-    create: "Create",
+    create: options.feed ? "Write a post" : "Create",
+    ...(options.feed
+      ? {
+          comments: "Comments",
+          deleted_user: "Deleted member",
+          hidden: "Post hidden",
+          hide: "Hide",
+          hide_description: "The post will disappear from the public feed.",
+          hide_error: "Could not hide the post. Refresh and try again.",
+          hide_title: "Hide “{title}”?",
+          loading_comments: "Loading comments…",
+          post: "Post",
+        }
+      : {}),
     ...(pages.has("mine")
       ? {
           delete: "Delete",
@@ -524,6 +620,7 @@ it("keeps the sort and page of a shared ${name} link", () => {
           mine_empty: "No submissions on this page.",
           next: "Next",
           previous: "Previous",
+          refresh: "Refresh",
           reload_error: "Could not refresh the list. Try again.",
         }
       : {}),

@@ -1,0 +1,18 @@
+// app/api/bench/route.js
+import {NextResponse} from "next/server.js"
+import {read,change} from "./case/domain"
+
+export const dynamic = "force-dynamic"
+const reject = status => new Response(null,{status})
+export async function GET(user){
+  if(!user) return reject(401)
+  return NextResponse.json(await read(user),{
+    headers:{"Cache-Control":"private, no-store","X-Staff":String(user.staff)}
+  })
+}
+export async function POST(req,user){
+  if(req.headers.get("content-type")?.split(";")[0] !== "application/json") return reject(415)
+  if(!user) return reject(401)
+  const result = await change(user, await req.json().catch(()=>null))
+  return new Response(null,{status:result?.length ? 204 : 409})
+}

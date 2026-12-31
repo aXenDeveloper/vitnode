@@ -1,0 +1,13 @@
+export default function Tickets({rows,staff,Act}:Props){
+  return <main><h1>Support</h1>
+    <Act op="add" fields={["title"]}/>
+    {rows.map(r=><article key={r.id}>
+      <h2>{r.title}</h2>
+      {r.replies.map((m,i)=><p key={i}>{m.staff?"Staff":"Member"} · {m.body}</p>)}
+      {r.closed?"Closed":<>
+        <Act op="reply" id={r.id} fields={["body"]}/>
+        {staff && <Act op="close" id={r.id}/>}
+      </>}
+    </article>)}
+  </main>
+}

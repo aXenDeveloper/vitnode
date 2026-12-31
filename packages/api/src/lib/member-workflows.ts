@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, inArray, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { camelCase, index, primaryKey } from "drizzle-orm/pg-core";
 import { z } from "zod";
 
@@ -366,4 +366,239 @@ export const createSupport = (prefix: string) => {
   };
 
   return { action: supportAction, forUser, replies, tickets };
+};
+
+const listingAction = z.discriminatedUnion("op", [
+  z.strictObject({ op: z.literal("add"), price: id, title }),
+  z.strictObject({ op: z.literal("approve"), id }),
+  z.strictObject({ op: z.literal("remove"), id }),
+]);
+
+/** Private submissions, staff approval and owner removal for a headless board. */
+export const createClassifieds = (prefix: string) => {
+  const name = prefixSchema.parse(prefix);
+  const listings = camelCase.table.withRLS(
+    `${name}_classifieds`,
+    t => ({
+      id: t.serial().primaryKey(),
+      owner: t
+        .integer()
+        .notNull()
+        .references(() => core_users.id, { onDelete: "cascade" }),
+      title: t.text().notNull(),
+      price: t.integer().notNull(),
+      approved: t.boolean().notNull().default(false),
+    }),
+    t => [index().on(t.owner, t.id)],
+  );
+
+  const forUser = (db: Database, user: WorkflowActor) => {
+    const { id: member, manage } = actor.parse(user);
+    const mine = eq(listings.owner, member);
+    const access = manage ? undefined : or(mine, eq(listings.approved, true));
+
+    const list = async (after?: number) => {
+      const cursor = after === undefined ? undefined : id.parse(after);
+      const rows = await db
+        .select()
+        .from(listings)
+        .where(and(access, cursor ? gt(listings.id, cursor) : undefined))
+        .orderBy(asc(listings.id))
+        .limit(pageSize);
+
+      return rows.map(({ owner, ...row }) => ({
+        ...row,
+        mine: owner === member,
+      }));
+    };
+
+    const apply = async (value: unknown) => {
+      const parsed = listingAction.safeParse(value);
+      if (!parsed.success) return false;
+      const action = parsed.data;
+      if (action.op === "add") {
+        const row = { owner: member, price: action.price, title: action.title };
+        await db.insert(listings).values(row);
+
+        return true;
+      }
+
+      const target = eq(listings.id, action.id);
+      if (action.op === "approve") {
+        if (!manage) return false;
+        const changed = await db
+          .update(listings)
+          .set({ approved: true })
+          .where(and(target, eq(listings.approved, false)))
+          .returning({ id: listings.id });
+
+        return changed.length > 0;
+      }
+
+      const removed = await db
+        .delete(listings)
+        .where(and(target, mine))
+        .returning({ id: listings.id });
+
+      return removed.length > 0;
+    };
+
+    return { apply, list };
+  };
+
+  return { action: listingAction, forUser, listings };
+};
+
+const feedAction = z.discriminatedUnion("op", [
+  z.strictObject({ op: z.literal("add"), body }),
+  z.strictObject({ op: z.literal("comment"), id, body }),
+  z.strictObject({ op: z.literal("like"), id }),
+  z.strictObject({ op: z.literal("hide"), id }),
+]);
+
+/** A small member feed with one vote per account and up to 50 comments per post. */
+export const createFeed = (prefix: string) => {
+  const name = prefixSchema.parse(prefix);
+  const posts = camelCase.table.withRLS(`${name}_feed`, t => ({
+    id: t.serial().primaryKey(),
+    author: t
+      .integer()
+      .notNull()
+      .references(() => core_users.id, { onDelete: "cascade" }),
+    body: t.text().notNull(),
+    hidden: t.boolean().notNull().default(false),
+    likes: t.integer().notNull().default(0),
+    comments: t.integer().notNull().default(0),
+  }));
+  const votes = camelCase.table.withRLS(
+    `${name}_feed_likes`,
+    t => ({
+      post: t
+        .integer()
+        .notNull()
+        .references(() => posts.id, { onDelete: "cascade" }),
+      member: t
+        .integer()
+        .notNull()
+        .references(() => core_users.id, { onDelete: "cascade" }),
+    }),
+    t => [primaryKey({ columns: [t.post, t.member] })],
+  );
+  const comments = camelCase.table.withRLS(
+    `${name}_feed_comments`,
+    t => ({
+      id: t.serial().primaryKey(),
+      post: t
+        .integer()
+        .notNull()
+        .references(() => posts.id, { onDelete: "cascade" }),
+      author: t
+        .integer()
+        .references(() => core_users.id, { onDelete: "set null" }),
+      body: t.text().notNull(),
+    }),
+    t => [index().on(t.post, t.id)],
+  );
+
+  const forUser = (db: Database, user: WorkflowActor) => {
+    const { id: member, manage } = actor.parse(user);
+    const visible = eq(posts.hidden, false);
+    const list = async (after?: number) => {
+      const cursor = after === undefined ? undefined : id.parse(after);
+      const rows = await db
+        .select({ id: posts.id, body: posts.body, likes: posts.likes })
+        .from(posts)
+        .where(and(visible, cursor ? gt(posts.id, cursor) : undefined))
+        .orderBy(asc(posts.id))
+        .limit(pageSize);
+      if (!rows.length) return [];
+
+      const ids = rows.map(row => row.id);
+      const [mine, messages] = await Promise.all([
+        db
+          .select({ post: votes.post })
+          .from(votes)
+          .where(and(eq(votes.member, member), inArray(votes.post, ids))),
+        db
+          .select({ post: comments.post, body: comments.body })
+          .from(comments)
+          .where(inArray(comments.post, ids))
+          .orderBy(asc(comments.id)),
+      ]);
+      const liked = new Set(mine.map(row => row.post));
+      const threads = new Map<number, string[]>();
+      for (const message of messages) {
+        const thread = threads.get(message.post) ?? [];
+        thread.push(message.body);
+        threads.set(message.post, thread);
+      }
+
+      return rows.map(row => ({
+        ...row,
+        comments: threads.get(row.id) ?? [],
+        liked: liked.has(row.id),
+      }));
+    };
+
+    const apply = async (value: unknown) => {
+      const parsed = feedAction.safeParse(value);
+      if (!parsed.success) return false;
+      const action = parsed.data;
+      if (action.op === "add") {
+        await db.insert(posts).values({ author: member, body: action.body });
+
+        return true;
+      }
+      const target = and(eq(posts.id, action.id), visible);
+      if (action.op === "hide") {
+        if (!manage) return false;
+        const changed = await db
+          .update(posts)
+          .set({ hidden: true })
+          .where(target)
+          .returning({ id: posts.id });
+
+        return changed.length > 0;
+      }
+
+      return db.transaction(async tx => {
+        if (action.op === "comment") {
+          const [open] = await tx
+            .update(posts)
+            .set({ comments: sql`${posts.comments} + 1` })
+            .where(and(target, lt(posts.comments, 50)))
+            .returning({ id: posts.id });
+          if (!open) return false;
+          const row = { post: open.id, author: member, body: action.body };
+          await tx.insert(comments).values(row);
+
+          return true;
+        }
+
+        const [post] = await tx
+          .select({ id: posts.id })
+          .from(posts)
+          .where(target)
+          .for("update");
+        if (!post) return false;
+        const added = await tx
+          .insert(votes)
+          .values({ post: post.id, member })
+          .onConflictDoNothing()
+          .returning({ post: votes.post });
+        if (added.length) {
+          await tx
+            .update(posts)
+            .set({ likes: sql`${posts.likes} + 1` })
+            .where(target);
+        }
+
+        return true;
+      });
+    };
+
+    return { apply, list };
+  };
+
+  return { action: feedAction, comments, forUser, posts, votes };
 };

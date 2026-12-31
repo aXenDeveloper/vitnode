@@ -47,6 +47,7 @@ describe("vitnode", () => {
         db push             Push schema changes (development)
         db status           Show migration status
         i18n <command>      Manage languages and translations
+        diagnostics         Summarize TypeScript or Vitest errors
 
       Examples
         vitnode dev

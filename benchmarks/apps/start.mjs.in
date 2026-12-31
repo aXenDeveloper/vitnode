@@ -1,0 +1,31 @@
+import {build} from "esbuild"
+import {createServer} from "node:http"
+import {readFileSync,writeFileSync} from "node:fs"
+const stack=process.env.STACK
+const next=stack==="next"
+const route=next?"next-route.ts":"hono-route.ts"
+await build({entryPoints:[route],platform:"node",bundle:true,packages:"external",format:"esm",outfile:"server.mjs"})
+const api=await import("./server.mjs")
+const entry='import {createRoot} from "react-dom/client"; import App from "./clients/'+stack+'/page"; createRoot(document.querySelector("#root")).render(<App/>);'
+await build({stdin:{contents:entry,resolveDir:process.cwd(),loader:"tsx"},jsx:"automatic",platform:"browser",bundle:true,outfile:"client.js",define:{"process.env.NODE_ENV":'"production"'}})
+const client=readFileSync("client.js")
+createServer(async(req,res)=>{
+  try{
+    if(req.url==="/"){
+      res.setHeader("Content-Type","text/html")
+      return res.end('<!doctype html><html lang="en"><title>Trial</title><div id="root"></div><script src="/client.js"></script></html>')
+    }
+    if(req.url==="/client.js"){res.setHeader("Content-Type","text/javascript");return res.end(client)}
+    if(req.url!=="/api/bench"){res.writeHead(404);return res.end()}
+    const session=req.headers.cookie?.match(/(?:^|; )session=(alice|bob|staff)(?:;|$)/)?.[1]
+    const no=["alice","bob","staff"].indexOf(session)+1
+    const id=process.env.MODE==="generated"||stack==="vit"?no:next?"00000000-0000-4000-8000-00000000000"+no:String(no)
+    const actor=no?{id,staff:session==="staff"}:null
+    let body=""
+    for await(const part of req)body+=part
+    const request=new Request(process.env.BENCH_URL+req.url,{method:req.method,headers:req.headers,body:body||undefined})
+    const result=next?await (req.method==="GET"?api.GET(actor):api.POST(request,actor)):await api.api.fetch(request,{actor})
+    res.writeHead(result.status,Object.fromEntries(result.headers))
+    res.end(Buffer.from(await result.arrayBuffer()))
+  } catch(e){console.error(e.message);res.writeHead(500);res.end()}
+}).listen(3100,"127.0.0.1",()=>writeFileSync("/tmp/listening","ok"))

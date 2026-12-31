@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { GenerateContext } from "./generators";
 
 import { findCalls, parseSource } from "./ast";
+import { resolveContentFeatures, withPagePreset } from "./content-features";
 import { planContentPages } from "./content-pages";
 import { parseContentFields } from "./content-resource";
 import { GenerationPlan } from "./plan";
@@ -107,5 +108,76 @@ describe("public content pages", () => {
     expect(pages.map(page => page.path)).toEqual([
       "src/pages/listings/list-page.tsx",
     ]);
+  });
+});
+
+describe("CRUD preset", () => {
+  const request = {
+    fields: parseContentFields("title:text,items:int"),
+    idStrategy: "serial" as const,
+    pages: "crud",
+  };
+
+  it("plans a full owner workflow without widening the input", () => {
+    const options = withPagePreset(request);
+    const features = resolveContentFeatures("lists", options);
+
+    expect(features).toMatchObject({
+      create: true,
+      owner: true,
+      pages: ["list", "details", "create", "edit", "mine"],
+      publication: true,
+      publicApi: true,
+      update: true,
+      writable: ["title", "items"],
+    });
+    expect(options.tests).toBe(true);
+    expect(request.pages).toBe("crud");
+  });
+
+  it("respects disabled tests and rejects conflicting access options", () => {
+    expect(withPagePreset({ ...request, tests: false }).tests).toBe(false);
+    expect(() => withPagePreset({ ...request, ownership: false })).toThrow(
+      "owner writes",
+    );
+    expect(() => withPagePreset({ ...request, publicApi: false })).toThrow(
+      "public reads",
+    );
+    expect(() =>
+      resolveContentFeatures("lists", { ...request, pages: "crud,list" }),
+    ).toThrow("cannot include");
+  });
+});
+
+describe("feed preset", () => {
+  const request = {
+    fields: parseContentFields("title:text,body:richText,notes?:richText"),
+    idStrategy: "serial" as const,
+    pages: "feed",
+  };
+
+  it("previews one rich field and keeps approval settings", () => {
+    const options = withPagePreset({ ...request, approval: true });
+    const features = resolveContentFeatures("posts", options);
+
+    expect(options).toMatchObject({
+      approval: true,
+      comments: true,
+      ownership: true,
+      reactions: true,
+    });
+    expect(features.listFields).toContain("body");
+    expect(features.listFields).not.toContain("notes");
+    expect(features.createFields).toContain("section");
+    expect(features.writable).not.toContain("author");
+  });
+
+  it("refuses to silently override disabled interactions", () => {
+    expect(() => withPagePreset({ ...request, reactions: false })).toThrow(
+      "comments and reactions",
+    );
+    expect(() => withPagePreset({ ...request, comments: false })).toThrow(
+      "comments and reactions",
+    );
   });
 });

@@ -210,8 +210,8 @@ export const featureContext = (
     if (required.every(flag => flags.includes(flag))) {
       preview =
         feature === "listings"
-          ? "vitnode g resource listings --kind content --fields title:text,price:number,body:richText --ownership --approval --search title --pages list,details,create,edit --tests --dry-run"
-          : "vitnode g resource posts --kind content --fields title:text,body:richText --ownership --comments --reactions --pages list,details,create,edit --tests --dry-run";
+          ? "vitnode g resource listings --kind content --fields title:text,price:number,body:richText --ownership --approval --search title --pages crud --tests --dry-run"
+          : "vitnode g resource posts --kind content --fields title:text,body:richText --pages feed --tests --dry-run";
     }
   }
 

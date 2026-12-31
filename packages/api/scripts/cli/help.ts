@@ -36,6 +36,7 @@ export const PUBLIC_COMMANDS = [
   { description: "Push schema changes (development)", name: "db push" },
   { description: "Show migration status", name: "db status" },
   { description: "Manage languages and translations", name: "i18n <command>" },
+  { description: "Summarize TypeScript or Vitest errors", name: "diagnostics" },
 ] as const;
 
 export type PublicCommandName = (typeof PUBLIC_COMMANDS)[number]["name"];

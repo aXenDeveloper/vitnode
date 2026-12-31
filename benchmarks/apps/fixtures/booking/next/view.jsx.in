@@ -1,0 +1,12 @@
+"use client"
+import {Act} from "../clients/next/action"
+export default function View({rows,staff,send}){
+  return <main className="space-y-4 p-6"><h1>Appointments</h1>
+    {staff && <Act send={send} op="add" fields={["slot"]}/>}
+    {rows.map(r=><article key={r.id}>
+      <time>{new Date(r.slot).toISOString()}</time>
+      {r.mine ? <Act send={send} id={r.id} op="cancel"/> :
+        r.booked ? "Taken" : <Act send={send} id={r.id} op="book"/>}
+    </article>)}
+  </main>
+}

@@ -69,6 +69,26 @@ All three lists return up to 20 visible rows by ascending numeric ID. Pass the l
 | Courses | Managers add `{ op: "add", title, body }`. Members send `{ op: "enroll", id }` and then `{ op: "complete", id }`. | One lesson per course. Only enrolled learners and managers receive its body. Repeated enrollment preserves progress. |
 | Support | Members open `{ op: "add", title }`. The requester and managers can send `{ op: "reply", id, body }`. Managers can send `{ op: "close", id }`. | Only the requester and managers see the ticket and its replies. A thread accepts up to 50 replies. Closing stops further replies. |
 
+## Add a headless board or feed
+
+Use these two services for an authenticated app with its own UI and a fixed policy. For role-configured permissions, moderation queues and public detail pages use the [Content Engine generator](/docs/content-engine/generate) instead. These services have their own tables and do not read or synchronize Content Engine records.
+
+```ts
+import { createClassifieds, createFeed } from "@vitnode/api/lib/member-workflows";
+
+export const board = createClassifieds("market");
+export const market_classifieds = board.listings;
+export const stream = createFeed("market");
+export const market_feed = stream.posts;
+export const market_feed_comments = stream.comments;
+export const market_feed_likes = stream.votes;
+```
+
+As above, use a verified actor per request. Each list accepts an optional last ID and returns up to 20 items in ascending ID order.
+
+- Send `{ op: "add", title, price }` with a positive integer in your smallest currency unit. Only the owner and managers see a pending listing. A manager can approve it with `{ op: "approve", id }`. Only the owner may remove it with `{ op: "remove", id }`. This permanently deletes the listing.
+- Send `{ op: "add", body }` to post and `{ op: "comment", id, body }` to comment. A post accepts up to 50 comments. A repeated `{ op: "like", id }` from the same member has no additional effect. The displayed count records historical likes. A manager can hide a post with `{ op: "hide", id }`, which also stops new votes and comments.
+
 ## Verify access
 
 Use two separate member sessions and a manager. Try claiming one future slot from both sessions at once. Expect one success. Enroll one account and confirm that the second response omits the lesson body. Open a ticket with the first account, check that the second cannot see or reply to it, then close it as a manager and verify that both sides can still read it.

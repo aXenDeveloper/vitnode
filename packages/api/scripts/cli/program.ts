@@ -142,6 +142,18 @@ export const createProgram = (hooks: ProgramHooks): Command => {
       ),
     );
 
+  outputOptions(program.command("diagnostics"))
+    .description(describeCommand("diagnostics"))
+    .argument("<file>", "TypeScript text log or Vitest JSON report")
+    .option("--limit <count>", "maximum distinct issues to print (1-100)")
+    .action(
+      run(
+        async () =>
+          (await import("./commands/diagnostics")).runDiagnosticsCommand,
+        ([file]) => ({ file: file as string }),
+      ),
+    );
+
   registerGenerateCommands(program, run);
 
   jsonOutputOptions(program.command("doctor"))
@@ -541,7 +553,7 @@ const registerGenerateCommands = (program: Command, run: Run) => {
     .option("--comments", "content: add threaded member comments")
     .option(
       "--pages <pages>",
-      "content: pages from list,details,create,edit,mine",
+      "content: crud, feed or pages from list,details,create,edit,mine",
     )
     .option("--tests", "content: generate Vitest tests for the resource")
     .option(

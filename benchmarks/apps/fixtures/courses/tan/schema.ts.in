@@ -1,0 +1,8 @@
+import {pgTable,serial,text,integer,boolean,primaryKey} from "drizzle-orm/pg-core"
+export const courses=pgTable("courses",{
+  id:serial().primaryKey(),title:text().notNull(),body:text().notNull()
+})
+export const progress=pgTable("progress",{
+  course:integer().notNull().references(()=>courses.id),
+  member:text().notNull(),done:boolean().notNull().default(false)
+},t=>[primaryKey({columns:[t.course,t.member]})])

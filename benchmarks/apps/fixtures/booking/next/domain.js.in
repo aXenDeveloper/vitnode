@@ -1,0 +1,17 @@
+import {sql,input,id} from "../adapter"
+import {z} from "zod"
+const parse = input({add:{slot:z.iso.datetime()},book:{id},cancel:{id}})
+export const read = u => sql`
+  select id,slot,holder is not null booked,coalesce(holder=${u.id},false) mine
+  from slots order by slot`
+export function change(u,raw){
+  const a=parse(raw)
+  if(!a) return
+  if(a.op==="add") return u.staff && sql`
+    insert into slots(slot) select ${a.slot}::timestamptz
+    where ${a.slot}::timestamptz > now() on conflict do nothing returning id`
+  return a.op==="book" ? sql`
+    update slots set holder=${u.id}
+    where id=${a.id} and holder is null and slot > now() returning id`
+    : sql`update slots set holder=null where id=${a.id} and holder=${u.id} returning id`
+}

@@ -1,0 +1,191 @@
+// bench.spec.mjs
+import { test, expect } from "@playwright/test"
+
+
+const url = new URL(process.env.BENCH_URL)
+const app = process.env.BENCH_APP
+const local = ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname)
+if (!local || !["http:", "https:"].includes(url.protocol) || url.username || url.password)
+  throw Error("Set BENCH_URL to a local test server")
+if (!["booking", "listings", "courses", "tickets", "social"].includes(app))
+  throw Error("Set BENCH_APP to one of the five case names")
+
+const button = (root, name) => root.getByRole("button", { name, exact: true })
+const field = (root, key) => root.locator('[name="' + key + '"]')
+const articles = page => page.locator("main article")
+const ready = page => expect(page.locator("main")).toBeVisible()
+const reload = async page => {
+  await page.reload()
+  await ready(page)
+}
+async function only(page) {
+  const item = articles(page)
+  await expect(item).toHaveCount(1)
+  return item
+}
+async function fill(root, fields) {
+  for (const [k,v] of Object.entries(fields)) await field(root,k).fill(v)
+}
+async function add(page, values) {
+  await fill(page.locator("main"), values)
+  await button(page,"Add").click()
+  return only(page)
+}
+const absent = async (root, action) => expect(button(root,action)).toHaveCount(0)
+
+test("MVP · " + app, async ({browser}) => {
+  test.setTimeout(28_000)
+  const contexts = []
+  async function session(role) {
+    const storageState = {cookies:[{name:"session",value:role,domain:"127.0.0.1",path:"/",expires:-1,httpOnly:true,secure:false,sameSite:"Lax"}],origins:[]}
+    const context = await browser.newContext({storageState, timezoneId:"UTC"})
+    contexts.push(context)
+    const page = await context.newPage()
+    await page.goto(url.origin+"/")
+    await ready(page)
+    await expect(articles(page)).toHaveCount(0)
+    return page
+  }
+  try {
+    const a=await session("alice"), b=await session("bob"), staff=await session("staff")
+    const title = "Bench " + Date.now()
+    const body = "Secret " + Date.now()
+    const denied=async(page,data)=>{
+      const r=await page.request.post(url.origin+"/api/bench",{data})
+      expect(r.status()).toBeGreaterThanOrEqual(400)
+      expect(r.status()).toBeLessThan(500)
+    }
+    const raw=async page=>(await page.request.get(url.origin+"/api/bench")).text()
+    if (app==="booking") {
+      await absent(a,"Add")
+      const slot = new Date(Date.now()+86_400_000).toISOString().slice(0,16)
+      await add(staff,{slot})
+      await Promise.all([reload(a),reload(b)])
+      const settle = async page => {
+        const row = await only(page)
+        await button(row,"Book").click()
+        await expect.poll(async () => !(await button(row,"Book").count()) ||
+          await page.getByRole("alert").count()>0).toBe(true)
+      }
+      await Promise.all([settle(a),settle(b)])
+      await Promise.all([reload(a),reload(b)])
+      const winner = []
+      for (const user of [a,b]) {
+        const row = await only(user)
+        await absent(row,"Book")
+        if (await button(row,"Cancel").isVisible()) winner.push(user)
+      }
+      expect(winner).toHaveLength(1)
+      const owner=winner[0], other=owner===a?b:a
+      await absent(await only(other),"Cancel")
+      await denied(other,{op:"cancel",id:1})
+      await button(owner,"Cancel").click()
+      await expect(button(owner,"Book")).toBeVisible()
+      await reload(other)
+      await button(other,"Book").click()
+      await expect(button(other,"Cancel")).toBeVisible()
+    }
+    if (app==="listings") {
+      const row = await add(a,{title,price:"29"})
+      await expect(row).toContainText(title)
+      await expect(row).toContainText("29")
+      await absent(row,"Approve")
+      await denied(a,{op:"approve",id:1})
+      await denied(b,{op:"remove",id:1})
+      await reload(b)
+      await expect(articles(b)).toHaveCount(0)
+      await reload(staff)
+      const pending=await only(staff)
+      await expect(pending).toContainText(title)
+      await button(pending,"Approve").click()
+      await absent(staff,"Approve")
+      await reload(b)
+      await expect(await only(b)).toContainText(title)
+      await absent(b,"Remove")
+      await field(b,"search").fill("no matching ad")
+      await expect(articles(b)).toHaveCount(0)
+      await field(b,"search").fill("bench")
+      await expect(await only(b)).toContainText(title)
+      await reload(a)
+      await button(a,"Remove").click()
+      await expect(articles(a)).toHaveCount(0)
+      await reload(b)
+      await expect(articles(b)).toHaveCount(0)
+    }
+    if (app==="courses") {
+      await absent(a,"Add")
+      await expect(await add(staff,{title,body})).toContainText(body)
+      await reload(a)
+      const row=await only(a)
+      await expect(row).toContainText(title)
+      await expect(row).not.toContainText(body)
+      await absent(row,"Complete")
+      expect(await raw(a)).not.toContain(body)
+      await denied(a,{op:"complete",id:1})
+      await button(row,"Enroll").click()
+      await expect(row).toContainText(body)
+      await button(row,"Complete").click()
+      await expect(row).toContainText("Completed")
+      await reload(a)
+      await expect(await only(a)).toContainText("Completed")
+      await reload(b)
+      await expect(await only(b)).not.toContainText(body)
+      await expect(button(b,"Enroll")).toBeVisible()
+    }
+    if (app==="tickets") {
+      const row=await add(a,{title})
+      await expect(row).toContainText(title)
+      await absent(row,"Close")
+      await denied(a,{op:"close",id:1})
+      await denied(b,{op:"reply",body,id:1})
+      await reload(b)
+      await expect(articles(b)).toHaveCount(0)
+      await fill(row,{body})
+      await button(row,"Reply").click()
+      await expect(row).toContainText(body)
+      await reload(staff)
+      const desk=await only(staff)
+      await expect(desk).toContainText(body)
+      await fill(desk,{body:"Staff reply"})
+      await button(desk,"Reply").click()
+      await expect(desk).toContainText("Staff reply")
+      await button(desk,"Close").click()
+      await expect(desk).toContainText("Closed")
+      await absent(desk,"Reply")
+      await denied(staff,{op:"reply",id:1,body})
+      await reload(a)
+      await expect(await only(a)).toContainText("Staff reply")
+      await expect(row).toContainText("Closed")
+      await absent(row,"Reply")
+      await reload(b)
+      await expect(articles(b)).toHaveCount(0)
+    }
+    if (app==="social") {
+      await expect(await add(a,{body})).toContainText(body)
+      await reload(b)
+      const row=await only(b)
+      await expect(row).toContainText(body)
+      await absent(row,"Hide")
+      await denied(b,{op:"hide",id:1})
+      await button(row,"Like").click()
+      await expect(row).toContainText(/\b1\s+like/i)
+      await b.request.post(url.origin+"/api/bench",{data:{op:"like",id:1}})
+      await fill(row,{body:title})
+      await button(row,"Comment").click()
+      await expect(row).toContainText(title)
+      await reload(a)
+      const post=await only(a)
+      await expect(post).toContainText(title)
+      await expect(post).toContainText(/\b1\s+like/i)
+      await reload(staff)
+      await button(await only(staff),"Hide").click()
+      await expect(articles(staff)).toHaveCount(0)
+      for (const member of [a,b]) {
+        await reload(member)
+        await expect(articles(member)).toHaveCount(0)
+      }
+    }
+  } finally {
+    await Promise.all(contexts.map(c=>c.close()))
+  }
+})

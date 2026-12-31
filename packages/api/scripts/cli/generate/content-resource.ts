@@ -29,7 +29,11 @@ import {
   topLevelNames,
   unwrap,
 } from "./ast";
-import { contentSettings, resolveContentFeatures } from "./content-features";
+import {
+  contentSettings,
+  resolveContentFeatures,
+  withPagePreset,
+} from "./content-features";
 import { planLabels } from "./content-labels";
 import { planContentPages } from "./content-pages";
 import { planContentTests } from "./content-tests";
@@ -149,6 +153,8 @@ export const parseContentFields = (input: string): ContentField[] => {
 };
 
 export interface ContentResourceOptions extends ContentFeatures {
+  /** Set internally by the feed page preset. */
+  feed?: boolean;
   fields: readonly ContentField[];
   id?: string;
   idStrategy: "bigint" | "serial" | "uuid";
@@ -622,8 +628,9 @@ const planContentModule = (
 export const planContentResource = (
   ctx: GenerateContext,
   name: string,
-  options: ContentResourceOptions,
+  input: ContentResourceOptions,
 ): ContentResourceResult => {
+  const options = withPagePreset(input);
   const { plan, project } = ctx;
   assertSegment(name, "resource name");
   const features = resolveContentFeatures(name, options);
@@ -940,6 +947,11 @@ export const ${tableName}_comments = ${commentsModel}.table;
   if (options.approval) {
     ctx.notes.push(
       `After migration, create a section at /admin/${adminPath}-sections and grant moderators can_approve for the sections they review.`,
+    );
+  }
+  if (options.feed) {
+    ctx.notes.push(
+      "Feed cards publish author summaries. Review reporting and hiding permissions in AdminCP.",
     );
   }
   if (options.tests) {

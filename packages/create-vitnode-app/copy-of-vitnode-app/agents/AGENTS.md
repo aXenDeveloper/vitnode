@@ -30,6 +30,7 @@ The `vitnode` CLI ships in `@vitnode/api`, so run it inside an app or plugin fol
 2. Check `{{VITNODE}} g resource --help` and `{{VITNODE}} generate --help`. For records with staff forms, try `--kind content` first. Use the installed generator's ownership, approval, search, comments, pages and tests options when they match the requested visibility. For multiple resources, check for `generate --from app.yaml`.
 3. Preview in the target plugin with `--summary` if supported, otherwise `--dry-run`. Review the diff before applying. Keep the model context small by reading only relevant files and errors. Keep private records behind authenticated routes. Never enable public access just to fit a template.
 4. Generate the parts that fit, then implement the missing behavior. If no generator fits, state the gap briefly and continue with a typed module. Test visibility as the owner, another member and authorized staff. Check state transitions and denial cases on the server.
+5. For a full member resource use `--pages crud`. For threaded discussions and reactions use `--pages feed`. For appointments, courses or tickets check the `workflows` section of the app spec before implementing custom handlers. For short failure reports use `{{VITNODE}} diagnostics <report>` on a saved TypeScript log or Vitest JSON file. Keep the original exit status.
 
 ## Database and migrations
 

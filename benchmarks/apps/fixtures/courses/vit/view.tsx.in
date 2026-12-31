@@ -1,0 +1,9 @@
+export default function Courses({rows,staff,Act}:Props){
+  return <main><h1>Courses</h1>
+    {staff && <Act op="add" fields={["title","body"]}/>}
+    {rows.map(r=><article key={r.id}>
+      <h2>{r.title}</h2><p>{r.body}</p>
+      {r.completed?"Completed":<Act id={r.id} op={r.enrolled?"complete":"enroll"}/>}
+    </article>)}
+  </main>
+}

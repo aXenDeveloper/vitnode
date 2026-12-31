@@ -142,19 +142,16 @@ export const runPluginValidateCommand = async (
   const targets = await validationTargets(cwd, name, deps.loadIds);
   const reports: PluginReport[] = [];
   for (const target of targets) {
-    reports.push({
-      ...target,
-      checks:
-        target.root === null
-          ? [notInstalledCheck(target.id)]
-          : (
-              // Run one plugin at a time to isolate console output.
-              // react-doctor-disable-next-line react-doctor/async-await-in-loop
-              await validatePlugin(target.root, {
-                importModule: deps.importModule,
-              })
-            ).checks,
+    if (target.root === null) {
+      reports.push({ ...target, checks: [notInstalledCheck(target.id)] });
+      continue;
+    }
+    // Validate one plugin at a time to keep captured output separate.
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
+    const validation = await validatePlugin(target.root, {
+      importModule: deps.importModule,
     });
+    reports.push({ ...target, checks: validation.checks });
   }
 
   result.set({

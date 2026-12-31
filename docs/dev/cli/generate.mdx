@@ -131,7 +131,7 @@ The module must be new or have no routes. No table, migration or storage is crea
 | `--sort <fields>` | `publishedAt` | Comma-separated sortable public fields. Requires public reads |
 | `--reactions` | Off | Adds the public API and enables reactions |
 | `--comments` | Off | Adds the public API and a separate threaded content type at `content/<name>-comments` |
-| `--pages <pages>` | None | Comma-separated `list,details,create,edit,mine`. Adds public reads and the member write operation each form needs. For the private [owner page](/docs/content-engine/generate#let-members-manage-their-submissions), include `mine` and enable creation |
+| `--pages <pages>` | None | Use [`crud`](/docs/content-engine/generate#generate-a-complete-crud-workflow) for all five pages and tests, [`feed`](/docs/content-engine/generate#generate-a-social-feed) for a discussion feed, or choose from `list,details,create,edit,mine` with commas. Adds public reads and the member write operation each form needs. For the private [owner page](/docs/content-engine/generate#let-members-manage-their-submissions), include `mine` and enable creation |
 | `--tests` | Off | Writes Vitest tests for the generated resource |
 
 Use one segment such as `articles`. The switches `--admin` and `--permission-module` apply to API resources. Without feature flags the result is AdminCP-only. The generator never writes a migration.

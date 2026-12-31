@@ -1,0 +1,18 @@
+import {createFileRoute} from "@tanstack/react-router"
+import {useState} from "react"
+import {Board,Act} from "../clients/tan/ui"
+type Ad={id:number;title:string;price:number;approved:boolean;mine:boolean}
+export const Route=createFileRoute("/")({component:Page})
+function Page(){
+  const [query,set]=useState("")
+  return <Board<Ad>>{(rows,staff,submit)=><>
+    <Act submit={submit} op="add" fields={["title","price"]}/>
+    <label>Search<input name="search" value={query} onChange={e=>set(e.target.value)}/></label>
+    {rows.filter(r=>r.title.toLowerCase().includes(query.toLowerCase())).map(r=>
+      <article key={r.id}>
+        <h2>{r.title}</h2>{r.price} · {r.approved?"Approved":"Pending"}
+        {staff && !r.approved && <Act submit={submit} op="approve" id={r.id}/>}
+        {r.mine && <Act submit={submit} op="remove" id={r.id}/>}
+      </article>)}
+  </>}</Board>
+}

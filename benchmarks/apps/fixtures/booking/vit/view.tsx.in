@@ -1,0 +1,9 @@
+export default function Booking({rows,staff,Act}:Props){
+  return <main><h1>Appointments</h1>
+    {staff && <Act op="add" fields={["slot"]}/>}
+    {rows.map(r=><article key={r.id}>
+      <time>{r.slot}</time>
+      {r.mine?<Act op="cancel" id={r.id}/>:r.booked?"Taken":<Act op="book" id={r.id}/>}
+    </article>)}
+  </main>
+}

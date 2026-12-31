@@ -1,0 +1,27 @@
+"use client"
+import {useEffect,useState} from "react"
+import View from "../../case/view"
+
+export default function Page(){
+  const [data,set] = useState()
+  const [error,warn] = useState("")
+  async function refresh(){
+    const res = await fetch("/api/bench",{cache:"no-store"})
+    if(!res.ok) return warn("Please sign in again.")
+    set({staff:res.headers.get("X-Staff")==="true",rows:await res.json()})
+  }
+  useEffect(()=>{ refresh().catch(()=>warn("Cannot load data.")) },[])
+  async function send(action){
+    warn("")
+    try{
+      const res = await fetch("/api/bench",{
+        method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(action)
+      })
+      if(!res.ok) warn("Action unavailable. Check your input.")
+      await refresh()
+      return res.ok
+    }catch{ warn("Cannot update. Please reload.") }
+  }
+  return <>{error && <p role="alert">{error}</p>}
+    {data && <View {...data} send={send}/>}</>
+}

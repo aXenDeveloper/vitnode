@@ -213,6 +213,11 @@ beforeAll(async () => {
     "--fields",
     "title:text,body:richText,pinned?:boolean",
   );
+  write(
+    "workflows.yaml",
+    "name: notes\nworkflows: { visits: bookings, library: courses, desk: support }\n",
+  );
+  await generate("--from", "workflows.yaml");
   await generate(
     "resource",
     "listings",
@@ -229,8 +234,7 @@ beforeAll(async () => {
     "--comments",
     "--reactions",
     "--pages",
-    "list,details,create,edit,mine",
-    "--tests",
+    "crud",
   );
   await generate(
     "resource",
@@ -244,6 +248,16 @@ beforeAll(async () => {
     "--public-api",
     "--search",
     "subject",
+  );
+  await generate(
+    "resource",
+    "posts",
+    "--kind",
+    "content",
+    "--fields",
+    "title:text,body:richText",
+    "--pages",
+    "feed",
   );
   write("src/fetcher-calls.ts", FETCHER_CALLS);
   write("src/permission-refs.ts", PERMISSION_REFS);
@@ -289,10 +303,26 @@ describe("a plugin grown by vitnode generate", () => {
       }),
     });
     const paths = app.routes.map(route => route.path);
-    for (const resource of ["listings", "reviews"]) {
+    for (const resource of ["listings", "reviews", "posts", "posts-comments"]) {
       expect(paths).toContain(`/api/@acme/notes/content/${resource}`);
     }
   }, 30_000);
+
+  it("creates a member feed with moderated posts and threaded replies", async () => {
+    const { postsContentType: posts } = await jiti.import<{
+      postsContentType: AnyContentTypeDefinition;
+    }>(join(root, "src/content/posts.ts"));
+
+    expect(posts.publicApi.listFields).toContain("body");
+    expect(posts.publicApi.people).toEqual(["author"]);
+    expect(posts.publicWrite.ownerField).toBe("author");
+    expect(posts.reactions.enabled).toBe(true);
+    expect(posts.reports.enabled).toBe(true);
+    expect(posts.publicWrite.create.fields).toEqual(["title", "body"]);
+    expect(contentModeratorPermissionEntries(posts)).toContainEqual(
+      expect.objectContaining({ permission: "can_hide" }),
+    );
+  });
 
   it("scopes review to the same sections for listings and their comments", () => {
     for (const definition of [listings, comments]) {

@@ -79,3 +79,37 @@ describe("app spec", () => {
     expect(() => parseAppSpec(source.replace(key, replacement))).toThrow();
   });
 });
+
+describe("app workflows", () => {
+  it("normalizes the same workflow in YAML and JSON", () => {
+    const yaml = parseAppSpec("name: notes\nworkflows: { help-desk: support }");
+    expect(yaml.workflows).toEqual([
+      {
+        name: "help-desk",
+        kind: "support",
+        prefix: "notes__help_desk",
+        path: "/notes/help-desk",
+      },
+    ]);
+    expect(yaml).toEqual(
+      parseAppSpec(
+        JSON.stringify({
+          name: "notes",
+          workflows: { "help-desk": "support" },
+        }),
+      ),
+    );
+  });
+  it.each([
+    "workflows: { admin: support }",
+    "workflows: { desk: 'my.module()' }",
+    "workflows: { desk: { kind: courses, manage: true } }",
+    "workflows: { ../../desk: courses }",
+    "workflows: { desk: support }\nentities: { desk: { fields: { title: text } } }",
+    "workflows: { limit-1234567890123456789: bookings }",
+    "entities: { posts: { fields: { title: text }, pages: [feed, list] } }",
+    "entities: { posts: { fields: { title: text }, pages: [crud], features: { ownership: false } } }",
+  ])("rejects invalid operation %s", value => {
+    expect(() => parseAppSpec("name: notes\n" + value)).toThrow();
+  });
+});
