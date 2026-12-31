@@ -40,7 +40,7 @@ export default function ReadingDemo() {
       </h1>
       <ReadingControls
         active={(['pin', 'feature'] as const).filter((kind) =>
-          placements.includes(scope + ':' + kind),
+          placements.includes(`${scope}:${kind}`),
         )}
         busy={false}
         canPlace
@@ -56,7 +56,7 @@ export default function ReadingDemo() {
           if ('muted' in action) setMuted(action.muted)
           else if ('progress' in action) setProgress(action.progress)
           else {
-            const key = action.scope + ':' + action.kind
+            const key = `${action.scope}:${action.kind}`
             setPlacements((previous) =>
               action.enabled
                 ? [...previous, key]

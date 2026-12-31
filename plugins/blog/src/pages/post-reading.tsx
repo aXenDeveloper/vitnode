@@ -61,7 +61,7 @@ export const ReadingShelf = ({
     <ul className="bg-card grid gap-3 rounded-xl border p-4">
       {posts.map(post => (
         <li
-          key={post.kind + post.id}
+          key={`${post.kind}:${post.id}`}
           className="flex flex-wrap items-center gap-2"
         >
           <span className="text-muted-foreground inline-flex items-center gap-1 text-sm">
