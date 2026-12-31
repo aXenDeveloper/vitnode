@@ -16,6 +16,7 @@ import { NavigationProgress } from "../pending/navigation-progress";
 import { RealtimeListeners } from "../realtime/realtime-listeners";
 import { useSiteLogoComponent, useSiteSettings } from "../site-settings/hooks";
 import { PageTransitions } from "../view-transitions/page-transitions";
+import { EditorProfileHost } from "./editor-profile-host";
 
 /**
  * Everything VitNode's UI needs above the app: `core.global` messages, theme,
@@ -57,7 +58,9 @@ export const VitNodeRootProviders = ({
               <NavigationProgress />
               <PageTransitions />
               <IdentityConfirmationHost />
-              <UserPreviewProvider>{children}</UserPreviewProvider>
+              <EditorProfileHost>
+                <UserPreviewProvider>{children}</UserPreviewProvider>
+              </EditorProfileHost>
             </VitNodeWebSocketProvider>
           </VitNodeProviders>
         </RouteMessages>

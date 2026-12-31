@@ -35,6 +35,10 @@ import {
 import { useFormApi } from "@/components/ui/form";
 import { PageTitle } from "@/components/ui/page-title";
 import { adminErrorBodyOf } from "@/views/admin/views/core/shared/admin-mutation";
+import {
+  editorProfileDefaults,
+  EditorProfilesField,
+} from "@/views/admin/views/core/system/general/editor-profiles-field";
 import { getVitNodeConfig } from "@/vitnode.config";
 
 import type { GeneralFormIssue, GeneralFormValues } from "./general-model";
@@ -331,6 +335,7 @@ export const GeneralSettingsForm = ({
         })
         .default(initial.socialImage),
       twitterSite: inheritable.default(initial.twitterSite),
+      editorProfiles: editorProfileDefaults(base.overrides.editorProfiles),
       themeColor: inheritable.default(initial.themeColor),
       backgroundColor: inheritable.default(initial.backgroundColor),
       appIcon: z
@@ -422,6 +427,7 @@ export const GeneralSettingsForm = ({
 
                 <RevisionAlert draft={draft} namespace="admin.system.general" />
 
+                <EditorProfilesField />
                 {SECTIONS.map(({ fields, icon, id }) => (
                   <Section
                     icon={icon}
