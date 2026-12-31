@@ -1,13 +1,25 @@
-name: Capture Content Engine examples
+name: Check Content Engine together
 on:
   push:
     branches: ['verify/content-286c4bb']
 permissions:
-  contents: write
+  contents: read
 jobs:
-  capture:
+  prepare:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 18
+    env:
+      POSTGRES_URL: postgresql://root:root@localhost:5432/vitnode
+      TURBO_TELEMETRY_DISABLED: 1
+    services:
+      postgres:
+        image: postgres:17
+        ports: ['5432:5432']
+        env:
+          POSTGRES_USER: root
+          POSTGRES_PASSWORD: root
+          POSTGRES_DB: vitnode
+        options: --health-cmd "pg_isready -U root -d vitnode" --health-interval 5s --health-timeout 4s --health-retries 12
     steps:
       - uses: actions/checkout@v4
         with:
@@ -19,64 +31,27 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.5.0
-      - name: Render each integrated example from the pinned source patches
+      - name: Apply the four PRs together
         run: |
           git checkout --detach 286c4bb03bde9de0f47cd682de8b4425a7365822
-          for commit in 1fc90f1368c765c5abd94df2f2aa4f3240b6eb0b 6b6427003107008c5d136d8cbe7bab1b6a1cdc0a ed99741b09dda8f4dfc4a1634da684179d3bf1de 74cd28908cf40f3a8611baf0b829457f2775a097 f96c872bcd2c01815bdb9d58eb586de34fc167b1 6918ff68a8b63f412306db419c69045b29532282 065b5ecd827f2659b4257377d4975dc5a89ad623 f0c6ec3c587901783b82ec2803d16de54185e8b6 02c12cf67f6ae12cdb8c4f2b7b03462dee847b60 32b572bf08b4bdc5e53c3d8470d398b2a4931f69; do
-            git diff --binary 59279bf217d5586f28e82878fdc580dbc28487cb "$commit" -- apps/demo/src/examples apps/demo/src/article-tools.ts apps/demo/src/print-action.tsx packages/api/src/content/{discovery,field-policy,presets,reference-query,workflow}.ts packages/vitnode/src/tanstack/{admin/debug/inspection-view.tsx,content/feedback,content/reading,content/extension-outlet.tsx,content/extension-registry.ts} packages/vitnode/src/views/admin/views/content/{automation,workflow}-view.tsx | git apply --whitespace=nowarn
+          for commit in 0c8179d895ee8ea487fdb44b2f4fa2c60e412081 2036b804bc581027220f0ae92556b22a0188704e ab12d27cfb14eee3b9be33dae76406210ec420c0 d5fdb23e6f4890c640dc3272128b337c1dec0aaf; do
+            git diff --binary 286c4bb03bde9de0f47cd682de8b4425a7365822 "$commit" | git apply -3 --whitespace=nowarn || { git diff --cc; exit 1; }
           done
-          bun install --frozen-lockfile
-          npm i --prefix /tmp/pw playwright-core@1.58.2
-          cd apps/demo
-          cat > capture.config.mjs <<'JS'
-          import tailwindcss from '@tailwindcss/vite'
-          import react from '@vitejs/plugin-react'
-          export default { resolve: { tsconfigPaths: true }, plugins: [tailwindcss(), react()] }
-          JS
-          cat > index.html <<'HTML'
-          <!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head><body><div id="root"></div><script type="module" src="/capture.tsx"></script></body></html>
-          HTML
-          cat > capture.tsx <<'JS'
-          import React from 'react'
-          import {createRoot} from 'react-dom/client'
-          import './src/styles.css'
-          const examples = import.meta.glob('./src/examples/*.tsx', {eager:true})
-          const Example = examples['./src/examples/'+location.search.slice(1)+'.tsx'].default
-          createRoot(document.querySelector('#root')).render(<Example />)
-          JS
-          bun run vite build --config capture.config.mjs --outDir /tmp/content-examples
-          python3 -m http.server 4185 --bind 127.0.0.1 --directory /tmp/content-examples >/tmp/http 2>&1 &
-          cat > /tmp/pw/render.cjs <<'JS'
-          const {chromium}=require('playwright-core')
-          const fs=require('node:fs')
-          ;(async()=>{
-            const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']})
-            fs.mkdirSync('/tmp/examples',{recursive:true})
-            for(const example of ["content-references","content-fields","inspector","workflow","automation","reading","feedback","discovery","extensions","presets"]){
-              for(const width of [390,1100]){
-                const p=await browser.newPage({viewport:{width,height:width===390?844:760},reducedMotion:'reduce'})
-                p.on('pageerror',err=>console.error(err))
-                await p.goto('http://127.0.0.1:4185/?'+example)
-                await p.waitForFunction(()=>document.querySelector('#root').innerText.trim().length>20,null,{timeout:5000})
-                await p.evaluate(()=>document.fonts.ready)
-                console.log(example,width,await p.evaluate(()=>[document.documentElement.scrollWidth,document.body.innerText.slice(0,80)]))
-                await p.screenshot({path:'/tmp/examples/'+example+'-'+width+'.jpg',quality:90,fullPage:true,animations:'disabled'})
-                await p.close()
-              }
-            }
-            await browser.close()
-          })().catch(e=>{console.error(e);process.exit(1)})
-          JS
-          node /tmp/pw/render.cjs
-      - name: Store browser captures separately
-        env:
-          GH_TOKEN: ${{ github.token }}
+          git diff --cached --check
+      - name: Build scripts and plugins
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          mkdir -p screenshots/content-review
-          cp /tmp/examples/*.jpg screenshots/content-review/
-          git add -f screenshots/content-review/*.jpg
-          git commit -m 'docs: capture the ten integrated Content Engine examples in Chrome'
-          gh auth setup-git
-          git push origin HEAD:refs/heads/verify/content-captures-286c4bb
+          bun install --frozen-lockfile
+          bun run build:scripts > /tmp/cli 2>&1 || { tail -100 /tmp/cli; exit 1; }
+          bun run build:plugins > /tmp/plugins 2>&1 || { tail -100 /tmp/plugins; exit 1; }
+      - name: Apply both migrations on PostgreSQL 17 and check for schema changes
+        working-directory: apps/api
+        run: |
+          bun run vitnode db migrate --yes
+          bun run vitnode db generate
+          git diff --exit-code -- migrations
+          test -z "$(git ls-files --others --exclude-standard migrations)"
+          psql "$POSTGRES_URL" -At -c "select table_name from information_schema.tables where table_schema='public' and table_name in ('blog_posts_placements','blog_posts_reading','forum_topic_feedback','core_content_workflows','core_content_automations')" | sort | tee /tmp/tables
+          test "$(wc -l < /tmp/tables)" -eq 5
+      - name: Verify combined content types
+        run: |
+          bun run typecheck >/tmp/types 2>&1 || { tail -100 /tmp/types; exit 1; }
