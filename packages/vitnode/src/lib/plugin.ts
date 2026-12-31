@@ -376,6 +376,7 @@ export interface BuildPluginReturn<P extends string = string> {
      */
     nav?: AdminNavDeclaration[];
   };
+  linkProviders?: readonly import("./editor-previews").EditorLinkProvider[];
   /** Content containers listed in the plugin's sidebar group. */
   containers?: ContentContainerFrontendRegistration[];
   /**

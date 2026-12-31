@@ -44,6 +44,9 @@ export interface VitNodeEditorConfig {
   emojis?: EditorEmojiSection[];
   /** Search GIPHY and insert GIFs. Off until it has an `apiKey`. */
   giphy?: EditorGiphyConfig;
+  /** Synchronous, trusted render-time resolvers. */
+  linkProviders?: readonly import("@/lib/editor-previews").EditorLinkProvider[];
+  allowFrame?: (address: URL) => boolean;
   /** Where images inserted into an editor may come from. */
   images?: EditorImagesConfig;
 }
@@ -63,8 +66,10 @@ export const EditorConfigProvider = ({
       emojis: config.emojis?.filter(section => section.emojis.length),
       giphy: config.giphy,
       images: config.images,
+      linkProviders: config.linkProviders,
+      allowFrame: config.allowFrame,
     }),
-    [config.emojis, config.giphy, config.images],
+    [config.emojis, config.giphy, config.images, config.linkProviders, config.allowFrame],
   );
 
   return <EditorConfigContext value={value}>{children}</EditorConfigContext>;

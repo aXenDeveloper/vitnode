@@ -162,8 +162,10 @@ export function buildConfig<const AppLocales extends LocaleConfig[]>(
 ): VitNodeConfig<AppLocales> {
   assertNavigationConfig(args.navigation);
 
+  const providers = [...(args.editor?.linkProviders ?? []), ...args.plugins.flatMap(plugin => plugin.linkProviders ?? [])];
   const config = {
     ...args,
+    ...(providers.length ? { editor: { ...args.editor, linkProviders: providers } } : {}),
     i18n: {
       ...args.i18n,
       localePrefix: args.i18n.localePrefix ?? "as-needed",

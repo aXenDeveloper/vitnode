@@ -102,6 +102,10 @@ export const DEMO_ARTICLES: DemoArticle[] = [
 - **Origins**: where the beans come from, and who grows them
 - **Community** stories, starting with the members who post the best photos
 
+## Behind this site
+
+https://github.com/aXenDeveloper/vitnode
+
 ## Who writes it
 
 Mostly the regulars. @maya is working on an espresso guide, @tomasz has a trip report from a washing station, and @oliver has been quietly testing grinders on his kitchen table for weeks. If you want to write something, say hi in the forum. *Every* article goes through a friendly edit, so nobody needs to be a writer.
