@@ -6,7 +6,7 @@ import { useState } from "react";
 
 import { useJsonResource } from "./use-json-resource";
 
-interface Page<Row, Meta> {
+export interface Page<Row, Meta> {
   meta?: Meta;
   rows: Row[];
   next?: string | null;

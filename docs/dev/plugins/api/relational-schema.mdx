@@ -84,3 +84,27 @@ export const relations = rules => memberRelations({
 ```
 
 The generated page imports your `view.jsx` and passes it the result of `useRelationPage(url)` from `@vitnode/core/hooks/use-relation-page`. Handle `rows` being undefined during loading. Display `failed` and place your navigation with `next`, `advance()` and `reset()`. A successful `write(payload)` refreshes the current page. Call `reset()` if a new entry belongs at the beginning. No markup or domain actions come from the binding generator.
+
+## Render individual controls
+
+For insert and upsert commands, call `tableBindings(schema, "/api/items")` from the same package. It connects your [rules](/docs/dev/plugins/api/relational-query) to `tableRelations` on the server and your component to `tableView` on the client. Keep rules and server imports out of the client bundle. The plugin supplies all layout and markup around the controls.
+
+```jsx title="view.jsx"
+export default function Items({ rows, controls, error, more }) {
+  return (
+    <section>
+      {error}
+      {controls()}
+      {rows.map(row => (
+        <article key={row.id}>
+          <h2>{row.title}</h2>
+          {controls(row)}
+        </article>
+      ))}
+      {more}
+    </section>
+  );
+}
+```
+
+The view receives an array once loading finishes. `controls()` works on an empty page. `controls(row)` renders permitted related commands and `more` advances the cursor. To translate the controls, call `useTablePage(url, { label, next, error })` from `@vitnode/core/hooks/use-table-page` in your own component. Here `label` maps each command, choice or field name to a string. For a custom UI, use `useRelationPage` and submit with `write`.

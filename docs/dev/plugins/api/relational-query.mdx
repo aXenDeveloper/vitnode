@@ -47,11 +47,11 @@ export const routes = memberRelations({
 
 ## Read another page
 
-GET returns `{ rows, next }`. Keep the same filters and pass `next` as the `cursor` query parameter until it is `null`. Start over when a filter changes. The example uses PostgreSQL `LIKE`, so `%` and `_` in `prefix` are wildcards.
+GET returns `{ rows, next }`. Supply `meta({ user, query, db })` for public per-request data that must also reach an empty page. Keep the same filters and pass `next` as the `cursor` query parameter until it is `null`. Start over when a filter changes. The example uses PostgreSQL `LIKE`, so `%` and `_` in `prefix` are wildcards.
 
 - `where` must return a Drizzle SQL predicate. Include every visibility rule here. PostgreSQL applies it before the page limit on each request. Use bound parameters for query values.
 - `columns` lists public fields, including `id` and the sort key. Use lowercase SQL identifiers. Cursors encode the sort value and ID and can be read by clients.
-- `order` defaults to `["id", "desc"]`. Choose `asc` or `desc` on a non-null integer or text value of at most 512 UTF-16 code units. The ID breaks ties in the same direction.
+- `order` defaults to `["id", "desc"]`. Use a non-null sort column. For a numeric column specify `["rank", "asc", "integer"]` to validate the cursor as a signed 32-bit integer. Fields other than `id` default to text, up to 512 UTF-16 code units. The ID breaks ties in the same direction.
 - `limit` defaults to 20 and accepts 1 through 100. PostgreSQL reads one extra row to detect the next page. Optional `enrich({ db, user, query }, rows)` receives just the visible page. Load permitted related records in a batch and return rows in the same order.
 
 ## Authorize the command
@@ -61,6 +61,54 @@ POST accepts a JSON object by default. Supply a strict Zod `input` schema to val
 Use the `db` passed to `change` for every statement. Return `true` to commit and send 204. Return `false` to roll back all changes and send 409. An exception also rolls back the transaction and propagates to the host.
 
 For a standalone Hono host, use `bindRelations(resolve)` from `@vitnode/api/lib/relational-query`. Resolve a trusted `{ db, user }` or `null` on every request. Pass the same options without `pluginId`, `path` or `actor` to the returned function. Mount its GET and POST handlers at your endpoint and apply your own session, origin and rate-limit checks.
+
+## Declare inserts and related fields
+
+Use `tableRelations` when you only need inserts, upserts and public fields from related rows. The example uses the [tables from the schema guide](/docs/dev/plugins/api/relational-schema) and a trusted actor with a string ID and a `canCreate` flag. The plugin chooses the row predicate, accepted fields, owner and initial values.
+
+```ts title="rules.ts"
+import type { TableOptions } from "@vitnode/api/lib/table-relations";
+import { sql } from "drizzle-orm";
+
+type Actor = { id: string; canCreate: boolean };
+
+export default {
+  table: "items",
+  columns: ["id", "title"],
+  where: ({ user }) => sql`owner = ${user.id}`,
+  related: {
+    excerpts: {
+      table: "notes",
+      parent: "item",
+      where: ({ user }) => sql`exists (
+        select 1 from items i where i.id = notes.item and i.owner = ${user.id}
+      )`,
+      list: "body",
+      limit: 3,
+    },
+  },
+  commands: {
+    Insert: {
+      allow: user => user.canCreate,
+      fields: { title: "text" },
+      values: user => ({ owner: user.id, published: false, rank: 0 }),
+    },
+    Append: {
+      table: "notes",
+      parent: "item",
+      allow: () => true,
+      fields: { body: "text" },
+    },
+  },
+} satisfies TableOptions<Actor>;
+```
+
+Pass `tableRelations<Actor>(rules)` from `@vitnode/api/lib/table-relations` to your host's `relations` function, or use [tableBindings](/docs/dev/plugins/api/relational-schema). The command name becomes lowercase in the JSON body. An append request sends `{ "op": "append", "id": 4, "body": "Example" }`. The server validates the body, checks `allow` again and inserts only if the parent is visible at write time. It rejects unexpected fields. Supply ownership and default values through `values`.
+
+- Use `"text"` for nonblank trimmed input, `"https"` for an HTTPS URL or a string array for choices. Labels keep their original spelling while submitted values use lowercase.
+- For a related upsert, specify a `conflict` array matching a unique constraint. Include the parent key and only server-owned columns after it. Include the actor's ID when each member owns a separate row. Only submitted fields change on conflict.
+- Each related field needs its own visibility predicate. A `list` returns the newest values by child ID, with a default of 10 and a maximum of 100. Use `count: ["state", "open"]` instead to count matching visible rows. The helper loads all fields in one extra SQL query for the visible parents. Index child foreign keys and frequently filtered columns.
+- Use `memberRelations` directly for updates that require additional row permissions, custom validation or multiple statements. A generated control only describes an input. Every permission decision belongs on the server.
 
 ## Check the result
 
