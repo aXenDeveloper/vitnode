@@ -30,7 +30,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import json, pathlib
-          for p in pathlib.Path("outputs").glob("blank-*"):
+          for p in sorted({f.parent for f in pathlib.Path("outputs").rglob("call-0.json")}):
               calls = sorted(p.glob("call-*.json"))
               if not calls: continue
               app = {}
@@ -39,7 +39,7 @@ jobs:
                   except (ValueError,TypeError): pass
               server = sorted(p.glob("*-server.log"))
               test = sorted(p.glob("*-e2e.log"))
-              print(json.dumps(dict(output=p.name,app=app,server=server[-1].read_text(errors="replace")[-1400:] if server else "",test=test[-1].read_text(errors="replace")[:950] if test else "")))
+              print(json.dumps(dict(output=("blank-booking-vit" if p.name=="outputs" else p.name),app=app,server=server[-1].read_text(errors="replace")[-1400:] if server else "",test=test[-1].read_text(errors="replace")[:950] if test else "")))
           PY
   generate:
     if: github.event_name == 'workflow_dispatch'
