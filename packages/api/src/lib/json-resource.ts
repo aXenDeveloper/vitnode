@@ -11,7 +11,7 @@ import { Hono } from "hono";
 export function jsonResource<Actor extends object, Input>(options: {
   actor: (context: Context) => Actor | null | Promise<Actor | null>;
   input: ZodType<Input>;
-  read: (actor: Actor) => Promise<unknown>;
+  read: (actor: Actor, query: Record<string, string>) => Promise<unknown>;
   write: (actor: Actor, input: Input) => Promise<boolean>;
 }) {
   const app = new Hono();
@@ -25,7 +25,7 @@ export function jsonResource<Actor extends object, Input>(options: {
     const actor = await options.actor(c);
     if (!actor) return c.body(null, 401);
 
-    return Response.json(await options.read(actor));
+    return Response.json(await options.read(actor, c.req.query()));
   });
 
   app.post("/", async c => {

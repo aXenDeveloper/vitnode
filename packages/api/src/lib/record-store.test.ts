@@ -66,18 +66,38 @@ describe("record commands", () => {
     expect(execute).not.toHaveBeenCalled();
   });
 
-  it("serializes creates before testing capacity and treats an empty result as rejection", async () => {
+  it("uses a single insert with no table lock or capacity count", async () => {
     const { post, execute } = setup(1);
-    execute.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+    execute.mockResolvedValueOnce([{id: 1000001}]).mockResolvedValueOnce([]);
+    expect((await post({ op: "insert", label: "a" })).status).toBe(204);
     expect((await post({ op: "insert", label: "a" })).status).toBe(409);
-    const dialect = new PgDialect();
-    const [lock, insert] = execute.mock.calls.map(([q]) =>
-      dialect.sqlToQuery(q),
-    );
-    expect(lock?.sql).toContain('lock table "test_items"');
-    expect(insert?.sql).toContain("< 500");
-    expect(insert?.sql).toContain("::text::jsonb");
-    expect(insert?.params).toContain(JSON.stringify({ owner: 1, label: "a" }));
+    expect(execute).toHaveBeenCalledTimes(2);
+    const q = execute.mock.calls[0]?.[0];
+    if (!q) throw new Error("Missing insert");
+    const insert = new PgDialect().sqlToQuery(q);
+    expect(insert.sql).not.toMatch(/lock table|count\(/);
+    expect(insert.sql).toContain("::text::jsonb");
+    expect(insert.params).toContain(JSON.stringify({ owner: 1, label: "a" }));
+  });
+
+  it("bounds each read and advances past hidden rows without repeating the cursor row", async () => {
+    const { app, execute } = setup(1);
+    execute.mockResolvedValueOnce(Array.from({ length: 51 }, (_, n) => ({
+      ...row, id: n + 1001, value: {...row.value,owner: n===49 ? 2 : 1}
+    }))).mockResolvedValueOnce([{...row,id:1051}]);
+    const first = await app.request("/");
+    const data = await first.json() as {rows:unknown[];next:string};
+    expect(data.rows).toHaveLength(49);
+    expect(data.next).toBe("1050");
+    const second = await app.request("/?cursor=1050");
+    expect(await second.json()).toMatchObject({ rows: [{ id: 1051 }] });
+    const q = execute.mock.calls[1]?.[0];
+    if (!q) throw new Error("Missing read");
+    const parsed = new PgDialect().sqlToQuery(q);
+    expect(parsed.params).toEqual([1050,51]);
+    expect(parsed.sql).not.toMatch(/offset/i);
+    expect((await app.request("/?cursor=-1")).status).toBe(400);
+    expect(execute).toHaveBeenCalledTimes(2);
   });
 
   it("exposes only the public fields of visible rows", async () => {
@@ -123,6 +143,15 @@ describe("record bindings", () => {
     expect(files["page.jsx"]).toContain('"/api/items"');
     const client = files["contract.js"] + files["page.jsx"];
     expect(client).not.toMatch(/rules|host|<main|<article|example_items/);
+  });
+
+  it("generates typed tables and connects an independently authored view", () => {
+    const files = recordBindings({ tables: { items: { label: "text" } } }, "/api/items");
+    expect(files["schema.ts"]).toContain("pg.pgTable");
+    expect(files["schema.sql"]).not.toMatch(/jsonb/i);
+    expect(files["api.js"]).toContain("relations(rules)");
+    expect(files["page.jsx"]).toContain('useRelationPage("/api/items")');
+    expect(files["page.jsx"]).not.toMatch(/rules|<main|<article/);
   });
 
   it("rejects unsafe names, absolute URLs and path traversal", () => {

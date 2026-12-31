@@ -40,8 +40,8 @@ jobs:
           cp ../../packages/vitnode/src/hooks/use-json-resource.ts .
           if [[ "$TRIAL_MODE" =~ ^(records|brief)$ && "${{ matrix.stack }}" == vit ]]; then
             docker build --tag blank-base .
-            cp ../../packages/api/src/lib/{record-bindings,record-contract,record-store}.ts .
-            cp ../../packages/vitnode/src/hooks/use-records.ts .
+            cp ../../packages/api/src/lib/{record-bindings,record-contract,record-store,relational-schema,relational-query}.ts .
+            cp ../../packages/vitnode/src/hooks/{use-records,use-relation-page}.ts .
             docker build --tag blank -f Records.Dockerfile .
           else
             docker build --tag blank .

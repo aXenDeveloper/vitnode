@@ -1,0 +1,72 @@
+---
+title: Relational queries
+description: Page through private PostgreSQL rows with a SQL access rule and commit related changes in one transaction.
+icon: Database
+---
+
+Use `memberRelations` when a member list needs indexed filters, cursor pagination or changes across several rows. Your plugin owns the tables, permissions and command logic.
+
+## Define the routes
+
+This example assumes a registered [member module](/docs/dev/plugins/api/modules) and an `items` table with an integer primary key `id`, integer `owner_id` and non-null `title varchar(120)`. Index `(owner_id, title, id)` for the list. Replace the plugin ID with yours and pass `routes` to the module.
+
+```ts title="routes.ts"
+import { memberRelations } from "@vitnode/api/lib/member-relations";
+import { sql } from "drizzle-orm";
+import { z } from "zod";
+
+export const routes = memberRelations({
+  pluginId: "@acme/items",
+  path: "/mine",
+  actor: ({ user }) => ({ id: user.id }),
+  table: "items",
+  columns: ["id", "title"],
+  order: ["title", "asc"],
+  limit: 20,
+  where: ({ user, query }) => sql`
+    owner_id = ${user.id} and title like ${(query.prefix ?? "") + "%"}
+  `,
+  input: z.strictObject({
+    id: z.int32().positive(),
+    title: z.string().trim().min(1).max(120),
+  }),
+  change: async ({ db, user }, input) => {
+    const result = await db.execute(sql`
+      update items set title = ${input.title}
+      where id = ${input.id} and owner_id = ${user.id}
+      returning id
+    `);
+
+    return z.union([
+      z.array(z.unknown()).length(1),
+      z.object({ rows: z.array(z.unknown()).length(1) }),
+    ]).safeParse(result).success;
+  },
+});
+```
+
+## Read another page
+
+GET returns `{ rows, next }`. Keep the same filters and pass `next` as the `cursor` query parameter until it is `null`. Start over when a filter changes. The example uses PostgreSQL `LIKE`, so `%` and `_` in `prefix` are wildcards.
+
+- `where` must return a Drizzle SQL predicate. Include every visibility rule here. PostgreSQL applies it before the page limit on each request. Use bound parameters for query values.
+- `columns` lists public fields, including `id` and the sort key. Use lowercase SQL identifiers. Cursors encode the sort value and ID and can be read by clients.
+- `order` defaults to `["id", "desc"]`. Choose `asc` or `desc` on a non-null integer or text value of at most 512 UTF-16 code units. The ID breaks ties in the same direction.
+- `limit` defaults to 20 and accepts 1 through 100. PostgreSQL reads one extra row to detect the next page. Optional `enrich({ db, user, query }, rows)` receives just the visible page. Load permitted related records in a batch and return rows in the same order.
+
+## Authorize the command
+
+POST accepts a JSON object by default. Supply a strict Zod `input` schema to validate the command before opening a transaction. The read predicate does not apply to writes. Check permissions and any expected version in the write itself.
+
+Use the `db` passed to `change` for every statement. Return `true` to commit and send 204. Return `false` to roll back all changes and send 409. An exception also rolls back the transaction and propagates to the host.
+
+For a standalone Hono host, use `bindRelations(resolve)` from `@vitnode/api/lib/relational-query`. Resolve a trusted `{ db, user }` or `null` on every request. Pass the same options without `pluginId`, `path` or `actor` to the returned function. Mount its GET and POST handlers at your endpoint and apply your own session, origin and rate-limit checks.
+
+## Check the result
+
+Set `limit` to 1 and create two items with the same title for one member and a third for another member. The first member should see two different IDs on successive pages. The second member should see only their own item. Try renaming an item from the other account and confirm that the response is 409 and the title stays unchanged.
+
+## Related
+
+- [Private JSON endpoints](/docs/dev/plugins/api/json-resource)
+- [API routes](/docs/dev/plugins/api/routes)

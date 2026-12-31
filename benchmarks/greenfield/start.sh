@@ -16,6 +16,9 @@ ALTER ROLE writer SET statement_timeout='5s';
 CREATE DATABASE blank OWNER writer;
 EOF
 psql -X -v ON_ERROR_STOP=1 "$DATABASE_URL" -f schema.sql
+if [[ -f benchmark-seed.sql ]]; then
+  PGOPTIONS="-c statement_timeout=150s" psql -X -v ON_ERROR_STOP=1 "$DATABASE_URL" -f benchmark-seed.sql
+fi
 if [[ $1 == next ]]; then
   PGRST_DB_URI="$DATABASE_URL" PGRST_DB_ANON_ROLE=writer PGRST_SERVER_PORT=3001 postgrest &
   exec node_modules/.bin/next dev --webpack -H 127.0.0.1 -p 3100

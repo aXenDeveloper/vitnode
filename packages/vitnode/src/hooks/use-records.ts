@@ -11,6 +11,7 @@ import type { ComponentType, ReactNode } from "react";
 import { createElement } from "react";
 
 import { useJsonResource } from "./use-json-resource";
+import { useCursor } from "./use-relation-page";
 
 interface Target {
   id: number;
@@ -30,7 +31,8 @@ export function useRecords<F extends FieldMap, A extends ActionMap>(
   url: string,
   contract: RecordContract<F, A>,
 ) {
-  const { data, failed, submit, write } = useJsonResource(url, contract);
+  const cursor = useCursor(url);
+  const { data, failed, submit, write } = useJsonResource(cursor.url, contract);
 
   const action = (name: keyof A & string, row?: Target) => {
     const allowed = row ? row.allowed : data?.allowed;
@@ -84,7 +86,7 @@ export function useRecords<F extends FieldMap, A extends ActionMap>(
   const controls = (row?: Target) =>
     (row ? row.allowed : data?.allowed)?.map(name => action(name, row));
 
-  return { action, controls, failed, rows: data?.rows, write };
+  return { action, controls, failed, rows: data?.rows, write, next:data?.next, advance:()=>cursor.advance(data?.next), reset:cursor.reset };
 }
 
 type ViewProps<F extends FieldMap, A extends ActionMap> = Omit<

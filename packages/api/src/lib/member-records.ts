@@ -36,7 +36,7 @@ export function memberRecords<
   return memberOperations<Plugin, Path, RecordInput, RecordData<F>, unknown>(
     options,
     {
-      read: async member => operations.read(await scope(member)),
+      read: async (member, query) => operations.read(await scope(member), query),
       write: async (member, input) =>
         operations.write(await scope(member), input),
     },

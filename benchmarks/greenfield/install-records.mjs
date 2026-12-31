@@ -3,9 +3,12 @@ import { stripTypeScriptTypes } from "node:module";
 
 // Install the exact modules under review without importing app code on the runner.
 for (const [pkg, path] of [
+  ["api", "lib/relational-schema"],
+  ["api", "lib/relational-query"],
   ["api", "lib/record-contract"],
   ["api", "lib/record-bindings"],
   ["api", "lib/record-store"],
+  ["core", "hooks/use-relation-page"],
   ["core", "hooks/use-records"],
 ]) {
   const root = `node_modules/@vitnode/${pkg}/`;

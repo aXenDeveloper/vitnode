@@ -12,6 +12,8 @@
     "operation-workflow",
     "resources",
     "json-resource",
+    "relational-schema",
+    "relational-query",
     "response-fields",
     "migrate-typed-apis",
     "moved-imports"

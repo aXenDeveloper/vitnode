@@ -190,7 +190,7 @@ def diagnostics():
     return "\n".join(dict.fromkeys(messages))[:740] or log[-700:]
 
 
-def exercise(task, stack, project, smoke=False):
+def exercise(task, stack, project, smoke=False, *, browser_spec="benchmarks/apps/browser.spec.mjs.in", verify=None, browser_timeout=80):
     name = "blank-app-" + os.urandom(8).hex()
     limits = ["--cap-drop=ALL","--security-opt=no-new-privileges","--pids-limit=512",
               "--memory=7g","--read-only","--tmpfs=/tmp:rw,exec,nosuid,size=4g,mode=1777","--shm-size=512m"]
@@ -213,6 +213,8 @@ def exercise(task, stack, project, smoke=False):
                 time.sleep(1)
             else:
                 return False, diagnostics()
+            if verify is not None:
+                verify(name)
             if smoke:
                 check = sp.run(["docker","exec",name,"node","-e",
                                 "fetch('http://127.0.0.1:3100/api/bench',{headers:{cookie:'session=alice'}}).then(async r=>process.exit(r.ok && await r.text()==='[]'?0:1))"],
@@ -233,8 +235,8 @@ if (JSON.stringify(await result.json()) !== '[{"id":1}]') throw Error('Write was
                            "-e","BENCH_APP="+task,"-e","BENCH_URL=http://127.0.0.1:3100",
                            "--entrypoint","bash","blank","-c",
                            "cd /tmp && ln -s /deps/node_modules . && cat >browser.spec.mjs && node_modules/.bin/playwright test browser.spec.mjs --reporter=line --workers=1"],
-                          input=Path("benchmarks/apps/browser.spec.mjs.in").read_bytes(),
-                          stdout=sp.PIPE, stderr=sp.STDOUT, timeout=80)
+                          input=Path(browser_spec).read_bytes(),
+                          stdout=sp.PIPE, stderr=sp.STDOUT, timeout=browser_timeout)
             error = re.sub(r"\x1b\[[0-9;]*m|─+", "", test.stdout.decode(errors="replace"))
             (OUT/"e2e.log").write_text(error)
             return test.returncode == 0, error[:850] + diagnostics()

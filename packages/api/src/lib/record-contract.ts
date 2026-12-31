@@ -35,6 +35,7 @@ export interface RecordInput extends Record<string, unknown> {
 export interface RecordData<F extends FieldMap> {
   allowed: string[];
   rows: PublicRecord<F>[];
+  next?: string;
 }
 
 export interface RecordContract<F extends FieldMap, A extends ActionMap> {
@@ -87,6 +88,7 @@ export function recordContract<
   const allowed = z.array(z.enum(names));
   const output = z.object({
     allowed,
+    next: z.string().optional(),
     rows: z.array(z.object({ ...shape(fields), allowed, id })),
   });
   if (!inputs.length) throw new TypeError("Declare at least one action");

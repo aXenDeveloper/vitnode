@@ -66,7 +66,7 @@ export function memberOperations<
     pluginId: Plugin;
   },
   operations: {
-    read: (scope: MemberScope) => Promise<Data>;
+    read: (scope: MemberScope, query: Record<string, string>) => Promise<Data>;
     write: (scope: MemberScope, input: Input) => Promise<boolean>;
   },
 ) {
@@ -84,6 +84,7 @@ export function memberOperations<
           description: "Private result",
           content: { "application/json": { schema: contract.output } },
         },
+        400: { description: "Invalid query" },
         401: unauthorized,
       },
     },
@@ -92,7 +93,7 @@ export function memberOperations<
       const scope = memberScope(c);
       if (!scope) return c.body(null, 401);
 
-      return c.json(await read(scope), 200);
+      return c.json(await read(scope, c.req.query()), 200);
     },
   });
 
