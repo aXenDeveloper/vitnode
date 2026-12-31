@@ -74,6 +74,8 @@ describe("contentRevisionSnapshot", () => {
   });
 
   it("survives a JSON round trip unchanged", () => {
+    // The round trip is what this tests.
+    // react-doctor-disable-next-line react-doctor/no-json-parse-stringify-clone
     expect(JSON.parse(JSON.stringify(snapshot))).toEqual(snapshot);
   });
 

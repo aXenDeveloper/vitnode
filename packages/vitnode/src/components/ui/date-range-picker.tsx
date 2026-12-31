@@ -16,15 +16,13 @@ import { Calendar, type DateRange, type Matcher } from "./calendar";
 import { toDateString } from "./calendar-utils";
 import { Card, CardFooter, CardPanel } from "./card";
 import {
-  comparisonRange,
-  dayCount,
-  quickRanges,
-  startOfMonth,
-} from "./date-range-picker-utils";
-import { NativeSelect, NativeSelectOption } from "./native-select";
+  ComparisonControl,
+  PresetList,
+  RangeSummary,
+  usePresetChoices,
+} from "./date-range-picker-parts";
+import { comparisonRange, startOfMonth } from "./date-range-picker-utils";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
-import { SlidingNumber } from "./sliding-number";
-import { ToggleGroup, ToggleGroupItem } from "./toggle-group";
 
 /** A date range in local time, including both endpoints. */
 export interface DateRangeValue {
@@ -84,60 +82,27 @@ export type DateRangePickerProps<TKey extends string = string> = Omit<
   value?: DateRangeValue;
 };
 
-const modes = ["off", "previous", "year"] as const;
-
-const CompareOptions = ({
-  mode,
-  onChange,
-}: {
-  mode: DateRangeCompare;
-  onChange: (mode: DateRangeCompare) => void;
-}) => {
-  const t = useTranslations("core.global.calendar");
-  const mobile = useIsMobile();
-  const select = (value: string | undefined) => {
-    const next = modes.find(key => key === value);
-    if (next) onChange(next);
-  };
-
-  return (
-    <div className="flex items-center gap-2">
-      <span>{t("compare")}</span>
-      {mobile ? (
-        <NativeSelect
-          aria-label={t("compare")}
-          className="min-w-0 flex-1"
-          onChange={event => select(event.target.value)}
-          size="sm"
-          value={mode}
-        >
-          {modes.map(key => (
-            <NativeSelectOption key={key} value={key}>
-              {t(key)}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-      ) : (
-        <ToggleGroup
-          aria-label={t("compare")}
-          onValueChange={([next]) => select(next)}
-          size="sm"
-          value={[mode]}
-        >
-          {modes.map(key => (
-            <ToggleGroupItem key={key} value={key}>
-              {t(key)}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-      )}
-    </div>
-  );
-};
-
 const sameDates = (a: DateRangeValue, b: DateRangeValue) =>
   toDateString(a.from) === toDateString(b.from) &&
   toDateString(a.to) === toDateString(b.to);
+
+/** The range that a second pick on the hovered day would give. */
+const previewRange = (
+  draft: DateRange | undefined,
+  hover: Date | undefined,
+  disabledDays: Matcher | Matcher[] | undefined,
+): DateRangeValue | undefined => {
+  if (!draft?.from || draft.to || !hover) return undefined;
+
+  const range =
+    hover < draft.from
+      ? { from: hover, to: draft.from }
+      : { from: draft.from, to: hover };
+
+  return disabledDays && rangeContainsModifiers(range, disabledDays)
+    ? undefined
+    : range;
+};
 
 const RangePanel = <TKey extends string>({
   activePreset,
@@ -159,13 +124,14 @@ const RangePanel = <TKey extends string>({
   describe: (range: DateRangeValue) => string;
 }) => {
   const t = useTranslations("core.global");
-  const locale = useLocale();
   const mobile = useIsMobile();
   const [reference] = React.useState(() => {
     const day = today ?? new Date();
     return new Date(day.getFullYear(), day.getMonth(), day.getDate());
   });
   const [mode, setMode] = React.useState(defaultCompare);
+  // The panel mounts each time the popover opens; edits stay here until Apply.
+  // react-doctor-disable-next-line react-doctor/no-derived-useState
   const [draft, setDraft] = React.useState<DateRange | undefined>(value);
   const [hover, setHover] = React.useState<Date>();
   const months = mobile ? 1 : 2;
@@ -180,67 +146,18 @@ const RangePanel = <TKey extends string>({
       value?.to ?? (endMonth && endMonth < reference ? endMonth : reference),
     ),
   );
-  const dayFormat = React.useMemo(
-    () =>
-      new Intl.NumberFormat(locale, {
-        style: "unit",
-        unit: "day",
-        unitDisplay: "long",
-      }),
-    [locale],
-  );
-  const choices = React.useMemo(() => {
-    const entries: {
-      key: string;
-      label: string;
-      range?: DateRangeValue;
-      select?: () => void;
-    }[] =
-      presets?.map(preset => ({
-        ...preset,
-        range: preset.range?.(reference),
-        select: onPresetSelect ? () => onPresetSelect(preset.key) : undefined,
-      })) ??
-      (Object.keys(quickRanges) as (keyof typeof quickRanges)[]).map(key => ({
-        key,
-        label: t(`calendar.${key}`),
-        range: quickRanges[key](reference),
-        select: undefined,
-      }));
-    return entries.map(item => {
-      const { range } = item;
-      const disabled = range
-        ? range.from > range.to ||
-          (!!startMonth &&
-            startOfMonth(range.from) < startOfMonth(startMonth)) ||
-          (!!endMonth && startOfMonth(range.to) > startOfMonth(endMonth)) ||
-          (!!disabledDays && rangeContainsModifiers(range, disabledDays))
-        : !item.select;
-      return { ...item, disabled };
-    });
-  }, [
-    presets,
-    onPresetSelect,
-    reference,
-    t,
-    startMonth,
-    endMonth,
+  const choices = usePresetChoices({
     disabledDays,
-  ]);
+    endMonth,
+    onPresetSelect,
+    presets,
+    reference,
+    startMonth,
+  });
 
   const selected =
     draft?.from && draft.to ? { from: draft.from, to: draft.to } : undefined;
-  const candidate =
-    draft?.from && !draft.to && hover
-      ? {
-          from: hover < draft.from ? hover : draft.from,
-          to: hover < draft.from ? draft.from : hover,
-        }
-      : undefined;
-  const preview =
-    candidate && disabledDays && rangeContainsModifiers(candidate, disabledDays)
-      ? undefined
-      : candidate;
+  const preview = previewRange(draft, hover, disabledDays);
   const shown = preview ?? selected;
   const comparison = compare && shown ? comparisonRange(shown, mode) : null;
   const active =
@@ -259,33 +176,20 @@ const RangePanel = <TKey extends string>({
       <CardPanel>
         <div className="flex min-w-0 flex-col md:flex-row">
           {choices.length > 0 && (
-            <div
-              aria-label={t("calendar.presets")}
-              className="flex min-w-0 flex-nowrap gap-0.5 overflow-x-auto border-b p-1.5 md:w-38 md:shrink-0 md:flex-col md:border-e md:border-b-0"
-              role="group"
-            >
-              {choices.map(({ key, label, range, select, disabled }) => (
-                <button
-                  aria-pressed={key === active?.key}
-                  className="text-muted-foreground hover:bg-foreground/5 hover:text-foreground aria-pressed:bg-accent aria-pressed:text-accent-foreground focus-visible:outline-ring ease-fluid min-h-8 shrink-0 cursor-pointer rounded-sm px-2.5 text-start whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 disabled:pointer-events-none disabled:opacity-50 aria-pressed:font-medium md:whitespace-normal pointer-coarse:min-h-11"
-                  disabled={disabled}
-                  key={key}
-                  onClick={() => {
-                    if (range) {
-                      setDraft(range);
-                      setHover(undefined);
-                      setMonth(firstMonth(range.to));
-                    } else {
-                      select?.();
-                      close();
-                    }
-                  }}
-                  type="button"
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+            <PresetList
+              activeKey={active?.key}
+              choices={choices}
+              onSelect={({ range, select }) => {
+                if (range) {
+                  setDraft(range);
+                  setHover(undefined);
+                  setMonth(firstMonth(range.to));
+                } else {
+                  select?.();
+                  close();
+                }
+              }}
+            />
           )}
           <div className="flex min-w-0 flex-1 justify-center">
             <Calendar
@@ -330,45 +234,14 @@ const RangePanel = <TKey extends string>({
       <CardFooter className="block px-2 pt-3 pb-2 text-sm">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div className="flex w-full min-w-0 flex-col gap-1.5 md:w-auto">
-            <div aria-live="polite" className="text-foreground tabular-nums">
-              {shown ? (
-                <>
-                  <span className="sr-only">
-                    {describe(shown)} ·{" "}
-                    {t("calendar.range_days", { count: dayCount(shown) })}
-                  </span>
-                  <span
-                    aria-hidden
-                    className="flex flex-wrap items-center gap-x-2"
-                  >
-                    {describe(shown)}
-                    <SlidingNumber
-                      className="text-muted-foreground text-xs whitespace-pre"
-                      formatter={dayFormat}
-                      value={dayCount(shown)}
-                    />
-                  </span>
-                </>
-              ) : (
-                t("calendar.pick_range")
-              )}
-            </div>
+            <RangeSummary describe={describe} range={shown} />
             {compare && (
-              <>
-                <CompareOptions mode={mode} onChange={setMode} />
-                <div
-                  aria-live="polite"
-                  className="min-h-4 text-xs tabular-nums"
-                >
-                  {comparison && (
-                    <span className="motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150">
-                      {t("calendar.compared_with", {
-                        range: describe(comparison),
-                      })}
-                    </span>
-                  )}
-                </div>
-              </>
+              <ComparisonControl
+                comparison={comparison}
+                describe={describe}
+                mode={mode}
+                onModeChange={setMode}
+              />
             )}
           </div>
           <div className="ms-auto flex max-w-full flex-wrap justify-end gap-2">

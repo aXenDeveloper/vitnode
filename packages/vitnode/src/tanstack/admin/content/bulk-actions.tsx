@@ -107,9 +107,10 @@ export const ContentBulkActions = ({
     ...contentNounArgs(count === 1 ? labels.singular : labels.plural),
   });
   const target = contentApiTarget(definition, pluginId);
+  const offered = new Set<ContentBulkAction>(actions);
   const groups = CONTENT_BULK_GROUPS.map(group => ({
     ...group,
-    actions: group.actions.filter(action => actions.includes(action)),
+    actions: group.actions.filter(action => offered.has(action)),
   })).filter(group => group.actions.length > 0);
 
   const targetsOf = (action: ContentBulkAction): ContentId[] =>

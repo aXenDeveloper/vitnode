@@ -1013,6 +1013,8 @@ export const createContentEditorialService = <
         version,
       });
 
+      // One transaction: its connection runs one statement at a time.
+      // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
       const delivery = await applyDelivery(tx, {
         after: row,
         before: current,
@@ -1300,6 +1302,8 @@ export const createContentEditorialService = <
 
       // A draft reserves nothing, but a taken address is better reported now
       // than at publish time. A historical record that is public reserves it.
+      // One transaction: its connection runs one statement at a time.
+      // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
       const delivery = await applyDelivery(tx, {
         after: row,
         before: null,
@@ -1469,6 +1473,8 @@ export const createContentEditorialService = <
         // The history is kept: the resolver answers 404 by reading the live
         // record, and an incoming link to a deleted article stays diagnosable.
         // Only the sitemap has lost a line.
+        // One transaction: its connection runs one statement at a time.
+        // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
         const delivery = await applyDelivery(tx, {
           after: null,
           before: row,
@@ -1647,6 +1653,8 @@ export const createContentEditorialService = <
         // Restoring an older slug moves the canonical URL like an edit does.
         // After the guarded write, so a restore that changed no slug writes
         // nothing.
+        // One transaction: its connection runs one statement at a time.
+        // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
         const delivery = await applyDelivery(tx, {
           after: row,
           before: current,

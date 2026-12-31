@@ -32,22 +32,29 @@ export const UpdatePermissionsButton = ({
       isLoading={isPending}
       onClick={async () => {
         setIsPending(true);
-        const result = await updateAccess(providerId);
-        if (result.kind === "redirect") {
-          globalThis.location.assign(result.url);
-          return;
+        let isLeaving = false;
+        try {
+          const result = await updateAccess(providerId);
+          if (result.kind === "redirect") {
+            isLeaving = true;
+            globalThis.location.assign(result.url);
+            return;
+          }
+          if (result.kind === "updated") {
+            toast.success(t("update.success"), {
+              description: t("update.success_desc", { provider: providerName }),
+            });
+          } else if (result.kind === "failed") {
+            toast.error(t("update.error"), {
+              description: t("update.error_desc", { provider: providerName }),
+            });
+          }
+          await client.invalidateQueries({ queryKey: INTEGRATION_QUERY_ROOT });
+        } finally {
+          // Stays busy until the provider's page opens.
+          // react-doctor-disable-next-line react-doctor/no-loading-flag-reset-outside-finally
+          if (!isLeaving) setIsPending(false);
         }
-        if (result.kind === "updated") {
-          toast.success(t("update.success"), {
-            description: t("update.success_desc", { provider: providerName }),
-          });
-        } else if (result.kind === "failed") {
-          toast.error(t("update.error"), {
-            description: t("update.error_desc", { provider: providerName }),
-          });
-        }
-        await client.invalidateQueries({ queryKey: INTEGRATION_QUERY_ROOT });
-        setIsPending(false);
       }}
       size="sm"
     >

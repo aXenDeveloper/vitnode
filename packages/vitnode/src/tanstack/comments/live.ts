@@ -770,6 +770,8 @@ export const createContentCommentsLive = <TRecord, TId extends ContentId>({
         start += CONTENT_THREAD_BRANCHES_MAX
       ) {
         if (disposed) return;
+        // One read of the thread at a time, and none once disposed.
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop
         await request(keys.slice(start, start + CONTENT_THREAD_BRANCHES_MAX));
       }
     },

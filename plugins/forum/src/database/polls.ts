@@ -20,6 +20,8 @@ import { forum_topics } from "./topics";
 
 // Inlined, because a CHECK constraint's DDL cannot carry bind parameters.
 const inList = (values: readonly string[]): SQL =>
+  // The values are constants from `@/polls/contract`, and quotes are doubled.
+  // react-doctor-disable-next-line react-doctor/raw-sql-injection-risk
   sql.raw(values.map(value => `'${value.replaceAll("'", "''")}'`).join(", "));
 
 /**

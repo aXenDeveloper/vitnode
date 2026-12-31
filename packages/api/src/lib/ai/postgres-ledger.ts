@@ -249,6 +249,8 @@ export class PostgresAiLedger implements AiLedger {
         const row = rows.get(item.scopeKey);
         if (!row) continue;
         const amount = formatDecimal(item.amount);
+        // One connection: a transaction runs its queries in order anyway.
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop
         await tx
           .update(core_ai_budget_periods)
           .set({
@@ -599,6 +601,8 @@ export class PostgresAiLedger implements AiLedger {
           unit: hold.unit,
         });
         if (hold.unit === "points") chargedPoints = charge;
+        // One connection: a transaction runs its queries in order anyway.
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop
         await tx
           .update(core_ai_budget_periods)
           .set({

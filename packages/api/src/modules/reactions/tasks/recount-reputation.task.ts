@@ -62,6 +62,8 @@ export const queueReputationRecount = async (
   const taskIds: number[] = [];
   for (let index = 0; index < userIds.length; index += USERS_PER_TASK) {
     taskIds.push(
+      // One by one: `tx` is one connection.
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
       ...(await dispatch(userIds.slice(index, index + USERS_PER_TASK))),
     );
   }

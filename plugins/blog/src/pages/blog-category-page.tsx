@@ -33,6 +33,8 @@ const loadBlogCategory = async (
 
   if (!selected) {
     const translated = categories.items.find(category =>
+      // A category's own slugs, one per locale: a Set per category costs more.
+      // react-doctor-disable-next-line react-doctor/js-set-map-lookups
       Object.values(category.slugs).includes(slug),
     );
     if (!translated) {

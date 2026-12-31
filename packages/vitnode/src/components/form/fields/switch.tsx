@@ -17,6 +17,33 @@ import { AutoFormLabel } from "../common/label";
 
 const FIELDS_PANEL = "fields";
 
+/** The fields the switch unlocks, folded away while it is off. */
+const SwitchNestedFields = ({
+  children,
+  className,
+  labelledBy,
+  open,
+  panelId,
+  ...props
+}: Omit<React.ComponentProps<typeof Accordion>, "value"> & {
+  labelledBy: string | undefined;
+  open: boolean;
+  panelId: string;
+}) => (
+  <Accordion {...props} value={open ? [FIELDS_PANEL] : []}>
+    <AccordionItem value={FIELDS_PANEL}>
+      <AccordionContent
+        aria-labelledby={labelledBy}
+        className={cn("flex flex-col gap-6 text-base", className)}
+        id={panelId}
+        role={labelledBy ? "region" : "group"}
+      >
+        {children}
+      </AccordionContent>
+    </AccordionItem>
+  </Accordion>
+);
+
 /** A switch for an `AutoForm` boolean field. Spread the props `AutoForm` passes and add a `label`. */
 export const AutoFormSwitch = ({
   label,
@@ -35,6 +62,7 @@ export const AutoFormSwitch = ({
   const id = useId();
   const panelId = `${id}-fields`;
   const labelId = `${id}-label`;
+  const labelledBy = label ? labelId : undefined;
   const isChecked: boolean = field.value ?? false;
   const isSplit = useAutoFormFieldLayout() === "split";
 
@@ -77,21 +105,15 @@ export const AutoFormSwitch = ({
           {control}
         </div>
         {!!children && (
-          <Accordion
+          <SwitchNestedFields
+            className="pt-4 pb-0"
             data-slot="auto-form-nested-fields"
-            value={isChecked ? [FIELDS_PANEL] : []}
+            labelledBy={labelledBy}
+            open={isChecked}
+            panelId={panelId}
           >
-            <AccordionItem value={FIELDS_PANEL}>
-              <AccordionContent
-                aria-labelledby={label ? labelId : undefined}
-                className="flex flex-col gap-6 pt-4 pb-0 text-base"
-                id={panelId}
-                role={label ? "region" : "group"}
-              >
-                {children}
-              </AccordionContent>
-            </AccordionItem>
-          </Accordion>
+            {children}
+          </SwitchNestedFields>
         )}
       </>
     );
@@ -121,18 +143,14 @@ export const AutoFormSwitch = ({
       </div>
 
       {!!children && (
-        <Accordion value={isChecked ? [FIELDS_PANEL] : []}>
-          <AccordionItem value={FIELDS_PANEL}>
-            <AccordionContent
-              aria-labelledby={label ? labelId : undefined}
-              className="flex flex-col gap-6 border-t p-4 text-base"
-              id={panelId}
-              role={label ? "region" : "group"}
-            >
-              {children}
-            </AccordionContent>
-          </AccordionItem>
-        </Accordion>
+        <SwitchNestedFields
+          className="border-t p-4"
+          labelledBy={labelledBy}
+          open={isChecked}
+          panelId={panelId}
+        >
+          {children}
+        </SwitchNestedFields>
       )}
     </div>
   );

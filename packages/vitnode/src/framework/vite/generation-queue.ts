@@ -42,6 +42,8 @@ export const createGenerationQueue = (
     // Read at call time, so this also waits for a pass queued after an earlier
     // `settled()` was taken.
     settled: async () => {
+      // Each pass must finish before the check for another one behind it.
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
       while (queued || running) await chain;
     },
   };

@@ -38,8 +38,12 @@ export default function NotificationEmailTemplate({
         {intro ? <Text className="text-muted-foreground">{intro}</Text> : null}
 
         {entries.map((entry, index) => (
-          // oxlint-disable-next-line react/no-array-index-key
-          <Section key={index}>
+          // A sent email is static, and its entries have no id.
+          // react-doctor-disable-next-line react-doctor/no-array-index-as-key
+          <Section
+            // oxlint-disable-next-line react/no-array-index-key
+            key={index}
+          >
             {index > 0 ? <Hr className="border-border" /> : null}
             {entries.length > 1 ? (
               <Text className="m-0 font-semibold">{entry.title}</Text>

@@ -46,6 +46,8 @@ export const activityPluginNamespaces = (
 export const humanizeAuditAction = (action: string): string =>
   humanizeFieldName(action.replaceAll(".", " ").replaceAll("_", " "));
 
+const NO_PLUGINS: ActivityFilterOptions["plugins"] = [];
+
 /**
  * Turns stored identifiers into words, in the reader's language - and never
  * runs a plugin's code to do it, so an entry of a removed plugin still reads:
@@ -58,7 +60,7 @@ export const humanizeAuditAction = (action: string): string =>
  * - Anything else is the action id made readable.
  */
 export const useActivityLabels = (
-  plugins: ActivityFilterOptions["plugins"] = [],
+  plugins: ActivityFilterOptions["plugins"] = NO_PLUGINS,
 ) => {
   const t = useTranslations("core.activity_logs");
   const tAll = useTranslations() as unknown as ContentLabelTranslator;

@@ -9,6 +9,8 @@ import { Separator } from "@/components/ui/separator";
 /** A list of {@link Item}s (`role="list"`). */
 function ItemGroup({ className, ...props }: React.ComponentProps<"div">) {
   return (
+    // Items are `div`, link or button elements, which a `<ul>` can't contain.
+    // react-doctor-disable-next-line react-doctor/prefer-tag-over-role
     <div
       className={cn(
         "group/item-group flex w-full flex-col gap-3 has-data-[size=sm]:gap-2 has-data-[size=xs]:gap-1",

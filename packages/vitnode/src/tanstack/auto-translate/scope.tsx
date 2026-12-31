@@ -227,6 +227,8 @@ export const AutoTranslateScope = ({
   const observer = React.useRef<IntersectionObserver | null>(null);
   const startTimer = React.useCallback(
     (state: Observed) => {
+      // Cleared when the element stops being observed and by the unmount effect below.
+      // react-doctor-disable-next-line react-doctor/effect-needs-cleanup
       state.timer ??= setTimeout(() => {
         state.timer = null;
         if (state.visible) enqueue(state.item);

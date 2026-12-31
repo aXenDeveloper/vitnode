@@ -195,6 +195,8 @@ const run = async (
   let failed = 0;
   for (const [index, target] of targets.entries()) {
     if (index > 0) ui.line();
+    // One plugin at a time: loading runs its code, which may print.
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
     const load: PluginApiLoad = await loadPluginApi(
       target.id,
       target.root,

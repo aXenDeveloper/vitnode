@@ -78,8 +78,9 @@ export const contentLocalizationDisabled =
     translationIndexes: [],
   });
 
-const translationSystemFields: readonly string[] =
-  CONTENT_TRANSLATION_SYSTEM_FIELDS;
+const translationSystemFields: ReadonlySet<string> = new Set(
+  CONTENT_TRANSLATION_SYSTEM_FIELDS,
+);
 
 const assertDefaultLocale = (id: string, locale: unknown): string => {
   if (typeof locale !== "string" || locale.trim() === "") {
@@ -138,9 +139,9 @@ const assertLocalizedFields = (
       );
     }
 
-    if (translationSystemFields.includes(name)) {
+    if (translationSystemFields.has(name)) {
       throw new ContentEngineError(
-        `Localized field "${name}" collides with a generated translation column. Rename it - the translation table always carries ${translationSystemFields.join(", ")}.`,
+        `Localized field "${name}" collides with a generated translation column. Rename it - the translation table always carries ${[...translationSystemFields].join(", ")}.`,
         { contentTypeId: id },
       );
     }
@@ -151,10 +152,10 @@ const assertLocalizedFields = (
   for (const columnName of Object.keys(
     contentStorageColumns(localizedFields),
   )) {
-    if (!translationSystemFields.includes(columnName)) continue;
+    if (!translationSystemFields.has(columnName)) continue;
 
     throw new ContentEngineError(
-      `A localized group leaf compiles to the column "${columnName}", which the translation table generates for itself. Rename the leaf - the translation table always carries ${translationSystemFields.join(", ")}.`,
+      `A localized group leaf compiles to the column "${columnName}", which the translation table generates for itself. Rename the leaf - the translation table always carries ${[...translationSystemFields].join(", ")}.`,
       { contentTypeId: id },
     );
   }

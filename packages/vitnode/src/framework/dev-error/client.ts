@@ -140,6 +140,8 @@ const replaceViteOverlay = async (overlay: Element) => {
   if (!error) return;
 
   overlay.style.display = "none";
+  // Vite can remove the overlay during the request, so the check comes after it.
+  // react-doctor-disable-next-line react-doctor/async-defer-await
   const html = await requestErrorPage(error);
 
   if (!overlay.isConnected) return;
@@ -172,6 +174,8 @@ const watchViteOverlays = () => {
   }).observe(document.documentElement, { childList: true, subtree: true });
 };
 
+// Only the browser loads this module, from the script tag in development.
+// react-doctor-disable-next-line react-doctor/no-unguarded-browser-global-at-module-scope
 window.addEventListener("message", event => {
   const data: unknown = event.data;
   if (

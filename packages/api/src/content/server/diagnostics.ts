@@ -7,6 +7,7 @@ import type { RegisteredContentModel } from "./model";
 
 import { core_content_schedules } from "../../database/content";
 import { core_search_index } from "../../database/search";
+import { runWithConcurrency } from "../../lib/run-with-concurrency";
 import { normalizeContentLocale } from "../locale";
 import { logContentFailure } from "./effects-log";
 import { listContentLanguages } from "./language-resolver";
@@ -255,16 +256,17 @@ const expectedDocuments = async (
     model.translationColumns;
   if (!translationTable || !translationColumns) return new Map();
 
-  const rows = await c
-    .get("db")
-    .select({
-      languageId: translationColumns.languageId,
-      value: count(),
-    })
-    .from(translationTable)
-    .groupBy(translationColumns.languageId);
-
-  const languages = await listContentLanguages(c);
+  const [rows, languages] = await Promise.all([
+    c
+      .get("db")
+      .select({
+        languageId: translationColumns.languageId,
+        value: count(),
+      })
+      .from(translationTable)
+      .groupBy(translationColumns.languageId),
+    listContentLanguages(c),
+  ]);
   const localeOf = new Map(
     languages.map(language => [language.id, language.locale]),
   );
@@ -362,6 +364,9 @@ export interface ContentEngineDiagnostics {
   searchHealthy: boolean;
 }
 
+/** Each content type is counted in the database and in the search provider. */
+const DRIFT_CONCURRENCY = 4;
+
 /**
  * One pass over every registered content type, sorted by id so two calls - and
  * two processes - report the same order.
@@ -378,11 +383,23 @@ export const contentEngineDiagnostics = async (
     .map(entry => entry.model.definition.id);
   const schedules = await contentScheduleHealth(c, schedulable);
 
-  const contentTypes: ContentTypeDiagnostic[] = [];
-  for (const entry of registered) {
+  const drifts = new Map<string, ContentSearchDrift>();
+  await runWithConcurrency(
+    registered.filter(entry => entry.model.definition.search.enabled),
+    DRIFT_CONCURRENCY,
+    async entry => {
+      drifts.set(
+        contentDefinitionOf(entry.model).id,
+        await contentSearchDrift(c, entry),
+      );
+    },
+    "stop-on-error",
+  );
+
+  const contentTypes = registered.map((entry): ContentTypeDiagnostic => {
     const definition = contentDefinitionOf(entry.model);
 
-    contentTypes.push({
+    return {
       contentTypeId: definition.id,
       features: {
         editorial: definition.editorial.enabled,
@@ -393,9 +410,7 @@ export const contentEngineDiagnostics = async (
         search: definition.search.enabled,
       },
       pluginId: entry.pluginId,
-      search: definition.search.enabled
-        ? await contentSearchDrift(c, entry)
-        : null,
+      search: drifts.get(definition.id) ?? null,
       schedules: definition.editorial.scheduling.enabled
         ? (schedules.get(definition.id) ?? {
             failedEffects: 0,
@@ -403,8 +418,8 @@ export const contentEngineDiagnostics = async (
             withErrors: 0,
           })
         : null,
-    });
-  }
+    };
+  });
 
   const searchHealthy = contentTypes.every(
     entry => entry.search === null || entry.search.healthy,
