@@ -1,3 +1,4 @@
+import {createServer} from "node:http"
 import {build} from "esbuild"
 import {readFileSync as read, writeFileSync as write, mkdirSync} from "node:fs"
 import {execFileSync as exec} from "node:child_process"
@@ -16,21 +17,24 @@ for(const version of variants){
  exec("npx",["tailwindcss","-i","entry.css","-o","out.css"])
  const out=await build({entryPoints:["mount.jsx"],bundle:true,jsx:"automatic",alias:{"@vitnode/core":"./core",kit:core?"./vitnode.jsx":"./native.jsx",layout:version==="C"?"./focused.jsx":"./standard.jsx"},write:false,minify:true,define:{"process.env.NODE_ENV":'"production"'}})
  const ctx=await browser.newContext({locale:"pl-PL"})
- await ctx.route("**/*",route=>{
- const file=route.request().url().split("/").pop()
+ const server=createServer((req,res)=>{
+ const route={fulfill:({contentType,body})=>{res.setHeader("Content-Type",contentType);res.end(body)}}
+ const file=req.url.split("/").pop()
  if(file==="app.js") return route.fulfill({contentType:"application/javascript",body:out.outputFiles[0].contents})
  if(file==="out.css")return route.fulfill({contentType:"text/css",body:read("out.css")})
  if(file==="inter.woff2")return route.fulfill({contentType:"font/woff2",body:read("node_modules/@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2")})
  if(file==="latin.woff2")return route.fulfill({contentType:"font/woff2",body:read("node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2")})
  return route.fulfill({contentType:"text/html",body:'<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Przystań</title><link rel="stylesheet" href="/out.css"><style>@font-face{font-family:"Inter Variable";src:url(/latin.woff2);font-weight:100 900}@font-face{font-family:"Inter Variable";src:url(/inter.woff2);font-weight:100 900;unicode-range:U+0100-024F}</style></head><body><div id="root"></div><script src="/app.js"></script></body></html>'})})
+ await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve))
  for(const [width,height] of [[1200,820],[390,844],[320,680]]){
  for(const view of ["forum","article","queue"]){
  for(const secondary of [false,true]){
+ console.log("CASE",version,width,view,secondary)
  const page=await ctx.newPage()
- page.setDefaultTimeout(4000)
+ page.setDefaultTimeout(6000)
  page.on("pageerror",err=>console.log("BROWSER ERROR",err.message))
  await page.setViewportSize({width,height})
- await page.goto("http://bench.local/#"+view)
+ await page.goto("http://127.0.0.1:"+server.address().port+"/#"+view,{timeout:15000})
  const main=page.locator("main")
  await main.waitFor()
  await page.evaluate(()=>document.fonts.ready)
@@ -83,6 +87,7 @@ for(const version of variants){
  await page.close()
  }}}
  await ctx.close()
+ server.close()
 }
 await browser.close()
 console.log("RESULT:"+Buffer.from(JSON.stringify(results,null,2)).toString("base64"))
