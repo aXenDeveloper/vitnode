@@ -236,7 +236,11 @@
         "title": "Podgląd: {title}"
       },
       "report_type": "artykuł",
-      "access_required": "Tylko dla użytkowników"
+      "access_required": "Tylko dla użytkowników",
+      "related": "Powiązane artykuły",
+      "loading_related": "Wyszukiwanie artykułów…",
+      "retry_related": "Spróbuj ponownie",
+      "no_related": "W tej kategorii nie ma innych artykułów."
     },
     "list": {
       "muted": "Wyciszone artykuły",
@@ -275,7 +279,8 @@
         "title": "Nie udało się wczytać artykułów",
         "desc": "Spróbuj ponownie za chwilę.",
         "retry": "Spróbuj ponownie"
-      }
+      },
+      "popular_page": "Najczęściej czytane na tej stronie"
     },
     "notifications": {
       "comment_reply": {

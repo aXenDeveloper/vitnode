@@ -3,6 +3,9 @@ title: Rank content
 description: Rank readable records by recent activity, shared interests or unfinished reading.
 ---
 
+import { ImgDocs } from "@/components/fumadocs/img";
+import demoPreview from "./discovery-demo.webp";
+
 Use `discoverContent` after the public service applies visibility and access checks. Pass up to 1,000 allowed candidates. The helper sorts a copy and returns the original records.
 
 ```ts
@@ -26,3 +29,8 @@ The topic wins because each comment contributes five points. Supply millisecond 
 Exclude muted keys with `muted`. Keep personal results private. The demo at `/?example=discovery` uses sample signals. On Blog, switch to **Most viewed on this page**. This changes the current page's list only and keeps top stories in place.
 
 On a published article, open **Related articles**. Blog loads one page of readable records from the first category when you expand the section. It excludes hidden records and the current article, compares the full category lists and shows up to three links. The query key includes the viewer and language.
+
+<ImgDocs
+  src={demoPreview}
+  alt="The discovery demo sorts three stories by recent views when Trending is selected"
+/>
