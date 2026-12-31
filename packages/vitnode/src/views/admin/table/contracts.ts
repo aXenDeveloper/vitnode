@@ -21,6 +21,7 @@ export const QUEUE_STATUSES = [
   "processing",
   "completed",
   "failed",
+  "cancelled",
 ] as const;
 export type QueueStatus = (typeof QUEUE_STATUSES)[number];
 
@@ -36,6 +37,7 @@ export type QueueOrderBy = (typeof QUEUE_ORDER_BY)[number];
 export const QUEUE_TABLE_CONTRACT: AdminTableContract<QueueOrderBy> = {
   defaultStatus: QUEUE_DEFAULT_STATUSES,
   orderBy: QUEUE_ORDER_BY,
+  search: true,
   status: QUEUE_STATUSES,
 };
 

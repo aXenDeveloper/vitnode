@@ -31,7 +31,7 @@ export const CleanQueueAction = ({
   counts,
   onClean,
 }: {
-  counts?: { completed: number; failed: number };
+  counts?: { cancelled?: number; completed: number; failed: number };
   onClean: (
     scope: QueueCleanScope,
   ) => Promise<AdminMutationResult<{ deleted: number }>>;
@@ -43,7 +43,7 @@ export const CleanQueueAction = ({
     counts
       ? option === "failed"
         ? counts.failed
-        : counts.failed + counts.completed
+        : counts.failed + counts.completed + (counts.cancelled ?? 0)
       : null;
 
   return (

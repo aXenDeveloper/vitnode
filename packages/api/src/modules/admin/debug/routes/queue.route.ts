@@ -3,7 +3,9 @@ import z from "zod";
 
 import { buildRoute } from "@/builders";
 import { core_queue } from "@/database/queue";
+import { assertStaffPermission } from "@/lib/check-staff-permission";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { staffPermissionArgs } from "@/lib/staff-permissions";
 import { json } from "@/modules/openapi";
 
 import { activeQueueCounts, countWhere } from "../../status-counts";
@@ -13,6 +15,7 @@ const QUEUE_STATUSES = [
   "processing",
   "completed",
   "failed",
+  "cancelled",
 ] as const;
 
 export const queueDebugAdminRoute = buildRoute({
@@ -23,11 +26,13 @@ export const queueDebugAdminRoute = buildRoute({
       "Currently active (pending/processing) queue tasks and per-status counts.",
     path: "/queue",
     responses: {
+      403: { description: "Requires debug and queue view permissions" },
       200: json(
         z.object({
           counts: z.object({
             pending: z.number(),
             processing: z.number(),
+            cancelled: z.number(),
             completed: z.number(),
             failed: z.number(),
           }),
@@ -50,12 +55,18 @@ export const queueDebugAdminRoute = buildRoute({
     },
   },
   handler: async c => {
+    await assertStaffPermission(c, {
+      ...staffPermissionArgs(coreStaffPermissions.admin.queue.canView),
+      type: "admin",
+    });
+
     const db = c.get("db");
 
     const [[counts], active] = await Promise.all([
       db
         .select({
           ...activeQueueCounts,
+          cancelled: countWhere(eq(core_queue.status, "cancelled")),
           completed: countWhere(eq(core_queue.status, "completed")),
           failed: countWhere(eq(core_queue.status, "failed")),
         })

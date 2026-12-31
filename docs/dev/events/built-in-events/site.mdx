@@ -124,7 +124,8 @@ import { queueCleanedEvent } from '@vitnode/api/events/queue'
 
 | Event           | Payload                           | Fires when                                                               |
 | --------------- | --------------------------------- | ------------------------------------------------------------------------ |
-| `queue.cleaned` | `{ scope, deleted, cleanedById }` | An admin presses **Clean up queue** on **AdminCP → Debug Panel → Queue** |
+| `queue.managed` | `{ action, id, adminId }` | An admin retries a failed job or cancels a pending job. The action is `retry` or `cancel`. |
+| `queue.cleaned` | `{ scope, deleted, cleanedById }` | An admin presses **Clean up queue** on **AdminCP → Debug Panel → Background jobs** |
 
 `POST /admin/advanced/queue/clean` emits it after the tasks are deleted. The hourly retention sweep (`queue.retentionDays`) deletes quietly and emits nothing. See [Clean up old tasks](/docs/dev/advanced/queue#clean-up-old-tasks).
 

@@ -80,13 +80,14 @@ export const memberStandingRoute = buildRoute({
     const viewSanctions = has(WARNING_PERMISSIONS.viewSanctions);
     const manageSanctions = has(WARNING_PERMISSIONS.manageSanctions);
     const mayRevoke = has(WARNING_PERMISSIONS.revoke);
+    const mayWarn = has(WARNING_PERMISSIONS.warn) && id !== moderator.user.id;
     const [rows, sanctionRows, activePoints, inherited, target] =
       await Promise.all([
         loadUserWarnings(c, id),
         viewSanctions ? loadUserSanctions(c, id) : null,
         loadActivePoints(c.get("db"), id, now),
         viewSanctions ? loadInheritedSanctions(c, id) : null,
-        manageSanctions || mayRevoke ? loadMember(c, id) : null,
+        manageSanctions || mayRevoke || mayWarn ? loadMember(c, id) : null,
       ]);
     const warnings = await serializeStaffWarnings(c, moderator, rows, now);
     const refusal = target
@@ -104,7 +105,7 @@ export const memberStandingRoute = buildRoute({
           : null,
         inherited,
         permissions: {
-          warn: has(WARNING_PERMISSIONS.warn) && id !== moderator.user.id,
+          warn: mayWarn && refusal === null,
           revoke:
             mayRevoke &&
             refusal !== "self" &&

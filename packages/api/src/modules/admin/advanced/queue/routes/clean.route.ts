@@ -15,7 +15,7 @@ export const cleanQueueTasksRoute = buildRoute({
   route: {
     method: "post",
     description:
-      "Permanently delete finished queue tasks now: only failed ones, or every completed and failed one. Pending and processing tasks are kept.",
+      "Permanently delete finished queue tasks now: only failed ones, or all completed, cancelled and failed tasks. Pending and processing tasks are kept.",
     path: "/clean",
     request: {
       body: jsonBody(z.object({ scope: z.enum(QUEUE_CLEAN_SCOPES) })),
