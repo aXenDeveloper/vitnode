@@ -9,6 +9,7 @@ try{
  await page.getByText('Hide text',{exact:true}).waitFor()
  await page.evaluate(()=>document.fonts.ready)
  for(const width of [760,375]){
+   if(width===375)await page.getByText('Hide text',{exact:true}).click()
    await page.setViewportSize({width,height:1024})
    await page.waitForTimeout(500)
    const result=await page.locator("main > main").screenshot({type:'png',animations:'disabled'})
