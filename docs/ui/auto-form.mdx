@@ -330,6 +330,7 @@ import { AutoFormStickyFooter } from '@vitnode/core/components/form/auto-form-st
 | `status`    | `ReactNode` | -                    | Shown instead of "Unsaved changes" while nothing is unsaved.                     |
 | `disabled`  | `boolean`   | `false`              | Disables Save even with unsaved changes.                                         |
 | `canSubmitUnchanged` | `boolean` | `false` | Keeps Save enabled with nothing edited, for a form whose starting values are worth saving. |
+| `trailing`  | `ReactNode` | -                    | Shown after the note, e.g. an action that resets the values.                     |
 | `className` | `string`    | -                    | The bar spans its parent. Negative margins run it edge to edge in a padded page. |
 
 ### Sticky bar at the top
@@ -691,4 +692,4 @@ await saveLanguageWords(c, {
 To prefill an edit form, query `core_languages_words` by the same
 `(pluginCode, tableName, variable, itemId)` and return
 `{ languageCode, value }[]`, like
-[`resolveRoleNames`](/docs/dev/working-with-users/roles) does.
+`resolveRoleNames` from `@vitnode/api/lib/resolve-role-names` does for roles.

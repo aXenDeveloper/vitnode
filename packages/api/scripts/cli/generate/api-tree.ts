@@ -269,39 +269,11 @@ const entryOf = (
     };
   }
 
-  const local = findConstInit(parsed.program, value.name);
-  if (local !== null) {
-    const source = readModuleSource(plan, parsed.path, value.name);
-
-    return typeof source === "string"
-      ? { kind: "unresolved", label: value.name, reason: source }
-      : { kind: "module", source };
-  }
-
-  const imported = listImports(parsed.program)
-    .flatMap(info =>
-      info.locals.map(local => ({ ...local, source: info.source })),
-    )
-    .find(local => local.local === value.name);
-
-  if (imported === undefined || imported.imported === null) {
-    return {
-      kind: "unresolved",
-      label: value.name,
-      reason: "its declaration was not found",
-    };
-  }
-
-  const file = resolveSpecifier(plan, project, parsed.path, imported.source);
-  if (file === null) {
-    return {
-      kind: "unresolved",
-      label: value.name,
-      reason: `"${imported.source}" does not resolve to a file in this plugin`,
-    };
-  }
-
-  const source = readModuleSource(plan, file, imported.imported);
+  const binding = resolveBinding(plan, project, parsed, value.name);
+  const source =
+    typeof binding === "string"
+      ? binding
+      : readModuleSource(plan, binding.file, binding.exportName);
 
   return typeof source === "string"
     ? { kind: "unresolved", label: value.name, reason: source }
@@ -440,11 +412,7 @@ export const lookupModule = (
       if (unresolved.length > 0) {
         throw new UnsupportedStructureError(
           `Could not tell whether "${segment}" already exists in ${where}.`,
-          unresolved.map(entry =>
-            entry.kind === "unresolved"
-              ? `${entry.label}: ${entry.reason}`
-              : "",
-          ),
+          unresolved.map(entry => `${entry.label}: ${entry.reason}`),
         );
       }
 

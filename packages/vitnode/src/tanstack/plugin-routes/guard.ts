@@ -102,6 +102,6 @@ export const pluginRouteGuard = (
     // locale rewrite. `postAuthDestination` has already refused every origin,
     // scheme and login-loop spelling.
     // oxlint-disable-next-line typescript/only-throw-error
-    throw redirect(parseInternalDestination(postAuthDestination(returnTo)));
+    throw redirect(parseInternalDestination(postAuthDestination(returnTo))); // react-doctor-disable-line react-doctor/clickjacking-redirect-risk
   };
 };

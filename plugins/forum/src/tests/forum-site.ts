@@ -8,6 +8,7 @@ import {
   type ContentHistoricalState,
 } from "@vitnode/api/content/server";
 import { core_content_containers } from "@vitnode/api/database/content-containers";
+import { core_cron } from "@vitnode/api/database/cron";
 import { core_languages } from "@vitnode/api/database/languages";
 import { core_moderators_permissions } from "@vitnode/api/database/moderators";
 import { core_roles } from "@vitnode/api/database/roles";
@@ -43,7 +44,7 @@ const { createMemoryDb } = (await import(source)) as {
   createMemoryDb: (seed: [Table, object[]][]) => MemoryDb;
 };
 
-export const ROLE = { GUEST: 2, MEMBER: 1, ROOT: 3 } as const;
+const ROLE = { GUEST: 2, MEMBER: 1, ROOT: 3 } as const;
 export const USER = {
   ANSWERER: 13,
   MODERATOR: 14,
@@ -57,7 +58,7 @@ export const FORUM = {
   LOUNGE: 2,
 } as const;
 /** Tags 1 to this one exist. */
-export const TAGS = 25;
+const TAGS = 25;
 
 export const OLD = new Date("2014-06-01T12:30:00.000Z");
 export const REPLIED = new Date("2014-06-02T08:00:00.000Z");
@@ -173,7 +174,11 @@ export const createForumSite = ({
               { id: 101 + memory.rows(forum_topics).length },
             ]);
           }
-          if (open > 0 && !inTransaction) outside.push(String(property));
+          // Startup registers cron jobs without waiting for them, so that write
+          // can land during any transaction.
+          if (open > 0 && !inTransaction && args[0] !== core_cron) {
+            outside.push(String(property));
+          }
           if (property === "transaction") {
             const [run] = args as [(tx: object) => Promise<unknown>];
             open++;

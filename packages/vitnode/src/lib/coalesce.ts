@@ -2,7 +2,7 @@
 export interface Coalescer {
   /** Drops a scheduled run; a run already going finishes. */
   cancel: () => void;
-  /** Runs now if nothing runs yet; otherwise right after the current run. */
+  /** Runs now if nothing runs yet; otherwise schedules one more run after it. */
   flush: () => void;
   /** Asks for a run: after `debounceMs` of quiet, but within `maxWaitMs`. */
   schedule: () => void;

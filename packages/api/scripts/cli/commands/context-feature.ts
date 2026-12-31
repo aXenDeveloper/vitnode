@@ -5,6 +5,7 @@ import { featureContext } from "../feature/catalog";
 import { featurePlugins } from "../feature/plugins";
 
 interface FeatureOptions extends OutputOptions {
+  compact?: boolean;
   feature?: boolean | string;
   json?: boolean;
 }
@@ -50,7 +51,7 @@ const render = (ui: CommandContext["ui"], data: FeatureData) => {
 
 export const runFeatureCommand = async (
   { cwd, result, ui }: FeatureCommandContext,
-  { feature, json }: FeatureOptions,
+  { compact, feature, json }: FeatureOptions,
 ): Promise<number> => {
   let data: FeatureData | null = null;
   const errors: Issue[] = [];
@@ -75,7 +76,19 @@ export const runFeatureCommand = async (
     }
   }
 
-  result?.set(data);
+  const brief =
+    compact && data
+      ? {
+          capabilities: data.capabilities.map(item => item.id),
+          example: data.example,
+          feature: data.feature,
+          pluginOwns: data.pluginOwns,
+          plugins: data.plugins.candidates.slice(0, 5),
+          totalMatches: data.plugins.candidates.length,
+        }
+      : null;
+
+  result?.set(brief ?? data);
   for (const issue of errors) result?.error(issue);
   if (json && !result) {
     ui.line(
@@ -83,13 +96,14 @@ export const runFeatureCommand = async (
         schemaVersion: 1,
         command: "context",
         ok: exitCode === EXIT_CODE.ok,
-        data,
+        data: brief ?? data,
         warnings: [],
         errors,
       }),
     );
   } else if (!json) {
-    if (data) render(ui, data);
+    if (brief) ui.line(JSON.stringify(brief));
+    else if (data) render(ui, data);
     for (const issue of errors) ui.error(issue.message);
   }
 

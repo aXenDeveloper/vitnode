@@ -1,8 +1,8 @@
 /**
- * The one bootstrap adapter this application still owns.
+ * The one bootstrap adapter this application owns.
  *
  * Auth, the AdminCP session and the AdminCP user search all reach the API
- * through `@vitnode/core`'s own default transports now, so none of them needs a
+ * through `@vitnode/core`'s own default transports, so none of them needs a
  * module here. Messages cannot work that way, for two reasons that only hold
  * in app source:
  *

@@ -8,10 +8,13 @@ import { isContentReferenceCollection, splitContentFieldPath } from "./paths";
 import { contentPublicHref, contentPublicUrl } from "./public-url";
 
 export const contentSearchTemplateUrl = ({
+  locale,
   pathTemplate,
   routing,
   slug,
 }: {
+  /** Defaults to the site's default locale. */
+  locale?: string;
   pathTemplate: string;
   routing: ContentLocaleRouting;
   slug: string;
@@ -23,7 +26,7 @@ export const contentSearchTemplateUrl = ({
     internalPath: pathTemplate
       .split(CONTENT_SEARCH_SLUG_PLACEHOLDER)
       .join(encodeURIComponent(trimmed)),
-    locale: routing.defaultLocale,
+    locale: locale ?? routing.defaultLocale,
     routing,
   });
 
@@ -41,24 +44,18 @@ export const contentSearchUrl = ({
   routing: ContentLocaleRouting;
   slug: string;
 }): null | string => {
-  const trimmed = slug.trim();
-  if (trimmed === "" || definition.search.pathTemplate === "") return null;
-
   const localized = definition.localization.enabled;
   const language = locale?.trim() ?? "";
 
   // No locale, no URL: a link to the wrong language is worse than no link.
   if (localized && language === "") return null;
 
-  const url = contentPublicUrl({
-    internalPath: definition.search.pathTemplate
-      .split(CONTENT_SEARCH_SLUG_PLACEHOLDER)
-      .join(encodeURIComponent(trimmed)),
-    locale: localized ? language : routing.defaultLocale,
+  return contentSearchTemplateUrl({
+    locale: localized ? language : undefined,
+    pathTemplate: definition.search.pathTemplate,
     routing,
+    slug,
   });
-
-  return url === null ? null : contentPublicHref(url);
 };
 
 export type ContentSearchContextSource =

@@ -77,15 +77,17 @@ export const deleteReactionAdminRoute = buildRoute({
   handler: async c => {
     const { id } = c.req.valid("param");
     const db = c.get("db");
-    const [row] = await db
-      .select()
-      .from(core_reactions)
-      .where(eq(core_reactions.id, id))
-      .limit(1);
-    if (!row) return c.json({ error: "not_found" }, 404);
+    const row = await db.transaction(async tx => {
+      // Nobody can give a locked reaction, so no author is missed.
+      const [reaction] = await tx
+        .select()
+        .from(core_reactions)
+        .where(eq(core_reactions.id, id))
+        .limit(1)
+        .for("update");
+      if (!reaction) return null;
 
-    const authors = await authorsOfReaction(c, id);
-    await db.transaction(async tx => {
+      const authors = await authorsOfReaction(c, id, tx);
       await tx
         .delete(core_languages_words)
         .where(
@@ -100,15 +102,18 @@ export const deleteReactionAdminRoute = buildRoute({
         c,
         {
           action: "reaction.deleted",
-          target: { id, label: row.code, type: "reaction" },
+          target: { id, label: reaction.code, type: "reaction" },
         },
         tx,
       );
+      if (authors.length > 0) await queueReputationRecount(c, authors, { tx });
+
+      return reaction;
     });
+    if (!row) return c.json({ error: "not_found" }, 404);
 
     await forgetReactionCatalog(c);
     await deleteReactionFiles(c, [row.fileId, row.posterFileId]);
-    if (authors.length > 0) await queueReputationRecount(c, authors);
     await c
       .get("events")
       .emit(reactionCatalogChangedEvent, { action: "deleted", reactionId: id });

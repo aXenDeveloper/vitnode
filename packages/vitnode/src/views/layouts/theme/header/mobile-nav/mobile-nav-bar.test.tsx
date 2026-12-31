@@ -50,7 +50,12 @@ const mount = async ({
   const router = createRouter({
     history: createMemoryHistory({ initialEntries: [path] }),
     routeTree: createRootRoute({
-      component: () => <MobileNavBar items={shown} menuNavigation={menu} />,
+      component: () => (
+        <>
+          <p>page</p>
+          <MobileNavBar items={shown} menuNavigation={menu} />
+        </>
+      ),
     }),
   });
 
@@ -241,6 +246,7 @@ describe("the mobile tab bar", () => {
   it("renders nothing without items", async () => {
     await mount({ shown: [] });
 
+    await screen.findByText("page");
     expect(screen.queryByRole("navigation")).toBeNull();
   });
 });

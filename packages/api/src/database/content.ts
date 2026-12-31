@@ -69,7 +69,7 @@ export const core_content_revisions = camelCase.table.withRLS(
     // owner would widen the index without excluding anything. It is still a
     // column, because ownership is what the cleanup job keys off.
     //
-    // Partial from Stage 5B on. A translation's version counter is its own, so
+    // Partial, because a translation's version counter is its own:
     // English v3 and Polish v3 are two different facts and a single key over
     // `(contentTypeId, itemId, version)` would reject the second one. Two partial
     // indexes rather than one over a nullable `languageId`, because Postgres
@@ -189,7 +189,7 @@ export const core_content_slug_history = camelCase.table.withRLS(
     pluginId: t.varchar({ length: 255 }).notNull(),
     contentTypeId: t.varchar({ length: 100 }).notNull(),
     itemId: t.varchar({ length: CONTENT_ID_KEY_LENGTH }).notNull(),
-    /** `NULL` for a shared slug. See the table comment. */
+    /** `NULL` for a shared slug. */
     languageId: t.integer(),
     slug: t.varchar({ length: CONTENT_SLUG_DEFAULT_LENGTH }).notNull(),
 

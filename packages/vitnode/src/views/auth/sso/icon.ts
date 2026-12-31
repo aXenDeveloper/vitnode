@@ -5,7 +5,7 @@ export type SSOIconSource =
 const MAX_ICON_LENGTH = 16_384;
 
 const UNSAFE_MARKUP =
-  /<\s*(?:script|iframe|foreignobject|object|embed|link|meta|style|handler|set)\b|\son[a-z]+\s*=|javascript:|<!entity|<!doctype/i;
+  /<\s*(?:script|iframe|foreignobject|object|embed|link|meta|style|handler|set)\b|[\s"'/]on[a-z]+\s*=|javascript:|<!entity|<!doctype/i;
 
 const SVG_MARKUP = /^<svg[\s>][\s\S]*<\/svg\s*>$/i;
 

@@ -23,13 +23,12 @@ export const AdminGeneralRouteContent = ({
           data={data}
           description={description}
           onReload={async () => {
-            await queryClient.invalidateQueries({
-              queryKey: adminSiteSettingsQueryOptions().queryKey,
-            });
+            const { queryKey } = adminSiteSettingsQueryOptions();
+            await queryClient.invalidateQueries({ queryKey });
+            const state = queryClient.getQueryState(queryKey);
 
-            return queryClient.getQueryData(
-              adminSiteSettingsQueryOptions().queryKey,
-            );
+            // Still invalidated: the refetch failed and `data` is the old copy.
+            return state?.isInvalidated ? undefined : state?.data;
           }}
           title={title}
         />

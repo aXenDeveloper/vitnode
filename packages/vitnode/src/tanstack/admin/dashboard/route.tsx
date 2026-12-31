@@ -7,11 +7,6 @@ import { adminIdentityOf } from "../identity";
 import { hasAdminPermission } from "../state";
 import { dashboardLayoutQuery } from "./query";
 
-/**
- * `/admin/core` - the AdminCP dashboard, as everything a TanStack Start route
- * needs and nothing a route owns.
- */
-
 export const DASHBOARD_VIEW_PERMISSION = {
   plugin: "@vitnode/core",
   module: "dashboard",
@@ -64,5 +59,3 @@ export const loadAdminDashboardRoute = async ({
         : undefined,
   };
 };
-
-/** A plugin's widgets, as a browser-side registry carries them. */

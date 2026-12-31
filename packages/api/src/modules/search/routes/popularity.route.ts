@@ -28,7 +28,7 @@ export const popularityRoute = buildRoute({
   route: {
     method: "post",
     description:
-      "Counts a page view or a search click towards an item's popularity. Repeats from the same viewer within 30 minutes are ignored when Redis is configured.",
+      "Counts a page view or a search click towards an item's popularity. Repeats from the same viewer within 30 minutes are ignored: across servers with Redis, per process without it.",
     path: "/popularity",
     request: {
       body: jsonBody(

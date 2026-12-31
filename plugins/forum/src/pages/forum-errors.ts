@@ -101,8 +101,9 @@ export const useForumRejection = (formFields: readonly string[]) => {
       void invalidateSession(queryClient);
     }
 
+    const fieldNames = new Set(formFields);
     const unmatched = (rejection?.issues ?? []).filter(issue => {
-      if (!form || issue.field === null || !formFields.includes(issue.field)) {
+      if (!form || issue.field === null || !fieldNames.has(issue.field)) {
         return true;
       }
       setFormFieldError(

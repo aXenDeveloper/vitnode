@@ -1,6 +1,6 @@
 ---
 title: Activity logs
-description: How every Content Engine write lands in the Activity Logs inside its transaction, and how to tune or turn it off with the audit option.
+description: How Content Engine writes land in the Activity Logs inside its transaction, and how to tune or turn it off with the audit option.
 icon: File
 ---
 
@@ -8,9 +8,9 @@ import { ImgDocs } from '@/components/fumadocs/img'
 
 import contentPanel from './activity-logs-content-panel.webp'
 
-Every Content Engine write is recorded in the [Activity Logs](/docs/dev/audit-logs) with no code: the actor, the record, the changed fields and, for an editorial type, the new revision. Use the `audit` option to keep noisy fields out or to turn it off.
+Content Engine writes are recorded in the [Activity Logs](/docs/dev/audit-logs) with no code: the actor, the record, the changed fields and, for an editorial type, the new revision. Use the `audit` option to keep noisy fields out or to turn it off.
 
-Recorded operations are create, edit, delete, duplicate, publish, hide, restore, schedule and every translation change.
+Recorded operations are create, edit, delete, duplicate, publish, hide, restore, schedule and every translation change. [Closing and reopening](/docs/content-engine/close) a record isn't recorded.
 
 ## What an entry contains
 

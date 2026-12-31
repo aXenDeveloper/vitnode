@@ -35,14 +35,18 @@ import { invalidateSessionCacheForUser } from "@/models/session-revoke";
 import { SsoConnectionModel } from "@/models/sso-connection";
 import { assertCanChangeSanctionedMembership } from "@/modules/admin/roles/lib/role-sanctions";
 import { json, jsonBody } from "@/modules/openapi";
-import { USER_NAME_PATTERN } from "@/modules/users/lib/credential-limits";
+import {
+  USER_EMAIL_MAX_LENGTH,
+  USER_NAME_MAX_LENGTH,
+  USER_NAME_PATTERN,
+} from "@/modules/users/lib/credential-limits";
 
 import {
   assertCanAssignRoles,
   assertCanEditAdminTarget,
 } from "../lib/assert-edit-user-permission";
 import { adminUserAuditChanges } from "../lib/audit-changes";
-import { userNotFoundResponse } from "../lib/target-user";
+import { parseEntityId, userNotFoundResponse } from "../lib/target-user";
 
 const CALENDAR_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -62,12 +66,13 @@ const isCalendarDate = (value: string): boolean => {
 
 export const zodUpdateUserAdminSchema = z
   .object({
-    email: z.email().toLowerCase().openapi({
+    email: z.email().max(USER_EMAIL_MAX_LENGTH).toLowerCase().openapi({
       example: "test@test.com",
     }),
     name: z
       .string()
       .min(3)
+      .max(USER_NAME_MAX_LENGTH)
       .refine(val => USER_NAME_PATTERN.test(val), {
         error: "Invalid name",
       })
@@ -167,8 +172,8 @@ export const updateUserAdminRoute = buildRoute({
     const body = c.req.valid("json");
     const db = c.get("db");
 
-    const userId = Number(id);
-    if (!Number.isInteger(userId)) {
+    const userId = parseEntityId(id);
+    if (userId === null) {
       return c.json({ error: "User not found" }, 404);
     }
 
@@ -515,13 +520,12 @@ export const updateUserAdminRoute = buildRoute({
     });
     if (updated === "account_held") return c.json({ error: updated }, 409);
 
-    // A role change moves which staff entries apply to this user, so their
-    // cached permission set has to go. Only this user's - the roles themselves
-    // are untouched, so everyone else's stays warm.
     // A role they were given may be suspended.
     if (changesRoles) await disconnectSuspendedMembers(c, [user.id]);
 
     for (const { id, roleId } of endedGrants) {
+      // Events go out one at a time, in order.
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
       await c.get("events").emit(roleGrantEndedEvent, {
         grantId: id,
         reason: "revoked",

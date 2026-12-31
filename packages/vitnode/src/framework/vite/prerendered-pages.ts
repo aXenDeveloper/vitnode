@@ -13,9 +13,13 @@ export const PRERENDERED_PAGES_VIRTUAL = "#vitnode/prerendered-pages";
 
 const MIDDLEWARE_MODULE = "@vitnode/core/prerendered-pages/nitro-middleware";
 
-/** A page path as the middleware compares it: no trailing slash but `/`. */
+/**
+ * A page path as the middleware compares it: percent-encoded like a request's
+ * `URL.pathname` (Nitro hands the hook a decoded route), and no trailing slash
+ * but `/`.
+ */
 export const prerenderedPagePath = (route: string): string => {
-  const path = route.split(/[?#]/, 1)[0] ?? "/";
+  const path = new URL(route, "http://localhost").pathname;
 
   return path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
 };

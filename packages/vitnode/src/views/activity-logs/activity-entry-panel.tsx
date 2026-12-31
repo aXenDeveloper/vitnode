@@ -12,6 +12,7 @@ import {
   activityChangedFields,
   activityChangeRows,
   ActivityChangeValue,
+  ActivityDetailError,
   ActivityEntryActions,
   ActivityFieldBadges,
   activityMetadataChangeRows,
@@ -135,15 +136,15 @@ export const ActivityEntryPanel = ({
   /** Names the area in the footer - the admins' log, where it varies. */
   showArea: boolean;
 }) => {
-  const t = useTranslations("core.activity_logs.detail");
-  const { data: entry, isError } = useQuery(activityDetailQueryOptions(id));
+  const {
+    data: entry,
+    error,
+    isLoadingError,
+    refetch,
+  } = useQuery(activityDetailQueryOptions(id));
 
-  if (isError && !entry) {
-    return (
-      <p className="text-muted-foreground text-sm leading-relaxed" role="alert">
-        {t("not_found")}
-      </p>
-    );
+  if (isLoadingError) {
+    return <ActivityDetailError error={error} onRetry={() => void refetch()} />;
   }
   if (!entry) return <ActivityDetailPending />;
 

@@ -86,6 +86,10 @@ Pass an element to `render`, such as an `<a>`, a router `Link` or a `<button>`.
 Put the row's content inside it so the link wraps everything. Links get a hover
 background.
 
+```ts
+import { CaretRightIcon } from '@phosphor-icons/react/ssr'
+```
+
 ```tsx
 <Item
   render={
@@ -94,7 +98,7 @@ background.
         <ItemTitle>Read the Avatar docs</ItemTitle>
       </ItemContent>
       <ItemActions>
-        <ChevronRight aria-hidden className="size-4" />
+        <CaretRightIcon aria-hidden className="size-4 rtl:rotate-180" />
       </ItemActions>
     </a>
   }

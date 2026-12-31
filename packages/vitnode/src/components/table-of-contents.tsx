@@ -2,6 +2,8 @@ import { useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
 import React from "react";
 
+import { readLocationHash } from "@/lib/location-hash";
+
 /** One entry of a {@link TableOfContents}: an element id on the page and its title. */
 export interface TableOfContentsHeading {
   /** The heading element's `id`; the link scrolls to it. */
@@ -94,16 +96,6 @@ const useVisibleSections = (headings: readonly TableOfContentsHeading[]) => {
 
 type Navigate = ReturnType<typeof useNavigate>;
 
-/** The URL hash without `#`, decoded; a malformed escape (`#%E0`) stays as typed. */
-const currentHash = () => {
-  const hash = window.location.hash.slice(1);
-  try {
-    return decodeURIComponent(hash);
-  } catch {
-    return hash;
-  }
-};
-
 /*
  * The hash goes through the router: it patches `history.replaceState` and
  * answers any URL change with its own (instant) hash scroll, which would cut
@@ -117,6 +109,7 @@ const scrollToHeading = (
 ) => {
   const target = document.getElementById(id);
   if (!target) return;
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 
   event.preventDefault();
   const behavior: ScrollBehavior = window.matchMedia(
@@ -130,7 +123,7 @@ const scrollToHeading = (
   };
 
   // Same hash: the router sees no change and does not scroll.
-  if (currentHash() === id) {
+  if (readLocationHash() === id) {
     target.scrollIntoView({ behavior, block: "start" });
     focus();
 

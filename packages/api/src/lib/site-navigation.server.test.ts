@@ -1,6 +1,6 @@
 import type { Context } from "hono";
 
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { core_site_navigation } from "@/database/site";
 import { createTestCache } from "@/tests/cache";
@@ -51,6 +51,10 @@ const countingDb = (rows: object[]) => {
 
 const requestContext = (values: Record<string, unknown>): Context =>
   ({ get: (key: string) => values[key] }) as unknown as Context;
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("loadPublicSiteNavigation", () => {
   it.each([
@@ -147,14 +151,13 @@ describe("loadPublicSiteNavigation", () => {
 
   it("serves the configured menus when the stored document no longer reads", async () => {
     const { db } = countingDb([navigationRow(3, { header: "broken" })]);
-    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {
-      // Expected: the unreadable row is reported once.
+    vi.spyOn(console, "error").mockImplementation(() => {
+      // Expected: the unreadable row is reported.
     });
 
     expect(await loadPublicSiteNavigation(requestContext({ db }))).toEqual({
       mode: "inherit",
       revision: 3,
     });
-    consoleError.mockRestore();
   });
 });

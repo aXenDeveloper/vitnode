@@ -15,7 +15,7 @@ export interface Prompter {
     message: string,
     options?: { default?: boolean },
   ) => Promise<boolean>;
-  /** Pick any number; `required` refuses an empty answer. */
+  /** Pick at least one. */
   multiSelect: <T extends string>(
     message: string,
     choices: readonly PromptChoice<T>[],
@@ -129,13 +129,11 @@ export const createPrompter = (ui: Ui): Prompter => {
  * or gets a usage error naming it.
  */
 export const requireConfirmation = async ({
-  flag = "--yes",
   message,
   prompter,
   ui,
   yes,
 }: {
-  flag?: string;
   message: string;
   prompter: Prompter;
   ui: Ui;
@@ -146,7 +144,7 @@ export const requireConfirmation = async ({
   if (!ui.interactive) {
     throw new UserError(
       `${message} Confirmation is required, but the terminal is not interactive.`,
-      { hint: `Pass ${flag} to confirm from a script or CI job.` },
+      { hint: "Pass --yes to confirm from a script or CI job." },
     );
   }
 

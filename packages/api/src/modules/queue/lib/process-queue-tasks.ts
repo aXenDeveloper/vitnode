@@ -118,6 +118,8 @@ const recoverAbandonedQueueTasks = async (
         : [],
     );
     if (!reservations.length) continue;
+    // Two updates at most, in the background.
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
     await db
       .update(core_queue)
       .set({

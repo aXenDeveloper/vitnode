@@ -15,6 +15,7 @@ import {
 } from "@vitnode/api/content/live/protocol";
 import React from "react";
 
+import { newClientId } from "@/lib/client-id";
 import { useVitNodeWebSocket } from "@/ws/use-websocket";
 
 import { useContentFormTransport } from "../form/transport";
@@ -44,11 +45,6 @@ export interface ContentLiveSession {
   resetLocally: (reason: ContentLiveResetReason) => void;
   self: null | number;
 }
-
-const newClientId = (): string =>
-  typeof crypto !== "undefined" && "randomUUID" in crypto
-    ? crypto.randomUUID()
-    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 
 const draftKey = (locale: null | string): string => locale ?? "";
 

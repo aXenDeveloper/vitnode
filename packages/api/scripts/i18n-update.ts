@@ -107,18 +107,16 @@ export const i18nUpdate = async ({
     ui.line(
       `${green(`  updated  ${location}`)}  ${dim(`+${added.length} -${removed.length}`)}`,
     );
-    for (const key of added.slice(0, MAX_LISTED_KEYS)) {
-      ui.line(green(`      + ${key}`));
-    }
-    for (const key of removed.slice(0, MAX_LISTED_KEYS - added.length)) {
-      ui.line(red(`      - ${key}`));
-    }
-    const shown = Math.min(added.length, MAX_LISTED_KEYS) + removed.length;
-    if (added.length + removed.length > shown) {
-      ui.line(
-        dim(`      ... and ${added.length + removed.length - shown} more`),
-      );
-    }
+    const listedAdded = added.slice(0, MAX_LISTED_KEYS);
+    const listedRemoved = removed.slice(
+      0,
+      MAX_LISTED_KEYS - listedAdded.length,
+    );
+    for (const key of listedAdded) ui.line(green(`      + ${key}`));
+    for (const key of listedRemoved) ui.line(red(`      - ${key}`));
+    const hidden =
+      added.length + removed.length - listedAdded.length - listedRemoved.length;
+    if (hidden > 0) ui.line(dim(`      ... and ${hidden} more`));
   }
 
   ui.line();

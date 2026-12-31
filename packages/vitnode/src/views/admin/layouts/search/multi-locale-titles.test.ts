@@ -87,13 +87,8 @@ describe("multi-locale nav titles", () => {
   it("falls back to the default locale key by key", async () => {
     const t = await buildTranslator("pl");
 
-    // Translated neither by the inline override above nor by this package's
-    // own `pl.json`, so English shows through rather than a raw key. The probe
-    // has to be a key nothing is about to translate: it used to be
-    // `admin.global.nav.dashboard`, and shipping VitNode's full Polish
-    // translation covered it, so this now reaches for one of the few admin
-    // strings still untranslated. If it fails again, pick a new probe from
-    // `en.json` minus `pl.json` rather than changing the expectation.
+    // Missing from the inline override above, so English shows through rather
+    // than a raw key.
     // @ts-expect-error - see above.
     expect(t("admin.role.form.reactions.allow")).toBe("Can react");
   });

@@ -249,10 +249,10 @@ describe("executeContentSchedule", () => {
 
   describe("one transaction, from the claim to the commit", () => {
     it("claims, transitions, settles and dispatches on the same handle", async () => {
-      // The whole point of the fix. Every one of these ran against the same
-      // `tx`, so the row lock `claimContentSchedule` takes is still held when
-      // the transition commits - which is what makes a concurrent cancel wait
-      // rather than succeed and then be ignored.
+      // Every one of these runs against the same `tx`, so the row lock
+      // `claimContentSchedule` takes is still held when the transition commits -
+      // which is what makes a concurrent cancel wait rather than succeed and
+      // then be ignored.
       const { c, claims, dispatch, publish, settlements, tx } = harness();
 
       await executeContentSchedule(c, { generation: 1, scheduleId: 55 });

@@ -1,8 +1,10 @@
 import { and, eq, lte, notExists, or, sql } from "drizzle-orm";
+import { HTTPException } from "hono/http-exception";
 
 import { core_files } from "@/database/files";
 import { core_site_settings } from "@/database/site";
 import { buildCron } from "@/lib/cron";
+import { describeError } from "@/lib/error-details";
 import {
   SITE_APP_ICON_SOURCE,
   SITE_SETTINGS_FOLDER,
@@ -58,10 +60,22 @@ export const siteBrandingCleanupCron = buildCron({
       .limit(BATCH);
 
     const storage = c.get("storage");
-    // A save that started using one since is refused by the foreign key.
     await Promise.all(
       stale.map(async ({ id }) =>
-        storage.deleteFile(id).catch(() => undefined),
+        storage.deleteFile(id).catch(async (error: unknown) => {
+          // A save started using it since (409), or it is already gone (404).
+          if (
+            error instanceof HTTPException &&
+            (error.status === 409 || error.status === 404)
+          ) {
+            return;
+          }
+          await c
+            .get("log")
+            .error(
+              `[site-branding-cleanup] could not delete app icon #${id}: ${describeError(error)}`,
+            );
+        }),
       ),
     );
   },

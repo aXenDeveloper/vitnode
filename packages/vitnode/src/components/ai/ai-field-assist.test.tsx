@@ -28,7 +28,7 @@ const renderBody = (props: Partial<Parameters<typeof AiSuggestionBody>[0]>) => {
 };
 
 describe("AiSuggestionBody", () => {
-  it("asks for a suggestion first, and only when the sources are filled", () => {
+  it("asks for a suggestion while the sources are filled", () => {
     const { onGenerate } = renderBody({});
     fireEvent.click(
       screen.getByRole("button", { name: "core.global.ai_assist.generate" }),

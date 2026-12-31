@@ -28,6 +28,7 @@ describe("CopyButton", () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
@@ -199,7 +200,6 @@ describe("CopyButton", () => {
     const [item] = write.mock.calls[0][0];
     const blob = await item.items["text/plain"];
     expect(await blob.text()).toBe("# Page");
-    vi.unstubAllGlobals();
   });
 
   it("shows an error toast when async content fails", async () => {

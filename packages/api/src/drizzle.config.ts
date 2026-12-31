@@ -32,18 +32,14 @@ export const defineVitNodeDrizzleConfig = ({
 
     if (!existsSync(pluginPath)) return null;
 
-    try {
-      if (!readdirSync(pluginPath).some(file => file.endsWith(".js"))) {
-        return null;
-      }
-
-      // Resolve symlinks before returning: in a workspace the app's own
-      // `node_modules/<plugin>` and the root's are two links onto one
-      // directory, and the caller dedupes on this path.
-      return realpathSync(pluginPath);
-    } catch {
+    if (!readdirSync(pluginPath).some(file => file.endsWith(".js"))) {
       return null;
     }
+
+    // Resolve symlinks before returning: in a workspace the app's own
+    // `node_modules/<plugin>` and the root's are two links onto one
+    // directory, and the caller dedupes on this path.
+    return realpathSync(pluginPath);
   };
 
   const cwd = process.cwd();

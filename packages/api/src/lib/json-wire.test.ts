@@ -27,6 +27,8 @@ describe("toJsonWire", () => {
       list: [1, "two", true, null, { nested: [0] }],
       name: "note",
     });
+    // The JSON round trip is what this test checks.
+    // react-doctor-disable-next-line react-doctor/no-json-parse-stringify-clone
     expect(JSON.parse(JSON.stringify(toJsonWire(value)))).toEqual(
       toJsonWire(value),
     );

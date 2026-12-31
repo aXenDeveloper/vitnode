@@ -18,7 +18,7 @@ The Content Engine keeps its own public reads fresh after every write, so cachin
 | Setup | What the server does |
 | --- | --- |
 | No Redis | Every [public API](/docs/content-engine/public-api) request queries Postgres, and the response has no `Cache-Control` header. A write shows up on the next request |
-| [Redis](/docs/dev/cache/api) (`REDIS_URL`) | Public list and detail responses, the language list and the container tree behind `includeDescendants` are kept for up to 60 seconds. Nothing to configure |
+| [Redis](/docs/dev/cache/api) (`REDIS_URL`) | Public list and detail responses are kept for up to 60 seconds, the language list for 30 seconds and the container tree behind `includeDescendants` for 5 minutes. Nothing to configure |
 
 A Redis entry is keyed by the parsed query, the resolved locale and a per-type generation number. Every content write bumps the generation, so a write still shows on the next request. A record whose future `publishedAt` comes due without a write can take up to a minute to appear.
 
@@ -121,6 +121,7 @@ VitNode then sends a `POST` to `{origin}/api/vitnode/content/revalidate` for the
 | ------------------------------------------------------------------------------------------- | ---------------------------------------------- |
 | A [scheduled](/docs/content-engine/editorial-scheduling) publish or unpublish runs          | Yes                                            |
 | A record is [hidden or unhidden](/docs/content-engine/content-visibility)                   | Yes, when that changes what the public can see |
+| An [import](/docs/content-engine/historical-content-api#remaining-work) or an attribution change of a public record | Yes                     |
 | A publish, unpublish, edit or delete from the AdminCP or the API                            | No                                             |
 
 Hiding a draft notifies nobody. For changes that send nothing, expire entries on your own timer or from a listener for the [content events](/docs/content-engine/events).
@@ -131,6 +132,7 @@ Hiding a draft notifies nobody. For changes that send nothing, expire entries on
 | `x-vitnode-timestamp` | Send time in milliseconds |
 | JSON body | The `contentInvalidationTags` input plus `mode: "immediate"` |
 
+- Saving the site's General settings or navigation, or announcing a legal document, posts `{ "kind": "site-settings", "mode": "immediate" }` instead, with `kind` `site-settings`, `site-navigation` or `legal-documents`. Expire every page that shows them.
 - Outside development, each origin must use `https`; plain `http` is allowed only on `localhost`, `127.0.0.1` and `[::1]`.
 - Nothing is sent while `CRON_SECRET` is unset, or outside development while it is still the default.
 - Each origin gets two attempts. A `403` is read as a wrong secret and not retried.
@@ -161,4 +163,4 @@ export const isTrustedRevalidation = (request: Request): boolean => {
 }
 ```
 
-Hashing both values first gives `timingSafeEqual` two buffers of the same length. Answer `403` when the check fails. Otherwise pass the body to `contentInvalidationTags`, expire those tags in your cache and answer with any `2xx`.
+Hashing both values first gives `timingSafeEqual` two buffers of the same length. Answer `403` when the check fails. When the body has a `kind`, expire the pages that show those settings. Otherwise pass it to `contentInvalidationTags` and expire those tags. Answer with any `2xx`.

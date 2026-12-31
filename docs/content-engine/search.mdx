@@ -280,7 +280,7 @@ Every record is indexed, but only public ones show on `/search`. A draft is a pr
 | Your own route using the editorial service and `contentEditorialEffects`                    | Updated                       |
 | The plain `service` from `model.service(c)`                                                 | Not updated                   |
 
-- An edit rewrites the document only when an indexed field changed: title, description, content fields, slug or author.
+- An edit rewrites the document only when something it holds changed: title, description, content fields, slug, author, image, context, tags or access.
 - Unpublishing makes the document private. Deleting the record removes it.
 - To write records from your own code and keep search in sync, use [the editorial service](/docs/content-engine/services#save-like-the-admincp).
 - If the search engine fails, the save still succeeds. The failure is logged with a `[content-search]` prefix and listed under **Recent sync failures** in **Debug Panel → Search**. Reindex to repair it.

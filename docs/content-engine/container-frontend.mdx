@@ -17,7 +17,7 @@ The collection's public routes are read-only and need no session:
 | `GET /`           | `{ items }`: every container in tree order. `?parent=root` or `?parent={id}` returns one level |
 | `GET /{idOrSlug}` | `{ container, ancestors, children }`: ancestors root first, direct children in order           |
 
-Each item is `{ id, parentId, name, slug, position, depth, metadata }`, where `metadata` holds only `publicApi.fields`. A numeric segment is read as an id, anything else as a slug. An unknown container or `parent` answers `404`.
+Each item is `{ id, parentId, name, slug, position, depth, metadata, access }`. `metadata` holds only `publicApi.fields`, and `access` holds the viewer's [access flags](/docs/content-engine/access-api#access-flags). A numeric segment is read as an id, anything else as a slug. An unknown container or `parent` answers `404`.
 
 <Steps>
 

@@ -109,7 +109,7 @@ type ConnectionPhase = "checking" | "closed" | "open" | "refused";
  * each connection with its signed-in user and routes incoming messages to the
  * matching `buildWebSocket` handler by id. The protocol is the same whichever
  * runtime performs the upgrade - `@hono/node-server` in a standalone API, or
- * Nitro through `@vitnode/core/ws/crossws` in a single app.
+ * Nitro through `@vitnode/api/ws/crossws.server` in a single app.
  *
  * The handshake runs through the API's middleware like any request, so the
  * session cookie decides the user (`null` for a guest) and the Hono context
@@ -312,7 +312,6 @@ export function handleVitNodeWebSocket(
 
             return;
           }
-          // Track the connection so the server can push messages to it.
           if (userId === null) {
             registry.add(ws, null);
             inline?.onOpen?.(event, ws);

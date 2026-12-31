@@ -9,6 +9,7 @@ import { newFollowerNotification } from "@/lib/member-follows/notification";
 import { mentionNotification } from "@/lib/mentions/notification";
 
 import { buildNotificationType } from "./registry";
+import { utcDateTimeFormat } from "./utc-date-time-format";
 
 export const adminMessageNotification = buildNotificationType({
   id: "core.admin_message",
@@ -30,22 +31,6 @@ const reasonTextSchema = z
   .nullable();
 
 const ACCOUNT_STATUS_PATH = "/settings/standing";
-
-const utcDateTimeFormats = new Map<string, Intl.DateTimeFormat>();
-
-const utcDateTimeFormat = (locale: string): Intl.DateTimeFormat => {
-  let format = utcDateTimeFormats.get(locale);
-  if (!format) {
-    format = new Intl.DateTimeFormat(locale, {
-      dateStyle: "medium",
-      timeStyle: "short",
-      timeZone: "UTC",
-    });
-    utcDateTimeFormats.set(locale, format);
-  }
-
-  return format;
-};
 
 /** Sent to a member when a moderator warns them. Never carries staff notes. */
 export const warningIssuedNotification = buildNotificationType({

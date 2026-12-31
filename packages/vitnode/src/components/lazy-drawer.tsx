@@ -13,7 +13,8 @@ export const lazyDrawer = <Props extends object>(
   let loading: React.ReactPromise<React.ComponentType<Props>> | undefined;
   const read = () => (loading ??= trackPromise(load()));
   const prepare = () => {
-    if (loading) return;
+    if (loading && loading.status !== "rejected") return;
+    loading = undefined;
     void read().then(undefined, () => {
       // An unsuccessful preload must not prevent a later tap from retrying.
       loading = undefined;

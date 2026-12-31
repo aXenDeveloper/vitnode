@@ -180,7 +180,7 @@ It returns `{ record, maintenance }`.
 | Value | Shown as |
 | --- | --- |
 | `{ type: "guest", name }` | The name, marked **(guest)** |
-| `{ type: "deleted" }` | **Deleted user** |
+| `{ type: "deleted" }` | **Deleted member** |
 | `{ type: "anonymous" }` | **Anonymous author**. Permanent |
 | `{ type: "unknown" }` | **Unknown author** |
 | `null` | Removes what is stored |
@@ -220,7 +220,7 @@ A field that is in `publicApi.people` and has `historicalAttribution` comes with
 | Has an attribution | `null` | The value above |
 | Neither | `null` | `null` |
 
-Validate it with `zodContentPublicAttribution` and show it with `AuthorAttribution` from `@vitnode/core/components/author-attribution`:
+Validate it with `zodContentPublicAttribution` from `@vitnode/api/content` and show it with `AuthorAttribution` from `@vitnode/core/components/author-attribution`:
 
 ```tsx
 {letter.author ? (

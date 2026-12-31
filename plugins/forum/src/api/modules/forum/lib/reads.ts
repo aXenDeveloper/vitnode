@@ -1,6 +1,7 @@
 import type { Context } from "hono";
 
 import { z } from "@hono/zod-openapi";
+import { CONTENT_SERIAL_MAX } from "@vitnode/api/content";
 import { and, count, eq, inArray, lte, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
@@ -14,7 +15,7 @@ import { publicComment } from "./public-condition";
 const FORUM_READS_MAX_IDS = 100;
 
 export const zodTopicIds = z
-  .array(z.number().int().positive())
+  .array(z.number().int().positive().max(CONTENT_SERIAL_MAX))
   .min(1)
   .max(FORUM_READS_MAX_IDS);
 

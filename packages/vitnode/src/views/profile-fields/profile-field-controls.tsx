@@ -177,6 +177,99 @@ export const profileFieldChanges = (
       }),
   );
 
+const FieldMarks = ({ field }: { field: ProfileFieldFormField }) => {
+  const t = useTranslations("core.profile_fields");
+
+  return (
+    <span className="flex items-center gap-1.5">
+      {field.missing ? (
+        <Badge variant="warning">
+          <WarningCircleIcon aria-hidden weight="duotone" />
+          {t("missing")}
+        </Badge>
+      ) : null}
+      <ProfileFieldAudienceBadge audience={field.audience} />
+    </span>
+  );
+};
+
+type FieldControlProps = ItemAutoFormComponentProps & {
+  description: string | undefined;
+  label: string;
+};
+
+/** A date or a whole number, with the label in place while its control loads. */
+const LazyFieldControl = ({
+  field: definition,
+  props,
+}: {
+  field: ProfileFieldFormField;
+  props: FieldControlProps;
+}) => {
+  const isDate = definition.type === "date";
+
+  return (
+    <Suspense
+      fallback={
+        <>
+          <AutoFormLabel
+            isOptional={!definition.required}
+            labelRight={props.labelRight}
+          >
+            {props.label}
+          </AutoFormLabel>
+          <Skeleton className={isDate ? "h-10 w-full" : "h-10 w-48"} />
+          {props.description && (
+            <AutoFormDesc>{props.description}</AutoFormDesc>
+          )}
+        </>
+      }
+    >
+      {isDate ? (
+        <AutoFormDatePicker {...props} />
+      ) : (
+        <AutoFormNumber
+          {...props}
+          max={definition.settings.maxValue ?? undefined}
+          min={definition.settings.minValue ?? undefined}
+          step={1}
+        />
+      )}
+    </Suspense>
+  );
+};
+
+const ChoiceFieldControl = ({
+  field: definition,
+  props,
+}: {
+  field: ProfileFieldFormField;
+  props: FieldControlProps;
+}) => {
+  const t = useTranslations("core.profile_fields");
+  const locale = useLocale();
+  const options = (definition.settings.options ?? []).map(option => ({
+    label:
+      resolveProfileFieldText(option.label, locale) +
+      (option.archived ? ` (${t("archived_option")})` : ""),
+    value: option.id,
+  }));
+  const choice = {
+    ...props,
+    labels: options,
+    otherProps: {
+      ...props.otherProps,
+      enum: options.map(option => option.value),
+    },
+  };
+
+  return definition.type === "multiselect" ? (
+    <AutoFormCombobox {...choice} multiple />
+  ) : (
+    <AutoFormCombobox {...choice} showClear={!definition.required} />
+  );
+};
+
 const FieldControl = ({
   field: definition,
   props,
@@ -184,43 +277,14 @@ const FieldControl = ({
   field: ProfileFieldFormField;
   props: ItemAutoFormComponentProps;
 }) => {
-  const t = useTranslations("core.profile_fields");
   const locale = useLocale();
-  const label = resolveProfileFieldText(definition.label, locale);
-  const description =
-    resolveProfileFieldText(definition.description, locale) || undefined;
-  const labelRight = (
-    <span className="flex items-center gap-1.5">
-      {definition.missing ? (
-        <Badge variant="warning">
-          <WarningCircleIcon aria-hidden weight="duotone" />
-          {t("missing")}
-        </Badge>
-      ) : null}
-      <ProfileFieldAudienceBadge audience={definition.audience} />
-    </span>
-  );
-  const shared = {
+  const shared: FieldControlProps = {
     ...props,
-    description,
-    label,
-    labelRight,
+    description:
+      resolveProfileFieldText(definition.description, locale) || undefined,
+    label: resolveProfileFieldText(definition.label, locale),
+    labelRight: <FieldMarks field={definition} />,
     otherProps: { ...props.otherProps, isOptional: !definition.required },
-  };
-  const options = (definition.settings.options ?? []).map(option => ({
-    label:
-      resolveProfileFieldText(option.label, locale) +
-      (option.archived ? ` (${t("archived_option")})` : ""),
-    value: option.id,
-  }));
-
-  const choice = {
-    ...shared,
-    labels: options,
-    otherProps: {
-      ...shared.otherProps,
-      enum: options.map(option => option.value),
-    },
   };
 
   switch (definition.type) {
@@ -228,41 +292,10 @@ const FieldControl = ({
       return <AutoFormSwitch {...shared} />;
     case "date":
     case "integer":
-      return (
-        <Suspense
-          fallback={
-            <>
-              <AutoFormLabel
-                isOptional={!definition.required}
-                labelRight={labelRight}
-              >
-                {label}
-              </AutoFormLabel>
-              <Skeleton
-                className={
-                  definition.type === "date" ? "h-10 w-full" : "h-10 w-48"
-                }
-              />
-              {description && <AutoFormDesc>{description}</AutoFormDesc>}
-            </>
-          }
-        >
-          {definition.type === "date" ? (
-            <AutoFormDatePicker {...shared} />
-          ) : (
-            <AutoFormNumber
-              {...shared}
-              max={definition.settings.maxValue ?? undefined}
-              min={definition.settings.minValue ?? undefined}
-              step={1}
-            />
-          )}
-        </Suspense>
-      );
+      return <LazyFieldControl field={definition} props={shared} />;
     case "multiselect":
-      return <AutoFormCombobox {...choice} multiple />;
     case "select":
-      return <AutoFormCombobox {...choice} showClear={!definition.required} />;
+      return <ChoiceFieldControl field={definition} props={shared} />;
     case "textarea":
       return (
         <AutoFormTextarea

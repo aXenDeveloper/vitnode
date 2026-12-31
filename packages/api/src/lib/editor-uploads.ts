@@ -328,7 +328,7 @@ export const storeEditorUpload = async (
           visibility === "private"
             ? session === "admin"
               ? contentPrivateAdminFileUrl(stored.id)
-              : `${CONFIG.api.origin.replace(/\/$/, "")}/api/@vitnode/core/users/files/${stored.id}/download?inline=true`
+              : `${CONFIG.api.origin}/api/@vitnode/core/users/files/${stored.id}/download?inline=true`
             : stored.url,
         width: stored.dimensions?.width ?? null,
       },

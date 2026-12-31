@@ -6,6 +6,7 @@ import { pageLayoutUpdatedEvent } from "@/events/pages";
 import { assertStaffPermission } from "@/lib/check-staff-permission";
 import { invalidatePageCacheTags } from "@/lib/page-cache";
 import { buildRoute } from "@/lib/route";
+import { jsonBody } from "@/modules/openapi";
 
 import {
   canonicalPageLayoutZones,
@@ -13,7 +14,7 @@ import {
   pageLayoutTag,
   pageLayoutPayload,
   parsePageLayoutZones,
-  requireEditablePageZone,
+  quoted,
   savePageLayout,
 } from "../lib/page-layout";
 import { jsonResponse, zodZones } from "../page-layout.schema";
@@ -23,9 +24,6 @@ const saveBody = z.object({
   pageId: z.string().min(1).max(EDITABLE_PAGE_ID_MAX_LENGTH),
   zones: zodZones,
 });
-
-const quoted = (values: readonly string[]): string =>
-  values.map(value => JSON.stringify(value)).join(", ");
 
 export const buildUpdatePageLayoutRoute = <P extends string>({
   pluginId,
@@ -39,9 +37,7 @@ export const buildUpdatePageLayoutRoute = <P extends string>({
       path: "/layout",
       description:
         "Save the zones of one registered page. Gated on that page's own moderator permission, and answers with the canonical stored value of the submitted zones only. `expectedZones` carries, for each submitted zone, the value the editor started from: a zone whose stored value moved since then is a 409 and nothing is written, while two people editing different zones of the same page both succeed.",
-      request: {
-        body: { content: { "application/json": { schema: saveBody } } },
-      },
+      request: { body: jsonBody(saveBody) },
       responses: {
         200: jsonResponse("The submitted zones, as stored"),
         409: {
@@ -82,8 +78,6 @@ export const buildUpdatePageLayoutRoute = <P extends string>({
           message: `A save carries, for every zone it writes, the value it expects to be replacing. This one writes ${quoted(submitted)} and expects ${quoted(expected)}. Without a baseline for each zone the server cannot tell an edit from an overwrite of somebody else's work, so nothing was stored.`,
         });
       }
-
-      for (const zoneId of submitted) requireEditablePageZone(page, zoneId);
 
       const zones = parsePageLayoutZones({ page, zones: body.zones });
       const expectedZones = canonicalPageLayoutZones({

@@ -195,6 +195,8 @@ export const withContentTagsStore = (
         itemId,
         withoutTags(patch),
       );
+      // One connection: a transaction runs its queries in order anyway.
+      // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
       const tags = await prepareTags(tx, itemId, patch);
       if (!tags) return collections;
 

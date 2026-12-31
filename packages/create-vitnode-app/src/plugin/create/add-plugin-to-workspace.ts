@@ -69,13 +69,15 @@ const isVitNodeHost = async (
   }
 };
 
+/** Returns the `package.json` files it could not read or write. */
 export const addPluginToWorkspace = async ({
   packageManager,
   pluginName,
   pluginPath,
   rootPath,
-}: AddPluginToWorkspaceArgs) => {
+}: AddPluginToWorkspaceArgs): Promise<string[]> => {
   const packageJsonFiles = await findPackageJsonFiles(rootPath);
+  const failed: string[] = [];
 
   const pluginParentDir = dirname(pluginPath);
 
@@ -111,7 +113,9 @@ export const addPluginToWorkspace = async ({
 
       await writeJson(packageJsonPath, pkg);
     } catch {
-      // Skip files that can't be read or parsed
+      failed.push(packageJsonPath);
     }
   }
+
+  return failed;
 };

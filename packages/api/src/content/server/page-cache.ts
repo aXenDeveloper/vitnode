@@ -338,7 +338,11 @@ export const expireContentReads = async (
   };
 };
 
-const logFailure = async (c: Context, message: string): Promise<void> => {
+/** Logs without ever throwing: the logger writes to the database too. */
+export const logFailure = async (
+  c: Context,
+  message: string,
+): Promise<void> => {
   try {
     await c.get("log").error(message);
   } catch {

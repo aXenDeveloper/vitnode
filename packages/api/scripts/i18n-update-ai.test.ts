@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   applyTranslations,
@@ -43,13 +43,12 @@ describe("collectUntranslated", () => {
     expect(collectUntranslated(english, target)).toEqual([]);
   });
 
-  it("collects a missing target leaf via its undefined value", () => {
-    // `undefined !== "Save"`, so a key the target lacks is not collected here;
-    // reconcileTree runs first in the command to seed it with English.
+  it("collects a missing key only once it is seeded with English", () => {
+    // The command runs reconcileTree first, which seeds it.
     const english = { a: "Save" };
-    const seeded = { a: "Save" };
 
-    expect(collectUntranslated(english, seeded)).toEqual([
+    expect(collectUntranslated(english, {})).toEqual([]);
+    expect(collectUntranslated(english, { a: "Save" })).toEqual([
       { path: ["a"], source: "Save" },
     ]);
   });
@@ -85,7 +84,6 @@ describe("applyTranslations", () => {
     ]);
 
     expect(result).toEqual({ core: { greeting: "Cześć", save: "Zapisz" } });
-    // Original untouched.
     expect(tree).toEqual({ core: { greeting: "Hello", save: "Zapisz" } });
   });
 
@@ -108,21 +106,30 @@ describe("applyTranslations", () => {
 });
 
 describe("mapPool", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("returns results in input order regardless of finish order", async () => {
     // The first item is the slowest, yet its result stays at index 0.
-    const results = await mapPool([30, 5, 15], 3, async ms => {
+    const results = mapPool([30, 5, 15], 3, async ms => {
       await delay(ms);
 
       return ms * 2;
     });
+    await vi.runAllTimersAsync();
 
-    expect(results).toEqual([60, 10, 30]);
+    expect(await results).toEqual([60, 10, 30]);
   });
 
   it("never runs more than `concurrency` workers at once", async () => {
     let active = 0;
     let peak = 0;
-    await mapPool([1, 2, 3, 4, 5, 6, 7, 8], 3, async () => {
+    const results = mapPool([1, 2, 3, 4, 5, 6, 7, 8], 3, async () => {
       active += 1;
       peak = Math.max(peak, active);
       await delay(5);
@@ -130,8 +137,10 @@ describe("mapPool", () => {
 
       return null;
     });
+    await vi.runAllTimersAsync();
+    await results;
 
-    expect(peak).toBeLessThanOrEqual(3);
+    expect(peak).toBe(3);
   });
 
   it("handles an empty item list", async () => {

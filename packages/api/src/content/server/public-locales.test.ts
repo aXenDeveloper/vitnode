@@ -166,7 +166,7 @@ describe("contentPublicLocaleStates", () => {
       7,
     );
 
-    expect(states.every(state => !state.isPublic)).toBe(true);
+    expect(states.map(state => state.isPublic)).toEqual([false, false, false]);
   });
 
   it("keeps a withdrawn locale's slug, so its page can still be expired", async () => {

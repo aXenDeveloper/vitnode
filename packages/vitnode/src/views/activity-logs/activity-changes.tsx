@@ -1,5 +1,6 @@
 import {
   ArrowSquareOutIcon,
+  ClockCounterClockwiseIcon,
   FunnelIcon,
   LockIcon,
 } from "@phosphor-icons/react/ssr";
@@ -8,8 +9,11 @@ import { useTranslations } from "use-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 
 import type { ActivityDetail } from "./activity-query";
+
+import { ActivityRequestError } from "./activity-query";
 
 /** A recorded JSON value as text: strings as they are, anything else as JSON. */
 export const formatActivityValue = (value: unknown): string =>
@@ -130,6 +134,38 @@ export const ActivityEntryActions = ({
         </Button>
       ) : null}
     </>
+  );
+};
+
+/** Shown in place of an entry that did not load. A missing one gets no retry. */
+export const ActivityDetailError = ({
+  error,
+  onRetry,
+}: {
+  error: unknown;
+  onRetry: () => void;
+}) => {
+  const t = useTranslations("core.activity_logs");
+  const tError = useTranslations("core.global.errors");
+
+  if (
+    error instanceof ActivityRequestError &&
+    (error.status === 403 || error.status === 404)
+  ) {
+    return (
+      <p className="text-muted-foreground text-sm leading-relaxed" role="alert">
+        {t("detail.not_found")}
+      </p>
+    );
+  }
+
+  return (
+    <LoadErrorEmpty
+      description={t("error_desc")}
+      icon={<ClockCounterClockwiseIcon aria-hidden="true" />}
+      retry={{ label: tError("try_again"), onClick: onRetry, size: "sm" }}
+      title={t("error_title")}
+    />
   );
 };
 

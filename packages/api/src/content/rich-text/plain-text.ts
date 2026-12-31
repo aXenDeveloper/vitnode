@@ -16,6 +16,16 @@ export interface RichTextPlainTextOptions {
 
 const OMIT_SPOILERS: RichTextPlainTextOptions = { spoilers: "omit" };
 
+const INLINE_NODES: ReadonlySet<string> = new Set([
+  "emoji",
+  "hardBreak",
+  "mention",
+  "text",
+]);
+
+const hasInlineContent = (content: readonly RichTextNode[]): boolean =>
+  content.some(child => INLINE_NODES.has(child.type));
+
 const inlineText = (node: RichTextNode): string => {
   switch (node.type) {
     case "emoji": {
@@ -55,7 +65,7 @@ const textOf = (
   const { content } = node;
   if (!Array.isArray(content) || !content.length) return inlineText(node);
 
-  const inline = content.some(child => child.type === "text");
+  const inline = hasInlineContent(content);
   const separator = node.type === "tableRow" ? " " : "\n";
   let text = "";
   for (const child of content) {
@@ -94,11 +104,7 @@ export const richTextPreview = (
   limit: number,
 ): string => {
   const blocks = doc?.content;
-  if (
-    !Array.isArray(blocks) ||
-    !blocks.length ||
-    blocks.some(child => child.type === "text")
-  ) {
+  if (!Array.isArray(blocks) || !blocks.length || hasInlineContent(blocks)) {
     return richTextToPlainText(doc, OMIT_SPOILERS)
       .replace(/\s+/g, " ")
       .slice(0, limit);

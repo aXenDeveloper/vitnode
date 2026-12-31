@@ -180,13 +180,12 @@ describe("namespace collisions", () => {
     ).toThrow(/claimed by both/);
   });
 
-  it("derives a namespace from the plugin id alone, never from where it is installed", () => {
-    const one = createBlockRegistry([source("@vitnode/blog", ["hero"])]);
-    const two = createBlockRegistry([source("@vitnode/blog", ["hero"])]);
+  it("derives a namespace from the plugin id alone", () => {
+    const registry = createBlockRegistry([source("@vitnode/blog", ["hero"])]);
 
-    expect(one.all().map(entry => entry.type)).toStrictEqual(
-      two.all().map(entry => entry.type),
-    );
+    expect(registry.all().map(entry => entry.type)).toStrictEqual([
+      "blog:hero",
+    ]);
   });
 });
 

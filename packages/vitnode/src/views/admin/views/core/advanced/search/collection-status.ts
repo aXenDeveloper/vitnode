@@ -31,7 +31,7 @@ export const getCollectionIndexedCount = (
 ): number =>
   // Both optional, because this also reads responses from an API that predates
   // the per-language breakdown: no languages reported is the single-language
-  // case, which is what it always was.
+  // case.
   (collection.languages?.length ?? 0) > 0
     ? (collection.documents ?? collection.indexed)
     : collection.indexed;

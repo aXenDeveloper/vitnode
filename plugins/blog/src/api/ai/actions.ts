@@ -69,7 +69,10 @@ const translateFieldAiAction = defineAiAction({
   output: "text",
   outputSchema: z.string().min(1),
   parseText: (text, input) => {
-    if (input.format === "text") return unquote(text);
+    if (input.format === "text") {
+      // Quotes the source opens with belong to the translation too.
+      return /^["“„']/u.test(input.text) ? text.trim() : unquote(text);
+    }
     const translated = text.trim();
     assertSameHtmlStructure(translateSource(input).text, translated);
 

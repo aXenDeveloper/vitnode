@@ -140,9 +140,9 @@ const VersionRow = ({ row }: { row: VisibleRow }) => {
 };
 
 /**
- * The member's Terms of Service: whether they are cleared, and for every
- * announced version whether they accepted it (when, in which language and
- * where) or still have to. Needs `legal:can_view_records`.
+ * The member's Terms of Service: whether they are cleared, and the versions of
+ * `visibleTermsRows` with when and in which language they accepted each. Needs
+ * `legal:can_view_records`.
  */
 export const UserTermsCard = ({
   adminUserId,

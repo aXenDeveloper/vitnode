@@ -60,6 +60,7 @@ interface LoadedDoc<TConnection> {
   persistTimer: ReturnType<typeof setTimeout> | undefined;
   ref: ContentLiveDocRef;
   room: string;
+  saving: Promise<void>;
   seeder: null | string;
   sizeUpperBound: number;
   store: ContentDocumentStore;
@@ -164,6 +165,7 @@ export const createContentDocuments = <TConnection>({
         persistTimer: undefined,
         ref,
         room,
+        saving: Promise.resolve(),
         seeder: null,
         sizeUpperBound: state?.byteLength ?? 0,
         store,
@@ -186,10 +188,8 @@ export const createContentDocuments = <TConnection>({
   const needsPersist = (entry: LoadedDoc<TConnection>): boolean =>
     entry.dirty && !isEmptyDoc(entry.doc);
 
-  const persist = async (entry: LoadedDoc<TConnection>): Promise<void> => {
-    clearTimeout(entry.persistTimer);
-    entry.persistTimer = undefined;
-    if (!needsPersist(entry)) return;
+  const save = async (entry: LoadedDoc<TConnection>): Promise<void> => {
+    if (docs.get(entry.room) !== entry || !needsPersist(entry)) return;
 
     entry.dirty = false;
     try {
@@ -202,6 +202,17 @@ export const createContentDocuments = <TConnection>({
       entry.dirty = true;
       logError("Content document persist error:", error);
     }
+  };
+
+  /**
+   * One save at a time, so an older state never lands over a newer one and no
+   * document is unloaded while a save that may still fail is on its way.
+   */
+  const persist = async (entry: LoadedDoc<TConnection>): Promise<void> => {
+    clearTimeout(entry.persistTimer);
+    entry.persistTimer = undefined;
+    entry.saving = entry.saving.then(async () => await save(entry));
+    await entry.saving;
   };
 
   const schedulePersist = (entry: LoadedDoc<TConnection>): void => {
@@ -510,7 +521,8 @@ export const createContentDocuments = <TConnection>({
 
       return patched;
     },
-    resetRecord: (room: ContentLiveRoomRef): void => {
+    resetRecord: async (room: ContentLiveRoomRef): Promise<void> => {
+      const saving: Promise<void>[] = [];
       for (const entry of [...docs.values()]) {
         if (!sameContentLiveRoom(entry.ref, room)) continue;
         for (const [clientId, member] of entry.members) {
@@ -518,7 +530,10 @@ export const createContentDocuments = <TConnection>({
         }
         entry.members.clear();
         unload(entry);
+        saving.push(entry.saving);
       }
+      // A save already on its way would write the deleted copy back.
+      await Promise.all(saving);
     },
     retrySeeding: async (): Promise<void> => {
       await Promise.all(

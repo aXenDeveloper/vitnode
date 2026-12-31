@@ -139,17 +139,14 @@ describe("resolveContentTagSlugs", () => {
 });
 
 describe("merging", () => {
-  it.each([["into itself", (a: number) => ({ sourceId: a, targetId: a })]])(
-    "refuses a merge %s",
-    async (_name, args) => {
-      const { db } = vocabulary();
-      const tag = await create(db, "Espresso");
+  it("refuses a merge into itself", async () => {
+    const { db } = vocabulary();
+    const tag = await create(db, "Espresso");
 
-      await expect(
-        startContentTagMerge(db, args(tag.id)),
-      ).rejects.toMatchObject({ code: "TAG_INVALID_MERGE" });
-    },
-  );
+    await expect(
+      startContentTagMerge(db, { sourceId: tag.id, targetId: tag.id }),
+    ).rejects.toMatchObject({ code: "TAG_INVALID_MERGE" });
+  });
 
   it("refuses a second merge of the same tag and a merge into a merged one", async () => {
     const { db } = vocabulary();

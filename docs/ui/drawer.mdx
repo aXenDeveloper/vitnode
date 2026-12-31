@@ -14,6 +14,12 @@ icon: Rows
       type: 'bottom | top | left | right',
       default: 'bottom',
     },
+    indent: {
+      description:
+        'Shrinks the page behind the open drawer. Works on public pages, whose layout has a `DrawerIndent`.',
+      type: 'boolean',
+      default: 'true for bottom drawers',
+    },
     children: {
       description:
         'Drawer content: a `DrawerHeader` with a `DrawerTitle` and an optional `DrawerDescription`, your content, then a `DrawerFooter`.',

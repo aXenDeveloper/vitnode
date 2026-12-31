@@ -35,6 +35,10 @@ const choice = (sourceId: string, values: object = {}) => ({
   sourceId,
   ...values,
 });
+const select = (options: object[]) => ({
+  settings: { options },
+  type: "select",
+});
 const website = {
   audience: "public",
   categoryId: 1,
@@ -187,10 +191,6 @@ describe("a profile field of another system", () => {
     expect(world.rows(core_profile_fields).at(-1)).toMatchObject({ type });
   });
 
-  const select = (options: unknown) => ({
-    settings: { options },
-    type: "select",
-  });
   it.each<[string, string, null | string, object]>([
     // Nothing about access has a default.
     ...(
@@ -506,10 +506,5 @@ describe("an old answer", () => {
         fieldId,
       ]);
     });
-  });
-
-  const select = (options: object[]) => ({
-    settings: { options },
-    type: "select",
   });
 });

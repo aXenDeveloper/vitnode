@@ -65,7 +65,7 @@ The token lasts 10 minutes and works once. An expired or reused token returns `4
 
 1. The request is claimed. From here on it can't be cancelled, and one that was cancelled first is skipped.
 2. Every session of the account is revoked.
-3. Each file the member uploaded is deleted from storage. A file that live content still shows is kept and counted as **files kept** on the request.
+3. Each file the member uploaded is deleted from storage. A file that live content still shows is kept and counted on the request.
 4. In one database transaction:
    - each plugin's `personalData.erase` runs,
    - core removes the member's name (recorded renames included) and IP from activity logs and deletes their debug logs,

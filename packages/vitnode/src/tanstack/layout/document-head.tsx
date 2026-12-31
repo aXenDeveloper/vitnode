@@ -26,8 +26,9 @@ const HeadTag = ({
   isDataScript(tag) && typeof tag.children === "string" ? (
     <script
       {...tag.attrs}
+      // The router escapes its JSON-LD; the rest is what route `head`s wrote.
       // oxlint-disable-next-line react/no-danger
-      dangerouslySetInnerHTML={{ __html: tag.children }}
+      dangerouslySetInnerHTML={{ __html: tag.children }} // react-doctor-disable-line react-doctor/dangerous-html-sink
       suppressHydrationWarning
     />
   ) : (

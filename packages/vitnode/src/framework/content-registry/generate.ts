@@ -26,10 +26,6 @@ import type { ContentFrontendPluginSource } from '${TYPES_SPECIFIER}'
 import { buildContentFrontendRegistry, setContentFrontendRegistry } from '${RUNTIME_SPECIFIER}'
 `;
 
-/**
- * Written into the generated file, which is what somebody opens when a content
- * type's AdminCP screen is missing.
- */
 const BODY_DOC = `
 
 export const pluginContentTypes`;

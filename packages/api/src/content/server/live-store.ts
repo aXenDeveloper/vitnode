@@ -14,12 +14,14 @@ import {
   core_content_field_locks,
 } from "../../database/content-drafts";
 import { core_users } from "../../database/users";
+import { describeError } from "../../lib/error-details";
 import { contentIdFromKey, contentIdKey } from "../ids";
 import {
   CONTENT_FIELD_LOCK_LEASE_MS,
   CONTENT_LIVE_SHARED_LOCALE,
   CONTENT_LIVE_STALE_DAYS,
 } from "../live/protocol";
+import { logContentFailure } from "./effects-log";
 import { findContentLanguage } from "./language-resolver";
 import { broadcastContentLive } from "./live/broadcast";
 import { onContentLiveReset, onContentLiveUserLeft } from "./live/hooks";
@@ -313,8 +315,10 @@ export const commitContentDrafts = async (
       broadcastContentLive(room, { room, type: "committed" });
     }
   } catch (error) {
-    // oxlint-disable-next-line no-console
-    console.error("Content draft commit failed:", error);
+    await logContentFailure(
+      c,
+      `[content-live] ${room.contentTypeId} ${contentIdKey(room.itemId)}: the saved shared draft was not removed (${describeError(error)}).`,
+    );
   }
 };
 
@@ -358,6 +362,8 @@ const staleTranslationVersions = async (
   for (const locale of new Set(
     locales.map(code => code.trim().toLowerCase()),
   )) {
+    // One list, read once per request: only the first locale waits.
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
     const language = await findContentLanguage(c, locale);
     if (language) languageIds.set(language.id, locale);
   }

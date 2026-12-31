@@ -186,10 +186,12 @@ export const LightboxDialog = ({
   React.useEffect(() => {
     if (!emblaApi || shouldReduceMotion) return;
     tweenSlides(emblaApi);
-    emblaApi.on("scroll", tweenSlides).on("reInit", tweenSlides);
+    emblaApi.on("scroll", tweenSlides);
+    emblaApi.on("reInit", tweenSlides);
 
     return () => {
-      emblaApi.off("scroll", tweenSlides).off("reInit", tweenSlides);
+      emblaApi.off("scroll", tweenSlides);
+      emblaApi.off("reInit", tweenSlides);
     };
   }, [emblaApi, shouldReduceMotion]);
 
@@ -244,6 +246,8 @@ export const LightboxDialog = ({
             )}
             data-slot="lightbox"
             onKeyDown={event => {
+              // Browser zoom and history shortcuts keep working.
+              if (event.altKey || event.ctrlKey || event.metaKey) return;
               if (event.key === "ArrowLeft") go(selected - 1);
               else if (event.key === "ArrowRight") go(selected + 1);
               else if (event.key === "+" || event.key === "=") {

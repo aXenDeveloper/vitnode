@@ -8,8 +8,8 @@ const MAX_SIZE = 8;
 /**
  * A request object that quacks like a `Request` but is not one - like the
  * objects TanStack Start's server hands the API. `new Request(it, init)` reads
- * it as a URL string and throws, which is what turned hono's `bodyLimit` into a
- * `500` for every request without a `Content-Length`.
+ * it as a URL string and throws, which turns hono's `bodyLimit` into a `500`
+ * for every request without a `Content-Length`.
  */
 const toForeignRequest = (request: Request) => ({
   body: request.body,

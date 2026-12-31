@@ -241,6 +241,7 @@ const FollowersBody = ({
   const query = useInfiniteQuery({
     ...contentFollowersQueryOptions({ config, userId }),
     enabled: open,
+    refetchOnMount: true,
   });
 
   if (query.isPending) {

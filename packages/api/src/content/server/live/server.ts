@@ -470,7 +470,7 @@ export const createContentLiveServer = ({
         return;
       }
       const reset = resetSchema.safeParse(data);
-      if (reset.success) documents.resetRecord(reset.data.room);
+      if (reset.success) void documents.resetRecord(reset.data.room);
     },
     /**
      * Marks the files deleted in every document loaded here and relays the
@@ -491,7 +491,7 @@ export const createContentLiveServer = ({
       c: Context;
       room: ContentLiveRoomRef;
     }): Promise<void> => {
-      documents.resetRecord(room);
+      await documents.resetRecord(room);
       await createStore(c).deleteRecord(room);
     },
     presence,

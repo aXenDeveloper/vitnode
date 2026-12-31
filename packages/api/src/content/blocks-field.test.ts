@@ -37,14 +37,14 @@ const latestPostsBlock = defineBlockSchema({
   id: "latest-posts",
 });
 
-beforeAll(() => {
+beforeAll(() =>
   setDefaultBlockRegistry(
     createBlockRegistry([
       { pluginId: "@vitnode/core", blocks: [heroBlock], namespace: "core" },
       { pluginId: "@vitnode/blog", blocks: [latestPostsBlock] },
     ]),
-  );
-});
+  ),
+);
 
 const pageContentType = defineContentType({
   id: "test.page",

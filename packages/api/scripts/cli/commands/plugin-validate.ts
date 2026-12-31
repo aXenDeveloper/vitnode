@@ -149,6 +149,8 @@ export const runPluginValidateCommand = async (
       continue;
     }
 
+    // One plugin at a time, so its checks print under its own heading.
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
     const result = await validatePlugin(target.root, {
       importModule: deps.importModule,
     });

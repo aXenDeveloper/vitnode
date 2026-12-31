@@ -22,7 +22,7 @@ On the client, `useAdminPasskeySignInAction` from `@vitnode/core/tanstack/admin`
 1. `POST /api/@vitnode/core/users/passkeys/admin-sign-in/options` requires user verification, omits `allowCredentials` and sets an HttpOnly challenge cookie.
 2. The browser asks the authenticator for an assertion.
 3. `POST /api/@vitnode/core/users/passkeys/admin-sign-in` consumes the single-use challenge, verifies the assertion against the configured origins and RP ID, and finds the account from the credential.
-4. The server checks current AdminCP access across primary and secondary roles, then sets the AdminCP cookie. Revoking access ends the session on its next request.
+4. The server checks current AdminCP access across primary and secondary roles, then sets the AdminCP cookie. It answers `401 mfa_required` instead when the account still needs a [second factor](/docs/dev/working-with-users/two-factor), such as when passkeys don't count as two factors. Revoking access ends the session on its next request.
 
 ## Sessions stay separate
 
@@ -46,6 +46,7 @@ A transport registered with `setAuthTransport` must also implement `startAdminPa
 | Status | Code                     | Route                            |
 | ------ | ------------------------ | -------------------------------- |
 | `400`  | `invalid_challenge`      | `/admin-sign-in`                 |
+| `401`  | `mfa_required`           | `/admin-sign-in`                 |
 | `403`  | `verification_failed`    | `/admin-sign-in`                 |
 | `403`  | `not_staff`              | `/admin-sign-in`                 |
 | `403`  | `admin_session_required` | `/register/options`, `/register` |

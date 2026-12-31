@@ -47,17 +47,22 @@ export const LEGAL_DELIVERY_MAX_ATTEMPTS = 5;
 export const LEGAL_DELIVERY_LEASE_MS = 10 * 60 * 1000;
 
 /**
- * The provider idempotency key of one member's notice of one version. The
- * same key is sent on every retry, so providers that honour keys (Resend)
- * drop a duplicate. Providers that ignore them (SMTP) can send twice if a
- * worker crashes after the provider accepted the message and before the
- * outcome was saved; the delivery row then shows `attempted` until its lease
- * ends and it is retried.
+ * The provider idempotency key of one delivery. The same key is sent on every
+ * retry, so providers that honour keys (Resend) drop a duplicate. A campaign
+ * that starts over writes new deliveries, and their keys differ. Providers
+ * that ignore keys (SMTP) can send twice if a worker crashes after the provider
+ * accepted the message and before the outcome was saved; the delivery row then
+ * shows `attempted` until its lease ends and it is retried.
  */
-export const legalDeliveryIdempotencyKey = (
-  versionId: number,
-  userId: number,
-) => `vitnode-legal-${String(versionId)}-${String(userId)}`;
+export const legalDeliveryIdempotencyKey = ({
+  id,
+  userId,
+  versionId,
+}: {
+  id: number;
+  userId: number;
+  versionId: number;
+}) => `vitnode-legal-${String(versionId)}-${String(userId)}-${String(id)}`;
 
 /**
  * Who qualifies for a campaign: every account that existed when the version
@@ -369,10 +374,7 @@ export const sendLegalCampaignBatch = async (
           },
         });
         const sent = await email.deliver(built, {
-          idempotencyKey: legalDeliveryIdempotencyKey(
-            versionId,
-            delivery.userId,
-          ),
+          idempotencyKey: legalDeliveryIdempotencyKey(delivery),
         });
         patch = {
           lastError: null,

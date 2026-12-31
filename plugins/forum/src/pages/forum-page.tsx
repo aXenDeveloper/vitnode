@@ -98,8 +98,9 @@ const loadForum = async (
           feedInfiniteQueryOptions({ ...search, forumId: container.id }),
         )
       : Promise.resolve(null),
-    // Shared with /forum and cached: the header's counts and cover.
-    queryClient.query(forumStatsQueryOptions()),
+    // Shared with /forum and cached: the header's counts and cover. A failed
+    // read only costs those.
+    queryClient.query(forumStatsQueryOptions()).catch(() => null),
     // Without subforums the sidebar lists every forum, as on /forum. A failed
     // read only costs that list.
     children.length > 0
@@ -114,9 +115,9 @@ const loadForum = async (
   // The cache serves every forum. Only the listed ones are rendered or hydrated.
   const branch = new Set([...children, ...directory].map(forum => forum.id));
   branch.add(container.id);
-  const branchStats = forumStats
-    .filter(item => branch.has(item.forumId))
-    .map(forumTreeStats);
+  const branchStats =
+    forumStats?.filter(item => branch.has(item.forumId)).map(forumTreeStats) ??
+    null;
   return {
     ancestors: ancestors.map(({ id, name, slug }) => ({ id, name, slug })),
     canRead,
@@ -128,7 +129,7 @@ const loadForum = async (
     translations: feed
       ? await loadFeedTranslations(queryClient, {
           locale,
-          stats: branchStats,
+          stats: branchStats ?? [],
           topics: feed.pages.flatMap(page => page.topics),
         })
       : null,
@@ -227,24 +228,24 @@ const ForumHeader = ({
 }: {
   canRead: boolean;
   container: ForumPageData["container"];
-  stats: ReadonlyMap<number, ForumTreeStats>;
+  /** `null` when the counts could not be loaded. */
+  stats: null | ReadonlyMap<number, ForumTreeStats>;
   subforums: ForumPageData["children"];
 }) => {
   const t = useTranslations("@vitnode/forum.forums");
-  const summary = forumBranchSummary(
-    { ...container, children: subforums },
-    stats,
-  );
+  const summary =
+    stats && forumBranchSummary({ ...container, children: subforums }, stats);
+  const cover = summary?.cover ?? null;
   return (
     <Card render={<header />} className="@container/forum-header">
       <CardContent className="p-0">
         <ForumCover
           className={cn(
             "rounded-t-lg",
-            summary.cover ? "h-32 md:h-44" : "h-20 md:h-24",
+            cover ? "h-32 md:h-44" : "h-20 md:h-24",
           )}
           color={forumColor(container)}
-          media={summary.cover}
+          media={cover}
         />
         <div className="relative -mt-10 flex min-w-0 flex-col gap-3 px-4 pb-4 sm:-mt-12 sm:px-6 sm:pb-6">
           <ForumIconTile
@@ -266,7 +267,7 @@ const ForumHeader = ({
                   {container.metadata.description}
                 </p>
               ) : null}
-              {canRead ? (
+              {canRead && summary ? (
                 <ForumCounts
                   comments={summary.comments}
                   topics={summary.topics}
@@ -347,7 +348,7 @@ const ForumPage = ({
     page;
   const hasSidebar = children.length > 0 || directory.length > 0;
   const parent = ancestors.at(-1);
-  const stats = indexBy(forumStats, item => item.forumId);
+  const stats = forumStats && indexBy(forumStats, item => item.forumId);
   return (
     <AutoTranslateScope initial={page.translations}>
       <PageWidgets page={forumPage}>

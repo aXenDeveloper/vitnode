@@ -283,14 +283,15 @@ export const forumStatsRoute = buildRoute({
 
       return {
         forumId,
-        latestTopic: newestTopic
-          ? {
-              id: newestTopic.id,
-              publishedAt: newestTopic.publishedAt,
-              slug: newestTopic.slug,
-              title: newestTopic.title,
-            }
-          : null,
+        latestTopic:
+          newestTopic && topicRow
+            ? {
+                id: newestTopic.id,
+                publishedAt: newestTopic.publishedAt,
+                slug: newestTopic.slug,
+                title: newestTopic.title,
+              }
+            : null,
         cover: media.find(item => item.kind === "image") ?? media[0] ?? null,
         lastPost,
         commentCount: commentCountOf.get(forumId) ?? 0,

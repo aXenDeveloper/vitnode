@@ -13,9 +13,9 @@ icon: DotsSixVertical
       description:
         'Called after a drop with every row id on the page in its new order. Reject to roll back.',
       required: true,
-      type: `(ids: number[], details: {
-        activeId: number;
-        overId: number;
+      type: `(ids: T['id'][], details: {
+        activeId: number | string;
+        overId: number | string;
         from: number;
         to: number;
       }) => void | Promise<void>`,

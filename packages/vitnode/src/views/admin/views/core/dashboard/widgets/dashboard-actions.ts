@@ -10,7 +10,7 @@ export interface DashboardActions {
     managed: string[];
     widgets: DashboardLayoutItem[];
   }) => Promise<DashboardMutationResult>;
-  /** Persist one widget's settings. The dialog refreshes the widget after. */
+  /** Persist one widget's settings. The panel refreshes the widget after. */
   saveWidgetSettings: (args: {
     settings: Record<string, unknown>;
     widgetId: string;

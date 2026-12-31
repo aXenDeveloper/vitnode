@@ -26,12 +26,12 @@ import {
   publicationColumns,
 } from "../../server/publication";
 import { resolveContentThreadRoot } from "../../server/thread-access";
-import { CONTENT_ACCESS_REQUIRED_CODE } from "../const";
 import { canAccessContentRecord } from "./decide";
 import { findContentFileOrigins } from "./file-origin";
 import { contentFileAccessAction, contentRecordHasFile } from "./files";
 import {
   CONTENT_ACCESS_PRIVATE_HEADERS,
+  contentAccessRequiredResponse,
   zodContentAccessRequired,
 } from "./http";
 import { contentAccessCondition } from "./source";
@@ -246,11 +246,7 @@ export const contentFileDownloadRoute = <
           model: accessModel,
         }))
       ) {
-        return c.json(
-          { accessRequired: true as const, code: CONTENT_ACCESS_REQUIRED_CODE },
-          403,
-          CONTENT_ACCESS_PRIVATE_HEADERS,
-        );
+        return contentAccessRequiredResponse(c);
       }
 
       return (

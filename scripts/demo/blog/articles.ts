@@ -458,14 +458,14 @@ Edycja: uczciwie mówiąc, jest tam „nie zasada”. Za szybko czytam.`,
       altPl: "Młynek ręczny na biurku obok filiżanki kawy",
     },
     title: "Five hand grinders under €150, tested for a month",
-    text: `I bought five hand grinders with my own money, used each one every morning for a week, and then made everyone at the meetup try them blind. Nobody paid for this review, and nobody will.
+    text: `I bought five hand grinders with my own money, used each one every morning for a week, and then had six members over to try them blind. Nobody paid for this review, and nobody will.
 
 ## How I tested
 
 - Same coffee for every grinder: a washed Colombian, medium roast
 - Filter and espresso grind for each, timed with a stopwatch
 - Grind consistency checked with a cheap sieve set, not a laser
-- Blind tasting with six members at the October meetup
+- Blind tasting with six members, at my kitchen table
 
 ## The results
 
@@ -497,9 +497,9 @@ Thirty seconds sounds trivial until it is 6 a.m. and you are grinding 18 g of a 
 
 ## The blind tasting
 
-> I picked Grinder B as my favourite cup, and I still do not believe it cost less than half of A.
+> I picked Grinder B as my favourite cup, and I still do not believe it is €40 cheaper than A.
 >
-> @sofia, at the meetup
+> @sofia, at the tasting
 
 Four of six tasters preferred A or C for espresso. For filter, B and A were a coin toss.
 
@@ -510,14 +510,14 @@ Four of six tasters preferred A or C for espresso. For filter, B and A were a co
 ![The test setup on my kitchen table](tastingBoard)`,
     pl: {
       title: "Pięć młynków ręcznych do 150 €, miesiąc testów",
-      text: `Kupiłem pięć młynków ręcznych za własne pieniądze, każdego używałem co rano przez tydzień, a potem na spotkaniu wszyscy próbowali kawy z nich w ciemno. Nikt nie zapłacił za tę recenzję i nikt nie zapłaci.
+      text: `Kupiłem pięć młynków ręcznych za własne pieniądze, każdego używałem co rano przez tydzień, a potem zaprosiłem sześć osób z forum, żeby spróbowały kawy z nich w ciemno. Nikt nie zapłacił za tę recenzję i nikt nie zapłaci.
 
 ## Jak testowałem
 
 - Ta sama kawa w każdym młynku: myta Kolumbia, średnio palona
 - W każdym mielenie do przelewu i do espresso, ze stoperem
 - Równość mielenia sprawdzona tanim zestawem sit, a nie laserem
-- Degustacja w ciemno z sześcioma osobami na październikowym spotkaniu
+- Degustacja w ciemno z sześcioma osobami, przy moim kuchennym stole
 
 ## Wyniki
 
@@ -551,7 +551,7 @@ Trzydzieści sekund brzmi jak nic, dopóki nie jest 6 rano, a ty mielisz 18 g ja
 
 > Za najlepszą uznałam kawę z młynka B i nadal nie wierzę, że jest o tyle tańszy od A.
 >
-> @sofia, na spotkaniu
+> @sofia, na degustacji
 
 Do espresso cztery z sześciu osób wolały A lub C. Do przelewu między B a A można było rzucać monetą.
 
@@ -561,7 +561,7 @@ Do espresso cztery z sześciu osób wolały A lub C. Do przelewu między B a A m
 
 ![Stanowisko testowe na moim kuchennym stole](tastingBoard)
 
-!warning **Aktualizacja, tydzień później:** młynek B znów jest w promocji, teraz za 89 €. Jeśli się wahasz, to rozstrzyga sprawę.`,
+!warning **Aktualizacja, kilka dni później:** młynek B znów jest w promocji, teraz za 89 €. Jeśli się wahasz, to rozstrzyga sprawę.`,
     },
     react: { like: 6, thanks: 4, wow: 1 },
     followers: ["leo", "priya", "ines"],
@@ -569,7 +569,7 @@ Do espresso cztery z sześciu osób wolały A lub C. Do przelewu między B a A m
       {
         after: 96,
         append:
-          "!warning **Update, a week later:** Grinder B is on sale again, now €89. If you were on the fence, that settles it.",
+          "!warning **Update, a few days later:** Grinder B is on sale again, now €89. If you were on the fence, that settles it.",
       },
     ],
     comments: [
@@ -620,7 +620,7 @@ Do espresso cztery z sześciu osób wolały A lub C. Do przelewu między B a A m
             by: "nadia",
             description: "Spam link in the comments of a review.",
           },
-          { by: "oliver", description: "Advertising, not a comment." },
+          { by: "jonas", description: "Advertising, not a comment." },
         ],
         warning: { reason: "spam" },
       },
@@ -633,10 +633,10 @@ Do espresso cztery z sześciu osób wolały A lub C. Do przelewu między B a A m
       },
       {
         by: "leo",
-        text: "Grinder B at €89 is in my basket. Thank you for saving me from E, it was the one I was about to buy.",
+        text: "Grinder B at €89 is going on my wish list. Thank you for saving me from E, it was the one I was about to buy.",
         translation: {
           locale: "pl",
-          text: `Młynek B za 89 € już w koszyku. Dzięki za uratowanie mnie przed E, właśnie jego miałem kupić.`,
+          text: `Młynek B za 89 € trafia na moją listę życzeń. Dzięki za uratowanie mnie przed E, właśnie jego miałem kupić.`,
         },
         react: { love: 2, like: 3 },
         wait: 110,
@@ -695,12 +695,12 @@ Next time a bag says "washed", picture the channels, the tanks and the people tu
 Rolnicy przynoszą zbiory pieszo, motocyklem albo na pace pickupa. Każdy worek jest ważony, a każdy rolnik dostaje zapłatę za wagę **i** za jakość.
 
 - Najwyższą cenę dostają tylko dojrzałe, czerwone owoce
-- Niedojrzałe i uszkodzone owoce są odbierane ręcznie
+- Niedojrzałe i uszkodzone owoce są odrzucane ręcznie
 - Każda dostawa jest zapisywana z nazwiskiem rolnika i działką
 
 ## 8:00, pulpowanie i fermentacja
 
-Owoce trafiają do maszyny, która zdziera skórkę i większość miąższu. To, co zostaje, czyli ziarna pokryte lepką warstwą zwaną *mucylagem*, leży w zbiornikach z wodą od 24 do 48 godzin.
+Owoce trafiają do maszyny, która zdziera skórkę i większość miąższu. To, co zostaje, czyli ziarna pokryte lepką warstwą zwaną *mucylagiem*, leży w zbiornikach z wodą od 24 do 48 godzin.
 
 > Smakujemy wodę. Kiedy się zmienia, kawa jest gotowa. Żaden zegar tego nie powie.
 >
@@ -720,7 +720,7 @@ Po fermentacji ziarna są myte w długich kanałach i rozkładane na podwyższon
 | Czas fermentacji | Kwasowość i czystość |
 | Powolne suszenie | Jak długo kawa zostaje świeża |
 
-Następnym razem, gdy na torebce zobaczysz „washed”, pomyśl o kanałach, zbiornikach i ludziach, którzy co godzinę przewracają ziarna. Stamtąd bierze się czysta, jasna filiżanka.`,
+Następnym razem, gdy na torebce zobaczysz „washed”, pomyśl o kanałach, zbiornikach i ludziach, którzy co godzinę przewracają ziarna. Stamtąd bierze się czysty, żywy smak.`,
     },
     react: { like: 5, love: 4, wow: 2 },
     followers: ["maya", "hana"],
@@ -855,7 +855,7 @@ fourSix(20); // 60, 120, 180, 240, 300 g
 ## Troubleshooting
 
 - **Drains too slowly** (past 4:00): grind coarser
-- **Drains too fast** (before 3:00): grind finer
+- **Drains too fast** (before 3:15): grind finer
 - **Tastes hollow**: your first two pours were probably too fast
 
 ![My morning pour-over setup](pourOverStation)
@@ -916,7 +916,7 @@ Oto ściągawka, która wisi u nas na lodówce:
 ## Gdy coś nie wychodzi
 
 - **Spływa za wolno** (ponad 4:00): zmiel grubiej
-- **Spływa za szybko** (przed 3:00): zmiel drobniej
+- **Spływa za szybko** (przed 3:15): zmiel drobniej
 - **Smakuje pusto**: pierwsze dwie porcje pewnie poszły za szybko
 
 ![Mój poranny zestaw do przelewu](pourOverStation)
@@ -1006,12 +1006,12 @@ Preinfuzji i mieszania nauczyliśmy się z tego filmu (po angielsku):
       alt: "Pouring a heart into a flat white",
       altPl: "Nalewanie serca na flat white",
     },
-    title: "Meet the members: Sofia's year of latte art",
+    title: "Meet the members: Sofia's latte art",
     text: `Every few weeks we sit down with a member whose posts we cannot stop looking at. First up: @sofia, whose latte art thread has more photos than the rest of the forum combined.
 
 ## How did it start?
 
-*A year ago I could not pour a heart. I bought a jug, a litre of milk a day, and promised myself I would post every attempt, good or bad.*
+*Two months ago I could not pour a heart. I bought a jug, a litre of milk a day, and promised myself I would post every attempt, good or bad.*
 
 ## What changed the most?
 
@@ -1027,7 +1027,7 @@ Preinfuzji i mieszania nauczyliśmy się z tego filmu (po angielsku):
 
 ## Favourite pour so far?
 
-> The tulip from last month. Seven layers, and I was so nervous I forgot to breathe.
+> The tulip from last week. Seven layers, and I was so nervous I forgot to breathe.
 
 ![The seven-layer tulip](latteTulip)
 
@@ -1037,12 +1037,12 @@ Preinfuzji i mieszania nauczyliśmy się z tego filmu (po angielsku):
 
 Thank you, Sofia! Have someone in mind for the next interview? Tell us in the comments.`,
     pl: {
-      title: "Poznajcie naszą społeczność: rok latte art Sofii",
+      title: "Poznajcie naszą społeczność: latte art Sofii",
       text: `Co kilka tygodni rozmawiamy z kimś, od czyich postów nie możemy oderwać wzroku. Na początek @sofia, której temat o latte art ma więcej zdjęć niż cała reszta forum razem wzięta.
 
 ## Jak to się zaczęło?
 
-*Rok temu nie umiałam nalać serca. Kupiłam dzbanek i litr mleka dziennie i obiecałam sobie wrzucać każdą próbę, dobrą i złą.*
+*Dwa miesiące temu nie umiałam nalać serca. Kupiłam dzbanek i litr mleka dziennie i obiecałam sobie wrzucać każdą próbę, dobrą i złą.*
 
 ## Co zmieniło się najbardziej?
 
@@ -1058,7 +1058,7 @@ Zdecydowanie **konsystencja mleka**. Wzór to ostatnie dziesięć procent. Jeśl
 
 ## Ulubiony wzór do tej pory?
 
-> Tulipan z zeszłego miesiąca. Siedem warstw, a z nerwów zapomniałam oddychać.
+> Tulipan z zeszłego tygodnia. Siedem warstw, a z nerwów zapomniałam oddychać.
 
 ![Tulipan z siedmiu warstw](latteTulip)
 
@@ -1092,10 +1092,10 @@ Dziękujemy, Sofia! Z kim zrobić następny wywiad? Napiszcie w komentarzach.`,
       {
         by: "sofia",
         re: 1,
-        text: "@leo the blob is step one, I had a blob for three months. Post it in the thread!",
+        text: "@leo the blob is step one, I had a blob for two weeks. Post it in the thread!",
         translation: {
           locale: "pl",
-          text: `@leo plama to krok pierwszy, ja miałam ją przez trzy miesiące. Wrzuć ją do tematu!`,
+          text: `@leo plama to krok pierwszy, ja miałam ją przez dwa tygodnie. Wrzuć ją do tematu!`,
         },
         react: { love: 5, like: 2 },
       },
@@ -1130,13 +1130,13 @@ Dziękujemy, Sofia! Z kim zrobić następny wywiad? Napiszcie w komentarzach.`,
       altPl: "Szklanka czarnej kawy z lodem",
     },
     title: "Cold brew season is coming: a recipe and a challenge",
-    text: `Somebody (@nadia) volunteered me to write about cold brew, so here it is: the recipe I have used for three summers, and a small challenge for the rest of you.
+    text: `Somebody (@nadia) volunteered me to write about cold brew, so here it is: the recipe I finally settled on, and a small challenge for the rest of you.
 
 ## The recipe
 
-- 100 g of coffee, ground **coarse**, like breadcrumbs
+- 200 g of coffee, ground **coarse**, like breadcrumbs
 - 1 litre of cold, filtered water
-- 16 hours in the fridge, then filter twice
+- 18 hours in the fridge, then filter twice
 
 That makes a concentrate. Dilute it 1:1 with water or milk over ice.
 
@@ -1149,13 +1149,13 @@ Brew one batch with a coffee you would normally drink hot, and one with somethin
 ![First glass of the batch, with milk](icedLatte)`,
     pl: {
       title: "Nadchodzi sezon na cold brew: przepis i wyzwanie",
-      text: `Ktoś (@nadia) zgłosił mnie do napisania o cold brew, więc proszę: przepis, którego używam od trzech lat, i małe wyzwanie dla was.
+      text: `Ktoś (@nadia) zgłosił mnie do napisania o cold brew, więc proszę: przepis, na którym w końcu stanęło, i małe wyzwanie dla was.
 
 ## Przepis
 
-- 100 g kawy, mielonej **grubo**, jak bułka tarta
+- 200 g kawy, mielonej **grubo**, jak bułka tarta
 - 1 litr zimnej, przefiltrowanej wody
-- 16 godzin w lodówce, potem dwukrotne filtrowanie
+- 18 godzin w lodówce, potem dwukrotne filtrowanie
 
 Tak powstaje koncentrat. Rozcieńcz go 1:1 wodą lub mlekiem i podaj z lodem.
 
@@ -1249,7 +1249,7 @@ Gdy ziarna się nagrzewają, woda w środku zamienia się w parę, a ciśnienie 
 
 | Etap | Dźwięk | Czas po pierwszym pęknięciu | Smak |
 |---|---|---|---|
-| Jasny | Pękanie właśnie się kończy | 0:30 do 1:00 | Jasny, owocowy |
+| Jasny | Pękanie właśnie się kończy | 0:30 do 1:00 | Żywy, owocowy |
 | Średni | Cisza | 1:30 do 2:30 | Słodki, zrównoważony |
 | Ciemny | Drugie pęknięcie | 3:00+ | Gorzki, dymny |
 

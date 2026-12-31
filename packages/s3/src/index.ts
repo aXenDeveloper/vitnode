@@ -8,6 +8,7 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   ListObjectsV2Command,
+  NoSuchKey,
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
@@ -86,7 +87,8 @@ export const S3StorageAdapter = ({
                 new DeleteObjectCommand({ Bucket: privateBucket, Key: key }),
               );
             },
-            // Needs `s3:ListBucket` on the bucket, which nothing else here does.
+            // Needs `s3:ListBucket` on the bucket. Without it, `read` gets a 403
+            // for a missing object as well, and throws.
             list: async ({ cursor, limit, prefix }) => {
               const page = await getClient().send(
                 new ListObjectsV2Command({
@@ -125,8 +127,9 @@ export const S3StorageAdapter = ({
                     ? {}
                     : { size: object.ContentLength }),
                 };
-              } catch {
-                return null;
+              } catch (error) {
+                if (error instanceof NoSuchKey) return null;
+                throw error;
               }
             },
             upload: async ({ body, contentType, key }: StorageUploadArgs) => {

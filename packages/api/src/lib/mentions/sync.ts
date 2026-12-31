@@ -327,6 +327,8 @@ export const syncMentions = async ({
         const row = rowOf.get(userId);
         if (!row) continue;
 
+        // One connection: a transaction runs its queries in order anyway.
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop
         const { eventId } = await c.get("notifications").publish({
           actorId,
           data: {

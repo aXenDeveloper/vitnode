@@ -130,7 +130,7 @@ describe("importing an authenticator", () => {
     expect(world.emitted).toEqual([]);
   });
 
-  it("changes nothing for an account without one, with or without a key", async () => {
+  it("changes nothing for an account without one, even without a key", async () => {
     const world = await createWorld({ key: false });
 
     const { userId } = await importOne(world, { totp: undefined });

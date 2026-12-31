@@ -96,6 +96,7 @@ describe("NotificationStateSync", () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
   });
@@ -140,6 +141,5 @@ describe("NotificationStateSync", () => {
       await vi.advanceTimersByTimeAsync(60_000);
     });
     expect(fetchState).toHaveBeenCalledTimes(1);
-    vi.useRealTimers();
   });
 });

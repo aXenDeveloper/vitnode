@@ -138,9 +138,12 @@ export const LayoutTools = () => {
       localStorage.setItem(key, JSON.stringify(next));
       setSaved(next);
       setFailed(false);
-      setName("");
+
+      return true;
     } catch {
       setFailed(true);
+
+      return false;
     }
   };
   const apply = (preset: SavedPreset) => {
@@ -243,7 +246,7 @@ export const LayoutTools = () => {
               onSubmit={event => {
                 event.preventDefault();
                 if (!canSave) return;
-                store([
+                const stored = store([
                   {
                     name: newName,
                     items: items.map(({ id, rows, span, columns, locked }) => ({
@@ -256,6 +259,7 @@ export const LayoutTools = () => {
                   },
                   ...saved,
                 ]);
+                if (stored) setName("");
               }}
             >
               <Input

@@ -93,7 +93,7 @@ import { aiActionRef } from '@vitnode/api/lib/ai/registry'
     },
     parseText: {
       description:
-        'Text actions only: turns the model text into the value `outputSchema` checks. Throw to reject the answer.',
+        'Required for text actions, and only for them: turns the model text into the value `outputSchema` checks. Throw to reject the answer.',
       type: '(text, input) => unknown',
     },
     outputSchema: {

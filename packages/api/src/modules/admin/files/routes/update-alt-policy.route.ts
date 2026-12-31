@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 
 import { buildRoute } from "@/builders";
@@ -21,16 +22,19 @@ export const updateFileAltPolicyAdminRoute = buildRoute({
     },
     responses: {
       200: json(z.object({ ok: z.literal(true) }), "Saved"),
+      404: { description: "No such file" },
     },
   },
   handler: async c => {
     const { id } = c.req.valid("param");
     const { altPolicy } = c.req.valid("json");
-    await c
+    const [file] = await c
       .get("db")
       .update(core_files)
       .set({ altPolicy })
-      .where(eq(core_files.id, id));
+      .where(eq(core_files.id, id))
+      .returning({ id: core_files.id });
+    if (!file) throw new HTTPException(404, { message: "File not found" });
 
     return c.json({ ok: true as const }, 200);
   },

@@ -2,13 +2,14 @@ import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { Context } from "hono";
 
 import { z } from "@hono/zod-openapi";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
 import type { ContentId } from "../ids";
 import type { AnyContentTypeDefinition } from "../types";
 import type { ContentVisibilityAction } from "../visibility";
 import type { AnyContentModel, ContentModel } from "./model";
+import type { ContentDatabase } from "./service";
 
 import {
   contentAuthorStanding,
@@ -254,7 +255,10 @@ export const contentPublicDeleteRoute = <
         401: { description: "Not signed in" },
         403: { description: `Not allowed to delete this ${name}` },
         404: { description: `${name} not found` },
-        409: { description: "Still referenced by other content" },
+        409: {
+          description:
+            "Still referenced by other content, or changed by someone else meanwhile",
+        },
       },
     },
     handler: async c => {
@@ -279,13 +283,15 @@ export const contentPublicDeleteRoute = <
       const parentColumn = definition.thread.enabled
         ? columns[parentField]
         : undefined;
-      const hasReplies = async (itemId: unknown): Promise<boolean> => {
+      const hasReplies = async (
+        tx: ContentDatabase,
+        itemId: ContentId,
+      ): Promise<boolean> => {
         if (!parentColumn) return false;
-        const [reply] = await c
-          .get("db")
+        const [reply] = await tx
           .select({ id: columns.id })
           .from(table)
-          .where(eq(parentColumn, itemId as never))
+          .where(eq(parentColumn, itemId))
           .limit(1);
 
         return reply !== undefined;
@@ -313,7 +319,11 @@ export const contentPublicDeleteRoute = <
         });
       };
 
-      const removeRow = async (target: Record<string, unknown>) => {
+      /** Deletes the row in `tx`. Run what it returns after the commit. */
+      const removeRow = async (
+        tx: ContentDatabase,
+        target: Record<string, unknown>,
+      ): Promise<() => Promise<void>> => {
         const targetId = target.id as ContentId;
         if (definition.editorial.enabled && model.editorialService) {
           const editorial = model.editorialService(c, { pluginId });
@@ -324,6 +334,7 @@ export const contentPublicDeleteRoute = <
                 actor: resolveContentActor(c),
                 expectedVersion:
                   typeof target.version === "number" ? target.version : 0,
+                tx,
               }),
             {
               contentTypeId: definition.id,
@@ -331,72 +342,96 @@ export const contentPublicDeleteRoute = <
               structured: true,
             },
           );
-          if (!result) return;
-          await contentEditorialEffects(c, definition, result, {
-            model,
-            pluginId,
-          });
-          await resetContentLiveRecord(
-            c,
-            { contentTypeId: definition.id, itemId: targetId },
-            "deleted",
-          );
 
-          return;
+          return async () => {
+            if (!result) return;
+            await contentEditorialEffects(c, definition, result, {
+              model,
+              pluginId,
+            });
+            await resetContentLiveRecord(
+              c,
+              { contentTypeId: definition.id, itemId: targetId },
+              "deleted",
+            );
+          };
         }
 
         const deleted = await withHttpErrors(
           "delete",
-          async () => await model.service(c).delete(targetId as never),
+          async () => await model.service(c).delete(targetId as never, { tx }),
         );
-        if (!deleted) return;
-        await announceDeleted(deleted, deleted.id);
+
+        return async () => {
+          if (deleted) await announceDeleted(deleted, deleted.id);
+        };
       };
 
-      if (await hasReplies(id)) {
-        await c.get("db").transaction(async tx => {
-          await tx
-            .update(table)
-            .set({ deletedAt: new Date(), deletedBy: user.id })
-            .where(eq(columns.id, id as never));
-          await cancelContentSubmissions(tx, definition, id);
-          await recordContentNotificationCleanup(c, tx, {
-            definition,
-            itemId: id,
-          });
-          await recordContentAudit(c, tx, {
-            action: "deleted",
-            actor: resolveContentActor(c),
-            definition,
-            itemId: id,
-            label: contentAuditLabel(definition, row),
-            pluginId,
-          });
+      const outcome = await c.get("db").transaction(async tx => {
+        // A new reply holds its parent through the foreign key, so with this
+        // lock no reply can appear between the check below and the delete.
+        if (!(await lockAuthorizedContentRow(tx, model, row))) return null;
+        if (!(await hasReplies(tx, id))) {
+          return { effects: await removeRow(tx, row), removed: true };
+        }
+
+        const [kept] = await tx
+          .update(table)
+          .set({ deletedAt: new Date(), deletedBy: user.id })
+          .where(and(eq(columns.id, id as never), isNull(columns.deletedAt)))
+          .returning({ id: columns.id });
+        if (!kept) return null;
+        await cancelContentSubmissions(tx, definition, id);
+        await recordContentNotificationCleanup(c, tx, {
+          definition,
+          itemId: id,
         });
-        await announceDeleted(row, id);
+        await recordContentAudit(c, tx, {
+          action: "deleted",
+          actor: resolveContentActor(c),
+          definition,
+          itemId: id,
+          label: contentAuditLabel(definition, row),
+          pluginId,
+        });
 
-        return c.json({ id }, 200, { "Cache-Control": "private, no-store" });
+        return {
+          effects: async () => {
+            await announceDeleted(row, id);
+          },
+          removed: false,
+        };
+      });
+      if (!outcome) {
+        throw new HTTPException(404, { message: `${name} not found.` });
       }
+      await outcome.effects();
 
-      await removeRow(row);
-
-      let parentId = parentColumn ? row[parentField] : null;
+      let parentId = outcome.removed && parentColumn ? row[parentField] : null;
       while (parentId !== null && parentId !== undefined) {
-        const parent = await readContentRowForAction(
+        const placeholder = await readContentRowForAction(
           c,
           model,
           parentId as ContentId,
         );
-        if (
-          !parent ||
-          parent.deletedAt === null ||
-          parent.deletedAt === undefined ||
-          (await hasReplies(parentId))
-        ) {
-          break;
-        }
-        await removeRow(parent);
-        parentId = parent[parentField];
+        if (!placeholder || placeholder.deletedAt == null) break;
+
+        const placeholderId = placeholder.id as ContentId;
+        const effects = await c.get("db").transaction(async tx => {
+          const [locked] = await tx
+            .select({ id: columns.id })
+            .from(table)
+            .where(eq(columns.id, placeholderId as never))
+            .limit(1)
+            .for("update");
+
+          return locked && !(await hasReplies(tx, placeholderId))
+            ? await removeRow(tx, placeholder)
+            : null;
+        });
+        if (!effects) break;
+        await effects();
+        parentId = placeholder[parentField];
       }
 
       return c.json({ id }, 200, { "Cache-Control": "private, no-store" });

@@ -1,4 +1,5 @@
 import { z } from "@hono/zod-openapi";
+import { CONTENT_SERIAL_MAX } from "@vitnode/api/content";
 import { readPagePart } from "@vitnode/api/lib/page-data";
 
 import { buildRoute } from "@/api/builders";
@@ -90,7 +91,11 @@ export const topicViewerRoute = buildRoute({
     path: "/topics/{id}/viewer",
     description:
       "The current reader's topic actions, follow state, solution controls and last read",
-    request: { params: z.object({ id: z.coerce.number().int().positive() }) },
+    request: {
+      params: z.object({
+        id: z.coerce.number().int().positive().max(CONTENT_SERIAL_MAX),
+      }),
+    },
     responses: { 200: json(parts, "Private topic controls") },
   },
   handler: async c => {

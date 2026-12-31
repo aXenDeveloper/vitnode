@@ -19,6 +19,9 @@ export const CROP_UNREADABLE = "unreadable";
 
 export const loadSource = async (file: File): Promise<LoadedSource> =>
   new Promise((resolve, reject) => {
+    // Returned as `LoadedSource.url`; `useImageCrop` revokes it when the source
+    // is replaced or the cropper unmounts.
+    // react-doctor-disable-next-line react-doctor/no-create-object-url-without-revoke
     const url = URL.createObjectURL(file);
     const image = new Image();
 

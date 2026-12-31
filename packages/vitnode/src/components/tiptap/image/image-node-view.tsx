@@ -9,10 +9,13 @@ import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
-import { Spinner } from "@/components/ui/spinner";
-
+import {
+  numberAttributeOf,
+  stringAttributeOf,
+} from "../uploads/attribute-values";
 import { DeletedUploadNodeView } from "../uploads/deleted-upload-node-view";
 import { editorUploadPreview, finishedEditorUpload } from "../uploads/flow";
+import { UploadingOverlay } from "../uploads/uploading-overlay";
 import { EditorImageSettings } from "./image-settings";
 
 const widthPercentOf = (
@@ -100,6 +103,17 @@ const ResizeHandle = ({
   );
 };
 
+const imageAttributesOf = (attrs: Record<string, unknown>) => ({
+  align: sanitizeRichTextAlign(attrs.textAlign) ?? undefined,
+  alt: stringAttributeOf(attrs.alt) ?? "",
+  naturalHeight: numberAttributeOf(attrs.naturalHeight) ?? undefined,
+  naturalWidth: numberAttributeOf(attrs.naturalWidth) ?? undefined,
+  src: stringAttributeOf(attrs.src),
+  uploadId: stringAttributeOf(attrs.uploadId),
+  width: normalizeEditorImageWidth(attrs.width),
+  wrap: isEditorImageWrap(attrs.wrap) ? attrs.wrap : ("none" as const),
+});
+
 export const EditorImageNodeView = ({
   deleteNode,
   editor,
@@ -113,14 +127,11 @@ export const EditorImageNodeView = ({
   const [previewWidth, setPreviewWidth] = React.useState<null | number>(null);
   const [isSettingsOpen, setIsSettingsOpen] = React.useState(false);
 
-  const uploadId =
-    typeof node.attrs.uploadId === "string" ? node.attrs.uploadId : null;
-  const storedSrc = typeof node.attrs.src === "string" ? node.attrs.src : null;
-  const alt = typeof node.attrs.alt === "string" ? node.attrs.alt : "";
-  const wrap = isEditorImageWrap(node.attrs.wrap) ? node.attrs.wrap : "none";
-  const width = previewWidth ?? normalizeEditorImageWidth(node.attrs.width);
+  const attributes = imageAttributesOf(node.attrs);
+  const { alt, uploadId, wrap } = attributes;
+  const width = previewWidth ?? attributes.width;
   const finished = finishedEditorUpload(uploadId);
-  const src = editorUploadPreview(uploadId) ?? storedSrc;
+  const src = editorUploadPreview(uploadId) ?? attributes.src;
   const isUploading = uploadId !== null && finished === null;
   const isEditable = editor.isEditable;
 
@@ -136,7 +147,7 @@ export const EditorImageNodeView = ({
     <NodeViewWrapper
       as="figure"
       className="tiptap-image group/image"
-      data-align={sanitizeRichTextAlign(node.attrs.textAlign) ?? undefined}
+      data-align={attributes.align}
       data-drag-handle=""
       data-selected={selected || isSettingsOpen ? "" : undefined}
       data-wrap={wrap}
@@ -151,29 +162,13 @@ export const EditorImageNodeView = ({
           className={cn(isUploading && "opacity-60")}
           data-drag-image=""
           draggable={false}
-          height={
-            typeof node.attrs.naturalHeight === "number"
-              ? node.attrs.naturalHeight
-              : undefined
-          }
+          height={attributes.naturalHeight}
           src={src}
-          width={
-            typeof node.attrs.naturalWidth === "number"
-              ? node.attrs.naturalWidth
-              : undefined
-          }
+          width={attributes.naturalWidth}
         />
       )}
 
-      {isUploading && (
-        <span
-          className="bg-background/40 absolute inset-0 flex items-center justify-center rounded-md"
-          role="status"
-        >
-          <Spinner />
-          <span className="sr-only">{t("uploading")}</span>
-        </span>
-      )}
+      {isUploading && <UploadingOverlay label={t("uploading")} />}
 
       {isEditable && !isUploading && (
         <>
@@ -185,7 +180,7 @@ export const EditorImageNodeView = ({
             onOpenChange={setIsSettingsOpen}
             open={isSettingsOpen}
             updateAttributes={updateAttributes}
-            width={normalizeEditorImageWidth(node.attrs.width)}
+            width={attributes.width}
             wrap={wrap}
           />
           <ResizeHandle

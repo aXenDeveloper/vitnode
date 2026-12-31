@@ -218,16 +218,23 @@ Here the newsroom author opens their own hidden letter:
 
 ## Delete, hide, unpublish or reject
 
-The public site creates and edits; it never deletes or hides. These actions belong to staff:
+Staff can do all four. Authors can hide or delete their own records on the site when one of their roles allows it:
 
 | Action          | Readers afterwards                                        | Who, and where                                                                                                  |
 | --------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Hide            | `404`; authors and moderators still see it                | Staff with `can_hide` in the AdminCP, or moderators acting on a [report](/docs/dev/moderation/process-reports) |
+| Hide            | `404`; authors and moderators still see it                | Staff with `can_hide` in the AdminCP, moderators with `can_hide` on the site or acting on a [report](/docs/dev/moderation/process-reports), and authors with **Allow hiding own content** |
 | Unpublish       | `404`; the record is a draft again                        | Staff with `can_publish`, in the AdminCP                                                                        |
 | Reject approval | A new record stays a draft; a proposed edit never applies | Moderators with `can_approve`, in the [approvals queue](/docs/dev/moderation/review-approvals)                  |
-| Delete          | Gone for good, with its URL                               | Staff with `can_delete`, in the [AdminCP](/docs/content-engine/admincp#bulk-actions)                            |
+| Delete          | Gone for good, with its URL                               | Staff with `can_delete` in the [AdminCP](/docs/content-engine/admincp#bulk-actions), moderators with `can_delete` on the site, and authors with **Allow deleting own content** |
 
-Hiding is the reversible one: the record keeps its revisions, reports and place in a thread. There is no public delete route, so don't put a Delete button on a public page.
+Hiding is the reversible one: the record keeps its revisions, reports and place in a thread.
+
+On a public page, show **Hide** and **Delete** only when [`GET /permissions`](/docs/content-engine/public-permissions-api) answers `canHide` or `canDelete`. Then call these routes of the type's public module:
+
+| Route | Needs |
+| --- | --- |
+| `POST /{id}/hide` and `POST /{id}/unhide` | `visibility`, with `publicWrite` or `reports` |
+| `POST /{id}/delete` | `publicWrite` |
 
 ## Events and caches
 

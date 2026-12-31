@@ -67,7 +67,9 @@ export const loadSiteSettings = async ({
     rememberSiteSettings(settings);
 
     return settings;
-  } catch {
+  } catch (error) {
+    // oxlint-disable-next-line no-console
+    console.error("[VitNode] The site settings could not be read.", error);
     markUncacheableRender();
     rememberSiteSettings(null);
     seedSiteNavigation(queryClient, {

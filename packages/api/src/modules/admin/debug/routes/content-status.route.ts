@@ -9,7 +9,7 @@ const localeDriftSchema = z.object({
   /** Documents `core_search_index` holds for this locale. */
   canonicalIndexed: z.number(),
   canonicalHealthy: z.boolean(),
-  /** Published rows - or published translations - the database holds. */
+  /** Rows - or translations - the database holds, drafts and hidden ones included. */
   expected: z.number(),
   /** `""` for a content type that is not localized. */
   locale: z.string(),
@@ -36,7 +36,7 @@ const contentTypeSchema = z.object({
       /** Documents `core_search_index` holds, every locale. */
       canonicalIndexedTotal: z.number(),
       contentTypeId: z.string(),
-      /** Published rows - or translations - the database holds, every locale. */
+      /** Rows - or translations - the database holds, every locale. */
       expectedTotal: z.number(),
       /** Canonical **and** provider both agree. Unverified is not healthy. */
       healthy: z.boolean(),

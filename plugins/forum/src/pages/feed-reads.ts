@@ -89,7 +89,9 @@ export const useFeedReads = (pages: FeedTopic[][]) => {
     try {
       await markTopicsRead(topics.map(topic => topic.id));
     } catch {
-      toast.error(t("errors.title"), { description: t("errors.unknown") });
+      toast.error(t("feed.mark_read_failed"), {
+        description: t("errors.unknown"),
+      });
       await invalidateTopicReads(queryClient);
     }
   };
@@ -99,7 +101,9 @@ export const useFeedReads = (pages: FeedTopic[][]) => {
     try {
       await markAllTopicsRead();
     } catch {
-      toast.error(t("errors.title"), { description: t("errors.unknown") });
+      toast.error(t("feed.mark_all_read.failed"), {
+        description: t("errors.unknown"),
+      });
 
       return;
     }

@@ -174,7 +174,7 @@ The loader awaits `GET /{id}/edit` before the page renders, so `approval` is the
 
 ### Keep the answer's state after a save
 
-`PATCH /{id}` answers with the record's `approval`, `slug` and `status`. Keep them in state so the notice and the **View topic** link follow every save, and pick the toast from `approval`:
+`PATCH /{id}` answers with the record's `approval`, `slug` and `status`. Keep them in state so the notice and the **Back to the topic** link follow every save, and pick the toast from `approval`:
 
 ```tsx title="plugins/forum/src/pages/topic-edit-page.tsx (excerpt)"
 import { useQueryClient } from "@tanstack/react-query";

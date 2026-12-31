@@ -618,6 +618,8 @@ const processApprovalSubmitted = async (
     if (locked?.status !== "pending") return 0;
 
     for (const type of types) {
+      // One transaction: its connection runs one statement at a time.
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
       await c.get("notifications").publish({
         // The submitter, never a recipient - the queue names them anyway.
         actorId: authorId,
@@ -825,6 +827,8 @@ export const processContentNotificationIntent = async (
         type: rule.type.id,
       });
     } else if (rule.kind === "custom") {
+      // In rule order: a callback that throws stops the ones after it.
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
       const candidates = await rule.recipients(context);
       const recipients = recipientsFrom(
         candidates,
@@ -867,10 +871,12 @@ export const processContentNotificationIntent = async (
     // One transaction for every recipient group: all of the operation's
     // events commit together, or none do and the retry starts clean.
     for (const publication of publications) {
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
       await c.get("notifications").publish({ ...publication, tx });
     }
     if (firstPublishedAt) {
       for (const rule of followerRules) {
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop
         await dispatchContentNotificationIntent(c, tx, {
           actorId: intent.actorId,
           contentTypeId: intent.contentTypeId,

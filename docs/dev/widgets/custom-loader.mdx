@@ -81,7 +81,7 @@ export const route = definePluginRoute<ZonesPageData>({
 
 Keep the `throw`. "Nothing stored yet" is a `200` with the zones' defaults and `updatedAt: null`. A failed read must never look like that, or the next **Save** writes defaults over the real layout.
 
-`holdsPagePermission` counts a root role as yes. The newsroom page wraps the same check in its own `mayEditSettingsPage` helper.
+`holdsPagePermission` counts a root role as yes.
 
 </Step>
 
@@ -114,7 +114,7 @@ const adapter = useMemo(
         });
 
         if (!response.ok) {
-          throw new EditablePageSaveRefused(`Saving answered ${response.status}.`, {
+          throw new EditablePageSaveRefused("Couldn’t save the widgets. Try again in a moment.", {
             conflict: response.status === 409,
             pageId: settingsPage.id,
           });
@@ -184,6 +184,6 @@ A layout with another page's id throws, so one page's widgets are never saved on
 
 ## Check the result
 
-Open your page (`/newsroom/zones` in the example) as an administrator, choose **Edit widgets**, move a widget in one zone and **Save**. In DevTools, the `PUT /api/@vitnode/core/pages/layout` request carries only that zone in `zones` and `expectedZones`. The "Last rearranged" line under the title updates without a reload.
+Open your page (`/newsroom/zones` in the example) as an administrator, choose **Edit widgets**, move a widget in one zone and **Save**. In DevTools, the `PUT /api/@vitnode/core/pages/layout` request carries only that zone in `zones` and `expectedZones`. If your page shows `layout.updatedAt`, it changes without a reload.
 
 [Saving layouts](/docs/dev/widgets/saving-layouts) lists what the routes accept and refuse. For widgets stored outside core's page layouts, see [Custom editor host](/docs/dev/widgets/custom-editor-host).

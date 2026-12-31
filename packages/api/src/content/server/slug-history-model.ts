@@ -1,7 +1,7 @@
 import type { SQL } from "drizzle-orm";
 import type { Context } from "hono";
 
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 
 import type { ContentId, ContentIdStrategy } from "../ids";
 import type { ContentLocaleRouting } from "../public-url";
@@ -208,10 +208,10 @@ export const createContentSlugHistoryModel = ({
         .select(ENTRY_COLUMNS)
         .from(core_content_slug_history)
         .where(and(...conditions))
-        // Current address first, then the retired ones newest to oldest; `id`
-        // breaks a tie within one millisecond.
+        // Current address first, as Postgres puts `NULL` first in a descending
+        // sort, then the retired ones newest to oldest. `id` breaks a tie.
         .orderBy(
-          asc(core_content_slug_history.retiredAt),
+          desc(core_content_slug_history.retiredAt),
           desc(core_content_slug_history.id),
         )
         .limit(Math.min(limit ?? HISTORY_LIST_LIMIT, HISTORY_LIST_LIMIT));

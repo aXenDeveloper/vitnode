@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -66,6 +66,7 @@ describe("vitNodeEnv", () => {
       else process.env[key] = value;
     }
     saved.clear();
+    rmSync(root, { force: true, recursive: true });
   });
 
   it("loads the whole .env into process.env for the server", async () => {
@@ -159,9 +160,7 @@ describe("vitNodeEnv", () => {
       expect(define["process.env.VITNODE_EXTRA"]).toBe("undefined");
     });
 
-    it("does not let an app publish a secret by naming it", async () => {
-      // Naming `CRON_SECRET` here would publish it, which is why this is an
-      // explicit argument at a reviewed call site and not a prefix rule.
+    it("publishes only the package's keys for an empty list", async () => {
       const define = clientDefine(await runConfig(root, { clientEnv: [] }));
 
       expect(Object.keys(define)).toStrictEqual([

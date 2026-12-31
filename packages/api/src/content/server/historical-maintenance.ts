@@ -31,6 +31,7 @@ import { pageCacheRuntime } from "../../page-cache/store.server";
 import { findContentAccessFamily } from "../access/server/families";
 import { expireContentAccessFamily } from "../access/server/invalidate";
 import { contentIdKey, parseContentId } from "../ids";
+import { logContentFailure } from "./effects-log";
 import { contentDefinitionOf, findContentModel } from "./model";
 import { contentPublicStateOf, expireContentReads } from "./page-cache";
 import { dispatchContentRevalidation } from "./revalidate-bridge";
@@ -128,14 +129,10 @@ const logFailure = async (
   what: string,
   error: unknown,
 ): Promise<void> => {
-  const message = `[content-maintenance] ${contentTypeId}: ${what} (${describeError(error)}).`;
-
-  try {
-    await c.get("log").error(message);
-  } catch {
-    // oxlint-disable-next-line no-console
-    console.error(`[VitNode] ${message}`);
-  }
+  await logContentFailure(
+    c,
+    `[content-maintenance] ${contentTypeId}: ${what} (${describeError(error)}).`,
+  );
 };
 
 const problemsOf = (

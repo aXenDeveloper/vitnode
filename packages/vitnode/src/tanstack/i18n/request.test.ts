@@ -52,11 +52,9 @@ describe("handleLocaleRequest", () => {
       "/en/\\/evil.example",
       "/en/\\\\evil.example",
     ])("%s stays here", path => {
-      const destination = destinationOf(path);
-
-      if (destination === undefined) return;
-
-      expect(new URL(destination).origin).toBe("https://site.example");
+      expect(destinationOf(path)).toMatch(
+        /^https:\/\/site\.example\/evil\.example/,
+      );
     });
 
     it("keeps the path it was redirecting to", () => {

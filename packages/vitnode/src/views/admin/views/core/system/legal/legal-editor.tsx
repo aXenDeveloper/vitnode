@@ -63,10 +63,16 @@ export const LegalEditor = ({
   };
 
   const reload = async () => {
-    await queryClient.invalidateQueries({ queryKey: adminLegalQueryRoot });
-    const fresh = await queryClient.query(adminLegalDraftQueryOptions(kind));
-    setRevision(fresh.revision);
-    showSeed(seedOf(fresh), false);
+    try {
+      await queryClient.invalidateQueries({ queryKey: adminLegalQueryRoot });
+      const fresh = await queryClient.query(adminLegalDraftQueryOptions(kind));
+      setRevision(fresh.revision);
+      showSeed(seedOf(fresh), false);
+    } catch {
+      toast.error(t("load_error.title"), {
+        description: t("load_error.desc"),
+      });
+    }
   };
 
   const loadVersion = async (version: null | number) => {

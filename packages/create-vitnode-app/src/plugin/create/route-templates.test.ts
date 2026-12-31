@@ -279,7 +279,7 @@ describe("the generated API module", () => {
 });
 
 describe("the generated type registrations", () => {
-  it("keeps the message tree registration a generated plugin always had", () => {
+  it("registers the plugin's messages beside core's", () => {
     const types = pluginGlobalTypesTemplate();
 
     expect(types).toContain('declare module "use-intl" {');

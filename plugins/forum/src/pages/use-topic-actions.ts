@@ -46,7 +46,10 @@ export const useTopicActions = (
     // The title's pin moves the heading, so it changes with the click rather
     // than a round trip later, and goes back if the save fails.
     onMutate: async pinned => {
-      await queryClient.cancelQueries({ queryKey: pinnedKey });
+      await Promise.all([
+        queryClient.cancelQueries({ queryKey: pinOptions.queryKey }),
+        queryClient.cancelQueries({ queryKey: pinnedKey }),
+      ]);
       setPinned(pinned);
     },
     onError: (_error, pinned) => {

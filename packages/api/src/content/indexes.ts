@@ -167,9 +167,11 @@ const named = (
  * 1. `indexes` declared on the content type,
  * 2. `field.text({ unique: true })` and every `field.slug()`,
  * 3. every foreign key (`relation`, `user` and `file` fields),
- * 4. `createdAt` and `updatedAt`, which back the default ordering,
- * 5. `(status, publishedAt)` with publication, for the published predicate and
- *   the default public ordering.
+ * 4. the `container` field, followed by `publishedAt` with publication,
+ * 5. `createdAt` and `updatedAt`, which back the default ordering,
+ * 6. `(status, publishedAt)` with publication, for the published predicate and
+ *   the default public ordering,
+ * 7. `hiddenBy` with visibility, and `deletedBy` with a thread.
  *
  * Entries covering the same columns collapse into one: the first name wins, and
  * it is unique if any of them asked for uniqueness. So `{ on: ["category"] }`

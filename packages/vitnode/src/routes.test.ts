@@ -14,13 +14,9 @@ const pathsIn = (area: PluginRoute["area"]) =>
   manifest.filter(route => route.area === area).map(route => route.path);
 
 /**
- * Core's route tree, held to the promises its hand-built route modules used to
- * make in three separate directories.
- *
- * Asserted against the *compiled manifest* rather than the file's text, which is
- * what the directory this replaced could not do: a grep for `path:` can tell you
- * a string appears, and this can tell you which URLs are actually claimed, by
- * which shell, behind which guard.
+ * Asserted against the *compiled manifest* rather than the file's text: a grep
+ * for `path:` can tell you a string appears, and this can tell you which URLs
+ * are actually claimed, by which shell, behind which guard.
  */
 describe("core's route tree", () => {
   it("compiles", () => {
@@ -28,9 +24,8 @@ describe("core's route tree", () => {
   });
 
   /**
-   * The check the old `admin-routes.test.ts` made by reading source text: every
-   * AdminCP screen spells its full public URL, so a reader can take the URL from
-   * the address bar and grep their way to the route that answers it.
+   * Every AdminCP screen spells its full public URL, so a reader can take the
+   * URL from the address bar and grep their way to the route that answers it.
    */
   it("spells every admin route's full path", () => {
     for (const path of pathsIn("admin")) {

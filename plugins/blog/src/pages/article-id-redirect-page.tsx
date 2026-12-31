@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { redirect } from "@tanstack/react-router";
+import { CONTENT_SERIAL_MAX } from "@vitnode/core/content";
 import { LOADER_DATA_QUERY_META } from "@vitnode/core/lib/query-client";
 import { RECORD_STALE_TIME } from "@vitnode/core/lib/query-freshness";
 import { contentPageItem } from "@vitnode/core/tanstack/content";
@@ -47,7 +48,10 @@ const articleLinkQueryOptions = (request: { id: number; locale: string }) =>
  */
 export const route = defineRoute({
   load: async ({ context, params }) => {
-    const id = ARTICLE_ID.test(params.id) ? Number(params.id) : null;
+    const id =
+      ARTICLE_ID.test(params.id) && Number(params.id) <= CONTENT_SERIAL_MAX
+        ? Number(params.id)
+        : null;
     const slug = contentPageItem(
       id === null
         ? null

@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { initGitRepository } from "./init-git.js";
 
@@ -16,13 +16,14 @@ describe("initGitRepository", () => {
   beforeEach(async () => {
     root = await mkdtemp(join(tmpdir(), "create-vitnode-git-"));
     await writeFile(join(root, "package.json"), "{}\n");
-    process.env.GIT_AUTHOR_NAME = "VitNode";
-    process.env.GIT_AUTHOR_EMAIL = "test@vitnode.com";
-    process.env.GIT_COMMITTER_NAME = "VitNode";
-    process.env.GIT_COMMITTER_EMAIL = "test@vitnode.com";
+    vi.stubEnv("GIT_AUTHOR_NAME", "VitNode");
+    vi.stubEnv("GIT_AUTHOR_EMAIL", "test@vitnode.com");
+    vi.stubEnv("GIT_COMMITTER_NAME", "VitNode");
+    vi.stubEnv("GIT_COMMITTER_EMAIL", "test@vitnode.com");
   });
 
   afterEach(async () => {
+    vi.unstubAllEnvs();
     await rm(root, { force: true, recursive: true });
   });
 

@@ -254,7 +254,6 @@ export const createMfaSite = async ({
     publish,
     signIn,
     userId,
-    /** The account's row. */
     account: () => memory.rows(core_users).find(({ id }) => id === userId),
     factor: () => memory.rows(core_users_mfa)[0],
     inRequest: async (work: (c: Context) => Promise<unknown>) => {

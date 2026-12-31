@@ -1,6 +1,5 @@
 import { z } from "@hono/zod-openapi";
 import { eq } from "drizzle-orm";
-import { HTTPException } from "hono/http-exception";
 
 import { buildRoute } from "@/builders";
 import { core_users } from "@/database/users";
@@ -175,8 +174,7 @@ export const viewerProfileFieldsRoute = buildRoute({
     },
   },
   handler: async c => {
-    const viewer = c.get("user");
-    if (!viewer) throw new HTTPException(401, { message: "Unauthorized" });
+    const viewer = requireSignedInUser(c.get("user"));
     const { userId } = c.req.valid("param");
     const member = await findProfileMember(c, userId, viewer.id);
     if (!member) return c.json({ error: "User not found" }, 404);

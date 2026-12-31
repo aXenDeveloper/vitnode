@@ -273,6 +273,8 @@ const ActionFold = ({
       onTransitionEnd={event => {
         if (event.target === event.currentTarget) setSettled(open);
       }}
+      // React 19 supports `onTransitionStart`.
+      // react-doctor-disable-next-line react-doctor/no-unknown-property
       onTransitionStart={event => {
         if (event.target === event.currentTarget) setSettled(false);
       }}
@@ -376,6 +378,8 @@ export const useSolutionComments = ({
       toast.success(t(`done.${change.action}.title`), {
         description: t(`done.${change.action}.desc`),
       });
+    } catch {
+      toast.error(t("errors.title"), { description: t("errors.unknown") });
     } finally {
       setBusyId(null);
     }

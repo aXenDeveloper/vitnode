@@ -94,7 +94,7 @@ describe("search configuration", () => {
     expect(define({ search: false }).search.enabled).toBe(false);
   });
 
-  it("leaves every Stage 2 content type untouched", () => {
+  it("stays disabled when `search` is omitted", () => {
     expect(testPostContentType.search.enabled).toBe(false);
     expect(testPostContentType.search.contentFields).toEqual([]);
   });

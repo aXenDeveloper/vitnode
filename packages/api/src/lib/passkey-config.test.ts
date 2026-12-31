@@ -3,20 +3,10 @@ import { describe, expect, it } from "vitest";
 import { passkeyConfigProblems, resolvePasskeysConfig } from "./passkey-config";
 
 describe("resolvePasskeysConfig", () => {
-  it("is off when the config has no passkeys block", () => {
+  it.each([undefined, false])("is off when the config is %s", config => {
     expect(
       resolvePasskeysConfig({
-        config: undefined,
-        rpNameFallback: "VitNode",
-        webOrigin: "https://example.com",
-      }),
-    ).toEqual({ enabled: false, problems: [] });
-  });
-
-  it("is off when set to false", () => {
-    expect(
-      resolvePasskeysConfig({
-        config: false,
+        config,
         rpNameFallback: "VitNode",
         webOrigin: "https://example.com",
       }),

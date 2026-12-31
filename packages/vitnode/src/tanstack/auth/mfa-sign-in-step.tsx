@@ -64,7 +64,10 @@ export const MfaSignInStep = ({
       setReplacement({ rotation, Step });
 
       return true;
-    } catch {
+    } catch (error) {
+      // oxlint-disable-next-line no-console
+      console.error("[auth] the authenticator step failed to load", error);
+
       return false;
     }
   };

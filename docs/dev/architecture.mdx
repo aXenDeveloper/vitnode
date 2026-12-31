@@ -42,7 +42,7 @@ When a visitor opens a page such as `/blog`:
 | Order | Middleware | Applies to |
 | --- | --- | --- |
 | 1 | CSRF protection | Server function calls |
-| 2 | SSO `form_post` callback (Apple), turned into the `GET` the callback page reads | SSO callbacks |
+| 2 | SSO answers that don't arrive as a plain callback `GET` (Apple's `form_post`, Steam's OpenID 2.0), turned into what the callback page reads | SSO callbacks |
 | 3 | Locale: canonical `308` redirects and the locale cookie. HTML responses also get `Cache-Control: private, no-store` and the security headers | Page requests |
 | 4 | Your own `requestMiddleware`, in the order you list it | Every request |
 

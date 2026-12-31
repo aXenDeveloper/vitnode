@@ -1,5 +1,5 @@
 import { z } from "@hono/zod-openapi";
-import { contentPublicListTag } from "@vitnode/api/content";
+import { CONTENT_SERIAL_MAX, contentPublicListTag } from "@vitnode/api/content";
 import { createContentAccess } from "@vitnode/api/content/server";
 import { setPageCacheTags } from "@vitnode/api/lib/page-cache";
 import { and, eq } from "drizzle-orm";
@@ -19,7 +19,12 @@ export const topicSlugRoute = buildRoute({
       "The public slug of one topic, for building a comment permalink",
     request: {
       params: z.object({
-        id: z.coerce.number().int().positive().openapi({ example: 1 }),
+        id: z.coerce
+          .number()
+          .int()
+          .positive()
+          .max(CONTENT_SERIAL_MAX)
+          .openapi({ example: 1 }),
       }),
     },
     responses: {

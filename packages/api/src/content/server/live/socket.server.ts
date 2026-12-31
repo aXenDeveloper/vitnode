@@ -41,7 +41,7 @@ const roomSchema = z.object({
 registerRealtimeHostCommand(RESET_COMMAND, async (runtime, payload) => {
   const room = roomSchema.parse(payload);
   const server = await loadLiveServer(runtime);
-  server.documents.resetRecord(room);
+  await server.documents.resetRecord(room);
 
   return null;
 });

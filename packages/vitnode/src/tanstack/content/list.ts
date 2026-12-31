@@ -247,7 +247,11 @@ export const defineContentList = <
       return parseSearch({
         ...current,
         ...patch,
-        page: resetsPage ? undefined : (patch.page ?? current.page),
+        page: resetsPage
+          ? undefined
+          : "page" in patch
+            ? patch.page
+            : current.page,
       });
     },
   };

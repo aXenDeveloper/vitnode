@@ -133,6 +133,7 @@ export const cleanupDemoWarningReasons = async (
   admin: Client,
   ids: readonly number[],
   log: (line: string) => void,
+  refuse: (line: string) => void,
 ): Promise<void> => {
   if (ids.length === 0) return;
   for (const id of ids) {
@@ -141,7 +142,7 @@ export const cleanupDemoWarningReasons = async (
       method: "PATCH",
     });
     if (!result.ok && result.status !== 404) {
-      log(`warning reason ${String(id)}: ${answerOf(result)}`);
+      refuse(`warning reason ${String(id)}: ${answerOf(result)}`);
     }
   }
   log(`warning reasons turned off: ${String(ids.length)}`);

@@ -97,12 +97,14 @@ export const FiltersPanelToggle = ({
 
 const useFieldOptions = (
   filter: FilterDataTable,
+  fieldId: string,
 ): { options: FilterOption[]; retry?: () => void } => {
   const { onSearch } = filter;
   const remote = useQuery({
     enabled: Boolean(onSearch),
     queryFn: async () => (onSearch ? await onSearch("") : []),
-    queryKey: ["vitnode", "data-table", "filter-options", filter.id],
+    // Two tables can share a filter id and load different options.
+    queryKey: ["vitnode", "data-table", "filter-options", filter.id, fieldId],
     retry: false,
   });
 
@@ -125,8 +127,8 @@ const FilterField = ({
   value: string[];
 }) => {
   const t = useTranslations("core.global.filters_panel");
-  const { options, retry } = useFieldOptions(filter);
   const id = React.useId();
+  const { options, retry } = useFieldOptions(filter, id);
   const allLabel = filter.single?.allLabel ?? t("all");
   const items = [
     ...(filter.single ? [{ label: allLabel, value: ALL }] : []),

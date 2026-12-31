@@ -20,6 +20,8 @@ import { saveWidgetSettingsInBrowser } from "../widget-mutations";
 
 const AUTOSAVE_DELAY = 1200;
 export const NOTES_MAX_LENGTH = 10_000;
+const NOTHING_SAVED: Promise<DashboardMutationResult> =
+  Promise.resolve(undefined);
 
 export const NotesContent = ({
   defaultValue,
@@ -37,9 +39,7 @@ export const NotesContent = ({
   const adminUserId = useAdminIdentity();
   /** The text last sent, or `null` when sending it failed. */
   const sentRef = React.useRef<null | string>(defaultValue);
-  const queueRef = React.useRef<Promise<DashboardMutationResult>>(
-    Promise.resolve(undefined),
-  );
+  const queueRef = React.useRef(NOTHING_SAVED);
 
   /** One save at a time, so an older text never lands over a newer one. */
   const save = async (content: string) => {

@@ -1,5 +1,6 @@
 import type { LegalDiffBlock } from "@vitnode/api/lib/legal";
 
+import { richTextToPlainText } from "@vitnode/api/content/rich-text";
 import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
@@ -107,11 +108,7 @@ export const LegalMarkedDocument = ({
           <div
             id={
               isLegalSectionHeading(node)
-                ? legalSectionId(
-                    (node.content ?? [])
-                      .map(child => child.text ?? "")
-                      .join(""),
-                  )
+                ? legalSectionId(richTextToPlainText(node))
                 : undefined
             }
             key={id}

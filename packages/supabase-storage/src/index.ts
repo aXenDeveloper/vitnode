@@ -4,7 +4,18 @@ import type {
   StorageUploadResult,
 } from "@vitnode/api/models/storage";
 
-import { StorageClient } from "@supabase/storage-js";
+import {
+  StorageApiError,
+  StorageClient,
+  type StorageError,
+} from "@supabase/storage-js";
+
+// Older Storage versions send no `code`, only a 404 as the status or in the body.
+const isMissing = (error: StorageError): boolean =>
+  error instanceof StorageApiError &&
+  (error.code === "NoSuchKey" ||
+    (error.code === undefined &&
+      (error.status === 404 || error.statusCode === "404")));
 
 // Streams the object and gives up as soon as it passes `maxBytes`, so an
 // oversized file is never buffered whole just to be thrown away.
@@ -119,7 +130,10 @@ export const SupabaseStorageAdapter = ({
                 .from(privateBucket)
                 .download(key)
                 .asStream();
-              if (error) return null;
+              if (error) {
+                if (isMissing(error)) return null;
+                throw error;
+              }
 
               return { body: data as ReadableStream<Uint8Array> };
             },

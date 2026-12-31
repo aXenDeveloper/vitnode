@@ -59,7 +59,7 @@ describe("defineBlockSchema", () => {
     ).toThrow(/field\.blocks\(\{ localized: true \}\)/);
   });
 
-  it("refuses a disallowed kind nested in a group", () => {
+  it("accepts a group, but not a disallowed kind nested in it", () => {
     expect(() =>
       defineBlockSchema({
         fields: {
@@ -70,6 +70,16 @@ describe("defineBlockSchema", () => {
         id: "media",
       }),
     ).not.toThrow();
+    expect(() =>
+      defineBlockSchema({
+        fields: {
+          media: field.group({
+            fields: { cover: field.file({ maxBytes: 1024 }) },
+          }),
+        },
+        id: "media",
+      }),
+    ).toThrow(/Field "media\.cover" is a "file" field/);
   });
 
   it("refuses a field whose own constraints no value could satisfy", () => {

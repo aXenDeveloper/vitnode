@@ -46,13 +46,14 @@ describe("seoRobotsTxt", () => {
     );
   });
 
-  it("is deterministic", () => {
-    const seo = {
-      crawlers: { anthropic: { training: false }, googleExtended: true },
-      indexing: true,
-    };
+  it("does not depend on the order the crawlers are listed in", () => {
+    const anthropic = { training: false };
 
-    expect(robots(seo)).toBe(robots(seo));
+    expect(
+      robots({ crawlers: { anthropic, googleExtended: true }, indexing: true }),
+    ).toBe(
+      robots({ crawlers: { googleExtended: true, anthropic }, indexing: true }),
+    );
   });
 
   it.each<[boolean, boolean | undefined, boolean]>([

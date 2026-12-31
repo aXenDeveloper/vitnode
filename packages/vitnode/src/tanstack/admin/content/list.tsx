@@ -326,7 +326,7 @@ export const ContentListActions = ({
 /**
  * The list, with its own loading boundary: the heading, the breadcrumb and the
  * create button are known before any request, so only the table shows a
- * skeleton. The fallback matches `ContentTableView`'s column count and toolbar
+ * skeleton. The fallback matches `ContentListTable`'s column count and toolbar
  * rule.
  */
 export const ContentListScreen = ({
@@ -362,7 +362,8 @@ export const ContentListScreen = ({
           columns={contentTableColumnCount(columnSpecs)}
           toolbar={
             contentTableSearchEnabled(entry.definition) ||
-            entry.definition.publication.enabled
+            entry.definition.publication.enabled ||
+            entry.definition.visibility.enabled
           }
         />
       }

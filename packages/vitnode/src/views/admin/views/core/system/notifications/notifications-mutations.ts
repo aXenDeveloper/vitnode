@@ -53,7 +53,11 @@ const send = async <TResponse extends Response>(
     }
 
     return { data: (await response.json()) as SuccessJson<TResponse> };
-  } catch {
+  } catch (error) {
+    // The result only says that it failed; this says why.
+    // oxlint-disable-next-line no-console
+    console.error("[admin] a notifications change could not be sent", error);
+
     return { error: "Request failed", status: 500 };
   }
 };

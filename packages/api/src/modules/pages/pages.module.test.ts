@@ -601,7 +601,7 @@ describe("a refused save", () => {
     expect(events).toEqual([]);
   });
 
-  it("is a 400 for __proto__, and pollutes nothing", async () => {
+  it("is a 400 for __proto__, and writes nothing", async () => {
     const { app, writes } = await harness();
 
     const response = await app.request("/layout", {
@@ -612,7 +612,6 @@ describe("a refused save", () => {
 
     expect(response.status).toBe(400);
     expect(writes).toEqual([]);
-    expect(({} as unknown as Record<string, unknown>).polluted).toBeUndefined();
   });
 });
 

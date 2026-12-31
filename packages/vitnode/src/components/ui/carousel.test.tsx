@@ -125,11 +125,12 @@ describe("Carousel keyboard", () => {
     const { scrollNext } = await renderCarousel();
     const region = screen.getByRole("region", { name: "Gallery" });
     const slide = region.querySelector('[data-slot="carousel-item"]');
-    slide?.addEventListener("keydown", event => {
+    if (!slide) throw new Error("No slide rendered");
+    slide.addEventListener("keydown", event => {
       event.preventDefault();
     });
 
-    if (slide) fireEvent.keyDown(slide, { key: "ArrowRight" });
+    fireEvent.keyDown(slide, { key: "ArrowRight" });
 
     expect(scrollNext).not.toHaveBeenCalled();
   });

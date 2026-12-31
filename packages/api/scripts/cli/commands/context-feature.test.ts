@@ -55,6 +55,38 @@ describe("vitnode context --feature", () => {
     rmSync(root, { force: true, recursive: true });
   });
 
+  it("bounds the short plan and keeps its access guidance", async () => {
+    for (let i = 0; i < 7; i++) {
+      const dir = `plugins/tickets-${String(i)}`;
+      write(
+        `${dir}/package.json`,
+        JSON.stringify({
+          dependencies: { "@vitnode/core": "*" },
+          name: `@site/tickets-${String(i)}`,
+        }),
+      );
+      write(`${dir}/src/config.tsx`, "export {};");
+    }
+
+    const runtime = createFakeRuntime({ cwd: root });
+    const args = ["context", "--feature", "tickets", "--compact", "--json"];
+    expect(await runCli(args, runtime)).toBe(0);
+    expect(JSON.parse(runtime.output())).toMatchObject({
+      data: {
+        capabilities: ["routes", "permissions"],
+        pluginOwns: expect.stringContaining("private"),
+        plugins: expect.any(Array),
+        totalMatches: 7,
+      },
+      ok: true,
+    });
+    const plan = JSON.parse(runtime.output()) as {
+      data: { plugins: string[] };
+    };
+    expect(plan.data.plugins).toHaveLength(5);
+    expect(runtime.output()).not.toContain("https://");
+  });
+
   it("separates plugin matches from recommendations", async () => {
     for (const [dir, name] of [
       ["plugins/listings", "@site/listings"],

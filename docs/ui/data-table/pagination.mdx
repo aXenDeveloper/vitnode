@@ -12,12 +12,13 @@ icon: Books
 
 Pass `pageInfo` from the API and the table renders numbered pages, a
 rows-per-page select (10, 20, 30 or 40) and a "Showing 21–30 of 380" range.
+Pass `pageSizeOptions` to offer other sizes.
 
 - **Pages are real links.** `?page=3` works with middle-click and "open in new
   tab", while a plain click stays client-side.
-- **Phones get a label.** Below `sm`, the numbers collapse to "Page 3 of 38"
-  between the arrows.
-- **Filters and page size reset to page one.**
+- **Narrow tables get a label.** When the table is under 512px wide, the numbers
+  collapse to "Page 3 of 38" between the arrows.
+- **Search, filters and page size reset to page one.**
 - **Too far lands on the last page.** The API clamps a page past the end, so
   stale links still show rows.
 

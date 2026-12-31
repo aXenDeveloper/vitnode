@@ -2,7 +2,7 @@ import { render, type RenderResult, screen } from "@testing-library/react";
 import { defineEditablePage } from "@vitnode/api/content/editor/define";
 import { field } from "@vitnode/api/content/fields";
 import { act, type ReactNode, useEffect } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { BlockComponentProps, BlockData, ContentNode } from "./types";
 
@@ -158,9 +158,7 @@ const leave = async (view: RenderResult): Promise<void> => {
 /** Waits out the sidebar's slide back off screen, after which the editor unmounts. */
 const slidOut = async (): Promise<void> => {
   await act(async () => {
-    await new Promise(resolve => {
-      setTimeout(resolve, EDITOR_SHELL_TRANSITION_MS + 50);
-    });
+    await vi.advanceTimersByTimeAsync(EDITOR_SHELL_TRANSITION_MS);
   });
 };
 
@@ -254,10 +252,15 @@ describe("walking away from the page being edited", () => {
 });
 
 describe("leaving edit mode", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("keeps the sidebar until it has slid out", async () => {
     render(site(editablePage(true)));
     await settled();
     await open();
+    vi.useFakeTimers();
 
     act(() => {
       screen.getByRole("button", { name: "Finish editing" }).click();

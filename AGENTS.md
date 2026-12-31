@@ -32,6 +32,13 @@ bun run test             # vitest across packages (incl. integration); cached by
 - **New screens and components:** build 3 clearly different directions with real data and let the user pick. Then have a fresh subagent critique the chosen one like a picky designer, and do at most two rounds of fixes. Skip this for small changes to an existing screen.
 - **Reporting:** before a large task, say in a sentence or two what you plan to do. At the end, say what is still weak and what you couldn't check.
 
+## Before implementing a plugin feature
+
+1. Check the installed CLI and registered plugins first. Run `vitnode context --feature "classified ads" --compact --json` with a short English description of the requested feature. On older versions check `vitnode --help` and `vitnode plugin list`. Verify candidates in the app config. A name match alone is insufficient.
+2. Check `vitnode g resource --help` and `vitnode generate --help`. For records with staff forms, try `--kind content` first. Use the installed generator's ownership, approval, search, comments, pages and tests options when they match the requested visibility. For multiple resources, check for `generate --from app.yaml`.
+3. Preview in the target plugin with `--summary` if supported, otherwise `--dry-run`. Review the diff before applying. Keep the model context small by reading only relevant files and errors. Keep private records behind authenticated routes. Never enable public access just to fit a template.
+4. Generate the parts that fit, then implement the missing behavior. If no generator fits, state the gap briefly and continue with a typed module. Test visibility as the owner, another member and authorized staff. Check state transitions and denial cases on the server.
+
 ## Layout and architecture
 
 - `packages/api` → `@vitnode/api`: the backend. Hono API, Drizzle schema (`src/database`), Content Engine server (`src/content`), emails, events, WebSocket/Cloudflare runtime, and the `vitnode` CLI (`scripts/cli`, built with tsdown to `dist/scripts`).
@@ -71,7 +78,7 @@ Every plugin exports a frontend half (`src/config.tsx` → `buildPlugin` from `@
 
 - `fetcher` from `@vitnode/core/tanstack/fetcher` is universal (SSR + browser) — never hand-roll `createIsomorphicFn().server().client()` for a fetch. Calls name the plugin: `fetcher({ plugin: "@vitnode/core", method: "get", module: "users", path: "/devices" })`; plugin/module/path/method/args/response are all inferred from `ApiPluginRegistry` (`@vitnode/api/lib/fetcher/registry`) and invalid combinations are compile errors. Write the route inline at the call site; never annotate the result; `args` is required exactly when the route has a body/params/query; `captchaToken` for captcha-gated routes.
 - `@vitnode/core/tanstack/fetcher/server` only for genuinely server-only work (server functions, cookie relay, cron, secrets, another origin). `rawFetcher` only for generated Content Engine admin modules; content types' public routes are typed as `module: "content/<publicApi.path>"`.
-- Client/SSR caching is TanStack Query: invalidate with `queryClient.invalidateQueries`; warm loaders with `queryClient.query({ ...options, staleTime: "static" })` (`infiniteQuery` for feeds). `ensureQueryData`/`fetchQuery`/`prefetchQuery` are deprecated. Server-side cache is `c.get("cache")` (Redis when `REDIS_URL` is set, otherwise a no-op).
+- Client/SSR caching is TanStack Query: invalidate with `queryClient.invalidateQueries`; warm loaders with `queryClient.query({ ...options, staleTime: "static" })` (`infiniteQuery` for feeds). `ensureQueryData`/`fetchQuery`/`prefetchQuery` are deprecated. Server-side cache is `c.get("cache")` (Redis when `REDIS_URL` is set, otherwise in process memory for at most 15 seconds).
 
 ### Performance and regression checks
 

@@ -69,10 +69,12 @@ export interface DemoModule<TState extends object = object> {
    * topics still reserve for redirects. Skipped without database access.
    */
   cleanupDatabase?: (sql: DemoSql, state: TState) => Promise<void>;
+  /** `refuse` logs something the server would not remove, and keeps the run's manifest. */
   cleanup: (
     admin: Client,
     state: TState,
     log: (line: string) => void,
+    refuse: (line: string) => void,
   ) => Promise<void>;
   /**
    * Looks for content that would make `seed` fail, before the run creates

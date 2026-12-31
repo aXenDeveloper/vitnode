@@ -32,7 +32,7 @@ icon: Intersect
 ## Usage
 
 Scroll Fade is a Tailwind utility, not a component, so there's nothing to
-import. It ships with the `shadcn` package, which VitNode apps load in
+import. It ships with `@vitnode/core`, in a stylesheet that VitNode apps load in
 `src/styles.css`:
 
 ```css
@@ -84,7 +84,7 @@ inner scroller, so the list fades and the card doesn't:
 ## Horizontal
 
 Use `scroll-fade-x` for rows of chips or cards, as in the preview. Add
-`no-scrollbar` (same package) when the scrollbar would only fade along:
+`no-scrollbar` (same stylesheet) when the scrollbar would only fade along:
 
 ```tsx
 <div className="scroll-fade-x no-scrollbar overflow-x-auto">

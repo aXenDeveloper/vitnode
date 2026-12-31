@@ -77,6 +77,7 @@ export const createReactionAdminRoute = buildRoute({
         })
         .returning({ id: core_reactions.id });
       await replaceReactionRoles(tx, row.id, body.roles);
+      await saveReactionTitle(tx, row.id, body.title);
       await writeAuditLog(
         c,
         {
@@ -95,7 +96,6 @@ export const createReactionAdminRoute = buildRoute({
     });
     if (typeof created === "string") return c.json({ error: created }, 409);
 
-    await saveReactionTitle(c, created.id, body.title);
     await forgetReactionCatalog(c);
     await c.get("events").emit(reactionCatalogChangedEvent, {
       action: "created",

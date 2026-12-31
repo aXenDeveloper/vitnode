@@ -21,7 +21,7 @@ import { core_users } from "./users";
  * One control row per legal document kind (`terms`, `privacy`). Every write
  * that must be ordered with a publication - announcing a version, accepting
  * the Terms - locks this row first (`SELECT ... FOR UPDATE`), and it holds the
- * last allocated version number. The migration seeds both rows.
+ * last allocated version number. The first write of a kind creates its row.
  */
 export const core_legal_documents = camelCase.table.withRLS(
   "core_legal_documents",

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 
-/** `packages/vitnode/src`, which `@/` resolves against. */
+/** `packages/api/src`, which `@/` resolves against. */
 export const SRC_ROOT = resolve(
   dirname(new URL(import.meta.url).pathname),
   "..",
