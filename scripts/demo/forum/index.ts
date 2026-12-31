@@ -590,7 +590,10 @@ export const forumDemo = defineDemoModule<ForumState>({
               {
                 body: {
                   topic: { values },
-                  passage: { rule: { kind: "member" }, text: topic.membersText },
+                  passage: {
+                    rule: { kind: "member" },
+                    text: topic.membersText,
+                  },
                 },
                 method: "POST",
               },

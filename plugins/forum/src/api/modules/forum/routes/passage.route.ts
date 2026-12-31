@@ -52,10 +52,17 @@ export const passageRolesRoute = buildRoute({
     path: "/passages/roles",
     description: "My roles available as audiences for protected text",
     responses: {
-      200: json(z.array(z.object({
-        id: z.number(),
-        names: z.array(z.object({ languageCode: z.string(), name: z.string() })),
-      })), "My primary and secondary roles"),
+      200: json(
+        z.array(
+          z.object({
+            id: z.number(),
+            names: z.array(
+              z.object({ languageCode: z.string(), name: z.string() }),
+            ),
+          }),
+        ),
+        "My primary and secondary roles",
+      ),
       401: { description: "Not signed in" },
     },
   },
@@ -65,7 +72,11 @@ export const passageRolesRoute = buildRoute({
     const ids = await getUserRoleIds(c, user);
     const names = await resolveRoleNames(c, [...ids]);
 
-    return c.json(ids.map(id => ({ id, names: names.get(id) ?? [] })), 200, PRIVATE);
+    return c.json(
+      ids.map(id => ({ id, names: names.get(id) ?? [] })),
+      200,
+      PRIVATE,
+    );
   },
 });
 
@@ -90,10 +101,16 @@ export const createTopicWithPassageRoute = buildRoute({
       },
     },
     responses: {
-      201: json(topicContent.schemas.publicWrite.record, "The topic without protected text"),
+      201: json(
+        topicContent.schemas.publicWrite.record,
+        "The topic without protected text",
+      ),
       400: json(zodContentPublicWriteRejection, "Invalid topic or passage"),
       401: json(zodContentPublicWriteRejection, "Not signed in"),
-      403: json(zodContentPublicWriteRejection, "Not allowed to create this topic"),
+      403: json(
+        zodContentPublicWriteRejection,
+        "Not allowed to create this topic",
+      ),
       404: json(zodContentPublicWriteRejection, "Forum unavailable"),
       409: json(zodContentConflict, "A unique value is taken"),
       422: json(zodContentPublicWriteRejection, "Content refused"),
@@ -104,11 +121,12 @@ export const createTopicWithPassageRoute = buildRoute({
     const { rule } = passage;
     const user = c.get("user");
     if (!user) throw new HTTPException(401);
-    const invalid = () => new ContentPublicWriteInputError({
-      contentTypeId,
-      field: "passage",
-      message: "Check the protected text and audience.",
-    });
+    const invalid = () =>
+      new ContentPublicWriteInputError({
+        contentTypeId,
+        field: "passage",
+        message: "Check the protected text and audience.",
+      });
 
     try {
       if (rule.kind === "roles") {
@@ -133,7 +151,8 @@ export const createTopicWithPassageRoute = buildRoute({
             if (
               duplicatesPublicText(passage.text, topic.values.title, body) ||
               duplicatesPublicText(text, topic.values.title, body)
-            ) throw invalid();
+            )
+              throw invalid();
 
             await tx.insert(passages).values({
               authorId: user.id,
@@ -150,7 +169,10 @@ export const createTopicWithPassageRoute = buildRoute({
 
       return c.json(record, 201, PRIVATE);
     } catch (error) {
-      return throwContentPublicWriteError(error, { action: "create", contentTypeId });
+      return throwContentPublicWriteError(error, {
+        action: "create",
+        contentTypeId,
+      });
     }
   },
 });
@@ -158,16 +180,22 @@ export const createTopicWithPassageRoute = buildRoute({
 /** Count live topics and replies to live topics. A hidden or deleted reply never counts. */
 const wroteAtLeast = async (c: Context, userId: number, minimum: number) => {
   const db = c.get("db");
-  const starts = db.select({ id: topics.id }).from(topics)
+  const starts = db
+    .select({ id: topics.id })
+    .from(topics)
     .where(and(eq(topics.author, userId), publicTopic()))
-    .limit(minimum).as("passage_topics");
+    .limit(minimum)
+    .as("passage_topics");
   const [total] = await db.select({ value: count() }).from(starts);
   const remaining = minimum - (total?.value ?? 0);
   if (!remaining) return true;
-  const replies = db.select({ id: comments.id }).from(comments)
+  const replies = db
+    .select({ id: comments.id })
+    .from(comments)
     .innerJoin(topics, eq(topics.id, comments.topic))
     .where(and(eq(comments.author, userId), publicComment(), publicTopic()))
-    .limit(remaining).as("passage_replies");
+    .limit(remaining)
+    .as("passage_replies");
   const [posted] = await db.select({ value: count() }).from(replies);
 
   return posted?.value === remaining;
@@ -178,7 +206,8 @@ export const passageViewerRoute = buildRoute({
   route: {
     method: "get",
     path: "/topics/{id}/protected",
-    description: "Read a protected passage hint or request its text as the current viewer",
+    description:
+      "Read a protected passage hint or request its text as the current viewer",
     request: {
       params: param,
       query: z.object({ reveal: z.enum(["0", "1"]) }),
@@ -205,7 +234,10 @@ export const passageViewerRoute = buildRoute({
       .innerJoin(topics, eq(passages.topicId, topics.id))
       .where(and(eq(topics.id, id), publicTopic()))
       .limit(1);
-    if (!row || !(await createContentAccess(c).canRecord(topicContent, id, "read"))) {
+    if (
+      !row ||
+      !(await createContentAccess(c).canRecord(topicContent, id, "read"))
+    ) {
       return c.json(empty, 200, PRIVATE);
     }
     const parsed = zodPassageRule.safeParse(row.rule);
@@ -219,45 +251,61 @@ export const passageViewerRoute = buildRoute({
       author: user?.id === row.authorId,
       member: Boolean(user),
       now: Date.now(),
-      roles: async () => user ? await getUserRoleIds(c, user) : [],
+      roles: async () => (user ? await getUserRoleIds(c, user) : []),
       replied: async () => {
         if (!user) return false;
-        const [reply] = await db.select({ id: comments.id }).from(comments)
-          .where(and(
-            eq(comments.topic, id),
-            eq(comments.author, user.id),
-            publicComment(),
-          )).limit(1);
+        const [reply] = await db
+          .select({ id: comments.id })
+          .from(comments)
+          .where(
+            and(
+              eq(comments.topic, id),
+              eq(comments.author, user.id),
+              publicComment(),
+            ),
+          )
+          .limit(1);
 
         return !!reply;
       },
       reacted: async () => {
         if (!user) return false;
-        const [entry] = await db.select({ id: entries.id }).from(entries)
+        const [entry] = await db
+          .select({ id: entries.id })
+          .from(entries)
           .innerJoin(core_reactions, eq(core_reactions.id, entries.reactionId))
-          .where(and(
-            eq(entries.pluginId, manifest.id),
-            eq(entries.targetType, contentTypeId),
-            eq(entries.targetId, String(id)),
-            eq(entries.userId, user.id),
-            eq(core_reactions.enabled, true),
-          )).limit(1);
+          .where(
+            and(
+              eq(entries.pluginId, manifest.id),
+              eq(entries.targetType, contentTypeId),
+              eq(entries.targetId, String(id)),
+              eq(entries.userId, user.id),
+              eq(core_reactions.enabled, true),
+            ),
+          )
+          .limit(1);
 
         return !!entry;
       },
-      wroteAtLeast: async minimum => !!user && await wroteAtLeast(c, user.id, minimum),
+      wroteAtLeast: async minimum =>
+        !!user && (await wroteAtLeast(c, user.id, minimum)),
     });
     if (!allowed) return c.json(locked, 200, PRIVATE);
 
     // Check publication and the authorized forum again in case of a move or hide.
-    const [result] = await db.select({ text: passages.text }).from(passages)
+    const [result] = await db
+      .select({ text: passages.text })
+      .from(passages)
       .innerJoin(topics, eq(topics.id, passages.topicId))
-      .where(and(
-        eq(topics.id, id),
-        eq(topics.forum, row.forum),
-        eq(passages.authorId, row.authorId),
-        publicTopic(),
-      )).limit(1);
+      .where(
+        and(
+          eq(topics.id, id),
+          eq(topics.forum, row.forum),
+          eq(passages.authorId, row.authorId),
+          publicTopic(),
+        ),
+      )
+      .limit(1);
 
     return c.json({ hint, text: result?.text ?? null }, 200, PRIVATE);
   },

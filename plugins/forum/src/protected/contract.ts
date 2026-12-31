@@ -42,18 +42,24 @@ export const passageHint = (rule: PassageRule) => ({
 });
 
 export const zodPassageView = z.object({
-  hint: z.object({
-    kind: z.enum(PASSAGE_KINDS),
-    at: z.string().nullable(),
-    minimum: z.number().nullable(),
-  }).nullable(),
+  hint: z
+    .object({
+      kind: z.enum(PASSAGE_KINDS),
+      at: z.string().nullable(),
+      minimum: z.number().nullable(),
+    })
+    .nullable(),
   text: z.string().nullable(),
 });
 
 export type PassageView = z.infer<typeof zodPassageView>;
 
 /** Catch the same passage pasted back into the public body, including undo. */
-export const duplicatesPublicText = (text: string, title: string, body: string) => {
+export const duplicatesPublicText = (
+  text: string,
+  title: string,
+  body: string,
+) => {
   const clean = (value: string) => value.trim().replace(/\s+/gu, " ");
   const passage = clean(text);
 

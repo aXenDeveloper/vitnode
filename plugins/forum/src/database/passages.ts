@@ -12,9 +12,13 @@ import { forum_topics } from "./topics";
 export const forum_topic_passages = camelCase.table.withRLS(
   "forum_topic_passages",
   t => ({
-    topicId: t.integer().primaryKey()
+    topicId: t
+      .integer()
+      .primaryKey()
       .references(() => forum_topics.id, { onDelete: "cascade" }),
-    authorId: t.integer().notNull()
+    authorId: t
+      .integer()
+      .notNull()
       .references(() => core_users.id, { onDelete: "cascade" }),
     rule: t.jsonb().$type<PassageRule>().notNull(),
     text: t.text().notNull(),

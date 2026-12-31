@@ -354,7 +354,8 @@ export const DEMO_TOPICS: DemoTopic[] = [
     forum: "announcements",
     by: "staff",
     title: "Welcome to the community - start here",
-    membersText: "This week’s tasting challenge is to brew one coffee at two temperatures. Share the sweeter cup in Introductions.",
+    membersText:
+      "This week’s tasting challenge is to brew one coffee at two temperatures. Share the sweeter cup in Introductions.",
     tags: ["announcement", "beginner"],
     moderation: [{ action: "pin", after: 0.2 }],
     daysAgo: 42,
