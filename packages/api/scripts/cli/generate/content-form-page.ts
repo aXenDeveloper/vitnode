@@ -157,9 +157,11 @@ export const route = definePluginRoute({
         return;
       }`
     : "";
-  const afterCreate = pages.has("edit")
-    ? `    await navigate("${path}/" + saved.id + "/edit");`
-    : `    await navigate("${back}");`;
+  const afterCreate = pages.has("mine")
+    ? `    await navigate("${path}/owner/items");`
+    : pages.has("edit")
+      ? `    await navigate("${path}/" + saved.id + "/edit");`
+      : `    await navigate("${back}");`;
   const body = edit
     ? '{loaderData.state === "ready" ? <Form key={loaderData.record.id} record={loaderData.record} /> : <p role="alert">{t(`pages.${loaderData.state}`)}</p>}'
     : sections

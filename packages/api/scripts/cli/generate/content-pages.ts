@@ -19,6 +19,7 @@ import {
 } from "./ast";
 import { contentFormPage } from "./content-form-page";
 import { planLabels } from "./content-labels";
+import { contentOwnerPage } from "./content-owner-page";
 import { camelCase, humanize } from "./names";
 
 const ROUTES = "src/routes.ts";
@@ -130,6 +131,10 @@ const listPage = (
 ) => {
   const { fields, manifest, module, namespace, pages, path, title } = page;
   const create = pages.has("create");
+  const mine = pages.has("mine");
+  const ownerLink = mine
+    ? `        <HrefLink className="underline-offset-4 hover:underline" href="${path}/owner/items">{t("pages.mine")}</HrefLink>`
+    : "";
   const extras = fields.filter(
     field =>
       field.name !== title && ["text", "int", "number"].includes(field.type),
@@ -143,7 +148,7 @@ ${sort ? 'import { NativeSelect, NativeSelectOption } from "@vitnode/core/compon
 import { PageTitle } from "@vitnode/core/components/ui/page-title";
 import { ContentListPagination, ContentListResults, contentListPageHead${search ? ", useContentListSearchInput" : ""} } from "@vitnode/core/tanstack/content";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
-${create || pages.has("details") ? 'import { HrefLink } from "@vitnode/core/tanstack/link";' : ""}
+${create || mine || pages.has("details") ? 'import { HrefLink } from "@vitnode/core/tanstack/link";' : ""}
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
 ${search || sort ? 'import { useTransition } from "react";' : ""}
 import { useTranslations } from "use-intl";
@@ -206,6 +211,7 @@ ${
         </HrefLink>`
     : ""
 }
+${ownerLink}
       </PageTitle>
 ${
   search
@@ -447,7 +453,7 @@ export const planContentPages = (
       url,
       `page("${url}", {
     component: lazy(() => import("./pages/${name}/${key}-page")),
-    messages: ${JSON.stringify(messages)},${key === "list" ? `\n    search: ${listName}.parseSearch,` : ""}${key === "create" || key === "edit" ? '\n    requires: "authenticated",' : ""}
+    messages: ${JSON.stringify(messages)},${key === "list" ? `\n    search: ${listName}.parseSearch,` : ""}${key === "create" || key === "edit" || key === "mine" ? '\n    requires: "authenticated",' : ""}
   })`,
     );
     parseSource(file, source);
@@ -497,6 +503,7 @@ it("keeps the sort and page of a shared ${name} link", () => {
     );
   if (pages.has("edit"))
     add("edit", "/:id/edit", contentFormPage(page, true, !!options.approval));
+  if (pages.has("mine")) add("mine", "/owner/items", contentOwnerPage(page));
   if (pages.has("details"))
     add("details", "/:slug", detailsPage(page, options));
 
@@ -505,6 +512,21 @@ it("keeps the sort and page of a shared ${name} link", () => {
   const labels = {
     back: pages.has("list") ? `Back to ${label}` : "Back home",
     create: "Create",
+    ...(pages.has("mine")
+      ? {
+          delete: "Delete",
+          delete_description: "You cannot undo this action.",
+          delete_error: "Could not delete the record. Refresh and try again.",
+          delete_title: "Delete “{title}”?",
+          deleted: "Record deleted",
+          live: "Published",
+          mine: `My ${label}`,
+          mine_empty: "No submissions on this page.",
+          next: "Next",
+          previous: "Previous",
+          reload_error: "Could not refresh the list. Try again.",
+        }
+      : {}),
     draft: "Draft saved",
     edit: "Edit",
     empty: `No ${label} yet.`,

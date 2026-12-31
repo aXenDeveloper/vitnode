@@ -68,6 +68,28 @@ export const planContentTests = (
   expect(updateBody.safeParse({ values: { ...values, author: 42 }, expectedVersion: 1 }).success).toBe(false);
 });`);
   }
+  if (features.pages.includes("mine")) {
+    imports.push(
+      'import { contentOwnerSummary } from "@vitnode/api/content/server";',
+    );
+    checks.push(`it("keeps a submission private to its author, even for a moderator", () => {
+  const owner = 21;
+  const member = 22;
+  const moderator = 23;
+  const row = { ...${JSON.stringify(values)}, id: 1, author: owner, status: "draft", publishedAt: null };
+  const flags = { canDelete: true, canEdit: true, canRead: true };
+  const summary = (user: number) => contentOwnerSummary(resource, row, user, flags, true);
+
+  expect(summary(owner)).toMatchObject({ id: "1", pending: true, published: false });
+  expect(summary(member)).toBeNull();
+  expect(summary(moderator)).toBeNull();
+  expect(contentOwnerSummary(resource, row, owner, { ...flags, canRead: false }, true)).toBeNull();
+  const live = { ...row, publishedAt: new Date(0), status: "published" };
+  expect(contentOwnerSummary(resource, live, owner, flags, false)).toMatchObject({
+    pending: false, published: true,
+  });
+});`);
+  }
   if (options.approval) {
     imports.push(
       `import { ${camel}Sections as sections } from "./${name}-sections";`,

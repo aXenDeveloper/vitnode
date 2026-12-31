@@ -51,10 +51,16 @@ export const resolveContentFeatures = (
     "details",
     "create",
     "edit",
+    "mine",
   ]);
   const both = (options.publicWrite ?? false) || (options.approval ?? false);
   const create = both || pages.includes("create");
   const update = both || pages.includes("edit");
+  if (pages.includes("mine") && !create) {
+    throw new UserError(
+      "The mine page needs member creation. Include create or enable --public-write.",
+    );
+  }
   const write = create || update;
   const owner = write || (options.ownership ?? false);
   const publicApi =

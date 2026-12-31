@@ -68,7 +68,7 @@ export const routes = definePluginRoutes([
 describe("public content pages", () => {
   it("preserves existing routes and registers each requested page once", () => {
     addRoutes("/market");
-    generate("list,details,create,edit");
+    generate("list,details,create,edit,mine");
 
     const planned = ctx.plan.changes();
     for (const { path, after } of planned) {
@@ -88,6 +88,7 @@ describe("public content pages", () => {
       "/listings",
       "/listings/create/new",
       "/listings/:id/edit",
+      "/listings/owner/items",
       "/listings/:slug",
     ]);
   });
