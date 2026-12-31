@@ -1,8 +1,14 @@
 import type { CallExpression, ObjectExpression } from "oxc-parser";
 
+import type { ContentPresetName } from "../../../src/content/presets";
 import type { Edit, ParsedSource } from "./ast";
 import type { GenerateContext } from "./generators";
 
+import {
+  CONTENT_EDITORIAL_FIELDS,
+  CONTENT_PUBLICATION_FIELDS,
+} from "../../../src/content/const";
+import { contentPresets } from "../../../src/content/presets";
 import { ConfigError, UserError } from "../errors";
 import {
   editableProperty,
@@ -36,7 +42,7 @@ import {
   STAFF_PERMISSIONS,
 } from "./generators";
 import { camelCase, humanize } from "./names";
-import { API_BUILDERS } from "./project";
+import { API_BUILDERS, API_CONFIG } from "./project";
 
 export interface ContentField {
   name: string;
@@ -46,6 +52,7 @@ export interface ContentField {
 
 export type ContentFieldType =
   | "boolean"
+  | "dateTime"
   | "int"
   | "number"
   | "richText"
@@ -55,6 +62,10 @@ const CONTENT_FIELD_TYPES: Record<
   ContentFieldType,
   (optional: boolean) => string
 > = {
+  dateTime: optional =>
+    optional
+      ? "field.dateTime({ nullable: true })"
+      : "field.dateTime({ required: true })",
   boolean: () => "field.boolean({ defaultValue: false })",
   int: optional =>
     `field.number({ integer: true${optional ? ", nullable: true" : ", required: true"} })`,
@@ -131,6 +142,11 @@ export const parseContentFields = (input: string): ContentField[] => {
 };
 
 export interface ContentResourceOptions {
+  preset?: ContentPresetName;
+  public?: boolean;
+  withUi?: boolean;
+  withTests?: boolean;
+  withDemo?: boolean;
   fields: readonly ContentField[];
   id?: string;
   idStrategy: "bigint" | "serial" | "uuid";
@@ -582,6 +598,47 @@ export const planContentResource = (
   assertContentPermissions(ctx, permissionModule);
   ensureBuilders(ctx);
 
+  const preset = options.preset ? contentPresets[options.preset] : undefined;
+  if (preset) {
+    const reserved = new Set<string>([
+      ...CONTENT_EDITORIAL_FIELDS,
+      ...CONTENT_PUBLICATION_FIELDS,
+    ]);
+    const conflict = options.fields.find(f => reserved.has(f.name));
+    if (conflict)
+      throw new UserError(
+        "The preset already manages the field " + conflict.name + ".",
+      );
+  }
+  const exposed =
+    options.public && preset
+      ? [
+          "id",
+          "slug",
+          "publishedAt",
+          ...parseContentFields(preset.fields).map(f => f.name),
+        ]
+      : [];
+  if (
+    options.public &&
+    (!preset ||
+      options.preset === "ticket" ||
+      options.fields.some(f => f.name === "slug"))
+  )
+    throw new UserError(
+      "Public presets need a free slug and publication date. Tickets must stay private.",
+    );
+  const publication = preset
+    ? `  publication: true,
+  editorial: { revisions: { retention: 20 }, scheduling: true },
+${
+  options.public
+    ? `  publicApi: { path: ${JSON.stringify(name)}, fields: ${JSON.stringify(exposed)} },
+  views: true,
+${preset.social ? "  reactions: true, follow: true,\n" : ""}`
+    : ""
+}`
+    : "";
   plan.create(
     definitionFile,
     `import { defineContentType, field } from "@vitnode/api/content";
@@ -589,9 +646,7 @@ export const planContentResource = (
 /**
  * ${plural}, managed by staff in the AdminCP.
  *
- * Generated as an administrative content type: no public API, no member
- * writes, no publication workflow. Enable those here when you decide who may
- * read and write ${plural.toLowerCase()} - each one changes access to the records.
+${preset ? " * Staff write drafts. Review public fields before enabling publication." : " * Generated as an administrative content type: no public API, no member\n * writes, no publication workflow. Enable those here when you decide who may\n * read and write " + plural.toLowerCase() + " - each one changes access to the records."}
  *
  * Browser-safe: the server model is \`${model}\` in ${modelFile.replace(/^src\//, "@/").replace(/\.ts$/, "")}.
  */
@@ -599,9 +654,9 @@ export const ${definition} = defineContentType({
   id: ${JSON.stringify(contentTypeId)},
   tableName: ${JSON.stringify(tableName)},
 ${options.idStrategy === "serial" ? "" : `  idStrategy: ${JSON.stringify(options.idStrategy)},\n`}  fields: {
-${options.fields.map(field => `    ${field.name}: ${CONTENT_FIELD_TYPES[field.type](field.optional)},`).join("\n")}
-  },
-  admin: {
+${options.fields.map(field => `    ${field.name}: ${field.name === "rating" && options.preset === "review" ? "field.number({ integer: true, required: true, min: 1, max: 5 })" : CONTENT_FIELD_TYPES[field.type](field.optional)},`).join("\n")}
+${options.public ? '    slug: field.slug({ source: "title" }),\n' : ""}  },
+${publication}  admin: {
     path: ${JSON.stringify(adminPath)},
     titleField: ${JSON.stringify(title)},
     list: {
@@ -630,6 +685,62 @@ export const ${tableName} = ${model}.table;
   ensureContentBuilders(ctx);
   planAdminContentModule(ctx, model, modelFile);
   planAdminNav(ctx, definition, definitionFile);
+  if (options.public) planPublic(ctx, model, modelFile);
+  if (preset) {
+    const fixture = options.fields
+      .filter(f => !f.optional)
+      .map(f => {
+        const value =
+          f.type === "richText"
+            ? '{ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Sample text" }] }] }'
+            : f.type === "dateTime"
+              ? '"2030-01-02T10:00:00Z"'
+              : f.type === "text"
+                ? JSON.stringify("Sample " + f.name)
+                : f.type === "boolean"
+                  ? "false"
+                  : "1";
+        return f.name + ": " + value;
+      })
+      .join(", ");
+    if (options.withDemo)
+      plan.create(
+        "src/content/" + name + ".demo.ts",
+        `import type { ContentCreateInput } from "@vitnode/api/content";
+import type { ${definition} } from "./${name}";
+export const ${camel}Example = { ${fixture} } satisfies ContentCreateInput<typeof ${definition}>;
+`,
+        "example input, never inserted automatically",
+      );
+    if (options.withTests)
+      plan.create(
+        "src/content/" + name + ".test.ts",
+        `import { expect, it } from "vitest";
+import { checkContentContract } from "@vitnode/api/content/test-kit";
+import { ${definition} } from "./${name}";
+it("checks publication, inputs and public fields",()=>{
+ expect(checkContentContract(${definition},{ publicFields: ${JSON.stringify(exposed)}, permissionModule: ${JSON.stringify(permissionModule)}, create: { ${fixture} }, invalid: [{}] })).toEqual([]);
+});
+`,
+        "content contract test",
+      );
+    if (options.withUi)
+      plan.create(
+        "src/pages/" + name + "-views.tsx",
+        `import type { ReactNode } from "react";
+
+interface Entry { id: string | number; title: string }
+
+export const ${camel[0]?.toUpperCase()}${camel.slice(1)}List = <T extends Entry,>({ rows, href }: { rows: readonly T[]; href: (item:T)=>string }) => (
+  <ul className="divide-y">{rows.map(item=><li className="py-3" key={item.id}><a href={href(item)}>{item.title}</a></li>)}</ul>
+);
+export const ${camel[0]?.toUpperCase()}${camel.slice(1)}Detail = ({item,children}:{item:Entry;children:ReactNode}) => (
+  <article className="space-y-4"><h1 className="text-2xl font-semibold">{item.title}</h1>{children}</article>
+);
+`,
+        "list and detail components for plugin routes",
+      );
+  }
 
   const fieldLabels = Object.fromEntries([
     ...options.fields.map(field => [
@@ -658,4 +769,67 @@ export const ${tableName} = ${model}.table;
   });
 
   return { adminPath, contentTypeId, permissionModule, tableName };
+};
+
+const planPublic = (ctx: GenerateContext, model: string, modelFile: string) => {
+  const { plan, project } = ctx;
+  const builder = "buildContentPublicModule";
+  const builders = readParsed(plan, API_BUILDERS);
+  if (!isExported(builders.program, builder)) {
+    if (!topLevelNames(builders.program).has("contentBuilders"))
+      throw new UserError(
+        "Export buildContentPublicModule from " +
+          API_BUILDERS +
+          " using bindContentPlugin(manifest).",
+      );
+    plan.update(
+      API_BUILDERS,
+      builders.source.trimEnd() +
+        "\nexport const buildContentPublicModule = contentBuilders.buildContentPublicModule;\n",
+      "bind public content routes",
+    );
+  }
+  let parsed = readParsed(plan, API_CONFIG);
+  for (const [file, symbol] of [
+    [modelFile, model],
+    [API_BUILDERS, builder],
+  ] as const) {
+    const path = specifierFor(project, API_CONFIG, file, true);
+    const next = applyEdits(
+      parsed.source,
+      addNamedImport(parsed, path, symbol),
+    );
+    parsed = parseSource(API_CONFIG, next);
+  }
+  const roots = findCalls(parsed.program, "buildApiPlugin");
+  const root = roots.length === 1 && roots[0] ? objectArgument(roots[0]) : null;
+  if (!root) throw new UserError("Expected one buildApiPlugin object.");
+  const modules = arrayValue(
+    editableProperty(parsed, root, "modules", API_CONFIG),
+  );
+  if (!modules)
+    throw new UserError("Expected a modules array in " + API_CONFIG);
+  const calls = findCalls(parsed.program, builder).filter(
+    c => c.start >= modules.start && c.end <= modules.end,
+  );
+  if (calls.length > 1)
+    throw new UserError("Ambiguous public content modules.");
+  const options = calls[0] ? objectArgument(calls[0]) : null;
+  const types = options
+    ? arrayValue(editableProperty(parsed, options, "contentTypes", builder))
+    : null;
+  if (calls.length && !types)
+    throw new UserError("Expected a contentTypes array.");
+  const edits = types
+    ? appendToArray(parsed.source, types, model)
+    : appendToArray(
+        parsed.source,
+        modules,
+        builder + "({ contentTypes: [" + model + "] })",
+      );
+  plan.update(
+    API_CONFIG,
+    applyEdits(parsed.source, edits),
+    "mount published content",
+  );
 };
