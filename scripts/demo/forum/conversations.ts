@@ -175,6 +175,8 @@ export interface DemoTopic {
   /** What staff do to it later, in order; see {@link DemoModeration}. */
   moderation?: DemoModeration[];
   poll?: DemoPoll;
+  /** A members-only passage, kept apart from the searchable body. */
+  membersText?: string;
   react?: DemoReactions;
   replies: DemoReply[];
   /** Members who report the topic to the moderators. */
@@ -352,6 +354,7 @@ export const DEMO_TOPICS: DemoTopic[] = [
     forum: "announcements",
     by: "staff",
     title: "Welcome to the community - start here",
+    membersText: "This week’s tasting challenge is to brew one coffee at two temperatures. Share the sweeter cup in Introductions.",
     tags: ["announcement", "beginner"],
     moderation: [{ action: "pin", after: 0.2 }],
     daysAgo: 42,

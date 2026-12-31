@@ -81,7 +81,11 @@ export const submitTopicShortcut = (
   }
 };
 
-export const BodyField = (props: ItemAutoFormComponentProps) => {
+export const BodyField = (
+  props: ItemAutoFormComponentProps & {
+    onEditor?: React.ComponentProps<typeof AutoFormEditor>["onEditor"];
+  },
+) => {
   const t = useTranslations("@vitnode/forum.topics.form.body");
   return (
     <AutoFormEditor

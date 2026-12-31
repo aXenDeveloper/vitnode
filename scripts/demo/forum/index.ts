@@ -584,6 +584,18 @@ export const forumDemo = defineDemoModule<ForumState>({
             tags: tagIds,
             title: attempt.title,
           };
+          if (topic.membersText) {
+            return await author.client.request<WrittenRecord>(
+              `${FORUM_TOPICS}/protected`,
+              {
+                body: {
+                  topic: { values },
+                  passage: { rule: { kind: "member" }, text: topic.membersText },
+                },
+                method: "POST",
+              },
+            );
+          }
           if (!topic.poll) {
             return await author.client.request<WrittenRecord>(TOPICS, {
               body: { values },
