@@ -160,6 +160,26 @@ New apps that serve the API from the web app already do this. An API deployed se
 
 When the web build and the API report different versions of one plugin, the row warns, for example _"Version mismatch: the web app runs 1.1.0, the API runs 1.2.0."_ One side was redeployed without the other: rebuild and redeploy both. A side that reports no version is unknown, not a mismatch.
 
+## Installed version requirements
+
+Open a plugin row in **AdminCP → Core → System → Plugins**. Each registration compares its requirements with this installation's VitNode release and the other plugins on that side. A missing dependency or incompatible version expands the row automatically. The report works even when update checks are off. It leaves every plugin enabled.
+
+The plugin build reads `@vitnode/core` and `@vitnode/api` from `dependencies`, falling back to `peerDependencies`. Use a SemVer range for each supported package. A workspace dependency such as `workspace:*` pins the exact version resolved at build time. The comparison includes prereleases, following the [update manifest](/docs/dev/updates/manifest) rules.
+
+If your plugin also needs Blog, add this field to its `package.json` and register Blog in both apps.
+
+```json
+{
+  "vitnode": {
+    "requiresPlugins": {
+      "@vitnode/blog": ">=2.0.0-canary.1 <3.0.0"
+    }
+  }
+}
+```
+
+Rebuild and deploy both registrations. Open the row again to see the required range and the installed Blog version. Older builds without metadata show no declared requirements. To try another VitNode release locally, run [plugin compatibility](/docs/dev/cli/plugins#check-version-compatibility).
+
 ## Update and security information
 
 With `updates.url` in `src/plugin-info.ts`, the row also shows new releases and security updates. See [Publish updates for your plugin](/docs/dev/updates/plugin-authors) and [Check for updates in the AdminCP](/docs/dev/updates/admin).

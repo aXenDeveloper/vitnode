@@ -1,13 +1,17 @@
+import type { RequirementCheck } from "@/framework/plugin-manifest/compatibility";
 import type {
   FrontendPluginInventory,
   PluginAuthor,
   PluginManifest,
 } from "@/lib/plugin-manifest";
 
+import { checkRequirements } from "@/framework/plugin-manifest/compatibility";
+import { API_PACKAGE, CORE_PLUGIN_ID } from "@/framework/plugin-routes/core";
 import { assertPluginManifest } from "@/lib/plugin-manifest";
 import { manifest as coreManifest } from "@/manifest";
 
 export interface InstalledPluginRegistration {
+  checks?: RequirementCheck[];
   version: null | string;
 }
 
@@ -70,10 +74,32 @@ export const authorOf = (
 
 const registrationOf = (
   registration: Registration | undefined,
-): InstalledPluginRegistration | null =>
-  registration === undefined
-    ? null
-    : { version: registration.manifest?.version ?? null };
+  versions: ReadonlyMap<string, null | string>,
+): InstalledPluginRegistration | null => {
+  if (!registration) return null;
+  const requirements = registration.manifest?.requirements;
+
+  return {
+    ...(requirements
+      ? { checks: checkRequirements(requirements, versions) }
+      : {}),
+    version: registration.manifest?.version ?? null,
+  };
+};
+
+// Never satisfy an API dependency with a web-only registration or vice versa.
+// AdminCP reports against the deployment's own VitNode release.
+const versionsOf = (entries: Map<string, Registration>) => {
+  const versions = new Map<string, null | string>([
+    [CORE_PLUGIN_ID, coreManifest.version],
+    [API_PACKAGE, coreManifest.version],
+  ]);
+  for (const [id, entry] of entries) {
+    versions.set(id, entry.manifest?.version ?? null);
+  }
+
+  return versions;
+};
 
 export const buildInstalledPluginRegistry = ({
   api,
@@ -90,6 +116,8 @@ export const buildInstalledPluginRegistry = ({
     "API",
   );
   const frontendPlugins = byId(frontend ?? [], "frontend");
+  const apiVersions = versionsOf(apiPlugins);
+  const frontendVersions = versionsOf(frontendPlugins);
   const ids = [...new Set([...apiPlugins.keys(), ...frontendPlugins.keys()])];
   ids.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 
@@ -109,8 +137,8 @@ export const buildInstalledPluginRegistry = ({
         id,
         license: manifest?.license ?? null,
         registrations: {
-          api: registrationOf(fromApi),
-          frontend: registrationOf(fromFrontend),
+          api: registrationOf(fromApi, apiVersions),
+          frontend: registrationOf(fromFrontend, frontendVersions),
         },
         title: manifest?.title ?? id,
         version: apiVersion ?? frontendVersion,
