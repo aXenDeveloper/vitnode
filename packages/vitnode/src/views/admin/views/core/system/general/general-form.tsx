@@ -7,7 +7,10 @@ import {
   ShareNetworkIcon,
 } from "@phosphor-icons/react/ssr";
 import { useSelector } from "@tanstack/react-form";
-import { SITE_SETTINGS_LIMITS } from "@vitnode/api/lib/site-settings";
+import {
+  SITE_SETTINGS_LIMITS,
+  zodEditorEmojiPacks,
+} from "@vitnode/api/lib/site-settings";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -47,6 +50,7 @@ import {
   RevisionedFooter,
   useRevisionedDraft,
 } from "../shared/revisioned-draft";
+import { EmojiPacksField } from "./emoji-packs-field";
 import { useGeneralFields } from "./general-fields";
 import {
   draftPublicSettings,
@@ -310,6 +314,9 @@ export const GeneralSettingsForm = ({
 
   const formSchema = z
     .object({
+      emojiPacks: zodEditorEmojiPacks
+        .nullable()
+        .default(base.overrides.emojiPacks ?? null),
       siteName: inheritableTranslated.default(initial.siteName),
       shortName: inheritableTranslated.default(initial.shortName),
       homeTitle: inheritableTranslated.default(initial.homeTitle),
@@ -349,6 +356,7 @@ export const GeneralSettingsForm = ({
     formApi,
   ) => {
     const overrides = overridesOfFormValues(values);
+    if (values.emojiPacks) overrides.emojiPacks = values.emojiPacks;
     const result = await saveAdminSiteSettings({
       overrides,
       revision: base.revision,
@@ -436,6 +444,7 @@ export const GeneralSettingsForm = ({
                   />
                 ))}
 
+                <EmojiPacksField />
                 <RevisionedFooter
                   draft={draft}
                   namespace="admin.system.general"

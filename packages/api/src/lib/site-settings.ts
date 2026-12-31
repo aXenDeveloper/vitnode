@@ -309,6 +309,45 @@ const zodHexColor = z.string().transform((value, ctx) => {
   return color;
 });
 
+/** Published emoji artwork must be a same-site asset or an HTTPS resource. */
+const emojiSource = z
+  .string()
+  .max(512)
+  .refine(value => {
+    if (/[\\\s]/.test(value)) return false;
+    try {
+      const url = new URL(value, "https://local.invalid");
+      if (url.username || url.password) return false;
+      return /^\/(?!\/)/.test(value)
+        ? url.origin === "https://local.invalid"
+        : value.startsWith("https://") && url.protocol === "https:";
+    } catch {
+      return false;
+    }
+  });
+
+export const zodEditorEmojiPacks = z
+  .array(
+    z.strictObject({
+      label: z.string().trim().min(1).max(64),
+      emojis: z
+        .array(
+          z.strictObject({
+            name: z.string().regex(/^[a-z0-9][a-z0-9_-]{0,39}$/),
+            src: emojiSource,
+            tags: z.array(z.string().trim().min(1).max(32)).max(8).optional(),
+          }),
+        )
+        .min(1)
+        .max(64),
+    }),
+  )
+  .max(12)
+  .refine(packs => {
+    const names = packs.flatMap(pack => pack.emojis.map(item => item.name));
+    return new Set(names).size === names.length && names.length <= 256;
+  });
+
 const zodFileId = z.number().int().positive();
 
 /** The default social image: the generated card, a chosen image, or none. */
@@ -324,6 +363,7 @@ export const zodSiteSocialImageOverride = z.discriminatedUnion("mode", [
  * Strict: the hard caps apply to every value that is sent.
  */
 export const zodSiteSettingsOverridesInput = z.strictObject({
+  emojiPacks: zodEditorEmojiPacks.optional(),
   siteName: zodSiteNameOverride.optional(),
   shortName: optionalTextOverride("shortName").optional(),
   homeTitle: optionalTextOverride("homeTitle").optional(),
@@ -351,6 +391,7 @@ export type SiteSettingsOverrides = z.output<
  * every page.
  */
 export const zodStoredSiteSettingsOverrides = z.object({
+  emojiPacks: zodEditorEmojiPacks.optional(),
   siteName: zodStoredText.optional(),
   shortName: zodStoredText.nullable().optional(),
   homeTitle: zodStoredText.nullable().optional(),
@@ -405,6 +446,7 @@ export type PublicSiteImage = z.output<typeof zodPublicSiteImage>;
 export const zodPublicSiteSettings = z.object({
   /** Changes with every save; `"0"` before the first one. */
   version: z.string(),
+  emojiPacks: zodEditorEmojiPacks.optional(),
   siteName: zodStoredText.optional(),
   shortName: zodStoredText.nullable().optional(),
   homeTitle: zodStoredText.nullable().optional(),
