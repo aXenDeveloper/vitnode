@@ -265,7 +265,7 @@ export const BlogIndex = ({
   });
   const hasTop = !selected && page === 1 && edges.length >= TOP_STORIES;
   const list = hasTop ? edges.slice(TOP_STORIES) : edges;
-  const [popular, setPopular] = React.useState(false);
+  const [popular, setPopular] = React.useState(0);
   const ranked =
     popular && viewCounts
       ? discoverContent(
@@ -277,7 +277,7 @@ export const BlogIndex = ({
               : 0,
             views: viewCounts.get(String(post.id)) ?? 0,
           })),
-          { mode: "popular", now: Date.now(), limit: 100 },
+          { mode: "popular", now: popular, limit: 100 },
         ).map(row => row.post)
       : [];
   const sorted = ranked.length
@@ -353,8 +353,8 @@ export const BlogIndex = ({
             <button
               type="button"
               className="text-muted-foreground aria-pressed:bg-secondary aria-pressed:text-foreground w-fit rounded-full border px-3 py-1.5 text-sm"
-              aria-pressed={popular}
-              onClick={() => setPopular(value => !value)}
+              aria-pressed={popular > 0}
+              onClick={() => setPopular(popular ? 0 : Date.now())}
             >
               {t("popular_page")}
             </button>
