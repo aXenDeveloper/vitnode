@@ -276,6 +276,14 @@
         "see_changes": "See what changed",
         "footer": "You’re receiving this email because you have an account. Notices about our legal documents are sent to every member and can’t be turned off."
       }
+    },
+    "bulk_mail": {
+      "email": {
+        "newsletter_footer": "You're receiving this because you subscribed to the {site} newsletter.",
+        "unsubscribe": "Unsubscribe",
+        "notice_footer": "This is an account notice from {site}. It's sent to members whatever their newsletter choice, because it concerns your account.",
+        "test_subject": "[Test] {subject}"
+      }
     }
   }
 }

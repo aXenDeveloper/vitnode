@@ -3,6 +3,7 @@ import {
   normalizeAiHistoryRouteSearch,
   normalizeAiOverviewSearch,
 } from "./tanstack/admin/ai/route-search";
+import { ADMIN_BULK_MAIL_NAMESPACES } from "./tanstack/admin/bulk-mail/route";
 import { contentListRouteSearch } from "./tanstack/admin/content/route-search";
 import { normalizeCronRouteSearch } from "./tanstack/admin/cron/route-search";
 import {
@@ -100,6 +101,10 @@ import { MODCP_NAMESPACES } from "./tanstack/moderation/namespaces";
 import { normalizeModcpReportsSearch } from "./tanstack/moderation/route-search";
 import { normalizeModcpWarningsSearch } from "./tanstack/moderation/warnings-route-search";
 import {
+  NEWSLETTER_UNSUBSCRIBE_NAMESPACES,
+  normalizeNewsletterUnsubscribeSearch,
+} from "./tanstack/newsletter/unsubscribe-route";
+import {
   CardsPendingSkeleton,
   DiscoverPendingSkeleton,
   FeedPendingSkeleton,
@@ -195,6 +200,13 @@ export const routes = defineRoutes([
     messages: VERIFY_EMAIL_NAMESPACES,
     pendingComponent: VerifyEmailPendingSkeleton,
     search: normalizeVerifyEmailSearch,
+  }),
+
+  page("/newsletter/unsubscribe", {
+    component: lazy(() => import("./pages/newsletter/unsubscribe")),
+    messages: NEWSLETTER_UNSUBSCRIBE_NAMESPACES,
+    pendingComponent: VerifyEmailPendingSkeleton,
+    search: normalizeNewsletterUnsubscribeSearch,
   }),
 
   page("/login/sso/:providerId", {
@@ -615,6 +627,27 @@ export const routes = defineRoutes([
     component: lazy(() => import("./pages/admin/users/notifications")),
     messages: ADMIN_NOTIFICATIONS_NAMESPACES,
     pendingComponent: CardsPendingSkeleton,
+  }),
+
+  page("/admin/core/users/bulk-mail", {
+    area: "admin",
+    component: lazy(() => import("./pages/admin/users/bulk-mail/index")),
+    messages: ADMIN_BULK_MAIL_NAMESPACES,
+    pendingComponent: TablePendingSkeleton,
+  }),
+
+  page("/admin/core/users/bulk-mail/new", {
+    area: "admin",
+    component: lazy(() => import("./pages/admin/users/bulk-mail/new")),
+    messages: ADMIN_BULK_MAIL_NAMESPACES,
+    pendingComponent: FormPendingSkeleton,
+  }),
+
+  page("/admin/core/users/bulk-mail/:id", {
+    area: "admin",
+    component: lazy(() => import("./pages/admin/users/bulk-mail/mail")),
+    messages: ADMIN_BULK_MAIL_NAMESPACES,
+    pendingComponent: FormPendingSkeleton,
   }),
 
   page("/admin/core/users/:id", {

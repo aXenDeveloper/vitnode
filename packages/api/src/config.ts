@@ -13,6 +13,7 @@ import { setDefaultBlockRegistry } from "@/blocks/registry";
 import { CONTENT_HIDDEN_HEADER } from "@/content/const";
 import { prepareApiPlugins } from "@/lib/api-plugins";
 import { DEFAULT_SESSION_COOKIE_NAME } from "@/lib/auth-cookie";
+import { NEWSLETTER_ONE_CLICK_PATH } from "@/lib/bulk-mail/newsletter";
 import { createCacheClient } from "@/lib/cache-client";
 import { clientIpMiddleware } from "@/lib/client-ip";
 import { CONFIG } from "@/lib/config";
@@ -217,13 +218,19 @@ export function VitNodeAPI({
       ]),
     }),
   );
-  app.use(
-    csrf(
-      csrfOptions ?? {
-        origin: (origin, c) =>
-          origin === webOrigin || origin === new URL(c.req.url).origin,
-      },
-    ),
+  const csrfGuard = csrf(
+    csrfOptions ?? {
+      origin: (origin, c) =>
+        origin === webOrigin || origin === new URL(c.req.url).origin,
+    },
+  );
+  app.use(async (c, next) =>
+    // Mail providers POST `List-Unsubscribe=One-Click` as a form from their
+    // own servers (RFC 8058), with no Origin. The route reads no cookie - a
+    // signed token in the query authorizes it - so there is nothing to forge.
+    c.req.method === "POST" && c.req.path.endsWith(NEWSLETTER_ONE_CLICK_PATH)
+      ? await next()
+      : await csrfGuard(c, next),
   );
   // `POST /sign_in` reads its JSON and then runs scrypt unconditionally, so
   // without a limit an unauthenticated caller chooses how much memory and CPU it

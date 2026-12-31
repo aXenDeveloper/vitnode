@@ -76,6 +76,13 @@ export const ADMIN_TAG_PERMISSIONS = {
   view: admin.tags.canView,
 } as const;
 
+export const ADMIN_BULK_MAIL_PERMISSIONS = {
+  create: admin.bulk_mail.canCreate,
+  send: admin.bulk_mail.canSend,
+  sendNotice: admin.bulk_mail.canSendNotice,
+  view: admin.bulk_mail.canView,
+} as const;
+
 export const ADMIN_WARNING_PERMISSIONS = {
   manage: admin.warning_settings.canManage,
   view: admin.warning_settings.canView,

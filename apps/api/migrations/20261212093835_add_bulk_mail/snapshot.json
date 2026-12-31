@@ -1,0 +1,698 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "5ceb2ad2-d8ca-40f8-a613-ae2c36288959",
+  "prevIds": [
+    "bcf6b78b-c98c-4517-aea3-0cfdd8df1e17",
+    "443316e8-1fea-4ee1-85fe-ca24fd19b437"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_bulk_mail_failures"
+      ],
+      "writes": [
+        "s|tbl|public.core_bulk_mail_failures",
+        "n|tbl|public.core_bulk_mail_failures",
+        "e|tbl|public.core_bulk_mail_failures",
+        "n|rel|public.core_bulk_mail_failures",
+        "n|type|public.core_bulk_mail_failures",
+        "n|rel|public.core_bulk_mail_failures_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_bulk_mails"
+      ],
+      "writes": [
+        "s|tbl|public.core_bulk_mails",
+        "n|tbl|public.core_bulk_mails",
+        "e|tbl|public.core_bulk_mails",
+        "n|rel|public.core_bulk_mails",
+        "n|type|public.core_bulk_mails",
+        "n|rel|public.core_bulk_mails_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_users",
+        "newsletterConsentAt"
+      ],
+      "writes": [
+        "s|col|public.core_users.newsletterConsentAt",
+        "n|col|public.core_users.newsletterConsentAt",
+        "e|col|public.core_users.newsletterConsentAt"
+      ],
+      "reads": [
+        "n|tbl|public.core_users",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_bulk_mails",
+        "core_bulk_mails_status_scheduled_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_bulk_mails_status_scheduled_idx",
+        "n|idx|public.core_bulk_mails_status_scheduled_idx",
+        "e|idx|public.core_bulk_mails_status_scheduled_idx",
+        "n|rel|public.core_bulk_mails_status_scheduled_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_bulk_mails",
+        "n|sch|public",
+        "n|col|public.core_bulk_mails.status",
+        "n|col|public.core_bulk_mails.scheduledAt"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_bulk_mails",
+        "core_bulk_mails_created_at_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_bulk_mails_created_at_id_idx",
+        "n|idx|public.core_bulk_mails_created_at_id_idx",
+        "e|idx|public.core_bulk_mails_created_at_id_idx",
+        "n|rel|public.core_bulk_mails_created_at_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_bulk_mails",
+        "n|sch|public",
+        "n|col|public.core_bulk_mails.createdAt",
+        "n|col|public.core_bulk_mails.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_bulk_mail_failures"
+      ],
+      "writes": [
+        "s|fk|public.core_bulk_mail_failures.core_bulk_mail_failures_mailId_core_bulk_mails_id_fkey",
+        "n|fk|public.core_bulk_mail_failures.core_bulk_mail_failures_mailId_core_bulk_mails_id_fkey",
+        "e|fk|public.core_bulk_mail_failures.core_bulk_mail_failures_mailId_core_bulk_mails_id_fkey",
+        "n|con|public.core_bulk_mail_failures.core_bulk_mail_failures_mailId_core_bulk_mails_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_bulk_mail_failures",
+        "n|sch|public",
+        "n|tbl|public.core_bulk_mails",
+        "n|sch|public",
+        "n|col|public.core_bulk_mail_failures.mailId",
+        "n|col|public.core_bulk_mails.id",
+        "e|uniqueness|public.core_bulk_mails.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_bulk_mail_failures"
+      ],
+      "writes": [
+        "s|fk|public.core_bulk_mail_failures.core_bulk_mail_failures_userId_core_users_id_fkey",
+        "n|fk|public.core_bulk_mail_failures.core_bulk_mail_failures_userId_core_users_id_fkey",
+        "e|fk|public.core_bulk_mail_failures.core_bulk_mail_failures_userId_core_users_id_fkey",
+        "n|con|public.core_bulk_mail_failures.core_bulk_mail_failures_userId_core_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_bulk_mail_failures",
+        "n|sch|public",
+        "n|tbl|public.core_users",
+        "n|sch|public",
+        "n|col|public.core_bulk_mail_failures.userId",
+        "n|col|public.core_users.id",
+        "e|uniqueness|public.core_users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_bulk_mails"
+      ],
+      "writes": [
+        "s|fk|public.core_bulk_mails.core_bulk_mails_createdById_core_users_id_fkey",
+        "n|fk|public.core_bulk_mails.core_bulk_mails_createdById_core_users_id_fkey",
+        "e|fk|public.core_bulk_mails.core_bulk_mails_createdById_core_users_id_fkey",
+        "n|con|public.core_bulk_mails.core_bulk_mails_createdById_core_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_bulk_mails",
+        "n|sch|public",
+        "n|tbl|public.core_users",
+        "n|sch|public",
+        "n|col|public.core_bulk_mails.createdById",
+        "n|col|public.core_users.id",
+        "e|uniqueness|public.core_users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "core_bulk_mail_failures",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "core_bulk_mails",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_bulk_mail_failures",
+        "name": "mailId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_bulk_mail_failures",
+        "name": "userId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_bulk_mail_failures",
+        "name": "error",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_bulk_mail_failures",
+        "name": "createdAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_bulk_mails",
+        "name": "id",
+        "type": "serial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_bulk_mails",
+        "name": "kind",
+        "type": "varchar(16)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_bulk_mails",
+        "name": "subject",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_bulk_mails",
+        "name": "body",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_bulk_mails",
+        "name": "audience",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_bulk_mails",
+        "name": "noticeReason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_bulk_mails",
+        "name": "status",
+        "type": "varchar(16)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'draft'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_bulk_mails",
+        "name": "scheduledAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_bulk_mails",
+        "name": "cursorUserId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_bulk_mails",
+        "name": "totalRecipients",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_bulk_mails",
+        "name": "sentCount",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_bulk_mails",
+        "name": "failedCount",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_bulk_mails",
+        "name": "createdById",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_bulk_mails",
+        "name": "startedAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_bulk_mails",
+        "name": "completedAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_bulk_mails",
+        "name": "createdAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_bulk_mails",
+        "name": "updatedAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users",
+        "name": "newsletterConsentAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_bulk_mails",
+        "name": "core_bulk_mails_status_scheduled_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "scheduledAt",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_bulk_mails",
+        "name": "core_bulk_mails_created_at_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "createdAt",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_bulk_mail_failures",
+        "name": "core_bulk_mail_failures_mailId_core_bulk_mails_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "mailId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_bulk_mails",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_bulk_mail_failures",
+        "name": "core_bulk_mail_failures_userId_core_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "userId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_bulk_mails",
+        "name": "core_bulk_mails_createdById_core_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "createdById"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_bulk_mail_failures",
+        "name": "core_bulk_mail_failures_pkey",
+        "columns": [
+          "mailId",
+          "userId"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_bulk_mails",
+        "name": "core_bulk_mails_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

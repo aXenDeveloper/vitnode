@@ -33,6 +33,7 @@ import {
 } from "@/views/notifications/settings/email-channel";
 import { FollowPreferencesCard } from "@/views/notifications/settings/follow-card";
 import { MemberFollowsCard } from "@/views/notifications/settings/member-follows-card";
+import { NewsletterCard } from "@/views/notifications/settings/newsletter-card";
 import {
   PushRows,
   PushUnavailableRow,
@@ -186,6 +187,8 @@ export const NotificationSettingsPanel = ({ userId }: { userId: number }) => {
         followEmailEnabled={data.followEmailEnabled}
         userId={userId}
       />
+
+      <NewsletterCard subscribed={session.user?.newsletter ?? false} />
 
       <MemberFollowsCard userId={userId} />
 

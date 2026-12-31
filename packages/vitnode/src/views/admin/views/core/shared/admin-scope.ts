@@ -29,4 +29,5 @@ export const ADMIN_USER_PROFILE_FIELDS_SCREEN = "user-profile-fields";
 export const ADMIN_REACTIONS_SCREEN = "reactions";
 export const ADMIN_WARNING_REASONS_SCREEN = "warning-reasons";
 export const ADMIN_WARNING_THRESHOLDS_SCREEN = "warning-thresholds";
+export const ADMIN_BULK_MAIL_SCREEN = "bulk-mail";
 export const ADMIN_WORD_FILTER_SCREEN = "word-filter";

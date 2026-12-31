@@ -249,6 +249,11 @@ const coreNavGroup = (): AdminNavGroupDeclaration => ({
           href: "/admin/core/users/notifications",
           permission: staffPermissionArgs(admin.notifications.canView),
         },
+        {
+          title: key("admin.global.nav.users.bulk_mail"),
+          href: "/admin/core/users/bulk-mail",
+          permission: staffPermissionArgs(admin.bulk_mail.canView),
+        },
       ],
     },
     {

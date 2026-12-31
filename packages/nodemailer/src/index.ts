@@ -38,7 +38,15 @@ export const NodemailerEmailAdapter = ({
   };
 
   return {
-    sendEmail: async ({ metadata, to, subject, html, text, replyTo }) => {
+    sendEmail: async ({
+      headers,
+      metadata,
+      to,
+      subject,
+      html,
+      text,
+      replyTo,
+    }) => {
       if (!(host && user && password && from)) {
         throw new Error("Missing nodemailer configuration");
       }
@@ -49,6 +57,7 @@ export const NodemailerEmailAdapter = ({
           address: from,
         },
         replyTo,
+        headers,
         to,
         subject,
         html,

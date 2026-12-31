@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { buildQueueTask } from "@/builders";
 import { openWithKey, sealWithKey } from "@/lib/crypto/secret-box";
+import { zodEmailHeaders } from "@/lib/email-headers";
 
 const PURPOSE = "vitnode:queue:send-email";
 
@@ -26,6 +27,7 @@ const message = z.object({
   html: z.string(),
   text: z.string(),
   replyTo: z.string().optional(),
+  headers: zodEmailHeaders.optional(),
 });
 
 // Plain rows from earlier versions and ordinary, non-sensitive mail remain readable.
