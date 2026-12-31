@@ -23,6 +23,7 @@ import type {
 } from "./const";
 import type { AnyContentContainerDefinition } from "./containers/types";
 import type { ResolvedContentTypeAccess } from "./define-access";
+import type { ContentTextFormat } from "./field-formats";
 import type { ContentFileDescriptor } from "./files";
 import type {
   ContentId,
@@ -113,6 +114,7 @@ export interface ContentTextField<
   // `HasColumnDefault`.
   defaultValue: TDefault;
   kind: "text";
+  format?: ContentTextFormat;
   // Literal: an optional `boolean | undefined` would resolve every field to the
   // shared branch of the partitions below.
   localized: TLocalized;
@@ -329,6 +331,7 @@ export interface ContentGroupField<
   /** Leaves, in declaration order. Scalar kinds only - groups do not nest. */
   fields: TFields;
   kind: "group";
+  dateRange?: true;
   localized: TLocalized;
 }
 
@@ -346,8 +349,11 @@ export interface ContentBlocksField<
 export interface ContentRepeatableField<
   TFields = ContentLeafFieldMap,
 > extends ContentFieldShared<false, false> {
+  uniqueKeys?: true;
   fields: TFields;
   kind: "repeatable";
+  /** Cross-plugin links stored in the ordered child table. */
+  contentReference?: true;
   /** Upper bound on child rows. Enforced by the generated schema. */
   max?: number;
   /** Lower bound on child rows. Enforced by the generated schema. */

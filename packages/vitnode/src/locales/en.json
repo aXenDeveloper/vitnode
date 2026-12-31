@@ -2849,6 +2849,8 @@
       "delete": {
         "title": "Delete “{title}”?",
         "desc": "This permanently deletes the {noun}. You can’t undo this.",
+        "linked": "Other content links here. Deleting this item removes it from those previews. You can’t undo this.",
+        "anyway": "Delete anyway",
         "confirm": "Delete {noun}",
         "success": "{name} deleted",
         "conflict": {

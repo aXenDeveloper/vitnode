@@ -50,6 +50,7 @@ import {
   isFilterableFieldKind,
 } from "./const";
 import { DISABLED_PUBLIC_WRITE } from "./define-public-write";
+import { contentTextFormats, isOrderedDateRange } from "./field-formats";
 import { zodContentFileDescriptor } from "./files";
 import { CONTENT_SERIAL_MAX, contentIdSchema, parseContentId } from "./ids";
 import {
@@ -347,6 +348,8 @@ const baseInputSchema = (
   fieldValue: ContentFieldDescriptor,
   owner: ContentIdStrategy = "serial",
 ): z.ZodType => {
+  if (fieldValue.kind === "text" && fieldValue.format)
+    return contentTextFormats[fieldValue.format];
   if (fieldValue.kind === "dateTime") return z.iso.datetime();
   if (fieldValue.kind === "richText") {
     return createRichTextDocumentSchema({
@@ -430,8 +433,48 @@ const repeatableRowSchema = (fieldValue: ContentFieldDescriptor): z.ZodType => {
 const repeatableSchema = (fieldValue: ContentFieldDescriptor): z.ZodType =>
   z
     .array(repeatableRowSchema(fieldValue))
+    .superRefine((rows, ctx) => {
+      if (fieldValue.kind !== "repeatable" || !fieldValue.uniqueKeys) return;
+      const seen = new Set<string>();
+      rows.forEach((value, i) => {
+        const key = (value as { key: string }).key.trim();
+        if (!key || seen.has(key)) {
+          ctx.addIssue({
+            code: "custom",
+            message: "Provide a unique non-empty key.",
+            path: [i, "key"],
+          });
+        }
+        seen.add(key);
+      });
+    })
     .min(contentRepeatableMin(fieldValue))
-    .max(contentRepeatableMax(fieldValue));
+    .max(contentRepeatableMax(fieldValue))
+    .superRefine((rows, ctx) => {
+      if (fieldValue.kind !== "repeatable" || !fieldValue.contentReference)
+        return;
+      const seen = new Set<string>();
+      rows.forEach((value, i) => {
+        const { targetKey, targetType } = value as {
+          targetKey: string;
+          targetType: string;
+        };
+        const key = JSON.stringify([targetType, targetKey]);
+        if (
+          seen.has(key) ||
+          (parseContentId("bigint", targetKey) === null &&
+            parseContentId("uuid", targetKey) === null)
+        ) {
+          ctx.addIssue({
+            code: "custom",
+            message:
+              "Use a unique reference with a positive decimal id or lowercase UUID.",
+            path: [i, "targetKey"],
+          });
+        }
+        seen.add(key);
+      });
+    });
 
 /** The leaf half of {@link inputShape}, with no advanced kind to consider. */
 const leafInputShape = (
@@ -455,11 +498,19 @@ const leafInputShape = (
 const groupInputSchema = (fieldValue: ContentFieldDescriptor): z.ZodType => {
   const inner = contentInnerFields(fieldValue);
   const object = z.strictObject(leafInputShape(inner, Object.keys(inner)));
+  if (fieldValue.kind === "group" && fieldValue.dateRange) {
+    return object.refine(isOrderedDateRange, {
+      message: "The end must be at or after the start.",
+      path: ["end"],
+    });
+  }
 
   return applyPresence(applyNullable(object, fieldValue), fieldValue);
 };
 
 const groupPatchSchema = (fieldValue: ContentFieldDescriptor): z.ZodType => {
+  if (fieldValue.kind === "group" && fieldValue.dateRange)
+    return groupInputSchema(fieldValue).optional();
   const inner = contentInnerFields(fieldValue);
   const names = Object.keys(inner);
   const object = z
@@ -495,7 +546,13 @@ const inputShape = (
       }
       if (fieldValue.kind === "repeatable") {
         // Defaulted: a create that says nothing about `faq` means no entries.
-        return [name, repeatableSchema(fieldValue).default([])];
+        const rows = repeatableSchema(fieldValue);
+        return [
+          name,
+          fieldValue.contentReference && fieldValue.min
+            ? rows
+            : rows.default([]),
+        ];
       }
       if (isContentReferenceCollection(fieldValue)) {
         return [name, relationSetSchema(fieldValue, owner).default([])];

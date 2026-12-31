@@ -1,0 +1,16 @@
+---
+title: Inspect content health
+description: Review search drift, schedules, registered fields and sampled foreign keys in AdminCP.
+---
+
+Open the **VitNode** tab of **Debug** with permission to view Debug and system information. Select **Check content types**. The report lists registered models and reads their search and schedule diagnostics only on request.
+
+1. Filter by type id and select a type.
+2. Compare the canonical search count with the expected total. An unverified provider could not confirm its count. Review pending schedules and errors separately.
+3. Check the table name and field kinds. The API label means the top-level field appears in the public field list. Access checks still apply to records.
+4. Inspect the reference sample. A missing target means a non-null foreign key points to an absent row. Check the source database before changing anything.
+5. Download the selected report as JSON. It contains internal schema names. Share it only with trusted staff.
+
+The new inspection endpoint samples at most 500 rows per single-column foreign key, for up to 24 keys on one type. It covers the main table, translations, junctions and repeatable children. It does not fetch external URLs or test object storage. A healthy sample cannot certify an entire database.
+
+Use `/?example=inspector` in the demo to compare two example reports without touching real data. The live AdminCP report uses the authenticated debug routes.

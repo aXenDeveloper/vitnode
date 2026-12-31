@@ -5,11 +5,13 @@ import { describe, expect, it } from "vitest";
 
 import {
   testCategoryContentType,
+  testHideableNoteContentType,
   testLocalizedPageContentType,
   testPostContentType,
 } from "@/tests/content-fixtures";
 
 import { ContentEngineError } from "../errors";
+import { createContentReferences } from "./content-references";
 import { createContentModel } from "./model";
 import { readablePublicContentIds } from "./reaction-target";
 
@@ -460,5 +462,37 @@ describe("pagination", () => {
     await service.findMany({ query: { first: "10" } });
 
     expect(opsOf(calls, "limit")[0]).toBe(11);
+  });
+});
+
+describe("cross-plugin public projection", () => {
+  it("omits unavailable links and restores order after one batch", async () => {
+    const model = createContentModel(testHideableNoteContentType);
+    const { c, calls } = createDbMock([
+      [
+        { id: 1, title: "First" },
+        { id: 3, title: "Third" },
+      ],
+    ]);
+    const refs = createContentReferences(c, [{ model, select: ["title"] }]);
+    const targetType = model.definition.id;
+
+    expect(
+      await refs.expand([
+        { targetType, targetKey: "3" },
+        { targetType: "missing.type", targetKey: "1" },
+        { targetType, targetKey: "2" },
+        { targetType, targetKey: "1" },
+        { targetType, targetKey: "3" },
+      ]),
+    ).toEqual([
+      { targetType, targetKey: "3", fields: { title: "Third" } },
+      { targetType, targetKey: "1", fields: { title: "First" } },
+      { targetType, targetKey: "3", fields: { title: "Third" } },
+    ]);
+    expect(opsOf(calls, "select")).toHaveLength(1);
+    expect(() =>
+      createContentReferences(c, [{ model, select: ["status"] }]),
+    ).toThrow(/public top-level fields/);
   });
 });
