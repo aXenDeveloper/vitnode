@@ -8,6 +8,8 @@ export interface ForumPollSettings {
   polls: boolean;
   questionsMax?: number;
   optionsMax?: number;
+  minimumDays?: number;
+  minimumPosts?: number;
   /** A poll here may show results to readers who have not voted. Off unless turned on. */
   resultsBeforeVote: boolean;
 }
@@ -21,6 +23,10 @@ export const forumPollSettingsOf = (metadata: unknown): ForumPollSettings => {
 
   return {
     polls: values.polls !== false,
+    ...(typeof values.pollMinimumDays === "number" && values.pollMinimumDays > 0 &&
+      { minimumDays: values.pollMinimumDays }),
+    ...(typeof values.pollMinimumPosts === "number" && values.pollMinimumPosts > 0 &&
+      { minimumPosts: values.pollMinimumPosts }),
     ...(typeof values.pollQuestionsMax === "number" && Number.isInteger(values.pollQuestionsMax) &&
       values.pollQuestionsMax >= 1 && values.pollQuestionsMax <= 5 && { questionsMax: values.pollQuestionsMax }),
     ...(typeof values.pollOptionsMax === "number" && Number.isInteger(values.pollOptionsMax) &&

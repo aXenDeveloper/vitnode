@@ -5,7 +5,9 @@
         "fields": {
           "redirectUrl": "Adres przekierowania (https://… lub /ścieżka)",
           "pollQuestionsMax": "Maksymalna liczba pytań w ankiecie",
-          "pollOptionsMax": "Maksymalna liczba odpowiedzi na pytanie"
+          "pollOptionsMax": "Maksymalna liczba odpowiedzi na pytanie",
+          "pollMinimumDays": "Minimalny wiek konta w dniach do głosowania",
+          "pollMinimumPosts": "Minimalna liczba postów do głosowania"
         }
       }
     },
@@ -48,17 +50,29 @@
         "shuffled": "Losowa kolejność odpowiedzi"
       },
       "state": {
-        "scheduled": "Głosowanie jeszcze się nie rozpoczęło."
+        "scheduled": "Głosowanie jeszcze się nie rozpoczęło.",
+        "ineligible": "Twoje konto nie spełnia wymagań dotyczących stażu lub liczby postów."
       },
       "errors": {
         "scheduled": "Głosowanie jeszcze się nie rozpoczęło.",
         "invalid_start": "Podaj poprawny czas rozpoczęcia.",
         "deadline_before_start": "Głosowanie musi się zakończyć po rozpoczęciu.",
         "first_required": "Pierwsze pytanie jest wymagane.",
-        "forum_limit": "Przekroczono limit pytań lub odpowiedzi w tym dziale."
+        "forum_limit": "Przekroczono limit pytań lub odpowiedzi w tym dziale.",
+        "ineligible": "Twoje konto nie spełnia wymagań dotyczących stażu lub liczby postów."
       },
       "results": {
         "export_csv": "Pobierz wyniki (CSV)"
+      },
+      "manage": {
+        "reopen": {
+          "action": "Otwórz ponownie",
+          "title": "Otworzyć ankietę ponownie?",
+          "desc": "Dotychczasowe głosy pozostaną. Miniony termin zostanie usunięty.",
+          "confirm": "Otwórz ponownie",
+          "done": "Ankieta otwarta",
+          "done_desc": "Zachowano wszystkie głosy."
+        }
       }
     }
   }

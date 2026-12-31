@@ -10,6 +10,7 @@ import {
   isContentBaseRowPublic,
   resolveContentRowContainer,
 } from "@vitnode/api/content/server";
+import { core_users } from "@vitnode/api/database/users";
 import { resolveOwnContentPolicy } from "@vitnode/api/lib/own-content-policy";
 import { and, asc, count, eq, inArray, isNull } from "drizzle-orm";
 
@@ -26,10 +27,12 @@ import {
   forum_poll_selections,
   forum_polls,
 } from "@/database/polls";
+import { forum_comments } from "@/database/comments";
 import { topicContent } from "@/database/topics";
 import { manifest } from "@/manifest.gen";
 import { pollOptions, zodForumPollInput } from "@/polls/contract";
 
+import { loadForumPollSettings } from "./forum-settings";
 import { resolvePollGrants } from "./grants";
 import { pollClosedAt, resultsVisibility, voteBlockOf } from "./rules";
 
@@ -412,6 +415,36 @@ export const canSeePoll = (
   return access.isAuthor || access.isTopicModerator || access.canModerate;
 };
 
+/** Only sites with an explicit threshold pay for these reads. */
+export const eligibleVoter = async (c: Context, forumId: number, now: Date): Promise<boolean> => {
+  const user = c.get("user");
+  if (!user) return false;
+  const { minimumDays, minimumPosts } = await loadForumPollSettings(c, forumId);
+  const db = c.get("db");
+  if (minimumDays) {
+    const [account] = await db.select({ createdAt: core_users.createdAt })
+      .from(core_users).where(eq(core_users.id, user.id)).limit(1);
+    if (!account || now.getTime() - account.createdAt.getTime() < minimumDays * 86400000) return false;
+  }
+  if (!minimumPosts) return true;
+  const topics = topicContent.table;
+  const own = await db.select({ id: topics.id }).from(topics)
+    .where(and(eq(topics.author, user.id), eq(topics.status, "published"), isNull(topics.hiddenAt)))
+    .limit(minimumPosts);
+  if (own.length >= minimumPosts) return true;
+
+  const replies = await db.select({ id: forum_comments.id }).from(forum_comments)
+    .innerJoin(topics, eq(topics.id, forum_comments.topic))
+    .where(and(
+      eq(forum_comments.author, user.id),
+      eq(forum_comments.status, "published"), isNull(forum_comments.hiddenAt),
+      eq(topics.status, "published"), isNull(topics.hiddenAt),
+    ))
+    .limit(minimumPosts - own.length);
+
+  return replies.length + own.length >= minimumPosts;
+};
+
 /**
  * The viewer's private state and the totals they may see. Never cached for
  * anyone else; never a voter.
@@ -438,7 +471,7 @@ export const buildPollViewer = async (
     resolvePollGrants(c),
     user ? loadBallot(db, poll.id, user.id) : null,
   ]);
-  const voteBlock = voteBlockOf({
+  const block = voteBlockOf({
     canVote: grants.canVote,
     hasBallot: ballot !== null,
     now,
@@ -449,6 +482,7 @@ export const buildPollViewer = async (
       isPublic: access.topic.isPublic && access.canRead,
     },
   });
+  const voteBlock = block ?? ((await eligibleVoter(c, access.topic.forum, now)) ? null : "ineligible");
   const visibility = resultsVisibility({
     hasBallot: ballot !== null,
     now,
@@ -480,7 +514,7 @@ export const buildPollViewer = async (
     proposal,
     suppressed: access.canModerate && poll.suppressedAt !== null,
     canClose:
-      poll.closedAt === null &&
+      pollClosedAt(poll, now) === null &&
       (access.canModerate || (access.isAuthor && (await ownerMayClose(c)))),
     canEdit: !locked && (access.isAuthor || access.isTopicModerator),
     canModerate: access.canModerate,

@@ -495,3 +495,14 @@ it("refuses anonymous counts that could not come from the supplied poll", async 
   }
   expect(site.stored()).toEqual([[], [], [], []]);
 });
+
+it("only lets a poll moderator reopen an expired poll and rejects stale versions", async () => {
+  const site = await setUp();
+  await site.addPoll();
+  const path = `${site.path}/reopen`;
+  const body = { expectedVersion: 1 };
+  expect((await site.request("POST", path, { as: USER.VOTER, body })).status).toBe(403);
+  const reopened = await site.request("POST", path, { as: USER.MODERATOR, body });
+  expect(reopened.body).toMatchObject({ poll: { closesAt: null, closedAt: null, version: 2 } });
+  expect((await site.request("POST", path, { as: USER.MODERATOR, body })).status).toBe(409);
+});

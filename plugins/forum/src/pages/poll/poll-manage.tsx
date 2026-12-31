@@ -311,7 +311,7 @@ const ProposedPoll = ({
 
 /**
  * What the author and moderators may do with a poll: edit or remove it before
- * anyone voted, close it for good, hide it from readers, and decide a change
+ * anyone voted, close and reopen it, hide it from readers, and decide a change
  * waiting for review. Loaded only for viewers who may do any of it.
  */
 const PollManage = ({
@@ -471,6 +471,35 @@ const PollManage = ({
                 <Button disabled={busy !== null} size="sm" variant="outline">
                   <LockSimpleIcon aria-hidden weight="duotone" />
                   {t("close.action")}
+                </Button>
+              </ConfirmActionAlertDialog>
+            ) : null}
+            {viewer.canModerate && poll.closedAt && !viewer.held ? (
+              <ConfirmActionAlertDialog
+                description={t("reopen.desc")}
+                icon={<LockSimpleIcon aria-hidden weight="duotone" />}
+                onSubmit={async ({ onClose }) => {
+                  await run(
+                    "reopen",
+                    async () =>
+                      await fetcher({
+                        plugin: manifest.id,
+                        module: "forum",
+                        method: "post",
+                        path: "/topics/{id}/poll/reopen",
+                        args: { params: { id: topicId }, body: { expectedVersion: poll.version } },
+                      }),
+                    { desc: t("reopen.done_desc"), title: t("reopen.done") },
+                  );
+                  onClose();
+                }}
+                submitVariant="default"
+                textSubmit={t("reopen.confirm")}
+                title={t("reopen.title")}
+              >
+                <Button disabled={busy !== null} size="sm" variant="outline">
+                  <LockSimpleIcon aria-hidden weight="duotone" />
+                  {t("reopen.action")}
                 </Button>
               </ConfirmActionAlertDialog>
             ) : null}

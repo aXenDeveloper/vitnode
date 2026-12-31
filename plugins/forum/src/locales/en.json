@@ -15,7 +15,9 @@
           "pollResultsBeforeVote": "Show results before voting",
           "redirectUrl": "Redirect URL (https://… or /path)",
           "pollQuestionsMax": "Maximum questions per poll",
-          "pollOptionsMax": "Maximum choices per question"
+          "pollOptionsMax": "Maximum choices per question",
+          "pollMinimumDays": "Minimum account age in days to vote",
+          "pollMinimumPosts": "Minimum published posts to vote"
         },
         "enums": {
           "solutions": {
@@ -654,7 +656,8 @@
         "topic_closed": "Voting is paused while the topic is closed.",
         "not_published": "Voting opens when the topic is published.",
         "already_voted": "You voted. Votes in this poll are final.",
-        "scheduled": "Voting hasn’t started yet."
+        "scheduled": "Voting hasn’t started yet.",
+        "ineligible": "Your account does not meet the age or post requirements for this forum."
       },
       "load_error": {
         "title": "Couldn’t load the poll",
@@ -698,7 +701,8 @@
         "invalid_start": "Choose a valid start time.",
         "deadline_before_start": "Choose a deadline after voting starts.",
         "first_required": "The first question is required.",
-        "forum_limit": "This poll exceeds the forum’s question or choice limit."
+        "forum_limit": "This poll exceeds the forum’s question or choice limit.",
+        "ineligible": "Your account does not meet the age or post requirements for this forum."
       },
       "composer": {
         "add": "Add poll",
@@ -800,7 +804,7 @@
         "close": {
           "action": "Close poll",
           "title": "Close this poll?",
-          "desc": "Nobody can vote after this, and everyone who can read the topic sees the results. You can’t undo this.",
+          "desc": "Voting stops and everyone who can read the topic sees the results. Only a poll moderator can reopen it.",
           "confirm": "Close poll",
           "done": "Poll closed",
           "done_desc": "The final results are visible to readers."
@@ -835,6 +839,14 @@
           "applied_desc": "Readers see the new poll.",
           "discarded": "Change discarded",
           "discarded_desc": "The poll stays as it was."
+        },
+        "reopen": {
+          "action": "Reopen poll",
+          "title": "Reopen this poll?",
+          "desc": "The votes stay. An expired deadline will be removed. Readers may already have seen the results.",
+          "confirm": "Reopen poll",
+          "done": "Poll reopened",
+          "done_desc": "All ballots are preserved."
         }
       },
       "edit_form": {

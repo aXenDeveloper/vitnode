@@ -27,6 +27,7 @@ const BLOCK_ICONS = {
   not_published: EyeSlashIcon,
   sign_in: lineIcon(SignInIcon),
   scheduled: ClockIcon,
+  ineligible: ProhibitIcon,
   topic_closed: PauseCircleIcon,
 } as const;
 

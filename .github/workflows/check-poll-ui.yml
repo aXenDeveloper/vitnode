@@ -1,0 +1,39 @@
+name: Check forum poll UI
+on:
+  push:
+    branches: [verify/polls-1096]
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Format and collect the diff
+        run: |
+          bunx oxfmt packages/vitnode/src/components/ui/poll.test.tsx packages/vitnode/src/components/ui/poll.tsx plugins/forum/src/api/history/polls.test.ts plugins/forum/src/api/history/polls.ts plugins/forum/src/api/modules/forum/routes/polls.route.ts plugins/forum/src/api/polls/rules.test.ts plugins/forum/src/api/polls/rules.ts plugins/forum/src/api/polls/service.ts plugins/forum/src/database/polls.ts plugins/forum/src/pages/poll/ballot-choices.tsx plugins/forum/src/pages/poll/poll-draft.test.ts plugins/forum/src/pages/poll/poll-draft.ts plugins/forum/src/pages/poll/poll-editor.tsx plugins/forum/src/pages/poll/poll-manage.tsx plugins/forum/src/pages/poll/poll-preview.tsx plugins/forum/src/pages/poll/poll-rules.tsx plugins/forum/src/pages/poll/topic-poll-pending.tsx plugins/forum/src/pages/poll/topic-poll-response.tsx plugins/forum/src/pages/poll/topic-poll.test.tsx plugins/forum/src/pages/poll/topic-poll.tsx plugins/forum/src/polls/contract.test.ts plugins/forum/src/polls/contract.ts plugins/forum/src/polls/read-contract.ts plugins/forum/src/polls/presentation.ts scripts/demo/forum/index.ts scripts/demo/forum/conversations.ts plugins/forum/src/polls/forum-settings.ts plugins/forum/src/content/forums.ts plugins/forum/src/pages/topic-new-poll.tsx plugins/forum/src/pages/poll/poll-choices.tsx plugins/forum/src/polls/presentation.test.ts plugins/forum/src/api/polls/audit.ts
+          git diff | base64 -w 3100 | sed 's/^/PATCH /'
+      - run: bun run build:scripts && bun run build:plugins
+      - name: Check types
+        continue-on-error: true
+        run: bun run --cwd plugins/forum typecheck
+      - name: Check and capture the browser views
+        working-directory: apps/demo
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --no-save playwright@1.55.0
+          ln -s "$RUNNER_TEMP/browser/node_modules/playwright" node_modules/playwright
+          CHROME="$(which google-chrome)" node check.mjs
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: poll-captures
+          path: apps/demo/captures
+          if-no-files-found: warn
+          retention-days: 1
+      - name: Check poll tests
+        if: always()
+        run: cd plugins/forum && bunx vitest run poll

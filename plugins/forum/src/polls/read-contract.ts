@@ -59,6 +59,7 @@ export type ForumPollDescriptor = z.infer<typeof zodForumPollDescriptor>;
 export const FORUM_POLL_VOTE_BLOCKS = [
   "sign_in",
   "scheduled",
+  "ineligible",
   "no_permission",
   "closed",
   "topic_closed",
