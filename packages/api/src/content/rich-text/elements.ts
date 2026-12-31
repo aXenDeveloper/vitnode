@@ -542,7 +542,9 @@ export const richTextNodeElement = (
       const author = by.trim().slice(0, 120);
       const avatar = sanitizeRichTextSrc(node.attrs?.avatar);
       const photo =
-        avatar && avatar.length <= 1024 && /^(?:https:\/\/|\/(?![\\/]))/.test(avatar)
+        avatar &&
+        avatar.length <= 1024 &&
+        /^(?:https:\/\/|\/(?![\\/]))/.test(avatar)
           ? avatar
           : null;
       const source = node.attrs?.source;
