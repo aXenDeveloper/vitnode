@@ -74,3 +74,9 @@ python3 benchmarks/cli/preview.py
 ```
 
 The temporary directory contains the full transcripts. This isolates what an agent reads when choosing files to inspect. Review the full patch before applying changes. A full review, application generation and model output are outside this metric. Keep these numbers separate from the model usage above.
+
+## Recheck generated output without inference
+
+[Replay](https://github.com/aXenDeveloper/vitnode/actions/workflows/greenfield-replay.yml) consumes a separate, pinned [output snapshot](https://github.com/aXenDeveloper/vitnode/tree/519c3391837edac6e5767a663ddba3326cb24675/results). The generation workflow never reads these outputs. Three coding agents each wrote the five projects from the same product briefs, technology-specific constraints and browser acceptance criteria. The fourth set replaces the repeated VitNode fetch logic with the shared hook. Compare it to the original VitNode projects to isolate the change.
+
+Each task starts with a fresh database. Inspect the Playwright logs and the three token counts in the task's `result.json` for SQL, server and page. The counts measure raw source using `o200k_base` and exclude framework wiring and dependency code. They cannot measure agent prompts, reasoning, tool calls or retries. Never combine this metric with the inference counters.

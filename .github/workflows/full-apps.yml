@@ -2,11 +2,6 @@ name: Full app generation
 
 on:
   workflow_dispatch:
-  pull_request:
-    types: [opened, synchronize]
-    paths:
-      - "benchmarks/greenfield/**"
-      - ".github/workflows/full-apps.yml"
 
 permissions:
   contents: read
@@ -17,7 +12,6 @@ concurrency:
 
 jobs:
   generate:
-    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/ai-plugin-toolkit')
     runs-on: ubuntu-latest
     timeout-minutes: 55
     strategy:
@@ -40,7 +34,6 @@ jobs:
           python3 -m unittest discover -s benchmarks/greenfield
           python3 benchmarks/greenfield/preflight.py ${{ matrix.stack }}
       - name: Download local model
-        if: matrix.task != 'probe'
         run: |
           docker run -d -p 127.0.0.1:11434:11434 --name inference --memory 9g ollama/ollama:0.11.10
           for n in {1..30}; do
@@ -49,7 +42,6 @@ jobs:
           done
           docker exec inference ollama pull qwen2.5-coder:7b 2>pull.log || { tail -c 500 pull.log; exit 1; }
       - name: Generate project and exercise in isolation
-        if: matrix.task != 'probe'
         run: python3 benchmarks/greenfield/trial.py ${{ matrix.task }} ${{ matrix.stack }}
       - uses: actions/upload-artifact@v7
         if: always()
