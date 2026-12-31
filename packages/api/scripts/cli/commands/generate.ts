@@ -276,7 +276,7 @@ const renderChanges = (
   }
 };
 
-export const finish = async (
+const finish = async (
   context: CommandContext,
   ctx: GenerateContext,
   { dryRun }: GenerateCommonOptions,
@@ -346,7 +346,7 @@ export const finish = async (
   return EXIT_CODE.ok;
 };
 
-export const start = async (
+const start = async (
   context: CommandContext,
   title: string,
   options: GenerateCommonOptions,
@@ -369,6 +369,8 @@ export const start = async (
 
   return ctx;
 };
+
+export { finish, start };
 
 const withManualSteps = async <T>(
   action: () => Promise<T> | T,
