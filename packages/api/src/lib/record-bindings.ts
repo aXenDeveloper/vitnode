@@ -6,28 +6,36 @@ import { relationalSchema } from "./relational-schema";
  * Produce only the plumbing for one developer-authored set of fields, rules
  * and React view. No file system access or evaluation of project code.
  */
-export function recordBindings(table: string, url: string): ReturnType<typeof documentFiles>;
-export function recordBindings(schema: SchemaOptions, url: string): ReturnType<typeof relationalFiles>;
+export function recordBindings(
+  table: string,
+  url: string,
+): ReturnType<typeof documentFiles>;
+export function recordBindings(
+  schema: SchemaOptions,
+  url: string,
+): ReturnType<typeof relationalFiles>;
 export function recordBindings(table: string | SchemaOptions, url: string) {
   if (!/^\/[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*$/.test(url)) {
     throw new TypeError("Expected a local route");
   }
 
-  return typeof table === "string" ? documentFiles(table,url) : relationalFiles(table,url);
+  return typeof table === "string"
+    ? documentFiles(table, url)
+    : relationalFiles(table, url);
 }
 
-function relationalFiles(schema: SchemaOptions,url:string) {
-  const {source, sql} = relationalSchema(schema);
+function relationalFiles(schema: SchemaOptions, url: string) {
+  const { source, sql } = relationalSchema(schema);
 
   return {
-    "schema.sql":sql,
-    "schema.ts":source,
-    "api.js":`import { relations } from "./host.js"
+    "schema.sql": sql,
+    "schema.ts": source,
+    "api.js": `import { relations } from "./host.js"
 import rules from "./rules.js"
 
 export default relations(rules)
 `,
-    "page.jsx":`"use client"
+    "page.jsx": `"use client"
 
 import { useRelationPage } from "@vitnode/core/hooks/use-relation-page"
 import View from "./view.jsx"
@@ -40,7 +48,7 @@ export default function Page() {
   };
 }
 
-function documentFiles(table:string,url:string) {
+function documentFiles(table: string, url: string) {
   if (!/^[a-z][a-z0-9_]{0,62}$/.test(table)) {
     throw new TypeError("Invalid table name");
   }

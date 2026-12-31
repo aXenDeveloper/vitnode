@@ -86,7 +86,16 @@ export function useRecords<F extends FieldMap, A extends ActionMap>(
   const controls = (row?: Target) =>
     (row ? row.allowed : data?.allowed)?.map(name => action(name, row));
 
-  return { action, controls, failed, rows: data?.rows, write, next:data?.next, advance:()=>cursor.advance(data?.next), reset:cursor.reset };
+  return {
+    action,
+    controls,
+    failed,
+    rows: data?.rows,
+    write,
+    next: data?.next,
+    advance: () => cursor.advance(data?.next),
+    reset: cursor.reset,
+  };
 }
 
 type ViewProps<F extends FieldMap, A extends ActionMap> = Omit<

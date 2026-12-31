@@ -1,6 +1,8 @@
 import { parseSync } from "oxc-parser";
 import { describe, expect, it } from "vitest";
 
+import type { SchemaOptions } from "./relational-schema";
+
 import { relationalSchema } from "./relational-schema";
 
 const tables = {
@@ -40,7 +42,7 @@ describe("relationalSchema", () => {
     ).toThrow(TypeError);
   });
 
-  it.each([
+  const invalid: SchemaOptions[] = [
     { tables: { "bad-name": {} } },
     { tables: { items: { owner: "ref:unknown" } } },
     { tables: { items: { owner: "ref:toString" } } },
@@ -52,7 +54,8 @@ describe("relationalSchema", () => {
     { tables, unique: { items: [[]] } },
     { tables, many: { items: ["items", "tags"] } },
     { tables, many: { links: ["items", "missing"] } },
-  ] as const)("rejects an inconsistent schema %#", input => {
+  ];
+  it.each(invalid)("rejects an inconsistent schema %#", input => {
     expect(() => relationalSchema(input)).toThrow(TypeError);
   });
 

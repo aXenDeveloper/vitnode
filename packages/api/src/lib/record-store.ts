@@ -89,7 +89,11 @@ export function recordOperations<
   if (!/^[a-z][a-z0-9_]{0,62}$/.test(options.table))
     throw new TypeError("Invalid table");
   const table = sql.identifier(options.table);
-  const limit = z.int().min(1).max(100).parse(options.limit ?? 50);
+  const limit = z
+    .int()
+    .min(1)
+    .max(100)
+    .parse(options.limit ?? 50);
   const visible = (user: User) => {
     if (!options.where) return sql`true`;
     const filter = options.where(user);
@@ -110,19 +114,28 @@ export function recordOperations<
   const key = (state: State) => (options.key ? options.key(state) : null);
 
   return {
-    read: async ({ db, user }: RecordScope<User>, query: Record<string,string> = {}) => {
+    read: async (
+      { db, user }: RecordScope<User>,
+      query: Record<string, string> = {},
+    ) => {
       const cursor = query.cursor;
-      if (cursor !== undefined && (!/^[1-9]\d{0,9}$/.test(cursor) || Number(cursor) > 2147483647))
+      if (
+        cursor !== undefined &&
+        (!/^[1-9]\d{0,9}$/.test(cursor) || Number(cursor) > 2147483647)
+      )
         throw new HTTPException(400);
       const results = await execute(
         db,
         sql`select id, value, version from ${table}
           where id > ${Number(cursor ?? 0)} and ${visible(user)}
-          order by id limit ${limit+1}`,
+          order by id limit ${limit + 1}`,
       );
-      const next = results.length > limit ? String(stored.parse(results[limit-1]).id) : undefined;
+      const next =
+        results.length > limit
+          ? String(stored.parse(results[limit - 1]).id)
+          : undefined;
       const rows: Document[] = [];
-      for (const result of results.slice(0,limit)) {
+      for (const result of results.slice(0, limit)) {
         const { id, value } = stored.parse(result);
         const state = value as State;
         const projection = options.view(user, state);
@@ -152,10 +165,13 @@ export function recordOperations<
 
         const token = key(state);
 
-        const inserted = await execute(db, sql`
+        const inserted = await execute(
+          db,
+          sql`
           insert into ${table} (value, token)
           values (${JSON.stringify(state)}::text::jsonb, ${token}::text)
-          on conflict (token) do nothing returning id`);
+          on conflict (token) do nothing returning id`,
+        );
 
         return inserted.length === 1;
       }

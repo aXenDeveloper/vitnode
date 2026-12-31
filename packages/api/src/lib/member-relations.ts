@@ -9,12 +9,17 @@ import { relationOperations } from "./relational-query";
 
 /** Native VitNode routes retain site, member, terms, MFA and write guards. */
 export function memberRelations<
-  Plugin extends string, Path extends string, User, Input = Record<string,unknown>
->(options: RelationOptions<User, Input> & {
-  actor: (member: MemberScope) => User | Promise<User>;
-  pluginId: Plugin;
-  path: Path;
-}) {
+  Plugin extends string,
+  Path extends string,
+  User,
+  Input = Record<string, unknown>,
+>(
+  options: RelationOptions<User, Input> & {
+    actor: (member: MemberScope) => User | Promise<User>;
+    pluginId: Plugin;
+    path: Path;
+  },
+) {
   const ops = relationOperations(options);
   const scope = async (member: MemberScope) => ({
     db: member.db,
@@ -26,7 +31,11 @@ export function memberRelations<
   });
 
   return memberOperations(
-    {pluginId:options.pluginId,path:options.path,contract:{input:ops.input,output}},
+    {
+      pluginId: options.pluginId,
+      path: options.path,
+      contract: { input: ops.input, output },
+    },
     {
       read: async (member, query) => {
         const page = await ops.read(await scope(member), query);
@@ -34,7 +43,7 @@ export function memberRelations<
 
         return page;
       },
-      write: async (member,input) => ops.write(await scope(member),input),
-    }
+      write: async (member, input) => ops.write(await scope(member), input),
+    },
   );
 }

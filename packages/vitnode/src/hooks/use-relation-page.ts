@@ -18,18 +18,21 @@ export function useCursor(url: string) {
   const separator = url.includes("?") ? "&" : "?";
 
   return {
-    url: cursor ? `${url}${separator}cursor=${encodeURIComponent(cursor)}` : url,
+    url: cursor
+      ? `${url}${separator}cursor=${encodeURIComponent(cursor)}`
+      : url,
     advance: (next?: string | null) => {
-      if (next) setPosition({base: url, cursor: next});
+      if (next) setPosition({ base: url, cursor: next });
     },
     reset: () => setPosition(undefined),
   };
 }
 
 /** A page of server-authorized rows. The caller owns all rendering and actions. */
-export function useRelationPage<Row = Record<string,unknown>, Input = Record<string,unknown>>(
-  url: string, contract?: ResourceContract<Input, Page<Row>, unknown>
-) {
+export function useRelationPage<
+  Row = Record<string, unknown>,
+  Input = Record<string, unknown>,
+>(url: string, contract?: ResourceContract<Input, Page<Row>, unknown>) {
   const cursor = useCursor(url);
   const resource = useJsonResource<Page<Row>, Input>(cursor.url, contract);
   const next = resource.data?.next ?? null;

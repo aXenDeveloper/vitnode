@@ -68,7 +68,7 @@ describe("record commands", () => {
 
   it("uses a single insert with no table lock or capacity count", async () => {
     const { post, execute } = setup(1);
-    execute.mockResolvedValueOnce([{id: 1000001}]).mockResolvedValueOnce([]);
+    execute.mockResolvedValueOnce([{ id: 1000001 }]).mockResolvedValueOnce([]);
     expect((await post({ op: "insert", label: "a" })).status).toBe(204);
     expect((await post({ op: "insert", label: "a" })).status).toBe(409);
     expect(execute).toHaveBeenCalledTimes(2);
@@ -82,11 +82,17 @@ describe("record commands", () => {
 
   it("bounds each read and advances past hidden rows without repeating the cursor row", async () => {
     const { app, execute } = setup(1);
-    execute.mockResolvedValueOnce(Array.from({ length: 51 }, (_, n) => ({
-      ...row, id: n + 1001, value: {...row.value,owner: n===49 ? 2 : 1}
-    }))).mockResolvedValueOnce([{...row,id:1051}]);
+    execute
+      .mockResolvedValueOnce(
+        Array.from({ length: 51 }, (_, n) => ({
+          ...row,
+          id: n + 1001,
+          value: { ...row.value, owner: n === 49 ? 2 : 1 },
+        })),
+      )
+      .mockResolvedValueOnce([{ ...row, id: 1051 }]);
     const first = await app.request("/");
-    const data = await first.json() as {rows:unknown[];next:string};
+    const data = (await first.json()) as { rows: unknown[]; next: string };
     expect(data.rows).toHaveLength(49);
     expect(data.next).toBe("1050");
     const second = await app.request("/?cursor=1050");
@@ -94,7 +100,7 @@ describe("record commands", () => {
     const q = execute.mock.calls[1]?.[0];
     if (!q) throw new Error("Missing read");
     const parsed = new PgDialect().sqlToQuery(q);
-    expect(parsed.params).toEqual([1050,51]);
+    expect(parsed.params).toEqual([1050, 51]);
     expect(parsed.sql).not.toMatch(/offset/i);
     expect((await app.request("/?cursor=-1")).status).toBe(400);
     expect(execute).toHaveBeenCalledTimes(2);
@@ -146,7 +152,10 @@ describe("record bindings", () => {
   });
 
   it("generates typed tables and connects an independently authored view", () => {
-    const files = recordBindings({ tables: { items: { label: "text" } } }, "/api/items");
+    const files = recordBindings(
+      { tables: { items: { label: "text" } } },
+      "/api/items",
+    );
     expect(files["schema.ts"]).toContain("pg.pgTable");
     expect(files["schema.sql"]).not.toMatch(/jsonb/i);
     expect(files["api.js"]).toContain("relations(rules)");
