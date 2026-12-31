@@ -427,7 +427,7 @@ const registerGenerateCommands = (program: Command, run: Run) => {
     .option("--comments", "content: add threaded member comments")
     .option(
       "--pages <pages>",
-      "content: pages from list,details,create,edit,mine",
+      "content: crud or pages from list,details,create,edit,mine",
     )
     .option("--tests", "content: generate Vitest tests for the resource")
     .option(

@@ -132,6 +132,7 @@ const listPage = (
   const { fields, manifest, module, namespace, pages, path, title } = page;
   const create = pages.has("create");
   const mine = pages.has("mine");
+  const refresh = mine && create;
   const ownerLink = mine
     ? `        <HrefLink className="underline-offset-4 hover:underline" href="${path}/owner/items">{t("pages.mine")}</HrefLink>`
     : "";
@@ -142,6 +143,7 @@ const listPage = (
 
   return `import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
+${refresh ? 'import { ArrowClockwiseIcon } from "@phosphor-icons/react/ssr";\nimport { Button } from "@vitnode/core/components/ui/button";\nimport { useState } from "react";\nimport { toast } from "sonner";' : ""}
 ${create ? 'import { PlusIcon } from "@phosphor-icons/react/ssr";\nimport { buttonVariants } from "@vitnode/core/components/ui/button";' : ""}
 ${search ? 'import { Input } from "@vitnode/core/components/ui/input";' : ""}
 ${sort ? 'import { NativeSelect, NativeSelectOption } from "@vitnode/core/components/ui/native-select";' : ""}
@@ -183,6 +185,24 @@ export const route = defineRoute<Data, Search>({
 const ListPage = ({ loaderData, ${search || sort ? "navigate, " : ""}search }: PluginRoutePageProps<Data, Search>) => {
   const t = useTranslations("${namespace}");
 ${
+  refresh
+    ? `  const [snapshot, setSnapshot] = useState<{ base: Data; page: Data }>();
+  const [refreshing, setRefreshing] = useState(false);
+  const page = snapshot?.base === loaderData ? snapshot.page : loaderData;
+  const refresh = async () => {
+    if (refreshing) return;
+    setRefreshing(true);
+    try {
+      setSnapshot({ base: loaderData, page: await load(search) });
+    } catch {
+      toast.error(t("pages.reload_error"));
+    } finally {
+      setRefreshing(false);
+    }
+  };`
+    : ""
+}
+${
   search || sort
     ? `  const [pending, startTransition] = useTransition();
   const update = (patch: Partial<Search>) => {
@@ -212,6 +232,13 @@ ${
     : ""
 }
 ${ownerLink}
+${
+  refresh
+    ? `        <Button variant="outline" disabled={refreshing} onClick={refresh}>
+          <ArrowClockwiseIcon aria-hidden />{t("pages.refresh")}
+        </Button>`
+    : ""
+}
       </PageTitle>
 ${
   search
@@ -249,7 +276,7 @@ ${
         ${search || sort ? "isFetching={pending}" : ""}
         isFiltered={list.isFiltered(search)}
         itemClassName="flex flex-col gap-2 p-4 wrap-anywhere"
-        items={loaderData.edges}
+        items={${refresh ? "page" : "loaderData"}.edges}
         label={t("title")}
         loading={null}
         noResults={<p>{t("pages.no_results")}</p>}
@@ -264,7 +291,7 @@ ${extras.map(({ name }) => `            {item.${name} != null && <p className="t
           </>
         )}
       />
-      <ContentListPagination hrefFor={page => list.href("${path}", { ...search, page })} label={t("pages.pagination")} pageInfo={loaderData.pageInfo} />
+      <ContentListPagination hrefFor={page => list.href("${path}", { ...search, page })} label={t("pages.pagination")} pageInfo={${refresh ? "page" : "loaderData"}.pageInfo} />
     </div>
   );
 };
@@ -287,6 +314,7 @@ const detailsPage = (page: PageOptions, options: ContentResourceOptions) => {
   } = page;
   const { comments, reactions } = options;
   const edit = pages.has("edit");
+  const remove = edit && pages.has("mine");
   const rich = fields.some(field => field.type === "richText");
   const values = fields
     .filter(field => field.name !== title)
@@ -307,6 +335,7 @@ const detailsPage = (page: PageOptions, options: ContentResourceOptions) => {
 
   return `import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
+${remove ? 'import { TrashIcon } from "@phosphor-icons/react/ssr";\nimport { ConfirmActionAlertDialog } from "@vitnode/core/components/confirm-action/confirm-action-alert-dialog";\nimport { Button } from "@vitnode/core/components/ui/button";\nimport { parseContentIdOf } from "@vitnode/core/content";\nimport { useHrefNavigate } from "@vitnode/core/tanstack/link";\nimport { toast } from "sonner";' : ""}
 ${edit ? 'import { PencilSimpleIcon } from "@phosphor-icons/react/ssr";\nimport { buttonVariants } from "@vitnode/core/components/ui/button";\nimport { HrefLink } from "@vitnode/core/tanstack/link";' : ""}
 ${rich ? 'import { RichTextContent } from "@vitnode/core/components/rich-text";\nimport { zodRichTextDocument } from "@vitnode/core/content";' : ""}
 import { PageTitle } from "@vitnode/core/components/ui/page-title";
@@ -317,7 +346,7 @@ import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
 ${reactions ? 'import { contentTarget } from "@vitnode/api/content/target";\nimport { ReactionBar } from "@vitnode/core/tanstack/reactions";' : ""}
 import { useTranslations } from "use-intl";
 
-${reactions ? `import { ${definition} } from "${definitionPath}";` : ""}
+${reactions || remove ? `import { ${definition} } from "${definitionPath}";` : ""}
 import { manifest } from "${manifest}";
 
 const load = async (slug: string) => {
@@ -373,7 +402,7 @@ const DetailsPage = ({ loaderData: item }: PluginRoutePageProps<Item>) => {
   const t = useTranslations("${namespace}");
 ${
   edit
-    ? `  const { canEdit } = useContentPermissions({
+    ? `  const { canEdit${remove ? ", canDelete" : ""} } = useContentPermissions({
     ids: [item.id],
     queryKey: [manifest.id, "${module}"],
     fetch: async ids => {
@@ -389,6 +418,28 @@ ${
     : ""
 }
 
+${
+  remove
+    ? `  const navigate = useHrefNavigate();
+  const remove = async (close: () => void) => {
+    try {
+      const id = parseContentIdOf(${definition}, String(item.id));
+      if (id === null) throw new Error("Invalid id");
+      const result = await fetcher({
+        plugin: manifest.id, module: "${module}", method: "post", path: "/{id}/delete",
+        args: { params: { id } },
+      });
+      if (result.status !== 200) throw new Error("Delete failed");
+    } catch {
+      toast.error(t("pages.delete_error"));
+      return;
+    }
+    close();
+    toast.success(t("pages.deleted"));
+    await navigate("${pages.has("list") ? path : "/"}", { replace: true });
+  };`
+    : ""
+}
   return (
     <article className="container mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8 wrap-anywhere">
       <PageTitle back={{ href: "${pages.has("list") ? path : "/"}", label: t("pages.back") }} h1={item.${title}}>
@@ -397,6 +448,18 @@ ${
     ? `        {canEdit && <HrefLink className={buttonVariants({ variant: "outline" })} href={"${path}/" + item.id + "/edit"}>
           <PencilSimpleIcon aria-hidden weight="duotone" />{t("pages.edit")}
         </HrefLink>}`
+    : ""
+}
+${
+  remove
+    ? `        {canDelete && <ConfirmActionAlertDialog
+          title={t("pages.delete_title", { title: item.${title} })}
+          description={t("pages.delete_description")}
+          textSubmit={t("pages.delete")}
+          onSubmit={async ({ onClose }) => await remove(onClose)}
+        >
+          <Button variant="destructive"><TrashIcon aria-hidden weight="duotone" />{t("pages.delete")}</Button>
+        </ConfirmActionAlertDialog>}`
     : ""
 }
       </PageTitle>
@@ -524,6 +587,7 @@ it("keeps the sort and page of a shared ${name} link", () => {
           mine_empty: "No submissions on this page.",
           next: "Next",
           previous: "Previous",
+          refresh: "Refresh",
           reload_error: "Could not refresh the list. Try again.",
         }
       : {}),

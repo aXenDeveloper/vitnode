@@ -15,7 +15,7 @@ export const contentOwnerPage = ({
             </HrefLink>}`
     : "";
 
-  return `import { ArrowLeftIcon, ArrowRightIcon, ${edit ? "PencilSimpleIcon, " : ""}TrashIcon } from "@phosphor-icons/react/ssr";
+  return `import { ArrowClockwiseIcon, ArrowLeftIcon, ArrowRightIcon, ${edit ? "PencilSimpleIcon, " : ""}TrashIcon } from "@phosphor-icons/react/ssr";
 import { ConfirmActionAlertDialog } from "@vitnode/core/components/confirm-action/confirm-action-alert-dialog";
 import { Button${edit ? ", buttonVariants" : ""} } from "@vitnode/core/components/ui/button";
 import { PageTitle } from "@vitnode/core/components/ui/page-title";
@@ -90,7 +90,11 @@ const OwnerPage = ({ loaderData }: PluginRoutePageProps<Data>) => {
 
   return (
     <div className="container mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8" aria-busy={busy}>
-      <PageTitle back={{ href: "${pages.has("list") ? path : "/"}", label: t("back") }} h1={t("mine")} />
+      <PageTitle back={{ href: "${pages.has("list") ? path : "/"}", label: t("back") }} h1={t("mine")}>
+        <Button variant="outline" disabled={busy} onClick={() => refresh(data.page)}>
+          <ArrowClockwiseIcon aria-hidden />{t("refresh")}
+        </Button>
+      </PageTitle>
       {!data.items.length && <p role="status">{t("mine_empty")}</p>}
       <ul className="divide-y">
         {data.items.map(item => (

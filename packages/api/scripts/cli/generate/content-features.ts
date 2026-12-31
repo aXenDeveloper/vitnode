@@ -16,6 +16,29 @@ export interface ContentFeatures {
   tests?: boolean;
 }
 
+/** Expand shorthand before resolving permissions, routes and generated tests. */
+export const withPagePreset = (
+  options: ContentResourceOptions,
+): ContentResourceOptions => {
+  if (options.pages?.trim() !== "crud") return options;
+  if (
+    options.ownership === false ||
+    options.publicWrite === false ||
+    options.publicApi === false ||
+    options.publication === false
+  ) {
+    throw new UserError(
+      "The crud preset needs publication, public reads and owner writes.",
+    );
+  }
+
+  return {
+    ...options,
+    pages: "list,details,create,edit,mine",
+    tests: options.tests ?? true,
+  };
+};
+
 const selection = (
   flag: string,
   input: string | undefined,

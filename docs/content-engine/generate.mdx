@@ -128,6 +128,25 @@ Run `pnpm vitnode plugin validate` in the plugin: **AdminCP navigation** and **D
 
 `pnpm vitnode inspect routes` lists the generated staff routes, such as `POST /site-notes/admin/content/articles` guarded by `admin articles.can_create`. When you edit an administrator's permissions, the four permissions appear under **Site notes → Articles**.
 
+## Generate a complete CRUD workflow
+
+In a fresh plugin, preview a resource that members can create, read, update and delete. Run this command in the plugin directory.
+
+```bash
+pnpm vitnode g resource offers --kind content \
+  --fields "title:text,price:number,description:richText" \
+  --pages crud --search title --dry-run
+```
+
+Check the public field list and routes. Remove `--dry-run` to create the files. Build the plugin, generate a migration in the host app, review it and apply it. Run the generated tests with Vitest.
+
+`crud` includes the list, detail, create, edit and owner pages and turns on generated tests. Use it alone in `--pages`. Records publish immediately unless a content filter requires review. Add `--approval` for staff review and create a section before submitting.
+
+1. Sign in, open `/offers` and create an offer. Check validation by leaving its title blank. Save a valid offer and open the detail page.
+2. Edit the offer. If another editor saved first, the version conflict prompt lets you decide how to continue.
+3. Refresh the list or **My offers** to see changes. A failed refresh keeps the last successful page visible and lets you retry.
+4. Sign in as a different member and check that private submissions stay private. Deletion requires **Allow deleting own content** or a moderator grant. Enable it only for the intended role. The detail page and **My offers** ask for confirmation, then the server checks the permission again.
+
 ## Generate public pages
 
 For a separate resource, preview a listings section where members can post, edit and comment. Run this in the plugin folder.

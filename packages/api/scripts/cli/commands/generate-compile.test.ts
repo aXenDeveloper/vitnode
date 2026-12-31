@@ -229,8 +229,7 @@ beforeAll(async () => {
     "--comments",
     "--reactions",
     "--pages",
-    "list,details,create,edit,mine",
-    "--tests",
+    "crud",
   );
   await generate(
     "resource",

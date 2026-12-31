@@ -29,7 +29,11 @@ import {
   topLevelNames,
   unwrap,
 } from "./ast";
-import { contentSettings, resolveContentFeatures } from "./content-features";
+import {
+  contentSettings,
+  resolveContentFeatures,
+  withPagePreset,
+} from "./content-features";
 import { planLabels } from "./content-labels";
 import { planContentPages } from "./content-pages";
 import { planContentTests } from "./content-tests";
@@ -622,8 +626,9 @@ const planContentModule = (
 export const planContentResource = (
   ctx: GenerateContext,
   name: string,
-  options: ContentResourceOptions,
+  input: ContentResourceOptions,
 ): ContentResourceResult => {
+  const options = withPagePreset(input);
   const { plan, project } = ctx;
   assertSegment(name, "resource name");
   const features = resolveContentFeatures(name, options);
