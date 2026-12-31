@@ -22,7 +22,12 @@ interface Queries<Scope, Input, Data, Payload> {
 
 const rowsOf = (result: unknown): unknown[] => {
   if (Array.isArray(result)) return result;
-  if (result && typeof result === "object" && "rows" in result && Array.isArray(result.rows)) {
+  if (
+    result &&
+    typeof result === "object" &&
+    "rows" in result &&
+    Array.isArray(result.rows)
+  ) {
     return result.rows;
   }
   throw new TypeError("Expected rows from the database driver");

@@ -34,7 +34,10 @@ export const runContextCommand = async (
       runtime: context.runtime,
       paths: context.paths,
       ambiguous: context.ambiguous,
-      plugins: context.plugins.map(({ id, registered }) => ({ id, registered })),
+      plugins: context.plugins.map(({ id, registered }) => ({
+        id,
+        registered,
+      })),
     };
     result.set(data);
     if (!options.json) ui.line(JSON.stringify(data));

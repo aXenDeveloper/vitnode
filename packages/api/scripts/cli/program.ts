@@ -393,7 +393,10 @@ const registerFeatureContext = (program: Command, run: Run) => {
     "--feature [description]",
     "suggest APIs, UI and plugins to reuse",
   );
-  context.option("--compact", "show only project paths and registrations, or a short feature plan");
+  context.option(
+    "--compact",
+    "show only project paths and registrations, or a short feature plan",
+  );
   // Commander emits the option before dispatching this invocation's action.
   project?.on("option:feature", () => {
     project.action(action);

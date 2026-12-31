@@ -147,7 +147,12 @@ describe("vitnode context --feature", () => {
   });
 
   it("keeps context --compact small without a feature prompt", async () => {
-    write("package.json", '{"name":"example","private":true}');
+    write(
+      "package.json",
+      '{"name":"example","dependencies":{"@vitnode/api":"^2.0.0"}}',
+    );
+    write("src/vitnode.api.config.ts", "export default buildApiConfig({});");
+    write("drizzle.config.ts", 'throw new Error("do not load")');
     const get = async (args: string[]) => {
       const runtime = createFakeRuntime({ cwd: root });
       expect(await runCli(["context", "--json", ...args], runtime)).toBe(0);
@@ -159,7 +164,9 @@ describe("vitnode context --feature", () => {
     expect(compact.paths).toEqual(full.paths);
     expect(compact.ambiguous).toEqual(full.ambiguous);
     expect(compact).not.toHaveProperty("capabilities");
-    expect(JSON.stringify(compact).length).toBeLessThan(JSON.stringify(full).length);
+    expect(JSON.stringify(compact).length).toBeLessThan(
+      JSON.stringify(full).length,
+    );
   });
 
   it("prints helper names without interpolating the query", async () => {

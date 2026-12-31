@@ -26,8 +26,10 @@ jobs:
           bun run build:scripts
           cd packages/api
           bunx vitest run --project unit --project isolated --project integration scripts/cli/commands/context-feature.test.ts src/lib/query-resource.test.ts
+          cd ../vitnode
+          bunx vitest run --project dom src/hooks/use-json-resource.test.tsx
   generate:
-    if: github.event_name == 'workflow_dispatch' || (github.head_ref == 'feat/ai-plugin-toolkit' && github.event.pull_request.head.repo.full_name == github.repository)
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 125
     strategy:
@@ -73,7 +75,7 @@ jobs:
           retention-days: 14
   report:
     needs: generate
-    if: always() && needs.generate.result != 'skipped' && !cancelled()
+    if: always() && github.event_name == 'workflow_dispatch' && needs.generate.result != 'skipped' && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

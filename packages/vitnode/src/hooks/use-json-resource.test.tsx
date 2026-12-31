@@ -5,7 +5,8 @@ import {
   renderHook,
   waitFor,
 } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, expectTypeOf, it, vi } from "vitest";
+import { z } from "zod";
 
 import { useJsonResource } from "./use-json-resource";
 
@@ -98,4 +99,31 @@ it("keeps a rejected form intact and resets after a successful refresh", async (
   fireEvent.submit(form);
   await view.findByText("Updated");
   expect(field).toHaveProperty("value", "");
+});
+
+it("infers a shared contract and rejects invalid input and responses", async () => {
+  const contract = {
+    input: z.strictObject({ title: z.string().min(1) }),
+    output: z.array(z.number()),
+  };
+  const request = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(Response.json([1]))
+    .mockResolvedValueOnce(new Response(null, { status: 204 }))
+    .mockResolvedValueOnce(Response.json(["unexpected"]));
+  vi.stubGlobal("fetch", request);
+  const { result } = renderHook(() => useJsonResource("/data", contract));
+  expectTypeOf(result.current.data).toEqualTypeOf<number[] | undefined>();
+  expectTypeOf(result.current.write).parameter(0).toEqualTypeOf<{ title: string }>();
+  await waitFor(() => expect(result.current.data).toEqual([1]));
+  await act(async () => {
+    expect(await result.current.write({ title: "" })).toBe(false);
+  });
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(result.current.data).toEqual([1]);
+  await act(async () => {
+    expect(await result.current.write({ title: "x" })).toBe(false);
+  });
+  expect(result.current.data).toBeUndefined();
+  expect(result.current.failed).toBe(true);
 });
