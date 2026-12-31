@@ -1,0 +1,98 @@
+name: Prepare Content Engine changes
+on:
+  push:
+    branches: ['verify/content-286c4bb']
+permissions:
+  contents: write
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [schema, editorial, engagement, presets]
+    env:
+      GROUP: ${{ matrix.group }}
+      POSTGRES_URL: postgresql://root:root@localhost:5432/vitnode
+      TURBO_TELEMETRY_DISABLED: 1
+    services:
+      postgres:
+        image: postgres:17
+        ports: ['5432:5432']
+        env:
+          POSTGRES_USER: root
+          POSTGRES_PASSWORD: root
+          POSTGRES_DB: vitnode
+        options: --health-cmd "pg_isready -U root -d vitnode" --health-interval 5s --health-timeout 4s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+      - name: Replay feature patches
+        run: |
+          git checkout --detach 286c4bb03bde9de0f47cd682de8b4425a7365822
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 - <<'PY'
+          import os, subprocess as sp, json
+          from pathlib import Path
+          g=os.environ['GROUP']
+          features={"schema":[[1107,"1fc90f1368c765c5abd94df2f2aa4f3240b6eb0b"],[1112,"6b6427003107008c5d136d8cbe7bab1b6a1cdc0a"],[1117,"ed99741b09dda8f4dfc4a1634da684179d3bf1de"]],"editorial":[[1108,"74cd28908cf40f3a8611baf0b829457f2775a097"],[1114,"f96c872bcd2c01815bdb9d58eb586de34fc167b1"]],"engagement":[[1110,"6918ff68a8b63f412306db419c69045b29532282"],[1113,"065b5ecd827f2659b4257377d4975dc5a89ad623"],[1115,"f0c6ec3c587901783b82ec2803d16de54185e8b6"],[1109,"02c12cf67f6ae12cdb8c4f2b7b03462dee847b60"]],"presets":[[1116,"32b572bf08b4bdc5e53c3d8470d398b2a4931f69"]]}[g]
+          docs={"schema":["docs/content-engine/content-references.mdx","Schema checks","Start with [domain fields](/docs/content-engine/domain-fields) to choose constraints and visibility. Use [content references](/docs/content-engine/content-references) when the target is another record. Check the model in the [inspector](/docs/content-engine/inspector) after registering it. Run the generated migration for new reference tables before querying linked records."],"editorial":["docs/content-engine/workflows.mdx","Using review and automation together","[Workflows](/docs/content-engine/workflows) record a review decision. Publishing stays a separate action. A publisher can configure [automations](/docs/content-engine/automations) on a saved record. Apply the workflow and automation migration before enabling these controls. Keep the queue worker active so scheduled actions can run."],"engagement":["docs/content-engine/reading.mdx","Combining article features","Apply the Blog reading and placement tables and the Forum feedback table before using these features. Pass visible records and the reader’s [reading state](/docs/content-engine/reading) into [discovery](/docs/content-engine/discovery). Keep [feedback](/docs/content-engine/feedback) writes on the authenticated endpoint and mount [extension slots](/docs/content-engine/extensions) only after checking access to the record."],"presets":["docs/content-engine/presets.mdx","Before deploying a generated resource","Preview the generated files with `--dry-run`. Review the public fields, register the routes and apply the database migration. Run the contract tests and verify access as a guest and as a member before linking the list from public navigation."]}[g]
+          for n,head in features:
+            patch=sp.check_output(['git','diff','--binary','59279bf217d5586f28e82878fdc580dbc28487cb',head])
+            sp.run(['git','apply','-3','--whitespace=nowarn'],input=patch,check=True)
+            print('Applied',n,head,flush=True)
+          if g=='editorial':
+            p='apps/demo/src/home/home.tsx'
+            Path(p).write_bytes(sp.check_output(['git','show','32b572bf08b4bdc5e53c3d8470d398b2a4931f69:'+p]))
+            sp.run(['git','add',p],check=True)
+          file,title,body=docs
+          with open(file,'a') as f: print('\n## '+title+'\n\n'+body,file=f)
+          sp.run(['git','add',file],check=True)
+          paths=set(sp.check_output(['git','diff','--cached','--name-only'],text=True).splitlines())
+          for n,head in features:
+            expected=set(sp.check_output(['git','diff','--name-only','59279bf217d5586f28e82878fdc580dbc28487cb',head],text=True).splitlines())
+            print(n,'coverage',len(expected&paths),len(expected),expected-paths)
+            assert not expected-paths
+          pages=json.loads(Path('docs/content-engine/meta.json').read_text())['pages']
+          for path in paths:
+            if path.startswith('docs/content-engine/') and path.endswith('.mdx'): assert Path(path).stem in pages
+          Path('/tmp/message').write_text({"schema":"feat(content): add domain fields, cross-plugin references and schema diagnostics","editorial":"feat(content): manage editorial assignments, review states and timed actions","engagement":"feat(content): add reading state, feedback, discovery and extension slots","presets":"feat(content): scaffold content resources and verify public projections"}[g]+'\n\n'+'\n'.join('Source #'+str(n)+' '+head for n,head in features))
+          PY
+      - name: Build scripts and plugins
+        run: |
+          bun install --frozen-lockfile
+          bun run build:scripts > /tmp/cli 2>&1 || { tail -100 /tmp/cli; exit 1; }
+          bun run build:plugins > /tmp/plugins 2>&1 || { tail -100 /tmp/plugins; exit 1; }
+      - name: Verify migrations
+        if: matrix.group == 'engagement' || matrix.group == 'editorial'
+        working-directory: apps/api
+        run: |
+          bun run vitnode db generate --name "content_$GROUP"
+          cat migrations/*_content_$GROUP/migration.sql
+          if grep -Eq 'DROP |TRUNCATE |DELETE FROM ' migrations/*_content_$GROUP/migration.sql; then exit 1; fi
+          bun run vitnode db migrate --yes
+          git add migrations/*_content_$GROUP
+      - name: Lint, format and review
+        run: |
+          bun run lint:fix >/tmp/lint 2>&1 || { tail -100 /tmp/lint; exit 1; }
+          git diff --name-status
+          git diff --cached --name-only -z | xargs -0 git add --
+          git diff --cached --stat
+          git diff --cached --check
+          git commit -F /tmp/message
+      - name: Publish new feature branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          git push origin HEAD:refs/heads/feat/consolidated-content-$GROUP-1
