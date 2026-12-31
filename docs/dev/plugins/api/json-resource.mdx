@@ -42,3 +42,5 @@ const { data, failed, write } = useJsonResource<Item[], RenameInput>("/api/items
 ```
 
 The hook performs a GET when mounted. A successful JSON POST triggers another GET. The promise returned by `write(input)` resolves to a boolean. A failed POST keeps the previous data and sets `failed`. A failed read clears the displayed data. Remount the consumer when switching accounts. A failed refresh can follow a committed write, so check the server state before retrying.
+
+For a native form, use the hook's `submit` callback. For example, `onSubmit={submit(fields => ({ id, title: String(fields.get("title")) }))}` maps fields to the input you defined. The form resets only after the write and refresh both succeed. Validate input and permissions on the server.

@@ -8,7 +8,8 @@ afterEach(() => {
 });
 
 it("reads private JSON, refreshes on success and keeps data on rejection", async () => {
-  const request = vi.fn<typeof fetch>()
+  const request = vi
+    .fn<typeof fetch>()
     .mockResolvedValueOnce(Response.json([1]))
     .mockResolvedValueOnce(new Response(null, { status: 204 }))
     .mockResolvedValueOnce(Response.json([2]))
@@ -19,10 +20,14 @@ it("reads private JSON, refreshes on success and keeps data on rejection", async
   await act(async () => {
     expect(await result.current.write(2)).toBe(true);
   });
-  expect(request).toHaveBeenNthCalledWith(2, "/data", expect.objectContaining({
-    body: "2",
-    method: "POST",
-  }));
+  expect(request).toHaveBeenNthCalledWith(
+    2,
+    "/data",
+    expect.objectContaining({
+      body: "2",
+      method: "POST",
+    }),
+  );
   expect(result.current.data).toEqual([2]);
   await act(async () => {
     expect(await result.current.write(3)).toBe(false);
@@ -33,7 +38,8 @@ it("reads private JSON, refreshes on success and keeps data on rejection", async
 });
 
 it("discards private data when the resource changes", async () => {
-  const request = vi.fn<typeof fetch>()
+  const request = vi
+    .fn<typeof fetch>()
     .mockResolvedValueOnce(Response.json([1]))
     .mockResolvedValueOnce(new Response(null, { status: 401 }));
   vi.stubGlobal("fetch", request);

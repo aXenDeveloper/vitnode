@@ -1,5 +1,7 @@
 "use client";
 
+import type { FormEvent } from "react";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 
 interface Snapshot<T> {
@@ -8,26 +10,39 @@ interface Snapshot<T> {
   url: string;
 }
 
+async function readJson<Data>(url: string, signal: AbortSignal) {
+  const response = await fetch(url, { cache: "no-store", signal });
+  if (!response.ok) throw new Error("Read failed");
+
+  return (await response.json()) as Data;
+}
+
 /** Read private JSON and refresh it after a successful mutation. No shared cache. */
 export function useJsonResource<Data, Input>(url: string) {
   const [snapshot, setSnapshot] = useState<Snapshot<Data>>();
   const active = useRef<AbortController | null>(null);
   const sequence = useRef(0);
-  const load = useCallback(async (signal: AbortSignal) => {
-    const current = ++sequence.current;
-    try {
-      const response = await fetch(url, { cache: "no-store", signal });
-      if (!response.ok) throw new Error("Read failed");
-      const data = (await response.json()) as Data;
-      if (!signal.aborted && current === sequence.current) setSnapshot({ data, failed: false, url });
 
-      return !signal.aborted;
-    } catch {
-      if (!signal.aborted && current === sequence.current) setSnapshot({ failed: true, url });
+  const load = useCallback(
+    (signal: AbortSignal) => {
+      const current = ++sequence.current;
 
-      return false;
-    }
-  }, [url]);
+      return readJson<Data>(url, signal).then(
+        data => {
+          if (signal.aborted || current !== sequence.current) return false;
+          setSnapshot({ data, failed: false, url });
+
+          return true;
+        },
+        () => {
+          if (!signal.aborted && current === sequence.current) setSnapshot({ failed: true, url });
+
+          return false;
+        },
+      );
+    },
+    [url],
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -40,31 +55,51 @@ export function useJsonResource<Data, Input>(url: string) {
     };
   }, [load]);
 
-  const write = useCallback(async (input: Input) => {
-    const controller = active.current;
-    if (!controller) return false;
-    try {
-      const response = await fetch(url, {
-        body: JSON.stringify(input),
-        headers: { "Content-Type": "application/json" },
-        method: "POST",
-        signal: controller.signal,
-      });
-      if (!response.ok) throw new Error("Write failed");
-    } catch {
-      if (!controller.signal.aborted) {
-        setSnapshot(previous => ({ data: previous?.url === url ? previous.data : undefined, failed: true, url }));
+  const write = useCallback(
+    async (input: Input) => {
+      const controller = active.current;
+      if (!controller) return false;
+      try {
+        const response = await fetch(url, {
+          body: JSON.stringify(input),
+          headers: { "Content-Type": "application/json" },
+          method: "POST",
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error("Write failed");
+      } catch {
+        if (!controller.signal.aborted) {
+          setSnapshot(previous => ({
+            data: previous?.url === url ? previous.data : undefined,
+            failed: true,
+            url,
+          }));
+        }
+
+        return false;
       }
 
-      return false;
-    }
+      return load(controller.signal);
+    },
+    [load, url],
+  );
 
-    return load(controller.signal);
-  }, [load, url]);
+  function submit(map: (fields: FormData) => Input) {
+    return (event: FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const fields = new FormData(form);
+
+      void write(map(fields)).then(ok => {
+        if (ok) form.reset();
+      });
+    };
+  }
 
   return {
     data: snapshot?.url === url ? snapshot.data : undefined,
     failed: snapshot?.url === url && snapshot.failed,
+    submit,
     write,
   };
 }

@@ -18,14 +18,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [next, tan, vit, optimized]
+        variant: [next, tan, vit, optimized, forms]
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - uses: actions/checkout@v6
         with:
-          ref: 519c3391837edac6e5767a663ddba3326cb24675
+          ref: f89d2469eefd2e70dd58716492504abfc3848504
           path: experiments
           sparse-checkout: results
           persist-credentials: false
@@ -37,7 +37,9 @@ jobs:
           docker build --tag blank .
           python3 -m pip install tiktoken==0.12.0
       - name: Count authored sources and test five fresh databases
-        run: python3 benchmarks/greenfield/replay.py experiments/results ${{ matrix.variant }}
+        run: |
+          python3 -m unittest discover -s benchmarks/greenfield
+          python3 benchmarks/greenfield/replay.py experiments/results ${{ matrix.variant }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:

@@ -4,8 +4,6 @@ import json
 import sys
 import time
 
-import tiktoken
-
 from trial import BRIEFS, STACKS, OUT, exercise, paths, NEXT, START
 
 
@@ -19,7 +17,9 @@ def unpack(source, stack):
 
 
 def main(folder, variant):
-    stack = "vit" if variant == "optimized" else variant
+    import tiktoken
+
+    stack = "vit" if variant in ("optimized", "forms") else variant
     if stack not in STACKS:
         raise ValueError("unknown stack")
     OUT.mkdir(exist_ok=True)
