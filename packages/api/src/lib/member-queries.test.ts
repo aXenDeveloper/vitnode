@@ -9,6 +9,8 @@ import { createTestCache } from "@/tests/cache";
 import { grantStaffPermissions } from "@/tests/staff-permissions";
 
 import { memberQueries } from "./member-queries";
+import { memberRecords } from "./member-records";
+import { recordContract } from "./record-contract";
 import { defineStaffPermissions } from "./staff-permissions";
 
 it("resolves the signed-in member, grants and database on each request", async () => {
@@ -67,4 +69,42 @@ it("resolves the signed-in member, grants and database on each request", async (
     expect(await res.json()).toEqual({ rows: [], meta: id === 1 });
   }
   expect(execute).toHaveBeenCalledTimes(2);
+});
+
+it("keeps the native record projection and commands scoped to the current member", async () => {
+  const app = new OpenAPIHono();
+  const execute = vi.fn().mockResolvedValue([{ id: 4, version: 1, value: { owner: 1, label: "a" } }]);
+  app.use("*", async (c, next) => {
+    const id = Number(c.req.header("x-test-member"));
+    c.set("db", { execute } as unknown as Context["var"]["db"]);
+    c.set("user", id ? ({ id, roleId: 1 } as Context["var"]["user"]) : null);
+    await next();
+  });
+  const routes = memberRecords({
+    pluginId: "@vitnode/test",
+    path: "/records",
+    table: "test_items",
+    contract: recordContract({ label: "text" }, { Drop: {} }),
+    actor: ({ user }) => user.id,
+    view: (id, row) => id === row.owner && row,
+    change: { Drop: [() => true, () => null] },
+  });
+  for (const route of routes) app.openapi(route.route, route.handler);
+  expect((await app.request("/records")).status).toBe(401);
+  expect(execute).not.toHaveBeenCalled();
+  const authorized = await app.request("/records", { headers: { "x-test-member": "1" } });
+  expect(authorized.headers.get("cache-control")).toContain("no-store");
+  expect(await authorized.json()).toEqual({
+    allowed: [],
+    rows: [{ id: 4, label: "a", allowed: ["Drop"] }],
+  });
+  const other = { "x-test-member": "2", "content-type": "application/json" };
+  expect(await (await app.request("/records", { headers: other })).json()).toEqual({ allowed: [], rows: [] });
+  const res = await app.request("/records", {
+    method: "POST",
+    headers: other,
+    body: JSON.stringify({ op: "drop", id: 4 }),
+  });
+  expect(res.status).toBe(409);
+  expect(execute).toHaveBeenCalledTimes(3);
 });

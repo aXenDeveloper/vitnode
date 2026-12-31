@@ -1,8 +1,6 @@
 name: Full app generation
 
 on:
-  pull_request:
-    types: [synchronize]
   workflow_dispatch:
     inputs:
       mode:
@@ -12,7 +10,7 @@ on:
         default: json
 
 env:
-  TRIAL_MODE: ${{ inputs.mode || 'records' }}
+  TRIAL_MODE: ${{ inputs.mode || 'json' }}
 
 permissions:
   contents: read
@@ -29,7 +27,7 @@ jobs:
       fail-fast: false
       matrix:
         task: [booking, listings, courses, tickets, social]
-        stack: [vit]
+        stack: [next, tan, vit]
     steps:
       - uses: actions/checkout@v6
         with:
@@ -75,7 +73,7 @@ jobs:
           retention-days: 14
   report:
     needs: generate
-    if: github.event_name == 'workflow_dispatch' && always() && needs.generate.result != 'skipped' && !cancelled()
+    if: always() && needs.generate.result != 'skipped' && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

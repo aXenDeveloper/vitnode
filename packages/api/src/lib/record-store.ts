@@ -69,6 +69,9 @@ async function execute(
 }
 
 export interface RecordScope<User> extends QueryContext {
+  db: QueryContext["db"] & {
+    transaction: <T>(run: (tx: QueryContext["db"]) => Promise<T>) => Promise<T>;
+  };
   user: User;
 }
 
@@ -131,14 +134,24 @@ export function recordOperations<
         const state = insert[1](user, fields as Fields<A[string]>);
         if (!state) return false;
 
-        const inserted = await execute(
-          db,
-          sql`
-          insert into ${table} (value, token) values (${JSON.stringify(state)}::text::jsonb, ${key(state)})
-          on conflict (token) do nothing returning id`,
-        );
+        const token = key(state);
 
-        return inserted.length === 1;
+        // A separate statement after the lock takes a fresh READ COMMITTED
+        // snapshot. Concurrent creates cannot both claim the last free slot.
+        return db.transaction(async tx => {
+          await tx.execute(sql`lock table ${table} in share row exclusive mode`);
+          const inserted = await execute(
+            tx,
+            sql`
+              insert into ${table} (value, token)
+              select ${JSON.stringify(state)}::text::jsonb, ${token}::text
+              where (select count(*) from ${table}) < 500
+                and not exists (select 1 from ${table} where token = ${token}::text)
+              on conflict (token) do nothing returning id`,
+          );
+
+          return inserted.length === 1;
+        });
       }
       const action = Object.hasOwn(change, name) ? change[name] : undefined;
       if (!id || !action) return false;
@@ -149,7 +162,10 @@ export function recordOperations<
       if (!row) return false;
       const { value, version } = stored.parse(row);
       const state = value as State;
-      if (!options.view(user, state) || !Object.is(action[0](user, state), true))
+      if (
+        !options.view(user, state) ||
+        !Object.is(action[0](user, state), true)
+      )
         return false;
       const originalKey = key(state);
       const patch = action[1](user, state, fields as Fields<A[string]>);

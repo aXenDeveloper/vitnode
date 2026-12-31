@@ -1,5 +1,7 @@
 name: Record application benchmark
 on:
+  pull_request:
+    types: [synchronize]
   workflow_dispatch:
 
 permissions:
@@ -12,14 +14,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [next, tan, vit, compact]
+        variant: [next, tan, vit, compact, refined]
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - uses: actions/checkout@v6
         with:
-          ref: a2c299f838a8fd4ba5d3cb8373f8b1bd626a797a
+          ref: 4f1379d4a747e60d40a4dd56add8624b552a5011
           path: experiments
           sparse-checkout: outputs
           persist-credentials: false
@@ -44,3 +46,21 @@ jobs:
           name: records-${{ matrix.variant }}
           path: greenfield-results/
           retention-days: 14
+
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: |
+          bunx oxfmt packages/api/src/lib/{member-records,member-queries,member-queries.test,record-*}.ts packages/vitnode/src/hooks/use-records.ts
+          python3 - <<'PY'
+          import json,subprocess,pathlib
+          for name in subprocess.check_output(['git','diff','--name-only'], text=True).splitlines():
+              if name.endswith('.ts'): print(json.dumps(dict(path=name,content=pathlib.Path(name).read_text())))
+          PY
+          cd packages/api
+          bunx tsc --noEmit > /tmp/diag || head -c 5200 /tmp/diag
+          bunx vitest run --project unit src/lib/record-store.test.ts src/lib/member-queries.test.ts

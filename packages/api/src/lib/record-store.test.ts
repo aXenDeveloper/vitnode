@@ -3,6 +3,8 @@ import type { SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it, vi } from "vitest";
 
+import type { QueryContext } from "./query-resource";
+
 import { recordBindings } from "./record-bindings";
 import { recordContract } from "./record-contract";
 import { bindRecords } from "./record-store";
@@ -16,8 +18,10 @@ type State = Record<string, unknown> & { label: string; owner: number };
 
 const setup = (id: number) => {
   const execute = vi.fn<(query: SQL) => Promise<unknown>>();
+  const transaction = async <T>(run: (tx: QueryContext["db"]) => Promise<T>) =>
+    run({ execute });
   const records = bindRecords(() =>
-    id ? { user: { id }, db: { execute } } : null,
+    id ? { user: { id }, db: { execute, transaction } } : null,
   );
   const own = (u: { id: number }, r: State) => u.id === r.owner;
   const app = records<State, { label: "text" }, typeof contract.actions>(
@@ -60,6 +64,18 @@ describe("record commands", () => {
     expect((await post({ op: "drop" })).status).toBe(409);
     expect((await post({ op: "constructor" })).status).toBe(400);
     expect(execute).not.toHaveBeenCalled();
+  });
+
+  it("serializes creates before testing capacity and treats an empty result as rejection", async () => {
+    const { post, execute } = setup(1);
+    execute.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+    expect((await post({ op: "insert", label: "a" })).status).toBe(409);
+    const dialect = new PgDialect();
+    const [lock, insert] = execute.mock.calls.map(([q]) => dialect.sqlToQuery(q));
+    expect(lock?.sql).toContain('lock table "test_items"');
+    expect(insert?.sql).toContain("< 500");
+    expect(insert?.sql).toContain("::text::jsonb");
+    expect(insert?.params).toContain(JSON.stringify({ owner: 1, label: "a" }));
   });
 
   it("exposes only the public fields of visible rows", async () => {

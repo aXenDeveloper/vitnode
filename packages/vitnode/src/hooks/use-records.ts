@@ -6,7 +6,6 @@ import type {
   PublicRecord,
   RecordContract,
 } from "@vitnode/api/lib/record-contract";
-
 import type { ComponentType, ReactNode } from "react";
 
 import { createElement } from "react";
