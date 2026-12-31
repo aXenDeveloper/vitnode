@@ -17,6 +17,7 @@ import type { VitNodeSeoConfig } from "./tanstack/seo/types";
 import type { VitNodeWebAppConfig } from "./tanstack/site-settings/web-app";
 import type { DocumentSecurity } from "./tanstack/start/document-headers";
 
+import { buildContentExtensions } from "./tanstack/content/extension-registry";
 import { assertNavigationConfig } from "./lib/navigation";
 
 export type {
@@ -38,6 +39,8 @@ export interface VitNodeConfig<
   /** Document headers and optional strict script CSP. Also pass to vitnode() for prerendering. */
   documentSecurity?: DocumentSecurity;
   /** Editor settings shared by every `Editor` in the app. */
+  contentExtensions?: readonly import("./tanstack/content/extension-registry").ContentExtension[];
+  readonly contentExtensionRegistry?: ReturnType<typeof buildContentExtensions>;
   editor?: VitNodeEditorConfig;
   /** Languages and locale routing. */
   i18n: VitNodeI18nConfig<AppLocales>;
@@ -164,6 +167,10 @@ export function buildConfig<const AppLocales extends LocaleConfig[]>(
 
   const config = {
     ...args,
+    contentExtensionRegistry: buildContentExtensions([
+      ...args.plugins,
+      { pluginId: "$app", contentExtensions: args.contentExtensions ?? [] },
+    ]),
     i18n: {
       ...args.i18n,
       localePrefix: args.i18n.localePrefix ?? "as-needed",

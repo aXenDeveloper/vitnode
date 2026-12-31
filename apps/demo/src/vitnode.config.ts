@@ -8,7 +8,10 @@ import { LogoVitNodeBrand } from '@vitnode/core/components/logo-vitnode'
 import { buildConfig } from '@vitnode/core/vitnode.config'
 import { forumPlugin } from '@vitnode/forum/config'
 
+import { articleTools } from './examples/article-tools'
+
 export const vitNodeConfig = buildConfig({
+  contentExtensions: [articleTools],
   documentSecurity: {
     headers: { 'Strict-Transport-Security': 'max-age=31536000' },
   },

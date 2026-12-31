@@ -1,5 +1,6 @@
 import type { ContentId } from "@vitnode/api/content/ids";
 
+import { ContentSlot } from "../../../content/extension-slot";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useTranslations } from "use-intl";
 
@@ -150,8 +151,11 @@ export const ContentFormPageBody = ({
   itemId?: ContentId;
   title: string;
 }) =>
-  action === "create" ? (
+  <>
+  {action === "create" ? (
     <ContentCreateScreen entry={entry} />
   ) : itemId === undefined ? null : (
     <ContentEditScreen entry={entry} itemId={itemId} title={title} />
-  );
+  )}
+  <ContentSlot contentTypeId={entry.definition.id} {...(itemId === undefined ? {} : {itemId})} slot="adminForm" title={title} />
+  </>;

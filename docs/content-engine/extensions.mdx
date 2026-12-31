@@ -1,0 +1,28 @@
+---
+title: Content extensions
+description: Add an action below a blog article from a separate plugin.
+---
+
+Use a content extension when the host already renders the position you need. The demo registers a print action under published Blog articles.
+
+```tsx title="src/article-tools.tsx"
+import { defineContentExtension } from "@vitnode/core/tanstack/content";
+
+export const articleTools = defineContentExtension({
+  id: "print",
+  targets: ["blog.post"],
+  slots: {
+    afterContent: () => <button type="button" onClick={() => window.print()}>Print</button>,
+  },
+});
+```
+
+Pass `contentExtensions: [articleTools]` to the frontend `buildPlugin` **or** the app's `buildConfig`. Lower `order` runs first. Equal priorities preserve registration order. Repeating an id within one source fails at startup.
+
+## Host another plugin
+
+Render `<ContentSlot contentTypeId="news.story" itemId={story.id} slot="afterContent" />` from the same package on a page that already checked access. Pass a public title if needed. Extensions can use lazy components. An absent target never mounts them.
+
+Blog exposes `contentHeader`, `beforeContent`, `contentActions`, `sidebar`, `afterContent`, `composer` above an allowed discussion, `contentFooter` and `listItem`. The full-page AdminCP editor exposes `adminForm` next to the form. A host must check moderator access before mounting `moderationActions`. Every write still needs its own server authorization.
+
+Open a demo article, choose PDF and cancel the browser print dialog. Remove the registration to hide the action without editing Blog.

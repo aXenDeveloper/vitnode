@@ -21,6 +21,8 @@ import {
 import { contentCommentRecords } from "@vitnode/core/tanstack/comments";
 import {
   ContentAccessRequired,
+  ContentSlot,
+  hasContentSlot,
   contentDeliveryPage,
   contentDeliveryPageHead,
   useContentView,
@@ -248,6 +250,12 @@ const BlogPostArticle = ({
     id: metadata.hidden ? null : metadata.itemId,
   });
 
+  const slot = (name: React.ComponentProps<typeof ContentSlot>["slot"]) =>
+    !metadata.hidden && metadata.itemId !== null && hasContentSlot(blogPostRef.id, name) ? (
+      <ContentSlot contentTypeId={blogPostRef.id} itemId={item.id} slot={name} title={item.title} />
+    ) : null;
+  const sidebar = slot("sidebar");
+
   return (
     <BlogArticle
       categories={categories}
@@ -256,6 +264,7 @@ const BlogPostArticle = ({
       footer={
         !metadata.hidden && metadata.itemId !== null ? (
           <>
+            {slot("contentActions")}
             <ReactionBar
               target={contentTarget(manifest.id, blogPostRef, metadata.itemId)}
             />
@@ -310,7 +319,7 @@ const BlogPostArticle = ({
       hidden={metadata.hidden}
       item={{ ...item, content: translation.values.content }}
       locale={metadata.locale}
-      note={<AutoTranslateNote translation={translation} />}
+      note={<>{slot("beforeContent")}<AutoTranslateNote translation={translation} /></>}
       sidebarBottom={
         sidebarBottom ? (
           <PageWidgetsZone
@@ -320,18 +329,20 @@ const BlogPostArticle = ({
         ) : undefined
       }
       sidebarTop={
-        sidebarTop ? (
+        sidebarTop || sidebar ? (<>{sidebar}
           <PageWidgetsZone
             className="flex flex-col gap-4"
             id={BLOG_ARTICLE_ZONE_IDS.sidebarTop}
-          />
+          /></>
         ) : undefined
       }
-      top={<PageWidgetsZone id={BLOG_ARTICLE_ZONE_IDS.header} />}
+      top={<><PageWidgetsZone id={BLOG_ARTICLE_ZONE_IDS.header} />{slot("contentHeader")}</>}
       viewCount={metadata.hidden ? undefined : (viewCount ?? null)}
     >
       <div className="flex flex-col gap-5">
+        {slot("afterContent")}
         <PageWidgetsZone id={BLOG_ARTICLE_ZONE_IDS.afterArticle} />
+        {canComment ? slot("composer") : null}
         {metadata.itemId !== null ? (
           <PostComments
             articleAuthorIds={articleAuthorIds}
@@ -341,6 +352,7 @@ const BlogPostArticle = ({
             canComment={canComment}
           />
         ) : null}
+        {slot("contentFooter")}
         <PageWidgetsZone id={BLOG_ARTICLE_ZONE_IDS.footer} />
       </div>
     </BlogArticle>

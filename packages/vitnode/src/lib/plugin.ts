@@ -418,6 +418,7 @@ export interface BuildPluginReturn<P extends string = string> {
    */
   navigation?: PluginNavigation;
   /** The plugin's npm package name, taken from `manifest.id`. */
+  contentExtensions?: readonly import("../tanstack/content/extension-registry").ContentExtension[];
   pluginId: P;
   /**
    * What the plugin adds to member profiles: items in the "…" menu

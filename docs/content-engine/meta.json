@@ -75,6 +75,7 @@
     "services",
     "events",
     "live-refresh",
+    "extensions",
     "---Deployment---",
     "database",
     "caching",
