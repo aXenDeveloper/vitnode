@@ -62,6 +62,8 @@ Use the post events to push a realtime "new post" notification, share a post fro
 
 ## Forum events
 
+A change to the shared moderator replies emits `forum.reply_template.changed` with `actorId`, `forumId`, `templateId`, the new library `version` and an `action` of `create`, `update` or `delete`. The payload excludes the template name and body. Inserting a template into a draft emits no event.
+
 Topics and comments emit `content.forum.topic.*` and `content.forum.comment.*`. Pinning is a moderation flag kept beside the topic, not a field, so it opens no revision and emits no `content.forum.topic.updated`. It has its own events:
 
 ```ts
@@ -128,3 +130,14 @@ import {
 [Importing](/docs/dev/plugins/forum/history) older pins, answers, polls and votes emits none of the forum events.
 
 Use them to count participation or announce a closed poll. Read totals from `GET /api/@vitnode/forum/forum/topics/{id}/poll/viewer` with the reader's own access.
+
+### Merging and splitting topics
+
+After a moderator [moves replies](/docs/guides/forum/moderation#merge-related-discussions), the Forum plugin emits one event for the operation. Both definitions are available from `@vitnode/forum/api/event-definitions`.
+
+| Event | Definition | When |
+| --- | --- | --- |
+| `forum.topic.merged` | `forumTopicsMergedEvent` | The original topic closed and its replies moved into an existing topic. |
+| `forum.topic.split` | `forumTopicSplitEvent` | Selected branches moved into a new topic. |
+
+Both payloads contain `actorId`, `forumId`, `topicId` (the source), `destinationId` and `replyCount`. Count a transfer here once. Each moved reply also emits `content.forum.comment.updated` with `topic` in `changedFields`.

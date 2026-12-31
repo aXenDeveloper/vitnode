@@ -21,6 +21,8 @@ import {
   topicLastReadRoute,
   topicReadsRoute,
 } from "./routes/reads.route";
+import { replyTemplateRoutes } from "./routes/reply-templates.route";
+import { restructureRoutes } from "./routes/restructure.route";
 import { topicSlugRoute } from "./routes/show-topic-slug.route";
 import { similarTopicsRoute } from "./routes/similar-topics.route";
 import {
@@ -29,6 +31,7 @@ import {
   topicSolutionRoute,
   updateTopicSolutionRoute,
 } from "./routes/solution.route";
+import { titleHistoryRoute } from "./routes/title-history.route";
 import { topicStaffRoute } from "./routes/topic-staff.route";
 
 export const forumModule = buildModule({
@@ -40,6 +43,7 @@ export const forumModule = buildModule({
     forumStatsRoute,
     topicStatsRoute,
     topicSlugRoute,
+    titleHistoryRoute,
     similarTopicsRoute,
     forumTopicsRoute,
     topicPageRoute,
@@ -56,6 +60,8 @@ export const forumModule = buildModule({
     markTopicsReadRoute,
     markAllReadRoute,
     ...pollRoutes,
+    ...restructureRoutes,
+    ...replyTemplateRoutes,
   ],
   events: [
     ...forumStatsEventListeners,

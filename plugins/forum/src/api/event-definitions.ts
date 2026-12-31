@@ -122,3 +122,31 @@ export const forumPollEventDefinitions = [
   forumPollClosedEvent,
   forumPollSuppressedEvent,
 ] as const;
+
+const zodRestructured = zodTopicPinPayload.extend({
+  destinationId: z.number().int().positive(),
+  replyCount: z.number().int().positive(),
+});
+
+/** All replies moved into an existing discussion. The source opener is closed. */
+export const forumTopicsMergedEvent = defineEvent({
+  name: "forum.topic.merged",
+  payload: zodRestructured,
+});
+/** Complete reply branches moved to a newly published discussion. */
+export const forumTopicSplitEvent = defineEvent({
+  name: "forum.topic.split",
+  payload: zodRestructured,
+});
+
+/** One saved change to a forum's template library. No reply text is emitted. */
+export const forumReplyTemplateChangedEvent = defineEvent({
+  name: "forum.reply_template.changed",
+  payload: z.object({
+    action: z.enum(["create", "update", "delete"]),
+    actorId: z.number().int().positive(),
+    forumId: z.number().int().positive(),
+    templateId: z.uuid(),
+    version: z.number().int().positive(),
+  }),
+});

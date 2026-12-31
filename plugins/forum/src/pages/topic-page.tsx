@@ -336,6 +336,7 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
                 permissions.isPending ? null : topicPermissions.canComment
               }
               closed={closed}
+              forumId={topic.forum}
               starterId={topic.author?.id ?? null}
               topicId={topic.id}
               topicSlug={topic.slug}

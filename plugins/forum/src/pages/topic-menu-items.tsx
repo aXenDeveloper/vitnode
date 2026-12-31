@@ -1,6 +1,8 @@
 import type { ContentPermissions } from "@vitnode/core/tanstack/content";
 
 import {
+  ArrowsMergeIcon,
+  ArrowsSplitIcon,
   EyeIcon,
   EyeSlashIcon,
   FlagIcon,
@@ -38,7 +40,9 @@ interface TopicMenuItemsProps {
     close: () => void;
     delete: () => void;
     hide: () => void;
+    merge: () => void;
     move: () => void;
+    split: () => void;
     pin: () => void;
     report: () => void;
   };
@@ -47,7 +51,7 @@ interface TopicMenuItemsProps {
 /** Pin or Unpin, Close or Reopen, and Move. */
 const ManageItems = ({
   can: { canClose, canMove, canPin },
-  is: { closed, pinned },
+  is: { closed, hidden, pinned },
   on,
 }: TopicMenuItemsProps) => {
   const t = useTranslations("@vitnode/forum.topics.detail");
@@ -72,6 +76,18 @@ const ManageItems = ({
             <LockIcon aria-hidden="true" weight="duotone" />
           )}
           {closed ? t("reopen") : t("close")}
+        </DropdownMenuItem>
+      ) : null}
+      {canMove && canClose && !closed && !hidden ? (
+        <DropdownMenuItem onClick={on.merge}>
+          <ArrowsMergeIcon aria-hidden="true" weight="duotone" />
+          {t("merge")}
+        </DropdownMenuItem>
+      ) : null}
+      {canMove && !hidden ? (
+        <DropdownMenuItem onClick={on.split}>
+          <ArrowsSplitIcon aria-hidden="true" weight="duotone" />
+          {t("split")}
         </DropdownMenuItem>
       ) : null}
       {canMove ? (

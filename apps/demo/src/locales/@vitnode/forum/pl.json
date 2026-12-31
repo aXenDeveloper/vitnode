@@ -24,7 +24,95 @@
       "detail": {
         "staff_badge": "Zespół",
         "staff_failed": "Nie udało się sprawdzić, kto należy do zespołu, więc może brakować niektórych oznaczeń.",
-        "staff_retry": "Spróbuj ponownie"
+        "staff_retry": "Spróbuj ponownie",
+        "merge": "Połącz tematy",
+        "split": "Podziel temat",
+        "title_history": {
+          "label": "Historia zmian tytułu",
+          "loading": "Wczytywanie zmian tytułu…",
+          "empty": "Brak zmian tytułu w zapisanych wersjach.",
+          "retry": "Spróbuj ponownie",
+          "load_error": {
+            "title": "Nie udało się wczytać historii tytułu",
+            "desc": "Spróbuj ponownie, aby zobaczyć ostatnie zmiany."
+          },
+          "failed": "Nie udało się wczytać historii tytułu.",
+          "note": "Widoczne są tylko zachowane publiczne wersje z tego działu."
+        }
+      },
+      "restructure": {
+        "merge": "Połącz tematy",
+        "split": "Podziel temat",
+        "merge_desc": "Wszystkie odpowiedzi trafią do innego otwartego tematu w tym dziale. Pierwszy wpis zostanie tutaj z linkiem do połączonej dyskusji, a temat zostanie zamknięty.",
+        "split_desc": "Utworzysz nowy temat w tym dziale jako jego autor. Każdy zaznaczony wpis zostanie przeniesiony wraz ze wszystkimi odpowiedziami.",
+        "destination": "Link lub identyfikator tematu docelowego",
+        "target_error": "Wklej link do innego tematu na tej stronie lub podaj jego identyfikator.",
+        "title": "Tytuł nowego tematu",
+        "introduction": "Pierwszy wpis",
+        "branches": "Wybierz dyskusje do przeniesienia",
+        "branch": "Odpowiedź {id} · {count, plural, one {# wpis} few {# wpisy} many {# wpisów} other {# wpisu}}",
+        "merge_count": "Połącz {count, plural, one {# odpowiedź} few {# odpowiedzi} many {# odpowiedzi} other {# odpowiedzi}}",
+        "retry": "Spróbuj ponownie",
+        "cancel": "Anuluj",
+        "denied": "Musisz mieć uprawnienia do przenoszenia tematów i edycji komentarzy. Łączenie wymaga też możliwości zamykania tematów.",
+        "unavailable": "Wybierz temat zawierający od 1 do 100 odpowiedzi, wszystkie opublikowane i widoczne.",
+        "error": "Nie udało się przenieść odpowiedzi",
+        "failed": "Sprawdź temat i spróbuj ponownie.",
+        "missing": "Wybierz otwarty temat w tym samym dziale.",
+        "conflict": "Otwórz ponownie menu i sprawdź najnowsze odpowiedzi. Pozostaw oznaczone rozwiązania na miejscu i nie przenoś całej dyskusji z tematu z ankietą.",
+        "merged": "Połączono tematy",
+        "split_done": "Podzielono temat",
+        "moved": "Przeniesiono {count, plural, one {# odpowiedź} few {# odpowiedzi} many {# odpowiedzi} other {# odpowiedzi}}"
+      },
+      "activity": {
+        "merged_into": "przenosi odpowiedzi do <link>innego tematu</link>",
+        "merged_from": "łączy odpowiedzi z <link>pierwotnego tematu</link>",
+        "split_to": "przenosi odpowiedzi do <link>nowego tematu</link>",
+        "split_from": "wydziela odpowiedzi z <link>innego tematu</link>"
+      },
+      "templates": {
+        "title": "Szablony odpowiedzi",
+        "hint": "Wstaw tekst na końcu szkicu. Przed publikacją możesz go zmienić.",
+        "shared": "Z tej odpowiedzi mogą korzystać moderatorzy z dostępem do szablonów w tym dziale.",
+        "create": "Utwórz szablon",
+        "edit": "Edytuj szablon",
+        "name": "Nazwa szablonu",
+        "body": "Treść odpowiedzi",
+        "required": "Wpisz tekst.",
+        "cancel": "Anuluj",
+        "save": "Zapisz szablon",
+        "empty": "Utwórz pierwszy wspólny szablon dla tego działu.",
+        "insert": "Wstaw",
+        "insert_named": "Wstaw „{title}”",
+        "edit_named": "Edytuj „{title}”",
+        "delete_named": "Usunąć „{title}”?",
+        "delete_desc": "Moderatorzy stracą dostęp do tego szablonu. Opublikowane odpowiedzi pozostaną bez zmian.",
+        "delete": "Usuń szablon",
+        "full": "Ten dział ma już {count} szablony. Usuń jeden, aby dodać kolejny.",
+        "success": {
+          "create": "Utworzono szablon",
+          "update": "Zaktualizowano szablon",
+          "delete": "Usunięto szablon"
+        },
+        "error": "Nie udało się zapisać zmian",
+        "conflict": "Ktoś zmienił szablony. Sprawdź aktualną listę i spróbuj ponownie.",
+        "failed": "Sprawdź uprawnienia i spróbuj ponownie.",
+        "retry": "Wczytaj szablony ponownie",
+        "unavailable": "Edytor jest niedostępny",
+        "load_error": {
+          "title": "Nie udało się wczytać szablonów odpowiedzi",
+          "desc": "Sprawdź połączenie i spróbuj ponownie."
+        },
+        "refresh_error": "Nie udało się odświeżyć szablonów. Wyświetlamy ostatnio zapisaną listę.",
+        "retry_insert": "Poczekaj na załadowanie edytora i spróbuj ponownie."
+      }
+    },
+    "audit": {
+      "actions": {
+        "topic": {
+          "merged": "Połączono tematy",
+          "split": "Podzielono temat"
+        }
       }
     },
     "polls": {
@@ -137,5 +225,8 @@
         }
       }
     }
-  }
+  },
+  "@vitnode/forum:templates": "Szablony odpowiedzi",
+  "@vitnode/forum:templates:can_use": "Korzystanie z szablonów odpowiedzi",
+  "@vitnode/forum:templates:can_manage": "Zarządzanie szablonami odpowiedzi i korzystanie z nich"
 }

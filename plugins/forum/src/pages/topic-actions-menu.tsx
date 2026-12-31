@@ -28,6 +28,10 @@ import { TopicHidePrompt, useTopicHidePrompt } from "./topic-hide-prompt";
 import { hasTopicMenuItems, TopicMenuItems } from "./topic-menu-items";
 import { useTopicActions } from "./use-topic-actions";
 
+const RestructureDialog = lazy(
+  async () => await import("./restructure-dialog"),
+);
+
 const TopicMoveDialog = lazy(async () => ({
   default: (await import("./topic-move-dialog")).TopicMoveDialog,
 }));
@@ -143,6 +147,7 @@ const MoreActions = ({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const [reportOpen, setReportOpen] = useState(false);
+  const [change, setChange] = useState<"merge" | "split" | null>(null);
   const [moveOpen, setMoveOpen] = useState(false);
   const { openFromMenu, ...hidePrompt } = useTopicHidePrompt(menuRef);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -191,6 +196,12 @@ const MoreActions = ({
                 if (hidden) hideMutation.mutate(false);
                 else openFromMenu();
               },
+              merge: () => {
+                setChange("merge");
+              },
+              split: () => {
+                setChange("split");
+              },
               move: () => {
                 setMoveOpen(true);
               },
@@ -204,6 +215,17 @@ const MoreActions = ({
           />
         </DropdownMenuContent>
       </DropdownMenu>
+      {change && can.canMove && !hidden ? (
+        <Suspense fallback={null}>
+          <RestructureDialog
+            topicId={topicId}
+            action={change}
+            close={() => {
+              setChange(null);
+            }}
+          />
+        </Suspense>
+      ) : null}
       {can.canMove ? (
         <Suspense fallback={null}>
           <TopicMoveDialog

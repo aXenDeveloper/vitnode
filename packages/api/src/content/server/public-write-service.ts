@@ -526,7 +526,7 @@ export const createContentPublicWriteService = <
       const targetTable = getColumnTable(target);
       const targetColumns = getColumns(targetTable) as Record<string, PgColumn>;
 
-      const rows: Record<string, unknown>[] = await tx
+      const targetQuery = tx
         .select({
           id: target,
           publishedAt: targetColumns.publishedAt,
@@ -540,6 +540,13 @@ export const createContentPublicWriteService = <
         })
         .from(targetTable)
         .where(inArray(target, ids));
+
+      // A transfer can close the source and relocate an entire discussion.
+      // Serialize new replies before checking whether the thread is open.
+      const rows: Record<string, unknown>[] =
+        definition.thread.enabled && field === definition.thread.rootField
+          ? await targetQuery.for("share")
+          : await targetQuery;
 
       const reachable = new Set(
         rows

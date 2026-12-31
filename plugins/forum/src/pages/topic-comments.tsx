@@ -6,6 +6,8 @@ import type {
 
 import {
   ArrowClockwiseIcon,
+  ArrowsMergeIcon,
+  ArrowsSplitIcon,
   CheckCircleIcon,
   PushPinIcon,
   PushPinSlashIcon,
@@ -33,6 +35,8 @@ import {
   useContentComments,
 } from "@vitnode/core/tanstack/comments";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
+import { HrefLink } from "@vitnode/core/tanstack/link";
+import { lazy, Suspense } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { z } from "zod";
 
@@ -51,6 +55,9 @@ import { useSolutionComments } from "./topic-solution";
 import { useTopicStaff } from "./topic-staff";
 
 export { zodRelationId };
+
+// Public visitors and moderators who only read never load the template picker.
+const ReplyTemplates = lazy(async () => await import("./reply-templates"));
 
 const zodTopicComment = z.object({
   author: zodPerson,
@@ -172,6 +179,28 @@ const useTopicActivity = (
   return entry => {
     if (entry.pluginId !== manifest.id) return null;
     switch (entry.action) {
+      case "merged_into":
+      case "merged_from":
+      case "split_from":
+      case "split_to": {
+        const { topicId } = entry.data;
+        if (typeof topicId !== "number") return null;
+        return {
+          icon: entry.action.startsWith("merged")
+            ? ArrowsMergeIcon
+            : ArrowsSplitIcon,
+          text: t.rich(entry.action, {
+            link: chunks => (
+              <HrefLink
+                className="text-foreground font-medium underline-offset-4 hover:underline"
+                href={topicHref(String(topicId))}
+              >
+                {chunks}
+              </HrefLink>
+            ),
+          }),
+        };
+      }
       case "pinned":
         return { icon: PushPinIcon, text: t("pinned") };
       case "solution_cleared":
@@ -229,6 +258,7 @@ export const TopicComments = ({
   canComment,
   canCommentClosed,
   closed,
+  forumId,
   starterId,
   topicId,
   topicSlug,
@@ -240,6 +270,7 @@ export const TopicComments = ({
   canCommentClosed: boolean | null;
   /** Whether the topic is closed to new comments. */
   closed: boolean;
+  forumId: number;
   starterId: null | number;
   topicId: number;
   topicSlug: string;
@@ -248,7 +279,8 @@ export const TopicComments = ({
   // Hiding, deleting or restoring a reply can change the topic's answer.
   const solution = useSolutionComments({ topicId });
   const locale = useLocale();
-  const userId = useSessionQuery().data?.user?.id;
+  const user = useSessionQuery().data?.user;
+  const userId = user?.id;
   // Only what the loader read before the page marked the topic read: asking
   // now would answer with this visit.
   const lastRead = useQuery({
@@ -278,6 +310,18 @@ export const TopicComments = ({
         },
       }),
     uploadContentType: commentRef.id,
+    replyTools: user?.isModerator
+      ? append => (
+          <Suspense fallback={null}>
+            <ReplyTemplates
+              append={append}
+              forumId={forumId}
+              userId={user.id}
+              key={forumId}
+            />
+          </Suspense>
+        )
+      : undefined,
     live: { contentTypeId: commentRef.id, rootId: topicId },
     onChanged: async queryClient => {
       await Promise.all([

@@ -12,6 +12,10 @@ import { manifest } from "@/manifest.gen";
 export const staffPermissions = defineStaffPermissions(manifest, {
   moderator: {
     widgets: ["can_edit"],
+    templates: [
+      { permission: "can_use", scope: forumRef.id },
+      { permission: "can_manage", scope: forumRef.id },
+    ],
     // Choose, replace or clear the best answer of any topic in the forums the
     // grant covers - closed topics included.
     solutions: [{ permission: "can_manage_solutions", scope: forumRef.id }],
