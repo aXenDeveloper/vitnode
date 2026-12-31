@@ -9,6 +9,7 @@
     "generate-route",
     "admin-routes",
     "services",
+    "member-workflows",
     "operation-workflow",
     "resources",
     "response-fields",
