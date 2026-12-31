@@ -53,9 +53,10 @@ The project's files don't say where it runs. Ask before you change any deploymen
 
 Only migrations that are committed reach production. Never generate one there.
 
-1. Confirm that a backup exists and that someone has restored from one.
-2. Apply once per release, before the new version starts, from one runner: `{{VITNODE}} db migrate --yes` in {{DATABASE}}, with the production `POSTGRES_URL`.
-3. Don't use the `db:migrate` script for this. It also generates a migration from the current schema.
+1. Confirm that the SQL was reviewed and that the migration ran on a copy of the database. The `vitnode-database` skill has the steps.
+2. Confirm that a backup exists and that someone has restored from one.
+3. Apply once per release, before the new version starts, from one runner: `{{VITNODE}} db migrate --yes` in {{DATABASE}}, with the production `POSTGRES_URL`.
+4. Don't use the `db:migrate` script for this. It also generates a migration from the current schema.
 
 {{#if deploy:cloudflare}}
 A Worker can't run migrations. Run them from CI or another trusted machine that reaches the database.
@@ -79,7 +80,12 @@ Use the project's own pipeline. `{{VITNODE}} start` starts the production server
 
 ## If it fails
 
-Start the previous build again. That doesn't undo a migration. When the old version can't work with the new schema, fix it forward or restore the backup, and let a person decide which.
+- The migration failed: nothing was applied, because all pending ones share a transaction. Keep the old version running.
+- The new version fails, and the old one works with the new schema: start the previous build again. The migration stays.
+- The old version can't work with the new schema: fix it forward with another migration.
+- Data is lost: only the backup brings it back, without everything written since. A person decides that.
+
+Starting old code again never brings data back.
 
 ## Stop and ask
 

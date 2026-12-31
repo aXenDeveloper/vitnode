@@ -15,8 +15,10 @@ import type {
   GitHubReleaseMetadata,
   PublishedPackage,
 } from "../../packages/api/scripts/update-manifest/merge.ts";
+import type { UpgradeGuides } from "../../packages/api/scripts/update-manifest/upgrade-guides.ts";
 import type { UpdateManifest } from "../../packages/api/src/lib/updates/manifest.ts";
 
+import { CODEMODS } from "../../packages/api/scripts/cli/upgrade/codemods.ts";
 import {
   applySecurityUpdates,
   channelForReleaseType,
@@ -26,6 +28,13 @@ import {
   requiresCoreFrom,
   serializeUpdateManifest,
 } from "../../packages/api/scripts/update-manifest/merge.ts";
+import {
+  mergeUpgradeGuides,
+  parseUpgradeGuidesSource,
+  readPublishedGuides,
+  serializeUpgradeGuides,
+  UPGRADE_GUIDES_FILE,
+} from "../../packages/api/scripts/update-manifest/upgrade-guides.ts";
 import { API_PACKAGE } from "../../packages/api/src/framework/plugin-routes/core.ts";
 
 /**
@@ -34,8 +43,12 @@ import { API_PACKAGE } from "../../packages/api/src/framework/plugin-routes/core
  *
  *   release     after a successful npm publish: adds the published versions
  *   security-updates  replaces the security updates with `security/security-updates.json`
+ *   guides      adds the released entries of `upgrade-guides/upgrade-guides.json`
+ *               to `upgrade-guides.v1.json`, next to `updates.json`
  *   check       validates `security/security-updates.json` and exits
+ *   check-guides  validates `upgrade-guides/upgrade-guides.json` and exits
  *
+ * `release` publishes the guides too, in the same commit as the versions.
  * Every write fetches the branch, merges, and pushes; a push that loses a race
  * is retried from a fresh fetch, so concurrent runs cannot overwrite each other.
  */
@@ -43,6 +56,7 @@ import { API_PACKAGE } from "../../packages/api/src/framework/plugin-routes/core
 const BRANCH = process.env.UPDATE_MANIFEST_BRANCH ?? "update-manifest";
 const FILE = "updates.json";
 const SECURITY_UPDATES_FILE = join("security", "security-updates.json");
+const GUIDES_SOURCE_FILE = join("upgrade-guides", "upgrade-guides.json");
 const MAX_PUSH_ATTEMPTS = 5;
 /** The built-in plugin's logical id, which installs check updates against. */
 const CORE_ID = "@vitnode/core";
@@ -212,15 +226,18 @@ const publishedPackages = async (
 };
 
 const publishToBranch = ({
+  guides,
   message,
   repository,
   token,
-  update,
+  update = manifest => manifest,
 }: {
+  /** The maintained guides, when this run publishes them. */
+  guides?: UpgradeGuides;
   message: string;
   repository: string;
   token: string;
-  update: (manifest: UpdateManifest) => UpdateManifest;
+  update?: (manifest: UpdateManifest) => UpdateManifest;
 }): void => {
   const remote =
     process.env.UPDATE_MANIFEST_REMOTE ??
@@ -257,20 +274,40 @@ const publishToBranch = ({
         run("git", ["checkout", "--quiet", "--orphan", BRANCH], { cwd: dir });
       }
 
-      const path = join(dir, FILE);
-      const before = existsSync(path) ? readFileSync(path, "utf8") : null;
-      const after = serializeUpdateManifest(
-        update(readPublishedManifest(before)),
-      );
+      const readBranchFile = (name: string) => {
+        const path = join(dir, name);
 
-      if (before === after) {
-        console.log("updates.json is already up to date - nothing to push.");
+        return existsSync(path) ? readFileSync(path, "utf8") : null;
+      };
+      const manifest = update(readPublishedManifest(readBranchFile(FILE)));
+      const files = new Map([[FILE, serializeUpdateManifest(manifest)]]);
+      if (guides !== undefined) {
+        const merged = mergeUpgradeGuides(
+          readPublishedGuides(readBranchFile(UPGRADE_GUIDES_FILE)),
+          guides,
+          manifest,
+        );
+        for (const entry of merged.heldBack) {
+          console.log(`Held back until its release is out: ${entry}`);
+        }
+        files.set(UPGRADE_GUIDES_FILE, serializeUpgradeGuides(merged.guides));
+      }
+
+      const changed = [...files].filter(
+        ([name, content]) => readBranchFile(name) !== content,
+      );
+      if (changed.length === 0) {
+        console.log(
+          `${[...files.keys()].join(" and ")} already up to date - nothing to push.`,
+        );
 
         return;
       }
 
-      writeFileSync(path, after);
-      run("git", ["add", FILE], { cwd: dir });
+      for (const [name, content] of changed) {
+        writeFileSync(join(dir, name), content);
+        run("git", ["add", name], { cwd: dir });
+      }
       run("git", ["commit", "--quiet", "-m", message], { cwd: dir });
 
       try {
@@ -284,7 +321,9 @@ const publishToBranch = ({
         );
         continue;
       }
-      console.log(`Published ${FILE} to ${BRANCH}.`);
+      console.log(
+        `Published ${changed.map(([name]) => name).join(" and ")} to ${BRANCH}.`,
+      );
 
       return;
     } finally {
@@ -293,7 +332,7 @@ const publishToBranch = ({
   }
 
   throw new Error(
-    `Could not publish ${FILE} after ${String(MAX_PUSH_ATTEMPTS)} attempts. Last error: ${messageOf(lastError)}`,
+    `Could not publish to ${BRANCH} after ${String(MAX_PUSH_ATTEMPTS)} attempts. Last error: ${messageOf(lastError)}`,
     { cause: lastError },
   );
 };
@@ -301,6 +340,12 @@ const publishToBranch = ({
 const readSecurityUpdates = () =>
   parseSecurityUpdatesInput(
     readFileSync(join(workspace, SECURITY_UPDATES_FILE), "utf8"),
+  );
+
+const readGuidesSource = () =>
+  parseUpgradeGuidesSource(
+    readFileSync(join(workspace, GUIDES_SOURCE_FILE), "utf8"),
+    CODEMODS.map(({ id }) => id),
   );
 
 const main = async () => {
@@ -311,6 +356,15 @@ const main = async () => {
     const count = Object.values(input.securityUpdates).flat().length;
     console.log(
       `${SECURITY_UPDATES_FILE} is valid (${String(count)} security updates).`,
+    );
+
+    return;
+  }
+
+  if (mode === "check-guides") {
+    const { changes, reviewed } = readGuidesSource();
+    console.log(
+      `${GUIDES_SOURCE_FILE} is valid (${String(changes.length)} changes, ${String(reviewed.length)} reviewed spans).`,
     );
 
     return;
@@ -327,6 +381,17 @@ const main = async () => {
       repository,
       token,
       update: manifest => applySecurityUpdates(manifest, input),
+    });
+
+    return;
+  }
+
+  if (mode === "guides") {
+    publishToBranch({
+      guides: readGuidesSource(),
+      message: "chore: update upgrade guides",
+      repository,
+      token,
     });
 
     return;
@@ -355,6 +420,7 @@ const main = async () => {
     }
 
     publishToBranch({
+      guides: readGuidesSource(),
       message: `chore: publish ${packages
         .map(pkg => `${pkg.id}@${pkg.version}`)
         .join(", ")} to ${channel}`,
@@ -368,7 +434,7 @@ const main = async () => {
   }
 
   throw new Error(
-    "Usage: publish-update-manifest.ts <release | security-updates | check>",
+    "Usage: publish-update-manifest.ts <release | security-updates | guides | check | check-guides>",
   );
 };
 

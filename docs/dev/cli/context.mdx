@@ -82,6 +82,10 @@ Add `--json` to one of these commands to get its result as data:
 | `vitnode inspect routes --json`       | Each plugin's routes with their staff permissions                 |
 | `vitnode inspect jobs --json`         | Cron jobs and queue tasks with their owners                       |
 | `vitnode inspect events --json`       | Event listeners, WebSockets and event definitions                 |
+| `vitnode upgrade check --json`         | The status of the project and of every VitNode package             |
+| `vitnode upgrade plan --json`          | The whole plan: versions, operations, reviews, steps and digests  |
+| `vitnode upgrade apply --json`         | What was changed, and what a person has to do next                |
+| `vitnode upgrade verify --json`        | Every check with its result, and new migrations                   |
 | `vitnode db status --json`            | Whether the database answered, and its applied and pending migrations. The host and database name are left out |
 
 Any other command, such as `vitnode build --json`, runs nothing. It exits with code `2` and the error `usage.json_unsupported`.

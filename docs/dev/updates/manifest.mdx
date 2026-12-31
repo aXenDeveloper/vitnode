@@ -4,7 +4,14 @@ description: Every field of the VitNode update manifest JSON, with validation ru
 icon: FileCode
 ---
 
+import { ImgDocs } from '@/components/fumadocs/img'
+import alerts from './admin-update-alerts.webp'
+
 An update manifest is one public JSON file per publisher, describing any number of packages. VitNode validates the whole file first: an invalid or unsupported one is reported as a failed check, and the last valid copy stays in use.
+
+The releases and security updates in it end up in the update list in AdminCP:
+
+<ImgDocs withoutBackground className="*:max-w-full" src={alerts} alt="AdminCP with a list of new releases, security fixes apart from other updates" />
 
 ## Shape
 
@@ -37,6 +44,8 @@ An update manifest is one public JSON file per publisher, describing any number 
   }
 }
 ```
+
+What a release asks of existing projects isn't part of this file. VitNode publishes that as [upgrade guides](/docs/dev/updates/upgrade-guides) in a file of its own, because unknown keys are refused here.
 
 The values above are illustrative, not a real release or vulnerability.
 

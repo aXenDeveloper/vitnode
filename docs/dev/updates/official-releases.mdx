@@ -4,7 +4,14 @@ description: How the VitNode release workflow publishes the official update mani
 icon: FlowArrow
 ---
 
+import { ImgDocs } from '@/components/fumadocs/img'
+import installed from './admin-plugin-updates.webp'
+
 VitNode core and the official plugins read the feed at `https://raw.githubusercontent.com/aXenDeveloper/vitnode/update-manifest/updates.json`. A GitHub Actions job writes it after every successful npm publish; nobody edits it by hand.
+
+Sites compare it with the versions they run, in **AdminCP → Core → System → Plugins**:
+
+<ImgDocs withoutBackground className="*:max-w-full" src={installed} alt="Plugins in AdminCP with the running version of VitNode and of each plugin" />
 
 ## How a release updates the feed
 
@@ -22,7 +29,7 @@ The job checks out the exact commit that was published.
 
 ### Pick the packages
 
-From `PUBLISHED_PACKAGES`, the list the publish steps use, it keeps packages whose `updates.url` points at this feed (`src/plugin-info.ts` for a plugin, `src/manifest.ts` for core). Today that is `@vitnode/core` and `@vitnode/blog`. Core's manifest ships in `@vitnode/api` but the feed lists it under the id `@vitnode/core`.
+From `PUBLISHED_PACKAGES`, the list the publish steps use, it keeps packages whose `updates.url` points at this feed (`src/plugin-info.ts` for a plugin, `src/manifest.ts` for core). Today that is `@vitnode/core`, `@vitnode/blog` and `@vitnode/forum`. Core's manifest ships in `@vitnode/api` but the feed lists it under the id `@vitnode/core`.
 
 </Step>
 <Step>
@@ -43,7 +50,7 @@ It adds the releases and moves only this run's channel: **canary**, **release-ca
 
 ### Commit the feed
 
-It commits `updates.json` to the `update-manifest` branch, which exists only for the feed and outlives release branches.
+It commits `updates.json`, together with the [upgrade guides](/docs/dev/updates/upgrade-guides) of the released versions, to the `update-manifest` branch, which exists only for the feed and outlives release branches.
 
 </Step>
 </Steps>
@@ -80,6 +87,10 @@ Security updates are not part of releases. Edit `security/security-updates.json`
 ```
 
 The **Publish security updates** workflow validates the file on the pull request. After the merge into `canary`, it replaces the security updates in `updates.json` with exactly what the file lists; releases and channels stay untouched. The example is illustrative: only real security updates belong in that file. To write ranges, see [Security updates](/docs/dev/updates/security-updates).
+
+## Add an upgrade guide
+
+What a release asks of existing projects lives in `upgrade-guides/upgrade-guides.json`. See [Upgrade guides](/docs/dev/updates/upgrade-guides) for the fields and the review before a release.
 
 ## Check the result
 
