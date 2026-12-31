@@ -34,6 +34,7 @@ import type { ContentPublicAttribution } from "./public-attribution";
 import type { ContentPublicPerson } from "./public-person";
 import type { RichTextDocument } from "./rich-text/document";
 import type { ContentSchemas } from "./schemas";
+import type { ContentWorkflow } from "./workflow";
 
 export type ContentSystemField = (typeof CONTENT_SYSTEM_FIELDS)[number];
 
@@ -2232,7 +2233,7 @@ export interface ContentTypeDefinition<
   indexes: ResolvedContentIndex[];
   liveEditing: { enabled: boolean };
   /** Optional staff workflow shared across locales. */
-  workflow?: import("./workflow").ContentWorkflow | undefined;
+  workflow?: ContentWorkflow | undefined;
   /**
    * Per-language content, or the disabled default when `localization` is
    * omitted.

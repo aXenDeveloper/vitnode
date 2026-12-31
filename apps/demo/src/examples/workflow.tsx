@@ -3,6 +3,7 @@ import { useState } from 'react'
 import {
   advanceWorkflow,
   workflowActions,
+  type WorkflowPosition,
 } from '../../../../packages/api/src/content/workflow'
 import { WorkflowView } from '../../../../packages/vitnode/src/views/admin/views/content/workflow-view'
 
@@ -30,10 +31,16 @@ const workflow = {
   },
 } as const
 
+const initialPosition: WorkflowPosition = {
+  state: 'review',
+  version: 2,
+  assigneeId: 7,
+}
+
 /** Local walkthrough of the same view and state transitions used by the article editor. */
 export default function WorkflowExample() {
   const [current, setCurrent] = useState({
-    position: { state: 'review', version: 2, assigneeId: 7 as number | null },
+    position: initialPosition,
     history: [
       {
         actor: 'Alex Morgan',

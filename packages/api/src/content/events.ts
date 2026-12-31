@@ -4,6 +4,7 @@ import type {
   ContentFieldsOf,
   ContentLocalizedFieldName,
 } from "./types";
+import type { ContentWorkflow } from "./workflow";
 
 /**
  * The last segment of a content event name, `content.{contentTypeId}.{action}`.
@@ -440,7 +441,7 @@ type ContentMoveEventsFor<TDefinition extends { id: string }> =
  * so the payloads stay minimal.
  */
 export type ContentEventsFor<TDefinition extends { id: string }> =
-  (TDefinition extends { workflow: import("./workflow").ContentWorkflow }
+  (TDefinition extends { workflow: ContentWorkflow }
     ? Record<
         `content.${TDefinition["id"]}.workflow_changed`,
         {

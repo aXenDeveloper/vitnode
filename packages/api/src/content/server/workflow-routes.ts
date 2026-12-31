@@ -1,4 +1,3 @@
-import type { PgTable } from "drizzle-orm/pg-core";
 import type { Context } from "hono";
 
 import { z } from "@hono/zod-openapi";
@@ -67,8 +66,8 @@ export const buildWorkflowRoutes = <
   const check = async (c: Context) => {
     const actorId = c.get("admin")?.user?.id;
     if (!actorId) throw new HTTPException(401);
-    const permission = (key: "can_view" | "can_publish") =>
-      checkStaffPermission(c, {
+    const permission = async (key: "can_view" | "can_publish") =>
+      await checkStaffPermission(c, {
         module: definition.permissionModule,
         permission: key,
         plugin: pluginId,
@@ -172,7 +171,7 @@ export const buildWorkflowRoutes = <
         // Serialize the first claim as well as later transitions, including deletes.
         const [row] = await tx
           .select({ id: model.columns.id })
-          .from(model.table as PgTable)
+          .from(model.table)
           .where(eq(model.columns.id, id))
           .for("update");
         if (!row) throw new HTTPException(404);
