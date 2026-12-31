@@ -39,6 +39,8 @@ vitnode generate --from app.yaml --dry-run
 vitnode generate --from app.yaml
 ```
 
+To reduce agent context, run `vitnode generate --from app.yaml --summary` first. The command checks the plan and prints paths, warnings and notes. It skips the diff and never writes files. This also works for a single generator, for example `vitnode g module notes --summary`. Use `--dry-run` when you need to review the code. Remove both preview flags to write files.
+
 The file path is relative to the working directory. To target a different plugin use `--project <package-name|path>`. The spec's `name` must match that plugin without its npm scope. It cannot redirect writes to a directory. Keep the spec under 256 KiB.
 
 Check that both resources appear under `src/content/` and `src/database/`. They share the admin module and navigation. If one file already exists, the whole plan stops. To add more resources later, use a spec containing just the new ones. Edit existing resources in their source files.
@@ -74,6 +76,8 @@ entities:
 | `features.comments`, `features.reactions` | Add discussion or reactions. |
 | `features.tests` | Generate resource tests. |
 | `pages` | Choose from `list`, `details`, `create` and `edit`. |
+
+With a generator that lists `mine` in `vitnode g resource --help`, include `mine` under `pages` for the signed-in member's own submissions. It requires member writes and ownership.
 
 Use `images: file[]` for an optional staff-managed file list. Member forms cannot write files. A CLI that only supports administrative resources rejects unsupported options before writing.
 

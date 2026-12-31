@@ -22,9 +22,13 @@ export const RESERVED_PLUGIN_NAMES: ReadonlySet<string> = new Set([
   "discover",
   "files",
   "login",
+  "modcp",
   "notifications",
+  "privacy",
   "register",
   "search",
+  "settings",
+  "terms",
   "users",
   "vitnode",
 ]);

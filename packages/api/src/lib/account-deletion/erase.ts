@@ -139,6 +139,8 @@ export const eraseAccount = async (
 
     await db.transaction(async tx => {
       for (const entry of c.get("core").personalData) {
+        // One transaction, and core erases its rows after the plugins.
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop
         await entry.erase?.({ c, tx, userId });
       }
 
@@ -185,7 +187,7 @@ export const eraseAccount = async (
       await db
         .update(core_users_deletions)
         .set({ status: "failed" })
-        .where(eq(core_users_deletions.id, deletionId));
+        .where(openRequest);
     }
 
     await c

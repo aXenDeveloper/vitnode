@@ -100,6 +100,23 @@ const accessFieldsOf = (definition: AnyContentTypeDefinition): string[] =>
     (name): name is string => typeof name === "string",
   );
 
+/** Whether an update or restore moved something the search document holds. */
+const touchesSearchDocument = (
+  definition: AnyContentTypeDefinition,
+  changedFields: readonly string[] = [],
+): boolean => {
+  const indexed = contentSearchIndexedPaths(definition);
+  const access = new Set(accessFieldsOf(definition));
+
+  return changedFields.some(
+    name =>
+      indexed.has(name) ||
+      access.has(name) ||
+      // A record's tags are projected into its document for the tag filter.
+      (name === "tags" && definition.tags.enabled),
+  );
+};
+
 /** What the row is, and what the index therefore has to hold. */
 const decide = (
   definition: AnyContentTypeDefinition,
@@ -117,18 +134,7 @@ const decide = (
   // `update` and `restore` cannot change `status`, so there is nothing to write
   // unless a field the document is built from moved. The exposed slug is one of
   // them.
-  const indexed = contentSearchIndexedPaths(definition);
-  const access = accessFieldsOf(definition);
-
-  return (changedFields ?? []).some(
-    name =>
-      indexed.has(name) ||
-      access.includes(name) ||
-      // A record's tags are projected into its document for the tag filter.
-      (name === "tags" && definition.tags.enabled),
-  )
-    ? "upsert"
-    : "skip";
+  return touchesSearchDocument(definition, changedFields) ? "upsert" : "skip";
 };
 
 /**
@@ -216,13 +222,13 @@ const dependentSyncOf = (
     return changed === true ? "upsert" : "skip";
   }
 
-  const linked = [
+  const linked = new Set([
     definition.search.titleField,
     definition.publicApi.slugField,
     ...accessFieldsOf(definition),
-  ];
+  ]);
 
-  return (changedFields ?? []).some(name => linked.includes(name))
+  return (changedFields ?? []).some(name => linked.has(name))
     ? "upsert"
     : "skip";
 };
@@ -437,6 +443,8 @@ export const syncContentSearchContainerDependents = async (
       continue;
     }
 
+    // Each re-indexes every record of a type filed here: one type at a time.
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
     await write(c, definition, {
       action: "upsert",
       documentId: `${containerType}:${container.id}`,
@@ -604,13 +612,11 @@ export const syncContentLocalizedSearch = async (
   }
 
   // `status` is not a declared field, so a publish never reaches this.
-  if (input.operation === "update" || input.operation === "restore") {
-    const indexed = contentSearchIndexedPaths(definition);
-    const access = accessFieldsOf(definition);
-    const moved = (input.changedFields ?? []).some(
-      name => indexed.has(name) || access.includes(name),
-    );
-    if (!moved) return [];
+  if (
+    (input.operation === "update" || input.operation === "restore") &&
+    !touchesSearchDocument(definition, input.changedFields)
+  ) {
+    return [];
   }
 
   const languages = await listContentLanguages(c);
@@ -685,6 +691,8 @@ export const syncContentLocalizedSearch = async (
     }
 
     outcomes.push(
+      // One language after another: `index` may credit the record's parent.
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
       await write(c, definition, {
         action: document ? "upsert" : "delete",
         documentId,
@@ -704,11 +712,10 @@ export const syncContentLocalizedSearch = async (
     );
   }
 
+  const access = new Set(accessFieldsOf(definition));
   if (
     (input.operation === "update" || input.operation === "restore") &&
-    (input.changedFields ?? []).some(name =>
-      accessFieldsOf(definition).includes(name),
-    )
+    (input.changedFields ?? []).some(name => access.has(name))
   ) {
     await refreshContentSearchDependentAccess(c, definition, itemId);
   }
@@ -781,11 +788,14 @@ export const refreshContentSearchDependentAccess = async (
       })),
     );
   } catch (error) {
-    await c
-      .get("log")
-      .error(
-        `[content-search] ${definition.id} ${String(itemId)}: dependent access scopes could not be refreshed (${describeError(error)}). The reconciliation job will retry.`,
-      );
+    const message = `[content-search] ${definition.id} ${String(itemId)}: dependent access scopes could not be refreshed (${describeError(error)}). The reconciliation job will retry.`;
+
+    try {
+      await c.get("log").error(message);
+    } catch {
+      // oxlint-disable-next-line no-console
+      console.error(`[VitNode] ${message}`);
+    }
   }
 };
 

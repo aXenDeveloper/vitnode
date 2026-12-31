@@ -90,8 +90,8 @@ export type TipTapEditorBaseProps = Omit<
   placeholder?: string;
   /**
    * Images and files from other language versions of the same field, offered
-   * under **+ Insert → From other languages** so they can be reused without
-   * uploading them again. `AutoFormEditor` with `multiLang` fills it in.
+   * in a bar under the toolbar so they can be reused without uploading them
+   * again. `AutoFormEditor` with `multiLang` fills it in.
    */
   reusableUploads?: EditorReusableUpload[];
   undoRedo?: boolean;

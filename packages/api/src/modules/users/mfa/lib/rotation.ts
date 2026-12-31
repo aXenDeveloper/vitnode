@@ -269,7 +269,8 @@ export const finishRotatedSignIn = async (
         .get("log")
         ?.error(
           `Could not finish the sign-in of user ${userId} after replacing their authenticator: ${describeError(error)}`,
-        );
+        )
+        .catch(() => undefined);
     }
   }
 

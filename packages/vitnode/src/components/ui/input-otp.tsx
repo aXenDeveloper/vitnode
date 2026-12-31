@@ -19,6 +19,56 @@ const easeOut = [0.22, 1, 0.36, 1] as const;
 // Keep letters intact so a numeric field can reject a paste containing prose.
 const compactCode = (code: string) => code.replace(/[\s-]+/g, "");
 
+/** The keyboard for a pattern, and the paste cleanup the built-in ones get. */
+const patternDefaults = (pattern: string | undefined) => {
+  const acceptsLetters =
+    pattern === REGEXP_ONLY_CHARS || pattern === REGEXP_ONLY_DIGITS_AND_CHARS;
+
+  return {
+    inputMode: acceptsLetters ? "text" : "numeric",
+    pasteTransformer:
+      acceptsLetters || pattern === REGEXP_ONLY_DIGITS
+        ? compactCode
+        : undefined,
+  } as const;
+};
+
+/** Fades in over the slots; mounted throughout, so screen readers announce it. */
+const VerifiedStatus = ({
+  label,
+  reduced,
+}: {
+  label: string | undefined;
+  reduced: boolean;
+}) => (
+  <div
+    className="pointer-events-none absolute inset-0 flex items-center justify-center"
+    role="status"
+  >
+    <AnimatePresence initial={false}>
+      {label && (
+        <m.span
+          animate={{ opacity: 1, scale: 1 }}
+          className="bg-success-soft text-success inline-flex max-w-full items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium"
+          exit={{
+            opacity: 0,
+            transition: { duration: 0.13, ease: easeOut },
+          }}
+          initial={{ opacity: 0, scale: reduced ? 1 : 0.97 }}
+          transition={{ duration: 0.2, ease: easeOut }}
+        >
+          <CheckCircleIcon
+            aria-hidden
+            className="size-5 shrink-0"
+            weight="duotone"
+          />
+          <span className="truncate">{label}</span>
+        </m.span>
+      )}
+    </AnimatePresence>
+  </div>
+);
+
 /**
  * A one-time code with one native input for autofill, paste and keyboard
  * selection. Built-in patterns accept pasted spaces and hyphens between
@@ -46,10 +96,7 @@ function InputOTP({
   const invalid =
     props["aria-invalid"] === true || props["aria-invalid"] === "true";
   const verified = !!verifiedLabel && !invalid;
-  const grouped =
-    pattern === REGEXP_ONLY_DIGITS ||
-    pattern === REGEXP_ONLY_CHARS ||
-    pattern === REGEXP_ONLY_DIGITS_AND_CHARS;
+  const defaults = patternDefaults(pattern);
 
   return (
     <MotionFeatures>
@@ -73,45 +120,16 @@ function InputOTP({
           )}
           data-slot="input-otp"
           disabled={disabled || isVerifying || verified}
-          inputMode={
-            pattern === REGEXP_ONLY_CHARS ||
-            pattern === REGEXP_ONLY_DIGITS_AND_CHARS
-              ? "text"
-              : "numeric"
-          }
-          pasteTransformer={
-            pasteTransformer ?? (grouped ? compactCode : undefined)
-          }
+          inputMode={defaults.inputMode}
+          pasteTransformer={pasteTransformer ?? defaults.pasteTransformer}
           pattern={pattern}
           spellCheck={false}
           {...props}
         />
-        <div
-          className="pointer-events-none absolute inset-0 flex items-center justify-center"
-          role="status"
-        >
-          <AnimatePresence initial={false}>
-            {verified && (
-              <m.span
-                animate={{ opacity: 1, scale: 1 }}
-                className="bg-success-soft text-success inline-flex max-w-full items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium"
-                exit={{
-                  opacity: 0,
-                  transition: { duration: 0.13, ease: easeOut },
-                }}
-                initial={{ opacity: 0, scale: reduced ? 1 : 0.97 }}
-                transition={{ duration: 0.2, ease: easeOut }}
-              >
-                <CheckCircleIcon
-                  aria-hidden
-                  className="size-5 shrink-0"
-                  weight="duotone"
-                />
-                <span className="truncate">{verifiedLabel}</span>
-              </m.span>
-            )}
-          </AnimatePresence>
-        </div>
+        <VerifiedStatus
+          label={verified ? verifiedLabel : undefined}
+          reduced={reduced}
+        />
       </m.div>
     </MotionFeatures>
   );

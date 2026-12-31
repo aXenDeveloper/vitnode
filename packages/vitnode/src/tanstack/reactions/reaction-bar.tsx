@@ -158,7 +158,14 @@ const useToggle = (
       return { previous };
     },
     onError: (error, { code }, context) => {
-      if (context?.previous) queryClient.setQueryData(key, context.previous);
+      const previous = context?.previous;
+      if (previous) {
+        queryClient.setQueryData<ReactionSummary>(key, current =>
+          current && current.seq > previous.seq
+            ? { ...current, viewer: previous.viewer }
+            : previous,
+        );
+      }
       const catalog = queryClient.getQueryData(
         reactionsCatalogQueryOptions(viewerId).queryKey,
       );
@@ -190,6 +197,15 @@ const useToggle = (
           ? { ...current, viewer: summary.viewer }
           : summary,
       );
+      void queryClient.invalidateQueries({
+        queryKey: [
+          ...REACTIONS_QUERY_ROOT,
+          "users",
+          target.pluginId,
+          target.type,
+          target.id,
+        ],
+      });
     },
   });
 };
@@ -207,6 +223,41 @@ const usePopWhenChosen = (
     if (chosenNow && !flying) popReactionIcon(icon.current);
   }, [flying, icon, mine]);
 };
+
+/** A guest only sees the count: the pill can't be pressed. */
+const GuestReactionPill = ({
+  count,
+  formatter,
+  item,
+  label,
+}: {
+  count: number;
+  formatter: Intl.NumberFormat;
+  item: ReactionCatalogItem;
+  label: string;
+}) => (
+  <span
+    className={cn(
+      buttonVariants({ size: "xs", variant: "outline" }),
+      "text-muted-foreground pointer-events-none h-7 gap-1 rounded-full px-2 tabular-nums",
+    )}
+  >
+    <span className="sr-only">{label}</span>
+    <span aria-hidden="true" className="inline-flex">
+      <ReactionIcon reaction={item} />
+    </span>
+    <SlidingNumber
+      aria-hidden="true"
+      className="text-xs font-medium"
+      formatter={formatter}
+      value={count}
+    />
+  </span>
+);
+
+/** Whether the viewer may still use this reaction, or take it back. */
+const canPressReaction = (item: ReactionCatalogItem, mine: boolean) =>
+  mine || (item.usable && item.remainingToday !== 0);
 
 /**
  * One reaction's pill. It toggles the reaction when the viewer may press it
@@ -241,53 +292,45 @@ const ReactionPill = ({
   const locale = useLocale();
   const title = reactionTitle(item, locale);
   const label = t(mine ? "pill_mine" : "pill", { count, reaction: title });
-  const pressable =
-    canAct && (mine || (item.usable && item.remainingToday !== 0));
-  const opensWho = signedIn && !pressable;
+  const opensWho = signedIn && !(canAct && canPressReaction(item, mine));
   const iconRef = React.useRef<HTMLSpanElement>(null);
   const formatter = countFormatter(locale, count >= 1000);
   usePopWhenChosen(iconRef, mine, flying);
 
   if (!signedIn) {
     return (
-      <span
-        className={cn(
-          buttonVariants({ size: "xs", variant: "outline" }),
-          "text-muted-foreground pointer-events-none h-7 gap-1 rounded-full px-2 tabular-nums",
-        )}
-      >
-        <span className="sr-only">{label}</span>
-        <span aria-hidden="true" className="inline-flex">
-          <ReactionIcon reaction={item} />
-        </span>
-        <SlidingNumber
-          aria-hidden="true"
-          className="text-xs font-medium"
-          formatter={formatter}
-          value={count}
-        />
-      </span>
+      <GuestReactionPill
+        count={count}
+        formatter={formatter}
+        item={item}
+        label={label}
+      />
     );
   }
 
+  const press = opensWho
+    ? {
+        "aria-haspopup": "dialog" as const,
+        "aria-label": `${label}, ${t("pill_hint_who", { reaction: title })}`,
+        disabled: false,
+        onClick: onShowWho,
+      }
+    : {
+        "aria-label": label,
+        "aria-pressed": mine,
+        disabled: busy,
+        onClick: onPick,
+      };
   const pill = (
     <Button
-      aria-haspopup={opensWho ? "dialog" : undefined}
-      aria-label={
-        opensWho
-          ? `${label}, ${t("pill_hint_who", { reaction: title })}`
-          : label
-      }
-      aria-pressed={opensWho ? undefined : mine}
+      {...press}
       className={cn(
         "h-7 gap-1 rounded-full px-2 tabular-nums",
         mine
           ? "border-primary/40 bg-primary/10 text-foreground hover:bg-primary/15 aria-expanded:bg-primary/15 dark:border-primary/40 dark:bg-primary/10 dark:hover:bg-primary/15"
           : "text-muted-foreground",
       )}
-      disabled={busy && !opensWho}
       focusableWhenDisabled
-      onClick={opensWho ? onShowWho : onPick}
       size="xs"
       variant="outline"
     >
@@ -531,7 +574,35 @@ const useReactionBarQueries = (target: ContentTarget, enabled: boolean) => {
     placeholderData: keepPreviousData,
   });
 
-  return { catalog, summary, viewerId };
+  return {
+    catalog,
+    // Join once there is a snapshot to compare with the acknowledged sequence.
+    joinsLive:
+      enabled &&
+      Boolean(catalog.data?.live) &&
+      summary.isSuccess &&
+      !summary.isPlaceholderData,
+    summary,
+    viewerId,
+  };
+};
+
+/** The counts of reactions still in the catalog, in the catalog's order. */
+const reactionPills = (
+  items: readonly ReactionCatalogItem[],
+  counts: ReactionSummary["counts"],
+) => {
+  const byCode = new Map(
+    items.map((item, position) => [item.code, { item, position }]),
+  );
+
+  return counts
+    .flatMap(({ code, count }) => {
+      const entry = byCode.get(code);
+
+      return entry ? [{ count, ...entry }] : [];
+    })
+    .toSorted((a, b) => a.position - b.position);
 };
 
 const ReactionBarInner = ({
@@ -544,17 +615,12 @@ const ReactionBarInner = ({
   // for `useReactionsLive` to observe.
   const ref = React.useRef<HTMLDivElement>(null);
   const [who, setWho] = React.useState<null | WhoState>(null);
-  const { catalog, summary, viewerId } = useReactionBarQueries(target, enabled);
-  const toggle = useToggle(target, viewerId, catalog.data?.maxPerItem ?? 1);
-  // Join once there is a snapshot to compare with the acknowledged sequence.
-  useReactionsLive(
+  const { catalog, joinsLive, summary, viewerId } = useReactionBarQueries(
     target,
-    ref,
-    enabled &&
-      Boolean(catalog.data?.live) &&
-      summary.isSuccess &&
-      !summary.isPlaceholderData,
+    enabled,
   );
+  const toggle = useToggle(target, viewerId, catalog.data?.maxPerItem ?? 1);
+  useReactionsLive(target, ref, joinsLive);
 
   if (!enabled) return null;
 
@@ -601,16 +667,7 @@ const ReactionBarInner = ({
     );
   }
 
-  const byCode = new Map(
-    catalog.data.items.map((item, position) => [item.code, { item, position }]),
-  );
-  const pills = summary.data.counts
-    .flatMap(({ code, count }) => {
-      const entry = byCode.get(code);
-
-      return entry ? [{ count, ...entry }] : [];
-    })
-    .toSorted((a, b) => a.position - b.position);
+  const pills = reactionPills(catalog.data.items, summary.data.counts);
   const showPicker =
     viewerId !== null && summary.data.canReact && catalog.data.maxPerItem !== 0;
   // A guest's own cap is 0; any reaction on the site means signing in lets
@@ -647,7 +704,8 @@ const ReactionBarInner = ({
  * screen. Guests see the counts and, in the picker's place, a button that
  * leads to sign-in and back, so the bar is the same size for everyone; how
  * many reactions per item and per day is up to the viewer's roles.
- * Browser-rendered; data is read per viewer.
+ * Data is read per viewer: warm it with `queryReactions` in the route's
+ * loader, or the bar starts as a skeleton.
  *
  * @example
  * ```tsx

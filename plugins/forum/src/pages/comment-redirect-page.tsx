@@ -48,12 +48,14 @@ const commentLinkQueryOptions = (slug: string) =>
         args: { params: { id: record.topic } },
       });
 
+      if (topic.status === 404) return { link: null, shared: false };
+      if (topic.status !== 200) {
+        throw new Error(`Resolving the topic of the comment "${slug}" failed.`);
+      }
+
       return {
-        link:
-          topic.status === 200
-            ? { comment: record.slug, topic: (await topic.json()).slug }
-            : null,
-        shared: isSharedResponse(comment) && topic.status === 200,
+        link: { comment: record.slug, topic: (await topic.json()).slug },
+        shared: isSharedResponse(comment),
       };
     },
     queryKey: forumQueryKeys.commentLink(slug),

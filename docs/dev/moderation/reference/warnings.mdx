@@ -33,7 +33,7 @@ Under `/api/@vitnode/core/moderation`, with the user session.
 | `GET /members?search=`          | `can_view` or `can_warn`          | Up to 10 members                                                                                                                                                                                                                      |
 | `GET /members/{id}`             | `can_view` or anyone who can warn | Active points, visible warnings, `hiddenWarnings`, `sanctions` and `inherited` (from roles) with `can_view_sanctions`, and `permissions`                                                                                                                       |
 | `GET /members/{id}/log`         | `can_view`                        | The member's moderation log from the activity logs, newest first, 20 per page with `cursor`. `sanction.*` entries need `can_view_sanctions`                                                                                            |
-| `POST /members/{userId}/spammer` | `can_manage_sanctions`           | `{ hideContent }`, default `true`. Suspends indefinitely, rejects pending submissions and queues hiding of published records. Answers `202 { hiddenCount, rejectedCount, sanctionId }`; `403` for staff or yourself               |
+| `POST /members/{userId}/spammer` | `can_manage_sanctions`           | `{ hideContent }`, default `true`. Suspends indefinitely, rejects pending submissions and queues hiding of published records. Answers `202 { hiddenCount, rejectedCount, sanctionId }`; `403` for yourself or a protected member               |
 | `POST /members/{id}/sanctions` | `can_manage_sanctions` | `{ type, endsAt, reason, idempotencyKey }`. Applies a [restriction](/docs/dev/moderation/restrictions) by hand. Answers `201 { duplicate, sanctionId, userId }`; `403` for yourself or a protected member |
 | `POST /sanctions/{id}/revoke`   | `can_manage_sanctions`            | `{ reason, userId? }`. Lifts one sanction of an account. With `userId`, a sanction of anyone else answers `404` |
 | `GET /account-status`           | The member, also while suspended  | Own `restrictions` in force, active points, warnings and sanctions                                                                                                                                                                               |
@@ -71,7 +71,7 @@ Refusals answer `{ error }`:
 | `400`  | `override_note_required`, `invalid_points`, `invalid_expiration`, `author_mismatch`, `report_mismatch`      |
 | `403`  | `self`, `protected`, `forbidden`, `points_override_forbidden`, `expiration_override_forbidden`              |
 | `404`  | `user_not_found`, `reason_not_found`, `content_not_found`                                                   |
-| `409`  | `reason_disabled`, `already_revoked`, `report_closed`                                                       |
+| `409`  | `reason_disabled`, `already_revoked`, `report_closed`, `idempotency_conflict` (the key was used for another member)                                                       |
 
 ### AdminCP routes
 
@@ -83,7 +83,9 @@ Under `/api/@vitnode/core/admin/warnings`: `GET`/`POST /reasons`, `PATCH /reason
 | -------------------------------------------- | ----------------------------------------------------------- |
 | Points per warning or reason                 | 0 to 100                                                    |
 | Threshold points                             | 1 to 1000                                                   |
-| Expiry and suspension length                 | 1 hour to 5 years                                           |
+| Expiry of points                             | 1 hour to 5 years                                           |
+| Suspension length of a threshold             | 1 minute to 5 years                                         |
+| Reason for a restriction                     | 3 to 1000 characters                                        |
 | Message to the member                        | 3 to 2000 characters                                        |
 | Staff note, explanations, revocation reasons | Up to 2000 characters; explanations and reasons at least 3  |
 | Warning reasons / thresholds                 | 50 / 20                                                     |
@@ -121,7 +123,7 @@ Imports are in [Built-in events](/docs/dev/events/built-in-events/moderation#mod
 
 ## Database
 
-The migration `20261103135143_add_moderation_warnings` adds these tables. Their history is in `core_audit_logs`. Warned users' rows cascade on account deletion; actors are `ON DELETE SET NULL`.
+The history of these tables is in `core_audit_logs`. Warned users' rows cascade on account deletion; actors are `ON DELETE SET NULL`.
 
 | Table                                | Notes                                                                                                                     |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |

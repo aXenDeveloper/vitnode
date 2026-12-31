@@ -6,6 +6,7 @@ import type {
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/ssr";
 import {
   findLangValue,
+  resolveLangValue,
   upsertLangValue,
 } from "@vitnode/api/lib/helpers/multi-lang";
 import { siteTextGuidance } from "@vitnode/api/lib/site-settings";
@@ -109,8 +110,6 @@ export const InheritControl = ({
 type InheritableTextFieldProps = ItemAutoFormComponentProps & {
   /** The config value restored by "Use config default". */
   defaultValue: string;
-  /** Shown under the field, above the counter; in place of `description`. */
-  help?: React.ReactNode;
   kind: SiteSettingsTextField;
   multiline?: boolean;
   /** Whether the config value can be cleared (an optional text). */
@@ -123,7 +122,6 @@ type InheritableTextFieldProps = ItemAutoFormComponentProps & {
 const TextFieldBody = ({
   cleared,
   description,
-  help,
   inherit,
   kind,
   multiline,
@@ -136,7 +134,6 @@ const TextFieldBody = ({
 }: {
   cleared: boolean;
   description?: React.ReactNode;
-  help?: React.ReactNode;
   inherit: boolean;
   kind: SiteSettingsTextField;
   multiline?: boolean;
@@ -160,7 +157,7 @@ const TextFieldBody = ({
   // Mirrors when TextGuidance shows a hint. Without one, the description
   // holds only the screen-reader count and takes no space.
   const hasVisibleText =
-    !!(help ?? description) ||
+    !!description ||
     cleared ||
     guidance.state === "long" ||
     (guidance.state === "short" && !inherit);
@@ -207,7 +204,7 @@ const TextFieldBody = ({
           hasVisibleText ? undefined : "sr-only",
         )}
       >
-        {help ?? description}
+        {description}
         {cleared ? <span>{t("cleared")}</span> : null}
         <TextGuidance field={kind} guidance={guidance} inherit={inherit} />
       </AutoFormDesc>
@@ -279,10 +276,7 @@ const TranslatedTextField = ({
     ? language
     : (languages[0]?.code ?? defaultLocale);
   const value = findLangValue(current.value, selected) ?? "";
-  const fallback =
-    findLangValue(current.value, defaultLocale)?.trim() ??
-    current.value.find(item => item.value.trim() !== "")?.value ??
-    defaultValue;
+  const fallback = resolveLangValue(current.value, { locale: defaultLocale });
 
   return (
     <>

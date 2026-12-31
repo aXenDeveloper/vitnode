@@ -206,8 +206,9 @@ const assertContentPermissions = (
         `The Content Engine adds ${CONTENT_ADMIN_PERMISSIONS.join(", ")} to "${permissionModule}" only when the plugin does not declare it, and ${file} declares it with ${declared.length === 0 ? "no permissions" : declared.join(", ")}.`,
         "The generated staff routes would require permissions nobody can be granted. Nothing was written.",
         `Add the missing ones to admin[${JSON.stringify(permissionModule)}] in ${file}:`,
-        ...lines.filter((_, index) =>
-          missing.includes(CONTENT_ADMIN_PERMISSIONS[index] ?? "can_view"),
+        ...lines.filter(
+          (_, index) =>
+            !have.has(CONTENT_ADMIN_PERMISSIONS[index] ?? "can_view"),
         ),
         `Or remove the ${JSON.stringify(permissionModule)} entry, so the Content Engine declares all four itself.`,
       ],

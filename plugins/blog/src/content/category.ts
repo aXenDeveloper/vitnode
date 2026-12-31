@@ -6,7 +6,7 @@ import { defineContentType, field } from "@vitnode/api/content";
  *
  * Deliberately minimal - no publication lifecycle and no `publicApi`, so
  * categories are managed only in the AdminCP (in sheets) and reach readers
- * only through an article's `categoryId`.
+ * through the blog's own `GET /categories` route.
  *
  * Browser-safe: the server model is `categoryContent` in
  * `@vitnode/blog/database/categories`.

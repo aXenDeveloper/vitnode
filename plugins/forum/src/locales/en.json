@@ -145,13 +145,15 @@
           "desc": "Choose a longer time range to see older topics."
         },
         "mark_read": "Mark as read",
+        "mark_read_failed": "Couldn’t mark the topic as read",
         "mark_all_read": {
           "button": "Mark all as read",
           "title": "Mark all topics as read?",
           "desc": "Every topic and reply posted until now counts as read, in every forum. Anything posted later still shows up as unread.",
           "submit": "Mark all as read",
           "done_title": "All topics marked as read",
-          "done_desc": "New topics and replies will show up as unread."
+          "done_desc": "New topics and replies will show up as unread.",
+          "failed": "Couldn’t mark all topics as read"
         },
         "load_more": "Load more topics",
         "load_more_error": "Couldn’t load more topics. Try again in a moment.",
@@ -801,7 +803,7 @@
         },
         "proposal": {
           "title": "A poll change is waiting for review",
-          "desc": "Proposed question: “{question}”. Readers see the current poll until it is applied.",
+          "desc": "Proposed question: “{question}”. Readers see the current poll until it’s applied.",
           "choices": "Proposed choices",
           "apply": "Apply change",
           "discard": "Discard change",

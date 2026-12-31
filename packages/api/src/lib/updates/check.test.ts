@@ -554,7 +554,7 @@ describe("runLockedUpdateCheck", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it("stops when a renewal fails, keeping what it stored before", async () => {
+  it("stops when a renewal fails, and stores nothing", async () => {
     vi.useFakeTimers({ now: T1 });
     const { db, memory } = unleased();
     let offline = false;

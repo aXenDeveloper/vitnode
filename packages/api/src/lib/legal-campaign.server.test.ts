@@ -239,7 +239,7 @@ describe("sending a campaign batch", () => {
     });
     expect(h.deliver).toHaveBeenCalledOnce();
     expect(h.deliver).toHaveBeenCalledWith(expect.anything(), {
-      idempotencyKey: "vitnode-legal-1-1",
+      idempotencyKey: "vitnode-legal-1-1-1",
     });
     expect(
       h

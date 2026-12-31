@@ -37,7 +37,7 @@ const sharedEntries = Object.entries(SHARED).map(([name, path]) => ({
   path,
 }));
 
-describe("the shared auth views are framework-neutral", () => {
+describe("the shared auth views", () => {
   it.each(sharedEntries)(
     "$name never reaches a server-only module",
     ({ path }) => {
@@ -55,9 +55,8 @@ describe("the shared auth views are framework-neutral", () => {
 
 describe("the settings nav model stays data, not markup", () => {
   it("keeps the menu and the active-item rule free of React", () => {
-    // `settings-nav.ts` is what every host agrees through, so it must stay free
-    // of React: a model that rendered would be a third navigation nobody meant
-    // to have.
+    // `settings-nav.ts` only says what the menu holds; the views that read it
+    // do the rendering.
     const reached = [...externalGraph(SHARED.settingsNavModel).keys()];
 
     expect(reached).not.toContain("react");

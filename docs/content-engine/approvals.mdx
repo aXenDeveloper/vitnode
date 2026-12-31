@@ -36,7 +36,7 @@ A draft and a pending submission are different states. Check both `status` and `
 | **Pending approval** | `"draft"` for a new record, `"published"` for a pending edit | `{ status: "pending", ... }` | No, until a moderator approves |
 | **Rejected** | unchanged | `{ status: "rejected", reason, ... }` | Only what was already published |
 
-A submission opens only for a record filed in a container whose definition has `policies`, through its own `field.container()` or a `field.relation({ container: true })` to a record that has one. There, `publicWrite.create.status: "draft"` is the fallback for `publish: "approve"`. Without a container, `create.status: "draft"` stores a plain draft with `approval: null`: private until staff publish it, and nobody is asked to review it.
+A word filter or a restriction on the member opens a submission in any content type. Otherwise one opens only for a record filed in a container whose definition has `policies`, through its own `field.container()` or a `field.relation({ container: true })` to a record that has one. There, `publicWrite.create.status: "draft"` is the fallback for `publish: "approve"`. Without a container, `create.status: "draft"` stores a plain draft with `approval: null`: private until staff publish it, and nobody is asked to review it.
 
 These skip the queue:
 

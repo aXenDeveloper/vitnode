@@ -1,7 +1,6 @@
 import { Command, Option } from "commander";
 
 import type { CommandContext, OutputOptions } from "./context";
-import type { PublicCommandName } from "./help";
 import type { Ui } from "./ui/ui";
 
 import { CLI_DESCRIPTION, describeCommand, renderRootHelp } from "./help";
@@ -70,10 +69,8 @@ export const createProgram = (hooks: ProgramHooks): Command => {
 
   program.helpInformation = () => renderRootHelp(hooks.ui);
 
-  const describe = (name: PublicCommandName) => describeCommand(name);
-
   outputOptions(program.command("dev"))
-    .description(describe("dev"))
+    .description(describeCommand("dev"))
     .option("-p, --port <port>", "port for the dev server")
     .option("--host [host]", "listen on all addresses, or on the given host")
     .option(
@@ -87,14 +84,14 @@ export const createProgram = (hooks: ProgramHooks): Command => {
     .action(run(async () => (await import("./commands/dev")).runDevCommand));
 
   outputOptions(program.command("build"))
-    .description(describe("build"))
+    .description(describeCommand("build"))
     .option("--analyze", "show what contributes to the largest client bundles")
     .action(
       run(async () => (await import("./commands/build")).runBuildCommand),
     );
 
   outputOptions(program.command("start"))
-    .description(describe("start"))
+    .description(describeCommand("start"))
     .option("-p, --port <port>", "port for the production server")
     .option("--host <host>", "host for the production server")
     .action(
@@ -110,7 +107,7 @@ export const createProgram = (hooks: ProgramHooks): Command => {
     );
 
   outputOptions(plugin.command("list"))
-    .description(describe("plugin list"))
+    .description(describeCommand("plugin list"))
     .action(
       run(
         async () =>
@@ -119,7 +116,7 @@ export const createProgram = (hooks: ProgramHooks): Command => {
     );
 
   outputOptions(plugin.command("validate"))
-    .description(describe("plugin validate"))
+    .description(describeCommand("plugin validate"))
     .argument("[name]", "plugin id, package name or folder (default: all)")
     .action(
       run(
@@ -132,7 +129,7 @@ export const createProgram = (hooks: ProgramHooks): Command => {
   registerGenerateCommands(program, run);
 
   outputOptions(program.command("doctor"))
-    .description(describe("doctor"))
+    .description(describeCommand("doctor"))
     .argument(
       "[name]",
       "plugin package name or folder (default: all, or the one you are in)",
@@ -151,7 +148,7 @@ export const createProgram = (hooks: ProgramHooks): Command => {
   const inspect = program
     .command("inspect")
     .helpCommand(false)
-    .description(describe("inspect <what>"));
+    .description(describeCommand("inspect <what>"));
   const inspectHandlers = async () => import("./commands/inspect");
   for (const [kind, description, handler] of [
     [
@@ -181,21 +178,21 @@ export const createProgram = (hooks: ProgramHooks): Command => {
     .description("Generate, apply and inspect database migrations");
 
   outputOptions(db.command("generate"))
-    .description(describe("db generate"))
+    .description(describeCommand("db generate"))
     .option("--name <name>", "migration name")
     .action(
       run(async () => (await import("./commands/db")).runDbGenerateCommand),
     );
 
   outputOptions(db.command("migrate"))
-    .description(describe("db migrate"))
+    .description(describeCommand("db migrate"))
     .option("-y, --yes", "apply without asking")
     .action(
       run(async () => (await import("./commands/db")).runDbMigrateCommand),
     );
 
   outputOptions(db.command("push"))
-    .description(describe("db push"))
+    .description(describeCommand("db push"))
     .option("-y, --yes", "apply without asking")
     .option("--accept-data-loss", "allow statements that may delete data")
     .addOption(
@@ -207,7 +204,7 @@ export const createProgram = (hooks: ProgramHooks): Command => {
     .action(run(async () => (await import("./commands/db")).runDbPushCommand));
 
   outputOptions(db.command("status"))
-    .description(describe("db status"))
+    .description(describeCommand("db status"))
     .action(
       run(async () => (await import("./commands/db")).runDbStatusCommand),
     );
@@ -219,13 +216,6 @@ export const createProgram = (hooks: ProgramHooks): Command => {
   return program.enablePositionalOptions();
 };
 
-/**
- * The commands that existed before the CLI had a public surface.
- *
- * Kept working - they are in generated projects' `package.json` files and in
- * deployment guides - but left out of the root help, which lists the commands a
- * developer should reach for today.
- */
 type Run = <O extends OutputOptions>(
   load: () => Promise<Handler<O>>,
   fromArguments?: (values: unknown[]) => Partial<O>,
@@ -308,6 +298,13 @@ const registerI18nCommands = (program: Command, run: Run) => {
   );
 };
 
+/**
+ * The commands that existed before the CLI had a public surface.
+ *
+ * Kept working - they are in generated projects' `package.json` files and in
+ * deployment guides - but left out of the root help, which lists the commands a
+ * developer should reach for today.
+ */
 const registerLegacyCommands = (program: Command, run: Run) => {
   const legacy = async () => import("./commands/legacy");
 
@@ -339,7 +336,8 @@ const registerGenerateCommands = (program: Command, run: Run) => {
         "--project <name|path>",
         "plugin to generate into: exact package name or folder (default: the plugin you are in)",
       )
-      .option("--dry-run", "show the planned diff without writing anything");
+      .option("--dry-run", "show the planned diff without writing anything")
+      .option("--summary", "preview changed paths only, without writing");
 
   // Keep the parent flags local to the spec invocation. A dry run after
   // "resource" must still reach the resource handler.

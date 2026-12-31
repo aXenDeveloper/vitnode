@@ -110,7 +110,7 @@ const BlockPropertyGroup = ({
                   `${field.name}.${leaf.name}`,
                   value?.[leaf.name],
                   next => {
-                    field.onChange({ ...(value ?? {}), [leaf.name]: next });
+                    field.onChange({ ...value, [leaf.name]: next });
                   },
                 )}
                 key={leaf.name}

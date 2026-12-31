@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 
@@ -7,6 +8,8 @@ import {
   DEFAULT_AI_MODEL_CAPABILITIES,
   missingCapabilities,
 } from "@/lib/ai/capabilities";
+import { auditDiff } from "@/lib/audit/diff";
+import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { json, jsonBody } from "@/modules/openapi";
 
@@ -38,6 +41,8 @@ export const updateAiActionAdminRoute = buildRoute({
     const models = c.get("core").ai?.models ?? [];
     for (const modelId of [values.modelId, values.fallbackModelId]) {
       if (modelId === null) continue;
+      // Two lookups at most.
+      // react-doctor-disable-next-line react-doctor/js-index-maps
       const entry = models.find(model => model.id === modelId);
       const missing = entry
         ? missingCapabilities(
@@ -52,14 +57,36 @@ export const updateAiActionAdminRoute = buildRoute({
       }
     }
 
-    await c
-      .get("db")
-      .insert(core_ai_action_settings)
-      .values({ actionKey: key, ...values })
-      .onConflictDoUpdate({
-        set: values,
-        target: core_ai_action_settings.actionKey,
+    await c.get("db").transaction(async tx => {
+      const [before] = await tx
+        .select()
+        .from(core_ai_action_settings)
+        .where(eq(core_ai_action_settings.actionKey, key))
+        .limit(1);
+      await tx
+        .insert(core_ai_action_settings)
+        .values({ actionKey: key, ...values })
+        .onConflictDoUpdate({
+          set: values,
+          target: core_ai_action_settings.actionKey,
+        });
+      const changes = auditDiff({
+        after: values,
+        before: before ?? null,
+        include: Object.keys(values) as (keyof typeof values)[],
       });
+      if (changes) {
+        await writeAuditLog(
+          c,
+          {
+            action: "settings.updated",
+            changes,
+            target: { id: key, label: key, type: "settings" },
+          },
+          tx,
+        );
+      }
+    });
 
     return c.json({ ok: true as const }, 200);
   },

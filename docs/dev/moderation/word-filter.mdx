@@ -32,7 +32,7 @@ In rich text the filter reads one paragraph at a time, so a word split by format
 | --------------- | -------- | -------- | ---------------------- | ---------------------------------------------------------- |
 | `damn`          | word     | replace  | "damn, that was close" | Saved as "\*\*\*\*, that was close"                        |
 | `casino*`       | word     | moderate | "best casinos online"  | Saved, waits in Approvals with **Filtered word: casino\*** |
-| `buy followers` | anywhere | reject   | "BUY F0LLOWERS cheap"  | Not saved; the form shows "Remove: BUY F0LLOWERS"          |
+| `buy followers` | contains | reject   | "BUY F0LLOWERS cheap"  | Not saved; the form shows "Remove: BUY F0LLOWERS"          |
 
 A refused save answers `422` with the code `CONTENT_FILTERED` and one `filtered_word` issue per field. Its `message` lists the words to remove, and `useContentPublicWrite` shows it under the field.
 

@@ -85,10 +85,12 @@ describe("integration storage", () => {
         async tx => await tx.save({ ...grant, accountId: "other" }),
       ),
     ).rejects.toThrow("different account");
-    await store.withGrant(7, first.provider, async tx => {
-      expect(await tx.has(next)).toBe(false);
-      expect(await tx.get()).toEqual(grant);
-    });
+    await expect(
+      store.withGrant(7, first.provider, async tx => [
+        await tx.has(next),
+        await tx.get(),
+      ]),
+    ).resolves.toEqual([false, grant]);
   });
 
   it("skips remote revocation for a pending callback or a replacement grant by the same owner", async () => {
@@ -98,9 +100,13 @@ describe("integration storage", () => {
     await store.consumeAttempt(attempt.stateHash);
     await store.revokeIfUnused(first.provider, grant.accountId, revoke);
     expect(revoke).not.toHaveBeenCalled();
-    await store.withGrant(7, first.provider, async tx => {
-      expect(await tx.finishAttempt(attempt.stateHash)).toBe(true);
-    });
+    await expect(
+      store.withGrant(
+        7,
+        first.provider,
+        async tx => await tx.finishAttempt(attempt.stateHash),
+      ),
+    ).resolves.toBe(true);
     await connect(first);
     await store.revokeIfUnused(first.provider, grant.accountId, revoke);
     expect(revoke).not.toHaveBeenCalled();
@@ -120,10 +126,13 @@ describe("integration storage", () => {
       attempt,
     );
     expect(await store.consumeAttempt(attempt.stateHash)).toBeNull();
-    await store.withGrant(7, first.provider, async tx => {
-      await tx.disconnect();
-      expect(await tx.finishAttempt(attempt.stateHash)).toBe(false);
-    });
+    await expect(
+      store.withGrant(7, first.provider, async tx => {
+        await tx.disconnect();
+
+        return await tx.finishAttempt(attempt.stateHash);
+      }),
+    ).resolves.toBe(false);
   });
 
   it("purges expired attempts and what no plugin declares, keeping changed declarations", async () => {

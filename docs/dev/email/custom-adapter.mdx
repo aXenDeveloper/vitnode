@@ -45,8 +45,8 @@ export const PostmarkEmailAdapter = ({
   serverToken: string
   from: string
 }): EmailApiPlugin => ({
-  // [!code ++:16]
-  sendEmail: async ({ to, subject, html, text, metadata }) => {
+  // [!code ++:20]
+  sendEmail: async ({ to, subject, html, text, metadata, replyTo }) => {
     const res = await fetch("https://api.postmarkapp.com/email", {
       method: "POST",
       headers: {
@@ -60,6 +60,7 @@ export const PostmarkEmailAdapter = ({
         Subject: subject,
         HtmlBody: html,
         TextBody: text,
+        ReplyTo: replyTo,
       }),
     })
 
@@ -119,6 +120,7 @@ Restart the API, open **AdminCP → Debug Panel → Services → Email → Test 
     },
     metadata: {
       description: "Site title and short title configured in vitNodeApiConfig.",
+      required: true,
       type: "{ title: string; shortTitle?: string }",
     },
     replyTo: {

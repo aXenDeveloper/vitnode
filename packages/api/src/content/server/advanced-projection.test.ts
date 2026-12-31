@@ -308,7 +308,14 @@ describe("public projection", () => {
   });
 
   it("omits a private collection and a private group entirely", () => {
-    const projected = project(nestContentPublicRow({ id: 7, title: "Hello" }));
+    const projected = project(
+      nestContentPublicRow({
+        id: 7,
+        related: [9],
+        "syndication.indexable": true,
+        title: "Hello",
+      }),
+    );
 
     expect(projected).not.toHaveProperty("related");
     expect(projected).not.toHaveProperty("syndication");

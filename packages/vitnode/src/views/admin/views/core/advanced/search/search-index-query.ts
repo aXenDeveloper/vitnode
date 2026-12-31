@@ -20,11 +20,9 @@ export interface SearchIndexStatus {
   total: number;
 }
 
-/** The read, as arguments to whichever fetcher is carrying it. */
 /** How the status is actually fetched. */
 export type SearchIndexStatusFetcher = () => Promise<SearchIndexStatus>;
 
-/** The status, over whichever transport the host hands in. */
 export const fetchSearchIndexStatus: SearchIndexStatusFetcher = async () => {
   const response = await fetcher({
     plugin: manifest.id,

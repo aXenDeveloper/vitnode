@@ -34,12 +34,13 @@ Core adds these to the content type's `permissionModule` in the **moderator** ca
 | `can_manage_reports` | `can_view_reports`   | Always                   | Take, reassign, notes, resolve, reopen; edit and delete your own notes |
 | `can_edit_notes`     | `can_manage_reports` | Always                   | Edit any moderator's notes                                             |
 | `can_delete_notes`   | `can_manage_reports` | Always                   | Delete any moderator's notes                                           |
+| `can_warn`           |                      | The target has `resolveAuthors` | [Warning the author](/docs/dev/moderation/warn-content) of the content |
 | `can_view_hidden`    |                      | The target can be hidden | Opening hidden content on the public site                              |
 | `can_hide`           | `can_view_hidden`    | The target can be hidden | **Hide content** and **Restore content** in the ModCP                  |
 
 Content actions also need `can_manage_reports`, because the report records them.
 
-The [public write API](/docs/content-engine/public-write-api#moderator-permission) adds `can_edit` to the same module. In a container collection with [publishing policies](/docs/content-engine/container-policies), `can_edit` and `can_approve` are scoped by the collection, see [Container-scoped permissions](/docs/dev/moderation/scoped-permissions#container-scoped-permissions).
+The [public write API](/docs/content-engine/public-write-api#moderator-permission) adds `can_edit`, `can_delete` and `can_approve` to the same module. In a container collection with [publishing policies](/docs/content-engine/container-policies), `can_edit` and `can_approve` are scoped by the collection, see [Container-scoped permissions](/docs/dev/moderation/scoped-permissions#container-scoped-permissions).
 
 ## Scoped grants
 
@@ -220,6 +221,7 @@ The AdminCP routes behind [Report reasons](/docs/dev/moderation/manage-report-re
 | `moderation.report.action`           | `{ reportId, action, pluginId, targetType, targetId }` |
 | `moderation.report.resolved`         | `{ reportId, resolution }`                             |
 | `moderation.report.reopened`         | `{ reportId }`                                         |
+| `moderation.report.reordered`        | `{ reportId, anchorId, side }`                         |
 | `moderation.report.note_updated`     | `{ reportId, noteId }`                                 |
 | `moderation.report.note_deleted`     | `{ reportId, noteId }`                                 |
 | `moderation.report_reason.created`   | `{ reasonId, code }`                                   |
@@ -267,8 +269,8 @@ File fields keep `{ id, name, mimeType, size, url }` only. The file's bytes are 
 
 ## Database
 
-| Table                            | Migration                                     | Notes                                                                                                                                                         |
-| -------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `core_moderation_reports`        | `20261011193321_add_moderation_reports`       | No reference to the reported content, so deleting content keeps its reports. Reporter, assignee and resolver are `ON DELETE SET NULL`, so deleting an account keeps the evidence. The unique `openKey` enforces one open report per reporter and target, even under concurrent submissions. `reason` holds the reason's `code` without a foreign key, so deleting a reason keeps its reports |
-| `core_moderation_report_events`  | `20261011193321_add_moderation_reports`       | The report timeline                                                                                                                                           |
-| `core_moderation_report_reasons` | `20261019161102_add_moderation_report_reasons` | Unique `code`, `requiresDetails` and `position`. Titles and descriptions live in `core_languages_words`. `db:prepare` and `db:migrate` add the four starter reasons only while the table is empty |
+| Table                            | Notes                                                                                                                                                         |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `core_moderation_reports`        | No reference to the reported content, so deleting content keeps its reports. Reporter, assignee and resolver are `ON DELETE SET NULL`, so deleting an account keeps the evidence. The unique `openKey` enforces one open report per reporter and target, even under concurrent submissions. `reason` holds the reason's `code` without a foreign key, so deleting a reason keeps its reports |
+| `core_moderation_report_events`  | The report timeline                                                                                                                                           |
+| `core_moderation_report_reasons` | Unique `code`, `requiresDetails` and `position`. Titles and descriptions live in `core_languages_words`. `db:prepare` and `db:migrate` add the four starter reasons only while the table is empty |

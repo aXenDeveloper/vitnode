@@ -1,5 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { SessionApi } from "./session-api";
 
@@ -8,7 +8,7 @@ import {
   invalidateSession,
   sessionQueryOptions,
 } from "./session-query";
-import { setAuthTransport } from "./transport";
+import { resetAuthTransport, setAuthTransport } from "./transport";
 
 let nextSession: SessionApi = { user: null };
 let nextFailure: Error | null = null;
@@ -49,6 +49,8 @@ const anonymous = { user: null } as SessionApi;
 const signedIn = {
   user: { id: 42, isAdmin: false, name: "Test" },
 } as SessionApi;
+
+afterAll(resetAuthTransport);
 
 beforeEach(() => {
   nextSession = anonymous;

@@ -92,7 +92,7 @@ It takes what the API publishes on `GET /api/@vitnode/core/middleware`, so pass 
     },
     onReset: {
       description:
-        'Clears the stored token and sets isReady back to false, and on Turnstile also calls turnstile.reset() so the widget re-arms. Call it after every submission so one token cannot be replayed.',
+        'On Turnstile, clears the used token, sets isReady back to false and resets the widget, which then solves again. Does nothing on reCAPTCHA v3, where every getToken() mints a new token. Call it after every submission, because a token works once.',
       type: '() => void',
     },
   }}
@@ -227,5 +227,5 @@ Then open the form. With Turnstile, the widget appears in the `<div>` and the bu
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | One `#vitnode_captcha` per page          | Two captcha forms fight over the id: the challenge lands in the first, and the other's button never unlocks. Put the second behind a dialog, tab or route |
 | Needs VitNode's providers                | The hook reads locale and error copy through `use-intl` and the theme through `ThemeProvider`. Outside `VitNodeRootProviders` you get an intl context error |
-| `onReset()` on reCAPTCHA v3              | Without it a token can be submitted twice. With it, `isReady` stays `false` on v3 after a failed submit until the form remounts. Turnstile re-arms itself |
+| A missing `onReset()` on Turnstile       | The next submit sends the used token again and gets a `400`. Call it after every submit, failed ones included |
 | A blocked provider script                | `getToken()` resolves to `''` instead of rejecting. Treat the API's `400` as the real signal                                   |

@@ -72,8 +72,8 @@ const resolveSearchSources = (
 ): ContentSearchSources => {
   const { collectionFields, localizedFields, sharedFields } =
     partitionContentFields(definition.fields);
-  const sources: ContentSearchSources = {
-    collections: [],
+  const collections = new Set<string>();
+  const sources: Omit<ContentSearchSources, "collections"> = {
     localizedColumns: [],
     localizedGroups: {},
     sharedColumns: [],
@@ -90,7 +90,7 @@ const resolveSearchSources = (
       }
 
       if (collectionFields[name] !== undefined) {
-        if (!sources.collections.includes(name)) sources.collections.push(name);
+        collections.add(name);
         continue;
       }
       if (sharedFields[name] !== undefined) sources.sharedColumns.push(name);
@@ -103,7 +103,7 @@ const resolveSearchSources = (
 
     if (container.kind !== "group") {
       // Its rows are on their own table, so the collection is loaded whole.
-      if (!sources.collections.includes(owner)) sources.collections.push(owner);
+      collections.add(owner);
       continue;
     }
 
@@ -118,7 +118,7 @@ const resolveSearchSources = (
     sources.sharedGroups[owner] = container;
   }
 
-  return sources;
+  return { ...sources, collections: [...collections] };
 };
 
 const loadSearchCollections = async ({

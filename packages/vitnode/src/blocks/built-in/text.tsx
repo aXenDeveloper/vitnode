@@ -25,10 +25,12 @@ const Text = ({ data }: BlockComponentProps<TextData>) => (
     ) : null}
 
     <div className={`${widgetPanel} flex flex-col gap-3`}>
-      {paragraphs(data.body).map(paragraph => (
+      {paragraphs(data.body).map((paragraph, index) => (
+        // react-doctor-disable-next-line react-doctor/no-array-index-as-key
         <p
           className="text-sm leading-relaxed text-pretty @xl:text-base"
-          key={paragraph}
+          // oxlint-disable-next-line react/no-array-index-key -- two paragraphs can have the same text
+          key={index}
         >
           {paragraph}
         </p>

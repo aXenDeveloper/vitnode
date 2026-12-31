@@ -120,9 +120,9 @@ interface HostScope {
   locales: readonly string[];
 }
 
-/** `/admin/` -> `/admin`, `admin` -> `/admin`. */
 const RELATIVE_BASE = "https://vitnode.invalid";
 
+/** `/admin/` -> `/admin`, `admin` -> `/admin`. */
 const normalizeIgnoredPath = (path: string): string => {
   const withSlash = path.startsWith("/") ? path : `/${path}`;
 

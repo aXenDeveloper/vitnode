@@ -142,6 +142,7 @@ export const SsoFieldsGroup = ({
           >
             <NativeSelect
               className="w-full sm:w-48"
+              disabled={saving[field] !== undefined}
               id={selectId}
               onChange={event => {
                 void onChange(field, event.target.value);

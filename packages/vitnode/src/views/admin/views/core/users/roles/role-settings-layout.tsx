@@ -374,12 +374,15 @@ export const RoleSettingsLayout = ({
               }}
               ref={setNav}
             >
+              {/* `NavPill` names the properties: `transition-opacity`, plus the transform. */}
+              {/* react-doctor-disable-next-line react-doctor/no-transition-all */}
               <NavPill
                 className="bg-foreground/5 duration-150"
                 itemId={hovered}
                 nav={nav}
                 visible={hovered !== null}
               />
+              {/* react-doctor-disable-next-line react-doctor/no-transition-all */}
               <NavPill
                 className="bg-card ring-foreground/10 shadow-xs ring-1 duration-200 dark:bg-white/10"
                 itemId={active}

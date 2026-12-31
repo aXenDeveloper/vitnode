@@ -75,7 +75,7 @@ It also stops, with steps to finish by hand, when `permissionStaff` is an inline
 Run the command without `--dry-run`. The definition it writes:
 
 ```ts title="plugins/site-notes/src/content/articles.ts"
-import { defineContentType, field } from "@vitnode/core/content";
+import { defineContentType, field } from "@vitnode/api/content";
 
 export const articlesContentType = defineContentType({
   id: "sitenotes.articles",

@@ -14,7 +14,6 @@ import { createMemoryDb } from "@/tests/memory-db";
 
 import { sessionRoute } from "./session.route";
 
-const ROOT_ROLE = 1;
 const MEMBER_ROLE = 3;
 
 const USER = {
@@ -24,32 +23,25 @@ const USER = {
   roleId: MEMBER_ROLE,
 };
 
-type Shape = "moderator";
-
-const sessionApp = (shape: null | Shape) => {
+const readSession = async ({ signedIn }: { signedIn: boolean }) => {
   const { db } = createMemoryDb([
     [core_users, [USER]],
     [core_users_secondary_roles, []],
     [
       core_roles,
-      [
-        { editorUploadKinds: ["image"], id: ROOT_ROLE, root: true },
-        { editorUploadKinds: ["image"], id: MEMBER_ROLE, root: false },
-      ],
+      [{ editorUploadKinds: ["image"], id: MEMBER_ROLE, root: false }],
     ],
     [core_admin_permissions, []],
     [
       core_moderators_permissions,
-      shape === "moderator"
-        ? [
-            {
-              permissions: [],
-              roleId: null,
-              unrestricted: false,
-              userId: USER.id,
-            },
-          ]
-        : [],
+      [
+        {
+          permissions: [],
+          roleId: null,
+          unrestricted: false,
+          userId: USER.id,
+        },
+      ],
     ],
   ]);
   const cache = createTestCache();
@@ -57,36 +49,32 @@ const sessionApp = (shape: null | Shape) => {
   app.use("*", async (c, next) => {
     c.set("cache", cache);
     c.set("db", db as unknown as Context["var"]["db"]);
-    c.set("user", (shape ? USER : null) as unknown as Context["var"]["user"]);
+    c.set(
+      "user",
+      (signedIn ? USER : null) as unknown as Context["var"]["user"],
+    );
     await next();
   });
   const { handler, route }: Route = sessionRoute;
   app.openapi(route, handler);
 
-  const read = async () => {
-    const response = await app.request("/session");
+  const response = await app.request("/session");
 
-    return (await response.json()) as {
-      user: null | { isAdmin: boolean; isModerator: boolean };
-    };
+  return (await response.json()) as {
+    user: null | { isAdmin: boolean; isModerator: boolean };
   };
-
-  return { read };
 };
-
-const readSession = async (shape: null | Shape) =>
-  await sessionApp(shape).read();
 
 describe("GET /users/session", () => {
   it("reports a moderator as a moderator, not an admin", async () => {
-    expect((await readSession("moderator")).user).toMatchObject({
+    expect((await readSession({ signedIn: true })).user).toMatchObject({
       isAdmin: false,
       isModerator: true,
     });
   });
 
   it("answers with no user when signed out", async () => {
-    expect(await readSession(null)).toEqual({
+    expect(await readSession({ signedIn: false })).toEqual({
       suspension: null,
       translationModelConfigured: false,
       user: null,

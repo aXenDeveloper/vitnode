@@ -98,11 +98,11 @@ export const assertEditablePagePermissionsGrantable = ({
   pages: readonly RegisteredEditablePage[];
   permissionStaff: readonly PermissionStaffCatalogEntry[];
 }): void => {
+  const byPlugin = Map.groupBy(permissionStaff, entry => entry.pluginId);
+
   for (const entry of pages) {
     const { module, permission, plugin } = entry.permission;
-    const declared = permissionStaff.find(
-      candidate => candidate.pluginId === plugin,
-    );
+    const declared = byPlugin.get(plugin)?.[0];
 
     if (!declared) {
       throw new EditablePageRegistryError(

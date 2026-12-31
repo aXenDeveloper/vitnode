@@ -1,5 +1,5 @@
 import { z } from "@hono/zod-openapi";
-import { eq, or } from "drizzle-orm";
+import { eq, or, sql } from "drizzle-orm";
 
 import { buildRoute } from "@/builders";
 import { staffEntryAuditLabel } from "@/lib/audit/labels";
@@ -34,7 +34,6 @@ export const createStaffAdminRoute = buildRoute({
                 roleId: z.number().nullable().optional(),
                 userId: z.number().nullable().optional(),
               })
-              // Exactly one of role/user must be provided.
               .refine(
                 value => Boolean(value.roleId) !== Boolean(value.userId),
                 { message: "Provide exactly one of roleId or userId" },
@@ -79,25 +78,24 @@ export const createStaffAdminRoute = buildRoute({
       await assertStaffAssignableRole(c, roleId);
     }
 
-    // Prevent assigning the same role/user twice.
-    const [existing] = await c
-      .get("db")
-      .select({ id: table.id })
-      .from(table)
-      .where(
-        or(
-          roleId ? eq(table.roleId, roleId) : undefined,
-          userId ? eq(table.userId, userId) : undefined,
-        ),
-      )
-      .limit(1);
-
-    if (existing) {
-      return c.json({ error: "Staff entry already exists" }, 409);
-    }
-
     const label = await staffEntryAuditLabel(c, { roleId, userId });
+    const holder = roleId ? `role:${roleId}` : `user:${String(userId)}`;
     const created = await c.get("db").transaction(async tx => {
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtext(${`staff-entry:${type}:${holder}`}))`,
+      );
+      const [existing] = await tx
+        .select({ id: table.id })
+        .from(table)
+        .where(
+          or(
+            roleId ? eq(table.roleId, roleId) : undefined,
+            userId ? eq(table.userId, userId) : undefined,
+          ),
+        )
+        .limit(1);
+      if (existing) return null;
+
       const [inserted] = await tx
         .insert(table)
         .values({
@@ -118,6 +116,7 @@ export const createStaffAdminRoute = buildRoute({
 
       return inserted;
     });
+    if (!created) return c.json({ error: "Staff entry already exists" }, 409);
 
     await invalidateAllStaffPermissions(c);
 

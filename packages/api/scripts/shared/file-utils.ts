@@ -13,7 +13,7 @@ export function findRepoRoot(startPath: string): string {
 
 /**
  * Locates an installed package, checking the current project before the
- * monorepo root (where pnpm hoists workspace links).
+ * monorepo root (where npm hoists workspace links).
  */
 export function findPackagePath(
   packageName: string,

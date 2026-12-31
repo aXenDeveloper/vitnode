@@ -60,7 +60,7 @@ const plainType = defineContentType({
 });
 
 describe("delivery definition validation", () => {
-  it("defaults to disabled, so a Stage 1-7 content type is unchanged", () => {
+  it("defaults to disabled", () => {
     expect(plainType.delivery).toStrictEqual({
       enabled: false,
       hreflang: { xDefault: null },
@@ -400,7 +400,7 @@ describe("delivery definition validation", () => {
   });
 
   it("leaves a content type without delivery untouched by the rule", () => {
-    // No `editorial`, no `delivery` - the Stage 1-7 shape, still accepted.
+    // `plainType` declares neither `delivery` nor `editorial`.
     expect(plainType.delivery.enabled).toBe(false);
     expect(plainType.editorial.enabled).toBe(false);
   });

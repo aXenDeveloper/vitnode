@@ -86,6 +86,8 @@ export const importWordFiltersAdminRoute = buildRoute({
                 })
             : [];
         for (const [index, row] of created.entries()) {
+          // One connection: a transaction runs its queries in order anyway.
+          // react-doctor-disable-next-line react-doctor/async-await-in-loop
           await writeAuditLog(
             c,
             {
@@ -112,6 +114,8 @@ export const importWordFiltersAdminRoute = buildRoute({
              WHERE f.id = v.id`);
         }
         for (const { before, values } of updates) {
+          // One connection: a transaction runs its queries in order anyway.
+          // react-doctor-disable-next-line react-doctor/async-await-in-loop
           await writeAuditLog(
             c,
             {
@@ -144,9 +148,13 @@ export const importWordFiltersAdminRoute = buildRoute({
     if (result.created.length + result.updated.length > 0) {
       await forgetWordFilters(c);
       for (const filterId of result.created) {
+        // Events go out one at a time, in order.
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop
         await c.get("events").emit(wordFilterCreatedEvent, { filterId });
       }
       for (const filterId of result.updated) {
+        // Events go out one at a time, in order.
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop
         await c.get("events").emit(wordFilterUpdatedEvent, { filterId });
       }
     }

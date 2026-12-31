@@ -6,13 +6,8 @@ export interface RoleUsersCount {
 }
 
 /**
- * The three derived fields of a page of roles, indexed rather than scanned.
- *
- * A page of roles times every translation of every one of them is a scan per
- * row per language, and a second scan per row for the counts - and both lists
- * already arrive keyed by the role they belong to. The response is unchanged,
- * key order included: `name` entries stay in the order the query returned them,
- * and the page keeps its own role order.
+ * Adds each role's translated name, its member count and whether it grants
+ * staff access. Keeps the page's role order.
  */
 export const withRolesAdminListFields = <TRole extends { id: number }>({
   adminRoleIds,

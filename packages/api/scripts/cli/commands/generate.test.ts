@@ -15,13 +15,11 @@ import { dirname, join, posix, relative, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { CREATOR_ROOT } from "../../../src/tests/workspace-modules";
 import { writePluginManifest } from "../../write-plugin-manifest";
 import { unifiedDiff } from "../generate/diff";
 import { runCli } from "../index";
 import { createFakeRuntime } from "../testing";
-
-const packageRoot = join(import.meta.dirname, "..", "..", "..");
-const creator = join(packageRoot, "..", "create-vitnode-app");
 
 let root: string;
 
@@ -62,13 +60,13 @@ const generate = async (...argv: string[]) => {
 const scaffold = async () => {
   const { pluginPackageExports, pluginRouteScaffold } = (await import(
     pathToFileURL(
-      join(creator, "src", "plugin", "create", "route-templates.ts"),
+      join(CREATOR_ROOT, "src", "plugin", "create", "route-templates.ts"),
     ).href
   )) as {
     pluginPackageExports: () => Record<string, unknown>;
     pluginRouteScaffold: (name: string) => Record<string, string>;
   };
-  cpSync(join(creator, "copy-of-vitnode-plugin", "root"), root, {
+  cpSync(join(CREATOR_ROOT, "copy-of-vitnode-plugin", "root"), root, {
     recursive: true,
   });
   for (const [file, content] of Object.entries(
@@ -587,6 +585,22 @@ entities:
 
     expect((await generate("--from", "app.yaml")).code).toBe(2);
     expect(snapshot()).toEqual(after);
+  });
+
+  it("previews paths without source or writes in summary mode", async () => {
+    write("app.yaml", spec);
+    const before = snapshot();
+    const result = await generate("--from", "app.yaml", "--summary");
+    expect(result.code, result.errors).toBe(0);
+    expect(result.output).toContain("create src/content/articles.ts");
+    expect(result.output).not.toContain("defineContentType");
+    expect(result.output).toContain("Nothing was written");
+    expect(snapshot()).toEqual(before);
+
+    const single = await generate("module", "notes", "--summary");
+    expect(single.code, single.errors).toBe(0);
+    expect(single.output).toContain("create src/api/modules/notes/");
+    expect(snapshot()).toEqual(before);
   });
 
   it("does not commit the first entity when the last one collides", async () => {

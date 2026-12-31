@@ -1,7 +1,7 @@
 /**
  * How many empty cells an area draws after the widgets it already holds: one per
- * column when empty, enough to finish the row when part-filled, none when the
- * zone is full.
+ * column when empty, enough to finish the row when part-filled. A full zone
+ * draws them only in an empty area.
  */
 export const areaOpenSlots = ({
   children,

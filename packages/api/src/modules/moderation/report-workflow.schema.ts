@@ -1,6 +1,6 @@
 import { z } from "@hono/zod-openapi";
 
-import { json } from "@/modules/openapi";
+import { json, jsonBody } from "@/modules/openapi";
 
 import {
   conflictSchema,
@@ -28,5 +28,5 @@ export const placementBody = z.object({
 });
 
 export const body = <T extends z.ZodType>(schema: T) => ({
-  body: { content: { "application/json": { schema } } },
+  body: jsonBody(schema),
 });

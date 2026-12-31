@@ -299,9 +299,9 @@ export async function fetcher<
         ...getForwardedApiHeaders({ captchaToken }),
         ...additionalHeaders,
       },
-      // `VITNODE_API_URL` when a separate API server is configured, this
-      // request's own origin otherwise - and an explicit `origin` on the call
-      // overrides both.
+      // `VITNODE_API_URL` when a separate API server is configured, the web
+      // app's configured origin otherwise - and an explicit `origin` on the
+      // call overrides both.
       origin: origin ?? resolveApiOrigin(),
     } as FetcherCall<P, M, Path, Method, FetcherRequestOptions>,
     inProcessTransport(origin),

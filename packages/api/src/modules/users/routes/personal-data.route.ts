@@ -29,6 +29,8 @@ export const personalDataExportRoute = buildRoute({
     const plugins: Record<string, Record<string, unknown>> = {};
     for (const entry of c.get("core").personalData) {
       if (!entry.export) continue;
+      // One plugin at a time: core's export alone runs many queries at once.
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
       plugins[entry.pluginId] = await entry.export({ c, userId: user.id });
     }
 

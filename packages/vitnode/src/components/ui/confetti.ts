@@ -218,7 +218,7 @@ const tick = (now: number) => {
  * import { confetti } from "@vitnode/core/components/ui/confetti";
  *
  * <Button onClick={event => void confetti({ origin: event.currentTarget })}>
- *   <PartyPopper aria-hidden />
+ *   <ConfettiIcon aria-hidden weight="duotone" />
  *   Celebrate
  * </Button>
  * ```

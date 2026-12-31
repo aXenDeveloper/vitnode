@@ -17,7 +17,7 @@ Field locks and the shared draft are plain HTTP routes and work everywhere. Pres
 
 After a reconnect, each editor joins the room again, reloads the locks and draft, and reopens its rich text documents to fetch the edits it missed.
 
-Without a socket, the form polls `GET /{id}/locks` and `GET /{id}/draft` every 10 seconds, on top of lock renewals. The [rate limiter](/docs/dev/advanced/rate-limiter) is keyed by IP address:
+Without a socket, the form polls `GET /{id}/locks` and `GET /{id}/draft` every 10 seconds, on top of lock renewals. The [rate limiter](/docs/dev/advanced/rate-limiter) counts editors who are also signed in on the site per member, and those with only an AdminCP session per IP address:
 
 | Requests | Budget |
 | --- | --- |

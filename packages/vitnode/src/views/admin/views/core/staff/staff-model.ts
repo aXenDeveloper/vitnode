@@ -528,7 +528,7 @@ export const chunkStaffLabelKeys = (
   if (size < 1) throw new Error("chunkStaffLabelKeys needs a positive size.");
   const chunks: string[][] = [];
   for (let index = 0; index < keys.length; index += size) {
-    chunks.push([...keys.slice(index, index + size)]);
+    chunks.push(keys.slice(index, index + size));
   }
 
   return chunks;

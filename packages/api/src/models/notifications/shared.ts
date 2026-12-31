@@ -12,6 +12,7 @@ import type { EnvVitNode } from "@/middlewares/global.middleware";
 
 import { defineCacheEntry } from "@/builders";
 import { core_notification_settings } from "@/database/notifications";
+import { describeError } from "@/lib/error-details";
 import {
   DEFAULT_NOTIFICATION_SETTINGS,
   type NotificationWorkerSettings,
@@ -111,6 +112,21 @@ export const isEmailConfigured = (c: NotificationsContext): boolean =>
  */
 export const isPushConfigured = (c: NotificationsContext): boolean =>
   !!c.get("core").notificationPush;
+
+/** Logs a failure that must not stop the delivery or the page it is part of. */
+export const logNotificationError = async (
+  c: NotificationsContext,
+  message: string,
+  error: unknown,
+): Promise<void> => {
+  try {
+    await c
+      .get("log")
+      .error(`[Notifications] ${message}: ${describeError(error)}`);
+  } catch {
+    // The logger writes to the same database; nothing more to do.
+  }
+};
 
 export const sendNotificationStates = (
   c: NotificationsContext,

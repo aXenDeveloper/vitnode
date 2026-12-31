@@ -40,7 +40,7 @@ describe("the route schema reads a table request out of the URL", () => {
     expect(searchFor("")).toEqual({});
   });
 
-  it("takes the six parameters the table writes", () => {
+  it("takes the parameters the table writes", () => {
     expect(
       searchFor(
         "search=logo&orderBy=name&order=asc&first=20&cursor=eyJpZCI6MX0",

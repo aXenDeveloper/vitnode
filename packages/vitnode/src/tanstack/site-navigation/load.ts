@@ -58,7 +58,9 @@ export const loadSiteNavigation = async ({
       navigation: await fetchPublicSiteNavigation(),
       source: "server",
     };
-  } catch {
+  } catch (error) {
+    // oxlint-disable-next-line no-console
+    console.error("[VitNode] The site navigation could not be read.", error);
     markUncacheableRender();
     snapshot = { navigation: null, source: "unavailable" };
   }

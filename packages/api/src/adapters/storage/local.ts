@@ -51,7 +51,7 @@ export const LocalStorageAdapter = ({
   // Outside `public/` on purpose: nothing serves this folder statically.
   const resolvePrivatePath = (key: string): string =>
     join(process.cwd(), "storage", "private", key);
-  // Static path segments (not a variable) so Next's file tracer can scope the
+  // Static path segments (not a variable) so a build's file tracer can scope the
   // trace to `public/uploads` instead of the whole project.
   const resolvePath = (key: string): string =>
     join(process.cwd(), "public", "uploads", key);

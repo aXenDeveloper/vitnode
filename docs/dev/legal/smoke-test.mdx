@@ -43,10 +43,10 @@ Expect both as **Active** on the overview. The Terms v1 sheet says **Members mus
 
 ### Tick the cron endpoint
 
-The `process-queue` cron job sends the campaign. Run it by hand:
+The `process-queue` cron job sends the campaign. Run it by hand on `apps/api`, which `bun run dev` serves on port 8000:
 
 ```bash
-curl -X POST http://localhost:3000/api/@vitnode/core/cron \
+curl -X POST http://localhost:8000/api/@vitnode/core/cron \
   -H "Authorization: Bearer $CRON_SECRET" \
   -H "Content-Type: application/json" \
   -H "Origin: http://localhost:3000"
@@ -70,7 +70,7 @@ In a private window, register at `/register`. The checkbox shows your acceptance
 
 ### Check the acceptance gate
 
-As the admin, announce Terms v2 with **Members must accept it** and an effective date a few minutes ahead. The overview shows it under **Upcoming**.
+As the admin, announce Terms v2 with **Members must accept it** and an effective date a few minutes ahead. The overview shows it under **Scheduled**, with the status **Upcoming**.
 
 Edit the summary and press **Replace version 2** with **Email members again** off. v2 keeps its number and shows the new summary, and no second email is queued. Tick the cron endpoint again.
 

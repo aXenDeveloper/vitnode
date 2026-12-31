@@ -4,13 +4,17 @@ import { join, relative } from "node:path";
 import type { Prompter } from "./cli/ui/prompts.js";
 import type { Ui } from "./cli/ui/ui.js";
 
-import { API_PACKAGE } from "../src/framework/plugin-routes/core.js";
+import {
+  API_PACKAGE,
+  CORE_PLUGIN_ID,
+} from "../src/framework/plugin-routes/core.js";
 import { deepMerge } from "../src/lib/i18n/deep-merge.js";
 import { ConfigError, UserError } from "./cli/errors.js";
+import { generateAppRegistries } from "./cli/plugins/registries.js";
 import { getConfig } from "./get-config.js";
 import { findPackagePath, findRepoRoot } from "./shared/file-utils.js";
 
-export const CORE_PLUGIN_ID = "@vitnode/core";
+export { CORE_PLUGIN_ID };
 
 export interface AppScope {
   api: boolean;
@@ -22,6 +26,9 @@ export const appScope = ({ api, web }: AppScope): AppScope =>
 
 /** Keep the local scope even when update-ai borrows a sibling app's models. */
 export const loadI18nConfig = async (baseDir: string) => {
+  // The app's API and server configs import registries that are gitignored, so
+  // a fresh clone does not have them yet.
+  await generateAppRegistries(baseDir);
   const [webConfig, apiConfig] = await Promise.all([
     getConfig({ baseDir, optional: true }),
     getConfig({ baseDir, optional: true, type: "api.config" }),
@@ -60,13 +67,12 @@ export const i18nRoot = (appDir: string) => {
 };
 
 /**
- * A package's locale files for the trees this app's scope covers - the frontend
- * `<locale>.json`, the server `api/<locale>.json`, or both.
+ * The folders with a package's locale files for the trees this app's scope
+ * covers - the frontend `src/locales`, the server `src/locales/api`, or both.
  *
  * Core's namespace is the one split across two packages: its frontend tree
- * ships in `@vitnode/core` (`src/locales/<locale>.json`) and its server tree in
- * `@vitnode/api` (`src/locales/<locale>.json`). An API-only app installs only
- * the latter.
+ * ships in `@vitnode/core` and its server tree in `@vitnode/api`, both under
+ * `src/locales`. An API-only app installs only the latter.
  */
 export const packageLocaleRoots = (
   pluginId: string,
@@ -114,13 +120,18 @@ export const appOwnedIds = (
 export const readJsonTree = (filePath: string): Record<string, unknown> => {
   if (!existsSync(filePath)) return {};
 
+  let parsed: unknown;
   try {
-    const parsed: unknown = JSON.parse(readFileSync(filePath, "utf-8"));
-
-    return isPlainObject(parsed) ? parsed : {};
-  } catch {
-    return {};
+    parsed = JSON.parse(readFileSync(filePath, "utf-8"));
+  } catch (error) {
+    // Reading it as empty would let `i18n update` overwrite every translation
+    // in the file with the default language.
+    throw new UserError(`Could not parse ${filePath}: ${String(error)}`, {
+      cause: error,
+    });
   }
+
+  return isPlainObject(parsed) ? parsed : {};
 };
 
 export const isPlainObject = (

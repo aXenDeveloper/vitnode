@@ -79,9 +79,7 @@ describe("removeLocaleFromConfig", () => {
 `;
     const out = removeLocaleFromConfig(inline, "de");
 
-    // The plugin option is left intact...
     expect(out).toContain('somePlugin({ code: "de" })');
-    // ...while the actual locale entry is gone.
     expect(out).not.toContain('{ code: "de", name: "Deutsch" }');
     expect(out).toContain('{ code: "en", name: "English" },');
   });
@@ -114,14 +112,15 @@ describe("removeMessagesFromConfig", () => {
   });
 });
 
-describe("remove then the config still parses as expected", () => {
-  it("fully unwires a locale", () => {
+describe("removing a locale and its messages", () => {
+  it("leaves nothing of it in the config", () => {
     const out = removeMessagesFromConfig(
       removeLocaleFromConfig(config, "de"),
       "de",
     );
 
     expect(out).not.toContain('"de"');
+    expect(out).not.toContain("de.json");
     expect(out).not.toContain("Deutsch");
     expect(out).toContain('{ code: "en", name: "English" },');
     expect(out).toContain("pl: {");

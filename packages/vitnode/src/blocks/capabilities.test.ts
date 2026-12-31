@@ -20,11 +20,16 @@ describe("blockFieldKindRefusal", () => {
     }
   });
 
-  it("gives every deferred kind its own reason", () => {
+  it("says why each deferred kind is refused, not only that it is", () => {
     const reasons = DEFERRED.map(kind => blockFieldKindRefusal(kind));
 
-    expect(reasons.every(reason => typeof reason === "string")).toBe(true);
-    expect(new Set(reasons).size).toBeGreaterThan(1);
+    expect(
+      reasons.filter(
+        reason => reason === null || reason.includes("Supported kinds"),
+      ),
+    ).toStrictEqual([]);
+    // A relation and a user share theirs.
+    expect(new Set(reasons).size).toBe(DEFERRED.length - 1);
   });
 
   it("names the reference lifecycle for the three reference kinds", () => {

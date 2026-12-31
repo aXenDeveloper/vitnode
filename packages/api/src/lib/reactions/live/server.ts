@@ -222,6 +222,8 @@ export const createReactionsLiveServer = ({
       return;
     }
 
+    // The socket may close during this read, so its state is checked after it.
+    // react-doctor-disable-next-line react-doctor/async-defer-await
     const readable = await readableIds(c, c.get("core")?.reactions, {
       ...target,
       ids: message.ids,

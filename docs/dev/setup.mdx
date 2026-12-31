@@ -86,6 +86,12 @@ A Monorepo App already has `apps/web/.env`. It and an Only API app copy the API'
 cp apps/api/.env.example apps/api/.env
 ```
 
+Without Turborepo, the file is at the project root:
+
+```bash title="Without Turborepo"
+cp .env.example .env
+```
+
 The defaults match the Docker services:
 
 | Variable | Default | Change it when |

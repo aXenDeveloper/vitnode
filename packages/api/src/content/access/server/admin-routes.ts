@@ -11,7 +11,6 @@ import type { ContentAccessOverrides } from "../policy";
 import type {
   ContentAccessAdminRole,
   ContentAccessEffectiveResponse,
-  ContentAccessScopeReport,
 } from "../schemas";
 import type { ContentAccessFamily } from "./families";
 
@@ -54,25 +53,18 @@ import { contentAccessScopeReport } from "./report";
 import { contentAccessSourceOf } from "./source";
 import { applyContentAccessRules } from "./write";
 
-/** The roles a report names, with their translated names. Missing ones are left out. */
+/** The roles `actions` name, with their translated names. Missing ones are left out. */
 const rolesOf = async (
   c: Context,
-  report: {
-    actions: ContentAccessEffectiveResponse["actions"];
-    overrides?: ContentAccessScopeReport["overrides"];
-  },
+  actions: ContentAccessEffectiveResponse["actions"],
 ): Promise<ContentAccessAdminRole[]> => {
   const ids = [
     ...new Set(
       CONTENT_ACCESS_ACTIONS.flatMap(action =>
-        report.actions[action].requirements.flatMap(requirement =>
+        actions[action].requirements.flatMap(requirement =>
           requirement.audience.mode === "roles"
             ? requirement.audience.roleIds
             : [],
-        ),
-      ).concat(
-        Object.values(report.overrides ?? {}).flatMap(audience =>
-          audience.mode === "roles" ? audience.roleIds : [],
         ),
       ),
     ),
@@ -431,7 +423,7 @@ export const buildContentAccessEffectiveRoute = <P extends string>({
         {
           actions,
           missing: ids.filter(id => !state.parents.has(id)),
-          roles: await rolesOf(c, { actions }),
+          roles: await rolesOf(c, actions),
         },
         200,
         { "Cache-Control": "private, no-store" },

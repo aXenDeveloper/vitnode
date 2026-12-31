@@ -26,6 +26,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useLastPresent } from "@/hooks/use-last-present";
 import { FormFieldsPendingSkeleton } from "@/tanstack/pending/shapes";
 import { isAdminRequestError } from "@/views/admin/admin-request";
 
@@ -219,7 +220,7 @@ const DeleteBody = ({
   onOpenChange: (open: boolean) => void;
   singular: string;
   target: ContentContainerApiTarget;
-  /** Every container of the collection, in tree order, as move targets. */
+  /** Every container that can hold content, in tree order, as move targets. */
   targets: readonly ContainerSelectOption[];
 }) => {
   const t = useTranslations("core.containers");
@@ -281,7 +282,7 @@ const DeleteBody = ({
       return <DeletePending label={t("delete.content.checking")} />;
     }
 
-    if (childCount === 0 && usage.isError) {
+    if (childCount === 0 && usage.isLoadingError) {
       const forbidden =
         isAdminRequestError(usage.error) && usage.error.status === 403;
 
@@ -352,7 +353,7 @@ const DeleteBody = ({
           <AlertDialogCancel>{t("delete.cancel")}</AlertDialogCancel>
           <Button
             aria-describedby={refusal ? refusalId : undefined}
-            disabled={childCount > 0 || usage.isPending || usage.isError}
+            disabled={childCount > 0 || !usage.data}
             isLoading={isPending}
             onClick={onConfirm}
             type="button"
@@ -375,17 +376,22 @@ export const ContentContainerDeleteDialog = ({
 }: Omit<React.ComponentProps<typeof DeleteBody>, "container"> & {
   container: AdminContentContainer | undefined;
   open: boolean;
-}) => (
-  <AlertDialog onOpenChange={onOpenChange} open={open}>
-    <AlertDialogContent>
-      {container ? (
-        <DeleteBody
-          container={container}
-          key={container.id}
-          onOpenChange={onOpenChange}
-          {...props}
-        />
-      ) : null}
-    </AlertDialogContent>
-  </AlertDialog>
-);
+}) => {
+  // Once deleted, it leaves the list before the dialog has closed.
+  const shown = useLastPresent(container ?? null);
+
+  return (
+    <AlertDialog onOpenChange={onOpenChange} open={open}>
+      <AlertDialogContent>
+        {shown ? (
+          <DeleteBody
+            container={shown}
+            key={shown.id}
+            onOpenChange={onOpenChange}
+            {...props}
+          />
+        ) : null}
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+};

@@ -10,6 +10,7 @@ import { core_moderators_permissions } from "@/database/moderators";
 import { core_roles } from "@/database/roles";
 import { assertStaffPermission } from "@/lib/check-staff-permission";
 import { manifest } from "@/manifest";
+import { tableByType } from "@/modules/admin/staff/lib/staff-entry";
 import {
   assertCanManageStaffEntry,
   assertNotOwnStaffEntry,
@@ -67,11 +68,6 @@ export const assertCanManageAdminRole = async (
   });
 };
 
-const staffTables = {
-  admin: core_admin_permissions,
-  moderator: core_moderators_permissions,
-} as const;
-
 export const assertCanRemoveRoleStaffEntries = async (
   c: Context,
   roleId: number,
@@ -80,7 +76,7 @@ export const assertCanRemoveRoleStaffEntries = async (
 
   const entriesByType = await Promise.all(
     types.map(async type => {
-      const table = staffTables[type];
+      const table = tableByType[type];
       const entries = await c
         .get("db")
         .select({

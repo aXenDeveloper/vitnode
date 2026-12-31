@@ -321,9 +321,7 @@ describe("publication", () => {
 
 describe("picker options", () => {
   it("passes an option's colour, face and handle straight through", async () => {
-    // Spread rather than rebuilt key by key: a hand-listed object is how `color`
-    // once reached the browser as `undefined` while its label came through fine.
-    // This is the only test pinning it.
+    // Spread rather than rebuilt key by key, so a new option key is not lost.
     answers(200, {
       items: [
         { avatarColor: "3b82f6", label: "Ada", nameCode: "ada", value: 7 },

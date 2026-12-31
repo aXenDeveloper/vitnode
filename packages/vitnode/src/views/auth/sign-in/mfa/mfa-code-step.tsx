@@ -72,6 +72,7 @@ export const MfaCodeStep = ({
     null,
   );
   const [attempts, setAttempts] = React.useState(0);
+  const [isChecking, setIsChecking] = React.useState(false);
   const resetCodeRef = React.useRef<() => void>(null);
   const canUseRecovery = challenge.methods.includes("recovery");
   const totpDescription = canUseRecovery ? t("desc") : t("desc_current_app");
@@ -117,6 +118,7 @@ export const MfaCodeStep = ({
 
   const recoveryToggle = canUseRecovery ? (
     <MfaCodeKindToggle
+      disabled={isChecking}
       kind={kind}
       onChange={next => {
         resetCodeRef.current?.();
@@ -188,7 +190,14 @@ export const MfaCodeStep = ({
           formSchema={formSchema}
           layout={({ code }) => <>{code}</>}
           mode="onSubmit"
-          onSubmit={submit}
+          onSubmit={async (...args) => {
+            setIsChecking(true);
+            try {
+              await submit(...args);
+            } finally {
+              setIsChecking(false);
+            }
+          }}
         >
           <CodeReset ref={resetCodeRef} />
         </AutoForm>

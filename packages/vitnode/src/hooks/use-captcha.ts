@@ -66,23 +66,31 @@ export const useCaptcha = (
   const handleLoaded = () => {
     if (!captcha) return;
 
-    if (captcha.type === "cloudflare_turnstile" && window.turnstile) {
-      window.turnstile.render("#vitnode_captcha", {
-        sitekey: captcha.siteKey,
-        theme: resolvedTheme,
-        language: locale,
-        callback: (token: string) => {
-          setToken(token);
-          setIsReady(true);
-        },
-        "expired-callback": () => {
-          onReset();
-        },
-      });
-    } else {
+    if (captcha.type !== "cloudflare_turnstile") {
       // For reCAPTCHA, the script being loaded means it's ready.
       setIsReady(true);
+
+      return;
     }
+
+    if (!window.turnstile) {
+      handleError();
+
+      return;
+    }
+
+    window.turnstile.render("#vitnode_captcha", {
+      sitekey: captcha.siteKey,
+      theme: resolvedTheme,
+      language: locale,
+      callback: (token: string) => {
+        setToken(token);
+        setIsReady(true);
+      },
+      "expired-callback": () => {
+        onReset();
+      },
+    });
   };
 
   const handleError = () => {
@@ -93,7 +101,6 @@ export const useCaptcha = (
 
   React.useEffect(() => {
     if (!captcha) {
-      // oxlint-disable-next-line react/set-state-in-effect
       setIsReady(true);
 
       return;

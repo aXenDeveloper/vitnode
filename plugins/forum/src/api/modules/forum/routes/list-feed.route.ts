@@ -1,5 +1,6 @@
 import { z } from "@hono/zod-openapi";
 import {
+  CONTENT_SERIAL_MAX,
   zodContentPublicAttribution,
   zodContentPublicPerson,
   zodContentTagSummary,
@@ -50,11 +51,11 @@ const MEDIA_LIMIT = 4;
 
 /**
  * One page of a topic feed - every forum the viewer may read, or one forum -
- * ranked `hot`, `new`, `active` or `top`. One forum's feed opens with its
- * pinned topics. Each topic comes with a plain-text
- * excerpt of its body, up to four of its pictures and YouTube videos, its
- * points from reactions, its view count, its public comment stats and a
- * preview of its replies: the first one and the two newest.
+ * ranked `hot`, `new`, `active`, `top` or `views`. One forum's feed opens with
+ * its pinned topics. Each topic comes with a plain-text excerpt of its body, up
+ * to four of its pictures and YouTube videos, its points from reactions, its
+ * view count, its public comment stats and a preview of its replies: the first
+ * one and the two newest.
  */
 export const forumFeedRoute = buildRoute({
   route: {
@@ -64,10 +65,16 @@ export const forumFeedRoute = buildRoute({
       "One page of public topics across every readable forum, or one forum, ranked hot, new, active, top or most viewed",
     request: {
       query: z.object({
-        forumId: z.coerce.number().int().positive().optional().openapi({
-          description: "Only this forum's topics. Omit for every forum.",
-          example: 1,
-        }),
+        forumId: z.coerce
+          .number()
+          .int()
+          .positive()
+          .max(CONTENT_SERIAL_MAX)
+          .optional()
+          .openapi({
+            description: "Only this forum's topics. Omit for every forum.",
+            example: 1,
+          }),
         children: z
           .literal("1")
           .optional()

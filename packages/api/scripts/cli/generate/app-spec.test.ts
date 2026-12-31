@@ -16,7 +16,7 @@ entities:
       search: true
       sort: [title]
       tests: true
-    pages: [list, details, create, edit]
+    pages: [list, details, create, edit, mine]
   sponsors:
     fields: { name: text }
 `;
@@ -33,7 +33,7 @@ describe("app spec", () => {
         { name: "description", optional: false, type: "richText" },
       ],
       ownership: true,
-      pages: "list,details,create,edit",
+      pages: "list,details,create,edit,mine",
       publicApi: true,
       search: "title",
       sort: "title",

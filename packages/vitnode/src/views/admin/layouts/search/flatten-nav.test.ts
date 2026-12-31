@@ -150,7 +150,7 @@ describe("matchesAdminNavItem", () => {
   });
 
   it("finds a row by another locale's title once searchText carries it", () => {
-    // What `getSearchNavItems` produces for a Polish request: the row displays
+    // What `buildAdminSearchIndex` produces for a Polish request: the row displays
     // "Role" but is still findable by the English "Roles".
     const polish = {
       ...item,

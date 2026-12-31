@@ -8,6 +8,7 @@ import type { IssuedWarning } from "@/views/moderation/warnings/warnings-api";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Skeleton } from "@/components/ui/skeleton";
 import { WarnDialogSkeleton } from "@/views/moderation/warnings/warn-dialog-frame";
 
 import { RouteMessages } from "../i18n/route-messages";
@@ -72,9 +73,11 @@ const WarnDialogInner = ({ onOpenChange, open, ...props }: WarnDialogProps) => (
  * ```
  */
 export const WarnDialog = (props: WarnDialogProps) => (
-  <RouteMessages namespaces={REPORT_NAMESPACES}>
-    <WarnDialogInner {...props} />
-  </RouteMessages>
+  <React.Suspense fallback={null}>
+    <RouteMessages namespaces={REPORT_NAMESPACES}>
+      <WarnDialogInner {...props} />
+    </RouteMessages>
+  </React.Suspense>
 );
 
 export interface WarnAuthorButtonProps extends Omit<
@@ -112,16 +115,20 @@ export const WarnAuthorButton = ({
   const [open, setOpen] = React.useState(false);
 
   return (
-    <RouteMessages namespaces={REPORT_NAMESPACES}>
-      <WarnAuthorButtonLabel
-        className={className}
-        describedBy={describedBy}
-        onClick={() => {
-          setOpen(true);
-        }}
-      />
-      <WarnDialogInner {...props} onOpenChange={setOpen} open={open} />
-    </RouteMessages>
+    <React.Suspense
+      fallback={<Skeleton aria-hidden className="h-9 w-32 rounded-md" />}
+    >
+      <RouteMessages namespaces={REPORT_NAMESPACES}>
+        <WarnAuthorButtonLabel
+          className={className}
+          describedBy={describedBy}
+          onClick={() => {
+            setOpen(true);
+          }}
+        />
+        <WarnDialogInner {...props} onOpenChange={setOpen} open={open} />
+      </RouteMessages>
+    </React.Suspense>
   );
 };
 

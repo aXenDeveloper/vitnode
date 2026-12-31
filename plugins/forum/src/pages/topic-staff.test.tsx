@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -23,6 +22,7 @@ const Replies = () => {
 };
 
 beforeEach(() => {
+  read.mockResolvedValueOnce({ status: 500 });
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   root = createRoot(container);
   act(() => {
@@ -46,7 +46,6 @@ afterEach(() => {
   read.mockReset();
 });
 
-read.mockResolvedValueOnce({ status: 500 });
 it("says that the staff could not be loaded, and recovers on a retry", async () => {
   await vi.waitFor(() => {
     expect(staff.isError).toBe(true);

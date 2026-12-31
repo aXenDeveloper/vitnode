@@ -1,7 +1,7 @@
 import { isBlockAreaInstance } from "@vitnode/api/blocks/area";
 import { defineContentType } from "@vitnode/api/content/define";
 import { field } from "@vitnode/api/content/fields";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { defineBlock } from "./define";
 import { createBlockRegistry, setDefaultBlockRegistry } from "./registry";
@@ -22,8 +22,10 @@ const cardsBlock = defineBlock({
   variants: [{ id: "grid" }, { id: "featured" }],
 });
 
+let restoreRegistry = () => {};
+
 beforeAll(() => {
-  setDefaultBlockRegistry(
+  restoreRegistry = setDefaultBlockRegistry(
     createBlockRegistry([
       {
         pluginId: "@vitnode/core",
@@ -32,6 +34,10 @@ beforeAll(() => {
       },
     ]),
   );
+});
+
+afterAll(() => {
+  restoreRegistry();
 });
 
 const pageContentType = defineContentType({

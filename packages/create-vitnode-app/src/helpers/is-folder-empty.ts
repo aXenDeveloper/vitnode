@@ -3,7 +3,7 @@ import { join } from "node:path";
 import colors from "picocolors";
 
 export function isFolderEmpty(root: string, name: string): boolean {
-  const validFiles = [
+  const validFiles = new Set([
     ".DS_Store",
     ".git",
     ".gitattributes",
@@ -24,10 +24,10 @@ export function isFolderEmpty(root: string, name: string): boolean {
     "yarn-error.log",
     "yarnrc.yml",
     ".yarn",
-  ];
+  ]);
 
   const conflicts = readdirSync(root).filter(
-    file => !(validFiles.includes(file) || file.endsWith(".iml")),
+    file => !(validFiles.has(file) || file.endsWith(".iml")),
   );
 
   if (conflicts.length > 0) {

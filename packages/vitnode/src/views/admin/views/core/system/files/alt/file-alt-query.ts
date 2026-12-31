@@ -48,6 +48,8 @@ export const fileAltQueryOptions = (id: number) =>
   queryOptions({
     queryFn: async () => await fetchFileAlt(id),
     queryKey: fileAltQueryKey(id),
+    // AI writes missing texts in the background, after the sheet has closed.
+    refetchOnMount: true,
     retry: false,
     staleTime: RECORD_STALE_TIME,
   });

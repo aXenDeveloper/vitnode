@@ -4,7 +4,7 @@
   "pages": [
     "identity",
     "tags",
-    "../../dev/navigation-admincp",
+    "../../ui/site/navigation-admincp",
     "../../dev/widgets/visual-editor",
     "../../dev/reactions/manage-reactions",
     "../../dev/notifications/admincp",

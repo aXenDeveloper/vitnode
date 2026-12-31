@@ -1666,22 +1666,12 @@ describe("dropPlacement, on its own", () => {
 });
 
 describe("an area carries its children past a zone's allowlist", () => {
-  const sidebar = { container: into("page:sidebar") };
-
-  const targetAt = (container: EditorContainerRef): EditorDropTarget => ({
-    container,
-    edge: null,
-    index: null,
-    kind: null,
-    nodeId: null,
-  });
-
   it("refuses an area whose child the target zone does not allow", () => {
     expect(
       dropRejection({
         capabilities: accepting(["core:text"]),
         source: areaSource({ childTypes: ["core:cta"] }),
-        target: targetAt(sidebar.container),
+        target: onContainer("page:sidebar"),
       }),
     ).toBe("not-allowed");
   });
@@ -1691,7 +1681,7 @@ describe("an area carries its children past a zone's allowlist", () => {
       dropRejection({
         capabilities: accepting(["core:text"]),
         source: areaSource({ childTypes: ["core:text", "core:cta"] }),
-        target: targetAt(sidebar.container),
+        target: onContainer("page:sidebar"),
       }),
     ).toBe("not-allowed");
   });
@@ -1701,7 +1691,7 @@ describe("an area carries its children past a zone's allowlist", () => {
       dropRejection({
         capabilities: accepting(["core:text"]),
         source: areaSource({ childTypes: ["core:text"] }),
-        target: targetAt(sidebar.container),
+        target: onContainer("page:sidebar"),
       }),
     ).toBeNull();
   });
@@ -1711,7 +1701,7 @@ describe("an area carries its children past a zone's allowlist", () => {
       dropRejection({
         capabilities: accepting(["core:text"]),
         source: areaSource({ childTypes: [] }),
-        target: targetAt(sidebar.container),
+        target: onContainer("page:sidebar"),
       }),
     ).toBeNull();
   });
@@ -1724,7 +1714,7 @@ describe("an area carries its children past a zone's allowlist", () => {
           childTypes: ["core:cta"],
           container: into("page:main"),
         }),
-        target: targetAt(into("page:main")),
+        target: onContainer("page:main"),
       }),
     ).toBeNull();
   });
@@ -1744,7 +1734,7 @@ describe("collision precedence knows what is being dragged", () => {
 
   const collisions = [innerBlock, areaInterior, areaAtRoot, zone];
 
-  it("lets a block reach the inside of an area, as before", () => {
+  it("lets a block reach the inside of an area", () => {
     expect(
       preferInnerCollisions(collisions, source({ type: "core:text" })),
     ).toStrictEqual([innerBlock]);
@@ -1768,22 +1758,14 @@ describe("collision precedence knows what is being dragged", () => {
     ).toStrictEqual([areaInterior, zone]);
   });
 
-  it("behaves exactly as before when nothing says what is dragged", () => {
+  it("prefers the innermost hit when nothing says what is dragged", () => {
     expect(preferInnerCollisions(collisions)).toStrictEqual([innerBlock]);
   });
 });
 
 describe("a target only accepts what it both registers and allows", () => {
-  const targetOf = (container: EditorContainerRef): EditorDropTarget => ({
-    container,
-    edge: null,
-    index: null,
-    kind: null,
-    nodeId: null,
-  });
-
-  const zoneB = into("page:aside");
-  const areaInB = into("page:aside", "area-c");
+  const zoneB = onContainer("page:aside");
+  const areaInB = onContainer("page:aside", "area-c");
 
   const registersTextOnly = accepting("*", ["core:text"]);
 
@@ -1791,7 +1773,7 @@ describe("a target only accepts what it both registers and allows", () => {
     const args = {
       capabilities: registersTextOnly,
       source: source({ type: "blog:latest-posts" }),
-      target: targetOf(zoneB),
+      target: zoneB,
     };
 
     expect(dropRejection(args)).toBe("not-registered");
@@ -1802,7 +1784,7 @@ describe("a target only accepts what it both registers and allows", () => {
     const args = {
       capabilities: registersTextOnly,
       source: { kind: "catalog-block", type: "blog:latest-posts" } as const,
-      target: targetOf(zoneB),
+      target: zoneB,
     };
 
     expect(dropRejection(args)).toBe("not-registered");
@@ -1813,7 +1795,7 @@ describe("a target only accepts what it both registers and allows", () => {
     const args = {
       capabilities: accepting(["core:*"], ["blog:latest-posts"]),
       source: source({ type: "blog:latest-posts" }),
-      target: targetOf(zoneB),
+      target: zoneB,
     };
 
     expect(dropRejection(args)).toBe("not-allowed");
@@ -1824,7 +1806,7 @@ describe("a target only accepts what it both registers and allows", () => {
     const args = {
       capabilities: accepting(["core:*"], ["core:text"]),
       source: source({ type: "core:text" }),
-      target: targetOf(zoneB),
+      target: zoneB,
     };
 
     expect(dropRejection(args)).toBeNull();
@@ -1838,7 +1820,7 @@ describe("a target only accepts what it both registers and allows", () => {
       dropRejection({
         capabilities: registersTextOnly,
         source: unregistered,
-        target: targetOf(areaInB),
+        target: areaInB,
       }),
     ).toBe("not-registered");
 
@@ -1846,7 +1828,7 @@ describe("a target only accepts what it both registers and allows", () => {
       dropRejection({
         capabilities: registersTextOnly,
         source: source({ type: "core:text" }),
-        target: targetOf(areaInB),
+        target: areaInB,
       }),
     ).toBeNull();
   });
@@ -1855,7 +1837,7 @@ describe("a target only accepts what it both registers and allows", () => {
     const args = {
       capabilities: registersTextOnly,
       source: areaSource({ childTypes: ["core:text", "blog:latest-posts"] }),
-      target: targetOf(zoneB),
+      target: zoneB,
     };
 
     expect(dropRejection(args)).toBe("not-registered");
@@ -1866,7 +1848,7 @@ describe("a target only accepts what it both registers and allows", () => {
     const args = {
       capabilities: accepting("*", ["core:text", "core:cta"]),
       source: areaSource({ childTypes: ["core:text", "core:cta"] }),
-      target: targetOf(zoneB),
+      target: zoneB,
     };
 
     expect(dropRejection(args)).toBeNull();
@@ -1878,7 +1860,7 @@ describe("a target only accepts what it both registers and allows", () => {
       dropRejection({
         capabilities: accepting(["core:*"], ["core:text", "blog:latest-posts"]),
         source: areaSource({ childTypes: ["core:text", "blog:latest-posts"] }),
-        target: targetOf(zoneB),
+        target: zoneB,
       }),
     ).toBe("not-allowed");
   });
@@ -1891,7 +1873,7 @@ describe("a target only accepts what it both registers and allows", () => {
           childTypes: ["blog:latest-posts"],
           container: into("page:main"),
         }),
-        target: targetOf(into("page:main")),
+        target: onContainer("page:main"),
       }),
     ).toBeNull();
   });
@@ -2138,7 +2120,7 @@ describe("the room a drop needs on either side of it", () => {
     expect(decision.resolved?.kind).toBe("move");
   });
 
-  it("names the full area it used to refuse without saying why", () => {
+  it("names the full area it refuses", () => {
     const decision = decide({
       source: fromCatalog(),
       target: onContainer("page:main", "area-a"),
@@ -2150,17 +2132,17 @@ describe("the room a drop needs on either side of it", () => {
   });
 });
 
-describe("the absolute cap on the nodes a drop target keeps at its root", () => {
-  const holds = (
-    roots: number,
-    bounds: { blocks?: number; max?: number; min?: number } = {},
-  ) => ({
-    blocks: bounds.blocks ?? roots,
-    max: bounds.max,
-    min: bounds.min,
-    roots,
-  });
+const capacityOf = (
+  roots: number,
+  bounds: { blocks?: number; max?: number; min?: number } = {},
+) => ({
+  blocks: bounds.blocks ?? roots,
+  max: bounds.max,
+  min: bounds.min,
+  roots,
+});
 
+describe("the absolute cap on the nodes a drop target keeps at its root", () => {
   const decide = ({
     capacity,
     source: dragged,
@@ -2180,8 +2162,8 @@ describe("the absolute cap on the nodes a drop target keeps at its root", () => 
       targetNodeCount,
     });
 
-  const full = holds(CONTENT_BLOCKS_ABSOLUTE_MAX);
-  const nearlyFull = holds(CONTENT_BLOCKS_ABSOLUTE_MAX - 1);
+  const full = capacityOf(CONTENT_BLOCKS_ABSOLUTE_MAX);
+  const nearlyFull = capacityOf(CONTENT_BLOCKS_ABSOLUTE_MAX - 1);
 
   it("refuses a catalog block dropped on a root that is at the cap", () => {
     const decision = decide({
@@ -2209,7 +2191,7 @@ describe("the absolute cap on the nodes a drop target keeps at its root", () => 
 
   it("refuses a node dragged in from another zone onto a root at the cap", () => {
     const decision = decide({
-      capacity: { source: holds(4), target: full },
+      capacity: { source: capacityOf(4), target: full },
       source: source({ container: into("page:aside") }),
       target: onContainer("page:main"),
       targetNodeCount: CONTENT_BLOCKS_ABSOLUTE_MAX,
@@ -2221,7 +2203,7 @@ describe("the absolute cap on the nodes a drop target keeps at its root", () => 
 
   it("refuses an empty area dragged in from another zone onto a full root", () => {
     const decision = decide({
-      capacity: { source: holds(4), target: full },
+      capacity: { source: capacityOf(4), target: full },
       source: areaSource({ container: into("page:aside") }),
       target: onContainer("page:main"),
       targetNodeCount: CONTENT_BLOCKS_ABSOLUTE_MAX,
@@ -2270,8 +2252,8 @@ describe("the absolute cap on the nodes a drop target keeps at its root", () => 
   it("still takes a block from another zone into an area of a full root", () => {
     const decision = decide({
       capacity: {
-        source: holds(4),
-        target: holds(CONTENT_BLOCKS_ABSOLUTE_MAX, {
+        source: capacityOf(4),
+        target: capacityOf(CONTENT_BLOCKS_ABSOLUTE_MAX, {
           blocks: CONTENT_BLOCKS_ABSOLUTE_MAX,
           max: CONTENT_BLOCKS_ABSOLUTE_MAX + 1,
         }),
@@ -2288,16 +2270,6 @@ describe("the absolute cap on the nodes a drop target keeps at its root", () => 
 
 describe("an area dragged out of the Layout section", () => {
   const fromLayout = (): EditorDragSource => ({ kind: "catalog-area" });
-
-  const holds = (
-    roots: number,
-    bounds: { blocks?: number; max?: number; min?: number } = {},
-  ) => ({
-    blocks: bounds.blocks ?? roots,
-    max: bounds.max,
-    min: bounds.min,
-    roots,
-  });
 
   it("is read back off the drag payload", () => {
     expect(readDragSource({ kind: "catalog-area" })).toEqual({
@@ -2366,7 +2338,10 @@ describe("an area dragged out of the Layout section", () => {
   it("is refused at a zone root that is already at the node cap", () => {
     const decision = decideDrop({
       capabilities: accepting(undefined),
-      capacity: { source: null, target: holds(CONTENT_BLOCKS_ABSOLUTE_MAX) },
+      capacity: {
+        source: null,
+        target: capacityOf(CONTENT_BLOCKS_ABSOLUTE_MAX),
+      },
       source: fromLayout(),
       target: onContainer("page:main"),
       targetNodeCount: CONTENT_BLOCKS_ABSOLUTE_MAX,
@@ -2379,7 +2354,7 @@ describe("an area dragged out of the Layout section", () => {
   it("still lands in a zone that is at its block max, because it carries none", () => {
     const decision = decideDrop({
       capabilities: accepting(undefined),
-      capacity: { source: null, target: holds(2, { blocks: 4, max: 4 }) },
+      capacity: { source: null, target: capacityOf(2, { blocks: 4, max: 4 }) },
       source: fromLayout(),
       target: onContainer("page:main"),
       targetNodeCount: 2,

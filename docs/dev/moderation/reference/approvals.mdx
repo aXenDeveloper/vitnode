@@ -30,7 +30,7 @@ The pending queue is oldest first. Decided statuses are newest decision first. P
 
 `current`, `record.slug` and `record.url` are `null` when the record has moved to a container the moderator can't approve in, and `history` lists only the submissions they may review.
 
-A list item has `id`, `kind`, `status`, `contentTypeId`, `pluginId`, `itemId`, `title`, `author`, `reviewer`, `container` (`{ id, name, slug, path }`), `reason`, `createdAt` and `decidedAt`.
+A list item has `id`, `kind`, `status`, `contentTypeId`, `pluginId`, `itemId`, `title`, `author`, `reviewer`, `container` (`{ id, name, slug, path }`), `reason`, `filterReasons` (why a filter held it), `requirement` (`author_sanction` when a restriction asked for the review, else `null`), `createdAt` and `decidedAt`.
 
 ## Decision errors
 
@@ -39,7 +39,7 @@ A refused decision answers `{ error, message }`:
 | `error`     | Status | When                                                                       |
 | ----------- | ------ | -------------------------------------------------------------------------- |
 | `notFound`  | `404`  | No such submission in the moderator's scope                                |
-| `forbidden` | `403`  | The record now lives in a container where the moderator cannot approve     |
+| `forbidden` | `403`  | The record now lives in a container where the moderator cannot approve, or it is their own and a restriction asks for another person     |
 | `decided`   | `409`  | The submission is no longer `pending`                                      |
 | `gone`      | `409`  | The record was deleted. The submission becomes `cancelled`                 |
 | `stale`     | `409`  | An edit: the record changed since the proposal, or the proposal no longer validates. A new record: it changed since `revision` was read |

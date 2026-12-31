@@ -7,18 +7,11 @@ export const postCategories = (
   ids: readonly number[],
   items: readonly BlogCategory[],
 ) => {
-  // A single lookup needs no index. findLast preserves the map's precedence.
-  const byId = ids.length > 1 ? new Map<number, BlogCategory>() : null;
-  if (byId) {
-    for (const item of items) byId.set(item.id, item);
-  }
-
+  const byId = new Map(items.map(item => [item.id, item]));
   const categories: PostCategory[] = [];
   let canComment = true;
   for (const id of ids) {
-    const category = byId
-      ? byId.get(id)
-      : items.findLast(item => item.id === id);
+    const category = byId.get(id);
     if (category?.access.canComment !== true) canComment = false;
     if (category) {
       const { color, name, slug } = category;

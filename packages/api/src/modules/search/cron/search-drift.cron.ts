@@ -33,6 +33,8 @@ export const checkSearchDrift = async (c: Context): Promise<void> => {
   const queued: string[] = [];
 
   for (const { itemType, engine, canonical } of drifted) {
+    // One by one, so the log keeps the order of the collections.
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
     const { deduplicated } = await c
       .get("queue")
       .dispatch(

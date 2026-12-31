@@ -2,7 +2,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { externalGraph, runtimeImports } from "@/tests/import-graph";
+import { reachedFiles, runtimeImports } from "@/tests/import-graph";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const srcRoot = resolve(here, "../../../../..");
@@ -15,7 +15,7 @@ const SHARED = {
     "components/switchers/langs/language-switcher-menu.tsx",
   ),
   model: join(here, "user-header-model.ts"),
-  /** The theme submenu, rendered directly - see below. */
+  /** The theme submenu, rendered directly. */
   themeSwitcher: join(
     srcRoot,
     "components/switchers/themes/theme-switcher-menu.tsx",
@@ -27,13 +27,13 @@ const sharedEntries = Object.entries(SHARED).map(([name, path]) => ({
   path,
 }));
 
-describe("the shared user header is framework-neutral", () => {
+describe("the shared user header", () => {
   it.each(sharedEntries)(
     "$name never reaches a server-only module",
     ({ path }) => {
-      const reached = [...externalGraph(path).keys()];
-
-      expect(reached.some(one => one.endsWith(".server"))).toBe(false);
+      expect(
+        reachedFiles(path).filter(file => /\.server\.tsx?$/.test(file)),
+      ).toEqual([]);
       expect(runtimeImports(path).some(one => one.includes(".server"))).toBe(
         false,
       );
@@ -41,10 +41,10 @@ describe("the shared user header is framework-neutral", () => {
   );
 
   it("never reaches the session read either", () => {
-    // Importing `getSessionApi` here would add a second source of truth beside
+    // Importing a session read here would add a second source of truth beside
     // the app's canonical session query.
-    const reached = [...externalGraph(SHARED.content).keys()];
-
-    expect(reached.some(one => one.includes("get-session-api"))).toBe(false);
+    expect(reachedFiles(SHARED.content)).not.toContain(
+      "tanstack/auth/session-query.ts",
+    );
   });
 });

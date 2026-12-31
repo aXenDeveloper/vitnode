@@ -459,7 +459,8 @@ export type BuildPluginOptions<P extends string> = Omit<
  *
  * @throws When `manifest` is malformed (an invalid icon name or update source
  * URL), `navigation` lists an item twice or a header action that is not
- * one of its action items, or `profile.menuItems` lists an id twice.
+ * one of its action items, or `profile` lists an id twice or a tab id that is
+ * not lowercase letters, digits and dashes.
  *
  * @example
  * ```ts

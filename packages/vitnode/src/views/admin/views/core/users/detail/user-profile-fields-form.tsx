@@ -1,6 +1,7 @@
 import type { ProfileFieldError } from "@vitnode/api/lib/profile-fields/contract";
 
 import { profileFieldMaxLength } from "@vitnode/api/lib/profile-fields/values";
+import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
@@ -42,10 +43,20 @@ export const UserProfileFieldsForm = ({
 }) => {
   const t = useTranslations("admin.user.show.profile_fields");
   const tFields = useTranslations("core.profile_fields");
+  // `data` can be read again while the form is open. The form starts from these
+  // answers and changes are measured from them, so an answer the member gave
+  // meanwhile isn't sent back as it was.
+  // react-doctor-disable-next-line react-doctor/no-derived-useState
+  const [openedFields] = React.useState(data.fields);
+  const openedById = new Map(openedFields.map(item => [item.id, item]));
+  const fields = data.fields.map(field => ({
+    ...field,
+    value: (openedById.get(field.id) ?? field).value,
+  }));
   const formSchema = z.object(
     profileFieldFormShape({
       enforceRequired: false,
-      fields: data.fields,
+      fields,
       message: (code, max) => tFields(`errors.${code}`, { max }),
     }),
   );
@@ -56,7 +67,7 @@ export const UserProfileFieldsForm = ({
   ) => {
     const result = await save({
       revision: data.revision,
-      values: profileFieldChanges(data.fields, values),
+      values: profileFieldChanges(fields, values),
     });
     if ("error" in result) {
       if (result.error.status === 409) {

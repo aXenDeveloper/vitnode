@@ -113,11 +113,13 @@ const topicQueryOptions = (slug: string, read = fetcher) =>
           path: "/delivery/resolve/{slug}",
           args: { params: { slug: encodeURIComponent(slug) } },
         });
-        const resolved =
-          resolution.status === 200 ? await resolution.json() : null;
+        if (resolution.status !== 200) {
+          throw new Error(`Resolving the topic "${slug}" failed.`);
+        }
+        const resolved = await resolution.json();
 
         return {
-          redirect: resolved?.type === "redirect" ? resolved : null,
+          redirect: resolved.type === "redirect" ? resolved : null,
           shared: false,
           topic: null,
         };

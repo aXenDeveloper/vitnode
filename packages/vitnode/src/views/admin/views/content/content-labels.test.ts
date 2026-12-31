@@ -62,8 +62,8 @@ const entryFor = (definition: typeof article | typeof widget) =>
 const labelsFor = (definition: typeof article | typeof widget, locale = "en") =>
   contentLabelsFrom(
     entryFor(definition),
-    // Widened at the call, exactly as `AdminNavTranslator` documents: these keys
-    // are assembled at runtime from a content type id no catalogue type knows.
+    // Widened at the call, as `ContentLabelTranslator` documents: these keys are
+    // assembled at runtime from a content type id no catalogue type knows.
     createTranslator({
       locale,
       messages: messages[locale] as never,

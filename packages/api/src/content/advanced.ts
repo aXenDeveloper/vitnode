@@ -32,15 +32,8 @@ import {
   partitionContentStorage,
 } from "./paths";
 
-const emptyAdvanced: ResolvedContentAdvancedConfig = {
-  junctions: [],
-  leaves: [],
-  repeatables: [],
-};
-
 /** The disabled default, for a content type with no advanced field. */
 export const contentAdvancedDisabled = (): ResolvedContentAdvancedConfig => ({
-  ...emptyAdvanced,
   junctions: [],
   leaves: [],
   repeatables: [],
@@ -58,9 +51,12 @@ export const contentCollectionTableName = (
 const suffixed = (tableName: string, suffix: string): string =>
   clampWithFingerprint(`${tableName}_${suffix}`, CONTENT_IDENTIFIER_MAX_LENGTH);
 
-const junctionSystemFields: readonly string[] = CONTENT_JUNCTION_SYSTEM_FIELDS;
-const repeatableSystemFields: readonly string[] =
-  CONTENT_REPEATABLE_SYSTEM_FIELDS;
+const junctionSystemFields: ReadonlySet<string> = new Set(
+  CONTENT_JUNCTION_SYSTEM_FIELDS,
+);
+const repeatableSystemFields: ReadonlySet<string> = new Set(
+  CONTENT_REPEATABLE_SYSTEM_FIELDS,
+);
 
 /** Checks the inner field map a group or a repeatable declares. */
 const assertLeafFields = ({
@@ -74,7 +70,7 @@ const assertLeafFields = ({
   fields: ContentFieldMap;
   id: string;
   kind: "group" | "repeatable";
-  reserved: readonly string[];
+  reserved: ReadonlySet<string>;
 }): void => {
   const names = Object.keys(fields);
 
@@ -117,9 +113,9 @@ const assertLeafFields = ({
       );
     }
 
-    if (reserved.includes(leaf)) {
+    if (reserved.has(leaf)) {
       throw new ContentEngineError(
-        `Leaf "${container}.${leaf}" collides with a generated column. The ${kind === "group" ? "junction" : "child"} table always carries ${reserved.join(", ")}. Rename the leaf.`,
+        `Leaf "${container}.${leaf}" collides with a generated column. The child table always carries ${[...reserved].join(", ")}. Rename the leaf.`,
         { contentTypeId: id },
       );
     }
@@ -138,7 +134,7 @@ const assertGroup = (
     fields,
     id,
     kind: "group",
-    reserved: [],
+    reserved: new Set(),
   });
 
   for (const [leaf, leafValue] of Object.entries(fields)) {
@@ -429,10 +425,10 @@ const assertLeafColumnsAreFree = (
   // The check above covers flattened names; what is left is a group and a leaf
   // of the same name.
   for (const group of Object.keys(groups)) {
-    if (!junctionSystemFields.includes(group)) continue;
+    if (!junctionSystemFields.has(group)) continue;
 
     throw new ContentEngineError(
-      `Group "${group}" shares its name with a generated junction column. Rename it - a junction table always carries ${junctionSystemFields.join(", ")}.`,
+      `Group "${group}" shares its name with a generated junction column. Rename it - a junction table always carries ${[...junctionSystemFields].join(", ")}.`,
       { contentTypeId: id },
     );
   }

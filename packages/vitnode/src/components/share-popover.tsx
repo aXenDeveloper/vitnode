@@ -101,6 +101,8 @@ const ShareLinks = ({
     () =>
       new URL(
         isRootRelative(url) ? localizeHref(url, locale) : url,
+        // Rendered only inside the open popover, which is closed during SSR.
+        // react-doctor-disable-next-line react-doctor/no-unguarded-browser-global-in-render-or-hook-init
         window.location.href,
       ).href,
     [locale, url],

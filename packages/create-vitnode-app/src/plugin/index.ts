@@ -44,6 +44,8 @@ export const createPlugin = async ({
 
   const { pluginName, pluginPath, oxlint } =
     await validationProjectForPlugin(name);
+  // The folder is checked before the questions are asked.
+  // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
   const options = await createPluginQuestionsCli(program);
   await createPluginVitNode({
     pluginName,

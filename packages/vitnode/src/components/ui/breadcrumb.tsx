@@ -237,6 +237,7 @@ const Overflow = ({ items }: Pick<TrailProps, "items">) => {
       </Tooltip>
       <DropdownMenuContent className="w-max max-w-[min(20rem,var(--available-width))]">
         {items.map((item, index) => (
+          // react-doctor-disable-next-line react-doctor/no-array-index-as-key
           <DropdownMenuItem
             disabled={item.href === undefined && !item.onClick}
             // A level can repeat the name and destination of its parent.
@@ -245,6 +246,8 @@ const Overflow = ({ items }: Pick<TrailProps, "items">) => {
             nativeButton={item.href === undefined}
             render={
               item.href !== undefined ? (
+                // `DropdownMenuItem` puts its children inside the link.
+                // react-doctor-disable-next-line react-doctor/anchor-has-content
                 <a href={item.href} onClick={item.onClick} />
               ) : (
                 <button onClick={item.onClick} type="button" />
@@ -327,8 +330,11 @@ const BreadcrumbTrail = ({
         const last = index === visible.length - 1;
         return (
           // Each position is a fixed level. The menu stays mounted as the trail changes.
-          // oxlint-disable-next-line react/no-array-index-key
-          <React.Fragment key={index}>
+          // react-doctor-disable-next-line react-doctor/no-array-index-as-key
+          <React.Fragment
+            // oxlint-disable-next-line react/no-array-index-key
+            key={index}
+          >
             {index === 1 && hidden.length > 0 && (
               <>
                 {divider}

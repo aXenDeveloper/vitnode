@@ -58,10 +58,6 @@ export const useQuickAskReview = ({
   const t = useTranslations("core.global.ai_assist.quick_ask");
   const [applied, setApplied] = React.useState<Applied | null>(null);
 
-  const reset = React.useCallback(() => {
-    setApplied(null);
-  }, []);
-
   const highlight = (
     range: null | QuickAskRange,
     look: "flash" | "plain" | "pulse" = "plain",
@@ -163,7 +159,6 @@ export const useQuickAskReview = ({
       quickAsk.close();
       editor.commands.focus();
     },
-    reset,
     swap: (target: Applied["showing"]) => {
       if (!applied || applied.showing === target) return;
       if (show(applied, target)) setApplied({ ...applied, showing: target });

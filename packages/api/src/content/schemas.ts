@@ -51,7 +51,7 @@ import {
 } from "./const";
 import { DISABLED_PUBLIC_WRITE } from "./define-public-write";
 import { zodContentFileDescriptor } from "./files";
-import { contentIdSchema, parseContentId } from "./ids";
+import { CONTENT_SERIAL_MAX, contentIdSchema, parseContentId } from "./ids";
 import {
   contentLocalizationDisabled,
   partitionContentFields,
@@ -565,12 +565,19 @@ export const contentFieldUpdateSchema = (
     ? undefined
     : (updateShape(fields, [name])[name] as z.ZodType);
 
+/** A serial id from a path or query string; Postgres errors on anything else. */
+const serialIdParamSchema = z.coerce
+  .number()
+  .int()
+  .positive()
+  .max(CONTENT_SERIAL_MAX);
+
 const relationFilterIdSchema = (
   fieldValue: ContentFieldDescriptor,
   owner: ContentIdStrategy,
 ): z.ZodType => {
   const strategy = relationStrategyNow(fieldValue, owner);
-  if (strategy === "serial") return z.coerce.number();
+  if (strategy === "serial") return serialIdParamSchema;
 
   return z.string().transform((value, ctx) => {
     const parsed = parseContentId(
@@ -599,7 +606,7 @@ const filterShape = (
           case "boolean":
             return [name, z.enum(["true", "false"]).optional()];
           case "container":
-            return [name, z.coerce.number().int().positive().optional()];
+            return [name, serialIdParamSchema.optional()];
           case "enum":
             return [name, z.enum(fieldValue.values).optional()];
           case "number":
@@ -609,7 +616,7 @@ const filterShape = (
             const id =
               fieldValue.kind === "relation"
                 ? relationFilterIdSchema(fieldValue, owner)
-                : z.coerce.number();
+                : serialIdParamSchema;
 
             // Arrives from the query string as one identifier, `?categories=7`,
             // and becomes the `{ contains }` object the query builder branches
@@ -855,7 +862,7 @@ const contentTagsWriteShape = (
     : {};
 
 const idParamSchema = (strategy: ContentIdStrategy): z.ZodType =>
-  strategy === "serial" ? z.coerce.number() : contentIdSchema(strategy);
+  strategy === "serial" ? serialIdParamSchema : contentIdSchema(strategy);
 
 const buildTranslationSchemas = <TDefinition>({
   admin,

@@ -38,11 +38,9 @@ import {
   writeContentAsAdmin,
 } from "./author-standing";
 import { contentEditorialEffects } from "./editorial-effects";
-import { emitContentEvent } from "./emit";
 import { contentFileFields } from "./files";
 import { withHttpErrors } from "./http-errors";
 import { commitContentDrafts } from "./live-store";
-import { contentPublicStateOf } from "./page-cache";
 import {
   contentIdentifier,
   jsonBody,
@@ -50,9 +48,9 @@ import {
   plainOutcome,
   readJson,
 } from "./route-helpers";
-import { syncContentRecordSearch } from "./search-sync";
 import { contentTranslationEffects } from "./translation-effects";
 import { withTranslationHttpErrors } from "./translation-http-errors";
+import { contentPlainWriteEffects } from "./write-effects";
 
 /** One language's half of a submitted form, after validation. */
 interface TranslationEntry {
@@ -213,11 +211,6 @@ export const buildContentLocalizedAdminRoutes = <
     );
   };
 
-  /**
-   * The shared half of a composite write, inside the caller's transaction: the
-   * editorial service writes a revision and enforces the version, the plain one
-   * does neither.
-   */
   const editorialService = (c: Context) => {
     const build = model.editorialService;
     if (!build) {
@@ -231,8 +224,8 @@ export const buildContentLocalizedAdminRoutes = <
 
   /**
    * The effects one shared write owes, once its transaction has committed:
-   * `contentEditorialEffects` for an editorial content type, and the plain
-   * event/index pair for one without.
+   * `contentEditorialEffects` for an editorial content type and
+   * `contentPlainWriteEffects` for one without.
    */
   const announceShared = async (
     c: Context,
@@ -250,30 +243,7 @@ export const buildContentLocalizedAdminRoutes = <
       return;
     }
 
-    const id = requireContentId(
-      definition.idStrategy,
-      (row as { id: unknown }).id,
-      definition.id,
-    );
-
-    await emitContentEvent(
-      c,
-      definition,
-      operation === "create" ? "created" : "updated",
-      operation === "create"
-        ? { contentId: id }
-        : { changedFields: [...changedFields], contentId: id },
-      {
-        pluginId,
-        // A create or an edit moves no publication state, so the row says both.
-        publicState: contentPublicStateOf(
-          definition,
-          operation === "create" ? null : row,
-          row,
-        ),
-      },
-    );
-    await syncContentRecordSearch(c, model, {
+    await contentPlainWriteEffects(c, model, {
       changedFields: [...changedFields],
       operation,
       pluginId,
@@ -345,6 +315,8 @@ export const buildContentLocalizedAdminRoutes = <
                   const written: ContentTranslationEditorialOutcome<TDefinition>[] =
                     [];
                   for (const entry of ordered) {
+                    // One transaction: its connection runs one statement at a time.
+                    // react-doctor-disable-next-line react-doctor/async-await-in-loop
                     const translated = await writeTranslation(
                       c,
                       requireContentId(
@@ -369,6 +341,8 @@ export const buildContentLocalizedAdminRoutes = <
       // back.
       await announceShared(c, result.outcome, result.row, "create", []);
       for (const written of result.written) {
+        // One language after another, so listeners hear them in order.
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop
         await contentTranslationEffects(c, definition, written, {
           model,
           pluginId,
@@ -458,6 +432,8 @@ export const buildContentLocalizedAdminRoutes = <
                   const written: ContentTranslationEditorialOutcome<TDefinition>[] =
                     [];
                   for (const entry of entries) {
+                    // One transaction: its connection runs one statement at a time.
+                    // react-doctor-disable-next-line react-doctor/async-await-in-loop
                     const translated = await writeTranslation(c, id, entry, tx);
                     if (translated) written.push(translated);
                   }
@@ -496,6 +472,8 @@ export const buildContentLocalizedAdminRoutes = <
         );
       }
       for (const written of result.written) {
+        // One language after another, so listeners hear them in order.
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop
         await contentTranslationEffects(c, definition, written, {
           model,
           pluginId,

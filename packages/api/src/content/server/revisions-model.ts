@@ -196,7 +196,7 @@ export const createContentRevisionsModel = <
         .orderBy(desc(core_content_revisions.version))
         .limit(1);
 
-      return row ? row : null;
+      return row ?? null;
     },
 
     list: async (itemId, { cursor, limit } = {}) => {

@@ -24,11 +24,16 @@ const fetchesOf = (queryClient: QueryClient) =>
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("loadMiddlewareConfig", () => {
   it("asks the API again instead of trusting a cached fallback", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Promise.reject(new TypeError("offline"))),
+    );
     const queryClient = seeded(UNKNOWN_MIDDLEWARE_CONFIG);
 
     await loadMiddlewareConfig(queryClient);

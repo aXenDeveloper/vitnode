@@ -26,9 +26,9 @@ import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 
 | Who | May |
 | --- | --- |
-| Moderator with **Close and reopen** (`can_close`) | Close and reopen any record, in the forums (containers) the grant covers |
+| Moderator with **Close and reopen topics** (`can_close`) | Close and reopen any record, in the forums (containers) the grant covers |
 | The author | Close their own record when one of their roles has **Allow closing own content** (off by default). They may reopen only what they closed, never what a moderator closed. When a moderator closes a record its author already closed, it counts as closed by the moderator |
-| Moderator with **Comment in closed** (`can_comment_closed`) | Keep commenting and replying under a closed record |
+| Moderator with **Comment in closed topics** (`can_comment_closed`) | Keep commenting and replying under a closed record |
 | Everyone else | Read the thread; new comments and replies are refused |
 
 Both moderator permissions appear for the content type in **AdminCP → Staff → Moderators**, scoped like its other permissions. The role switch is on the **Posting** tab of **AdminCP → Core → Members → Roles**; see [Roles](/docs/dev/working-with-users/roles#editing-own-content).

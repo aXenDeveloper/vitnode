@@ -8,6 +8,10 @@ import {
   UserIcon,
 } from "@phosphor-icons/react/ssr";
 
+import { userProfileHref } from "@/components/user-profile-href";
+
+export { userProfileHref };
+
 export interface UserHeaderUser {
   avatarColor: string;
   avatarUrl?: null | string;
@@ -32,15 +36,12 @@ export const USER_HEADER_HREF = {
   signUp: "/register",
 } as const;
 
-export const userProfileHref = (nameCode: string): string =>
-  `/users/${encodeURIComponent(nameCode)}`;
-
 /** One item in the user menu; `key` is also its `core.global.user_bar` message key. */
 export interface UserHeaderMenuItem {
   href: string;
   Icon: PhosphorIcon;
   key: UserHeaderMenuItemKey;
-  /** Opens in a new tab, as the AdminCP link always has. */
+  /** Opens in a new tab. */
   newTab?: boolean;
 }
 

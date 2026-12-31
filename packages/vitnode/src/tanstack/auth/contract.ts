@@ -65,7 +65,7 @@ const ssoCallbackAttempt = {
 export const ssoCallbackInputSchema = z.union([
   z.object({
     ...ssoCallbackAttempt,
-    code: z.string().min(1).max(2048),
+    code: z.string().min(1).max(4096),
     /** The profile a `form_post` provider (Apple) sent on a first authorization. */
     user: z.string().max(2048).optional(),
   }),

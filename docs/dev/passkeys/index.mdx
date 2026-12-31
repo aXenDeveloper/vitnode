@@ -166,6 +166,7 @@ On sign-in, the user comes **only** from the stored credential; anything else th
 | Session                      | `SessionModel.createSessionByUserId()`, as for a password, sets `vitnode_auth` on the current device. It **never** creates an AdminCP session; the AdminCP has [its own flow](/docs/dev/passkeys/admincp) |
 | Two-factor                   | A passkey counts as [two-factor sign-in](/docs/dev/working-with-users/two-factor). With [`authorization.twoFactor.passkeysCount`](/docs/dev/working-with-users/two-factor-policy#let-passkeys-count) set to `false`, both sign-in routes answer `401 mfa_required` for a member with an authenticator app |
 | Adding or removing           | Members with two-factor sign-in [confirm it's them](/docs/dev/working-with-users/confirm-identity) first, and every change sends a [security alert](/docs/dev/notifications/security-alerts) |
+| Recent sign-in               | Members can only **add** a passkey within an hour of signing in (`403 reauthentication_required`) |
 | Staff enrollment             | Accounts with AdminCP access can only **add** a passkey while an AdminCP session for the same user is open in that browser (`403 admin_session_required`) |
 | Last sign-in method          | The last passkey can't be removed unless the account has a password (while [password sign-in](/docs/dev/advanced/auth#turning-off-password-sign-in) is on) or a linked SSO provider. The check locks the user row |
 
@@ -176,8 +177,8 @@ On the client, `usePasskeySignInAction` clears identity-specific caches (AdminCP
 | Event                  | Payload                       | Fires when                 |
 | ---------------------- | ----------------------------- | -------------------------- |
 | `user.passkey.created` | `{ passkeyId, userId }`       | A member adds a passkey    |
-| `user.passkey.updated` | `{ passkeyId, userId, name }` | A member renames a passkey |
-| `user.passkey.deleted` | `{ passkeyId, userId }`       | A member removes a passkey |
+| `user.passkey.updated` | `{ passkeyId, userId, name }` | A member or staff renames a passkey |
+| `user.passkey.deleted` | `{ passkeyId, userId }`       | A member or staff removes a passkey |
 
 See [Built-in events](/docs/dev/events/built-in-events/users-and-roles#user-events) for how to listen to them.
 
@@ -198,7 +199,7 @@ In development, the API console logs why a ceremony failed; the browser gets onl
 
 | You see                                          | Likely cause                                                                                |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------- |
-| No passkey button on `/login`                    | Passkeys disabled, or the derived config was invalid. Check the boot log                    |
+| No passkey button on `/login`                    | `authorization.passkeys` is missing or `false`. An invalid config stops the API from starting instead |
 | "The RP ID is neither ... nor a parent domain"   | `rpId` doesn't match the hostname of an origin                                              |
 | Browser error "invalid domain" / `SecurityError` | The page's hostname isn't the RP ID or a subdomain of it, or the page isn't HTTPS/localhost |
 | "Sign-in request expired"                        | The five-minute challenge expired, or the cookie was blocked. Start again                   |

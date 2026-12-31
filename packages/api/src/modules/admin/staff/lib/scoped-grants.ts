@@ -108,13 +108,15 @@ export const sanitizeStaffGrants = async (
     for (const id of grant.scope.ids) ids.add(id);
     selectedByFamily.set(grant.scope.family, ids);
   }
-  for (const [family, ids] of selectedByFamily) {
-    const scope = findModerationScope(registry, family);
-    const found = new Set(
-      scope
-        ? (await scope.definition.find(c, [...ids])).map(item => item.id)
-        : [],
-    );
+  const foundByFamily = await Promise.all(
+    [...selectedByFamily].map(async ([family, ids]) => {
+      const scope = findModerationScope(registry, family);
+      const resources = await scope?.definition.find(c, [...ids]);
+
+      return [family, new Set(resources?.map(item => item.id))] as const;
+    }),
+  );
+  for (const [family, found] of foundByFamily) {
     for (const [key, grant] of granted) {
       if (grant.scope?.mode !== "selected" || grant.scope.family !== family) {
         continue;

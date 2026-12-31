@@ -50,7 +50,7 @@ Each item gets one score, made of three signals:
 
 Points fade with a 7-day half-life: a click from today is worth 3, the same click a week later 1.5.
 
-With [Redis](/docs/dev/cache) configured, VitNode ignores a repeat view or click from the same viewer within 30 minutes. It tells viewers apart by user id, or by a hash of the IP address for guests. Without Redis every request counts, so one person refreshing can push their own post to the top. Set up Redis before you trust the ranking on a public site.
+VitNode ignores a repeat view or click from the same viewer within 30 minutes. It tells viewers apart by user id, or by a hash of the IP address for guests. Without [Redis](/docs/dev/advanced/redis), each API process keeps its own window in memory, so a repeat counts again after a restart or on another instance.
 
 Scores live in `core_search_popularity`, one row per item. Deleting an item removes its row. Rebuilding the search index keeps every score and never counts comments again.
 

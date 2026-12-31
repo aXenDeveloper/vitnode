@@ -176,11 +176,8 @@ export const readTableSearch = (search: TableSearch): string =>
   copy(search).get("search") ?? "";
 
 /**
- * Searches for `value`, or stops searching when it is too short.
- *
- * The page is deliberately *not* reset. It never has been, and the table reads
- * a cursor the API hands back rather than a page number, so a stale one is
- * corrected by the next response instead of being guessed at here.
+ * Searches for `value`, or stops searching when it is too short. A changed
+ * term returns to the first page and keeps `first` as the page size.
  */
 export const withTableSearch = (search: TableSearch, value: string): string => {
   const params = copy(search);
@@ -189,6 +186,12 @@ export const withTableSearch = (search: TableSearch, value: string): string => {
     params.set("search", value);
   } else {
     params.delete("search");
+  }
+
+  if (readTableSearch(params) !== readTableSearch(search)) {
+    params.delete(CURSOR);
+    params.delete(LAST);
+    params.delete(PAGE);
   }
 
   return params.toString();

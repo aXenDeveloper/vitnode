@@ -57,15 +57,16 @@ describe("contentTableContract", () => {
 
 describe("contentFilterableFields", () => {
   it("names the filterable kinds and nothing else", () => {
-    const names = contentFilterableFields(articles);
-
-    expect(names).toContain("title");
-    expect(names).toContain("views");
-    expect(names).toContain("featured");
-    expect(names).toContain("tone");
-    // A textarea has no equality filter - the query builder does not branch on
-    // one, so a `?body=` would be carried in the URL and ignored by the API.
-    expect(names).not.toContain("body");
+    // No `body`: a textarea has no equality filter - the query builder does not
+    // branch on one, so a `?body=` would be carried in the URL and ignored by
+    // the API.
+    expect(contentFilterableFields(articles)).toEqual([
+      "featured",
+      "status",
+      "title",
+      "tone",
+      "views",
+    ]);
   });
 
   it("adds status for a content type with publication, and only then", () => {

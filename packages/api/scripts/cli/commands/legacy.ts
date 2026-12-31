@@ -9,8 +9,8 @@ import { generateAppRegistries } from "../plugins/registries";
 
 /**
  * `vitnode db:prepare` - generate, apply, seed: the bootstrap a `dev` script
- * gates on. Unchanged to the step; only its output goes through the CLI's UI
- * and its failure through the CLI's error boundary.
+ * gates on. Its output goes through the CLI's UI and its failure through the
+ * CLI's error boundary.
  */
 export const runDbPrepareCommand = async (
   { cwd, ui }: CommandContext,

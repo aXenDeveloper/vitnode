@@ -334,7 +334,6 @@ describe("publicApi", () => {
     });
 
     it("projects a relation as an identifier and nothing else", () => {
-      // `shape[...]` is typed as the base interface, without `safeParse`.
       const row = {
         category: { id: 3 },
         excerpt: null,

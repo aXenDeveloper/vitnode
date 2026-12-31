@@ -184,8 +184,8 @@ export const projectContainerDrop = ({
 
   const moved = arrayMove([...visible], from, to);
   const active = visible[from];
-  const previous = moved[to - 1] as AdminContentContainer | undefined;
-  const next = moved[to + 1] as AdminContentContainer | undefined;
+  const previous: AdminContentContainer | undefined = moved[to - 1];
+  const next: AdminContentContainer | undefined = moved[to + 1];
 
   const projected =
     active.depth + Math.round(offsetLeft / CONTAINER_INDENTATION_PX);

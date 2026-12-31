@@ -292,7 +292,10 @@ export const useConfirmSsoEmailAction = (providerId: string) => {
   return async (token: string): Promise<SSOConfirmEmailResult> => {
     const result = await confirmSsoEmailInBrowser({ providerId, token });
 
-    if (result.ok) await refreshIdentity(queryClient);
+    if (result.ok) {
+      rememberSignInMethod(ssoSignInMethod(providerId));
+      await refreshIdentity(queryClient);
+    }
 
     return result;
   };

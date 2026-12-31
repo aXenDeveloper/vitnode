@@ -1,11 +1,12 @@
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
+import { resolveSpecifier, runtimeImports } from "@/tests/import-graph";
+
 const here = dirname(fileURLToPath(import.meta.url));
 const packageRoot = resolve(here, "../../..");
-const srcRoot = resolve(here, "../..");
 
 /** Modules a browser cannot load: the explicit server fetcher and its barrel. */
 const SERVER_ONLY_MODULES = ["@/lib/fetcher"];
@@ -16,41 +17,6 @@ const isForbidden = (specifier: string): boolean => {
   if (specifier.startsWith(ALLOWED_PREFIX)) return false;
 
   return SERVER_ONLY_MODULES.includes(specifier);
-};
-
-/** The specifier a `from "..."` resolves to, or `null` when it leaves the package. */
-const resolveSpecifier = (specifier: string, from: string): null | string => {
-  let base: string;
-
-  if (specifier.startsWith("@/")) base = join(srcRoot, specifier.slice(2));
-  else if (specifier.startsWith(".")) base = resolve(dirname(from), specifier);
-  else return null;
-
-  for (const suffix of [".ts", ".tsx", "/index.ts", "/index.tsx"]) {
-    const candidate = base + suffix;
-    if (existsSync(candidate) && statSync(candidate).isFile()) return candidate;
-  }
-
-  return existsSync(base) && statSync(base).isFile() ? base : null;
-};
-
-/**
- * Every specifier a file imports at runtime. `import type` statements are
- * stripped first: they are erased at compile time.
- */
-const runtimeImports = (path: string): string[] => {
-  const source = readFileSync(path, "utf8").replace(
-    /(?:^|\n)\s*(?:import|export)\s+type\s[\s\S]*?\sfrom\s*["'][^"']+["']/g,
-    "\n",
-  );
-
-  return [
-    ...source.matchAll(
-      /(?:^|[^\w$.])from\s*["']([^"']+)["']|import\s*\(\s*["']([^"']+)["']|(?:^|[\n;}])\s*import\s*["']([^"']+)["']/g,
-    ),
-  ]
-    .map(match => match[1] ?? match[2] ?? match[3])
-    .filter((specifier): specifier is string => Boolean(specifier));
 };
 
 /**
@@ -84,7 +50,7 @@ const forbiddenChain = (entry: string): null | string[] => {
   return null;
 };
 
-/** Every `tanstack/admin/<name>` directory - one per migrated AdminCP screen. */
+/** Every `tanstack/admin/<name>` directory - one per AdminCP screen. */
 const allScreens = readdirSync(here)
   .filter(name => statSync(join(here, name)).isDirectory())
   .filter(name => existsSync(join(here, name, "index.ts")))

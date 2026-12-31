@@ -92,14 +92,9 @@ describe("warnAboutContentPreviewConfig", () => {
     );
   });
 
-  it.each([
-    ["production", "phase-production-server"],
-    ["a production build", "phase-production-build"],
-    ["development", ""],
-  ])("never throws, including in %s", (_, phase) => {
+  it.each(["production", "development"])("never throws in %s", environment => {
     const warn = spyOnWarn();
-    vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("NEXT_PHASE", phase);
+    vi.stubEnv("NODE_ENV", environment);
     vi.stubEnv("VITNODE_WEB_URL", "not a url");
 
     expect(() =>

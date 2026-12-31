@@ -48,32 +48,37 @@ export const ContentTranslationForm = ({
   const { data } = useSuspenseQuery(options);
   const canManage = useAdminStaffPermission(ADMIN_AI_PERMISSIONS.manage);
   const codes = data.languages.map(language => language.code);
+  const installed = new Set(codes);
   const { stats } = data;
 
-  const formSchema = z.object({
-    enabled: z.boolean().default(data.enabled),
-    locales: z
-      .array(z.string())
-      .min(1)
-      .default(data.locales.filter(code => codes.includes(code))),
-    monthlyBudgetUsd: z
-      .number()
-      .min(0)
-      .nullable()
-      .default(fromAiDecimal(data.monthlyBudgetUsd)),
-    userHourlyLimit: z
-      .number()
-      .int()
-      .min(1)
-      .max(10_000)
-      .default(data.userHourlyLimit),
-    retentionDays: z
-      .number()
-      .int()
-      .min(1)
-      .max(3650)
-      .default(data.retentionDays),
-  });
+  const formSchema = z
+    .object({
+      enabled: z.boolean().default(data.enabled),
+      locales: z
+        .array(z.string())
+        .default(data.locales.filter(code => installed.has(code))),
+      monthlyBudgetUsd: z
+        .number()
+        .min(0)
+        .nullable()
+        .default(fromAiDecimal(data.monthlyBudgetUsd)),
+      userHourlyLimit: z
+        .number()
+        .int()
+        .min(1)
+        .max(10_000)
+        .default(data.userHourlyLimit),
+      retentionDays: z
+        .number()
+        .int()
+        .min(1)
+        .max(3650)
+        .default(data.retentionDays),
+    })
+    .refine(values => !values.enabled || values.locales.length > 0, {
+      message: t("locales.required"),
+      path: ["locales"],
+    });
 
   const usage = [
     ["usage.spent", formatAiUsd(stats.spentUsd, locale)],

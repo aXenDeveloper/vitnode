@@ -70,9 +70,9 @@ export const postCommentsQueryOptions = (articleId: number) =>
  */
 export const usePostComments = (articleId: number, canComment = true) =>
   useContentComments({
+    ...postCommentsThread(articleId),
     // Every category of the article has to allow comments; the server checks
     // again when one is posted.
-    ...postCommentsThread(articleId),
     allowed: canComment,
     autoTranslate: postCommentAutoTranslateItem,
     maxDepth: BLOG_COMMENT_MAX_DEPTH,

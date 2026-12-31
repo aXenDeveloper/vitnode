@@ -119,8 +119,11 @@ function parseEntity(name: string, input: unknown) {
     "details",
     "create",
     "edit",
+    "mine",
   ]);
-  const writes = pages?.split(",").some(p => p === "create" || p === "edit");
+  const writes = pages
+    ?.split(",")
+    .some(p => p === "create" || p === "edit" || p === "mine");
   if (
     (flags.publicWrite === false && (writes || flags.approval)) ||
     (flags.ownership === false &&

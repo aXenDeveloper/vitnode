@@ -43,6 +43,7 @@ import { plural } from "../ui/format";
 
 export interface GenerateCommonOptions extends OutputOptions {
   dryRun?: boolean;
+  summary?: boolean;
   project?: string;
 }
 
@@ -279,7 +280,7 @@ const renderChanges = (
 const finish = async (
   context: CommandContext,
   ctx: GenerateContext,
-  { dryRun }: GenerateCommonOptions,
+  { dryRun, summary }: GenerateCommonOptions,
   next: (ui: Ui) => void,
 ): Promise<number> => {
   const { ui } = context;
@@ -304,6 +305,17 @@ const finish = async (
 
   if (formatting.skipped !== undefined) {
     ctx.notes.push(`Generated code was not formatted: ${formatting.skipped}.`);
+  }
+
+  if (summary) {
+    for (const change of changes) {
+      ui.line(`${change.kind} ${change.path}`);
+    }
+    for (const warning of ctx.warnings) ui.warning(warning);
+    for (const note of ctx.notes) ui.note(note);
+    ui.note("Preview only. Nothing was written.");
+
+    return EXIT_CODE.ok;
   }
 
   ui.keyValue([
@@ -351,7 +363,9 @@ const start = async (
   title: string,
   options: GenerateCommonOptions,
 ): Promise<GenerateContext> => {
-  context.ui.header(options.dryRun ? `${title} (dry run)` : title);
+  if (!options.summary) {
+    context.ui.header(options.dryRun ? `${title} (dry run)` : title);
+  }
 
   const project: GeneratorProject = await resolveGeneratorProject({
     cwd: context.cwd,
@@ -591,7 +605,10 @@ export const runGenerateRouteCommand = async (
   const modulePath = withAdmin(segments.slice(0, -1), options.admin);
   const idType = parseIdType(options.idType);
 
+  // Prompts: one question at a time.
+  // react-doctor-disable-next-line react-doctor/async-parallel
   const ctx = await start(context, "Generate a route", options);
+  // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
   const method = await pickMethod(context, name, options.method);
   const path = await pickPath(context, name, options.path);
   const isAdmin = isAdminApiPath(`${modulePath.join("/")}${path}`);
@@ -886,7 +903,7 @@ const runContentResource = async (
 
   return finish(context, ctx, options, ui => {
     ui.note(
-      `${result.contentTypeId} is administrative only: staff manage it at /admin/content/${result.adminPath}. It has no public API, member writes or publication workflow.`,
+      `${result.contentTypeId} is administrative only: staff manage it at /admin/${result.adminPath}. It has no public API, member writes or publication workflow.`,
     );
     ui.note(
       `The Content Engine serves its staff routes at ${mountPath(ctx.project, "/admin/content/...")} and guards them with ${result.permissionModule}.can_view, can_create, can_edit and can_delete.`,

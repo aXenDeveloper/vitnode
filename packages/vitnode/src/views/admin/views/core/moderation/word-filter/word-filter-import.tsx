@@ -35,7 +35,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 import type { AdminWordFilter, AdminWordFilterInput } from "./word-filter-api";
-import type { WordFilterImportStatus } from "./word-filter-io";
+import type {
+  WordFilterImportFormat,
+  WordFilterImportRow,
+  WordFilterImportStatus,
+} from "./word-filter-io";
 
 import { ACTION_ICON, ACTION_TONE } from "./word-filter-action";
 import { parseWordFilterImport } from "./word-filter-io";
@@ -61,6 +65,213 @@ export interface WordFilterImportProps {
   }) => Promise<boolean>;
 }
 
+/** Where the lines come from: typed, pasted, dropped or picked as a file. */
+const ImportSource = ({
+  format,
+  onTextChange,
+  text,
+}: {
+  format: WordFilterImportFormat;
+  onTextChange: (text: string) => void;
+  text: string;
+}) => {
+  const t = useTranslations("admin.moderation.word_filter");
+  const fileRef = React.useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = React.useState(false);
+
+  const readFile = async (file: File) => {
+    onTextChange(await file.text());
+  };
+
+  return (
+    <div
+      className={cn(
+        "flex flex-col gap-2 rounded-lg transition-[box-shadow] duration-150",
+        dragging && "ring-primary ring-offset-background ring-2 ring-offset-2",
+      )}
+      onDragLeave={() => {
+        setDragging(false);
+      }}
+      onDragOver={event => {
+        event.preventDefault();
+        setDragging(true);
+      }}
+      onDrop={event => {
+        event.preventDefault();
+        setDragging(false);
+        const file = event.dataTransfer.files[0];
+        if (file) void readFile(file);
+      }}
+    >
+      <Textarea
+        aria-label={t("import.label")}
+        className="field-sizing-fixed h-32 font-mono"
+        onChange={event => {
+          onTextChange(event.target.value);
+        }}
+        placeholder={"casino*\nbuy followers\nfree robux"}
+        spellCheck={false}
+        value={text}
+      />
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          onClick={() => fileRef.current?.click()}
+          size="sm"
+          variant="outline"
+        >
+          <FileArrowUpIcon aria-hidden="true" weight="duotone" />
+          {t("import.choose_file")}
+        </Button>
+        <input
+          accept=".csv,.json,.txt,text/plain,text/csv,application/json"
+          hidden
+          onChange={event => {
+            const file = event.target.files?.[0];
+            if (file) void readFile(file);
+            event.target.value = "";
+          }}
+          ref={fileRef}
+          type="file"
+        />
+        <span className="text-muted-foreground text-xs">
+          {t("import.drop_hint")}
+        </span>
+        {text.trim() === "" ? null : (
+          <Badge className="ms-auto" variant="outline">
+            {format === "lines" ? "TXT" : format.toUpperCase()}
+          </Badge>
+        )}
+      </div>
+    </div>
+  );
+};
+
+/** The action and match type of every line that names none. */
+const ImportDefaults = ({
+  action,
+  match,
+  onActionChange,
+  onMatchChange,
+}: {
+  action: FilterAction;
+  match: FilterMatch;
+  onActionChange: (action: FilterAction) => void;
+  onMatchChange: (match: FilterMatch) => void;
+}) => {
+  const t = useTranslations("admin.moderation.word_filter");
+
+  return (
+    <div className="bg-muted/40 flex flex-col gap-2 rounded-lg p-3">
+      <span className="text-muted-foreground text-xs font-medium">
+        {t("import.defaults")}
+      </span>
+      <div className="flex flex-wrap items-center gap-2">
+        <ToggleGroup
+          aria-label={t("form.action")}
+          className="max-w-full flex-wrap"
+          onValueChange={next => {
+            if (next[0]) onActionChange(next[0] as FilterAction);
+          }}
+          size="sm"
+          value={[action]}
+        >
+          {FILTER_ACTIONS.map(value => {
+            const Icon = ACTION_ICON[value];
+
+            return (
+              <ToggleGroupItem key={value} value={value}>
+                <Icon aria-hidden="true" weight="duotone" />
+                {t(`action_short.${value}`)}
+              </ToggleGroupItem>
+            );
+          })}
+        </ToggleGroup>
+        <ToggleGroup
+          aria-label={t("form.match")}
+          className="max-w-full flex-wrap"
+          onValueChange={next => {
+            if (next[0]) onMatchChange(next[0] as FilterMatch);
+          }}
+          size="sm"
+          value={[match]}
+        >
+          {FILTER_MATCH.map(value => (
+            <ToggleGroupItem key={value} value={value}>
+              {t(`match.${value}`)}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      </div>
+    </div>
+  );
+};
+
+const ImportPreviewList = ({
+  overwrite,
+  rows,
+}: {
+  overwrite: boolean;
+  rows: readonly WordFilterImportRow[];
+}) => {
+  const t = useTranslations("admin.moderation.word_filter");
+
+  return (
+    <ul className="ring-foreground/10 h-56 divide-y overflow-y-auto rounded-lg ring-1">
+      {rows.map(row => {
+        const Icon = ACTION_ICON[row.input.action];
+        const counts = row.status === "new" || row.status === "exists";
+
+        return (
+          <li
+            className="flex min-w-0 items-center gap-3 px-3 py-2"
+            key={`${row.line}-${row.input.pattern}`}
+          >
+            <span className="text-muted-foreground w-6 shrink-0 text-end text-xs tabular-nums">
+              {row.line}
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span
+                className={cn(
+                  "truncate font-mono text-sm",
+                  row.status === "invalid" && "text-muted-foreground",
+                )}
+              >
+                {row.input.pattern || "—"}
+              </span>
+              {row.status === "new" && row.normalized ? (
+                <span className="text-muted-foreground truncate font-mono text-xs">
+                  {t("import.saved_as", { pattern: row.normalized })}
+                </span>
+              ) : null}
+            </span>
+            {counts ? (
+              <Badge
+                className="hidden sm:inline-flex"
+                variant={ACTION_TONE[row.input.action]}
+              >
+                <Icon
+                  aria-hidden="true"
+                  data-icon="inline-start"
+                  weight="duotone"
+                />
+                {t(`action.${row.input.action}`)}
+              </Badge>
+            ) : null}
+            <Badge
+              className="w-24 justify-center"
+              variant={STATUS_TONE[row.status]}
+            >
+              {row.status === "exists" && overwrite
+                ? t("import.status.update")
+                : t(`import.status.${row.status}`)}
+            </Badge>
+          </li>
+        );
+      })}
+    </ul>
+  );
+};
+
 /**
  * The body of the Import dialog: paste or drop a CSV, JSON or plain list,
  * preview what each line becomes, import with Undo.
@@ -72,13 +283,11 @@ export const WordFilterImport = ({
   onUndo,
 }: WordFilterImportProps) => {
   const t = useTranslations("admin.moderation.word_filter");
-  const fileRef = React.useRef<HTMLInputElement>(null);
   const overwriteId = React.useId();
   const [text, setText] = React.useState("");
   const [action, setAction] = React.useState<FilterAction>("replace");
   const [match, setMatch] = React.useState<FilterMatch>("word");
   const [overwrite, setOverwrite] = React.useState(false);
-  const [dragging, setDragging] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
 
   const { format, rows } = React.useMemo(
@@ -93,10 +302,6 @@ export const WordFilterImport = ({
   const total = fresh + (overwrite ? existing : 0);
   const overLimit = filters.length + fresh > WORD_FILTER_LIMITS.maxFilters;
 
-  const readFile = async (file: File) => {
-    setText(await file.text());
-  };
-
   const submit = async () => {
     setSaving(true);
     const result = await onImport({
@@ -104,8 +309,9 @@ export const WordFilterImport = ({
         .filter(row => row.status === "new" || row.status === "exists")
         .map(row => row.input),
       overwrite,
+    }).finally(() => {
+      setSaving(false);
     });
-    setSaving(false);
 
     if ("error" in result) {
       toast.error(t("import.error"), {
@@ -154,109 +360,14 @@ export const WordFilterImport = ({
       </DialogHeader>
 
       <div className="flex min-w-0 flex-col gap-4">
-        <div
-          className={cn(
-            "flex flex-col gap-2 rounded-lg transition-[box-shadow] duration-150",
-            dragging &&
-              "ring-primary ring-offset-background ring-2 ring-offset-2",
-          )}
-          onDragLeave={() => {
-            setDragging(false);
-          }}
-          onDragOver={event => {
-            event.preventDefault();
-            setDragging(true);
-          }}
-          onDrop={event => {
-            event.preventDefault();
-            setDragging(false);
-            const file = event.dataTransfer.files[0];
-            if (file) void readFile(file);
-          }}
-        >
-          <Textarea
-            aria-label={t("import.label")}
-            className="field-sizing-fixed h-32 font-mono"
-            onChange={event => {
-              setText(event.target.value);
-            }}
-            placeholder={"casino*\nbuy followers\nfree robux"}
-            spellCheck={false}
-            value={text}
-          />
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              onClick={() => fileRef.current?.click()}
-              size="sm"
-              variant="outline"
-            >
-              <FileArrowUpIcon aria-hidden="true" weight="duotone" />
-              {t("import.choose_file")}
-            </Button>
-            <input
-              accept=".csv,.json,.txt,text/plain,text/csv,application/json"
-              hidden
-              onChange={event => {
-                const file = event.target.files?.[0];
-                if (file) void readFile(file);
-                event.target.value = "";
-              }}
-              ref={fileRef}
-              type="file"
-            />
-            <span className="text-muted-foreground text-xs">
-              {t("import.drop_hint")}
-            </span>
-            {text.trim() === "" ? null : (
-              <Badge className="ms-auto" variant="outline">
-                {format === "lines" ? "TXT" : format.toUpperCase()}
-              </Badge>
-            )}
-          </div>
-        </div>
+        <ImportSource format={format} onTextChange={setText} text={text} />
 
-        <div className="bg-muted/40 flex flex-col gap-2 rounded-lg p-3">
-          <span className="text-muted-foreground text-xs font-medium">
-            {t("import.defaults")}
-          </span>
-          <div className="flex flex-wrap items-center gap-2">
-            <ToggleGroup
-              aria-label={t("form.action")}
-              className="max-w-full flex-wrap"
-              onValueChange={next => {
-                if (next[0]) setAction(next[0] as FilterAction);
-              }}
-              size="sm"
-              value={[action]}
-            >
-              {FILTER_ACTIONS.map(value => {
-                const Icon = ACTION_ICON[value];
-
-                return (
-                  <ToggleGroupItem key={value} value={value}>
-                    <Icon aria-hidden="true" weight="duotone" />
-                    {t(`action_short.${value}`)}
-                  </ToggleGroupItem>
-                );
-              })}
-            </ToggleGroup>
-            <ToggleGroup
-              aria-label={t("form.match")}
-              className="max-w-full flex-wrap"
-              onValueChange={next => {
-                if (next[0]) setMatch(next[0] as FilterMatch);
-              }}
-              size="sm"
-              value={[match]}
-            >
-              {FILTER_MATCH.map(value => (
-                <ToggleGroupItem key={value} value={value}>
-                  {t(`match.${value}`)}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-          </div>
-        </div>
+        <ImportDefaults
+          action={action}
+          match={match}
+          onActionChange={setAction}
+          onMatchChange={setMatch}
+        />
 
         {/* A fixed-height preview, so the dialog never grows or jumps as lines arrive. */}
         <div className="flex min-w-0 flex-col gap-3">
@@ -308,59 +419,7 @@ export const WordFilterImport = ({
               {t("import.preview_empty")}
             </p>
           ) : (
-            <ul className="ring-foreground/10 h-56 divide-y overflow-y-auto rounded-lg ring-1">
-              {rows.map(row => {
-                const Icon = ACTION_ICON[row.input.action];
-                const counts = row.status === "new" || row.status === "exists";
-
-                return (
-                  <li
-                    className="flex min-w-0 items-center gap-3 px-3 py-2"
-                    key={`${row.line}-${row.input.pattern}`}
-                  >
-                    <span className="text-muted-foreground w-6 shrink-0 text-end text-xs tabular-nums">
-                      {row.line}
-                    </span>
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span
-                        className={cn(
-                          "truncate font-mono text-sm",
-                          row.status === "invalid" && "text-muted-foreground",
-                        )}
-                      >
-                        {row.input.pattern || "—"}
-                      </span>
-                      {row.status === "new" && row.normalized ? (
-                        <span className="text-muted-foreground truncate font-mono text-xs">
-                          {t("import.saved_as", { pattern: row.normalized })}
-                        </span>
-                      ) : null}
-                    </span>
-                    {counts ? (
-                      <Badge
-                        className="hidden sm:inline-flex"
-                        variant={ACTION_TONE[row.input.action]}
-                      >
-                        <Icon
-                          aria-hidden="true"
-                          data-icon="inline-start"
-                          weight="duotone"
-                        />
-                        {t(`action.${row.input.action}`)}
-                      </Badge>
-                    ) : null}
-                    <Badge
-                      className="w-24 justify-center"
-                      variant={STATUS_TONE[row.status]}
-                    >
-                      {row.status === "exists" && overwrite
-                        ? t("import.status.update")
-                        : t(`import.status.${row.status}`)}
-                    </Badge>
-                  </li>
-                );
-              })}
-            </ul>
+            <ImportPreviewList overwrite={overwrite} rows={rows} />
           )}
           {overLimit ? (
             <Alert variant="warning">

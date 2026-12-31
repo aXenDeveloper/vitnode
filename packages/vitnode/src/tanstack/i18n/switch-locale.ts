@@ -134,7 +134,7 @@ const warmMessages = async (
           staleTime: "static",
         });
       } catch {
-        /* empty */
+        // The page asks for these again when it renders in the new language.
       }
     }),
   );
@@ -174,6 +174,10 @@ export const useSwitchLocale = () => {
   const router = useRouter();
 
   return (locale: string) => {
+    // Started before the cookie changes: on `/admin` the cookie names the
+    // language being left, whose loaded messages the switch warms.
+    void switchLocaleOn(router, locale);
+
     // Remembered for the routes whose URL carries no locale (`/admin`) and for
     // the next visit. `Secure` only over HTTPS: on plain `http://localhost` the
     // browser silently drops it.
@@ -185,7 +189,5 @@ export const useSwitchLocale = () => {
         secure: globalThis.location.protocol === "https:",
       });
     }
-
-    void switchLocaleOn(router, locale);
   };
 };

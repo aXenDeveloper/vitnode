@@ -57,13 +57,14 @@ const loadForums = async (
 ) => {
   const [forums, stats, feed] = await Promise.all([
     queryClient.query(forumsQueryOptions(locale)),
-    queryClient.query(forumStatsQueryOptions()),
+    // A failed read only costs the counts, covers and last posts.
+    queryClient.query(forumStatsQueryOptions()).catch(() => null),
     queryClient.infiniteQuery(feedInfiniteQueryOptions(search)),
     // Never throws: without a layout the page renders without its zones.
     loadPageWidgets(queryClient, forumHomePage),
   ]);
 
-  const treeStats = stats.map(forumTreeStats);
+  const treeStats = stats?.map(forumTreeStats) ?? null;
 
   return {
     forums,
@@ -71,7 +72,7 @@ const loadForums = async (
     stats: treeStats,
     translations: await loadFeedTranslations(queryClient, {
       locale,
-      stats: treeStats,
+      stats: treeStats ?? [],
       topics: feed.pages.flatMap(page => page.topics),
     }),
   };
@@ -104,7 +105,8 @@ const ForumsPage = ({
   const { forums, search } = loaderData;
   // Serialize the directory only once. The tree and feed index share its rows.
   const tree = React.useMemo(() => contentContainerTree(forums), [forums]);
-  const stats = indexBy(loaderData.stats, item => item.forumId);
+  const stats =
+    loaderData.stats && indexBy(loaderData.stats, item => item.forumId);
   const forumsById = indexBy(forums, item => item.id);
   const canCreate = forums.some(canStartTopic);
   const feed = useTopicFeed(search);

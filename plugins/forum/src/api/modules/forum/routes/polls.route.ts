@@ -4,6 +4,7 @@ import type { Context } from "hono";
 import { z } from "@hono/zod-openapi";
 import {
   CONTENT_PUBLIC_WRITE_ISSUE_CODES,
+  CONTENT_SERIAL_MAX,
   ContentPublicWriteDenied,
   ContentPublicWriteInputError,
   zodContentConflict,
@@ -25,7 +26,7 @@ import {
   throwContentPublicWriteError,
 } from "@vitnode/api/content/server";
 import { setPageCacheTags } from "@vitnode/api/lib/page-cache";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
 import type { PollRow } from "@/api/polls/service";
@@ -88,7 +89,12 @@ const PRIVATE = { "Cache-Control": "private, no-store" };
 const contentTypeId = topicContent.definition.id;
 
 const zodParams = z.object({
-  id: z.coerce.number().int().positive().openapi({ example: 1 }),
+  id: z.coerce
+    .number()
+    .int()
+    .positive()
+    .max(CONTENT_SERIAL_MAX)
+    .openapi({ example: 1 }),
 });
 
 const pollError = (
@@ -501,12 +507,15 @@ export const voteTopicPollRoute = buildRoute({
     const { expectedRevision, optionIds, pollVersion } = c.req.valid("json");
     const db = c.get("db");
 
-    const { access } = await loadVisiblePoll(c, id);
-    const grants = await resolvePollGrants(c);
+    const [{ access }, grants] = await Promise.all([
+      loadVisiblePoll(c, id),
+      resolvePollGrants(c),
+    ]);
 
     const outcome = await db.transaction(async tx => {
       // Lock order: topic (share), then poll (update), then the ballot.
       const topic = await loadPollTopic(tx, id, "share");
+      // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
       const poll = await loadPoll(tx, id, true);
       if (!topic || !poll) throw pollError(404, "not_found");
 
@@ -786,6 +795,8 @@ const applyPollEdit = async (
       );
   }
   for (const option of plan.update) {
+    // One connection: a transaction can't run these in parallel.
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
     await tx
       .update(forum_poll_options)
       .set({ label: option.label, position: option.position })
@@ -874,6 +885,9 @@ export const decideTopicPollProposalRoute = buildRoute({
         );
         if (plan.error) throw pollError(409, "unknown_option");
         await applyPollEdit(tx, current, proposal.data, plan);
+        await setContentSubmissionReview(tx, topicContent.definition, id, {
+          poll: pollReviewText(proposal.data),
+        });
       } else {
         await tx
           .update(forum_polls)
@@ -1057,16 +1071,24 @@ export const suppressTopicPollRoute = buildRoute({
     const { access, poll, topic } = await loadVisiblePoll(c, id);
     if (!access.canModerate) throw pollError(403, "not_allowed");
 
-    if ((poll.suppressedAt !== null) !== suppressed) {
-      await c
-        .get("db")
-        .update(forum_polls)
-        .set({
-          suppressedAt: suppressed ? new Date() : null,
-          suppressedById: suppressed ? user.id : null,
-          updatedAt: new Date(),
-        })
-        .where(eq(forum_polls.id, poll.id));
+    const [changed] = await c
+      .get("db")
+      .update(forum_polls)
+      .set({
+        suppressedAt: suppressed ? new Date() : null,
+        suppressedById: suppressed ? user.id : null,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(forum_polls.id, poll.id),
+          suppressed
+            ? isNull(forum_polls.suppressedAt)
+            : isNotNull(forum_polls.suppressedAt),
+        ),
+      )
+      .returning({ id: forum_polls.id });
+    if (changed) {
       await c.get("audit").record({
         action: suppressed ? "poll.suppressed" : "poll.unsuppressed",
         area: "moderator",

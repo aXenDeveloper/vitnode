@@ -9,6 +9,7 @@ import type { StorageWork } from "@/modules/queue/tasks/storage-recovery.task";
 import { core_files } from "@/database/files";
 import { storedContentType } from "@/lib/api/upload";
 import { releaseEditorFileReferences } from "@/lib/editor-file-references";
+import { describeError } from "@/lib/error-details";
 import { storedImageVariantsOf } from "@/models/storage-image-variants";
 import { finishStorageWork } from "@/modules/queue/tasks/storage-recovery.task";
 
@@ -159,10 +160,12 @@ export const finishDeletions = async (
       c,
       removed.filter(file => file.cleaned).map(file => file.taskId),
     );
-  } catch {
+  } catch (error) {
     // Each committed file has its own recovery task, isolating future retries.
     await c
       .get("log")
-      .error("Editor file cleanup deferred to the storage queue");
+      .error(
+        `Editor file cleanup deferred to the storage queue: ${describeError(error)}`,
+      );
   }
 };

@@ -85,6 +85,8 @@ export const runNotificationCleanup = async (
     where: lt(core_notifications.lastActivityAt, cutoff),
   });
 
+  // Finds the events that the deletion above left without notifications.
+  // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
   const events = await deleteUnreferencedEvents(db, { createdBefore: cutoff });
 
   let deliveries = 0;
@@ -165,6 +167,8 @@ const recoverStalledEvents = async (
     .limit(100);
 
   for (const { id } of stalled) {
+    // One by one: up to 100 queue inserts, on one connection.
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
     await c
       .get("queue")
       .dispatch(notificationsFanoutTask, { eventId: id }, { priority: 10 });
@@ -182,10 +186,14 @@ export const runNotificationSchedule = async (
     return { digests: { deliveries: 0, users: 0 }, reclaimed: 0, recovered: 0 };
   }
 
+  // In order: the check at the end must see the deliveries these make due.
+  // react-doctor-disable-next-line react-doctor/async-parallel
   const reclaimed = await reclaimStaleDeliveries(c, now);
+  // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
   const recovered = await recoverStalledEvents(c, now);
   const digests = await planNotificationDigests(c, { now });
 
+  // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
   const [due] = await c
     .get("db")
     .select({ id: core_notification_deliveries.id })

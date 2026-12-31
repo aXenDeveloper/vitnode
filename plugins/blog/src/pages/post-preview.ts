@@ -51,14 +51,6 @@ const previewAuthors = (
 ): BlogArticleItem["authorId"] => {
   const ids = numericIds(value);
   if (!ids) return saved;
-  if (ids.length === 0) return [];
-  if (ids.length === 1) {
-    const author =
-      people.find(person => person.id === ids[0]) ??
-      saved.find(person => person.id === ids[0]);
-
-    return author ? [author] : [];
-  }
 
   // The first live reference wins, followed by the first saved match.
   const byId = new Map<number, BlogArticleItem["authorId"][number]>();

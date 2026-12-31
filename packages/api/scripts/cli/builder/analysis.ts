@@ -1,5 +1,7 @@
 import type { MeasuredFile } from "./output-files";
 
+import { APPLICATION_CODE, VIRTUAL_MODULES } from "./package-owner";
+
 export interface Contribution {
   /** A package name, "application code" or "virtual modules". */
   label: string;
@@ -92,6 +94,6 @@ export const dominantPackage = (
   analysis.contributions.find(
     c =>
       c.share >= minimumShare &&
-      c.label !== "application code" &&
-      c.label !== "virtual modules",
+      c.label !== APPLICATION_CODE &&
+      c.label !== VIRTUAL_MODULES,
   ) ?? null;

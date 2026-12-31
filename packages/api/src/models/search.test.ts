@@ -413,12 +413,9 @@ describe("assertSearchProviderCapabilities", () => {
     ).toThrow(/example\.article", "example\.page/);
   });
 
-  it("says yes to the bundled Postgres provider", async () => {
+  it("says yes to the bundled Postgres provider", () => {
     // Its store *is* `core_search_index`, which `SearchModel.delete` already
     // narrows by language before the provider is reached.
-    const { PostgresSearchAdapter } =
-      await import("@/adapters/search/postgres");
-
     expect(() =>
       assertSearchProviderCapabilities(PostgresSearchAdapter(), {
         localizedSearchContentTypes: ["example.article"],

@@ -37,7 +37,7 @@ function DropdownMenuTrigger({
 // row background, as do custom controls such as the segmented theme switcher.
 const trackPointer = (highlight: HTMLSpanElement | null) => {
   const popup = highlight?.parentElement;
-  if (!popup || !highlight) return;
+  if (!popup) return;
 
   let current: HTMLElement | undefined;
   const reset = () => {

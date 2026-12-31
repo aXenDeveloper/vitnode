@@ -91,7 +91,7 @@ An invalid `seo` value stops the server at startup with a `SeoConfigError` whose
 
 | Message contains                                 | Fix                                                        |
 | ------------------------------------------------ | ---------------------------------------------------------- |
-| `` `seo.indexing` must be `true` or `false` ``  | Pass a boolean, not a string such as `"true"`.             |
+| `` seo.indexing must be `true` or `false` ``    | Pass a boolean, not a string such as `"true"`.             |
 | `... is not an option. Use ...`                  | Remove or rename the unknown key.                          |
 | `seo.sitemap.paths entry "..." must be a path on this site` | Start the path with a single `/`.               |
 | `... is under /admin or /api`                    | Remove the path; those are never public pages.             |

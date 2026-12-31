@@ -51,7 +51,7 @@ const getBrowser = (ua: string): string => {
     return `Opera ${match[1]}`;
   }
 
-  match = /Firefox\/([\d.]+)/.exec(ua);
+  match = /(?:Firefox|FxiOS)\/([\d.]+)/.exec(ua);
   if (match) {
     return `Firefox ${match[1]}`;
   }

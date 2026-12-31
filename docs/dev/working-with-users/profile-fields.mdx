@@ -11,7 +11,7 @@ Members fill in optional profile fields themselves: first name, last name, phone
 
 ## Personal information
 
-Members edit `firstName`, `lastName`, `phone` and `headline` at **Settings → Profile** (`/settings`). Members edit the fields in place. **Save changes** saves the form, including **Show my real name** and the time zone. **Discard** restores the last saved values.
+Members edit `firstName`, `lastName`, `phone` and `headline` at **Settings → Profile** (`/settings`). **Save changes** saves the form, including **Show my real name** and the time zone. **Discard** restores the last saved values.
 
 Cleared fields are stored as `null`. The session payload carries all of them, so code that reads the session needs no extra request.
 
@@ -66,7 +66,7 @@ On a phone the card sits under the name and its sections fold into an **About** 
 
 With `users.personalInformation.headline` set to `false` ([below](#turn-fields-off-for-the-whole-install)), the route returns `headline: null`, hiding it without deleting what members wrote.
 
-The online status in **About** (**Online now**, **Last seen 5 minutes ago** or **Activity hidden**) is fetched separately in the browser, so the profile stays cacheable. See [User Presence](/docs/dev/working-with-users/presence).
+The online status in **About** (**Online now**, **Last seen 5 minutes ago** or **Activity hidden**) is fetched separately in the browser, so the profile stays cacheable. See [User presence](/docs/dev/working-with-users/presence).
 
 **Edit profile** fills the card's action slot on the member's own profile. A host that renders `ProfileContent` itself can pass any `action`, or none.
 

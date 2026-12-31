@@ -153,8 +153,7 @@ describe("readPluginRouteModule", () => {
 
   it("does not carry unknown members of `route` through", () => {
     const checked = readPluginRouteModule(
-      // A plugin reaching for a TanStack route option gets nothing, silently -
-      // the contract is the five names above, and a sixth is not a passthrough.
+      // A plugin reaching for a TanStack route option gets nothing, silently.
       { default: Page, route: { beforeLoad: () => null } },
       "p:page",
     );

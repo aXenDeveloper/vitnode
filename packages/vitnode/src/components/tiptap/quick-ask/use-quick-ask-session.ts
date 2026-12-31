@@ -2,6 +2,8 @@ import type { Editor } from "@tiptap/react";
 
 import { NodeSelection } from "@tiptap/pm/state";
 import React from "react";
+// The typed text must be in the input before `requestSubmit` reads it.
+// react-doctor-disable-next-line react-doctor/no-flush-sync
 import { flushSync } from "react-dom";
 
 import { quickAskControllerOf, setQuickAskHighlight } from "./extension";
@@ -207,6 +209,8 @@ export const useQuickAskSession = (
   }, [close, controller, open, openAtSelection, update]);
 
   // A settled, non-empty text selection opens Quick Ask without taking focus.
+  // The cleanup removes every listener, also the one `attach` moves to a new view.
+  // react-doctor-disable-next-line react-doctor/effect-needs-cleanup
   React.useEffect(() => {
     let pointerDown = false;
     let timer: ReturnType<typeof setTimeout> | undefined;

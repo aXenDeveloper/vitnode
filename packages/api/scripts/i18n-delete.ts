@@ -176,12 +176,12 @@ export const i18nDelete = async ({
     pruneEmptyDirs(dirname(file.path));
   }
 
+  let stillListed = existingLocales.some(locale => locale.code === code);
   if (sourceFile) {
     const original = readFileSync(sourceFile, "utf-8");
-    const updated = removeMessagesFromConfig(
-      removeLocaleFromConfig(original, code),
-      code,
-    );
+    const withoutLocale = removeLocaleFromConfig(original, code);
+    if (withoutLocale !== original) stillListed = false;
+    const updated = removeMessagesFromConfig(withoutLocale, code);
     if (updated !== original) {
       writeFileSync(sourceFile, updated);
       ui.line(colors.success(`  updated  ${relative(appDir, sourceFile)}`));
@@ -190,6 +190,12 @@ export const i18nDelete = async ({
   if (appMessages !== updatedAppMessages) {
     writeFileSync(appMessagesPath, updatedAppMessages);
     ui.line(colors.success(`  updated  ${APP_MESSAGES_FILE}`));
+  }
+  if (stillListed) {
+    ui.line();
+    ui.warning(
+      `Couldn't edit ${sourceFile ? relative(appDir, sourceFile) : "the config"} automatically. Remove "${code}" from i18n.locales by hand.`,
+    );
   }
 
   ui.line();

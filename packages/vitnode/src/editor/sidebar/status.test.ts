@@ -23,7 +23,7 @@ describe("the status line a sidebar footer reads", () => {
     expect(editorStatus(false, "idle")).toBe("saved");
   });
 
-  it("flips back to unsaved the moment a saved page is edited again", () => {
+  it("calls a page with edits unsaved before any save has run", () => {
     expect(editorStatus(true, "idle")).toBe("unsaved");
   });
 });
