@@ -20,6 +20,7 @@ export const facetsRoute = buildRoute({
     path: "/facets",
     request: {
       query: z.object({
+        profile: z.literal("1").optional(),
         search: z.string().max(200).optional(),
         authorIds: z.string().max(512).optional(),
         containerId: z.string().optional(),
@@ -32,6 +33,7 @@ export const facetsRoute = buildRoute({
     responses: {
       200: json(
         z.object({
+          profileTypes: z.record(z.string(), z.number()).optional(),
           types: z.record(z.string(), z.number()).nullable(),
         }),
         "Result counts per content type",
@@ -43,7 +45,7 @@ export const facetsRoute = buildRoute({
     const filter = await resolveSearchTagFilter(c, query.tags);
     if (filter.missingTags.length > 0) return c.json({ types: {} });
 
-    const types = await c.get("search").countByType({
+    const params = {
       term: query.search,
       authorIds: positiveIntListOrUndefined(query.authorIds),
       containerId: positiveIntOrUndefined(query.containerId),
@@ -53,8 +55,13 @@ export const facetsRoute = buildRoute({
       hiddenAccess: await contentSearchHiddenAccess(c),
       includePrivate: false,
       tagIds: filter.tagIds,
-    });
-
+    };
+    if (query.profile && params.authorIds?.length === 1) {
+      return c.json(await c.get("search").profileCounts(params), 200, {
+        "Cache-Control": "private, no-store",
+      });
+    }
+    const types = await c.get("search").countByType(params);
     return c.json({ types });
   },
 });

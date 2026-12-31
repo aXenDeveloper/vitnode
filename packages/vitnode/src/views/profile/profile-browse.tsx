@@ -109,7 +109,7 @@ export const ProfileBrowse = ({
   const tSearch = useTranslations("core.search");
   const locale = useLocale();
   const [active, setActive] = React.useState(ALL);
-  const { count: total, facets } = useProfileContentCount(userId);
+  const { total, facets } = useProfileContentCount(userId);
   const counts = Object.entries(facets.data?.types ?? {}).filter(
     ([, count]) => count > 0,
   );

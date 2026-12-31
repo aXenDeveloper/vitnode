@@ -61,3 +61,19 @@ With **Edit forum page widgets**, open `/forum`, choose **Edit widgets** from th
 In **AdminCP → Forum → Forums**, add a forum and set **Redirect URL** to an HTTP or HTTPS address or a site path such as `/blog`. Save, then open the forum from the directory. Readers go straight to the destination. A direct link to the forum slug also redirects. A site path opens in the reader’s language.
 
 Choose a trusted destination. Avoid loops between forums. The URL is part of the forum listing. Redirects don’t accept new topics. Existing topics keep their own links. Clear the URL to restore the normal forum page.
+
+## Exclude a forum from profile counts
+
+In **AdminCP → Forum → Forums**, edit the forum, turn off **Count posts on profiles** and save. This changes the **Content** number on profiles and profile previews for existing and future posts when the profile refreshes. Each subforum has its own setting.
+
+Topics and replies still appear in search, activity and **All content**. This switch does not change reputation or promotion rules.
+
+## Write a formatted introduction
+
+In **AdminCP → Forum → Forums**, edit the forum. Keep **Description** short for the directory, search previews and topic picker. In **Formatted description on the forum page**, use the editor for paragraphs, lists, emphasis and links. Switch languages to translate the introduction.
+
+Save and open the forum. The formatted version replaces the short description in the header. Clear it to go back to the original text. Each language can store up to 32,000 characters including formatting.
+
+## Set up a new forum
+
+Start with a short description for the directory. Add a formatted introduction for the forum page and put posting requirements in **Forum rules** so members can read them while composing a topic. For a test area, turn off **Count posts on profiles**. For a support forum, choose an inactivity period if moderators want unanswered discussions to close automatically.

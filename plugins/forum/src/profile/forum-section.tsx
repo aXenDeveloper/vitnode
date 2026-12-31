@@ -22,18 +22,24 @@ const ForumSection = ({ user }: ProfileExtensionProps) => {
   const locale = useLocale();
   const { data, isPending } = useQuery(
     searchFacetsQueryOptions({
+      profile: true,
       locale,
       params: { authorIds: String(user.id) },
     }),
   );
 
   if (isPending) return <ForumSectionPending />;
-  const topics = data?.types?.["forum.topic"] ?? 0;
-  const posts = data?.types?.["forum.comment"] ?? 0;
+  const counts = data?.profileTypes ?? data?.types;
+  const topics = counts?.["forum.topic"] ?? 0;
+  const posts = counts?.["forum.comment"] ?? 0;
   if (topics + posts === 0) return null;
 
   return (
-    <Card render={<section aria-label={t("section")} />} variant="secondary">
+    <Card
+      render={<section aria-label={t("section")} />}
+      size="sm"
+      variant="secondary"
+    >
       <CardHeader>
         <CardIcon className="text-muted-foreground">
           <ChatsIcon aria-hidden weight="duotone" />
@@ -44,7 +50,7 @@ const ForumSection = ({ user }: ProfileExtensionProps) => {
         {(["topics", "posts"] as const).map(key => {
           const count = key === "topics" ? topics : posts;
           return (
-            <CardContent className="p-3" key={key}>
+            <CardContent key={key}>
               <div className="text-muted-foreground flex flex-col-reverse gap-1 text-sm font-medium">
                 {t.rich(key, {
                   count,

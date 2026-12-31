@@ -142,7 +142,7 @@ describe("a profile that exists", () => {
       ["vitnode", "profile", "aXen"],
       ["search", "timeline", "public", null, 1, "en"],
       ["vitnode", "user-blocks", "status", null, 1],
-      ["search", "facets", { authorIds: "1", lang: "en" }],
+      ["search", "facets", { authorIds: "1", lang: "en", profile: "1" }],
       ["vitnode", "profile-fields", 1, "public"],
       ["vitnode", "presence", "guest", "user", 1],
     ]);
