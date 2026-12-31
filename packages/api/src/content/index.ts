@@ -1,3 +1,5 @@
+export { discoverContent } from "./discovery";
+export type { DiscoveryItem, DiscoveryOptions } from "./discovery";
 export {
   CONTENT_ACCESS_ACTIONS,
   CONTENT_ACCESS_ERROR_CODES,

@@ -56,6 +56,7 @@ import type { BlogPostDetail } from "./post-query";
 import { BlogCategorySwatch } from "./blog-category-swatch";
 import { BLOG_HREF, blogCategoryHref } from "./blog-list";
 import { postOutline, postReadingMinutes } from "./post-outline";
+import { RelatedArticles } from "./related-articles";
 
 const EDITED_AFTER_MS = 60 * 60 * 1000;
 
@@ -357,7 +358,9 @@ const PostSidebar = ({
 };
 
 export const BlogArticle = ({
+  beforeContent,
   categories,
+  contentHeader,
   children,
   contentLocale,
   footer,
@@ -372,7 +375,9 @@ export const BlogArticle = ({
   top,
   viewCount,
 }: {
+  beforeContent?: React.ReactNode;
   categories: PostCategory[];
+  contentHeader?: React.ReactNode;
   children?: React.ReactNode;
   contentLocale?: null | string;
   /** Attached to the `<article>`, e.g. `useAutoTranslation`'s `elementRef`. */
@@ -443,6 +448,7 @@ export const BlogArticle = ({
         ) : null}
         {item.title}
       </h1>
+      {contentHeader}
     </header>
   );
 
@@ -485,6 +491,7 @@ export const BlogArticle = ({
               </div>
             </div>
             <CardContent className="flex flex-col gap-5 p-0 text-base">
+              {beforeContent}
               {/* The cover and the article's images open as one gallery. */}
               <LightboxGroup>
                 <PostCover
@@ -497,6 +504,7 @@ export const BlogArticle = ({
                     "px-4 pb-5 sm:px-7 sm:pb-7",
                     !item.coverImage && "pt-5",
                   )}
+                  data-blog-reading=""
                   lang={contentLocale ?? undefined}
                 >
                   <RichTextContent
@@ -514,6 +522,9 @@ export const BlogArticle = ({
               </CardFooter>
             ) : null}
           </Card>
+          {!hidden && viewCount !== undefined ? (
+            <RelatedArticles item={item} />
+          ) : null}
         </div>
 
         <PostSidebar

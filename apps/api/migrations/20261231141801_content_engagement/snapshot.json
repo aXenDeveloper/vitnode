@@ -1,0 +1,794 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ae7a992b-5e28-4a71-ba86-41a1bb06f10f",
+  "prevIds": [
+    "7aa736f0-2e54-4092-b1b1-4edcfe3c8bc1"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "blog_posts_placements"
+      ],
+      "writes": [
+        "s|tbl|public.blog_posts_placements",
+        "n|tbl|public.blog_posts_placements",
+        "e|tbl|public.blog_posts_placements",
+        "n|rel|public.blog_posts_placements",
+        "n|type|public.blog_posts_placements",
+        "n|rel|public.blog_posts_placements_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "blog_posts_reading"
+      ],
+      "writes": [
+        "s|tbl|public.blog_posts_reading",
+        "n|tbl|public.blog_posts_reading",
+        "e|tbl|public.blog_posts_reading",
+        "n|rel|public.blog_posts_reading",
+        "n|type|public.blog_posts_reading",
+        "n|rel|public.blog_posts_reading_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "forum_topic_feedback"
+      ],
+      "writes": [
+        "s|tbl|public.forum_topic_feedback",
+        "n|tbl|public.forum_topic_feedback",
+        "e|tbl|public.forum_topic_feedback",
+        "n|rel|public.forum_topic_feedback",
+        "n|type|public.forum_topic_feedback",
+        "n|rel|public.forum_topic_feedback_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "blog_posts_placements",
+        "blog_posts_placements_scope_kind_placedAt_index"
+      ],
+      "writes": [
+        "s|idx|public.blog_posts_placements_scope_kind_placedAt_index",
+        "n|idx|public.blog_posts_placements_scope_kind_placedAt_index",
+        "e|idx|public.blog_posts_placements_scope_kind_placedAt_index",
+        "n|rel|public.blog_posts_placements_scope_kind_placedAt_index"
+      ],
+      "reads": [
+        "n|tbl|public.blog_posts_placements",
+        "n|sch|public",
+        "n|col|public.blog_posts_placements.scope",
+        "n|col|public.blog_posts_placements.kind",
+        "n|col|public.blog_posts_placements.placedAt"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "blog_posts_reading",
+        "blog_posts_reading_itemId_index"
+      ],
+      "writes": [
+        "s|idx|public.blog_posts_reading_itemId_index",
+        "n|idx|public.blog_posts_reading_itemId_index",
+        "e|idx|public.blog_posts_reading_itemId_index",
+        "n|rel|public.blog_posts_reading_itemId_index"
+      ],
+      "reads": [
+        "n|tbl|public.blog_posts_reading",
+        "n|sch|public",
+        "n|col|public.blog_posts_reading.itemId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "forum_topic_feedback",
+        "forum_topic_feedback_userId_index"
+      ],
+      "writes": [
+        "s|idx|public.forum_topic_feedback_userId_index",
+        "n|idx|public.forum_topic_feedback_userId_index",
+        "e|idx|public.forum_topic_feedback_userId_index",
+        "n|rel|public.forum_topic_feedback_userId_index"
+      ],
+      "reads": [
+        "n|tbl|public.forum_topic_feedback",
+        "n|sch|public",
+        "n|col|public.forum_topic_feedback.userId"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "blog_posts_placements"
+      ],
+      "writes": [
+        "s|fk|public.blog_posts_placements.blog_posts_placements_itemId_blog_posts_id_fkey",
+        "n|fk|public.blog_posts_placements.blog_posts_placements_itemId_blog_posts_id_fkey",
+        "e|fk|public.blog_posts_placements.blog_posts_placements_itemId_blog_posts_id_fkey",
+        "n|con|public.blog_posts_placements.blog_posts_placements_itemId_blog_posts_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.blog_posts_placements",
+        "n|sch|public",
+        "n|tbl|public.blog_posts",
+        "n|sch|public",
+        "n|col|public.blog_posts_placements.itemId",
+        "n|col|public.blog_posts.id",
+        "e|uniqueness|public.blog_posts.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "blog_posts_placements"
+      ],
+      "writes": [
+        "s|fk|public.blog_posts_placements.blog_posts_placements_actorId_core_users_id_fkey",
+        "n|fk|public.blog_posts_placements.blog_posts_placements_actorId_core_users_id_fkey",
+        "e|fk|public.blog_posts_placements.blog_posts_placements_actorId_core_users_id_fkey",
+        "n|con|public.blog_posts_placements.blog_posts_placements_actorId_core_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.blog_posts_placements",
+        "n|sch|public",
+        "n|tbl|public.core_users",
+        "n|sch|public",
+        "n|col|public.blog_posts_placements.actorId",
+        "n|col|public.core_users.id",
+        "e|uniqueness|public.core_users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "blog_posts_reading"
+      ],
+      "writes": [
+        "s|fk|public.blog_posts_reading.blog_posts_reading_userId_core_users_id_fkey",
+        "n|fk|public.blog_posts_reading.blog_posts_reading_userId_core_users_id_fkey",
+        "e|fk|public.blog_posts_reading.blog_posts_reading_userId_core_users_id_fkey",
+        "n|con|public.blog_posts_reading.blog_posts_reading_userId_core_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.blog_posts_reading",
+        "n|sch|public",
+        "n|tbl|public.core_users",
+        "n|sch|public",
+        "n|col|public.blog_posts_reading.userId",
+        "n|col|public.core_users.id",
+        "e|uniqueness|public.core_users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "blog_posts_reading"
+      ],
+      "writes": [
+        "s|fk|public.blog_posts_reading.blog_posts_reading_itemId_blog_posts_id_fkey",
+        "n|fk|public.blog_posts_reading.blog_posts_reading_itemId_blog_posts_id_fkey",
+        "e|fk|public.blog_posts_reading.blog_posts_reading_itemId_blog_posts_id_fkey",
+        "n|con|public.blog_posts_reading.blog_posts_reading_itemId_blog_posts_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.blog_posts_reading",
+        "n|sch|public",
+        "n|tbl|public.blog_posts",
+        "n|sch|public",
+        "n|col|public.blog_posts_reading.itemId",
+        "n|col|public.blog_posts.id",
+        "e|uniqueness|public.blog_posts.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "forum_topic_feedback"
+      ],
+      "writes": [
+        "s|fk|public.forum_topic_feedback.forum_topic_feedback_itemId_forum_topics_id_fkey",
+        "n|fk|public.forum_topic_feedback.forum_topic_feedback_itemId_forum_topics_id_fkey",
+        "e|fk|public.forum_topic_feedback.forum_topic_feedback_itemId_forum_topics_id_fkey",
+        "n|con|public.forum_topic_feedback.forum_topic_feedback_itemId_forum_topics_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.forum_topic_feedback",
+        "n|sch|public",
+        "n|tbl|public.forum_topics",
+        "n|sch|public",
+        "n|col|public.forum_topic_feedback.itemId",
+        "n|col|public.forum_topics.id",
+        "e|uniqueness|public.forum_topics.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "forum_topic_feedback"
+      ],
+      "writes": [
+        "s|fk|public.forum_topic_feedback.forum_topic_feedback_userId_core_users_id_fkey",
+        "n|fk|public.forum_topic_feedback.forum_topic_feedback_userId_core_users_id_fkey",
+        "e|fk|public.forum_topic_feedback.forum_topic_feedback_userId_core_users_id_fkey",
+        "n|con|public.forum_topic_feedback.forum_topic_feedback_userId_core_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.forum_topic_feedback",
+        "n|sch|public",
+        "n|tbl|public.core_users",
+        "n|sch|public",
+        "n|col|public.forum_topic_feedback.userId",
+        "n|col|public.core_users.id",
+        "e|uniqueness|public.core_users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "blog_posts_placements",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "blog_posts_reading",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "forum_topic_feedback",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "blog_posts_placements",
+        "name": "itemId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "blog_posts_placements",
+        "name": "kind",
+        "type": "varchar",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "blog_posts_placements",
+        "name": "scope",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "blog_posts_placements",
+        "name": "expiresAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "blog_posts_placements",
+        "name": "placedAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "blog_posts_placements",
+        "name": "actorId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "blog_posts_reading",
+        "name": "userId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "blog_posts_reading",
+        "name": "itemId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "blog_posts_reading",
+        "name": "progress",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "blog_posts_reading",
+        "name": "muted",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "blog_posts_reading",
+        "name": "readAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_topic_feedback",
+        "name": "itemId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_topic_feedback",
+        "name": "userId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_topic_feedback",
+        "name": "kind",
+        "type": "varchar",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_topic_feedback",
+        "name": "value",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "blog_posts_placements",
+        "name": "blog_posts_placements_scope_kind_placedAt_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "scope",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "kind",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "placedAt",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "blog_posts_reading",
+        "name": "blog_posts_reading_itemId_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "itemId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_topic_feedback",
+        "name": "forum_topic_feedback_userId_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "userId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "blog_posts_placements",
+        "name": "blog_posts_placements_itemId_blog_posts_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "itemId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "blog_posts",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "blog_posts_placements",
+        "name": "blog_posts_placements_actorId_core_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "actorId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "blog_posts_reading",
+        "name": "blog_posts_reading_userId_core_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "userId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "blog_posts_reading",
+        "name": "blog_posts_reading_itemId_blog_posts_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "itemId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "blog_posts",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_topic_feedback",
+        "name": "forum_topic_feedback_itemId_forum_topics_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "itemId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "forum_topics",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_topic_feedback",
+        "name": "forum_topic_feedback_userId_core_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "userId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "blog_posts_placements",
+        "name": "blog_posts_placements_pkey",
+        "columns": [
+          "itemId",
+          "kind",
+          "scope"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "blog_posts_reading",
+        "name": "blog_posts_reading_pkey",
+        "columns": [
+          "userId",
+          "itemId"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_topic_feedback",
+        "name": "forum_topic_feedback_pkey",
+        "columns": [
+          "itemId",
+          "kind",
+          "userId"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_topic_feedback",
+        "name": "forum_topic_feedback_range",
+        "value": "\n        (\"kind\" = 'rating' AND \"value\" BETWEEN 1 AND 5)\n        OR (\"kind\" = 'vote' AND \"value\" IN (-1, 1))\n      ",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

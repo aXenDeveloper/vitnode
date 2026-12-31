@@ -6,6 +6,7 @@ import type {
 
 import {
   ArrowClockwiseIcon,
+  ArrowDownIcon,
   CheckCircleIcon,
   PushPinIcon,
   PushPinSlashIcon,
@@ -40,14 +41,14 @@ import { commentRef, FORUM_COMMENT_MAX_DEPTH } from "@/content/refs";
 import { manifest } from "@/manifest.gen";
 
 import { zodAttribution, zodPerson, zodRelationId } from "./forum-data";
-import { topicHref } from "./forum-links";
+import { commentAnchorId, topicHref } from "./forum-links";
 import {
   forumQueryKeys,
   invalidateForumCounts,
   topicLastReadQueryOptions,
 } from "./forum-queries";
 import { PersonRole } from "./forum-ui";
-import { useSolutionComments } from "./topic-solution";
+import { useFollowComment, useSolutionComments } from "./topic-solution";
 import { useTopicStaff } from "./topic-staff";
 
 export { zodRelationId };
@@ -258,7 +259,7 @@ export const TopicComments = ({
   const comments = useContentComments({
     ...topicCommentsThread(topicId),
     activity: topicActivity(topicId, locale),
-    lastReadAt: lastRead.data ?? null,
+    lastReadAt: lastRead.data?.readAt ?? null,
     allowed: canComment,
     canCommentClosed,
     closed,
@@ -360,6 +361,8 @@ export const TopicComments = ({
     reactions: id => contentTarget(manifest.id, commentRef, id),
   });
 
+  const followComment = useFollowComment();
+  const unread = lastRead.data?.firstUnreadSlug;
   const activity = useTopicActivity(comments.items);
   const t = useTranslations("@vitnode/forum.topics.detail");
   const staff = useTopicStaff(
@@ -370,6 +373,16 @@ export const TopicComments = ({
   return (
     <>
       {solution.dialog}
+      {unread ? (
+        <a
+          className="text-primary inline-flex min-h-11 items-center gap-1 text-sm font-medium underline-offset-4 hover:underline"
+          href={`#${commentAnchorId(unread)}`}
+          onClick={followComment}
+        >
+          <ArrowDownIcon aria-hidden="true" />
+          {t("first_unread")}
+        </a>
+      ) : null}
       <ContentComments
         activity={activity}
         anchorKey={comment => comment.slug}

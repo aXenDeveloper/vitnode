@@ -213,8 +213,8 @@ export const topicReadsQueryOptions = (
 /**
  * When the signed-in member last read one topic, as it was when they arrived:
  * the page marks the topic read right after, so the loader reads it fresh on
- * every visit and the page keeps it until the next one. `null` when never
- * read. Private: never warmed for a shared render.
+ * every visit and the page keeps it until the next one. Both fields are
+ * null on a first visit. Private: never warmed for a shared render.
  */
 export const topicLastReadQueryOptions = (
   userId: number,
@@ -232,7 +232,7 @@ export const topicLastReadQueryOptions = (
       });
       if (res.status !== 200) throw new Error("Loading the read state failed.");
 
-      return (await res.json()).readAt;
+      return await res.json();
     },
     queryKey: forumQueryKeys.topicLastRead(userId, topicId),
     staleTime: "static",

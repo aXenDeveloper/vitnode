@@ -1,0 +1,38 @@
+---
+title: Ratings and votes
+description: Let members rate a topic and vote on its usefulness. Reuse the best answer policy in another plugin.
+---
+
+In the demo, open a public Forum topic written by someone else. Choose one to five stars and vote up or down. Change your rating and check that the count stays the same. Press the selected vote again to remove it. Select **Add a comment** to explain a rating through the normal moderated discussion.
+
+Guests see totals. The topic author, members with posting restrictions and readers of closed topics cannot submit feedback. A rating and a vote are independent. Neither affects reactions, reputation, poll ballots or the selected answer.
+
+## Add a feedback table
+
+For a serial-ID content type, export the table from your plugin’s database folder. Use a unique prefix per model.
+
+```ts title="plugins/forum/src/database/feedback.ts"
+import { createContentFeedback } from "@vitnode/api/content/server/feedback";
+
+import { forum_topics } from "./topics";
+
+export const topicFeedback = createContentFeedback(
+  "forum_topic",
+  () => forum_topics.id,
+);
+export const forum_topic_feedback = topicFeedback.table;
+```
+
+Build the plugin and generate and apply a [migration](/docs/content-engine/database). Deleting the member or the topic also removes their feedback rows.
+
+The adapter’s `read(db, itemId, userId)` returns a mean rounded to one decimal, a rating count, a vote score and the viewer’s two selections. Pass `null` for guests. Protect the record with the content access and visibility checks before reading. Keep this response private.
+
+On a write, check the member’s standing, lock the topic and verify eligibility with `canGiveFeedback` from `@vitnode/api/content/feedback`. Pass the transaction to `save(tx, itemId, userId, change)`. Use a rating from 1 to 5, a vote of -1 or 1, or `null` to remove that selection. An identical retry returns false. Forum [emits a change event](/docs/dev/events/built-in-events/plugins) only after a successful change commits.
+
+The complete routes are in `plugins/forum/src/api/modules/forum/routes/feedback.route.ts`. Import `FeedbackControls` from `@vitnode/core/tanstack/content/feedback` to render them with your own labels and mutation.
+
+## Choose a best answer
+
+Enable **Best answers** on the forum. The starter can choose an eligible reply in an open topic. A moderator with permission can also change the selection. The existing Forum solution table and links stay in use.
+
+For another plugin, import `bestAnswerRole` and `decideBestAnswer` from `@vitnode/api/content/feedback`. Require a permitted role, lock the parent record and compare the expected version with the stored selection. An unchanged request is a no-op, even on a retry. Return a conflict for a stale replacement. Before applying a write, verify that the proposed reply is visible, belongs to this parent and meets your self-answer rules.

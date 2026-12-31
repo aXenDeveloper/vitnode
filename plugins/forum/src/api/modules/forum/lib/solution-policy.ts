@@ -1,4 +1,9 @@
 import {
+  bestAnswerRole,
+  decideBestAnswer,
+} from "@vitnode/api/content/feedback";
+
+import {
   FORUM_SOLUTIONS_ALLOW_SELF_ANSWER,
   FORUM_SOLUTIONS_AUTHOR_WHEN_CLOSED,
 } from "@/content/solution-settings";
@@ -36,11 +41,12 @@ export const solutionRole = ({
   isModerator: boolean;
   isOwner: boolean;
 }): SolutionRole => {
-  if (isOwner && (!closed || FORUM_SOLUTIONS_AUTHOR_WHEN_CLOSED)) {
-    return "owner";
-  }
-
-  return isModerator ? "moderator" : "none";
+  return bestAnswerRole({
+    allowOwnerWhenClosed: FORUM_SOLUTIONS_AUTHOR_WHEN_CLOSED,
+    closed,
+    isModerator,
+    isOwner,
+  });
 };
 
 /** The audit action of a moderator's change, by what it did. */
@@ -99,19 +105,7 @@ export const decideSolutionChange = ({
       kind: "forbidden",
     };
   }
-  if (current.commentId === requested) return { kind: "noop" };
-  if (current.version !== expectedVersion) return { kind: "conflict" };
-
-  return {
-    action:
-      requested === null
-        ? "cleared"
-        : current.commentId === null
-          ? "selected"
-          : "replaced",
-    kind: "write",
-    version: current.version + 1,
-  };
+  return decideBestAnswer({ current, expectedVersion, requested });
 };
 
 /**

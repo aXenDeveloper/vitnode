@@ -260,6 +260,17 @@
       "redirect": "Go to {destination}"
     },
     "topics": {
+      "ratingTitle": "Rate this topic",
+      "voteTitle": "Was this helpful?",
+      "upvote": "Vote up",
+      "downvote": "Vote down",
+      "ratingsCount": "Ratings",
+      "noRatings": "No ratings yet",
+      "retryFeedback": "Reload ratings",
+      "errorFeedback": "Couldn’t save your feedback. Try again.",
+      "removeRating": "Remove rating",
+      "removeVote": "Remove vote",
+      "writeReview": "Add a comment",
       "form": {
         "title": {
           "label": "Title",
@@ -395,6 +406,7 @@
         "move": "Move topic",
         "replies": "{count, plural, one {# reply} other {# replies}}",
         "edited": "edited",
+        "first_unread": "Jump to first unread reply",
         "staff_badge": "Staff",
         "staff_failed": "Couldn’t check who is on the staff, so some badges may be missing.",
         "staff_retry": "Try again",

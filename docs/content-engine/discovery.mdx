@@ -1,0 +1,28 @@
+---
+title: Rank content
+description: Rank readable records by recent activity, shared interests or unfinished reading.
+---
+
+Use `discoverContent` after the public service applies visibility and access checks. Pass up to 1,000 allowed candidates. The helper sorts a copy and returns the original records.
+
+```ts
+import { discoverContent } from "@vitnode/api/content/discovery";
+
+const rows = [
+  { key: "blog.post:7", publishedAt: 1000, recent: { views: 10 } },
+  { key: "forum.topic:7", publishedAt: 2000, recent: { comments: 4 } },
+];
+const first = discoverContent(rows, { mode: "trending", now: 3000, limit: 1 });
+```
+
+The topic wins because each comment contributes five points. Supply millisecond timestamps. Choose a stable clock for an SSR render. A score of zero excludes the item. Positive scores tie by newest publication, then by key.
+
+## Pick a signal
+
+- `trending` takes counts from `recent` for the supplied `windowHours` (default 168). The caller must collect windowed counts. Older posts get a lower weight. `popular` uses total views, reactions and comments.
+- `related` compares tags, containers and authors with `source`. `following` matches `interests` and orders by date. `personalized` combines these matches with engagement and age.
+- `continue` takes a `progress` map keyed by content key with `fraction` and `at`. Only unfinished records qualify. `similar` accepts a map of similarity scores from your provider. No model is called.
+
+Exclude muted keys with `muted`. Keep personal results private. The demo at `/?example=discovery` uses sample signals. On Blog, switch to **Most viewed on this page**. This changes the current page's list only and keeps top stories in place.
+
+On a published article, open **Related articles**. Blog loads one page of readable records from the first category when you expand the section. It excludes hidden records and the current article, compares the full category lists and shows up to three links. The query key includes the viewer and language.
