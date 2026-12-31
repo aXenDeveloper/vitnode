@@ -32,6 +32,7 @@ interface TasksModule {
 
 let root: string;
 let tasksModule: TasksModule;
+let deskModule: TasksModule;
 
 const write = (path: string, content: string) => {
   mkdirSync(dirname(join(root, path)), { recursive: true });
@@ -217,6 +218,9 @@ beforeAll(async () => {
   ({ tasksModule } = await jiti.import<{ tasksModule: TasksModule }>(
     join(root, "src/api/modules/tasks/tasks.module.ts"),
   ));
+  ({ deskModule } = await jiti.import<{ deskModule: TasksModule }>(
+    join(root, "src/api/modules/desk/desk.module.ts"),
+  ));
 }, 120_000);
 
 afterAll(() => {
@@ -270,6 +274,22 @@ describe("a plugin grown by vitnode generate", () => {
         error: "not_implemented",
         message: expect.stringContaining("is not implemented yet") as string,
       });
+    },
+  );
+
+  it.each(["GET", "POST"])(
+    "rejects guest %s on a membership workflow",
+    async method => {
+      const response = await deskModule.hono.request("/", {
+        body:
+          method === "POST"
+            ? JSON.stringify({ op: "add", title: "Test" })
+            : undefined,
+        headers: { "content-type": "application/json" },
+        method,
+      });
+      expect(response.status).toBe(401);
+      expect(response.headers.get("cache-control")).toContain("no-store");
     },
   );
 });
