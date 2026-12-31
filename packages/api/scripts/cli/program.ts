@@ -116,7 +116,7 @@ export const createProgram = (hooks: ProgramHooks): Command => {
     );
 
   outputOptions(plugin.command("compatibility"))
-    .description(describe("plugin compatibility"))
+    .description(describeCommand("plugin compatibility"))
     .option("--target <version>", "simulate this VitNode Core and API version")
     .option("--strict", "fail on unknown compatibility or an empty inventory")
     .option("--json", "print the compatibility report as JSON")
