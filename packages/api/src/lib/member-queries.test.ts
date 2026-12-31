@@ -159,7 +159,7 @@ it("binds the signed-in actor to action queries on every request", async () => {
     allowed: ["Insert"],
     rows: [{ id: 4, title: "Test", allowed: [] }],
   });
-  const submit = (member: string) =>
+  const submit = async (member: string) =>
     app.request("/actions", {
       method: "POST",
       headers: { "content-type": "application/json", "x-test-member": member },

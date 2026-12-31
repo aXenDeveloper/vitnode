@@ -1,7 +1,5 @@
 name: Product application checks
 on:
-  pull_request:
-    types: [synchronize]
   workflow_dispatch:
     inputs:
       batch:

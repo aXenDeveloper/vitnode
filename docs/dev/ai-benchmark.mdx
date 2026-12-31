@@ -4,6 +4,48 @@ description: Generate screens, server routes and database schemas from blank pro
 icon: Gauge
 ---
 
+## Build four products
+
+The product benchmark starts with four Polish user requests. Each prompt appends shared acceptance criteria, a three-file contract and a short API reference for the stack. No application code or UI is supplied. Inspect `benchmarks/greenfield/product-prompts.json` before comparing results. These are small, complete workflows for signed-in users.
+
+| Request | Playwright checks |
+| --- | --- |
+| Stwórz mi sklep z produktami i możliwością złożenia zamówienia. | Staff publishes stock and prices. Two buyers compete for the last unit. One succeeds and only the buyer sees the order count. |
+| Stwórz mi forum z odpowiedziami i zamykaniem tematów przez moderatora. | Members open a thread and reply. The latest ten replies stay in order. A staff lock stops further replies. |
+| Stwórz mi klub z płatnym członkostwem i treściami dla subskrybentów. | Staff manually confirms a payment. Content stays private until activation and becomes inaccessible on cancellation. No money changes hands. |
+| Stwórz mi system rezerwacji terminów u fryzjerów. | Two customers compete for a slot. Only the holder can cancel. Another stylist can work at the same time. |
+
+### Reproduce a run
+
+1. Run [Product application checks](https://github.com/aXenDeveloper/vitnode/actions/workflows/product-checks.yml) with the `first` or `timed` collection. Each project was independently written from scratch. The checkout of those submissions is separate from the SDK and the prompts. The replay counts raw authored code with `o200k_base` and runs fresh E2E tests. It cannot reproduce the original agent's writing time.
+2. Run [Product generation](https://github.com/aXenDeveloper/vitnode/actions/workflows/product-trial.yml) for fresh local Qwen 3.5 9B inference. This runs 20 cold requests with seed 41, temperature zero, 12,288 context tokens, a 4,096-token output budget, thinking disabled and no retries. Model time includes loading the local model and generating the response. Different CPU runners can vary substantially. The evaluator checks the request, digest, response hash and arithmetic before testing the exact submission.
+3. Inspect the summary and each `score.json`. Every database starts with the submitted PostgreSQL 16 migration. The harness checks the row count and ID range of a million root records before Playwright starts. Invalid migrations and unexpected seed data count as failures. A green metering job can still record a failed app. A ranking requires passing the same journey on both controls and the compared variant.
+
+The Next.js variant uses a local Supabase PostgREST client and a locally written button. TanStack uses Hono and Drizzle. VitNode uses the PR's modules on the same TanStack host. All variants use test sessions. The experiment excludes hosted services, full site installation, production sign-in, checkout, automatic renewals and visual design. See [query actions](/docs/dev/plugins/api/relational-query) for the plugin API.
+
+### Timed writing and independent E2E results
+
+In the [timed run](https://github.com/aXenDeveloper/vitnode/actions/runs/53034897303), one fresh agent per variant wrote a batch of four projects. Each agent recorded the clock just before fetching the brief and just after saving its four submissions as a detached Git commit. All 20 passed on the first replay. The clock includes reading and saving, and excludes assignment, database setup and browser tests. This is a single batch per variant, with overlapping work on separate agents. It cannot establish a typical generation time.
+
+| Variant | Four apps (s) | Authored tokens | Tests (s) | E2E |
+| --- | ---: | ---: | ---: | ---: |
+| Next.js | 96.72 | 3,917 | 61.1 | 4/4 |
+| TanStack | 68.49 | 3,505 | 40.7 | 4/4 |
+| VitNode with JSON handlers | 56.03 | 2,797 | 34.3 | 4/4 |
+| VitNode with action queries | 42.89 | 1,482 | 53.1 | 4/4 |
+| VitNode with action queries and write helpers | 39.33 | 1,358 | 35.9 | 4/4 |
+
+The last variant took 29.8% less writing time than the earlier VitNode API and 42.6% less than TanStack. The test column sums four separate database, dev-server and browser runs. It is not included in the writing clock. The model's input, internal work and tool costs are unavailable for these agents.
+
+| Authored source tokens | Next.js | TanStack | VitNode JSON | Actions | Actions with helpers |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Shop | 875 | 846 | 651 | 332 | 292 |
+| Forum | 918 | 825 | 681 | 354 | 337 |
+| Membership | 1,090 | 961 | 789 | 455 | 425 |
+| Salon | 1,034 | 873 | 676 | 341 | 304 |
+
+The last variant reduced authored code by 61.26% against the smaller control. A [separate first batch](https://github.com/aXenDeveloper/vitnode/actions/runs/53033561534) with the [helper extension](https://github.com/aXenDeveloper/vitnode/actions/runs/53034487403/job/164218667335) also passed all 20 journeys. It used 3,769, 3,158, 2,731, 1,544 and 1,394 tokens respectively, a 55.86% reduction against the smaller control. The two batches are distinct submissions. The 70% goal remains open.
+
 ## A comic blog with one million posts
 
 > Stwórz mi bloga dla komiksów z komentarzami i reakcjami.
