@@ -1,4 +1,4 @@
-import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
+import type { PgTable } from "drizzle-orm/pg-core";
 import type { Context } from "hono";
 
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
@@ -76,7 +76,7 @@ export const listOwnContent = async (
 
   const db = c.get("db");
   const table: PgTable = model.table;
-  const columns = model.columns as Record<string, PgColumn>;
+  const columns = model.columns;
   const records = (await db
     .select()
     .from(table)
