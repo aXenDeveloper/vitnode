@@ -4,6 +4,6 @@ export const articleTools = {
   id: 'reader-tools',
   targets: ['blog.post'],
   slots: {
-    afterContent: lazy(() => import('./print-action')),
+    afterContent: lazy(async () => await import('./print-action')),
   },
 }
