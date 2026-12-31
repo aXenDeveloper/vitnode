@@ -1,6 +1,5 @@
 import type { Extensions } from "@tiptap/react";
 
-import { Extension } from "@tiptap/react";
 import { Audio } from "@tiptap/extension-audio";
 import { gitHubEmojis } from "@tiptap/extension-emoji";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
@@ -10,6 +9,7 @@ import { Color, FontSize, TextStyle } from "@tiptap/extension-text-style";
 import { Typography } from "@tiptap/extension-typography";
 import { Youtube } from "@tiptap/extension-youtube";
 import { Placeholder } from "@tiptap/extensions";
+import { Extension } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 
 import type { EditorEmojiSection } from "@/components/editor-provider";
@@ -93,17 +93,21 @@ export const createTipTapExtensions = ({
   }),
   Extension.create({
     name: "linkPresentation",
-    addGlobalAttributes: () => [{
-      types: ["link"],
-      attributes: {
-        presentation: {
-          default: null,
-          parseHTML: el => el.getAttribute("data-presentation"),
-          renderHTML: attrs => attrs.presentation === "card" || attrs.presentation === "embed"
-            ? { "data-presentation": attrs.presentation } : {},
+    addGlobalAttributes: () => [
+      {
+        types: ["link"],
+        attributes: {
+          presentation: {
+            default: null,
+            parseHTML: el => el.getAttribute("data-presentation"),
+            renderHTML: attrs =>
+              attrs.presentation === "card" || attrs.presentation === "embed"
+                ? { "data-presentation": attrs.presentation }
+                : {},
+          },
         },
       },
-    }],
+    ],
   }),
   // Pasting a YouTube link embeds it. Readers get the sandboxed
   // youtube-nocookie iframe the server renders from the video id.

@@ -15,6 +15,8 @@ export interface EditorEmojiSection {
   label: string;
 }
 
+import type { EditorLinkProvider } from "@/lib/editor-previews";
+
 /** Where editor images may come from. */
 export interface EditorImagesConfig {
   /**
@@ -45,7 +47,7 @@ export interface VitNodeEditorConfig {
   /** Search GIPHY and insert GIFs. Off until it has an `apiKey`. */
   giphy?: EditorGiphyConfig;
   /** Synchronous, trusted render-time resolvers. */
-  linkProviders?: readonly import("@/lib/editor-previews").EditorLinkProvider[];
+  linkProviders?: readonly EditorLinkProvider[];
   allowFrame?: (address: URL) => boolean;
   /** Where images inserted into an editor may come from. */
   images?: EditorImagesConfig;
@@ -63,13 +65,10 @@ export const EditorConfigProvider = ({
 }) => {
   const value = React.useMemo(
     () => ({
+      ...config,
       emojis: config.emojis?.filter(section => section.emojis.length),
-      giphy: config.giphy,
-      images: config.images,
-      linkProviders: config.linkProviders,
-      allowFrame: config.allowFrame,
     }),
-    [config.emojis, config.giphy, config.images, config.linkProviders, config.allowFrame],
+    [config],
   );
 
   return <EditorConfigContext value={value}>{children}</EditorConfigContext>;

@@ -30,7 +30,7 @@ export const LinkAction = () => {
 
   const onOpenChange = (next: boolean) => {
     if (next) {
-      const selected = editor.getAttributes("link").presentation;
+      const selected: unknown = editor.getAttributes("link").presentation;
       setMode(selected === "card" || selected === "embed" ? selected : "link");
       const current: unknown = editor.getAttributes("link").href;
       setHref(typeof current === "string" ? current : "");
@@ -44,10 +44,19 @@ export const LinkAction = () => {
     if (trimmed && !/^https?:\/\//i.test(trimmed)) return;
     if (!trimmed) chain.unsetLink().run();
     else {
-      const attrs = { href: trimmed, presentation: mode === "link" ? null : mode };
+      const attrs = {
+        href: trimmed,
+        presentation: mode === "link" ? null : mode,
+      };
       if (editor.state.selection.empty && !isLink) {
-        chain.insertContent({ type: "text", text: trimmed, marks: [{ type: "link", attrs }] })
-          .unsetLink().run();
+        chain
+          .insertContent({
+            type: "text",
+            text: trimmed,
+            marks: [{ type: "link", attrs }],
+          })
+          .unsetLink()
+          .run();
       } else {
         chain.setLink(attrs).updateAttributes("link", attrs).run();
       }
@@ -102,16 +111,23 @@ export const LinkAction = () => {
           />
           <label className="grid gap-1 text-sm">
             {pl ? "Wyświetl jako" : "Display as"}
-            <select className="rounded px-2 py-1 text-foreground" value={mode}
-              onChange={event => setMode(event.target.value)}>
+            <select
+              className="text-foreground rounded px-2 py-1"
+              value={mode}
+              onChange={event => setMode(event.target.value)}
+            >
               <option value="link">Link</option>
               <option value="card">{pl ? "Karta" : "Card"}</option>
               <option value="embed">{pl ? "Osadzone media" : "Embed"}</option>
             </select>
           </label>
-          {mode !== "link" && <p className="text-muted-foreground text-xs">
-            {pl ? "Umieść link HTTPS w osobnym akapicie." : "Use an HTTPS link on its own line."}
-          </p>}
+          {mode !== "link" && (
+            <p className="text-muted-foreground text-xs">
+              {pl
+                ? "Umieść link HTTPS w osobnym akapicie."
+                : "Use an HTTPS link on its own line."}
+            </p>
+          )}
           <div className="flex items-center justify-end gap-2">
             {isLink && (
               <Button onClick={remove} size="sm" type="button" variant="ghost">

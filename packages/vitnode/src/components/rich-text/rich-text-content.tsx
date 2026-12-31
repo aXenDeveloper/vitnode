@@ -249,12 +249,20 @@ const renderNode = (
 
   if (isRestrictedUploadNode(node)) return <RestrictedUpload key={key} />;
 
-  if (node.type === "paragraph" && node.content?.length === 1 && node.content[0].type === "text") {
+  if (
+    node.type === "paragraph" &&
+    node.content?.length === 1 &&
+    node.content[0].type === "text"
+  ) {
     const link = node.content[0].marks?.find(mark => mark.type === "link");
     const mode = link?.attrs?.presentation;
     const href = link?.attrs?.href;
     if ((mode === "card" || mode === "embed") && typeof href === "string") {
-      return <LinkPreview embed={mode === "embed"} href={href} key={key}>{children}</LinkPreview>;
+      return (
+        <LinkPreview embed={mode === "embed"} href={href} key={key}>
+          {children}
+        </LinkPreview>
+      );
     }
   }
 

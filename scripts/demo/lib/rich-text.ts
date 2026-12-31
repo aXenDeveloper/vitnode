@@ -166,7 +166,15 @@ const block = (text: string, mention: MentionResolver): Node => {
   }
   if (text === "https://github.com/aXenDeveloper/vitnode") {
     return {
-      content: [{ type: "text", text, marks: [{ type: "link", attrs: { href: text, presentation: "card" } }] }],
+      content: [
+        {
+          type: "text",
+          text,
+          marks: [
+            { type: "link", attrs: { href: text, presentation: "card" } },
+          ],
+        },
+      ],
       type: "paragraph",
     };
   }
