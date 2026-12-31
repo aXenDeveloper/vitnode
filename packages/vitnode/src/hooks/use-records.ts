@@ -5,6 +5,7 @@ import type {
   FieldMap,
   PublicRecord,
   RecordContract,
+  RecordInput,
 } from "@vitnode/api/lib/record-contract";
 import type { ComponentType, ReactNode } from "react";
 
@@ -34,10 +35,54 @@ export function useRecords<F extends FieldMap, A extends ActionMap>(
   const cursor = useCursor(url);
   const { data, failed, submit, write } = useJsonResource(cursor.url, contract);
 
+  const {action, controls} = recordControls(contract.actions,data?.allowed,submit);
+
+  return {
+    action,
+    controls,
+    failed,
+    rows: data?.rows,
+    write,
+    next: data?.next,
+    advance: () => cursor.advance(data?.next),
+    reset: cursor.reset,
+  };
+}
+
+type ViewProps<F extends FieldMap, A extends ActionMap> = Omit<
+  ReturnType<typeof useRecords<F, A>>,
+  "rows"
+> & {
+  error: ReactNode;
+  rows: PublicRecord<F>[];
+};
+
+/** Mount a developer-provided component only once its initial data is ready. */
+export function recordView<F extends FieldMap, A extends ActionMap>(
+  url: string,
+  contract: RecordContract<F, A>,
+  View: ComponentType<ViewProps<F, A>>,
+) {
+  return function RecordView() {
+    const resource = useRecords(url, contract);
+    const error = resource.failed
+      ? createElement("p", { role: "alert" }, "Request failed")
+      : null;
+
+    return resource.rows
+      ? createElement(View, { ...resource, error, rows: resource.rows })
+      : error;
+  };
+}
+
+function recordControls<A extends ActionMap>(
+  actions:A,permitted:string[]|undefined,
+  submit:ReturnType<typeof useJsonResource<unknown,RecordInput>>["submit"],
+){
   const action = (name: keyof A & string, row?: Target) => {
-    const allowed = row ? row.allowed : data?.allowed;
+    const allowed = row ? row.allowed : permitted;
     if (!allowed?.includes(name)) return null;
-    const entries = Object.entries(contract.actions[name] ?? {});
+    const entries = Object.entries(actions[name] ?? {});
     const onSubmit = submit(fields => {
       const pairs = entries.map(([field, kind]) => {
         const raw = fields.get(field);
@@ -84,42 +129,40 @@ export function useRecords<F extends FieldMap, A extends ActionMap>(
   };
 
   const controls = (row?: Target) =>
-    (row ? row.allowed : data?.allowed)?.map(name => action(name, row));
+    (row ? row.allowed : permitted)?.map(name => action(name, row));
+
+
+  return {action,controls};
+}
+
+interface ActionData<Row> {
+  rows:(Row & Target)[];
+  actions:ActionMap;
+  allowed:string[];
+}
+
+/** Render only the actions exposed by the current server response. */
+export function useQueryActions<Row=Record<string,unknown>>(url:string) {
+  const {data,failed,write,submit}=useJsonResource<ActionData<Row>,RecordInput>(url);
 
   return {
-    action,
-    controls,
+    ...recordControls(data?.actions ?? {},data?.allowed,submit),
+    rows:data?.rows,
     failed,
-    rows: data?.rows,
     write,
-    next: data?.next,
-    advance: () => cursor.advance(data?.next),
-    reset: cursor.reset,
   };
 }
 
-type ViewProps<F extends FieldMap, A extends ActionMap> = Omit<
-  ReturnType<typeof useRecords<F, A>>,
-  "rows"
-> & {
-  error: ReactNode;
-  rows: PublicRecord<F>[];
+type ActionProps<Row> = Omit<ReturnType<typeof useQueryActions<Row>>,"rows"> & {
+  rows:ActionData<Row>["rows"];
+  error:ReactNode;
 };
 
-/** Mount a developer-provided component only once its initial data is ready. */
-export function recordView<F extends FieldMap, A extends ActionMap>(
-  url: string,
-  contract: RecordContract<F, A>,
-  View: ComponentType<ViewProps<F, A>>,
-) {
-  return function RecordView() {
-    const resource = useRecords(url, contract);
-    const error = resource.failed
-      ? createElement("p", { role: "alert" }, "Request failed")
-      : null;
+export function actionView<Row>(url:string,View:ComponentType<ActionProps<Row>>,failure:ReactNode="Request failed") {
+  return function ActionView() {
+    const resource=useQueryActions<Row>(url);
+    const error=resource.failed?createElement("p",{role:"alert"},failure):null;
 
-    return resource.rows
-      ? createElement(View, { ...resource, error, rows: resource.rows })
-      : error;
+    return resource.rows?createElement(View,{...resource,error,rows:resource.rows}):error;
   };
 }

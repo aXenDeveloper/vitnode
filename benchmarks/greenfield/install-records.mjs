@@ -11,6 +11,7 @@ for (const [pkg, path] of [
   ["api", "lib/relational-schema"],
   ["api", "lib/relational-query"],
   ["api", "lib/record-contract"],
+  ["api", "lib/query-actions"],
   ["api", "lib/record-bindings"],
   ["api", "lib/record-store"],
   ["core", "hooks/use-relation-page"],

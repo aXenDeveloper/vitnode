@@ -1,0 +1,24 @@
+name: Action query checks
+on:
+  pull_request:
+    types: [synchronize]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: |
+          bunx oxfmt packages/api/src/lib/{query-actions,member-actions,query-actions.test}.ts packages/vitnode/src/hooks/use-records.ts
+          python3 - <<'PY'
+          import json,subprocess,pathlib
+          for name in subprocess.check_output(['git','diff','--name-only'], text=True).splitlines():
+              if name.endswith('.ts'): print(json.dumps(dict(path=name,content=pathlib.Path(name).read_text())))
+          PY
+          cd packages/api
+          bunx vitest run --project unit src/lib/query-actions.test.ts
+          bunx tsc --noEmit
