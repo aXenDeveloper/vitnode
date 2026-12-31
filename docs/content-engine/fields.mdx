@@ -4,27 +4,27 @@ description: Reference for every Content Engine field helper, such as field.text
 icon: SquaresFour
 ---
 
-import { ImgDocs } from '@/components/fumadocs/img'
-import formBasic from './fields-article-form-basic.webp'
-import formReferences from './fields-article-form-references.webp'
+import { ImgDocs } from "@/components/fumadocs/img";
+import formBasic from "./fields-article-form-basic.webp";
+import formReferences from "./fields-article-form-references.webp";
 
 A field is one property of a content type, such as a title or a view count. Each `field.*` helper from `@vitnode/core/content` sets the Postgres column, the validation of every write and the AdminCP control.
 
 ```ts title="plugins/newsroom/src/content/story.ts (excerpt)"
-import { defineContentType, field } from '@vitnode/core/content'
+import { defineContentType, field } from "@vitnode/core/content";
 
 export const storyContentType = defineContentType({
-  id: 'newsroom.story',
-  tableName: 'newsroom_stories',
+  id: "newsroom.story",
+  tableName: "newsroom_stories",
 
   fields: {
     title: field.text({ required: true, minLength: 3, maxLength: 200 }),
-    slug: field.slug({ source: 'title' }),
+    slug: field.slug({ source: "title" }),
     views: field.number({ integer: true, min: 0, defaultValue: 0 }),
     featured: field.boolean({ defaultValue: false }),
     author: field.user(),
   },
-})
+});
 ```
 
 The newsroom plugin's story form shows most controls. The first half holds the plain values:

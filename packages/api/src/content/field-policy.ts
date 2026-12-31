@@ -5,12 +5,12 @@ export interface CalculatedField {
 }
 
 /** Declare a derived value on a route projection. No column is created. */
-export const computed = <const Names extends readonly [string, ...string[]]>(
-  options: {
-    dependsOn: Names;
-    resolve: (values: Readonly<Record<Names[number], unknown>>) => unknown;
-  },
-): CalculatedField => ({
+export const computed = <
+  const Names extends readonly [string, ...string[]],
+>(options: {
+  dependsOn: Names;
+  resolve: (values: Readonly<Record<Names[number], unknown>>) => unknown;
+}): CalculatedField => ({
   dependsOn: options.dependsOn,
   resolve: options.resolve,
 });
@@ -25,7 +25,8 @@ export interface FieldRule {
 }
 
 const blank = (value: unknown) =>
-  value === null || value === undefined ||
+  value === null ||
+  value === undefined ||
   (typeof value === "string" && !value.trim()) ||
   (Array.isArray(value) && !value.length);
 
@@ -43,7 +44,10 @@ export const createFieldPolicy = (
       throw new TypeError("Unknown condition field for " + name);
   }
   for (const [name, spec] of Object.entries(calculated)) {
-    if (Object.hasOwn(rules, name) || spec.dependsOn.some(key => !Object.hasOwn(rules, key)))
+    if (
+      Object.hasOwn(rules, name) ||
+      spec.dependsOn.some(key => !Object.hasOwn(rules, key))
+    )
       throw new TypeError("Duplicate or unknown calculation input for " + name);
   }
 
@@ -58,7 +62,9 @@ export const createFieldPolicy = (
       const derived: [string, unknown][] = [];
       for (const [name, spec] of Object.entries(calculated)) {
         if (!spec.dependsOn.every(key => Object.hasOwn(result, key))) continue;
-        const inputs = Object.fromEntries(spec.dependsOn.map(key => [key, result[key]]));
+        const inputs = Object.fromEntries(
+          spec.dependsOn.map(key => [key, result[key]]),
+        );
         derived.push([name, spec.resolve(inputs)]);
       }
       return { ...result, ...Object.fromEntries(derived) };
@@ -72,15 +78,22 @@ export const createFieldPolicy = (
       patch: Readonly<Record<string, unknown>>,
       current: Readonly<Record<string, unknown>> = {},
     ) {
-      if (Object.keys(patch).some(key =>
-        !Object.hasOwn(rules, key) || !rules[key].write))
+      if (
+        Object.keys(patch).some(
+          key => !Object.hasOwn(rules, key) || !rules[key].write,
+        )
+      )
         return { ok: false, code: "forbidden" } as const;
 
       const next = { ...current, ...patch };
       for (const [name, rule] of Object.entries(rules)) {
         const condition = rule.requiredWhen;
-        if (condition && Object.hasOwn(next, condition.field) &&
-          next[condition.field] === condition.equals && blank(next[name])) {
+        if (
+          condition &&
+          Object.hasOwn(next, condition.field) &&
+          next[condition.field] === condition.equals &&
+          blank(next[name])
+        ) {
           if (!rule.read || !rules[condition.field].read)
             return { ok: false, code: "forbidden" } as const;
           return { ok: false, code: "required", field: name } as const;

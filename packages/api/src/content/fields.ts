@@ -607,44 +607,77 @@ export const field = {
   /** Derive a value on a policy projection. Never accepted in a write. */
   computed,
   /** Amount in integer minor units with an uppercase three-letter currency. */
-  money: () => group({
-    required: true,
-    fields: {
-      amount: number({ required: true, integer: true, min: -2147483648, max: 2147483647 }),
-      currency: { ...text({ required: true, maxLength: 3 }), format: "currency" as const },
-    },
-  }),
+  money: () =>
+    group({
+      required: true,
+      fields: {
+        amount: number({
+          required: true,
+          integer: true,
+          min: -2147483648,
+          max: 2147483647,
+        }),
+        currency: {
+          ...text({ required: true, maxLength: 3 }),
+          format: "currency" as const,
+        },
+      },
+    }),
   /** Non-negative whole seconds. */
-  duration: () => number({ required: true, integer: true, min: 0, max: 2147483647 }),
+  duration: () =>
+    number({ required: true, integer: true, min: 0, max: 2147483647 }),
   /** UTC instants. Send both endpoints on every edit. */
   dateRange: () => ({
     ...group({
       required: true,
-      fields: { start: dateTime({ required: true }), end: dateTime({ required: true }) },
+      fields: {
+        start: dateTime({ required: true }),
+        end: dateTime({ required: true }),
+      },
     }),
     dateRange: true as const,
   }),
   /** Coordinates in degrees and a human-readable label. */
-  location: () => group({
-    required: true,
-    fields: {
-      label: text({ required: true, minLength: 1, maxLength: 255 }),
-      latitude: number({ required: true, integer: false, min: -90, max: 90 }),
-      longitude: number({ required: true, integer: false, min: -180, max: 180 }),
-    },
-  }),
+  location: () =>
+    group({
+      required: true,
+      fields: {
+        label: text({ required: true, minLength: 1, maxLength: 255 }),
+        latitude: number({ required: true, integer: false, min: -90, max: 90 }),
+        longitude: number({
+          required: true,
+          integer: false,
+          min: -180,
+          max: 180,
+        }),
+      },
+    }),
   /** An HTTP or HTTPS URL without embedded credentials. */
-  url: () => ({ ...text({ required: true, maxLength: 2048 }), format: "url" as const }),
+  url: () => ({
+    ...text({ required: true, maxLength: 2048 }),
+    format: "url" as const,
+  }),
   /** A single email address. */
-  email: () => ({ ...text({ required: true, maxLength: 254 }), format: "email" as const }),
+  email: () => ({
+    ...text({ required: true, maxLength: 254 }),
+    format: "email" as const,
+  }),
   /** A phone number in international E.164 notation. */
-  phone: () => ({ ...text({ required: true, maxLength: 16 }), format: "phone" as const }),
+  phone: () => ({
+    ...text({ required: true, maxLength: 16 }),
+    format: "phone" as const,
+  }),
   /** A semantic version, including optional prerelease and build metadata. */
-  version: () => ({ ...text({ required: true, maxLength: 128 }), format: "version" as const }),
+  version: () => ({
+    ...text({ required: true, maxLength: 128 }),
+    format: "version" as const,
+  }),
   /** A role id. Verify existence and assignment rights in the owning plugin. */
-  role: () => number({ required: true, integer: true, min: 1, max: 2147483647 }),
+  role: () =>
+    number({ required: true, integer: true, min: 1, max: 2147483647 }),
   /** A value from 0 to 100 inclusive. */
-  percentage: () => number({ required: true, integer: false, min: 0, max: 100 }),
+  percentage: () =>
+    number({ required: true, integer: false, min: 0, max: 100 }),
   /** Ordered parameter rows with unique keys. */
   keyValue: ({ max = 50 }: { max?: number } = {}) => ({
     ...repeatable({

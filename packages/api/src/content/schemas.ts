@@ -50,8 +50,8 @@ import {
   isFilterableFieldKind,
 } from "./const";
 import { DISABLED_PUBLIC_WRITE } from "./define-public-write";
-import { zodContentFileDescriptor } from "./files";
 import { contentTextFormats, isOrderedDateRange } from "./field-formats";
+import { zodContentFileDescriptor } from "./files";
 import { CONTENT_SERIAL_MAX, contentIdSchema, parseContentId } from "./ids";
 import {
   contentLocalizationDisabled,

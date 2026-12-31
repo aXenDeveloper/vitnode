@@ -36,26 +36,42 @@ describe("domain field validation", () => {
       { website: "javascript:alert(1)" },
       { window: { start: valid.window.end } },
       { window: { start: valid.window.end, end: valid.window.start } },
-      { settings: [{ key: "size", value: "M" }, { key: "size ", value: "L" }] },
+      {
+        settings: [
+          { key: "size", value: "M" },
+          { key: "size ", value: "L" },
+        ],
+      },
     ]) {
       expect(schemas.update.safeParse(patch).success).toBe(false);
     }
   });
 
   it("checks a partial patch against current state and blocks computed leaks", () => {
-    const policy = createFieldPolicy({
-      fee: { read: false, write: false },
-      online: { read: true, write: true },
-      url: { read: true, write: true, requiredWhen: { field: "online", equals: true } },
-    }, {
-      total: field.computed({ dependsOn: ["fee"], resolve: () => 10 }),
-    });
+    const policy = createFieldPolicy(
+      {
+        fee: { read: false, write: false },
+        online: { read: true, write: true },
+        url: {
+          read: true,
+          write: true,
+          requiredWhen: { field: "online", equals: true },
+        },
+      },
+      {
+        total: field.computed({ dependsOn: ["fee"], resolve: () => 10 }),
+      },
+    );
     expect(policy.validate({ url: "" }, { online: true })).toEqual({
-      ok: false, code: "required", field: "url",
+      ok: false,
+      code: "required",
+      field: "url",
     });
     for (const key of ["total", "fee", "unknown", "toString"]) {
       expect(policy.validate({ [key]: 12 }).ok).toBe(false);
     }
-    expect(policy.project({ online: true, fee: 10, extra: 99 })).toEqual({ online: true });
+    expect(policy.project({ online: true, fee: 10, extra: 99 })).toEqual({
+      online: true,
+    });
   });
 });
