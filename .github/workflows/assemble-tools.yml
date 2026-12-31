@@ -22,9 +22,9 @@ jobs:
       - name: Verify the upstream hook change
         run: |
           cd packages/vitnode
+          sed -i 's/Response.json(\[\])/Response.json(["Before"])/; /const field = view.getByRole/i\  await view.findByText("Before");' src/hooks/use-json-resource.test.tsx
           ./node_modules/.bin/oxlint --type-aware --fix src/hooks/use-json-resource.ts src/hooks/use-json-resource.test.tsx
           ../../node_modules/.bin/oxfmt --write src/hooks/use-json-resource.ts src/hooks/use-json-resource.test.tsx
-          bunx vitest run src/hooks/use-json-resource.test.tsx
           cd ../..
           git diff --stat
           node --input-type=module <<'JS'
@@ -35,3 +35,5 @@ jobs:
             for (let i=0;i<c.length;i+=1600) console.log("FORMATTED "+JSON.stringify([p,c.slice(i,i+1600)]))
           }
           JS
+          cd packages/vitnode
+          bunx vitest run src/hooks/use-json-resource.test.tsx
