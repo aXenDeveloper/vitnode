@@ -1,5 +1,7 @@
 name: Million-post app checks
 on:
+  pull_request:
+    types: [synchronize]
   workflow_dispatch:
 
 permissions:
@@ -19,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v6
         with:
-          ref: a3380c67d3568e1d1fcd12965cf03d2872580de6
+          ref: f5cf9c20a42006a4540e081adc6f0968c13acd09
           path: experiments
           sparse-checkout: outputs
           persist-credentials: false
@@ -51,6 +53,7 @@ jobs:
 
   report:
     needs: replay
+    if: always() && !cancelled()
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
