@@ -10,6 +10,7 @@ import type { AnyContentModel } from "@/content/server/model";
 import { contentIdKey } from "@/content/ids";
 import { contentDefinitionOf } from "@/content/server/model";
 import { visibilityAction } from "@/content/server/report-target";
+import { core_moderation_sanctions as sanctions } from "@/database/warnings";
 
 /** Records hidden per query while a spammer's content is cleared. */
 const HIDE_BATCH = 100;
@@ -92,7 +93,15 @@ export const countSpammerContent = async (
  */
 export const hideSpammerContent = async (
   c: Context,
-  { actorUserId, userId }: { actorUserId: number; userId: number },
+  {
+    actorUserId,
+    userId,
+    sanctionId,
+  }: {
+    actorUserId: number;
+    userId: number;
+    sanctionId?: number | undefined;
+  },
 ): Promise<number> => {
   let hidden = 0;
   for (const source of hidableSources(c, userId)) {
@@ -100,6 +109,20 @@ export const hideSpammerContent = async (
     const skipped = new Set<string>();
 
     for (;;) {
+      if (sanctionId !== undefined) {
+        const [active] = await c
+          .get("db")
+          .select({ id: sanctions.id })
+          .from(sanctions)
+          .where(
+            and(
+              eq(sanctions.id, sanctionId),
+              eq(sanctions.userId, userId),
+              isNull(sanctions.revokedAt),
+            ),
+          );
+        if (!active) return hidden;
+      }
       const rows = (await c
         .get("db")
         .select({ hiddenAt: source.columns.hiddenAt, id: source.columns.id })

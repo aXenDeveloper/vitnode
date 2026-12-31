@@ -1,6 +1,7 @@
 import type { Context } from "hono";
 
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull, like } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
 
 import type { ModeratorContext } from "@/lib/moderation/access";
 
@@ -14,6 +15,7 @@ import {
 } from "@/content/approvals/server/queue";
 import { core_content_submissions } from "@/database/content-submissions";
 import { core_users } from "@/database/users";
+import { core_moderation_sanctions as sanctions } from "@/database/warnings";
 import { moderationSanctionAppliedEvent } from "@/events/moderation";
 import { spammerMarkedEvent } from "@/events/spam";
 import { insertAccountSanction } from "@/lib/moderation/sanctions/write";
@@ -36,6 +38,8 @@ const MAX_REJECTED_SUBMISSIONS = 100;
 export interface MarkSpammerInput {
   /** Queue every published record of the member for hiding. */
   hideContent: boolean;
+  rejectPending?: boolean;
+  staffNote?: string;
   userId: number;
 }
 
@@ -108,7 +112,7 @@ const rejectPendingSubmissions = async (
 export const markAsSpammer = async (
   c: Context,
   moderator: ModeratorContext,
-  { hideContent, userId }: MarkSpammerInput,
+  { hideContent, rejectPending = true, staffNote, userId }: MarkSpammerInput,
 ): Promise<MarkSpammerResult> => {
   if (
     !hasWarningPermission(moderator.set, WARNING_PERMISSIONS.manageSanctions)
@@ -131,9 +135,31 @@ export const markAsSpammer = async (
 
   const hiddenCount = hideContent ? await countSpammerContent(c, userId) : 0;
   const sanctionId = await db.transaction(async tx => {
+    // Serialize concurrent moderator confirmations on the same account.
+    await tx
+      .select({ id: core_users.id })
+      .from(core_users)
+      .where(eq(core_users.id, userId))
+      .for("update");
+    const [marked] = await tx
+      .select({ id: sanctions.id })
+      .from(sanctions)
+      .where(
+        and(
+          eq(sanctions.userId, userId),
+          eq(sanctions.type, "suspension"),
+          isNull(sanctions.revokedAt),
+          isNull(sanctions.endsAt),
+          like(sanctions.idempotencyKey, "spam:%"),
+        ),
+      )
+      .limit(1);
+    if (marked) throw reportError(409, { error: "already_marked" });
     const row = await insertAccountSanction(tx, {
       actor: { type: "staff", userId: moderator.user.id },
       endsAt: null,
+      idempotencyKey: "spam:" + randomUUID(),
+      reason: staffNote?.trim() ?? null,
       type: "suspension",
       userId,
     });
@@ -145,6 +171,7 @@ export const markAsSpammer = async (
         sanctionId: row.id,
         source: "manual",
         spammer: true,
+        rejectPending,
       },
       user: { id: user.id, name: user.name },
     });
@@ -163,8 +190,8 @@ export const markAsSpammer = async (
         .get("queue")
         .dispatch(
           spamHideContentQueueTask,
-          { actorUserId: moderator.user.id, userId },
-          { dedupeKey: `spam-hide:${userId}`, tx },
+          { actorUserId: moderator.user.id, userId, sanctionId: row.id },
+          { dedupeKey: `spam-hide:${row.id}:${userId}`, tx },
         );
     }
 
@@ -172,7 +199,9 @@ export const markAsSpammer = async (
   });
 
   forgetSuspension(c, userId, { disconnect: true });
-  const rejectedCount = await rejectPendingSubmissions(c, moderator, userId);
+  const rejectedCount = rejectPending
+    ? await rejectPendingSubmissions(c, moderator, userId)
+    : 0;
 
   const events = c.get("events");
   await events.emit(moderationSanctionAppliedEvent, {

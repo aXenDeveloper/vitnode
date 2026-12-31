@@ -7,6 +7,7 @@ export const spamHideContentQueueTask = buildQueueTask({
   payload: z.object({
     /** The moderator who marked the member; recorded as the one who hid. */
     actorUserId: z.number().int().positive(),
+    sanctionId: z.number().int().positive().optional(),
     userId: z.number().int().positive(),
   }),
   description:
