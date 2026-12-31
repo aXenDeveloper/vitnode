@@ -13,7 +13,7 @@ export function Articles({info,set,save}){
  return <form className="stack narrow" onSubmit={save}>
  <h1>Edytuj artykuł</h1>
  <section className="panel stack">{line("title","Tytuł")}
- <label className="control">Treść<textarea rows={10} value={info.body} onChange={e=>set({...info,body:e.target.value})}/></label>
+ <label className="control">Treść<textarea aria-label="Treść" rows={10} value={info.body} onChange={e=>set({...info,body:e.target.value})}/></label>
  </section>
  <section className="panel stack"><h2>Ustawienia publikacji</h2><div className="pair">{f.access}{f.category}</div>{f.tags}{f.slug}{f.excerpt}</section>
  <div><Button type="submit">Zapisz szkic</Button></div></form>

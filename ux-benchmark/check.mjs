@@ -31,10 +31,11 @@ for(const version of variants){
  for(const secondary of [false,true]){
  console.log("CASE",version,width,view,secondary)
  const page=await ctx.newPage()
- page.setDefaultTimeout(6000)
+ page.setDefaultTimeout(2500)
  page.on("pageerror",err=>console.log("BROWSER ERROR",err.message))
  await page.setViewportSize({width,height})
  await page.goto("http://127.0.0.1:"+server.address().port+"/#"+view,{timeout:15000})
+ try {
  const main=page.locator("main")
  await main.waitFor()
  await page.evaluate(()=>document.fonts.ready)
@@ -84,6 +85,7 @@ for(const version of variants){
  await page.getByRole("status").waitFor()
  const row={view,width,version,secondary,...initial,overflow,actions,entries,travel}
  console.log("MEASURE",JSON.stringify(row));results.push(row)
+ } catch(error) {console.log('FAILED_CASE',version,width,view,secondary,error.message.slice(0,480), (await page.locator('main').innerText()).slice(0,220));process.exitCode=1}
  await page.close()
  }}}
  await ctx.close()
