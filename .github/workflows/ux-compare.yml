@@ -1,0 +1,27 @@
+name: UX comparison
+on:
+  push:
+    branches: [bench/ux-view-comparison-1120]
+    paths: ['ux-benchmark/**', '.github/workflows/ux-compare.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+      - run: |
+          cp -R ux-benchmark "$RUNNER_TEMP/compare"
+          cp -R packages/vitnode/src "$RUNNER_TEMP/compare/core"
+          cd "$RUNNER_TEMP/compare"
+          npm init -y >/dev/null
+          npm pkg set type=module
+          npm install --no-audit --no-fund @fontsource-variable/inter@5 @tailwindcss/cli@4 tailwindcss@4 esbuild@0.28 @phosphor-icons/react@2 @base-ui/react@1 react@19 react-dom@19 use-intl@4 class-variance-authority motion@12 cn@0.5 playwright@1 sharp@0.34
+          npx playwright install chromium --only-shell
+          node check.mjs
