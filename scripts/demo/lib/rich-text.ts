@@ -69,7 +69,12 @@ const inline = (text: string, mention: MentionResolver): Node[] =>
     .split(INLINE)
     .filter(part => part !== "")
     .flatMap((part): Node[] | Node => {
-      if (part === "H~2~O") return [{ type: "text", text: "H" }, marked("2", "subscript"), { type: "text", text: "O" }];
+      if (part === "H~2~O")
+        return [
+          { type: "text", text: "H" },
+          marked("2", "subscript"),
+          { type: "text", text: "O" },
+        ];
       const link = LINK.exec(part);
       if (link) {
         return {

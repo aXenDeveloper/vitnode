@@ -70,10 +70,19 @@ export const TextFormatMore = () => {
     }),
   });
   const pl = useLocale().startsWith("pl");
-  const [brush, setBrush] = useState<{ type: string; attrs?: Record<string, string> }[]>([]);
+  const [brush, setBrush] = useState<
+    { type: string; attrs?: Record<string, string> }[]
+  >([]);
   const block = editor.isActive("heading") ? "heading" : "paragraph";
   const indent = Number(editor.getAttributes(block).indent) || 0;
-  const styles = ["bold", "italic", "underline", "strike", "subscript", "superscript"];
+  const styles = [
+    "bold",
+    "italic",
+    "underline",
+    "strike",
+    "subscript",
+    "superscript",
+  ];
   const marks = [
     {
       id: "underline",
@@ -141,49 +150,103 @@ export const TextFormatMore = () => {
         <DropdownMenuSeparator />
 
         <DropdownMenuGroup>
-          <DropdownMenuItem onClick={() => editor.chain().focus().toggleMark("subscript").run()}>
+          <DropdownMenuItem
+            onClick={() => editor.chain().focus().toggleMark("subscript").run()}
+          >
             {pl ? "Indeks dolny" : "Subscript"} · H₂O
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => editor.chain().focus().toggleMark("superscript").run()}>
+          <DropdownMenuItem
+            onClick={() =>
+              editor.chain().focus().toggleMark("superscript").run()
+            }
+          >
             {pl ? "Indeks górny" : "Superscript"} · m²
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => {
-            const previous = editor.getAttributes("abbreviation").title;
-            const title = window.prompt(pl ? "Rozwinięcie skrótu" : "Abbreviation meaning",
-              typeof previous === "string" ? previous : "");
-            if (title === null) return;
-            const chain = editor.chain().focus().extendMarkRange("abbreviation");
-            if (title.trim()) chain.setMark("abbreviation", { title: title.trim().slice(0, 240) }).run();
-            else chain.unsetMark("abbreviation").run();
-          }}>
+          <DropdownMenuItem
+            onClick={() => {
+              const previous = editor.getAttributes("abbreviation").title;
+              const title = window.prompt(
+                pl ? "Rozwinięcie skrótu" : "Abbreviation meaning",
+                typeof previous === "string" ? previous : "",
+              );
+              if (title === null) return;
+              const chain = editor
+                .chain()
+                .focus()
+                .extendMarkRange("abbreviation");
+              if (title.trim())
+                chain
+                  .setMark("abbreviation", {
+                    title: title.trim().slice(0, 240),
+                  })
+                  .run();
+              else chain.unsetMark("abbreviation").run();
+            }}
+          >
             {pl ? "Objaśnij skrót" : "Explain abbreviation"}
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => {
-            const color = editor.getAttributes("textStyle").color;
-            const picked = styles.filter(name => editor.isActive(name)).map(type => ({ type }));
-            setBrush(typeof color === "string" ? [...picked, { type: "textStyle", attrs: { color } }] : picked);
-          }}>
+          <DropdownMenuItem
+            onClick={() => {
+              const color = editor.getAttributes("textStyle").color;
+              const picked = styles
+                .filter(name => editor.isActive(name))
+                .map(type => ({ type }));
+              setBrush(
+                typeof color === "string"
+                  ? [...picked, { type: "textStyle", attrs: { color } }]
+                  : picked,
+              );
+            }}
+          >
             {pl ? "Kopiuj formatowanie" : "Copy formatting"}
           </DropdownMenuItem>
-          <DropdownMenuItem disabled={!brush.length} onClick={() => {
-            const chain = editor.chain().focus();
-            for (const style of styles) chain.unsetMark(style);
-            chain.unsetColor();
-            for (const style of brush) chain.setMark(style.type, style.attrs);
-            chain.run();
-          }}>
+          <DropdownMenuItem
+            disabled={!brush.length}
+            onClick={() => {
+              const chain = editor.chain().focus();
+              for (const style of styles) chain.unsetMark(style);
+              chain.unsetColor();
+              for (const style of brush) chain.setMark(style.type, style.attrs);
+              chain.run();
+            }}
+          >
             {pl ? "Zastosuj formatowanie" : "Apply formatting"}
           </DropdownMenuItem>
           {[-1, 1].map(delta => (
-            <DropdownMenuItem key={delta} disabled={indent + delta < 0 || indent + delta > 4}
-              onClick={() => editor.chain().focus().updateAttributes(block, { indent: indent + delta || null }).run()}>
-              {delta < 0 ? (pl ? "Zmniejsz wcięcie" : "Outdent") : (pl ? "Zwiększ wcięcie" : "Indent")}
+            <DropdownMenuItem
+              key={delta}
+              disabled={indent + delta < 0 || indent + delta > 4}
+              onClick={() =>
+                editor
+                  .chain()
+                  .focus()
+                  .updateAttributes(block, { indent: indent + delta || null })
+                  .run()
+              }
+            >
+              {delta < 0
+                ? pl
+                  ? "Zmniejsz wcięcie"
+                  : "Outdent"
+                : pl
+                  ? "Zwiększ wcięcie"
+                  : "Indent"}
             </DropdownMenuItem>
           ))}
-          <DropdownMenuLabel>{pl ? "Interlinia" : "Line spacing"}</DropdownMenuLabel>
+          <DropdownMenuLabel>
+            {pl ? "Interlinia" : "Line spacing"}
+          </DropdownMenuLabel>
           {["1.25", "1.5", "2", ""].map(value => (
-            <DropdownMenuItem key={value} onClick={() =>
-              editor.chain().focus().updateAttributes(block, { lineHeight: value || null }).run()}>
+            <DropdownMenuItem
+              key={value}
+              onClick={() =>
+                editor
+                  .chain()
+                  .focus()
+                  .updateAttributes(block, { lineHeight: value || null })
+                  .run()
+              }
+            >
               {value || (pl ? "Domyślna" : "Default")}
             </DropdownMenuItem>
           ))}

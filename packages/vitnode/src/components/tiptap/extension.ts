@@ -27,8 +27,13 @@ import { Panel } from "./panel";
 import { QuickAsk } from "./quick-ask/extension";
 import { EditorSpoiler } from "./spoiler/spoiler";
 import { SubmitFormShortcut } from "./submit-form-shortcut";
-import { Abbreviation, ParagraphRhythm, Subscript, Superscript } from "./typography-tools";
 import { TrailingParagraph } from "./trailing-paragraph";
+import {
+  Abbreviation,
+  ParagraphRhythm,
+  Subscript,
+  Superscript,
+} from "./typography-tools";
 import { EditorUploads } from "./uploads/extension";
 import { EditorVideo } from "./video/video";
 

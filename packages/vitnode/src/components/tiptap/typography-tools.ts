@@ -17,7 +17,8 @@ export const Abbreviation = Mark.create({
   addAttributes: () => ({
     title: {
       default: null,
-      parseHTML: element => element.getAttribute("title")?.trim().slice(0, 240) || null,
+      parseHTML: element =>
+        element.getAttribute("title")?.trim().slice(0, 240) ?? null,
     },
   }),
   parseHTML: () => [{ tag: "abbr[title]" }],
@@ -30,25 +31,36 @@ export const Abbreviation = Mark.create({
 
 export const ParagraphRhythm = Extension.create({
   name: "paragraphRhythm",
-  addGlobalAttributes: () => [{
-    types: ["paragraph", "heading"],
-    attributes: {
-      indent: {
-        default: null,
-        parseHTML: el => {
-          const value = Number.parseFloat(el.style.marginInlineStart);
-          return /^[2468]em$/.test(el.style.marginInlineStart) ? value / 2 : null;
+  addGlobalAttributes: () => [
+    {
+      types: ["paragraph", "heading"],
+      attributes: {
+        indent: {
+          default: null,
+          parseHTML: el => {
+            const value = Number.parseFloat(el.style.marginInlineStart);
+            return /^[2468]em$/.test(el.style.marginInlineStart)
+              ? value / 2
+              : null;
+          },
+          renderHTML: attrs =>
+            typeof attrs.indent === "number" && [1, 2, 3, 4].includes(attrs.indent)
+              ? { style: `margin-inline-start: ${attrs.indent * 2}em` }
+              : {},
         },
-        renderHTML: attrs => [1, 2, 3, 4].includes(attrs.indent)
-          ? { style: `margin-inline-start: ${attrs.indent * 2}em` } : {},
-      },
-      lineHeight: {
-        default: null,
-        parseHTML: el => ["1.25", "1.5", "2"].includes(el.style.lineHeight)
-          ? el.style.lineHeight : null,
-        renderHTML: attrs => ["1.25", "1.5", "2"].includes(attrs.lineHeight)
-          ? { style: `line-height: ${attrs.lineHeight}` } : {},
+        lineHeight: {
+          default: null,
+          parseHTML: el =>
+            ["1.25", "1.5", "2"].includes(el.style.lineHeight)
+              ? el.style.lineHeight
+              : null,
+          renderHTML: attrs =>
+            typeof attrs.lineHeight === "string" &&
+            ["1.25", "1.5", "2"].includes(attrs.lineHeight)
+              ? { style: `line-height: ${attrs.lineHeight}` }
+              : {},
+        },
       },
     },
-  }],
+  ],
 });

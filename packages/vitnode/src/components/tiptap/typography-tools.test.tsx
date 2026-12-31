@@ -8,7 +8,8 @@ import { toRichTextDocument } from "./rich-text-json";
 it("round trips headings and inline typography through the public renderer", () => {
   const editor = new Editor({
     extensions: createTipTapExtensions(),
-    content: '<h6>Water</h6><p style="line-height: 2"><abbr title="Total dissolved solids">TDS</abbr> H<sub>2</sub>O m<sup>2</sup></p>',
+    content:
+      '<h6>Water</h6><p style="line-height: 2"><abbr title="Total dissolved solids">TDS</abbr> H<sub>2</sub>O m<sup>2</sup></p>',
   });
   try {
     const html = richTextToHtml(toRichTextDocument(editor.getJSON()));
