@@ -8,7 +8,10 @@ import { core_content_workflows as history } from "../../database/content-workfl
 import { contentIdKey } from "../ids";
 
 export const workflowKey = (contentTypeId: string, id: ContentId) =>
-  and(eq(history.contentTypeId, contentTypeId), eq(history.itemId, contentIdKey(id)));
+  and(
+    eq(history.contentTypeId, contentTypeId),
+    eq(history.itemId, contentIdKey(id)),
+  );
 
 export const deleteContentWorkflow = async (
   tx: ContentDatabase,

@@ -111,7 +111,6 @@ import {
   ContentFileReferenceError,
   contentSnapshotFileIds,
 } from "./files";
-import { deleteContentWorkflow } from "./workflow-store";
 import { deleteContentFollows } from "./follows";
 import {
   recordContentHistoricalCorrection,
@@ -156,6 +155,7 @@ import {
   visibilityChange,
   visibilityValues,
 } from "./visibility";
+import { deleteContentWorkflow } from "./workflow-store";
 
 export interface ContentEditorialOutcome<TDefinition> {
   /** `false` when nothing moved: no write, no revision, no event, no tags. */

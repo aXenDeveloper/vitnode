@@ -5,11 +5,14 @@ export interface ContentWorkflow {
   /** Stable keys, also used to label entries after a state is retired. */
   states: Record<string, WorkflowLabel>;
   /** Named edges. All writes require edit, with an optional publish gate. */
-  transitions: Record<string, WorkflowLabel & {
-    from: readonly string[];
-    permission?: "can_edit" | "can_publish";
-    to: string;
-  }>;
+  transitions: Record<
+    string,
+    WorkflowLabel & {
+      from: readonly string[];
+      permission?: "can_edit" | "can_publish";
+      to: string;
+    }
+  >;
   /** Let an editor claim a record and release their own claim. */
   assignments?: boolean;
 }
@@ -42,14 +45,18 @@ export const resolveContentWorkflow = (
       !edge.from.length ||
       edge.from.some(from => from === edge.to || !Object.hasOwn(states, from))
     ) {
-      throw new Error(`Check the source and destination of workflow action ${action}.`);
+      throw new Error(
+        `Check the source and destination of workflow action ${action}.`,
+      );
     }
     if (
       edge.permission !== undefined &&
       edge.permission !== "can_edit" &&
       !(publication && edge.permission === "can_publish")
     ) {
-      throw new Error(`Workflow action ${action} requires an unavailable permission.`);
+      throw new Error(
+        `Workflow action ${action} requires an unavailable permission.`,
+      );
     }
   }
   return workflow;
@@ -69,12 +76,16 @@ export const workflowActions = (
   canPublish: boolean,
 ): string[] => {
   const actions = Object.entries(workflow.transitions)
-    .filter(([, edge]) => edge.from.includes(current.state) &&
-      (edge.permission !== "can_publish" || canPublish))
+    .filter(
+      ([, edge]) =>
+        edge.from.includes(current.state) &&
+        (edge.permission !== "can_publish" || canPublish),
+    )
     .map(([name]) => name);
   if (workflow.assignments) {
     if (current.assigneeId === null) actions.push("claim");
-    else if (current.assigneeId === actorId || canPublish) actions.push("release");
+    else if (current.assigneeId === actorId || canPublish)
+      actions.push("release");
   }
   return actions;
 };
@@ -89,11 +100,18 @@ export const advanceWorkflow = (
 ): WorkflowPosition | "conflict" | "forbidden" => {
   if (current.version !== command.version) return "conflict";
   const { action } = command;
-  if (!workflowActions(workflow, current, actorId, canPublish).includes(action)) {
+  if (
+    !workflowActions(workflow, current, actorId, canPublish).includes(action)
+  ) {
     return "forbidden";
   }
   return {
-    assigneeId: action === "claim" ? actorId : action === "release" ? null : current.assigneeId,
+    assigneeId:
+      action === "claim"
+        ? actorId
+        : action === "release"
+          ? null
+          : current.assigneeId,
     state: workflow.transitions[action]?.to ?? current.state,
     version: current.version + 1,
   };

@@ -67,9 +67,25 @@ export const blogPostContentType = defineContentType({
       approved: { label: "Approved", labels: { pl: "Zatwierdzono" } },
     },
     transitions: {
-      submit: { from: ["writing"], to: "review", label: "Request review", labels: { pl: "Poproś o recenzję" } },
-      revise: { from: ["review", "approved"], to: "writing", label: "Request edits", labels: { pl: "Poproś o poprawki" } },
-      approve: { from: ["review"], to: "approved", permission: "can_publish", label: "Approve article", labels: { pl: "Zatwierdź artykuł" } },
+      submit: {
+        from: ["writing"],
+        to: "review",
+        label: "Request review",
+        labels: { pl: "Poproś o recenzję" },
+      },
+      revise: {
+        from: ["review", "approved"],
+        to: "writing",
+        label: "Request edits",
+        labels: { pl: "Poproś o poprawki" },
+      },
+      approve: {
+        from: ["review"],
+        to: "approved",
+        permission: "can_publish",
+        label: "Approve article",
+        labels: { pl: "Zatwierdź artykuł" },
+      },
     },
   },
 

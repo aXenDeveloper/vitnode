@@ -1,4 +1,3 @@
-import { resolveContentWorkflow, type ContentWorkflow } from "./workflow";
 import type { ContentAccessInput } from "./define-access";
 import type { ContentIdStrategy } from "./ids";
 import type {
@@ -125,6 +124,7 @@ import {
   splitContentFieldPath,
 } from "./paths";
 import { buildContentSchemas } from "./schemas";
+import { resolveContentWorkflow, type ContentWorkflow } from "./workflow";
 
 const slugifyModule = (value: string): string =>
   value

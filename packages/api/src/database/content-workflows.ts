@@ -12,8 +12,12 @@ export const core_content_workflows = camelCase.table.withRLS(
     version: t.integer().notNull(),
     state: t.varchar({ length: 64 }).notNull(),
     action: t.varchar({ length: 64 }).notNull(),
-    actorId: t.integer().references(() => core_users.id, { onDelete: "set null" }),
-    assigneeId: t.integer().references(() => core_users.id, { onDelete: "set null" }),
+    actorId: t
+      .integer()
+      .references(() => core_users.id, { onDelete: "set null" }),
+    assigneeId: t
+      .integer()
+      .references(() => core_users.id, { onDelete: "set null" }),
     createdAt: t.timestamp().notNull().defaultNow(),
   }),
   t => [primaryKey({ columns: [t.contentTypeId, t.itemId, t.version] })],

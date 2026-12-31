@@ -441,16 +441,19 @@ type ContentMoveEventsFor<TDefinition extends { id: string }> =
  */
 export type ContentEventsFor<TDefinition extends { id: string }> =
   (TDefinition extends { workflow: import("./workflow").ContentWorkflow }
-    ? Record<`content.${TDefinition["id"]}.workflow_changed`, {
-        contentId: ContentIdOf<TDefinition>;
-        actorUserId: number;
-        action: string;
-        state: string;
-        version: number;
-        assigneeId: number | null;
-      }>
+    ? Record<
+        `content.${TDefinition["id"]}.workflow_changed`,
+        {
+          contentId: ContentIdOf<TDefinition>;
+          actorUserId: number;
+          action: string;
+          state: string;
+          version: number;
+          assigneeId: number | null;
+        }
+      >
     : Record<never, never>) &
-  ContentAttributionEventsFor<TDefinition> &
+    ContentAttributionEventsFor<TDefinition> &
     ContentCloseEventsFor<TDefinition> &
     ContentDeliveryEventsFor<TDefinition> &
     ContentDuplicationEventsFor<TDefinition> &

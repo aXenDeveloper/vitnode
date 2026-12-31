@@ -101,7 +101,6 @@ import { takeOverContentHide } from "./content-actions-access";
 import { runContentDuplicate } from "./duplicate";
 import { createContentFileBindingRevocation } from "./file-bindings";
 import { assertContentFileReferences, CONTENT_HELD_FILES } from "./files";
-import { deleteContentWorkflow } from "./workflow-store";
 import { deleteContentFollows } from "./follows";
 import { recordContentHistoricalEffects } from "./historical-effects";
 import {
@@ -140,6 +139,7 @@ import {
   visibilityStateOf,
   visibilityValues,
 } from "./visibility";
+import { deleteContentWorkflow } from "./workflow-store";
 
 /** Display labels for `user` and `relation` values, keyed by field name. */
 export type ContentLabels = Record<string, null | string>;

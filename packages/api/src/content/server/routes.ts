@@ -98,7 +98,6 @@ import {
   zodContentReferenceListItem,
   zodContentReferenceListItemAnyId,
 } from "./list-references";
-import { buildWorkflowRoutes } from "./workflow-routes";
 import { buildContentLiveRoutes } from "./live-routes";
 import { commitContentDrafts } from "./live-store";
 import { resetContentLiveRecord } from "./live/hooks";
@@ -136,6 +135,7 @@ import { syncContentRecordSearch, syncContentSearch } from "./search-sync";
 import { buildContentTranslationRoutes } from "./translation-routes";
 import { editorialVisibilityMethods, visibilityMethods } from "./visibility";
 import { contentVisibilityEffects } from "./visibility-effects";
+import { buildWorkflowRoutes } from "./workflow-routes";
 
 const zodLabels = z.record(z.string(), z.string().nullable());
 
@@ -2113,7 +2113,9 @@ export const buildContentRoutes = <
       ? [visibilityRoute("hide"), visibilityRoute("unhide")]
       : []),
     ...(editorial ? [revisionList, revisionDetail, restore()] : []),
-    ...(definition.workflow ? buildWorkflowRoutes(model, pluginId, definition.workflow) : []),
+    ...(definition.workflow
+      ? buildWorkflowRoutes(model, pluginId, definition.workflow)
+      : []),
     ...(definition.liveEditing.enabled
       ? buildContentLiveRoutes(model, { pluginId })
       : []),

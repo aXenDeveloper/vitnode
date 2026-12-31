@@ -15,7 +15,6 @@ import type {
 import type { ContentFormSpec } from "@/content/admin/spec";
 import type { ContentFormLayout } from "@/lib/plugin";
 
-import { WorkflowPanel } from "../workflow-panel";
 import { AutoForm } from "@/components/form/auto-form";
 import { MultiLangDefaultLanguageContext } from "@/components/form/fields/multi-lang-default-language";
 import { useAdminStaffPermission } from "@/components/staff-permission/provider";
@@ -51,6 +50,7 @@ import { ContentLivePresence } from "../live/presence";
 import { ContentLiveRoot } from "../live/root";
 import { ContentLiveStatus } from "../live/status";
 import { overlayContentDrafts } from "../live/values";
+import { WorkflowPanel } from "../workflow-panel";
 import { ConflictNotice } from "./conflict-notice";
 import { ContentSlugSource, contentSlugTargets } from "./slug-source";
 import { useContentFormRows } from "./use-content-form-rows";
@@ -429,7 +429,11 @@ const ContentFormFields = ({
                 />
               )}
               {data && spec.workflow ? (
-                <WorkflowPanel itemId={data.id} target={spec} workflow={spec.workflow} />
+                <WorkflowPanel
+                  itemId={data.id}
+                  target={spec}
+                  workflow={spec.workflow}
+                />
               ) : null}
             </ContentFormProvider>
           )}
