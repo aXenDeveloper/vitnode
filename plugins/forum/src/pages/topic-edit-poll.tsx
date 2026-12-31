@@ -61,6 +61,108 @@ const sameInput = (a: PollDraft, b: PollDraft) =>
   a.hasDeadline === b.hasDeadline &&
   JSON.stringify(pollInputOf(a)) === JSON.stringify(pollInputOf(b));
 
+type SwapFocus = ReturnType<typeof useSwapFocus>;
+
+/** The removed poll's place until the topic is saved, with a way back. */
+const RemovedPoll = ({
+  onUndo,
+  undoRef,
+}: {
+  onUndo: () => void;
+  undoRef: SwapFocus["ref"];
+}) => {
+  const t = useTranslations("@vitnode/forum.polls.edit_form");
+
+  return (
+    <Alert variant="warning">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <AlertDescription className="min-w-0 flex-1 basis-64">
+          {t("removed")}
+        </AlertDescription>
+        <Button
+          onClick={onUndo}
+          ref={undoRef}
+          size="sm"
+          type="button"
+          variant="outline"
+        >
+          <ArrowCounterClockwiseIcon aria-hidden />
+          {t("undo")}
+        </Button>
+      </div>
+    </Alert>
+  );
+};
+
+/** The editor of a poll nobody voted in yet. */
+const EditablePoll = ({
+  draft,
+  errors,
+  frameRef,
+  held,
+  onChange,
+  onRemove,
+  removeRef,
+  settings,
+}: {
+  draft: PollDraft;
+  errors: PollDraftErrors;
+  frameRef: React.Ref<HTMLDivElement>;
+  /** Hidden from readers until its deadline is corrected. */
+  held: boolean;
+  onChange: (next: PollDraft) => void;
+  onRemove: () => void;
+  removeRef: SwapFocus["ref"];
+  settings: ForumPollSettings;
+}) => {
+  const t = useTranslations("@vitnode/forum.polls");
+
+  return (
+    <div className="flex scroll-mt-24 flex-col gap-4" ref={frameRef}>
+      {held ? (
+        <Alert variant="warning">
+          <AlertTitle>{t("manage.held.title")}</AlertTitle>
+          <AlertDescription>{t("manage.held.desc")}</AlertDescription>
+        </Alert>
+      ) : null}
+      <ComposerFrame
+        action={
+          <Button
+            onClick={onRemove}
+            ref={removeRef}
+            size="sm"
+            type="button"
+            variant="ghost"
+          >
+            <TrashIcon aria-hidden weight="duotone" />
+            {t("composer.remove")}
+          </Button>
+        }
+        description={t("edit_form.desc")}
+        icon={ChartBarHorizontalIcon}
+        panelClassName="gap-6 p-4 sm:p-6"
+        title={t("composer.title")}
+      >
+        <React.Suspense
+          fallback={<PollEditorPending count={draft.options.length} />}
+        >
+          <PollEditor
+            allowResultsBeforeVote={settings.resultsBeforeVote}
+            questionsMax={settings.questionsMax}
+            optionsMax={settings.optionsMax}
+            errors={errors}
+            onChange={onChange}
+            value={{
+              ...draft,
+              results: effectivePollResults(draft.results, settings),
+            }}
+          />
+        </React.Suspense>
+      </ComposerFrame>
+    </div>
+  );
+};
+
 /**
  * The topic's poll in its edit form. Before the first vote the author or a
  * moderator edits or removes it with the rest of the topic, and **Save
@@ -175,6 +277,9 @@ export const useTopicEditPoll = ({
       return next.proposed ? "proposed" : "saved";
     }
     const rejected = await pollErrorsOfRejection(res);
+    // The line above reads a clone, so it has to run before this one consumes
+    // the body.
+    // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
     const error = await readForumPollError(res);
     if (res.status === 409) {
       // Someone changed it or voted meanwhile: show theirs, keep nothing stale.
@@ -217,86 +322,41 @@ export const useTopicEditPoll = ({
         {t("composer.add")}
       </Button>
     ) : !poll && !adding ? (
-      <React.Suspense fallback={null}>
-        <TopicPoll
-          allowResultsBeforeVote={settings.resultsBeforeVote}
-          initial={null}
-          topicId={topicId}
-        />
-      </React.Suspense>
-    ) : removed ? (
-      <Alert variant="warning">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-          <AlertDescription className="min-w-0 flex-1 basis-64">
-            {t("edit_form.removed")}
-          </AlertDescription>
-          <Button
-            onClick={() => {
-              swapFocus.request();
-              setRemoved(false);
-            }}
-            ref={swapFocus.ref}
-            size="sm"
-            type="button"
-            variant="outline"
-          >
-            <ArrowCounterClockwiseIcon aria-hidden />
-            {t("edit_form.undo")}
-          </Button>
-        </div>
-      </Alert>
-    ) : draft ? (
-      <div className="flex scroll-mt-24 flex-col gap-4" ref={frameRef}>
-        {state?.viewer?.held ? (
-          <Alert variant="warning">
-            <AlertTitle>{t("manage.held.title")}</AlertTitle>
-            <AlertDescription>{t("manage.held.desc")}</AlertDescription>
-          </Alert>
-        ) : null}
-        <ComposerFrame
-          action={
-            <Button
-              onClick={() => {
-                swapFocus.request();
-                if (adding) setEdited(null);
-                else setRemoved(true);
-                setErrors({});
-              }}
-              ref={swapFocus.ref}
-              size="sm"
-              type="button"
-              variant="ghost"
-            >
-              <TrashIcon aria-hidden weight="duotone" />
-              {t("composer.remove")}
-            </Button>
-          }
-          description={t("edit_form.desc")}
-          icon={ChartBarHorizontalIcon}
-          panelClassName="gap-6 p-4 sm:p-6"
-          title={t("composer.title")}
-        >
-          <React.Suspense
-            fallback={<PollEditorPending count={draft.options.length} />}
-          >
-            <PollEditor
-              allowResultsBeforeVote={settings.resultsBeforeVote}
-              questionsMax={settings.questionsMax}
-              optionsMax={settings.optionsMax}
-              errors={errors}
-              onChange={next => {
-                setEdited({ draft: next, version: poll?.version ?? 0 });
-                if (Object.keys(errors).length) setErrors({});
-              }}
-              value={{
-                ...draft,
-                results: effectivePollResults(draft.results, settings),
-              }}
-            />
-          </React.Suspense>
-        </ComposerFrame>
-      </div>
-    ) : null;
+    <React.Suspense fallback={null}>
+      <TopicPoll
+        allowResultsBeforeVote={settings.resultsBeforeVote}
+        initial={null}
+        topicId={topicId}
+      />
+    </React.Suspense>
+  ) : removed ? (
+    <RemovedPoll
+      onUndo={() => {
+        swapFocus.request();
+        setRemoved(false);
+      }}
+      undoRef={swapFocus.ref}
+    />
+  ) : draft ? (
+    <EditablePoll
+      draft={draft}
+      errors={errors}
+      frameRef={frameRef}
+      held={!!state?.viewer?.held}
+      onChange={next => {
+        setEdited({ draft: next, version: poll?.version ?? 0 });
+        if (Object.keys(errors).length) setErrors({});
+      }}
+      onRemove={() => {
+        swapFocus.request();
+        if (adding) setEdited(null);
+        else setRemoved(true);
+        setErrors({});
+      }}
+      removeRef={swapFocus.ref}
+      settings={settings}
+    />
+  ) : null;
 
   return { changed, save, section, validate };
 };

@@ -539,8 +539,10 @@ export const voteTopicPollRoute = buildRoute({
       c.req.valid("json");
     const db = c.get("db");
 
-    const { access } = await loadVisiblePoll(c, id);
-    const grants = await resolvePollGrants(c);
+    const [{ access }, grants] = await Promise.all([
+      loadVisiblePoll(c, id),
+      resolvePollGrants(c),
+    ]);
     if (
       grants.canVote &&
       !(await eligibleVoter(c, access.topic.forum, new Date()))
@@ -551,6 +553,7 @@ export const voteTopicPollRoute = buildRoute({
     const outcome = await db.transaction(async tx => {
       // Lock order: topic (share), then poll (update), then the ballot.
       const topic = await loadPollTopic(tx, id, "share");
+      // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
       const poll = await loadPoll(tx, id, true);
       if (!topic || !poll) throw pollError(404, "not_found");
 
@@ -891,6 +894,8 @@ const applyPollEdit = async (
       );
   }
   for (const option of plan.update) {
+    // One connection: a transaction can't run these in parallel.
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
     await tx
       .update(forum_poll_options)
       .set({ label: option.label, position: option.position })

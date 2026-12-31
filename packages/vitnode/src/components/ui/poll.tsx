@@ -57,10 +57,11 @@ export const Poll = ({
     [results],
   );
   const multiple = maxChoices > 1;
+  const selectedIds = new Set(value);
   const full = multiple && value.length >= maxChoices;
   const Wrapper = onValueChange ? Label : "div";
   const rows = options.map(option => {
-    const checked = value.includes(option.id);
+    const checked = selectedIds.has(option.id);
     const votes = counts.get(option.id) ?? 0;
     const share = results?.voters ? votes / results.voters : 0;
     return (
