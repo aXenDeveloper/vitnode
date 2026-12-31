@@ -36,23 +36,45 @@ export const actions = bindActions(actor)
 COMPACT = SCOPE + """import {bindTableActions} from '@vitnode/api/lib/query-actions'
 export const table = bindTableActions(actor)
 """
+MODEL_HOST = """export {sql} from 'drizzle-orm'
+export {actionModel as model} from '@vitnode/api/lib/query-model'
+"""
+MODEL_HANDLER = SCOPE + """import {bindActions} from '@vitnode/api/lib/query-actions'
+import definition from './api.js'
+export default bindActions(actor)(definition.actions)
+"""
+MODEL_MIGRATION = """import {writeFileSync} from 'node:fs'
+import definition from './api.js'
+writeFileSync('schema.sql', definition.migration, {flag:'wx'})
+"""
 BINDING = """import {actionView} from '@vitnode/core/hooks/use-records'
 import View from './view.jsx'
 export default actionView('/api/bench', View)
 """
 
 
+def product_files(stack):
+    if stack == "model":
+        return ["api.js", "view.jsx"]
+    return files("lean" if stack == "compact" else stack)
+
+
 def project(stack, task, source):
-    expected = files("lean" if stack == "compact" else stack)
+    expected = product_files(stack)
     if not isinstance(source, dict) or set(source) != set(expected):
         raise ValueError("Invalid file map")
     if any(not isinstance(s,str) or not s.strip() or len(s)>65536 for s in source.values()):
         raise ValueError("Invalid source")
     shell = (NEXT if stack=="next" else START).copy()
-    hosts = {**HOST, "compact": COMPACT, "lean": FAST, "fast": FAST, "vit": VIT}
+    hosts = {**HOST, "model": MODEL_HOST, "compact": COMPACT, "lean": FAST, "fast": FAST, "vit": VIT}
     shell["host.js"] = hosts[stack]
-    if stack in ("fast","lean","compact"):
+    if stack in ("fast","lean","compact","model"):
         shell["page.jsx"] = BINDING
+    if stack == "model":
+        shell["benchmark-model.mjs"] = MODEL_MIGRATION
+        shell["bound.js"] = MODEL_HANDLER
+        route = "src/routes/api.bench.ts"
+        shell[route] = shell[route].replace("../../api.js", "../../bound.js")
     table, columns, values = SEEDS[task]
     shell["benchmark-seed.sql"] = (
         f"INSERT INTO {table}({columns}) SELECT {values} FROM generate_series(1,1000000) i;\n"
@@ -82,7 +104,7 @@ def run(task, stack, folder, mode):
 
     available = set(SPEC["stacks"])
     if mode=="independent":
-        available.add("compact")
+        available.update(("compact","model"))
     if task not in SPEC["tasks"] or stack not in available or mode not in ("metered","independent"):
         raise ValueError("Unknown variant")
     raw = (folder/"app.json").read_bytes()
@@ -102,6 +124,12 @@ def run(task, stack, folder, mode):
     def verify(name):
         verify_db(name, SEEDS[task][0])
         row["verified_rows"] = 1000000
+        if stack == "model":
+            ddl = sp.run(["docker","exec",name,"head","-c","65537","/tmp/app/schema.sql"],
+                         check=True, capture_output=True, text=True, timeout=10).stdout
+            if not ddl.strip() or len(ddl)>65536:
+                raise ValueError("Unexpected migration size")
+            row["generated_sql_tokens"] = len(enc.encode_ordinary(ddl))
 
     try:
         submitted = json.loads(raw)
@@ -109,7 +137,7 @@ def run(task, stack, folder, mode):
         enc = tiktoken.get_encoding("o200k_base")
         row["source_tokens"] = {k:len(enc.encode_ordinary(v)) for k,v in submitted.items()}
         started = time.monotonic()
-        passed,error = exercise(task,"vit" if stack in ("fast","lean","compact") else stack,app,
+        passed,error = exercise(task,"vit" if stack in ("fast","lean","compact","model") else stack,app,
                                 browser_spec=ROOT/"product.spec.mjs.in",verify=verify,browser_timeout=140)
         row["test_ms"] = round((time.monotonic()-started)*1000)
         row["passed"] = passed and row["verified_rows"]==1000000

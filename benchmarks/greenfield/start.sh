@@ -15,6 +15,10 @@ CREATE ROLE writer LOGIN;
 ALTER ROLE writer SET statement_timeout='5s';
 CREATE DATABASE blank OWNER writer;
 EOF
+# Compile submitted modules only inside the isolated container.
+if [[ -f benchmark-model.mjs ]]; then
+  node benchmark-model.mjs
+fi
 psql -X -v ON_ERROR_STOP=1 "$DATABASE_URL" -f schema.sql
 if [[ -f benchmark-seed.sql ]]; then
   PGOPTIONS="-c statement_timeout=150s" psql -X -v ON_ERROR_STOP=1 "$DATABASE_URL" -f benchmark-seed.sql

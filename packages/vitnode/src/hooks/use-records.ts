@@ -9,7 +9,7 @@ import type {
 } from "@vitnode/api/lib/record-contract";
 import type { ComponentType, ReactNode } from "react";
 
-import { createElement } from "react";
+import { createElement, Fragment } from "react";
 
 import { useJsonResource } from "./use-json-resource";
 import { useCursor } from "./use-relation-page";
@@ -73,9 +73,12 @@ export function recordView<F extends FieldMap, A extends ActionMap>(
       ? createElement("p", { role: "alert" }, "Request failed")
       : null;
 
-    return resource.rows
-      ? createElement(View, { ...resource, error, rows: resource.rows })
-      : error;
+    const rows = resource.rows;
+    if (!rows) return error;
+    const each: ActionProps<Row>["each"] = render =>
+      rows.map(row => createElement(Fragment, {key:row.id}, render(row, resource.controls(row))));
+
+    return createElement(View, { ...resource, each, error, rows });
   };
 }
 
@@ -165,6 +168,7 @@ type ActionProps<Row> = Omit<
   "rows"
 > & {
   rows: ActionData<Row>["rows"];
+  each: (render: (row: Row & Target, actions: ReactNode) => ReactNode) => ReactNode;
   error: ReactNode;
 };
 
