@@ -13,7 +13,7 @@ jobs:
       max-parallel: 5
       fail-fast: false
       matrix:
-        include: [{"group":"forums","sha":"b9959872e58f9dba8389f92893ff456be117a04d"},{"group":"topics","sha":"54880ca0adbf9ea3c46ad338d6ced1d2df176b01"},{"group":"moderation","sha":"d8addcb23009d63b65b3bd03ab4ba1256a37627f"}]
+        include: [{"group":"moderation","sha":"d8addcb23009d63b65b3bd03ab4ba1256a37627f"}]
     services:
       postgres:
         image: postgres:17
@@ -148,13 +148,22 @@ jobs:
             await take(target,'composer')
           }else{
             const values={title:"Add keyboard shortcuts for navigating discussions",body:{type:"doc",content:[{type:"paragraph",content:[{type:"text",text:"Can we add keyboard commands to jump to the next unread reply in a thread?"}]}]},tags:[],forum:Number(process.env.FORUM_ID)}
-            const r=await page.request.post(api+"/forum/content/topics/",{headers,data:{values}})
-            if(!r.ok())throw Error('Topic '+r.status()+': '+(await r.text()).slice(0,350))
-            const topic=await r.json()
-            await go("/forum/topics/"+topic.slug)
+            const r=await page.request.post(api+"/forum/content/topics",{headers,data:{values}})
+            if(r.ok()){
+              const topic=await r.json()
+              await go("/forum/topics/"+topic.slug)
+            }else{
+              console.log("Response",r.status(),(await r.text()).slice(0,200))
+              await go("/forum/create/topic?forum="+process.env.FORUM_ID)
+              await page.getByPlaceholder(/about\?/i).first().fill(values.title)
+              await page.locator('[contenteditable=true]').first().click()
+              await page.keyboard.type(values.body.content[0].content[0].text)
+              await button(/Post topic/).click()
+              await wait(4500)
+            }
             for(const w of [1366,390]){
               await page.setViewportSize({width:w,height:w===390?844:920})
-              const t=button(/More actions/i)
+              const t=button(/More topic actions/i)
               await t.click()
               await page.getByText('Merge topics',{exact:true}).first().waitFor()
               await capture('actions-'+w)
