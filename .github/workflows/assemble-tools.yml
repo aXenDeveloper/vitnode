@@ -1,0 +1,51 @@
+name: Review consolidated tooling and CLI help
+on:
+  push:
+    branches: ['verify/tools-286c4bb']
+permissions:
+  contents: read
+jobs:
+  checks:
+    name: Review ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [{"name":"upgrade","sha":"110b7dca2bf77fd7e049b82fc2121dfae0933e82"}]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Build scripts and plugins
+        run: bun run turbo build:scripts build:plugins --concurrency=2
+      - name: Check inherited private data hook and format the two related files
+        run: |
+          cd packages/vitnode
+          python3 - <<'PY'
+          from pathlib import Path
+          path=Path('src/hooks/use-json-resource.ts')
+          s=path.read_text()
+          assert s.count('    void load(controller.signal);')==1
+          s=s.replace('    void load(controller.signal);','''    queueMicrotask(() => {
+                if (!controller.signal.aborted) void load(controller.signal);
+              });''')
+          path.write_text(s)
+          PY
+          ./node_modules/.bin/oxlint --type-aware --fix src/hooks/use-json-resource.ts src/hooks/use-json-resource.test.tsx
+          ../../node_modules/.bin/oxfmt --write src/hooks/use-json-resource.ts src/hooks/use-json-resource.test.tsx
+          bun run typecheck
+          bunx vitest run src/hooks/use-json-resource.test.tsx
+          cd ../..
+          bun run lint:fix > "$RUNNER_TEMP/checks.txt" 2>&1 || { tail -65 "$RUNNER_TEMP/checks.txt"; exit 1; }
+          git diff --stat
+          node --input-type=module <<'JS'
+          import {execFileSync} from "node:child_process"
+          import {readFileSync} from "node:fs"
+          for (const p of execFileSync("git", ["diff","--name-only","--","*.ts","*.tsx"],{encoding:"utf8"}).trim().split("\n").filter(Boolean)) {
+            const c=readFileSync(p,"utf8")
+            for (let i=0;i<c.length;i+=1600) console.log("FORMATTED "+JSON.stringify([p,c.slice(i,i+1600)]))
+          }
+          JS
