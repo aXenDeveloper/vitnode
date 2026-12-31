@@ -6,7 +6,7 @@ function Page(){
   return <Board<Post>>{(rows,staff,submit)=><>
     <Act submit={submit} op="add" fields={["body"]}/>
     {rows.map(r=><article key={r.id}>
-      <p>{r.body}</p>{r.likes} {r.likes===1?"like":"likes"}
+      <p>{r.body}</p><output data-testid="likes">{r.likes} {r.likes===1?"like":"likes"}</output>
       {!r.liked && <Act submit={submit} op="like" id={r.id}/>}
       {r.comments.map((v,i)=><p key={i}>{v}</p>)}
       <Act submit={submit} op="comment" fields={["body"]} id={r.id}/>

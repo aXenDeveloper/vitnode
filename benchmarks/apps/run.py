@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 import pathlib
+import re
 import subprocess
 import sys
 import time
@@ -10,10 +11,12 @@ import urllib.request
 
 from operations import BRIEFS, options, compile_plan
 
-MODES = ("generated", "structured")
+MODES = (os.environ.get("BENCH_MODE", "structured"),)
+MODEL, REVISION = {
+    "generated": ("qwen2.5-coder:1.5b", "d7372fd828518a4d38b1eb196c673c31a85f2ed302b3d1e406c4c2d1b64a0668"),
+    "structured": ("qwen2.5-coder:7b", "dae161e27b0e"),
+}[MODES[0]]
 OUT = pathlib.Path("benchmark-results")
-MODEL = "qwen2.5-coder:1.5b"
-REVISION = "d7372fd82851"
 STACKS = ["next", "tan", "vit"]
 TASKS = {
     "booking": (["add", "book", "cancel"],
@@ -67,8 +70,15 @@ def structured_request(stack, task):
         "type": "object", "required": list(choices), "additionalProperties": False,
         "properties": {k: {"type": "string", "enum": v} for k, v in choices.items()},
     }
-    request["prompt"] = (BRIEFS[task] + "\n" + platform + ": choose one per key.\n" +
-                         json.dumps(choices, separators=(",", ":")))
+    # Each choice appears once. Group fields that share the same operator set.
+    groups = {}
+    for key, values in choices.items():
+        groups.setdefault(tuple(values), []).append(key)
+    fields = []
+    for values, names in groups.items():
+        qualifier = " (distinct)" if len(names) > 1 else ""
+        fields.append(",".join(names) + qualifier + ": " + " | ".join(values))
+    request["prompt"] = "\n".join([BRIEFS[task], platform + " — choose per field", *fields])
     return request
 
 
@@ -104,11 +114,57 @@ def exercise(task, stack, mode, source=""):
         if job.returncode:
             # Keep diagnostics as plain JSON, never execute Docker stdout as workflow commands.
             print(json.dumps({"failure": output}), flush=True)
+        failed = re.search(r"BENCH_FAILED_STEP=([a-z ]{1,40})", job.stdout)
         return {"pass": job.returncode == 0, "exit": job.returncode,
+                "failed_step": failed[1] if failed else None,
                 "ms": round(1000 * (time.monotonic() - started))}
     except subprocess.TimeoutExpired:
         subprocess.run(["docker", "rm", "-f", container], check=False)
         return {"pass": False, "exit": 124, "ms": 75000}
+
+
+def correction_request(request, previous, step):
+    return {**request, "prompt": request["prompt"] +
+            f"\nPrior answer: {previous}\nBrowser failed at {step}. Correct the plan."}
+
+
+def measure(task, stack, mode, digest):
+    factory = request_for if mode == "generated" else structured_request
+    request = factory(stack, task)
+    trials = []
+    attempts = 2 if mode == "structured" else 1
+    for attempt in range(1, attempts + 1):
+        started = time.monotonic()
+        result = api("generate", request)
+        elapsed = round(1000 * (time.monotonic() - started))
+        source = result["response"]
+        archive = {"request": request, "response": source, "counters": counts(result)}
+        filename = OUT / f"{task}-{stack}-{mode}-{attempt}.json"
+        filename.write_text(json.dumps(archive, indent=2))
+        try:
+            if mode == "structured":
+                plan = compile_plan(stack, task, TASKS[task][0], json.loads(source))
+                print(json.dumps({"stack": stack, "choices": source}), flush=True)
+                archive["compiled"] = plan
+                filename.write_text(json.dumps(archive, indent=2))
+                source = json.dumps(plan)
+            test = exercise(task, stack, "generated", source)
+        except ValueError:
+            test = {"pass": False, "exit": 65, "ms": 0, "failed_step": "invalid plan"}
+        trials.append({"generation_ms": elapsed,
+                       "source_sha256": hashlib.sha256(source.encode()).hexdigest(),
+                       "reason": result.get("done_reason"), **counts(result), **test})
+        if test["pass"] or attempt == attempts:
+            break
+        request = correction_request(request, result["response"], test.get("failed_step") or "startup")
+    return summarize(task, stack, mode, digest, trials)
+
+
+def summarize(task, stack, mode, digest, trials):
+    totals = {key: sum(row[key] for row in trials)
+              for key in ("input", "output", "total", "generation_ms", "ms")}
+    return {"task": task, "stack": stack, "mode": mode, "model": MODEL, "digest": digest,
+            "pass": trials[-1]["pass"], "attempts": trials, **totals}
 
 
 def run(task):
@@ -133,29 +189,7 @@ def run(task):
         raise ValueError("Model tag changed. Review the revision before rerunning.")
     for mode in MODES:
         for stack in stacks:
-            factory = request_for if mode == "generated" else structured_request
-            request = factory(stack, task)
-            started = time.monotonic()
-            result = api("generate", request)
-            elapsed = round(1000 * (time.monotonic() - started))
-            source = result["response"]
-            archive = {"request": request, "response": source, "counters": counts(result)}
-            filename = OUT / f"{task}-{stack}-{mode}.json"
-            filename.write_text(json.dumps(archive, indent=2))
-            try:
-                if mode == "structured":
-                    plan = compile_plan(stack, task, TASKS[task][0], json.loads(source))
-                    print(json.dumps({"stack": stack, "choices": source}), flush=True)
-                    archive["compiled"] = plan
-                    filename.write_text(json.dumps(archive, indent=2))
-                    source = json.dumps(plan)
-                test = exercise(task, stack, "generated", source)
-            except ValueError:
-                test = {"pass": False, "exit": 65, "ms": 0}
-            save({"task": task, "stack": stack, "mode": mode,
-                  "model": MODEL, "digest": digest, "generation_ms": elapsed,
-                  "source_sha256": hashlib.sha256(source.encode()).hexdigest(),
-                  "reason": result.get("done_reason"), **counts(result), **test})
+            save(measure(task, stack, mode, digest))
     if not all(row["pass"] for row in records if row["mode"] == "control"):
         raise SystemExit("Starter failure. Reject this measurement.")
 
@@ -174,15 +208,16 @@ def report():
         totals = {}
         generated = [r for r in records if r["mode"] == mode]
         lines.extend(["", "### " + mode, "",
-                      "Stack | Controls | E2E | Input | Output | Total | Model ms | Test ms",
-                      "--- | ---: | ---: | ---: | ---: | ---: | ---: | ---:"])
+                      "Stack | Controls | First pass | Final E2E | Input | Output | Total | Model ms | Test ms",
+                      "--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---:"])
         for stack in STACKS:
             baseline = sum(r["pass"] for r in controls if r["stack"] == stack)
             rows = [r for r in generated if r["stack"] == stack]
             totals[stack] = sum(r["total"] for r in rows)
             stats = [sum(r[key] for r in rows)
                      for key in ("input", "output", "total", "generation_ms", "ms")]
-            lines.append(f"{stack} | {baseline}/5 | {sum(r['pass'] for r in rows)}/5 | "
+            first = sum(row["attempts"][0]["pass"] for row in rows)
+            lines.append(f"{stack} | {baseline}/5 | {first}/5 | {sum(r['pass'] for r in rows)}/5 | "
                          + " | ".join(map(str, stats)))
         lines.append("")
         if all(r["pass"] for r in controls + generated):
@@ -200,4 +235,9 @@ def report():
 
 
 if __name__ == "__main__":
-    report() if sys.argv[1] == "report" else run(sys.argv[1])
+    if sys.argv[1] == "model":
+        print(MODEL)
+    elif sys.argv[1] == "report":
+        report()
+    else:
+        run(sys.argv[1])

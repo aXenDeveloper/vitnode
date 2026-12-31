@@ -1,6 +1,6 @@
 import unittest
 
-from run import STACKS, TASKS, counts, request_for, structured_request
+from run import STACKS, TASKS, counts, request_for, structured_request, summarize, correction_request
 from operations import BRIEFS, compile_plan
 
 
@@ -34,3 +34,17 @@ class TrialTest(unittest.TestCase):
                     compile_plan(stack, task, TASKS[task][0], {})
                 with self.assertRaises(ValueError):
                     compile_plan(stack, task, TASKS[task][0], dict.fromkeys(fields, "unspecified"))
+
+    def test_usage_includes_failed_attempt_and_full_feedback(self):
+        request = structured_request("tan", "booking")
+        after = correction_request(request, "previous plan", "add")
+        self.assertIn(request["prompt"], after["prompt"])
+        self.assertIn("previous plan", after["prompt"])
+        self.assertIn("Browser failed at add", after["prompt"])
+        first = {"input": 70, "output": 20, "total": 90, "generation_ms": 8, "ms": 2, "pass": False}
+        second = {**first, "input": 100, "total": 120, "pass": True}
+        row = summarize("booking", "tan", "structured", "digest", [first, second])
+        self.assertTrue(row["pass"])
+        self.assertEqual(row["total"], 210)
+        self.assertEqual(row["generation_ms"] + row["ms"], 20)
+        self.assertFalse(row["attempts"][0]["pass"])
