@@ -10,20 +10,24 @@ import { tableCommands } from "./table-commands";
 export interface TableOptions<User> {
   table: string;
   columns: readonly string[];
-  order?: readonly [string, "asc" | "desc"];
+  order?: RelationOptions<User>["order"];
   limit?: number;
-  where: (scope: {user:User}) => SQL;
-  commands: Record<string,TableCommand<User>>;
-  related?: Record<string,RelatedField<User>>;
+  where: (scope: { user: User }) => SQL;
+  commands: Record<string, TableCommand<User>>;
+  related?: Record<string, RelatedField<User>>;
 }
 
 /** Compose SQL projections and insert commands without exposing rules to the browser. */
-export function tableRelations<User>(options:TableOptions<User>):RelationOptions<User> {
-  const {commands,related,...query} = options;
+export function tableRelations<User>(
+  options: TableOptions<User>,
+): RelationOptions<User> {
+  const { commands, related, ...query } = options;
 
   return {
     ...query,
-    ...tableCommands({commands,table:options.table,where:options.where}),
-    ...(related && Object.keys(related).length ? {enrich:relatedFields(related)} : {}),
+    ...tableCommands({ commands, table: options.table, where: options.where }),
+    ...(related && Object.keys(related).length
+      ? { enrich: relatedFields(related) }
+      : {}),
   };
 }

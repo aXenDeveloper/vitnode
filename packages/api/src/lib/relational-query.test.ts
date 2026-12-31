@@ -8,6 +8,7 @@ import { z } from "zod";
 import type { QueryContext } from "./query-resource";
 
 import { bindRelations, relationOperations } from "./relational-query";
+import { tableRelations } from "./table-relations";
 
 function setup() {
   const execute = vi.fn<(query: SQL) => Promise<unknown>>();
@@ -114,6 +115,53 @@ describe("relational queries", () => {
     const invalid = relationOperations({ ...base, where: vi.fn<() => SQL>() });
     await expect(invalid.read({ db, user: 1 })).rejects.toThrow(TypeError);
     expect(execute).not.toHaveBeenCalled();
+  });
+
+  it("keeps typed sort values out of the wrong cursor", async () => {
+    const { db, execute } = setup();
+    const scope = { db, user: 1 };
+    const options = { ...base, columns: ["id", "rank"], limit: 1 };
+    const text = relationOperations({ ...options, order: ["rank", "asc"] });
+    const ints = relationOperations({
+      ...options,
+      order: ["rank", "asc", "integer"],
+    });
+    execute.mockResolvedValueOnce([{ id: 8, rank: "bad" }, { id: 9 }]);
+    const page = await text.read(scope);
+    if (!page?.next) throw new Error("Missing cursor");
+    expect(await ints.read(scope, { cursor: page.next })).toBeNull();
+    expect(execute).toHaveBeenCalledOnce();
+  });
+
+  it("returns allowed actions on an empty page without reading children", async () => {
+    const { db, execute } = setup();
+    const fields = { title: "text" } as const;
+    const ops = relationOperations(
+      tableRelations<number>({
+        table: "items",
+        columns: ["id", "title"],
+        where: () => sql`true`,
+        commands: { Insert: { fields, allow: user => user === 1 } },
+        related: {
+          labels: {
+            table: "details",
+            parent: "item",
+            list: "label",
+            where: () => sql`true`,
+          },
+        },
+      }),
+    );
+    execute.mockResolvedValue([]);
+    const creator = await ops.read({ db, user: 1 });
+    const reader = await ops.read({ db, user: 2 });
+    expect(creator).toEqual({
+      rows: [],
+      next: null,
+      meta: { commands: [{ name: "Insert", fields, row: false }] },
+    });
+    expect(reader?.meta).toEqual({ commands: [] });
+    expect(execute).toHaveBeenCalledTimes(2);
   });
 
   it("rolls back a rejected write after an earlier statement", async () => {

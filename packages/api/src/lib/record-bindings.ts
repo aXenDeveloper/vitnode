@@ -84,16 +84,16 @@ export default recordView("${url}", contract, View)
 }
 
 /** A developer-supplied SQL policy and server commands drive individual controls. */
-export function tableBindings(schema: SchemaOptions,url:string) {
+export function tableBindings(schema: SchemaOptions, url: string) {
   return {
-    ...recordBindings(schema,url),
-    "api.js":`import { tableRelations } from "@vitnode/api/lib/table-relations"
+    ...recordBindings(schema, url),
+    "api.js": `import { tableRelations } from "@vitnode/api/lib/table-relations"
 import { relations } from "./host.js"
 import rules from "./rules.js"
 
 export default relations(tableRelations(rules))
 `,
-    "page.jsx":`"use client"
+    "page.jsx": `"use client"
 
 import { tableView } from "@vitnode/core/hooks/use-table-page"
 import View from "./view.jsx"

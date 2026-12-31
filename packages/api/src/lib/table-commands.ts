@@ -87,13 +87,15 @@ export function tableCommands<User>(options: {
     return { ...command, name, op, schema, target, update };
   });
   const byOp = new Map(commands.map(cmd => [cmd.op, cmd]));
-  if (!byOp.size || byOp.size !== commands.length) {
+  if (byOp.size !== commands.length) {
     throw new TypeError("Declare distinct commands");
   }
-  const input: z.ZodType<Row> = z.discriminatedUnion(
-    "op",
-    commands.map(cmd => cmd.schema),
-  );
+  const [first, ...rest] = commands;
+  if (!first) throw new TypeError("Expected at least one command");
+  const input: z.ZodType<Row> = z.discriminatedUnion("op", [
+    first.schema,
+    ...rest.map(cmd => cmd.schema),
+  ]);
 
   return {
     input,

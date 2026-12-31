@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        stack: [short]
+        stack: [next, tan, vit, short]
     steps:
       - uses: actions/checkout@v6
         with:
@@ -37,48 +37,32 @@ jobs:
           name: independent-${{ matrix.stack }}
           path: greenfield-results/
           retention-days: 30
-
-  evaluate:
-    permissions:
-      actions: read
-      contents: read
+  scale:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        stack: [short]
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Wait for fixed generation
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          for attempt in {1..120}; do
-            if [[ "$(gh api repos/aXenDeveloper/vitnode/actions/runs/53018420477 --jq .status)" == "completed" ]]; then break; fi
-            sleep 15
-          done
-      - uses: actions/download-artifact@v7
-        with:
-          run-id: 53018420477
-          github-token: ${{ github.token }}
-          name: raw-${{ matrix.stack }}
-          path: raw
       - name: Build runtime
         run: |
           bash benchmarks/greenfield/build-records.sh
           python3 -m pip install tiktoken==0.12.0
-      - name: Test exactly the files returned by the model
-        run: python3 benchmarks/greenfield/comic_replay.py ${{ matrix.stack }} raw metered
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: measured-${{ matrix.stack }}
-          path: greenfield-results/
-          retention-days: 30
+      - name: Test SQL plans, permissions, transactions and generated Drizzle tables
+        run: bash benchmarks/greenfield/scale.sh
 
+  report:
+    needs: replay
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: independent-*
+          path: summaries
+      - run: python3 benchmarks/greenfield/comic_report.py summaries independent
 
   check:
     runs-on: ubuntu-latest
@@ -95,5 +79,5 @@ jobs:
               if name.endswith('.ts'): print(json.dumps(dict(path=name,content=pathlib.Path(name).read_text())))
           PY
           cd packages/api
-          bunx tsc --noEmit > /tmp/diag || head -c 5200 /tmp/diag
+          bunx tsc --noEmit
           bunx vitest run --project unit src/lib/record-store.test.ts src/lib/member-queries.test.ts src/lib/relational-query.test.ts src/lib/relational-schema.test.ts src/lib/related-fields.test.ts src/lib/table-commands.test.ts

@@ -36,7 +36,10 @@ export function useRelationPage<
   Meta = unknown,
 >(url: string, contract?: ResourceContract<Input, Page<Row, Meta>, unknown>) {
   const cursor = useCursor(url);
-  const resource = useJsonResource<Page<Row, Meta>, Input>(cursor.url, contract);
+  const resource = useJsonResource<Page<Row, Meta>, Input>(
+    cursor.url,
+    contract,
+  );
   const next = resource.data?.next ?? null;
 
   return {

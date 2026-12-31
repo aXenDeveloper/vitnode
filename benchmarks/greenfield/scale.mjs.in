@@ -48,7 +48,7 @@ try {
     transaction:cb=>db.transaction(cb)
   }
   const ops=relationOperations({
-    table:"items",columns:["id","owner","score"],order:["score","desc"],limit:25,
+    table:"items",columns:["id","owner","score"],order:["score","desc","integer"],limit:25,
     where:({user,query})=>sql`owner=${user} and active=${query.live==="yes"}`,
     change:async({db,user},input)=>{
       await db.execute(sql`insert into details(item,label) values(1,'first')`)

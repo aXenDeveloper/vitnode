@@ -8,7 +8,7 @@ import type { QueryContext } from "./query-resource";
 import type { RecordScope } from "./record-store";
 
 import { jsonResource } from "./json-resource";
-import {identifier,rowsOf} from "./relational-helpers";
+import { identifier, rowsOf } from "./relational-helpers";
 
 type Row = Record<string, unknown>;
 type MaybeAsync<T> = T | Promise<T>;
@@ -23,7 +23,7 @@ export interface RelationOptions<User, Input = Row> {
   /** A mandatory SQL predicate, including all visibility checks. */
   where: (scope: ReadScope<User>) => MaybeAsync<SQL>;
   /** Text or integer sort key. Ties use id in the same direction. */
-  order?: readonly [string, "asc" | "desc"];
+  order?: readonly [string, "asc" | "desc", ("text" | "integer")?];
   /** Page size from 1 to 100. Defaults to 20. */
   limit?: number;
   /** Public metadata for the current actor, including empty pages. */
@@ -60,13 +60,15 @@ export function relationOperations<User, Input = Row>(
   options: RelationOptions<User, Input>,
 ) {
   const { columns, limit = 20, order = ["id", "desc"] } = options;
-  const [sort, direction] = order;
+  const [sort, direction, kind = sort === "id" ? "integer" : "text"] = order;
   if (
     !Array.isArray(columns) ||
     !columns.includes("id") ||
     !columns.includes(sort) ||
     new Set(columns).size !== columns.length ||
     (direction !== "asc" && direction !== "desc") ||
+    (kind !== "text" && kind !== "integer") ||
+    (sort === "id" && kind !== "integer") ||
     !Number.isInteger(limit) ||
     limit < 1 ||
     limit > 100 ||
@@ -84,13 +86,12 @@ export function relationOperations<User, Input = Row>(
     z.literal(options.table),
     z.literal(sort),
     z.literal(direction),
-    z.union([
-      z.int32(),
-      z
-        .string()
-        .max(512)
-        .refine(s => !s.includes("\0")),
-    ]),
+    kind === "integer"
+      ? z.int32()
+      : z
+          .string()
+          .max(512)
+          .refine(s => !s.includes("\0")),
     z.int32(),
   ]);
   const input = options.input ?? z.record(z.string(), z.unknown());
@@ -140,7 +141,7 @@ export function relationOperations<User, Input = Row>(
       return {
         rows: options.enrich ? await options.enrich(scope, rows) : rows,
         next,
-        ...(options.meta ? {meta:await options.meta(scope)} : {}),
+        ...(options.meta ? { meta: await options.meta(scope) } : {}),
       };
     },
     write: async ({ db, user }: RecordScope<User>, data: Input) => {
