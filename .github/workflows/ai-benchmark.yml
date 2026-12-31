@@ -1,0 +1,34 @@
+name: AI app benchmark
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "37 4 1 * *"
+  pull_request:
+    paths:
+      - ".github/workflows/ai-benchmark.yml"
+      - "benchmarks/apps/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: benchmark-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s benchmarks/apps
+      - run: python3 benchmarks/apps/run.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ai-benchmark-${{ github.run_id }}
+          path: benchmark-results/
+          retention-days: 14
