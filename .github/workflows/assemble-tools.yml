@@ -1,117 +1,52 @@
-name: Review consolidated admin screens
+name: Review consolidated tooling and CLI help
 on:
   push:
-    branches: [verify/tools-286c4bb]
+    branches: ['verify/tools-286c4bb']
 permissions:
   contents: read
 jobs:
-  preview:
-    name: Demo ${{ matrix.pr }}
-    runs-on: ubuntu-24.04
+  checks:
+    name: Review ${{ matrix.name }}
+    runs-on: ubuntu-latest
     timeout-minutes: 14
     strategy:
-      max-parallel: 5
       fail-fast: false
       matrix:
-        include: [{"pr":1128,"sha":"3a0fdc6bad88b09227ff70f7c8084f7b178e7c95"},{"pr":1127,"sha":"e6a57222d7f22c53ebe3333fd05bf35fab9a251d"}]
-    services:
-      postgres:
-        image: postgres:17
-        ports: ['5432:5432']
-        env:
-          POSTGRES_USER: root
-          POSTGRES_PASSWORD: root
-          POSTGRES_DB: vitnode
-        options: --health-cmd "pg_isready -U root -d vitnode" --health-interval 5s --health-timeout 4s --health-retries 12
-    env:
-      POSTGRES_URL: postgresql://root:root@localhost:5432/vitnode
-      VITNODE_WEB_URL: http://localhost:3000
-      VITNODE_API_URL: http://localhost:8000
-      DEMO_PR: ${{ matrix.pr }}
+        include: [{"name":"jobs","sha":"3a0fdc6bad88b09227ff70f7c8084f7b178e7c95"},{"name":"diagnostics","sha":"e6a57222d7f22c53ebe3333fd05bf35fab9a251d"},{"name":"upgrade","sha":"3fd6789c75d256d4e599a8969f0c16daaa4cd6d2"}]
     steps:
       - uses: actions/checkout@v7
         with:
-          persist-credentials: false
           ref: ${{ matrix.sha }}
-          path: app
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: app/package.json
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-      - name: Build and migrate the disposable site
-        working-directory: app
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Build scripts and plugins
+        run: bun run turbo build:scripts build:plugins --concurrency=2
+      - name: Review upgrade command help
+        if: matrix.name == 'upgrade'
         run: |
-          echo "CRON_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
-          bun install --frozen-lockfile
-          bun run build:scripts
-          bun run build:plugins
-          bun run db:prepare
-          bun run build > "$RUNNER_TEMP/build.log" 2>&1 || { tail -30 "$RUNNER_TEMP/build.log"; exit 1; }
-      - name: Install browser
-        working-directory: ${{ runner.temp }}
-        run: |
-          npm install --prefix . --ignore-scripts --no-save playwright@1.58.2
-          ./node_modules/.bin/playwright install chromium
-      - name: Check desktop and mobile
-        working-directory: app
-        run: |
-          (cd apps/api && PORT=8000 bun src/index.ts) > "$RUNNER_TEMP/api.log" 2>&1 &
-          PORT=3000 bun apps/demo/.output/server/index.mjs > "$RUNNER_TEMP/demo.log" 2>&1 &
-          for round in {1..45}; do
-            if curl -sf http://localhost:8000/api/@vitnode/core/users/session >/dev/null && curl -s http://localhost:3000/ >/dev/null; then break; fi
-            sleep 2
-          done
-          curl -sS -X POST -H 'Content-Type: application/json' -H 'Origin: http://localhost:3000' -d '{"name":"Alex","email":"test@test.com","password":"Test123!","language":"en"}' http://localhost:8000/api/@vitnode/core/users/sign_up -o /dev/null -w '%{http_code}'
-          if [ "$DEMO_PR" = 1128 ]; then
-            psql "$POSTGRES_URL" -v ON_ERROR_STOP=1 <<'SQL'
-          INSERT INTO core_queue ("pluginId", name, attempts, "availableAt", "lastError", "createdAt") VALUES ('@vitnode/core', 'sendDigest',2, now()+interval '1 hour','SMTP connection timed out',now()-interval '2 hours');
-          SQL
-          fi
+          NO_COLOR=1 node packages/api/cli.mjs upgrade --help > "$RUNNER_TEMP/upgrade.txt"
+          NO_COLOR=1 node packages/api/cli.mjs upgrade plan --help > "$RUNNER_TEMP/plan.txt"
           cd "$RUNNER_TEMP"
+          npm install --prefix . --ignore-scripts --no-save playwright@1.58.2
           node --input-type=module <<'JS'
           import { chromium } from 'playwright'
-          const id=Number(process.env.DEMO_PR)
-          const browser=await chromium.launch()
-          const context=await browser.newContext({locale:'en-US',reducedMotion:'reduce'})
-          const page=await context.newPage()
-          page.setDefaultTimeout(12000)
-          const base="http://localhost:3000"
-          const wait=ms=>page.waitForTimeout(ms)
-          for(const isAdmin of [false,true]) {
-            const r=await page.request.post("http://localhost:8000/api/@vitnode/core/users/sign_in",{headers:{origin:base},data:{email:"test@test.com",password:"Test123!",isAdmin}})
-            if(!r.ok())throw Error("Sign-in "+r.status())
-          }
-          const route=id===1127?'/admin/core/system/plugins':'/admin/core/debug/queue'
-          for(const width of [1366,390]) {
-            await page.setViewportSize({width,height:width===390?844:900})
-            await page.goto(base+route)
-            await wait(3000)
-            if(await page.locator("input[type=password]:visible").count()){
-              await page.locator("input[type=email]:visible").first().fill("test@test.com")
-              await page.locator("input[type=password]:visible").first().fill("Test123!")
-              await page.getByRole("button",{name:/^sign in$/i}).first().click()
-              await wait(4000)
-              if(new URL(page.url()).pathname!==route){await page.goto(base+route);await wait(3000)}
-            }
-            console.log("ADMIN",new URL(page.url()).pathname)
-            if(id===1127){
-              const item=page.getByRole("button",{name:/@vitnode\/blog/i}).first()
-              if(await item.getAttribute("aria-expanded")!=="true")await item.click()
-              await page.getByText(/Requirements for the installed version/i).first().scrollIntoViewIfNeeded()
-            }else{
-              const item=page.getByText(/· sendDigest/).first()
-              await item.scrollIntoViewIfNeeded()
-              const row=page.getByRole("row").filter({hasText:"sendDigest"}).first()
-              const btn=row.locator('button[aria-expanded],button').first()
-              if(await btn.isVisible()&&await btn.getAttribute('aria-expanded')!=='true')await btn.click()
-              await item.scrollIntoViewIfNeeded()
-            }
-            await wait(900)
-            const jpg=await page.screenshot({type:'jpeg',quality:87})
-            for(const line of jpg.toString('base64').match(/.{1,4096}/g))console.log('IMG'+width+' '+line)
-            console.log("COMPLETE",width,jpg.length)
-          }
+          import { readFileSync } from 'node:fs'
+          import { stripVTControlCharacters } from 'node:util'
+          const output=stripVTControlCharacters(readFileSync('upgrade.txt','utf8')).trim()
+          const plan=stripVTControlCharacters(readFileSync('plan.txt','utf8')).trim()
+          if(!output.includes('verify')||!plan.includes('--out'))throw Error('Missing command options')
+          console.log(output)
+          const browser=await chromium.launch({channel:'chrome'})
+          const page=await browser.newPage({viewport:{width:1060,height:600}})
+          await page.setContent('<style>body{background:#121216;color:#e4e6ed;font:17px/1.5 monospace;padding:26px}pre{margin:8px 0 32px; white-space:pre-wrap}b{color:#7edeb4}</style><b>$ vitnode upgrade --help</b><pre id="upgrade"></pre><b>$ vitnode upgrade plan --help</b><pre id="plan"></pre>')
+          await page.evaluate(([o,p])=>{document.querySelector('#upgrade').textContent=o;document.querySelector('#plan').textContent=p},[output,plan])
+          const jpg=await page.screenshot({fullPage:true,type:'jpeg',quality:90})
+          for(const line of jpg.toString('base64').match(/.{1,4096}/g))console.log('IMG1060 '+line)
+          console.log("COMPLETE",1060,jpg.length)
           await browser.close()
           JS
+      - name: Confirm lint fixes do not alter the patch
+        run: |
+          bun run lint:fix > "$RUNNER_TEMP/checks.txt" 2>&1 || { tail -65 "$RUNNER_TEMP/checks.txt"; exit 1; }
+          git diff --stat
+          git diff --exit-code -- '*.ts' '*.tsx'
