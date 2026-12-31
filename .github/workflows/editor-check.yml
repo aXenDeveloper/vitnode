@@ -32,11 +32,11 @@ jobs:
               sha=$(git rev-parse "HEAD:$path")
               echo "stage-path $stage $path $sha"
               if [ "$sha" != "$(git rev-parse "$ref:$path")" ]; then
-                base64 -w 2000 "$path" | sed "s/^/chunk $stage $path /"
+                base64 -w 2000 "$path" | sed "s|^|chunk $stage $path |"
               fi
             done
             echo "end-series $stage"
           done
 
         env:
-          REFS: "2:8adf34d38f2df36cb3e5d9fc9983fcab14652df9 3:375ec9a61ef9f0f48e16b688654f4b7bf5d8fe4a 4:31ae228ebd5ced3b42b24955bffd874a8cba836f 5:22c898737b80c79a2d534d41ec6d0eb29cbee1df 6:e743172f4ce99c5266cf157c93c1dc897ec3d1e3 7:8a2f5be27662a1df986bf7d9391b1d2a75fc1d06 8:7c5d4b311ff0b59451e6876e84c60059404ea123"
+          REFS: "5:22c898737b80c79a2d534d41ec6d0eb29cbee1df 6:e743172f4ce99c5266cf157c93c1dc897ec3d1e3 7:8a2f5be27662a1df986bf7d9391b1d2a75fc1d06 8:7c5d4b311ff0b59451e6876e84c60059404ea123"
