@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v6
         with:
-          ref: f5cf9c20a42006a4540e081adc6f0968c13acd09
+          ref: 50b4fbca7b29474e08a0044c2dd69031e5392d68
           path: experiments
           sparse-checkout: outputs
           persist-credentials: false
@@ -64,3 +64,21 @@ jobs:
           pattern: independent-*
           path: summaries
       - run: python3 benchmarks/greenfield/comic_report.py summaries independent
+
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: |
+          bunx oxfmt packages/api/src/lib/{json-resource,member-records,member-queries,member-relations,record-*,relational-*,related-fields*,table-*,member-queries.test}.ts packages/vitnode/src/hooks/{use-records,use-relation-page,use-table-page}.ts
+          python3 - <<'PY'
+          import json,subprocess,pathlib
+          for name in subprocess.check_output(['git','diff','--name-only'], text=True).splitlines():
+              if name.endswith('.ts'): print(json.dumps(dict(path=name,content=pathlib.Path(name).read_text())))
+          PY
+          cd packages/api
+          bunx tsc --noEmit > /tmp/diag || head -c 5200 /tmp/diag
+          bunx vitest run --project unit src/lib/record-store.test.ts src/lib/member-queries.test.ts src/lib/relational-query.test.ts src/lib/relational-schema.test.ts src/lib/related-fields.test.ts src/lib/table-commands.test.ts src/lib/table-definition.test.ts src/lib/json-resource.test.ts

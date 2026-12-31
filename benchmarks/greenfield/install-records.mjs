@@ -7,6 +7,7 @@ for (const [pkg, path] of [
   ["api", "lib/related-fields"],
   ["api", "lib/table-commands"],
   ["api", "lib/table-relations"],
+  ["api", "lib/table-definition"],
   ["api", "lib/relational-schema"],
   ["api", "lib/relational-query"],
   ["api", "lib/record-contract"],

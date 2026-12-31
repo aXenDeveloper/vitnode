@@ -31,12 +31,18 @@ describe("jsonResource", () => {
     expect(write).not.toHaveBeenCalled();
   });
 
+  it("passes decoded query values separately from the actor", async () => {
+    const { app, read } = setup();
+    await app.request("/?id=31&cursor=a%2Bb");
+    expect(read).toHaveBeenCalledWith({ id: 7 }, { id: "31", cursor: "a+b" });
+  });
+
   it("isolates the actor from input and rejects invalid payloads", async () => {
     const { app, post, read, write } = setup();
     const response = await app.request("/");
     expect(response.headers.get("cache-control")).toContain("no-store");
     expect(await response.json()).toEqual([{ id: 1 }]);
-    expect(read).toHaveBeenCalledWith({ id: 7 });
+    expect(read).toHaveBeenCalledWith({ id: 7 }, {});
     expect((await post("{}", "text/plain")).status).toBe(415);
     expect((await post("{")).status).toBe(400);
     expect((await post('{"text":"x","id":9}')).status).toBe(400);

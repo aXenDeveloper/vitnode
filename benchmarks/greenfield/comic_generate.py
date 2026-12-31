@@ -2,6 +2,7 @@
 from pathlib import Path
 import hashlib
 import json
+import os
 import sys
 import time
 
@@ -19,9 +20,11 @@ def names(stack):
 def request(stack):
     spec = json.loads(Path(__file__).with_name("comic_prompt.json").read_text())
     keys = names(stack)
+    derived = stack == "short" and os.getenv("COMIC_SCHEMA") == "derived"
+    guide = spec["derived"] if derived else spec["stack"][stack]
     return {
         "model": MODEL, "think": False, "stream": False, "keep_alive": 0,
-        "prompt": spec["common"] + "\n" + spec["stack"][stack],
+        "prompt": spec["common"] + "\n" + guide,
         "format": {"type": "object", "required": keys, "additionalProperties": False,
                    "properties": {name: {"type": "string"} for name in keys}},
         "options": {"seed": 41, "temperature": 0, "num_ctx": 12288, "num_predict": 4608},

@@ -33,6 +33,19 @@ class ComicProtocol(unittest.TestCase):
             self.assertNotIn("reactions",app["host.js"])
             self.assertNotIn("<article",app["host.js"])
 
+    def test_derived_tables_only_change_the_short_api_reference(self):
+        with patch.dict("os.environ",{"COMIC_SCHEMA":"explicit"}):
+            explicit = {s:request(s) for s in VARIANTS}
+        with patch.dict("os.environ",{"COMIC_SCHEMA":"derived"}):
+            for s in VARIANTS:
+                actual = request(s)
+                if s == "short":
+                    self.assertIn("field inference",actual["prompt"])
+                    self.assertEqual(explicit[s]["prompt"].rsplit("\n",1)[0],actual["prompt"].rsplit("\n",1)[0])
+                    self.assertEqual(explicit[s]["options"],actual["options"])
+                else:
+                    self.assertEqual(actual,explicit[s])
+
     def test_rank_only_successful_million_row_runs(self):
         rows = [dict(stack=s,mode="metered",verified_posts=1000000,passed=True,sha256="test",
                      usage=dict(model=MODEL,digest=REV,input=1,output=n,total=1+n,cached=0,
