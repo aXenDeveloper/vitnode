@@ -9,7 +9,7 @@ const fs=require('node:fs')
  await p.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort())
  await p.goto('http://127.0.0.1:5182/')
  await p.locator('[data-shot]').waitFor({timeout:30000})
- await p.evaluate(()=>document.fonts.ready)
+ await p.evaluate(()=>{document.querySelectorAll('details').forEach(el=>{if(location.host && el.textContent.includes('Emoji packs'))el.open=true});return document.fonts.ready})
  await p.waitForTimeout(500)
  const name='stage-'+process.env.STAGE+'-'+width
  const buf=await p.locator('[data-shot]').screenshot({path:'/tmp/shots/'+name+'.png'})

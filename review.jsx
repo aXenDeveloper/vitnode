@@ -1,3 +1,4 @@
+import {Showcase} from './extra.jsx'
 import React from "react"
 import {createRoot} from "react-dom/client"
 import {IntlProvider} from 'use-intl'
@@ -24,6 +25,6 @@ const content={type:'doc',content:{
 const editor=new Editor({extensions:createTipTapExtensions(),content})
 const view=<IntlProvider messages={messages} locale="en"><TooltipProvider><EditorConfigProvider config={{contributions:[ratio]}}>
 <main data-shot className="mx-auto max-w-5xl p-6">
-{[2,3,6,7].includes(stage)?<section className="rounded-lg ring-1 ring-border"><TipTapToolbar editor={editor}/><div className="p-5"><EditorContent editor={editor}/></div></section>:<RichTextContent content={content} zoomImages={false}/>}
+{[6,7].includes(stage)?<Showcase/>:[2,3].includes(stage)?<section className="rounded-lg ring-1 ring-border"><TipTapToolbar editor={editor}/><div className="p-5"><EditorContent editor={editor}/></div></section>:<RichTextContent content={content} zoomImages={false}/>}
 </main></EditorConfigProvider></TooltipProvider></IntlProvider>
 createRoot(document.getElementById('root')).render(view)
