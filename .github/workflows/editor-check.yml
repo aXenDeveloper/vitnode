@@ -1,0 +1,27 @@
+name: Check editor patches
+on:
+  push:
+    branches: [verify/editor-series-1096]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Review formatting changes
+        run: |
+          set -e
+          for ref in $REFS; do
+            git checkout --detach "$ref"
+            git diff --name-only -z --diff-filter=AM 1ba4fe426b54a47b14a9caa4d72e7d6c53802811 HEAD -- '*.ts' '*.tsx' | xargs -0 -r bunx oxfmt --write
+            git diff --no-color -- '*.ts' '*.tsx'
+            git restore -- '*.ts' '*.tsx'
+          done
+        env:
+          REFS: "1fbd6894d3d800a5fe29a3ad15acf7dcbaa20c99 7df096799de0c800686f6b5fb42b2887c4fbe8e7 aab1689b8c052549fd5d0bb4f0b782d9bfeaa120"
