@@ -39,6 +39,7 @@ bun run test             # vitest across packages (incl. integration); cached by
 3. Preview in the target plugin with `--summary` if supported, otherwise `--dry-run`. Review the diff before applying. Keep the model context small by reading only relevant files and errors. Keep private records behind authenticated routes. Never enable public access just to fit a template.
 4. Generate the parts that fit, then implement the missing behavior. If no generator fits, state the gap briefly and continue with a typed module. Test visibility as the owner, another member and authorized staff. Check state transitions and denial cases on the server.
 5. Use `--pages crud` for a generic member resource. Add comments or reactions only when requested. Implement domain rules in the plugin and test them independently.
+6. If the task calls for original screens and small private collections, see `docs/dev/plugins/api/json-resource.mdx`. `recordBindings(table, url)` connects your own `fields.js`, `rules.js` and `view.jsx`. Use the automatic JSX runtime. Reuse field maps, put authorization in server guards and request only needed controls. `view` also gates changes. Omit sensitive fields before returning a projection. Use relational queries for large or multi-row workflows.
 
 ## Layout and architecture
 

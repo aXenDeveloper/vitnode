@@ -47,7 +47,7 @@ def unpack(source, stack, records=False, compact=False):
 def main(folder, variant, mode=None):
     import tiktoken
 
-    stack = "vit" if variant in ("optimized", "forms", "compact", "refined") else variant
+    stack = "vit" if variant in ("optimized", "forms", "compact", "refined", "brief") else variant
     if stack not in STACKS:
         raise ValueError("unknown stack")
     OUT.mkdir(exist_ok=True)
@@ -55,7 +55,7 @@ def main(folder, variant, mode=None):
     if mode not in (None, "records"):
         raise ValueError("unexpected mode")
     records = mode == "records"
-    compact = variant in ("compact", "refined")
+    compact = variant in ("compact", "refined", "brief")
     keys = sources(stack, records, compact)
     generated = bindings() if compact else {}
     wiring = sum(len(encoder.encode_ordinary(s)) for s in generated.values())

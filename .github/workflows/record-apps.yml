@@ -8,20 +8,71 @@ permissions:
   contents: read
 
 jobs:
-  check:
+  replay:
     runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [next, tan, vit, compact, refined, brief]
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: actions/checkout@v6
+        with:
+          ref: 4b95a94675b11130f2714b3855c2665763900dbe
+          path: experiments
+          sparse-checkout: outputs
+          persist-credentials: false
+      - name: Build runtime
+        run: |
+          cd benchmarks/greenfield
+          cp ../../packages/api/src/lib/query-resource.ts .
+          cp ../../packages/api/src/lib/json-resource.ts .
+          cp ../../packages/vitnode/src/hooks/use-json-resource.ts .
+          docker build --tag blank-base .
+          cp ../../packages/api/src/lib/{record-bindings,record-contract,record-store}.ts .
+          cp ../../packages/vitnode/src/hooks/use-records.ts .
+          docker build --tag blank -f Records.Dockerfile .
+          python3 -m pip install tiktoken==0.12.0
+      - name: Count authored sources and test five fresh databases
+        run: |
+          python3 -m unittest discover -s benchmarks/greenfield
+          python3 benchmarks/greenfield/replay.py experiments/outputs ${{ matrix.variant }} records
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: records-${{ matrix.variant }}
+          path: greenfield-results/
+          retention-days: 14
+
+  inspect:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    steps:
+      - name: Wait for final per-task counters
+        run: |
+          for attempt in {1..48}; do
+            if [[ "$(gh api repos/aXenDeveloper/vitnode/actions/runs/53011567284 --jq .status)" == "completed" ]]; then break; fi
+            sleep 15
+          done
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/download-artifact@v7
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53011567284
+          pattern: blank-*-vit
+          path: attempts
       - run: |
-          bunx oxfmt packages/api/src/lib/{member-records,member-queries,member-queries.test,record-*}.ts packages/vitnode/src/hooks/use-records.ts
-          python3 - <<'PY'
-          import json,subprocess,pathlib
-          for name in subprocess.check_output(['git','diff','--name-only'], text=True).splitlines():
-              if name.endswith('.ts'): print(json.dumps(dict(path=name,content=pathlib.Path(name).read_text())))
+          python3 -I - <<'PY'
+          import json, pathlib
+          for p in pathlib.Path("attempts").glob("blank-*-vit"):
+              for f in p.glob("call-*.json"):
+                  row=json.loads(f.read_text())
+                  print(json.dumps({"project":p.name,"file":f.name,"generated":row["response"][:3200]}))
+              for f in p.glob("*server.log"):
+                  print(json.dumps({"project":p.name,"file":f.name,"errors":f.read_text(errors="replace")[-1400:]}))
           PY
-          cd packages/api
-          bunx tsc --noEmit > /tmp/diag || head -c 5200 /tmp/diag
-          bunx vitest run --project unit src/lib/record-store.test.ts src/lib/member-queries.test.ts
