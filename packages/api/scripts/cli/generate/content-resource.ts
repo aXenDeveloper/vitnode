@@ -213,9 +213,7 @@ const assertContentPermissions = (
   if (declared === undefined) return;
 
   const have = new Set(declared);
-  const missing = required.filter(
-    permission => !have.has(permission),
-  );
+  const missing = required.filter(permission => !have.has(permission));
   if (missing.length === 0) return;
 
   const location = locatePermissionStaff(ctx);
@@ -560,9 +558,7 @@ const planContentModule = (
   plan.update(
     file,
     parsed.source,
-    `mount ${registrations
-      .map(entry => entry.symbol)
-      .join(", ")} in the ${surface} module`,
+    `mount ${registrations.map(entry => entry.symbol).join(", ")} in the ${surface} module`,
   );
 };
 
@@ -712,8 +708,9 @@ ${contentSettings(name, title, options, features)}  admin: {
 
   const junctions = fields
     .filter(field => field.type === "file[]")
-    .map(field =>
-      `export const ${tableName}_${field.name} = ${model}.advancedTables.junctions.${field.name};\n`,
+    .map(
+      field =>
+        `export const ${tableName}_${field.name} = ${model}.advancedTables.junctions.${field.name};\n`,
     );
   plan.create(
     modelFile,

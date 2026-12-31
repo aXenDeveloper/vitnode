@@ -52,18 +52,17 @@ export const resolveContentFeatures = (
     "create",
     "edit",
   ]);
-  const both = Boolean(options.publicWrite || options.approval);
+  const both = (options.publicWrite ?? false) || (options.approval ?? false);
   const create = both || pages.includes("create");
   const update = both || pages.includes("edit");
   const write = create || update;
-  const owner = Boolean(options.ownership || write);
-  const publicApi = Boolean(
-    options.publicApi ||
-      write ||
-      options.comments ||
-      options.reactions ||
-      pages.length > 0,
-  );
+  const owner = write || (options.ownership ?? false);
+  const publicApi =
+    write ||
+    pages.length > 0 ||
+    (options.publicApi ?? false) ||
+    (options.comments ?? false) ||
+    (options.reactions ?? false);
   const publication = publicApi || Boolean(options.publication);
   if (
     !publicApi &&

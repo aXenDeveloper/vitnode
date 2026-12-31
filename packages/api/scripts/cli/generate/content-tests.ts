@@ -74,9 +74,7 @@ export const planContentTests = (
     );
     checks.push(`it("requires a section and defaults both actions to approval", () => {
   expect(sections.policies.defaults).toMatchObject({ publish: "approve", edits: "approve" });
-  expect(resource.schemas.publicWrite.create.safeParse(${JSON.stringify(
-    values,
-  )}).success).toBe(false);
+  expect(resource.schemas.publicWrite.create.safeParse(${JSON.stringify(values)}).success).toBe(false);
   expect(resource.publicWrite.update.fields).not.toContain("section");
 });`);
   }
@@ -85,9 +83,7 @@ export const planContentTests = (
       `import { ${camel}CommentsContentType as comments } from "./${name}-comments";`,
     );
     checks.push(`it("prevents moving a comment to a different thread", () => {
-  const body = ${JSON.stringify(
-    sample({ name: "body", optional: false, type: "richText" }),
-  )};
+  const body = ${JSON.stringify(sample({ name: "body", optional: false, type: "richText" }))};
   const { update } = comments.schemas.publicWrite;
   expect(update.safeParse({ body }).success).toBe(true);
   expect(update.safeParse({ body, root: 1 }).success).toBe(false);
