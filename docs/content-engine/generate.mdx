@@ -147,6 +147,23 @@ Check the public field list and routes. Remove `--dry-run` to create the files. 
 3. Refresh the list or **My offers** to see changes. A failed refresh keeps the last successful page visible and lets you retry.
 4. Sign in as a different member and check that private submissions stay private. Deletion requires **Allow deleting own content** or a moderator grant. Enable it only for the intended role. The detail page and **My offers** ask for confirmation, then the server checks the permission again.
 
+## Generate a social feed
+
+In the plugin directory, preview a feed with a post title and formatted body.
+
+```bash
+pnpm vitnode g resource posts --kind content \
+  --fields "title:text,body:richText" --pages feed --dry-run
+```
+
+The `feed` preset includes the five CRUD pages and tests. The list shows the author, publication date, post title and first rich text field. If no rich text field exists, the first textarea provides the preview. Author summaries become public. Review which fields you expose before removing `--dry-run`. Build the plugin and generate, review and apply the migration in the host app.
+
+Open `/posts` and choose **Write a post**. A signed-in author can manage posts in **My posts**. Another member can react or open **Comments** to read and reply in place. Each thread loads on demand. The title opens the full post.
+
+The list asks for [permissions](/docs/content-engine/public-permissions) in batches. **Report** sends a post to the [moderation queue](/docs/content-engine/reports). **Hide** asks for confirmation and removes the post from the feed only after the server accepts the action. Give reviewers the appropriate moderator permissions. The preset grants no role permissions.
+
+For approval before publication, include `--approval` when generating the resource. Create a section and assign a reviewer before testing. Without that flag, posts publish immediately unless a content filter requires review.
+
 ## Generate public pages
 
 For a separate resource, preview a listings section where members can post, edit and comment. Run this in the plugin folder.
