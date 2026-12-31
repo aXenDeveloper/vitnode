@@ -10,7 +10,9 @@
   h1,
   h2,
   h3,
-  h4 {
+  h4,
+  h5,
+  h6 {
     @apply [&:not(:first-child)]:mt-6;
   }
 
@@ -28,6 +30,20 @@
 
   h4 {
     @apply text-xl font-semibold tracking-tight text-balance;
+  }
+
+  h5 {
+    @apply text-lg font-semibold;
+  }
+
+  h6 {
+    @apply text-base font-semibold;
+  }
+
+  abbr[title] {
+    cursor: help;
+    text-decoration: underline dotted;
+    text-underline-offset: 0.2em;
   }
 
   ul,

@@ -56,7 +56,7 @@ export const videoRefsOf = (source: string): { key: string; label: string }[] =>
 
 const LINK = /^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/;
 const INLINE =
-  /(\[[^\]]+\]\(https?:\/\/[^)\s]+\)|\*\*[^*]+\*\*|~~[^~]+~~|\+\+[^+]+\+\+|\*[^*\s][^*]*\*|`[^`]+`|@[a-z][a-z0-9_]*)/g;
+  /(H~2~O|\[[^\]]+\]\(https?:\/\/[^)\s]+\)|\*\*[^*]+\*\*|~~[^~]+~~|\+\+[^+]+\+\+|\*[^*\s][^*]*\*|`[^`]+`|@[a-z][a-z0-9_]*)/g;
 
 const marked = (text: string, type: string): Node => ({
   marks: [{ type }],
@@ -68,7 +68,8 @@ const inline = (text: string, mention: MentionResolver): Node[] =>
   text
     .split(INLINE)
     .filter(part => part !== "")
-    .map(part => {
+    .flatMap((part): Node[] | Node => {
+      if (part === "H~2~O") return [{ type: "text", text: "H" }, marked("2", "subscript"), { type: "text", text: "O" }];
       const link = LINK.exec(part);
       if (link) {
         return {

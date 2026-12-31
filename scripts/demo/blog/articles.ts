@@ -95,6 +95,8 @@ export const DEMO_ARTICLES: DemoArticle[] = [
     title: "Welcome to Brew Notes, the community blog",
     text: `The forum is where we talk. This blog is where we **slow down**: longer guides, honest gear tests, stories from farms and roasteries, and interviews with the people who make this place what it is.
 
+Even the water matters. We track what dissolves in H~2~O as carefully as the beans we buy.
+
 ## What you will find here
 
 - **Guides** that start from zero and end somewhere useful

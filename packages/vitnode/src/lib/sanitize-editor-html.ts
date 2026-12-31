@@ -60,6 +60,7 @@ const EDITOR_HTML_OPTIONS: sanitizeHtml.IOptions = {
       "style",
     ],
     a: ["data-file-id", "data-size", "href", "rel", "target", "type"],
+    abbr: ["title"],
     audio: ["controls", "preload", "src"],
     col: ["span", "width"],
     div: ["data-youtube-video"],
@@ -96,6 +97,10 @@ const EDITOR_HTML_OPTIONS: sanitizeHtml.IOptions = {
       color: [CSS_COLOR],
       "font-size": [CSS_LENGTH],
       "text-align": [/^(?:left|right|center|justify)$/],
+    },
+    p: {
+      "line-height": [/^(1\.25|1\.5|2)$/],
+      "margin-inline-start": [/^[2468]em$/],
     },
     figure: {
       width: [/^\d{1,3}%$/],
@@ -134,6 +139,9 @@ const EDITOR_HTML_OPTIONS: sanitizeHtml.IOptions = {
     "span",
     "strong",
     "summary",
+    "sub",
+    "sup",
+    "abbr",
     "table",
     "tbody",
     "td",

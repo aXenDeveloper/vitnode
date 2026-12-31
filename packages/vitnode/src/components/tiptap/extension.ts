@@ -27,11 +27,12 @@ import { Panel } from "./panel";
 import { QuickAsk } from "./quick-ask/extension";
 import { EditorSpoiler } from "./spoiler/spoiler";
 import { SubmitFormShortcut } from "./submit-form-shortcut";
+import { Abbreviation, ParagraphRhythm, Subscript, Superscript } from "./typography-tools";
 import { TrailingParagraph } from "./trailing-paragraph";
 import { EditorUploads } from "./uploads/extension";
 import { EditorVideo } from "./video/video";
 
-export const SUPPORTED_HEADINGS_LEVELS = [1, 2, 3, 4] as const;
+export const SUPPORTED_HEADINGS_LEVELS = [1, 2, 3, 4, 5, 6] as const;
 
 const mentionsOff = () => false;
 
@@ -80,6 +81,10 @@ export const createTipTapExtensions = ({
   Color,
   FontSize,
   Typography,
+  Subscript,
+  Superscript,
+  Abbreviation,
+  ParagraphRhythm,
   Placeholder.configure({
     // An empty code block has a header, which the text would cover.
     placeholder: ({ node }) =>
