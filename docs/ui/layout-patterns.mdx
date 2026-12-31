@@ -1,0 +1,43 @@
+---
+title: Layout patterns
+description: Choose a page structure for reading, scanning, comparing or acting on records.
+---
+
+import PatternPreview from './patterns/layout-patterns'
+
+Pick a layout by what people need to compare. Prices and seat limits need aligned values. Recognizing a course by its cover calls for a grid.
+
+## Try both designs
+
+Pick the cheapest plan with six seats. Repeat at phone width. Switch between **Bad UX** and **Good UX** to restart with the same sample data. **Reset** restarts the current version. Changes stay in this example.
+
+<PatternPreview />
+
+Starter has too few seats. Team costs $8 less each month than Studio. The compact rows put all three prices within a short scan.
+
+## Choose a structure
+
+These examples describe design problems you can apply to a plugin. The available plugins depend on your installation.
+
+| Task | Start with | Keep visible |
+| --- | --- | --- |
+| Read an activity feed | One reading column | Author, context, excerpt and discussion link |
+| Scan a forum | Discussion list | Title, unread state and last reply |
+| Download a release | File rows | Icon, summary, version and Download or Buy |
+| Find a course | Cover grid | Search, category and progress |
+| Shop a catalog | Filtered results | Query, active filters, price and availability |
+| Check a shift | Schedule for the selected day | Coverage gaps and pending decisions |
+| Resolve tickets | Inbox and detail pane | Queue, selected ticket and reply |
+| Organize media | Folder tree and file list | Location, selection and applicable actions |
+| Compare trends | Chart with a baseline | Period, units and comparison values |
+| Diagnose jobs | [Data table](/docs/ui/data-table) and detail | State, last run and recovery action |
+| Audit access | Permission matrix | Role, scope, effective value and draft change |
+| Read notifications | Chronological rows | Unread state, event and destination |
+| Configure a feature | [Grouped settings](/docs/ui/settings-patterns) | Current values and save state |
+| Moderate a queue | Item and relevant context | Reason, evidence and allowed decisions |
+
+## Fit the available space
+
+Use [Page Title](/docs/ui/page-title) for the page heading and primary action. Give dense comparisons space. Constrain reading columns and short forms. Account for the AdminCP sidebar when choosing breakpoints.
+
+On a narrow screen, open the selected record as a detail screen and [restore the list](/docs/ui/interaction-patterns) on return. Keep labels next to wrapped values. If alignment is essential, scroll the table within its region.

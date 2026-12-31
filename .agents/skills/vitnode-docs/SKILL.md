@@ -28,6 +28,12 @@ Edit MDX, images and sidebar metadata in the public `docs/` folder. Paths under 
 
 Markdown image syntax `![]()` is not mapped to `ImgDocs`. Don't use it, a raw `<img>`, or another image component.
 
+### Page pattern comparisons
+
+For a page in the **Page patterns** group, import its live `PatternPreview` directly from `./patterns/<page>`. Keep these task comparisons in `docs/ui/patterns/`. They use the shared `Comparison` component, independent of the site's named Preview and Playground registries. See [settings patterns](../../../docs/ui/settings-patterns.mdx).
+
+Use working VitNode controls and local sample data. Start with Good UX and make switching or resetting repeatable. Keep both versions operable by keyboard. Describe the task, failure and expected result in the MDX too, so the Markdown export remains useful. Test both paths and reset on phone and desktop.
+
 ## 2. Inspect before writing
 
 - Read `AGENTS.md` and the implementation being documented. Source code is authoritative when existing docs disagree.

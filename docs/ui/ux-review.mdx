@@ -1,0 +1,39 @@
+---
+title: UX review
+description: Test a complete user journey on desktop and phone, including recovery from empty results and failures.
+---
+
+import PatternPreview from './patterns/ux-review'
+
+Start with one realistic goal and repeat it under a failure condition. A working happy path can still leave someone stranded.
+
+## Try both designs
+
+Clear the query, simulate a failed refresh and try to recover. Repeat using only the keyboard. Switch between **Bad UX** and **Good UX** to restart with the same sample data. **Reset** restarts the current version. Changes stay in this example.
+
+<PatternPreview />
+
+The first version reports "No articles" for two different problems. The second offers a way to clear the filter and preserves the previous results on a temporary failure.
+
+## Check the changed workflow
+
+| Scenario | Check |
+| --- | --- |
+| First visit or empty collection | A permitted first action is easy to find |
+| One result and a large dataset | A single row reads naturally and a known record is easy to find among thousands |
+| No matching records | The active filter and a way to clear it are visible |
+| Slow response or repeat press | The layout stays stable and the action runs once |
+| First load fails | Explain the failure and offer an in-place retry when useful |
+| Refresh fails | Keep authorized results visible with a warning and recovery action |
+| Access revoked | Remove protected data and unavailable actions. Avoid retrying a forbidden request |
+| Save rejected | Preserve inputs and focus the correction |
+| Return from detail | Restore search, tab, page, scroll and focus |
+| Phone and short window | The keyboard leaves the active field and save action reachable |
+| Keyboard and reduced motion | Complete the task with visible focus and understandable feedback |
+| Long English and Polish labels | Meaning, contrast and controls survive wrapping in light and dark themes |
+
+## Report the result
+
+Compare the same screen before and after with the same data. Include the role, viewport, action, expected result and observed result for each problem. Distinguish source checks, automated tests and browser walkthroughs.
+
+In the VitNode checkout use `vitnode-ux-design` to plan the screen, `vitnode-ux-simplify` to remove unnecessary work and `vitnode-ux-review` for an independent pass. Record any untested states in the PR.
