@@ -215,7 +215,8 @@ export const createProgram = (hooks: ProgramHooks): Command => {
   registerI18nCommands(program, run);
   registerLegacyCommands(program, run);
 
-  return program;
+  // Pass the subcommand and its flags together so generate can stop at its child.
+  return program.enablePositionalOptions();
 };
 
 /**
@@ -339,6 +340,27 @@ const registerGenerateCommands = (program: Command, run: Run) => {
         "plugin to generate into: exact package name or folder (default: the plugin you are in)",
       )
       .option("--dry-run", "show the planned diff without writing anything");
+
+  // Keep the parent flags local to the spec invocation. A dry run after
+  // "resource" must still reach the resource handler.
+  common(generate)
+    .enablePositionalOptions()
+    .option(
+      "--from <file>",
+      "generate plugin resources from a YAML or JSON app spec",
+    )
+    .hook("preSubcommand", parent => {
+      if (Object.keys(parent.opts()).length > 0) {
+        parent.error(
+          "Place options after the subcommand, or use generate --from without a subcommand.",
+        );
+      }
+    })
+    .action(
+      run(
+        async () => (await import("./commands/generate-app")).runGenerateAppCommand,
+      ),
+    );
 
   common(generate.command("module"))
     .description("Create an API module and register it")

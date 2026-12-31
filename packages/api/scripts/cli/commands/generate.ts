@@ -276,7 +276,7 @@ const renderChanges = (
   }
 };
 
-const finish = async (
+export const finish = async (
   context: CommandContext,
   ctx: GenerateContext,
   { dryRun }: GenerateCommonOptions,
@@ -346,7 +346,7 @@ const finish = async (
   return EXIT_CODE.ok;
 };
 
-const start = async (
+export const start = async (
   context: CommandContext,
   title: string,
   options: GenerateCommonOptions,
