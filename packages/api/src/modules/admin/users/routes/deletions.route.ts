@@ -36,10 +36,13 @@ const requester = alias(core_users, "deletion_requester");
 const pickListed = <T extends string>(
   raw: string | undefined,
   known: readonly T[],
-): T[] =>
-  (raw?.split(",") ?? []).filter((value): value is T =>
-    (known as readonly string[]).includes(value),
+): T[] => {
+  const names = new Set<string>(known);
+
+  return (raw?.split(",") ?? []).filter((value): value is T =>
+    names.has(value),
   );
+};
 
 const zodDeletionId = z.object({
   deletionId: z

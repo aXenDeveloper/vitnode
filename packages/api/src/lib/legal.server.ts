@@ -82,7 +82,8 @@ export const lockLegalDocument = async (
   const [row] = await tx
     .select({
       lastVersion: core_legal_documents.lastVersion,
-      now: sql<Date | string>`now()`,
+      // Not `now()`: that is when the transaction started, before any wait.
+      now: sql<Date | string>`clock_timestamp()`,
     })
     .from(core_legal_documents)
     .where(eq(core_legal_documents.kind, kind))

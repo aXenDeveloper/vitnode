@@ -22,9 +22,10 @@ import {
  * instead of throwing, so every prompt goes through here: walking away from
  * the setup says goodbye and exits with `0`, it is not an error.
  *
- * So does a prompt whose input ends - stdin closed, or piped answers that ran
- * out. clack would wait for a key that can no longer come and Node would exit
- * on the unsettled promise, so abort and report incomplete input to the calling script.
+ * A prompt whose input ends - stdin closed, or piped answers that ran out -
+ * exits with `1`, so a calling script sees the incomplete input. clack would
+ * wait for a key that can no longer come, and Node would exit on the unsettled
+ * promise.
  */
 const ask = async <T>(
   prompt: (signal: AbortSignal) => Promise<T | typeof CANCEL_SYMBOL>,

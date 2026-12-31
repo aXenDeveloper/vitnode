@@ -143,7 +143,7 @@ export const userTimelineRoute = buildRoute({
     const [search, reactions] = await Promise.all([
       cursor.sd ? null : loadContent(),
       cursor.rd
-        ? { done: true, items: [] }
+        ? { cursor: cursor.r, done: true, items: [] }
         : readReactionTimeline(c, { before: cursor.r, first, userId }),
     ]);
 
@@ -172,11 +172,11 @@ export const userTimelineRoute = buildRoute({
       content.map(edge => edge.item),
       query.lang,
     );
+    const showsEveryReaction =
+      merged.length - content.length === reactions.items.length;
     const next: TimelineCursor = {
       r: cursor.r,
-      rd:
-        reactions.done &&
-        merged.length - content.length === reactions.items.length,
+      rd: reactions.done && showsEveryReaction,
       s: content.at(-1)?.item.id ?? cursor.s,
       sd:
         !search ||
@@ -196,6 +196,9 @@ export const userTimelineRoute = buildRoute({
         target: edge.target,
       };
     });
+    // Past the ones this visitor can't see, or a long run of them would answer
+    // the same cursor forever.
+    if (showsEveryReaction) next.r = reactions.cursor;
     const hasNextPage = !next.rd || !next.sd;
 
     return c.json(

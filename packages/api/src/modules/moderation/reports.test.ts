@@ -264,7 +264,6 @@ const harness = async () => {
     call,
     deleted,
     effects,
-    emit,
     eventsOf,
     fixture,
     memory,

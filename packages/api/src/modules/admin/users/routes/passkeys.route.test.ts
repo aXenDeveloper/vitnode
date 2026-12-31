@@ -283,6 +283,7 @@ describe("PATCH /admin/users/{id}/passkeys/{passkeyId}", () => {
     const response = await h.rename(MODERATOR_ID, h.keys.moderator.id, "Desk");
 
     expect(response.status).toBe(200);
+    expect(h.passkeys.get(h.keys.moderator.id)?.name).toBe("Desk");
   });
 });
 

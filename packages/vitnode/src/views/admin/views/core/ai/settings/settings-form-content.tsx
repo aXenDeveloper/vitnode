@@ -381,7 +381,10 @@ export const AiSettingsFormContent = ({
               label={t("alt.enabled.label")}
             />
           ),
-          hidden: isAiOff,
+          // Saving refuses this pair even with AI off, so its error needs a field.
+          hidden: values =>
+            isAiOff(values) &&
+            !(values.altEnabled && values.monthlyBudgetUsd === null),
           id: "altEnabled",
         },
       ]}

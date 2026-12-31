@@ -140,7 +140,7 @@
             "open": "SEO",
             "open_issues": "SEO: {count, plural, one {# thing to fix} other {# things to fix}}",
             "title": "SEO",
-            "desc": "How this article looks in search results and when it is shared.",
+            "desc": "How this article looks in search results and when it’s shared.",
             "left": "Left: {items}",
             "done": "Done",
             "needs_work": "Needs work",

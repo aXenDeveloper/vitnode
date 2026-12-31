@@ -27,8 +27,8 @@ const resolverFor =
     files[specifier] ?? null;
 
 /**
- * Two plugins that contribute to every projection, so "disappears from all
- * three" is a statement with three things in it rather than one.
+ * Two plugins that contribute to every projection, so removing one has to show
+ * in each of them.
  */
 const WORKSPACE = resolverFor({
   "@acme/blog/admin/content": "/pkg/blog/dist/admin/content.js",
@@ -168,7 +168,7 @@ describe("determinism, across every projection at once", () => {
 });
 
 describe("a plugin is enabled, or it is not - never half of each", () => {
-  it("puts an enabled plugin in all five projections", () => {
+  it("puts an enabled plugin in every projection", () => {
     const enabled = projectionsFor(BOTH);
 
     FILES.forEach(file => {
@@ -176,7 +176,7 @@ describe("a plugin is enabled, or it is not - never half of each", () => {
     });
   });
 
-  it("removes a disabled plugin from all five, in one step", () => {
+  it("removes a disabled plugin from every one, in one step", () => {
     const disabled = projectionsFor(["@acme/blog"]);
 
     FILES.forEach(file => {
@@ -185,7 +185,7 @@ describe("a plugin is enabled, or it is not - never half of each", () => {
     });
   });
 
-  it("leaves the plugins that are still configured exactly where they were", () => {
+  it("keeps the plugins that are still configured", () => {
     const both = projectionsFor(BOTH);
     const one = projectionsFor(["@acme/blog"]);
 

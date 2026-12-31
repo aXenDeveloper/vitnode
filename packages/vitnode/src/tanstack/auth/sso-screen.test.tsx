@@ -29,7 +29,7 @@ import {
 } from "./transport";
 
 /** Every namespace present, so no provider has to load one. */
-const messages = Object.fromEntries([]) as Record<string, unknown>;
+const messages: Record<string, unknown> = {};
 for (const namespace of [...SSO_CALLBACK_NAMESPACES, "core.auth.settings"]) {
   let node = messages;
   for (const part of namespace.split(".")) {

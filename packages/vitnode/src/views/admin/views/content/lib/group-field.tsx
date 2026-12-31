@@ -28,7 +28,7 @@ export const ContentGroupField = ({
   const legendId = `content-group-${spec.name}`;
 
   const setLeaf = (leaf: string, next: unknown) => {
-    field.onChange({ ...(value ?? {}), [leaf]: next });
+    field.onChange({ ...value, [leaf]: next });
   };
 
   return (

@@ -74,6 +74,14 @@ const StatusTabs = ({ status }: { status: ModcpApprovalStatus }) => {
                 )}
                 href={next ? `?${next}` : "?"}
                 onClick={event => {
+                  if (
+                    event.metaKey ||
+                    event.ctrlKey ||
+                    event.shiftKey ||
+                    event.altKey
+                  ) {
+                    return;
+                  }
                   event.preventDefault();
                   navigate(next);
                 }}

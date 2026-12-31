@@ -1,15 +1,12 @@
 import { useTranslations } from "use-intl";
-const KNOWN_ERRORS = new Set([
-  "closes_at_past",
-  "duplicate_option",
-  "max_choices",
-  "option_empty",
-  "option_too_long",
-  "options_max",
-  "options_min",
-  "question_empty",
-  "question_too_long",
-  "unknown_option",
+
+import { FORUM_POLL_ERROR_CODES, FORUM_POLL_ERRORS } from "@/polls/contract";
+
+const KNOWN_ERRORS = new Set<string>([
+  ...Object.values(FORUM_POLL_ERRORS),
+  ...FORUM_POLL_ERROR_CODES,
+  "filtered_word",
+  "unknown",
 ]);
 
 /** One inline error, announced when it appears. */

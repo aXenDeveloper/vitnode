@@ -28,7 +28,7 @@ import { accountSuspendedNotification } from "@/lib/notifications/core-types";
 
 import { spamHideContentQueueTask } from "../tasks/spam-hide-content.task";
 import { reportError } from "./reports";
-import { countSpammerContent } from "./spammer-content";
+import { countSpammerContent, hasHidableContent } from "./spammer-content";
 
 /** Pending submissions of a spammer rejected in one request, at most. */
 const MAX_REJECTED_SUBMISSIONS = 100;
@@ -156,7 +156,9 @@ export const markAsSpammer = async (
       tx,
       type: accountSuspendedNotification,
     });
-    if (hiddenCount > 0) {
+    // Not `hiddenCount`: it leaves out what the member hid themselves, and
+    // what they publish before the suspension commits.
+    if (hideContent && hasHidableContent(c, userId)) {
       await c
         .get("queue")
         .dispatch(

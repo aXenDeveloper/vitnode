@@ -78,7 +78,7 @@ export const useAdminRoleMutations = (): {
 
         return result;
       },
-      onSave: async ({ id, values }) => {
+      onSave: async ({ id, onCreated, values }) => {
         const body = {
           allowDeleteOwnContent: values.allowDeleteOwnContent,
           allowEditOwnContent: values.allowEditOwnContent,
@@ -115,6 +115,7 @@ export const useAdminRoleMutations = (): {
                 isAdminMutationError(updated) ? updated : { data: { id } },
               );
         if (isAdminMutationError(result)) return result;
+        if (id === undefined) onCreated(result.data.id);
         await invalidateAfterAdminRoleChange(queryClient, adminUserId);
 
         if (values.reactions) {
@@ -133,6 +134,9 @@ export const useAdminRoleMutations = (): {
             result.data.id,
             values.pluginSettings,
           );
+          await queryClient.invalidateQueries({
+            queryKey: adminRolesQueryRoot(adminUserId),
+          });
           if (isAdminMutationError(settingsResult)) return settingsResult;
         }
 

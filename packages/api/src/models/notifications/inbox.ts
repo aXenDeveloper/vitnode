@@ -25,7 +25,6 @@ import {
   core_notification_user_state,
   core_notifications,
 } from "@/database/notifications";
-import { describeError } from "@/lib/error-details";
 import { withPagination } from "@/lib/with-pagination";
 
 import type { NotificationActor, NotificationEventRow } from "./render";
@@ -40,7 +39,7 @@ import {
   presentNotification,
   resolveEvent,
 } from "./render";
-import { sendNotificationStates } from "./shared";
+import { logNotificationError, sendNotificationStates } from "./shared";
 
 type StateUpdate = NotificationStateMessage & { userId: number };
 
@@ -112,11 +111,11 @@ const removeGoneItems = async (
       ),
     });
   } catch (error) {
-    void c
-      .get("log")
-      .error(
-        `[Notifications] Failed to remove unavailable inbox items: ${describeError(error)}`,
-      );
+    void logNotificationError(
+      c,
+      "Failed to remove unavailable inbox items",
+      error,
+    );
   }
 };
 
@@ -190,7 +189,13 @@ const presentNotificationRows = async (
         userIds: [userId],
       });
       if (!allowed.has(userId)) return "gone";
-    } catch {
+    } catch (error) {
+      void logNotificationError(
+        c,
+        `The access check of "${event.type}" failed, so the item was left out`,
+        error,
+      );
+
       return "skipped";
     }
 

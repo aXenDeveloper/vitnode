@@ -43,7 +43,6 @@ const example: PluginRouteCompilerSource = {
 };
 
 const compiled = compilePluginRoutes({ sources: [example] });
-const generated = [compiled.source];
 
 describe("what a compilation produces", () => {
   /**
@@ -76,10 +75,11 @@ describe("what a compilation produces", () => {
     ["JSX", /<\/?[A-Z][A-Za-z]*[\s/>]/],
     ["a route file extension", /\.[jt]sx\b/],
   ])("contains no %s", (_label, forbidden) => {
-    for (const file of generated) expect(file).not.toMatch(forbidden);
+    expect(compiled.source).not.toMatch(forbidden);
   });
 
   it("imports each plugin's route tree from its package, statically", () => {
+    expect(compiled.modules).toHaveLength(1);
     for (const module of compiled.modules) {
       expect(module.specifier).toBe(`${module.pluginId}/routes`);
       expect(module.specifier).not.toMatch(/^[.#/]/);
@@ -117,10 +117,8 @@ describe("what a compilation produces", () => {
       kind: "param",
       name: "topic",
     });
-    for (const file of generated) {
-      expect(file).not.toContain("$topic");
-      expect(file).not.toContain("[topic]");
-      expect(file).not.toContain(":topic");
-    }
+    expect(compiled.source).not.toContain("$topic");
+    expect(compiled.source).not.toContain("[topic]");
+    expect(compiled.source).not.toContain(":topic");
   });
 });

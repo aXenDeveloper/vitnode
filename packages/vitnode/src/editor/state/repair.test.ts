@@ -113,9 +113,11 @@ describe("isRepairRemoval", () => {
     const zone = zoneOf([gone]);
     const restore = setDefaultBlockRegistry(registry);
 
-    expect(isRepairRemoval(zone, gone)).toBe(true);
-
-    restore();
+    try {
+      expect(isRepairRemoval(zone, gone)).toBe(true);
+    } finally {
+      restore();
+    }
 
     expect(isRepairRemoval(zone, gone)).toBe(false);
   });

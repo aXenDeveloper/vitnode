@@ -8,7 +8,6 @@ import {
 
 const { schemas } = testLocalizedArticleContentType;
 
-/** Non-null because the fixture is localized - see `translation-table.test.ts`. */
 const translation = (() => {
   if (!schemas.translation) {
     throw new Error("Expected generated translation schemas.");
@@ -25,7 +24,7 @@ describe("shared schemas of a localized content type", () => {
     });
   });
 
-  it("apply the declared defaults, exactly as before", () => {
+  it("apply the declared defaults", () => {
     expect(schemas.create.parse({})).toEqual({ featured: false, views: 0 });
   });
 
@@ -189,7 +188,7 @@ describe("a content type without localization", () => {
     expect(testArticleContentType.schemas.translation).toBeNull();
   });
 
-  it("keeps every generated schema it had", () => {
+  it("keeps every declared field in its form schema", () => {
     expect(Object.keys(testArticleContentType.schemas.form.shape)).toEqual(
       Object.keys(testArticleContentType.fields),
     );

@@ -137,7 +137,9 @@ export const NotificationSettingsPanel = ({ userId }: { userId: number }) => {
         emailBeforeStop
           ? t("channels.email.restored_toast_desc")
           : t("channels.email.on_toast_desc"),
-      );
+      ).then(saved => {
+        if (!saved) emailBeforeStopRef.current ??= emailBeforeStop;
+      });
       emailBeforeStopRef.current = null;
 
       return;

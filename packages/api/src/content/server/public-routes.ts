@@ -16,12 +16,12 @@ import type {
   ContentPublicFilterInput,
   ContentPublicOrderableFieldName,
 } from "../types";
-import type { ContentModel } from "./model";
-import type { AnyContentModel } from "./model";
+import type { AnyContentModel, ContentModel } from "./model";
 import type { ContentPreviewTokenPayload } from "./preview-token";
 import type { ContentPublicService } from "./public-service";
 import type { ContentThreadNode } from "./thread";
 
+import { describeError } from "../../lib/error-details";
 import { setPageCacheTags } from "../../lib/page-cache";
 import { buildRoute } from "../../lib/route";
 import {
@@ -75,6 +75,7 @@ import { findContentLanguage } from "./language-resolver";
 import {
   contentListPageCacheTags,
   contentRecordPageCacheTags,
+  logFailure,
 } from "./page-cache";
 import { contentPreviewSecret } from "./preview-link";
 import { verifyContentPreviewToken } from "./preview-token";
@@ -459,8 +460,10 @@ export const buildContentPublicRoutes = <
       const resolved = await localeFor(c);
       if (!resolved) throw notFound();
 
-      const hidden = await contentListHiddenAccess(c, { model, pluginId });
-      const shareable = await isContentAccessShareable(c, accessModel);
+      const [hidden, shareable] = await Promise.all([
+        contentListHiddenAccess(c, { model, pluginId }),
+        isContentAccessShareable(c, accessModel),
+      ]);
       const readPage = async () =>
         await service(c).findMany({
           filters,
@@ -548,9 +551,10 @@ export const buildContentPublicRoutes = <
       },
     },
     handler: async c => {
-      const secret = await contentPreviewSecret(c);
-
-      const resolved = await localeFor(c);
+      const [secret, resolved] = await Promise.all([
+        contentPreviewSecret(c),
+        localeFor(c),
+      ]);
       if (!resolved) throw notFound();
 
       const payload = verifyContentPreviewToken({
@@ -696,7 +700,14 @@ export const buildContentPublicRoutes = <
       const revision =
         !after && isWebSocketEnabled()
           ? await threadRevision(c, model, readable.rootId, hiddenAccess).catch(
-              () => undefined,
+              async (error: unknown) => {
+                await logFailure(
+                  c,
+                  `[content-thread] ${definition.id}: the revision of thread ${contentIdKey(readable.rootId)} could not be read (${describeError(error)}). The page is served without it.`,
+                );
+
+                return undefined;
+              },
             )
           : undefined;
       const page = await readContentThread(c, model, {

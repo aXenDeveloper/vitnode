@@ -131,8 +131,8 @@ describe("contentTableOrder", () => {
 
   it("names the sort the list has before anybody asks", () => {
     expect(contentTableOrder(articles).defaultOrder).toEqual({
-      column: articles.admin.list.defaultOrderBy,
-      order: articles.admin.list.defaultOrder,
+      column: "updatedAt",
+      order: "desc",
     });
   });
 });

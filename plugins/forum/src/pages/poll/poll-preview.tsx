@@ -13,6 +13,7 @@ import { useTranslations } from "use-intl";
 import type { PollDraft } from "./poll-draft";
 
 import { BallotChoices } from "./ballot-choices";
+import { pollInputOf } from "./poll-draft";
 import { PollRules } from "./poll-rules";
 
 /** A local test ballot. Preview positions never reference saved choices or send votes. */
@@ -28,6 +29,7 @@ export const PollPreview = ({ draft }: { draft: PollDraft }) => {
       option.label.trim() ||
       t("editor.options.placeholder", { index: index + 1 }),
   }));
+  const selectedIds = new Set(selected);
   const results =
     voted && !hidden
       ? {
@@ -35,7 +37,7 @@ export const PollPreview = ({ draft }: { draft: PollDraft }) => {
           selections: selected.length,
           options: options.map(({ id }) => ({
             id,
-            votes: selected.includes(id) ? 1 : 0,
+            votes: selectedIds.has(id) ? 1 : 0,
           })),
         }
       : null;
@@ -50,11 +52,7 @@ export const PollPreview = ({ draft }: { draft: PollDraft }) => {
       </h3>
       <PollRules
         allowVoteChange={draft.allowVoteChange}
-        closesAt={
-          draft.hasDeadline && draft.closesAt
-            ? new Date(draft.closesAt).toISOString()
-            : null
-        }
+        closesAt={pollInputOf(draft).closesAt}
         maxChoices={maxChoices}
         mode={draft.mode}
         results={draft.results}

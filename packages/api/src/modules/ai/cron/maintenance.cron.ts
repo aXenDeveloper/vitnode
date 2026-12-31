@@ -6,6 +6,7 @@ import {
 } from "@/lib/ai/maintenance";
 import { gatewayProviderAdapter } from "@/lib/ai/usage-cost";
 import { buildCron } from "@/lib/cron";
+import { describeError } from "@/lib/error-details";
 
 const gatewayWithLookup = gatewayProviderAdapter(async id => {
   const { gateway } = await import("@/lib/ai/sdk");
@@ -23,16 +24,28 @@ export const aiMaintenanceCron = buildCron({
     const db = c.get("db");
     await expireAiLeases(db);
 
+    const lookupErrors: unknown[] = [];
+    const { models = [], providerAdapters = [] } = c.get("core").ai ?? {};
     if (
-      c.get("core").ai?.models.some(entry => typeof entry.model === "string")
+      models.some(entry => typeof entry.model === "string") ||
+      providerAdapters.some(adapter => adapter.lookupCost)
     ) {
-      await reconcileAiCosts(db, [
-        ...(c.get("core").ai?.providerAdapters ?? []),
-        gatewayWithLookup,
-      ]);
+      await reconcileAiCosts(db, [...providerAdapters, gatewayWithLookup], {
+        onLookupError: error => {
+          lookupErrors.push(error);
+        },
+      });
     }
 
     const settings = await c.get("ai").ledger().loadSettings();
     await pruneAiHistory(db, settings.historyRetentionDays);
+
+    if (lookupErrors.length > 0) {
+      await c
+        .get("log")
+        .warn(
+          `[AI] ${lookupErrors.length} billed cost lookup(s) failed and will be tried again. The first: ${describeError(lookupErrors[0])}`,
+        );
+    }
   },
 });

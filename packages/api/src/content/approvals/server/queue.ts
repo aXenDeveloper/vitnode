@@ -31,7 +31,10 @@ import {
   expandContentContainerScope,
   resolveContentRowContainer,
 } from "../../containers/server/policy";
-import { contentContainerAncestors } from "../../containers/tree";
+import {
+  contentContainerAncestors,
+  contentContainerAncestorsIn,
+} from "../../containers/tree";
 import { parseContentId } from "../../ids";
 import { contentDefinitionOf } from "../../server/model";
 import { isContentBaseRowPublic } from "../../server/visibility";
@@ -173,14 +176,14 @@ const loadContainerLabels = async (
   c: Context,
   ids: readonly (null | number)[],
 ): Promise<Map<number, ContainerLabel>> => {
-  const wanted = [...new Set(ids.filter(id => id !== null))];
-  if (wanted.length === 0) return new Map();
+  const wanted = new Set(ids.filter(id => id !== null));
+  if (wanted.size === 0) return new Map();
 
   const owners = await c
     .get("db")
     .select({ definitionId: core_content_containers.definitionId })
     .from(core_content_containers)
-    .where(inArray(core_content_containers.id, wanted));
+    .where(inArray(core_content_containers.id, [...wanted]));
   const definitions = [...new Set(owners.map(row => row.definitionId))];
   if (definitions.length === 0) return new Map();
 
@@ -198,7 +201,7 @@ const loadContainerLabels = async (
 
   return new Map(
     rows
-      .filter(row => wanted.includes(row.id))
+      .filter(row => wanted.has(row.id))
       .map(row => [
         row.id,
         {
@@ -609,6 +612,7 @@ export const contentSubmissionFilters = async (
             asc(core_content_containers.id),
           );
 
+  const byId = new Map(rows.map(row => [row.id, row]));
   const covered = (definitionId: string, id: number) =>
     types.some(
       entry =>
@@ -621,7 +625,7 @@ export const contentSubmissionFilters = async (
       .filter(row => covered(row.definitionId, row.id))
       .map(row => ({
         definitionId: row.definitionId,
-        depth: contentContainerAncestors(rows, row.id).length + 1,
+        depth: contentContainerAncestorsIn(byId, row.id).length + 1,
         id: row.id,
         name: row.name,
       })),

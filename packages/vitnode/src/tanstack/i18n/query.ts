@@ -22,8 +22,6 @@ export const INTL_QUERY_SCOPE = ["vitnode", "intl"] as const;
 
 const intlQueryPrefix = (locale: string) => [...INTL_QUERY_SCOPE, locale];
 
-const normalizeNamespaces = normalizeNamespaceList;
-
 const assertNamespace = (value: unknown, index: number): string => {
   const problem = namespaceProblem(value);
 
@@ -69,7 +67,7 @@ export const validateIntlInput = (input: unknown) => {
       : localeRouting.defaultLocale,
     // `Array.from` rather than `map`, which skips the holes of a sparse array
     // and would leave an entry unvalidated.
-    namespaces: normalizeNamespaces(Array.from(namespaces, assertNamespace)),
+    namespaces: normalizeNamespaceList(Array.from(namespaces, assertNamespace)),
   };
 };
 
@@ -89,7 +87,7 @@ export const intlQueryOptions = ({
   locale: string;
   namespaces?: readonly string[];
 }) => {
-  const normalized = normalizeNamespaces(namespaces);
+  const normalized = normalizeNamespaceList(namespaces);
 
   return queryOptions({
     queryFn: async () =>

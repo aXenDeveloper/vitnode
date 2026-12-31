@@ -22,7 +22,12 @@ export const loadSiteStatusGate = async (
   const session = queryClient.getQueryData(sessionQueryOptions().queryKey);
   const status = await queryClient
     .query(siteStatusQueryOptions({ viewerId: session?.user?.id ?? null }))
-    .catch(() => undefined);
+    .catch((error: unknown) => {
+      // oxlint-disable-next-line no-console
+      console.error("[VitNode] The site status could not be read.", error);
+
+      return undefined;
+    });
   if (!status?.offline) return;
 
   await queryClient.query({

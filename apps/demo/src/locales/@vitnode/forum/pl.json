@@ -8,6 +8,12 @@
       }
     },
     "forums": {
+      "feed": {
+        "mark_all_read": {
+          "failed": "Nie udało się oznaczyć wszystkich tematów jako przeczytanych"
+        },
+        "mark_read_failed": "Nie udało się oznaczyć tematu jako przeczytanego"
+      },
       "redirect": "Przejdź do {destination}"
     },
     "topics": {

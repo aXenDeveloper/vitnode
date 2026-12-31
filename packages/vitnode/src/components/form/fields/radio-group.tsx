@@ -72,7 +72,6 @@ export const AutoFormRadioGroup = ({
 
       <FormControl>
         <RadioGroup
-          disabled={props.disabled}
           value={field.value ?? null}
           {...props}
           onValueChange={(value, eventDetails) => {

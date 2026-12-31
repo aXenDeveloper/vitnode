@@ -73,9 +73,7 @@ export const integrationsDebugAdminRoute = buildRoute({
             // `true` when handlers are registered but the queue is offline
             // because the cron worker that drains it isn't running.
             cronStale: z.boolean(),
-            // Number of pending tasks waiting to be processed.
             pending: z.number(),
-            // Number of tasks currently being processed.
             processing: z.number(),
             // Registered queue task handlers across core + plugins.
             tasks: z.number(),

@@ -41,7 +41,10 @@ const loadBlogPostPreview = async (
   ]);
 
   // oxlint-disable-next-line typescript/only-throw-error
-  if (response.status !== 200) throw notFound();
+  if (response.status === 404) throw notFound();
+  if (response.status !== 200) {
+    throw new Error("Loading the blog article's preview failed.");
+  }
 
   return {
     categories: categories.items,

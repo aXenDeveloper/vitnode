@@ -171,7 +171,7 @@ describe("withContentTagsStore", () => {
     it("doesn't restore a version that no longer fits", async () => {
       const { db, store } = limited([1, 2, 3, 4]);
 
-      // Fewer of the same tags, then tags the record has lost since.
+      // The same tags in another order, then one the record doesn't hold.
       for (const [tags, missing] of [
         [[2, 1, 3, 4], []],
         [range(1, 5), [{ field: "tags", ids: [5] }]],

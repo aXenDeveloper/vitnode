@@ -32,6 +32,7 @@ import { useEditorDnd } from "../dnd/context";
 import { useAreaDroppable } from "../dnd/use-container-droppable";
 import { useSortableNode } from "../dnd/use-sortable-node";
 import { EditorIconButton } from "../icon-button";
+import { afterDialogExit } from "../properties/dialog-exit";
 import {
   fitsZoneMax,
   refusesRemoval,
@@ -51,8 +52,6 @@ import {
 } from "./node-chrome";
 import { areaOpenSlots } from "./open-slots";
 import { AREA_REJECTION_LABELS } from "./rejection-labels";
-
-const DIALOG_EXIT_DELAY = 300;
 
 const FRAME_CLASSES = {
   blocked: "border-border opacity-50",
@@ -136,8 +135,7 @@ const AreaDeleteAction = ({
       icon={<TrashIcon aria-hidden weight="duotone" />}
       onOpenChange={setConfirming}
       onSubmit={({ onClose }) => {
-        onClose();
-        setTimeout(onRemove, DIALOG_EXIT_DELAY);
+        afterDialogExit(onClose, onRemove);
       }}
       open={confirming}
       submitVariant="destructive"

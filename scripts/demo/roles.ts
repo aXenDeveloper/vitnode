@@ -163,6 +163,7 @@ export const cleanupDemoRoles = async (
   admin: Client,
   ids: readonly number[],
   log: (line: string) => void,
+  refuse: (line: string) => void,
 ): Promise<void> => {
   if (ids.length === 0) return;
   const defaultRole = (await listRoles(admin)).find(role => role.default);
@@ -175,7 +176,7 @@ export const cleanupDemoRoles = async (
       },
     );
     if (!result.ok && result.status !== 404) {
-      log(`role ${String(id)}: ${answerOf(result)}`);
+      refuse(`role ${String(id)}: ${answerOf(result)}`);
     }
   }
   log(`roles deleted: ${String(ids.length)}`);

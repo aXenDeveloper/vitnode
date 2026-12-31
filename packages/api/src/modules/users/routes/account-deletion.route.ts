@@ -1,6 +1,5 @@
 import { z } from "@hono/zod-openapi";
 import { eq } from "drizzle-orm";
-import { HTTPException } from "hono/http-exception";
 
 import { buildRoute } from "@/builders";
 import { ACCOUNT_DELETION_SOURCES } from "@/database/account-deletions";
@@ -17,6 +16,7 @@ import { json, jsonBody } from "@/modules/openapi";
 
 import { USER_PASSWORD_MAX_LENGTH } from "../lib/credential-limits";
 import { checkCurrentPassword } from "../mfa/lib/identity";
+import { requireSignedInUser } from "../passkeys/lib/failure";
 
 /** How recent a sign-in must be to delete an account that has no password. */
 export const ACCOUNT_DELETION_RECENT_AUTH_MS = 15 * 60_000;
@@ -39,12 +39,6 @@ const zodError = z.object({
     "too_many_attempts",
   ]),
 });
-
-const requireUser = (user: null | { id: number; roleId: number }) => {
-  if (!user) throw new HTTPException(401, { message: "Unauthorized" });
-
-  return user;
-};
 
 export const accountDeletionStatusRoute = buildRoute({
   termsAcceptance: "exempt",
@@ -69,7 +63,7 @@ export const accountDeletionStatusRoute = buildRoute({
     },
   },
   handler: async c => {
-    const user = requireUser(c.get("user"));
+    const user = requireSignedInUser(c.get("user"));
 
     const [[row], pending, staff, allowed] = await Promise.all([
       c
@@ -135,7 +129,7 @@ export const requestAccountDeletionRoute = buildRoute({
     },
   },
   handler: async c => {
-    const user = requireUser(c.get("user"));
+    const user = requireSignedInUser(c.get("user"));
     const { password } = c.req.valid("json");
 
     if (await isStaff(c, { live: true, type: "admin", userId: user.id })) {
@@ -200,7 +194,7 @@ export const cancelAccountDeletionRoute = buildRoute({
     },
   },
   handler: async c => {
-    const user = requireUser(c.get("user"));
+    const user = requireSignedInUser(c.get("user"));
 
     if (!(await cancelAccountDeletion(c, user.id, { byMember: true }))) {
       if (await findOpenAccountDeletion(c, user.id)) {

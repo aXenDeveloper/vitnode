@@ -1,5 +1,4 @@
-import type { Dirent } from "fs";
-
+import { type Dirent, existsSync } from "fs";
 import { readdir, readFile, writeFile } from "fs/promises";
 import { basename, dirname, join } from "path";
 
@@ -353,7 +352,8 @@ export const registerPluginInSource = (
 
 export interface PluginConfigRegistration {
   file: string;
-  status: RegisterPluginStatus;
+  /** `failed`: the config, or its app's `package.json`, could not be read or written. */
+  status: "failed" | RegisterPluginStatus;
 }
 
 export const needsManualRegistration = (
@@ -412,18 +412,16 @@ const ownedByVitNodePackage = async (
   let current = dirname(file);
 
   while (current.startsWith(rootPath)) {
-    try {
-      const pkg: PackageJSON = JSON.parse(
-        await readFile(join(current, "package.json"), "utf-8"),
-      );
+    const manifest = join(current, "package.json");
+    if (existsSync(manifest)) {
+      const pkg: PackageJSON = JSON.parse(await readFile(manifest, "utf-8"));
 
       return packages.some(name => dependsOn(pkg, name));
-    } catch {
-      const parent = dirname(current);
-
-      if (parent === current) return false;
-      current = parent;
     }
+
+    const parent = dirname(current);
+    if (parent === current) return false;
+    current = parent;
   }
 
   return false;
@@ -442,12 +440,12 @@ export const addPluginToConfig = async ({
   const registrations: PluginConfigRegistration[] = [];
 
   for (const file of files.sort()) {
-    if (!(await ownedByVitNodePackage(file, rootPath))) continue;
-
     const target = CONFIG_BUILDERS[basename(file)];
     const isApi = target.subpath === "config.api";
 
     try {
+      if (!(await ownedByVitNodePackage(file, rootPath))) continue;
+
       const source = await readFile(file, "utf-8");
       const { source: next, status } = registerPluginInSource(source, {
         builder: target.builder,
@@ -463,7 +461,7 @@ export const addPluginToConfig = async ({
 
       registrations.push({ file, status });
     } catch {
-      continue;
+      registrations.push({ file, status: "failed" });
     }
   }
 

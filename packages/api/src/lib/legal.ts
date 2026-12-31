@@ -383,7 +383,6 @@ export const LEGAL_ERROR_CODES = {
   termsVersionSuperseded: "TERMS_VERSION_SUPERSEDED",
   /** The draft changed since it was loaded. */
   staleDraft: "STALE_DRAFT",
-  /** Another version is already announced and not yet effective. */
   /** The effective time is in the past by the database clock. */
   backdated: "EFFECTIVE_AT_IN_PAST",
   /** Required text is missing in the default language, or a summary in another. */

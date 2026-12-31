@@ -45,6 +45,12 @@ export const adminSiteSettingsQueryOptions = () =>
     staleTime: RECORD_STALE_TIME,
   });
 
+/** Root of every image picker search; an upload refreshes them all. */
+export const adminSiteSettingsImagesQueryRoot = [
+  ...adminSiteSettingsQueryRoot,
+  "images",
+] as const;
+
 /** Public images of the file library, for the image picker. */
 export const adminSiteSettingsImagesQueryOptions = (search: string) =>
   queryOptions({
@@ -61,7 +67,9 @@ export const adminSiteSettingsImagesQueryOptions = (search: string) =>
 
       return (await readAdminJson(response, "the image library")).items;
     },
-    queryKey: [...adminSiteSettingsQueryRoot, "images", search.trim()],
+    queryKey: [...adminSiteSettingsImagesQueryRoot, search.trim()],
+    // The picker unmounts with its dialog, often before an upload's refresh is in.
+    refetchOnMount: true,
     retry: false,
     staleTime: RECORD_STALE_TIME,
   });

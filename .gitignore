@@ -7,6 +7,9 @@ node_modules
 # Vitest reports
 .vitest
 
+# Playwright session of the local admin account
+.playwright-mcp/
+
 # Local env files
 .env*
 !.env.example

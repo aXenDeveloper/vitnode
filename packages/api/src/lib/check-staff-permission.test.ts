@@ -195,7 +195,9 @@ describe("getStaffFlags", () => {
       secondaryRoleIds: [STAFF_ROLE],
     });
 
-    expect(await getStaffFlags(c, USER)).toEqual({
+    const flags = await getStaffFlags(c, USER);
+    expect(flags).toEqual({ isAdmin: false, isModerator: true });
+    expect(flags).toEqual({
       isAdmin: await isStaff(c, { live: true, type: "admin", userId: USER.id }),
       isModerator: await isStaff(c, {
         live: true,

@@ -43,4 +43,4 @@ export const vitNodeApiConfig = buildApiConfig({
 
 | Cloud        | Self-Hosted  | Links                                                              | Documentation                                    |
 | ------------ | ------------ | ----------------------------------------------------------------- | ------------------------------------------------ |
-| ✅ Supported | ✅ Supported | [NPM Package](https://www.npmjs.com/package/@elastic/elasticsearch) | [Docs](https://vitnode.com/docs/dev/search)      |
+| ✅ Supported | ✅ Supported | [NPM Package](https://www.npmjs.com/package/@elastic/elasticsearch) | [Docs](https://vitnode.com/docs/dev/search-elasticsearch) |

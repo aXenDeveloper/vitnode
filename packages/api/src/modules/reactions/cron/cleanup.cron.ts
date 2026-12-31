@@ -29,7 +29,6 @@ export const reactionsCleanupCron = buildCron({
         entry => contentDefinitionOf(entry.model).reactions.enabled,
       );
 
-    const authors = new Set<number>();
     for (const { model, pluginId } of models) {
       const definition = contentDefinitionOf(model);
       const table: PgTable = model.table;
@@ -41,6 +40,8 @@ export const reactionsCleanupCron = buildCron({
           .where(sql`${idColumn}::text = ${core_reactions_entries.targetId}`),
       );
 
+      // One content type at a time: its deletion, then the recount that needs it.
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
       const removed = await db
         .delete(core_reactions_entries)
         .where(
@@ -51,9 +52,12 @@ export const reactionsCleanupCron = buildCron({
           ),
         )
         .returning({ authorId: core_reactions_entries.targetAuthorId });
-      for (const row of removed) {
-        if (row.authorId !== null) authors.add(row.authorId);
-      }
+      // Before anything else can fail: these rows are the only record of whose
+      // reputation changed.
+      const authors = removed.flatMap(({ authorId }) =>
+        authorId === null ? [] : [authorId],
+      );
+      if (authors.length > 0) await recountReputation(c, authors);
 
       await db.delete(core_reactions_counts).where(
         and(
@@ -74,7 +78,5 @@ export const reactionsCleanupCron = buildCron({
     await db
       .delete(core_reactions_counts)
       .where(lte(core_reactions_counts.count, 0));
-
-    if (authors.size > 0) await recountReputation(c, [...authors]);
   },
 });

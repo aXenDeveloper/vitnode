@@ -79,7 +79,8 @@ export const updateReactionAdminRoute = buildRoute({
         .update(core_reactions)
         .set(values)
         .where(eq(core_reactions.id, id));
-      await replaceReactionRoles(tx, id, body.roles);
+      const rolesChanged = await replaceReactionRoles(tx, id, body.roles);
+      await saveReactionTitle(tx, id, body.title);
       const changes = auditDiff({
         after: { ...values, title: multiLangAuditLabel(body.title) },
         before: {
@@ -98,7 +99,7 @@ export const updateReactionAdminRoute = buildRoute({
         {
           action: "reaction.updated",
           ...(changes ? { changes } : {}),
-          metadata: { rolesChanged: true },
+          metadata: { rolesChanged },
           target: {
             id,
             label: multiLangAuditLabel(body.title) ?? body.code,
@@ -109,7 +110,6 @@ export const updateReactionAdminRoute = buildRoute({
       );
     });
 
-    await saveReactionTitle(c, id, body.title);
     await forgetReactionCatalog(c);
     await deleteReactionFiles(
       c,

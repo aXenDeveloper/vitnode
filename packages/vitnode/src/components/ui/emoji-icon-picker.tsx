@@ -104,8 +104,7 @@ export const EmojiIconPicker = ({
               iconWeights={iconWeights}
               onChange={next => {
                 onChange(next);
-
-                if (next) setOpen(false);
+                setOpen(false);
               }}
               value={value}
             />

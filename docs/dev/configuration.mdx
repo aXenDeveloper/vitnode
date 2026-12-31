@@ -266,7 +266,7 @@ export const startInstance = createVitNodeStart({ config: vitNodeConfig })
 | Order | Middleware   | What it does                                                                                                                                                |
 | :---- | :----------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1     | **CSRF**     | Rejects cross-site requests to server functions (`handlerType === 'serverFn'`)                                                                              |
-| 2     | **SSO form post** | Turns a provider's `form_post` sign-in callback (Apple) into the `GET` the callback page reads                                                         |
+| 2     | **SSO callbacks** | Turns a provider's `form_post` sign-in callback (Apple) or OpenID 2.0 answer (Steam) into the `GET` the callback page reads                              |
 | 3     | **Locale**   | Canonical `308` redirects and the remembered-locale cookie; on every HTML response, forces `Cache-Control: private, no-store` and adds the security headers |
 | 4     | Your own     | Whatever `requestMiddleware` lists, in order                                                                                                                |
 

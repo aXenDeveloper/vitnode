@@ -43,6 +43,7 @@ import type { SSOCallbackResponse } from "./sso-identity";
 import { isEmailVerificationRequired } from "./email-verification";
 import { PasswordModel } from "./password";
 import { SsoConnectionModel, type SsoProviderIdentity } from "./sso-connection";
+import { claimSsoIdentity } from "./sso-connection-store";
 import { drizzleSsoFlowStore } from "./sso-flow-store";
 import { fetchSsoIdentity, SSOCancelledError } from "./sso-identity";
 import {
@@ -735,7 +736,7 @@ export class SSOModel {
     await assertProvenMemberCanAuthenticate(this.c, user.id);
 
     await clearPasswordAttempts(this.c.get("db"), attemptKey);
-    await this.c
+    const outcome = await this.c
       .get("db")
       .transaction(async tx => {
         await lockEligibleAccount(this.c, tx, user.id);
@@ -746,46 +747,20 @@ export class SSOModel {
           .for("update");
         if (current?.password !== user.password || current.email !== user.email)
           throw new HTTPException(403);
-        const [existing] = await tx
-          .select({ userId: core_users_sso.userId })
-          .from(core_users_sso)
-          .where(
-            and(
-              eq(core_users_sso.providerId, providerId),
-              eq(core_users_sso.providerAccountId, offer.providerAccountId),
-            ),
-          )
-          .limit(1);
-
-        if (existing && existing.userId !== user.id) {
+        const claim = await claimSsoIdentity(tx, {
+          providerAccountId: offer.providerAccountId,
+          providerEmail: offer.providerEmail ?? null,
+          providerId,
+          userId: user.id,
+        });
+        if (claim.outcome === "taken") {
           throw new HTTPException(409, {
             message: "Provider account already linked",
           });
         }
-
-        if (!existing) {
-          const [otherAccount] = await tx
-            .select({ userId: core_users_sso.userId })
-            .from(core_users_sso)
-            .where(
-              and(
-                eq(core_users_sso.userId, user.id),
-                eq(core_users_sso.providerId, providerId),
-              ),
-            )
-            .limit(1);
-
-          if (otherAccount) {
-            throw new HTTPException(409, {
-              message: "Another account from this provider is already linked",
-            });
-          }
-
-          await tx.insert(core_users_sso).values({
-            userId: user.id,
-            providerId,
-            providerAccountId: offer.providerAccountId,
-            providerEmail: offer.providerEmail ?? null,
+        if (claim.outcome === "provider_in_use") {
+          throw new HTTPException(409, {
+            message: "Another account from this provider is already linked",
           });
         }
 
@@ -801,6 +776,8 @@ export class SSOModel {
             .set({ emailVerified: true })
             .where(eq(core_users.id, user.id));
         }
+
+        return claim.outcome;
       })
       .catch((error: unknown) => {
         if (isUniqueViolation(error)) {
@@ -811,6 +788,8 @@ export class SSOModel {
 
         throw error;
       });
+    // The same offer sent twice connects the account once.
+    if (outcome === "already_linked") return { userId: user.id };
 
     await sendSecurityAlert(this.c, async notifications =>
       notifications.publish({

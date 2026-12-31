@@ -272,10 +272,15 @@ const ProfileTabs = ({
   const t = useTranslations("core.profile");
   const titleId = React.useId();
   const tabs = useProfileTabs(extension);
-  const [localTab, setLocalTab] = React.useState(PROFILE_TIMELINE_TAB);
-  const requested = tab ?? localTab;
-  const active = tabs.some(({ definition }) => definition.id === requested)
-    ? requested
+  const [openTab, setOpenTab] = React.useState(tab ?? PROFILE_TIMELINE_TAB);
+  const [urlTab, setUrlTab] = React.useState(tab);
+  // Back, or another member's profile, changes the tab in the URL.
+  if (urlTab !== tab) {
+    setUrlTab(tab);
+    setOpenTab(tab ?? PROFILE_TIMELINE_TAB);
+  }
+  const active = tabs.some(({ definition }) => definition.id === openTab)
+    ? openTab
     : PROFILE_TIMELINE_TAB;
   // Leave room for the compact profile header above the sticky day picker.
   const feed = (
@@ -300,7 +305,7 @@ const ProfileTabs = ({
       className="gap-4"
       onValueChange={value => {
         const next = String(value);
-        setLocalTab(next);
+        setOpenTab(next);
         onTabChange?.(next);
       }}
       value={active}
@@ -438,6 +443,104 @@ const YouBlockedNotice = ({
   );
 };
 
+/** Who is looking at the profile, and what they may open on it. */
+const useProfileViewer = (userId: number) => {
+  const { data: session, isPending } = useSessionQuery();
+  const viewer = session?.user;
+  const id = viewer?.id ?? null;
+  const isOwner = id === userId;
+  const isModerator = !!viewer?.isModerator;
+
+  return {
+    canSeeFollows: isOwner || isModerator || !!viewer?.isAdmin,
+    canSeeWarnings: isOwner || isModerator,
+    id,
+    isOwner,
+    isPending,
+  };
+};
+
+/** Whether **Show all content** is open: from the URL when it is kept there. */
+const useBrowseView = ({
+  onViewChange,
+  view,
+}: Pick<ProfileRouteProps, "onViewChange" | "view">) => {
+  const [localView, setLocalView] = React.useState<"all">();
+
+  return {
+    browsing: (onViewChange ? view : localView) === "all",
+    setView: (next: "all" | undefined) => {
+      setLocalView(next);
+      onViewChange?.(next);
+    },
+  };
+};
+
+/** Edit profile for the owner, Follow for everybody else. */
+const ProfileLead = ({
+  isOwner,
+  size,
+  userId,
+}: {
+  isOwner: boolean;
+  size: "default" | "sm";
+  userId: number;
+}) =>
+  isOwner ? (
+    <EditProfileAction size={size} />
+  ) : (
+    <div className="shrink-0">
+      <MemberFollowButton hideCount size={size} userId={userId} />
+    </div>
+  );
+
+/**
+ * The card's action row, or `null` when it would be empty. Mobile: clustered
+ * beside Follow opposite the avatar. Desktop: lead left, Show all content and
+ * ⋯ pushed right.
+ */
+const profileActionRow = ({
+  browseButton,
+  lead,
+  menu,
+}: {
+  browseButton: React.ReactNode;
+  lead: React.ReactNode;
+  menu: React.ReactNode;
+}): React.ReactNode =>
+  lead || browseButton || menu ? (
+    <>
+      {lead}
+      {browseButton || menu ? (
+        <div className="flex items-center gap-2 lg:ms-auto lg:gap-1">
+          {browseButton}
+          {menu}
+        </div>
+      ) : null}
+    </>
+  ) : null;
+
+/** What stands in for the profile when either member blocked the other. */
+const profileRestriction = ({
+  blocksViewer,
+  isBlocked,
+  user,
+  viewerId,
+}: {
+  blocksViewer: boolean;
+  /** The viewer blocked this member. */
+  isBlocked: boolean;
+  user: React.ComponentProps<typeof YouBlockedNotice>["user"];
+  viewerId: null | number;
+}): React.ReactNode => {
+  if (blocksViewer) return <BlockedByNotice name={user.name} />;
+  if (isBlocked && viewerId !== null) {
+    return <YouBlockedNotice user={user} viewerId={viewerId} />;
+  }
+
+  return undefined;
+};
+
 const ProfileScreen = ({
   children,
   nameCode,
@@ -447,17 +550,10 @@ const ProfileScreen = ({
   view,
 }: ProfileRouteProps) => {
   const { data: user } = useSuspenseQuery(userProfileQuery(nameCode));
-  const { data: session, isPending: isSessionPending } = useSessionQuery();
+  const viewer = useProfileViewer(user.id);
+  const { id: viewerId, isOwner } = viewer;
   const queryClient = useQueryClient();
-  const viewerId = session?.user?.id ?? null;
-  const isOwner = viewerId === user.id;
-  const isModerator = !!session?.user?.isModerator;
-  const [localView, setLocalView] = React.useState<"all">();
-  const browsing = (onViewChange ? view : localView) === "all";
-  const setView = (next: "all" | undefined) => {
-    setLocalView(next);
-    onViewChange?.(next);
-  };
+  const { browsing, setView } = useBrowseView({ onViewChange, view });
   const refresh = React.useCallback(
     async () =>
       await queryClient.invalidateQueries({
@@ -478,10 +574,10 @@ const ProfileScreen = ({
   // cache, and waits for the session so a guest's answer isn't fetched first.
   const presenceQuery = useQuery({
     ...userPresenceQueryOptions({ userId: user.id, viewerId }),
-    enabled: !isSessionPending,
+    enabled: !viewer.isPending,
   });
   const profileFields = useProfileFieldAnswers({
-    sessionPending: isSessionPending,
+    sessionPending: viewer.isPending,
     userId: user.id,
     viewerId,
   });
@@ -492,19 +588,19 @@ const ProfileScreen = ({
     viewerId,
   };
 
-  const renderFollowButton = (size: "default" | "sm") =>
-    user.allowFollowers === false ||
-    blocksViewer ||
-    blockLevel === "block" ? null : (
-      <div className="shrink-0">
-        <MemberFollowButton hideCount size={size} userId={user.id} />
-      </div>
-    );
-  const restricted = blocksViewer ? (
-    <BlockedByNotice name={user.name} />
-  ) : blockLevel === "block" && viewerId !== null ? (
-    <YouBlockedNotice user={menuUser} viewerId={viewerId} />
-  ) : undefined;
+  const isBlocked = blockLevel === "block";
+  const canFollow =
+    user.allowFollowers !== false && !blocksViewer && !isBlocked;
+  const renderLead = (size: "default" | "sm") =>
+    isOwner || canFollow ? (
+      <ProfileLead isOwner={isOwner} size={size} userId={user.id} />
+    ) : null;
+  const restricted = profileRestriction({
+    blocksViewer,
+    isBlocked,
+    user: menuUser,
+    viewerId,
+  });
 
   // Hidden while browsing: the browse view has its own way back.
   const browseButton =
@@ -519,25 +615,11 @@ const ProfileScreen = ({
     isOwner || viewerId === null ? null : (
       <ProfileMenu user={menuUser} viewerId={viewerId} />
     );
-  const lead = isOwner ? <EditProfileAction /> : renderFollowButton("default");
-  const stickyLead = isOwner ? (
-    <EditProfileAction size="sm" />
-  ) : (
-    renderFollowButton("sm")
-  );
-  // Mobile: clustered beside Follow opposite the avatar. Desktop: lead left, Show all content and ⋯ pushed right.
-  const action =
-    lead || browseButton || menu ? (
-      <>
-        {lead}
-        {browseButton || menu ? (
-          <div className="flex items-center gap-2 lg:ms-auto lg:gap-1">
-            {browseButton}
-            {menu}
-          </div>
-        ) : null}
-      </>
-    ) : null;
+  const action = profileActionRow({
+    browseButton,
+    lead: renderLead("default"),
+    menu,
+  });
 
   return (
     <ProfileContent
@@ -548,7 +630,7 @@ const ProfileScreen = ({
       }
       action={action}
       aside={
-        (isOwner || isModerator) && !restricted ? (
+        viewer.canSeeWarnings && !restricted ? (
           <ProfileWarningsSlot isOwner={isOwner} userId={user.id} />
         ) : null
       }
@@ -562,7 +644,7 @@ const ProfileScreen = ({
       presence={
         <ProfilePresence
           data={presenceQuery.data}
-          isPending={isSessionPending || presenceQuery.isPending}
+          isPending={viewer.isPending || presenceQuery.isPending}
         />
       }
       presenceData={presenceQuery.data}
@@ -570,12 +652,7 @@ const ProfileScreen = ({
       sidebar={<ProfileSlots pick="sidebar" props={extension} />}
       stats={
         <ProfileActivityStats
-          canOpenFollows={
-            user.showFollows !== false ||
-            isOwner ||
-            isModerator ||
-            !!session?.user?.isAdmin
-          }
+          canOpenFollows={user.showFollows !== false || viewer.canSeeFollows}
           onOpen={() => {
             setView("all");
           }}
@@ -583,7 +660,7 @@ const ProfileScreen = ({
           viewerId={viewerId}
         />
       }
-      stickyAction={stickyLead}
+      stickyAction={renderLead("sm")}
       titleAside={<ProfileSlots pick="title" props={extension} />}
       user={user}
       wide={browsing}

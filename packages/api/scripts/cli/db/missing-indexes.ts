@@ -19,8 +19,6 @@ import { join, resolve } from "node:path";
 
 import type { QueryRows } from "./migration-state";
 
-import { findDrizzleConfig } from "../project/project";
-
 export interface IndexIdentity {
   name: string;
   schema: string;
@@ -174,18 +172,14 @@ const schemaFiles = (patterns: readonly string[], root: string): string[] => [
   ),
 ];
 
-const loadSchemaTables = async (root: string): Promise<PgTable[]> => {
-  const configPath = findDrizzleConfig(root);
-  if (configPath === null) return [];
-
-  const jiti = createJiti(import.meta.url, { interopDefault: true });
-  const loaded = await jiti.import<
-    Record<string, unknown> & { default?: Record<string, unknown> }
-  >(configPath);
-  const { schema } = loaded.default ?? loaded;
-  const patterns = (Array.isArray(schema) ? schema : [schema]).filter(
-    (pattern): pattern is string => typeof pattern === "string",
-  );
+const loadSchemaTables = async (
+  patterns: readonly string[],
+  root: string,
+): Promise<PgTable[]> => {
+  const jiti = createJiti(import.meta.url, {
+    alias: { "@/": `${join(root, "src")}/` },
+    interopDefault: true,
+  });
   const modules = await Promise.all(
     schemaFiles(patterns, root).map(async file =>
       jiti.import<Record<string, unknown>>(file),
@@ -206,16 +200,19 @@ export const restoreMissingIndexes = async ({
   migrationsFolder,
   query,
   root,
+  schema,
 }: {
   log: (message: string) => void;
   migrationsFolder: string;
   query: QueryRows;
   root: string;
+  /** The Drizzle config's schema files and globs. */
+  schema: readonly string[];
 }): Promise<void> => {
   const recorded = recordedIndexKeys(latestSnapshot(migrationsFolder));
   if (recorded.size === 0) return;
 
-  const declared = declaredIndexes(await loadSchemaTables(root));
+  const declared = declaredIndexes(await loadSchemaTables(schema, root));
   const existing = new Set(
     (await query("SELECT schemaname, indexname FROM pg_indexes")).map(row =>
       indexKey({ name: String(row.indexname), schema: String(row.schemaname) }),

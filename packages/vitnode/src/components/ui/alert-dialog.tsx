@@ -246,7 +246,6 @@ function AlertDialogDescription({
  */
 function AlertDialogAction({
   children,
-  className,
   variant = "default",
   size = "default",
   ...props
@@ -258,7 +257,6 @@ function AlertDialogAction({
 
   return (
     <AlertDialogPrimitive.Close
-      className={cn(className)}
       data-slot="alert-dialog-action"
       render={<Button size={size} variant={variant} />}
       {...props}

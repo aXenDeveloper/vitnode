@@ -88,7 +88,7 @@ Add the texts to `plugins/forum/src/locales/api/en.json`:
 "forum_topic": {
   "label": "New topics in forums you follow",
   "description": "Someone starts a topic in a forum you follow.",
-  "published": "{actor} started \"{title}\" in {container}"
+  "published": "{actor} started “{title}” in {container}"
 }
 ```
 
@@ -171,6 +171,6 @@ Run `bun run dev` from the repository root, or `bun run build:plugins` when the 
 
 1. Sign in as Alex, open a forum page and click **Follow**. The button turns into **Following** and the count reads 1.
 2. Sign in as Sam in another browser and start a topic in that forum.
-3. Back as Alex, open the notifications bell. It shows "Sam started "…" in Espresso", and the item opens the topic.
+3. Back as Alex, open the notifications bell. It shows "Sam started “…” in Espresso", and the item opens the topic.
 
 A topic posted in one of the forum's subforums, or by Alex, does not notify Alex.

@@ -143,6 +143,8 @@ const configKey = (datum: unknown, key: string) => {
 
 const formatValue = (value: unknown, locale: string) => {
   if (typeof value === "number") return value.toLocaleString(locale);
+  // The tooltip opens on pointer or focus, so it never renders on the server.
+  // react-doctor-disable-next-line react-doctor/no-locale-format-in-render
   if (value instanceof Date) return value.toLocaleDateString(locale);
 
   return typeof value === "string" ? value : "";

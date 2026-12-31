@@ -6,11 +6,14 @@ import type {
 import {
   FILTER_ACTIONS,
   FILTER_MATCH,
+  WORD_FILTER_LIMITS,
 } from "@vitnode/api/lib/moderation/spam/const";
 import {
   normalizeFilterPattern,
   wordFilterPatternIssue,
 } from "@vitnode/api/lib/moderation/spam/matcher";
+
+import { saveBlob } from "@/lib/save-blob";
 
 import type { AdminWordFilter, AdminWordFilterInput } from "./word-filter-api";
 
@@ -182,14 +185,16 @@ export const parseWordFilterImport = (
       const input = inputOf(raw, defaults);
       const key = keyOf(input.pattern, input.match);
       const status: WordFilterImportStatus =
-        wordFilterPatternIssue(input.pattern) !== null
+        wordFilterPatternIssue(input.pattern) !== null ||
+        (input.replacement?.length ?? 0) >
+          WORD_FILTER_LIMITS.replacementMaxLength
           ? "invalid"
-          : savedKeys.has(key)
-            ? "exists"
-            : seen.has(key)
-              ? "duplicate"
+          : seen.has(key)
+            ? "duplicate"
+            : savedKeys.has(key)
+              ? "exists"
               : "new";
-      seen.add(key);
+      if (status !== "invalid") seen.add(key);
       const normalized = normalizeFilterPattern(input.pattern);
 
       return {
@@ -241,10 +246,8 @@ export const downloadWordFilters = (
     [format === "csv" ? wordFiltersToCsv(filters) : wordFiltersToJson(filters)],
     { type: format === "csv" ? "text/csv" : "application/json" },
   );
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `word-filters-${new Date().toISOString().slice(0, 10)}.${format}`;
-  link.click();
-  URL.revokeObjectURL(url);
+  saveBlob(
+    blob,
+    `word-filters-${new Date().toISOString().slice(0, 10)}.${format}`,
+  );
 };

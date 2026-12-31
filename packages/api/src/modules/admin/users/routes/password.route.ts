@@ -16,7 +16,7 @@ import { json, jsonBody } from "@/modules/openapi";
 import { zodNewPassword } from "@/modules/users/lib/new-password";
 
 import { assertCanEditAdminTarget } from "../lib/assert-edit-user-permission";
-import { userNotFoundResponse } from "../lib/target-user";
+import { parseEntityId, userNotFoundResponse } from "../lib/target-user";
 
 export const zodSetPasswordUserAdminSchema = z.object({
   password: zodNewPassword,
@@ -54,8 +54,8 @@ export const setPasswordUserAdminRoute = buildRoute({
     assertPasswordSignInEnabled(c);
     const { id } = c.req.valid("param");
     const { password } = c.req.valid("json");
-    const userId = Number(id);
-    if (!Number.isInteger(userId)) {
+    const userId = parseEntityId(id);
+    if (userId === null) {
       return c.json({ error: "User not found" }, 404);
     }
 

@@ -49,7 +49,11 @@ import {
   setContentVisibilityInBrowser,
 } from "@/views/admin/views/content/table/list-mutations";
 
-import { contentApiTarget, invalidateContentAfterBulkWrite } from "./query";
+import {
+  contentApiTarget,
+  invalidateContentAfterBulkWrite,
+  invalidateContentList,
+} from "./query";
 
 const TITLES_IN_TOAST = 3;
 
@@ -103,9 +107,10 @@ export const ContentBulkActions = ({
     ...contentNounArgs(count === 1 ? labels.singular : labels.plural),
   });
   const target = contentApiTarget(definition, pluginId);
+  const offered = new Set<ContentBulkAction>(actions);
   const groups = CONTENT_BULK_GROUPS.map(group => ({
     ...group,
-    actions: group.actions.filter(action => actions.includes(action)),
+    actions: group.actions.filter(action => offered.has(action)),
   })).filter(group => group.actions.length > 0);
 
   const targetsOf = (action: ContentBulkAction): ContentId[] =>
@@ -181,7 +186,16 @@ export const ContentBulkActions = ({
   const applySettled = async () => {
     const settled = settledRef.current;
     settledRef.current = null;
-    if (!settled || settled.result.succeeded.length === 0) return;
+    if (!settled) return;
+
+    if (settled.result.succeeded.length === 0) {
+      // Retrying with the versions on screen would only conflict again.
+      if (settled.result.conflicted > 0) {
+        await invalidateContentList(queryClient, definition.id);
+      }
+
+      return;
+    }
 
     const succeeded = new Set(settled.result.succeeded);
     const stillSelected = new Set(

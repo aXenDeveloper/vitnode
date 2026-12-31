@@ -67,7 +67,7 @@ export const EmojiIconPickerPanel = ({
   icons?: readonly string[];
   /** The icon weights to choose from; both by default. */
   iconWeights?: readonly PhosphorIconWeight[];
-  onChange: (value: EmojiIconValue | undefined) => void;
+  onChange: (value: EmojiIconValue) => void;
   value?: EmojiIconValue;
 }) => {
   const t = useTranslations("core.global.emoji_icon_picker");

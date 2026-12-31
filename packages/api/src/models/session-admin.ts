@@ -115,8 +115,10 @@ export class SessionAdminModel {
     }
 
     const token = createRandomToken(64);
-    const hashedToken = await hashSessionToken(token);
-    const device = await new DeviceModel(this.c).getOrCreateDeviceId();
+    const [hashedToken, device] = await Promise.all([
+      hashSessionToken(token),
+      new DeviceModel(this.c).getOrCreateDeviceId(),
+    ]);
 
     await this.c.get("db").transaction(async tx => {
       await lockAccountForSession(this.c, tx, userId);
@@ -147,8 +149,10 @@ export class SessionAdminModel {
     );
     if (!token) return;
 
-    const hashedToken = await hashSessionToken(token);
-    const device = await new DeviceModel(this.c).getExistingDeviceId();
+    const [hashedToken, device] = await Promise.all([
+      hashSessionToken(token),
+      new DeviceModel(this.c).getExistingDeviceId(),
+    ]);
 
     await this.c
       .get("db")

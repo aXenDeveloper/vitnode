@@ -1,5 +1,3 @@
-import type { Context } from "hono";
-
 import { eq } from "drizzle-orm";
 
 import type { ContentDatabase } from "@/content/server/service";
@@ -7,7 +5,7 @@ import type { ContentDatabase } from "@/content/server/service";
 import { core_reactions_roles } from "@/database/reactions";
 import { parseEmojiIcon, serializeEmojiIcon } from "@/lib/emoji-icon";
 import { REACTION_WORDS } from "@/lib/reactions/const";
-import { saveLanguageWords } from "@/lib/save-language-words";
+import { writeLanguageWords } from "@/lib/save-language-words";
 
 import type { ReactionBody } from "../reactions.schema";
 
@@ -37,33 +35,42 @@ export const lookOf = (
   return { fileId: null, icon: serializeEmojiIcon(parsed), posterFileId: null };
 };
 
-/** Replaces a reaction's role rules inside `tx`. */
+/** Replaces a reaction's role rules inside `tx`. Answers whether they changed. */
 export const replaceReactionRoles = async (
   tx: ContentDatabase,
   reactionId: number,
   roles: ReactionBody["roles"],
-): Promise<void> => {
-  await tx
+): Promise<boolean> => {
+  const removed = await tx
     .delete(core_reactions_roles)
-    .where(eq(core_reactions_roles.reactionId, reactionId));
+    .where(eq(core_reactions_roles.reactionId, reactionId))
+    .returning({
+      dailyLimit: core_reactions_roles.dailyLimit,
+      roleId: core_reactions_roles.roleId,
+    });
   const unique = new Map(roles.map(role => [role.roleId, role.dailyLimit]));
-  if (unique.size === 0) return;
+  if (unique.size > 0) {
+    await tx.insert(core_reactions_roles).values(
+      [...unique].map(([roleId, dailyLimit]) => ({
+        dailyLimit,
+        reactionId,
+        roleId,
+      })),
+    );
+  }
 
-  await tx.insert(core_reactions_roles).values(
-    [...unique].map(([roleId, dailyLimit]) => ({
-      dailyLimit,
-      reactionId,
-      roleId,
-    })),
+  return (
+    removed.length !== unique.size ||
+    removed.some(({ dailyLimit, roleId }) => unique.get(roleId) !== dailyLimit)
   );
 };
 
 export const saveReactionTitle = async (
-  c: Context,
+  tx: ContentDatabase,
   reactionId: number,
   title: ReactionBody["title"],
 ): Promise<void> => {
-  await saveLanguageWords(c, {
+  await writeLanguageWords(tx, {
     ...REACTION_WORDS,
     itemId: reactionId,
     values: title,

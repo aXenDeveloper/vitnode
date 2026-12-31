@@ -4,8 +4,12 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { adminUser } from "@/tests/admin-user";
 import { createTestCache } from "@/tests/cache";
-import { testFilePostContentType } from "@/tests/content-fixtures";
+import {
+  testFilePostContentType,
+  testPostContentType,
+} from "@/tests/content-fixtures";
 import { createMemoryDb } from "@/tests/memory-db";
 import {
   grantStaffPermissions,
@@ -44,22 +48,6 @@ const filePosts = createContentModel(testFilePostContentType);
 const localizedFiles = createContentModel(localizedFileContentType);
 
 const PLUGIN_ID = "@vitnode/example";
-
-const adminUser = {
-  avatarColor: "000000",
-  avatarUrl: null,
-  birthday: null,
-  coverUrl: null,
-  createdAt: new Date("2026-01-01T00:00:00.000Z"),
-  email: "test@test.com",
-  emailVerified: true,
-  id: 1,
-  language: "en",
-  name: "Test",
-  nameCode: "test",
-  newsletter: false,
-  roleId: 1,
-};
 
 const rejection = (
   code: (typeof CONTENT_FILE_CODES)[keyof typeof CONTENT_FILE_CODES],
@@ -112,7 +100,7 @@ const harness = async () => {
 
   const app = withErrorHandler(new OpenAPIHono());
   const context: MiddlewareHandler = async (c, next) => {
-    c.set("admin", { user: adminUser } as unknown as Context["var"]["admin"]);
+    c.set("admin", { user: adminUser });
     c.set("cache", cache);
     c.set("events", {
       emit: async () => await Promise.resolve({ failures: [], listeners: 0 }),
@@ -170,7 +158,7 @@ const localizedHarness = async () => {
 
   const app = withErrorHandler(new OpenAPIHono());
   const context: MiddlewareHandler = async (c, next) => {
-    c.set("admin", { user: adminUser } as unknown as Context["var"]["admin"]);
+    c.set("admin", { user: adminUser });
     c.set("cache", cache);
     c.set("events", {
       emit: async () => await Promise.resolve({ failures: [], listeners: 0 }),
@@ -353,8 +341,7 @@ describe("the OpenAPI contract for that 400", () => {
     ).toBeDefined();
   });
 
-  it("declares only the invalid-input body for a content type with no file field", async () => {
-    const { testPostContentType } = await import("@/tests/content-fixtures");
+  it("declares only the invalid-input body for a content type with no file field", () => {
     const plain = createContentModel(testPostContentType, {
       references: { category: () => filePosts.table.id },
     });

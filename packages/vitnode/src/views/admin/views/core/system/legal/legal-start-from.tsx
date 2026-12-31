@@ -66,13 +66,11 @@ const VersionText = ({
       />
     );
   }
-  const translation = query.data
-    ? pickLegalTranslation(
-        query.data.translations,
-        locale,
-        query.data.defaultLanguageCode,
-      )?.translation
-    : undefined;
+  const translation = pickLegalTranslation(
+    query.data.translations,
+    locale,
+    query.data.defaultLanguageCode,
+  )?.translation;
   if (!translation) return null;
 
   return (

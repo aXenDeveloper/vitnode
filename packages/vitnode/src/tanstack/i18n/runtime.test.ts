@@ -1,6 +1,6 @@
 import type { VitNodeI18nConfig } from "@vitnode/api/lib/i18n/types";
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import type { IntlMessages } from "./runtime";
 
@@ -22,6 +22,8 @@ const fetcherNamed = (name: string) => {
 
   return fetchMessages;
 };
+
+afterEach(resetIntlRuntime);
 
 describe("before the host configures it", () => {
   it("throws rather than falling back to a default language", () => {
@@ -138,13 +140,13 @@ describe("a new registration after a hot reload", () => {
 
     const first = readNow();
 
-    configureIntl({
+    const second = configureIntl({
       fetchMessages: fetcherNamed("after"),
       i18n: i18nConfig(["en"], "en"),
     });
 
     expect(readNow()).not.toBe(first);
-    expect(readNow()).toBe(getIntlRuntime());
+    expect(readNow()).toBe(second);
   });
 
   it("keeps exactly one current registration", () => {

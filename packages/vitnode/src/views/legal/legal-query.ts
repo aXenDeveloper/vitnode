@@ -188,7 +188,7 @@ export type AcceptTermsResult =
   | { httpStatus: number; status: "error" }
   | { status: "accepted" };
 
-/** Accepts the exact Terms version and language the member was shown. */
+/** Accepts the exact Terms version and language the member was shown. Never throws. */
 export const acceptTerms = async ({
   languageCode,
   version,
@@ -196,25 +196,29 @@ export const acceptTerms = async ({
   languageCode: string;
   version: number;
 }): Promise<AcceptTermsResult> => {
-  const response = await fetcherClient({
-    plugin: manifest.id,
-    args: { body: { accepted: true, languageCode, version } },
-    method: "post",
-    module: "legal",
-    options: { credentials: "include" },
-    path: "/terms/accept",
-  });
-  if (response.ok) return { status: "accepted" };
-  if (response.status === 409) {
-    const body = (await response.json().catch(() => null)) as null | {
-      effectiveVersion?: null | number;
-    };
+  try {
+    const response = await fetcherClient({
+      plugin: manifest.id,
+      args: { body: { accepted: true, languageCode, version } },
+      method: "post",
+      module: "legal",
+      options: { credentials: "include" },
+      path: "/terms/accept",
+    });
+    if (response.ok) return { status: "accepted" };
+    if (response.status === 409) {
+      const body = (await response.json().catch(() => null)) as null | {
+        effectiveVersion?: null | number;
+      };
 
-    return {
-      effectiveVersion: body?.effectiveVersion ?? null,
-      status: "superseded",
-    };
+      return {
+        effectiveVersion: body?.effectiveVersion ?? null,
+        status: "superseded",
+      };
+    }
+
+    return { httpStatus: response.status, status: "error" };
+  } catch {
+    return { httpStatus: 500, status: "error" };
   }
-
-  return { httpStatus: response.status, status: "error" };
 };

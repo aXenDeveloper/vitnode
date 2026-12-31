@@ -20,7 +20,7 @@ export const MovingHighlight = ({
   React.useLayoutEffect(() => {
     const marker = ref.current;
     const list = marker?.parentElement;
-    if (!list || !marker) return;
+    if (!list) return;
 
     let pointed: HTMLElement | null = null;
     const move = (instant = false) => {

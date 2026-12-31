@@ -15,7 +15,7 @@ import { core_files } from "@/database/files";
 import { core_search_index } from "@/database/search";
 import { core_users } from "@/database/users";
 import { searchIndexFilters, searchTextQueries } from "@/lib/search-filters";
-import { parseSearchOffset } from "@/lib/search-offset";
+import { MAX_SEARCH_OFFSET, parseSearchOffset } from "@/lib/search-offset";
 import { storageUrlOf } from "@/lib/storage-url";
 import { searchItemIdFromKey } from "@/models/search";
 
@@ -25,6 +25,8 @@ const leadAuthorId = sql<null | number>`${core_search_index.authorIds}[1]`;
 
 const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 100;
+/** The largest `core_search_index.id`: a cursor past it would fail the query. */
+const MAX_ROW_ID = 2_147_483_647;
 // Without a term every consumer shows the head of `content` as a short snippet,
 // so a page of whole articles is not worth shipping. With one, the snippet is
 // cut around the first match, which can sit anywhere - so content stays whole.
@@ -136,11 +138,13 @@ export const PostgresSearchAdapter = (): SearchProviderApiPlugin => ({
       ? sql<number>`ts_rank(${core_search_index.searchVector}, ${rankQuery})`
       : sql<null | number>`NULL`;
 
-    // Bounded and checked, because on the relevance path this becomes the
-    // query's `OFFSET`. `Number("abc")` is `NaN`, which Postgres rejects as a
-    // 500 rather than a bad request, and an unbounded one is a full scan a
-    // client can ask for by typing a big number into a URL.
-    const cursorValue = parseSearchOffset(params.cursor);
+    // Bounded and checked. By relevance the cursor becomes the query's
+    // `OFFSET`, where a big number typed into a URL would be a full scan. By
+    // date it is the last row's id, which may be any `integer`.
+    const cursorValue = parseSearchOffset(
+      params.cursor,
+      useRelevance ? MAX_SEARCH_OFFSET : MAX_ROW_ID,
+    );
 
     const orderBy: SQL[] = [];
     let where = filters;
@@ -203,7 +207,9 @@ export const PostgresSearchAdapter = (): SearchProviderApiPlugin => ({
 
     const [[{ total }], rows] = await Promise.all([totalQuery, rowsQuery]);
 
-    const hasNextPage = rows.length > size;
+    // The page after the last allowed offset would be the same page again.
+    const hasNextPage =
+      rows.length > size && !(useRelevance && offset >= MAX_SEARCH_OFFSET);
     const sliced = rows.slice(0, size);
 
     const { contentTypes } = c.get("core");

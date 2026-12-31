@@ -49,7 +49,7 @@ it.each([false, true])(
   },
 );
 
-it("sends a code as it always did, and a signed answer in a body", async () => {
+it("sends a code in the query, and a signed answer in a body", async () => {
   const request = vi.fn(async (_input: object) =>
     Promise.resolve(Response.json({})),
   );

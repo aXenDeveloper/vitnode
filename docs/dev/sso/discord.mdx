@@ -97,7 +97,7 @@ Open `/login` in a private window and press **Discord** under **Continue with**.
 | ------------------------------------------------ | --------------------------------------------------------------------------------------- |
 | A Discord error page instead of the prompt       | The redirect URL isn't in the **Redirects** list (`Invalid OAuth2 redirect_uri`)        |
 | The button only shows an error toast             | `DISCORD_CLIENT_ID` is unset, so the adapter throws `Missing Discord client ID`         |
-| A generic error after authorizing                | The Discord account has no email, or hasn't verified it, so the adapter answers `400`   |
+| A generic error after authorizing                | The Discord account's email isn't verified (`400`), or it has no email (`502`)          |
 
 ## Scopes and profile fields
 

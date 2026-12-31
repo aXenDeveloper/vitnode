@@ -282,7 +282,6 @@ export const rateLimiterMiddleware = (
   }
 
   if (CONFIG.node_development) {
-    // In development, we disable the rate limiter for easier testing
     const skip: MiddlewareHandler = async (_c, next) => {
       await next();
     };
@@ -383,6 +382,8 @@ export const rateLimiterMiddleware = (
     // Each phase has already selected the categories for this identity.
     for (const category of categories) {
       try {
+        // In order: the first limit hit answers, and the later ones keep their points.
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop
         await limiters[category].limiter.consume(key);
       } catch (rejection) {
         // `rate-limiter-flexible` rejects with a `RateLimiterRes` when the

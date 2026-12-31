@@ -114,7 +114,6 @@ const harness = async ({ secret = SECRET }: { secret?: string } = {}) => {
 
 beforeEach(() => {
   vi.restoreAllMocks();
-  // On `core`, where the global middleware puts the resolved key.
   vi.unstubAllEnvs();
 });
 
@@ -217,8 +216,6 @@ describe("minting a locale preview link", () => {
     });
 
     expect(response.status).toBe(503);
-
-    vi.unstubAllEnvs();
   });
 
   it("freezes nothing when there is no revision to freeze", async () => {

@@ -23,6 +23,20 @@ import {
 } from "@/components/ui/attachment";
 import { fetcherClient } from "@/lib/fetcher-client";
 
+const UPLOAD_STATE = {
+  error: "error",
+  idle: "idle",
+  pending: "uploading",
+  success: "done",
+} as const;
+
+const DESCRIPTION_KEY = {
+  done: "done",
+  error: "error",
+  idle: "desc",
+  uploading: "pending",
+} as const;
+
 export const ContentTestStorage = () => {
   const t = useTranslations("admin.system.integrations.storage.test");
   const tGlobal = useTranslations("core.global");
@@ -55,27 +69,11 @@ export const ContentTestStorage = () => {
       }),
   });
 
-  const state = upload.isError
-    ? "error"
-    : upload.isPending
-      ? "uploading"
-      : upload.data
-        ? "done"
-        : "idle";
-
-  const description =
-    state === "uploading"
-      ? t("upload.pending")
-      : state === "error"
-        ? t("upload.error")
-        : state === "done"
-          ? t("upload.done")
-          : t("upload.desc");
+  const state = UPLOAD_STATE[upload.status];
 
   const reset = () => {
     upload.reset();
     setFileName(undefined);
-    if (inputRef.current) inputRef.current.value = "";
   };
 
   return (
@@ -126,7 +124,9 @@ export const ContentTestStorage = () => {
         </AttachmentMedia>
         <AttachmentContent>
           <AttachmentTitle>{fileName ?? t("upload.label")}</AttachmentTitle>
-          <AttachmentDescription>{description}</AttachmentDescription>
+          <AttachmentDescription>
+            {t(`upload.${DESCRIPTION_KEY[state]}`)}
+          </AttachmentDescription>
         </AttachmentContent>
         {upload.data ? (
           <AttachmentActions>

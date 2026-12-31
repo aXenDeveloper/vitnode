@@ -172,6 +172,8 @@ export const drizzlePasskeyStore = (db: Db): PasskeyStore => ({
         .where(eq(core_users.id, userId))
         .for("update");
 
+      // Read under the member's lock, so two deletions can't both pass.
+      // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
       const [passkey] = await tx
         .select({ id: core_users_passkeys.id })
         .from(core_users_passkeys)

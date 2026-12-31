@@ -581,7 +581,7 @@ describe("a record that predates slug history", () => {
   });
 
   it("keeps a move away and back idempotent", async () => {
-    // `a -> b`, on a record whose history predates Stage 8.
+    // `a -> b`, on a record with no slug on file yet.
     const away = await apply(
       articleType,
       {

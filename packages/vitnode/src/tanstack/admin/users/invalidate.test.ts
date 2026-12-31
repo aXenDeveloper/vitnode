@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { ADMIN_QUERY_ROOT } from "@/views/admin/table/query";
 import { adminUsersQueryRoot } from "@/views/admin/views/core/users/list/users-query";
+import { adminRoleGrantsQueryRoot } from "@/views/admin/views/core/users/role-grants/role-grants-api";
 
 import { ADMIN_SESSION_QUERY_KEY } from "../state";
 import {
@@ -70,11 +71,11 @@ describe("changing a user's roles", () => {
 
     await invalidateAfterAdminUserRolesChange(queryClient, ADMIN);
 
-    expect(invalidated).toHaveLength(3);
-    invalidated.forEach(key => {
-      expect(key.length, JSON.stringify(key)).toBeGreaterThan(1);
-      expect(JSON.stringify(key)).not.toBe(JSON.stringify(["vitnode"]));
-    });
+    expect(invalidated).toEqual([
+      adminUsersQueryRoot(ADMIN),
+      ADMIN_SESSION_QUERY_KEY,
+      adminRoleGrantsQueryRoot(ADMIN),
+    ]);
   });
 
   it("cannot reach the session through the panel root", () => {
@@ -118,12 +119,10 @@ describe("the other user writes stay on the users family", () => {
 
     await invalidateAfterAdminUserRolesChange(queryClient, ADMIN);
 
-    const usersTarget = invalidated.find(
-      key => JSON.stringify(key) === JSON.stringify(adminUsersQueryRoot(ADMIN)),
+    expect(serialised(invalidated)).toContain(
+      JSON.stringify(adminUsersQueryRoot(ADMIN)),
     );
-
-    expect(usersTarget).toBeDefined();
-    expect(JSON.stringify(usersTarget)).not.toBe(
+    expect(serialised(invalidated)).not.toContain(
       JSON.stringify(adminUsersQueryRoot(ADMIN + 1)),
     );
   });

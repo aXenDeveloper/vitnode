@@ -1,6 +1,7 @@
 import type { Context } from "hono";
 
 import { z } from "@hono/zod-openapi";
+import { CONTENT_SERIAL_MAX } from "@vitnode/api/content";
 import { createContentAccess } from "@vitnode/api/content/server";
 import { and, inArray } from "drizzle-orm";
 
@@ -17,7 +18,7 @@ export const readableTopicIds = async (
   c: Context,
   ids: readonly number[],
 ): Promise<number[]> => {
-  const unique = [...new Set(ids)].filter(id => Number.isSafeInteger(id));
+  const unique = [...new Set(ids)].filter(id => id <= CONTENT_SERIAL_MAX);
   if (unique.length === 0) return [];
   const condition = await createContentAccess(c).condition(
     topicContent,

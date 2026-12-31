@@ -78,7 +78,7 @@ describe("EventsModel.emit (Local adapter)", () => {
       name: "first",
       handler: async () => {
         // Resolve on a later tick so a concurrent dispatch would flip the order.
-        await new Promise(resolve => setTimeout(resolve, 5));
+        await new Promise(resolve => setImmediate(resolve));
         order.push("first");
       },
     });

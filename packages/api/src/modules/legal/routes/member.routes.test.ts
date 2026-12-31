@@ -82,16 +82,14 @@ const harness = ({ signedIn = true }: { signedIn?: boolean } = {}) => {
   });
   app.openapi(acceptTermsRoute.route, acceptTermsRoute.handler);
 
-  const post = async (path: string, body: unknown) =>
-    await app.request(path, {
-      body: JSON.stringify(body),
+  const accept = async (version: number, languageCode = "pl") =>
+    await app.request("/terms/accept", {
+      body: JSON.stringify({ accepted: true, languageCode, version }),
       headers: { "content-type": "application/json" },
       method: "POST",
     });
-  const accept = async (version: number, languageCode = "pl") =>
-    await post("/terms/accept", { accepted: true, languageCode, version });
 
-  return { accept, emit, memory, post };
+  return { accept, emit, memory };
 };
 
 describe("accepting the Terms", () => {

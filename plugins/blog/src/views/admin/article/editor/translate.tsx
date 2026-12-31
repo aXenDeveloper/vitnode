@@ -52,11 +52,7 @@ const translationRows = (editor: ArticleEditorState, to: string) => {
 /** Fields with something to translate into `to`, and how many are done. */
 export const translationProgress = (editor: ArticleEditorState, to: string) => {
   const { rows, done } = translationRows(editor, to);
-  return {
-    done,
-    outdated: rows.filter(row => row.state === "outdated").length,
-    total: rows.length,
-  };
+  return { done, total: rows.length };
 };
 
 const isPending = (

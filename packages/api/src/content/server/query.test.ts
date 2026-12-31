@@ -23,9 +23,7 @@ import {
 import { contentTableColumns, createContentTable } from "./table";
 
 const categories = createContentTable(
-  testArticleContentType.fields.category.kind === "relation"
-    ? testArticleContentType.fields.category.target()
-    : testArticleContentType,
+  testArticleContentType.fields.category.target(),
 );
 const table = createContentTable(testArticleContentType, {
   references: { category: () => categories.id },
@@ -248,7 +246,7 @@ describe("buildFilterCondition", () => {
     });
 
     it.each([
-      ["a value from a Stage 1 enum", "archived"],
+      ["a value only a declared `status` enum has", "archived"],
       ["an unrelated string", "sideways"],
       ["an empty string", ""],
       ["a number", 1],
@@ -446,7 +444,7 @@ describe("toColumnValues", () => {
       title: "2026-08-02T10:00:00.000Z",
     });
 
-    expect(result.publishedAt).toBeInstanceOf(Date);
+    expect(result.publishedAt).toEqual(new Date("2026-08-02T10:00:00.000Z"));
     expect(result.title).toBe("2026-08-02T10:00:00.000Z");
   });
 

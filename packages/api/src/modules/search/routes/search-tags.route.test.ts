@@ -122,7 +122,7 @@ describe("GET /?tags=", () => {
     });
   });
 
-  it("leaves an untagged search exactly as it was", async () => {
+  it("adds nothing to a search without tags", async () => {
     const { app, search } = appWith();
 
     const body = await (await app.request("/?search=grind")).json();

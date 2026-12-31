@@ -61,8 +61,8 @@ Pick the smallest profile that watches the packages you edit. Every profile star
 | `bun run dev:core` | `@vitnode/core` and `@vitnode/api` |
 | `bun run dev:light` | None. Also skips TanStack Devtools and lets Vite discover heavy dependencies on demand. The first visit to an editor or chart may reload the page. |
 | `bun run dev:forum` or `bun run dev:blog` | Only the named plugin |
-| `bun run dev` or `bun run dev:all` | All six packages with dev scripts, including every plugin |
-| `bun run dev:check` | All six with continuous type checks |
+| `bun run dev` or `bun run dev:all` | All four packages with dev scripts: `@vitnode/core`, `@vitnode/api` and both plugins |
+| `bun run dev:check` | All four with continuous type checks |
 
 | Option | Effect |
 | --- | --- |

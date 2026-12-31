@@ -1,4 +1,6 @@
 import { useRouter } from "@tanstack/react-router";
+import { localizeHref } from "@vitnode/core/tanstack/i18n";
+import { useLocale } from "use-intl";
 
 export const INTERACTIVE =
   'a,button,input,textarea,select,form,iframe,label,video,[role="button"],[role="checkbox"],[role="dialog"]';
@@ -12,8 +14,11 @@ export const INTERACTIVE =
  */
 export const useCardOpen = (href: string) => {
   const router = useRouter();
+  const locale = useLocale();
 
   const open = (event: React.MouseEvent<HTMLElement>) => {
+    // `auxclick` also fires for the right and the back and forward buttons.
+    if (event.button > 1) return;
     const element = event.target as HTMLElement;
     // Portaled UI (a lightbox, the reaction picker) bubbles through React,
     // not through the card's DOM.
@@ -21,7 +26,7 @@ export const useCardOpen = (href: string) => {
     if (element.closest(INTERACTIVE)) return;
     if (window.getSelection()?.toString()) return;
     if (event.metaKey || event.ctrlKey || event.button === 1) {
-      window.open(href, "_blank", "noopener");
+      window.open(localizeHref(href, locale), "_blank", "noopener");
 
       return;
     }

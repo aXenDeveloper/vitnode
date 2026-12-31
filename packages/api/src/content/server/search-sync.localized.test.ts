@@ -127,8 +127,8 @@ describe("deleting a translation", () => {
   });
 
   it("enumerates nothing, because the translation rows are already gone", async () => {
-    // The fake context throws on any key but `search` and `log`, so reading the
-    // translation table would fail.
+    // The fake context has no `db`, so reading the translation table would
+    // throw.
     await expect(
       syncContentLocalizedSearch(context(), model, {
         locale: "pl",

@@ -43,7 +43,7 @@ export const forumContainers = defineContentContainer({
 
   // Per-forum view, read, new topic, reply and download rules, set in the
   // AdminCP. Every action starts open to everyone; posting and replying still
-  // need a signed-in member, as they always did.
+  // need a signed-in member.
   access: true,
   ordering: { mode: "manual" },
 

@@ -46,7 +46,7 @@ Register types on `buildApiPlugin({ notificationTypes })` or any `buildModule({ 
     },
     category: {
       description:
-        'Groups types on the preferences page and in inbox filters. 1 to 50 characters of a-z, 0-9, "_" or "-". Core translates account, content, social and system.',
+        'Groups types on the preferences page and in inbox filters. 1 to 50 characters of a-z, 0-9, "_" or "-". Core translates account, content, follows, moderation, social and system.',
       type: 'string',
       required: true,
     },
@@ -91,6 +91,11 @@ Register types on `buildApiPlugin({ notificationTypes })` or any `buildModule({ 
       description:
         'Merges related notifications that arrive in the same time window into one inbox item.',
       type: '{ windowMinutes: number; key?: (args: { data, subject }) => string | null }',
+    },
+    follow: {
+      description:
+        "Names the followed record the notification is about, so each recipient's follow adds its channels. Return null when there is none.",
+      type: '(args: { data, subject }) => NotificationFollowContext | null',
     },
     subjectType: {
       description:
@@ -149,7 +154,7 @@ Two registered types with the same `id` stop the API from starting.
       type: '{ type: string; id: number | string } | null',
     },
     actors: {
-      description: 'Up to 3 people who caused the item, newest first.',
+      description: 'Up to 3 people who caused the item, newest first. In emails, only the person behind that one notification.',
       type: '{ id: number; name: string }[]',
     },
     actorCount: {
@@ -158,7 +163,7 @@ Two registered types with the same `id` stop the API from starting.
     },
     eventCount: {
       description:
-        'Notifications grouped into the item. Always 1 without grouping.',
+        'Notifications grouped into the item. Always 1 without grouping and in emails.',
       type: 'number',
     },
   }}

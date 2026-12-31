@@ -12,6 +12,22 @@ import {
 } from "./const";
 import { contentAnyIdSchema } from "./ids";
 
+/** Reads a raw response body as `schema`, or `null` when it is anything else. */
+const parseBody = <TSchema extends z.ZodType>(
+  schema: TSchema,
+  body: string | undefined,
+): null | z.infer<TSchema> => {
+  if (body === undefined || body === "") return null;
+
+  try {
+    const parsed = schema.safeParse(JSON.parse(body));
+
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+};
+
 export type ContentDeliveryCode =
   (typeof CONTENT_DELIVERY_CODES)[keyof typeof CONTENT_DELIVERY_CODES];
 
@@ -90,17 +106,8 @@ export type ContentTranslationConflict = z.infer<
 /** Reads a translation conflict out of a response body, or `null`. */
 export const parseContentTranslationConflict = (
   body: string | undefined,
-): ContentTranslationConflict | null => {
-  if (body === undefined || body === "") return null;
-
-  try {
-    const parsed = zodContentTranslationConflict.safeParse(JSON.parse(body));
-
-    return parsed.success ? parsed.data : null;
-  } catch {
-    return null;
-  }
-};
+): ContentTranslationConflict | null =>
+  parseBody(zodContentTranslationConflict, body);
 
 export const zodContentDeliveryConflict = z.object({
   code: z.literal(CONTENT_DELIVERY_CODES.slugReserved),
@@ -116,17 +123,8 @@ export type ContentDeliveryConflict = z.infer<
 /** Reads a delivery conflict out of a response body, or `null`. */
 export const parseContentDeliveryConflict = (
   body: string | undefined,
-): ContentDeliveryConflict | null => {
-  if (body === undefined || body === "") return null;
-
-  try {
-    const parsed = zodContentDeliveryConflict.safeParse(JSON.parse(body));
-
-    return parsed.success ? parsed.data : null;
-  } catch {
-    return null;
-  }
-};
+): ContentDeliveryConflict | null =>
+  parseBody(zodContentDeliveryConflict, body);
 
 /** The 422 body a restore answers with when the snapshot no longer fits. */
 export const zodContentUnprocessable = z.object({
@@ -155,17 +153,8 @@ export type ContentScheduleRejection = z.infer<
 /** Reads a schedule rejection out of a response body, or `null`. */
 export const parseContentScheduleRejection = (
   body: string | undefined,
-): ContentScheduleRejection | null => {
-  if (body === undefined || body === "") return null;
-
-  try {
-    const parsed = zodContentScheduleRejection.safeParse(JSON.parse(body));
-
-    return parsed.success ? parsed.data : null;
-  } catch {
-    return null;
-  }
-};
+): ContentScheduleRejection | null =>
+  parseBody(zodContentScheduleRejection, body);
 
 /**
  * Reads a `409` body from its raw text, as `response.text()` returns it, and
@@ -174,31 +163,11 @@ export const parseContentScheduleRejection = (
  */
 export const parseContentConflict = (
   body: string | undefined,
-): ContentConflict | null => {
-  if (body === undefined || body === "") return null;
-
-  try {
-    const parsed = zodContentConflict.safeParse(JSON.parse(body));
-
-    return parsed.success ? parsed.data : null;
-  } catch {
-    return null;
-  }
-};
+): ContentConflict | null => parseBody(zodContentConflict, body);
 
 export const parseContentUnprocessable = (
   body: string | undefined,
-): ContentUnprocessable | null => {
-  if (body === undefined || body === "") return null;
-
-  try {
-    const parsed = zodContentUnprocessable.safeParse(JSON.parse(body));
-
-    return parsed.success ? parsed.data : null;
-  } catch {
-    return null;
-  }
-};
+): ContentUnprocessable | null => parseBody(zodContentUnprocessable, body);
 
 export const zodContentInvalidInput = z.object({
   code: z.literal(CONTENT_INVALID_INPUT_CODE),
@@ -218,17 +187,7 @@ export type ContentInputIssue = ContentInvalidInput["issues"][number];
 
 export const parseContentInvalidInput = (
   body: string | undefined,
-): ContentInvalidInput | null => {
-  if (body === undefined || body === "") return null;
-
-  try {
-    const parsed = zodContentInvalidInput.safeParse(JSON.parse(body));
-
-    return parsed.success ? parsed.data : null;
-  } catch {
-    return null;
-  }
-};
+): ContentInvalidInput | null => parseBody(zodContentInvalidInput, body);
 
 export const zodContentDuplicateRejection = z.discriminatedUnion("code", [
   z.object({
@@ -251,17 +210,8 @@ export type ContentDuplicateRejection = z.infer<
 
 export const parseContentDuplicateRejection = (
   body: string | undefined,
-): ContentDuplicateRejection | null => {
-  if (body === undefined || body === "") return null;
-
-  try {
-    const parsed = zodContentDuplicateRejection.safeParse(JSON.parse(body));
-
-    return parsed.success ? parsed.data : null;
-  } catch {
-    return null;
-  }
-};
+): ContentDuplicateRejection | null =>
+  parseBody(zodContentDuplicateRejection, body);
 
 /**
  * The JSON body a public write route answers with on `400`, `401`, `403` and

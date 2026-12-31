@@ -82,7 +82,7 @@ Gmail ignores dots, so `jankowalski@gmail.com` and `jan.kowalski@gmail.com` reac
 Sign-up, sign-in, password reset, the SSO callback and AdminCP user management resolve an address the same way. A member who registered with `jankowalski@gmail.com` and later signs in with Google as `jan.kowalski@gmail.com` lands on the same account.
 
 <Callout type="warn" title="Upgrading an existing install">
-  The `20260906174535_canonicalize_user_emails` migration rewrites stored addresses. A row whose canonical form another row already holds is left untouched, so no accounts are merged. To find such pairs before upgrading:
+  No migration rewrites addresses that are already stored. A member whose address is stored in another form, such as `jan.kowalski@gmail.com`, signs in with it exactly as stored. New sign-ups can't add another account for the same mailbox. To find Gmail mailboxes that already have several accounts:
 
   ```sql
   SELECT

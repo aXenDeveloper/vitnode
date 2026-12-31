@@ -63,14 +63,19 @@ export const loadPhosphorIcon = (name: string) => {
   const known = readPhosphorIcon(name);
   const request =
     known === undefined
-      ? import("./icon-source").then(async source => {
-          const icon = await source.load(name);
+      ? import("./icon-source")
+          .then(async source => {
+            const icon = await source.load(name);
 
-          icons.set(name, icon ?? null);
-          notifyLoaded();
+            icons.set(name, icon ?? null);
+            notifyLoaded();
 
-          return icon;
-        })
+            return icon;
+          })
+          .catch((error: unknown) => {
+            requests.delete(name);
+            throw error;
+          })
       : Promise.resolve(known ?? undefined);
 
   requests.set(name, request);

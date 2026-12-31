@@ -21,12 +21,6 @@ export const useBeforeUnload = (
 
       event.preventDefault();
 
-      if (message) {
-        event.preventDefault();
-
-        return message;
-      }
-
       return message;
     },
     [enabled, message],

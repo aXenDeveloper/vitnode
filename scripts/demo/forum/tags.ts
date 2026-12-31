@@ -281,7 +281,7 @@ export const backdateDemoTags = async (
 export const cleanupDemoTagRole = async (
   admin: Client,
   state: DemoTagsState,
-  log: (line: string) => void,
+  refuse: (line: string) => void,
 ): Promise<void> => {
   if (!state.suggestRole) return;
   const { allowed, roleId } = state.suggestRole;
@@ -290,7 +290,7 @@ export const cleanupDemoTagRole = async (
     method: "PATCH",
   });
   if (!result.ok && result.status !== 404) {
-    log(`role ${String(roleId)}: ${answerOf(result)}`);
+    refuse(`role ${String(roleId)}: ${answerOf(result)}`);
   }
 };
 

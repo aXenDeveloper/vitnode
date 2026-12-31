@@ -1,3 +1,5 @@
+import type { AuditStaffLog } from "@vitnode/api/lib/audit/const";
+
 import {
   CheckIcon,
   FunnelXIcon,
@@ -9,8 +11,9 @@ import React from "react";
 import { useDebouncedCallback } from "use-debounce";
 import { useTranslations } from "use-intl";
 
-import type { FilterDataTable } from "@/components/table/filters";
+import type { FilterDataTable, FilterOption } from "@/components/table/filters";
 
+import { OptionsError } from "@/components/options-error";
 import { useDataTableUrl } from "@/components/table/navigation";
 import { readTableFilter, withTableFilter } from "@/components/table/url-state";
 import { Button } from "@/components/ui/button";
@@ -25,6 +28,8 @@ import {
 } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+
+import { ACTIVITY_QUERY_ROOT } from "./activity-query";
 
 const COLLAPSED_OPTIONS = 8;
 
@@ -54,44 +59,9 @@ export const OptionChip = ({
   </button>
 );
 
-const FilterSection = ({ filter }: { filter: FilterDataTable }) => {
-  const t = useTranslations("core.activity_logs.filters");
+const useFilterSelection = (filter: FilterDataTable) => {
   const { navigate, searchParams } = useDataTableUrl();
   const selected = readTableFilter(searchParams, filter.id);
-  const selectedSet = new Set(selected);
-  const headingId = React.useId();
-  const [term, setTerm] = React.useState("");
-  const setTermLater = useDebouncedCallback(setTerm, 400);
-  const { onSearch } = filter;
-  const asyncOptions = useQuery({
-    enabled: Boolean(onSearch),
-    placeholderData: keepPreviousData,
-    queryFn: async () => (onSearch ? await onSearch(term) : []),
-    queryKey: ["vitnode", "activity-logs", "filter-options", filter.id, term],
-    retry: false,
-  });
-  const isSearching = asyncOptions.isFetching;
-
-  const staticOptions = filter.options ?? [];
-  const isLong = !onSearch && staticOptions.length > COLLAPSED_OPTIONS;
-  const [localTerm, setLocalTerm] = React.useState("");
-  const [isExpanded, setIsExpanded] = React.useState(false);
-  const matching = localTerm
-    ? staticOptions.filter(option =>
-        [
-          typeof option.label === "string" ? option.label : "",
-          ...(option.keywords ?? []),
-        ].some(text => text.toLowerCase().includes(localTerm.toLowerCase())),
-      )
-    : staticOptions;
-  const visible =
-    isLong && !isExpanded && !localTerm
-      ? matching.filter(
-          (option, index) =>
-            index < COLLAPSED_OPTIONS || selectedSet.has(option.value),
-        )
-      : matching;
-  const options = onSearch ? (asyncOptions.data ?? []) : visible;
   const select = (values: string[]) => {
     navigate(withTableFilter(searchParams, { id: filter.id, values }));
   };
@@ -107,63 +77,150 @@ const FilterSection = ({ filter }: { filter: FilterDataTable }) => {
     }
   };
 
+  return { select, selected: new Set(selected), toggle };
+};
+
+const FilterChips = ({
+  children,
+  filter,
+  options,
+  selection: { select, selected, toggle },
+}: {
+  /** After the chips: "Show all", an error or "No options". */
+  children: React.ReactNode;
+  filter: FilterDataTable;
+  options: FilterOption[];
+  selection: ReturnType<typeof useFilterSelection>;
+}) => (
+  <div className="flex flex-wrap gap-2">
+    {filter.single ? (
+      <OptionChip
+        isSelected={selected.size === 0}
+        onSelect={() => {
+          select([]);
+        }}
+      >
+        {filter.single.allLabel}
+      </OptionChip>
+    ) : null}
+    {options.map(option => (
+      <OptionChip
+        isSelected={selected.has(option.value)}
+        key={option.value}
+        onSelect={() => {
+          toggle(option.value);
+        }}
+      >
+        {option.label}
+      </OptionChip>
+    ))}
+    {children}
+  </div>
+);
+
+const NoOptions = () => {
+  const t = useTranslations("core.activity_logs.filters");
+
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-3">
-      <h3 className="text-sm font-medium" id={headingId}>
-        {filter.label}
-      </h3>
+    <p className="text-muted-foreground py-2 text-sm">{t("no_options")}</p>
+  );
+};
+
+/** Options the server finds as the member types. */
+const AsyncFilterOptions = ({
+  filter,
+  onSearch,
+  staff,
+}: {
+  filter: FilterDataTable;
+  onSearch: NonNullable<FilterDataTable["onSearch"]>;
+  staff: AuditStaffLog;
+}) => {
+  const t = useTranslations("core.activity_logs.filters");
+  const selection = useFilterSelection(filter);
+  const [term, setTerm] = React.useState("");
+  const setTermLater = useDebouncedCallback(setTerm, 400);
+  const query = useQuery({
+    placeholderData: keepPreviousData,
+    queryFn: async () => await onSearch(term),
+    queryKey: [
+      ...ACTIVITY_QUERY_ROOT,
+      "filter-options",
+      staff,
+      filter.id,
+      term,
+    ],
+    retry: false,
+  });
+  const options = query.data ?? [];
+
+  return (
+    <>
+      <div className="relative">
+        <Input
+          aria-label={filter.label}
+          className="h-10 pe-9"
+          enterKeyHint="search"
+          onChange={event => {
+            setTermLater(event.target.value);
+          }}
+          placeholder={t("search_in", { filter: filter.label })}
+          type="search"
+        />
+        {query.isFetching ? (
+          <Spinner className="absolute end-3 top-1/2 -translate-y-1/2" />
+        ) : null}
+      </div>
+      <FilterChips filter={filter} options={options} selection={selection}>
+        {query.isError ? (
+          <OptionsError onRetry={() => void query.refetch()} />
+        ) : options.length === 0 && !query.isFetching ? (
+          <NoOptions />
+        ) : null}
+      </FilterChips>
+    </>
+  );
+};
+
+const matchesTerm = (option: FilterOption, term: string) =>
+  [
+    typeof option.label === "string" ? option.label : "",
+    ...(option.keywords ?? []),
+  ].some(text => text.toLowerCase().includes(term.toLowerCase()));
+
+/** A fixed list, cut to its first options until it's searched or expanded. */
+const StaticFilterOptions = ({ filter }: { filter: FilterDataTable }) => {
+  const t = useTranslations("core.activity_logs.filters");
+  const selection = useFilterSelection(filter);
+  const [term, setTerm] = React.useState("");
+  const [isExpanded, setIsExpanded] = React.useState(false);
+  const all = filter.options ?? [];
+  const isLong = all.length > COLLAPSED_OPTIONS;
+  const isCollapsed = isLong && !isExpanded && !term;
+  const matching = term ? all.filter(option => matchesTerm(option, term)) : all;
+  const options = isCollapsed
+    ? matching.filter(
+        (option, index) =>
+          index < COLLAPSED_OPTIONS || selection.selected.has(option.value),
+      )
+    : matching;
+
+  return (
+    <>
       {isLong ? (
         <Input
           aria-label={filter.label}
           className="h-10"
           enterKeyHint="search"
           onChange={event => {
-            setLocalTerm(event.target.value.trim());
+            setTerm(event.target.value.trim());
           }}
           placeholder={t("search_in", { filter: filter.label })}
           type="search"
         />
       ) : null}
-      {filter.onSearch ? (
-        <div className="relative">
-          <Input
-            aria-label={filter.label}
-            className="h-10 pe-9"
-            enterKeyHint="search"
-            onChange={event => {
-              setTermLater(event.target.value);
-            }}
-            placeholder={t("search_in", { filter: filter.label })}
-            type="search"
-          />
-          {isSearching ? (
-            <Spinner className="absolute end-3 top-1/2 -translate-y-1/2" />
-          ) : null}
-        </div>
-      ) : null}
-      <div className="flex flex-wrap gap-2">
-        {filter.single ? (
-          <OptionChip
-            isSelected={selected.length === 0}
-            onSelect={() => {
-              select([]);
-            }}
-          >
-            {filter.single.allLabel}
-          </OptionChip>
-        ) : null}
-        {options.map(option => (
-          <OptionChip
-            isSelected={selectedSet.has(option.value)}
-            key={option.value}
-            onSelect={() => {
-              toggle(option.value);
-            }}
-          >
-            {option.label}
-          </OptionChip>
-        ))}
-        {isLong && !isExpanded && !localTerm ? (
+      <FilterChips filter={filter} options={options} selection={selection}>
+        {isCollapsed ? (
           <button
             className="text-primary focus-visible:ring-ring/50 min-h-10 rounded-full px-3 text-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3"
             onClick={() => {
@@ -171,16 +228,38 @@ const FilterSection = ({ filter }: { filter: FilterDataTable }) => {
             }}
             type="button"
           >
-            {t("show_all", { count: staticOptions.length })}
+            {t("show_all", { count: all.length })}
           </button>
         ) : null}
-        {options.length === 0 &&
-        (filter.onSearch ? !isSearching : localTerm) ? (
-          <p className="text-muted-foreground py-2 text-sm">
-            {t("no_options")}
-          </p>
-        ) : null}
-      </div>
+        {options.length === 0 && term ? <NoOptions /> : null}
+      </FilterChips>
+    </>
+  );
+};
+
+const FilterSection = ({
+  filter,
+  staff,
+}: {
+  filter: FilterDataTable;
+  staff: AuditStaffLog;
+}) => {
+  const headingId = React.useId();
+
+  return (
+    <section aria-labelledby={headingId} className="flex flex-col gap-3">
+      <h3 className="text-sm font-medium" id={headingId}>
+        {filter.label}
+      </h3>
+      {filter.onSearch ? (
+        <AsyncFilterOptions
+          filter={filter}
+          onSearch={filter.onSearch}
+          staff={staff}
+        />
+      ) : (
+        <StaticFilterOptions filter={filter} />
+      )}
     </section>
   );
 };
@@ -195,6 +274,7 @@ export const ActivityFiltersDrawer = ({
   extra,
   filters,
   resultCount,
+  staff,
 }: {
   /**
    * A filter that is not a faceted one, such as the date range: its section
@@ -204,6 +284,8 @@ export const ActivityFiltersDrawer = ({
   filters: FilterDataTable[];
   /** Entries matching the current filters, for the close button; absent while loading. */
   resultCount?: number;
+  /** Which staff log the filters' own options come from. */
+  staff: AuditStaffLog;
 }) => {
   const t = useTranslations("core.activity_logs.filters");
   const { navigate, searchParams } = useDataTableUrl();
@@ -264,7 +346,7 @@ export const ActivityFiltersDrawer = ({
         <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-4 py-5">
           {extra?.section}
           {filters.map(filter => (
-            <FilterSection filter={filter} key={filter.id} />
+            <FilterSection filter={filter} key={filter.id} staff={staff} />
           ))}
         </div>
         <DrawerFooter className="border-t pb-[max(env(safe-area-inset-bottom),1rem)]">

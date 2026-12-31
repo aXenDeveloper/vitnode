@@ -38,13 +38,6 @@ export const DialogSurface = ({
   <DialogPrimitive.Root
     data-slot="dialog"
     onOpenChange={(open, details) => {
-      if (!open && onDirtyClose) {
-        details.cancel();
-        onDirtyClose();
-
-        return;
-      }
-
       if (!open && details.reason === "outside-press") {
         const target = details.event.target as Element | null;
         if (target?.closest("[data-sonner-toaster]")) {
@@ -52,6 +45,13 @@ export const DialogSurface = ({
 
           return;
         }
+      }
+
+      if (!open && onDirtyClose) {
+        details.cancel();
+        onDirtyClose();
+
+        return;
       }
 
       onOpenChange?.(open);

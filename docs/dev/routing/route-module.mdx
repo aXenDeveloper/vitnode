@@ -30,7 +30,7 @@ All four helpers return the object unchanged. They only type `load`'s `context` 
 | Helper                     | Import                                  | `load` context                             | Use it for                                   |
 | :------------------------- | :-------------------------------------- | :----------------------------------------- | :------------------------------------------- |
 | `defineRoute`              | `@vitnode/core/tanstack/plugin-routes`  | `locale`, `queryClient`                    | Most pages                                   |
-| `defineAuthenticatedRoute` | `@vitnode/core/tanstack/plugin-routes`  | `locale`, `queryClient`, `auth`            | A route declared with `requires`             |
+| `defineAuthenticatedRoute` | `@vitnode/core/tanstack/plugin-routes`  | `locale`, `queryClient`, `auth`            | A route with `requires: 'authenticated'`     |
 | `defineAdminRoute`         | `@vitnode/core/tanstack/plugin-routes`  | `locale`, `queryClient`, `adminAccess`     | A route with `area: 'admin'`                 |
 | `definePluginRoute`        | `@vitnode/core/routing`                 | `locale`                                   | Code that must not depend on TanStack        |
 
@@ -40,7 +40,7 @@ All four helpers return the object unchanged. They only type `load`'s `context` 
 | `auth` | The signed-in visitor's session, already checked by the `requires` guard, so `context.auth.user` is never `null`. See [Protected routes](/docs/dev/routing/protected-routes). |
 | `adminAccess` | The AdminCP session state resolved by the AdminCP shell. |
 
-Asking for `auth` or `adminAccess` on a route without `requires` or `area: 'admin'` is a type error. Prefer `defineRoute` over `definePluginRoute`: a loader without `queryClient` fetches again on every hover preload.
+Reading `auth` or `adminAccess` from another helper's `context` is a type error. Prefer `defineRoute` over `definePluginRoute`: a loader without `queryClient` fetches again on every hover preload.
 
 ## Options
 

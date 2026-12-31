@@ -1,5 +1,7 @@
+import type { SQL } from "drizzle-orm";
 import type { Context } from "hono";
 
+import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import { ZodError } from "zod";
 
@@ -97,6 +99,12 @@ const createDbMock = (results: unknown[][], languages = LANGUAGES) => {
 
 const opsOf = (calls: RecordedCall[], op: string) =>
   calls.filter(call => call.op === op).map(call => call.arg);
+
+/** The values each `where` bound, in call order. */
+const whereParams = (calls: RecordedCall[]) =>
+  (opsOf(calls, "where") as (SQL | undefined)[]).flatMap(condition =>
+    condition ? [new PgDialect().sqlToQuery(condition).params] : [],
+  );
 
 const translationRow = (overrides: Record<string, unknown> = {}) => ({
   body: "Body",
@@ -266,7 +274,10 @@ describe("create", () => {
 
     await translations(c).create(7, "en", { title: "Hello" });
 
-    expect(opsOf(calls, "onConflictDoNothing")).toHaveLength(1);
+    const columns = localized.translationColumns;
+    expect(opsOf(calls, "onConflictDoNothing")).toEqual([
+      { target: [columns?.itemId, columns?.languageId] },
+    ]);
   });
 });
 
@@ -289,6 +300,7 @@ describe("update", () => {
     const [values] = opsOf(calls, "set");
     expect(values).toHaveProperty("title", "New");
     expect(values).toHaveProperty("version");
+    expect(whereParams(calls)).toContainEqual([7, 1, 3]);
   });
 
   it("writes only the fields that actually changed", async () => {
@@ -469,13 +481,14 @@ describe("a disabled language", () => {
 
 describe("delete", () => {
   it("guards on the expected version", async () => {
-    const { c } = createDbMock([
+    const { c, calls } = createDbMock([
       [translationRow({ languageId: 2, version: 3 })],
     ]);
 
     const row = await translations(c).delete(7, "pl", { expectedVersion: 3 });
 
     expect(row).toMatchObject({ itemId: 7, locale: "pl", version: 3 });
+    expect(whereParams(calls)).toContainEqual([7, 2, 3]);
   });
 
   it("throws a version conflict when the row moved", async () => {
@@ -519,15 +532,11 @@ describe("delete", () => {
     const { c } = createDbMock([
       [translationRow({ languageId: 2, version: 1 })],
     ]);
-    const context = {
-      get: (key: string) =>
-        key === "core"
-          ? { i18n: { locales: [{ code: "pl", enabled: false, name: "PL" }] } }
-          : c.get(key),
-    } as unknown as Context;
 
     expect(
-      await translations(context).delete(7, "pl", { expectedVersion: 1 }),
+      await translations(withDisabledLocale(c, "pl")).delete(7, "pl", {
+        expectedVersion: 1,
+      }),
     ).toMatchObject({ locale: "pl" });
   });
 });

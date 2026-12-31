@@ -193,7 +193,6 @@ export const contentSearchDocument = (
     // `""`, which matches every locale, for a content type that is not
     // localized.
     ...(locale === undefined || locale === "" ? {} : { languageCode: locale }),
-    // Deliberately absent: `metadata` (nothing reads it).
     ...(context
       ? {
           containerType: context.containerType,

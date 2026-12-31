@@ -103,6 +103,9 @@ const compileAndCheck = async ({
     ...result,
     duration: Date.now() - startedAt,
   }));
+  // Awaited only after compiling; a rejection before that - `typescript` is not
+  // installed - would otherwise end the process as unhandled.
+  typeCheck.catch(() => undefined);
   const warnings: string[] = [];
   const logger = createPackageLogger((type, message) => {
     if (type !== "info") warnings.push(message);

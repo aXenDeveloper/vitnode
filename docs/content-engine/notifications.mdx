@@ -55,7 +55,7 @@ Pick A when articles have no single author, such as the Blog plugin's `authorId:
 
 Skip this step for setup A.
 
-Skip this if the article already has `author: field.user()` from [Create form](/docs/content-engine/public-write). Otherwise add it to `src/content/article.ts`:
+Skip this if the article already has `author: field.user()` from [Member writing](/docs/content-engine/public-write). Otherwise add it to `src/content/article.ts`:
 
 ```ts title="plugins/newsroom/src/content/article.ts"
   fields: {
@@ -86,7 +86,7 @@ npm run db:migrate
 
 </Tabs>
 
-Set an author in **AdminCP → Newsroom → Articles**: click **Create article** or **Edit**, pick a member in **Author** and save. With [Create form](/docs/content-engine/public-write), `publicWrite.ownership` makes the member who writes an article its author.
+Set an author in **AdminCP → Newsroom → Articles**: click **Create article** or **Edit**, pick a member in **Author** and save. With [Member writing](/docs/content-engine/public-write), `publicWrite.ownership` makes the member who writes an article its author.
 
 </Step>
 
@@ -214,8 +214,8 @@ The API translates notification texts into the recipient's language, so they go 
       "comment_reply": {
         "label": "Comments and replies",
         "description": "Someone comments on your article or replies to your comment.",
-        "comment": "{actor} commented on \"{title}\"",
-        "reply": "{actor} replied to your comment on \"{title}\""
+        "comment": "{actor} commented on “{title}”",
+        "reply": "{actor} replied to your comment on “{title}”"
       }
     }
   }
@@ -305,7 +305,7 @@ The notification intent is stored in the comment's transaction, and a background
 
 ## Tell authors about moderation decisions
 
-When comments go through [approval](/docs/content-engine/approvals), a `moderationDecision` rule tells the submitter what a moderator decided. Newsroom comments are never pending, so this example is from the Forum plugin, whose forums have [publishing policies](/docs/content-engine/container-policies):
+When comments go through [approval](/docs/content-engine/approvals), a `moderationDecision` rule tells the submitter what a moderator decided. Newsroom comments wait only when a [word filter](/docs/dev/moderation/word-filter) or a [restriction](/docs/dev/moderation/restrictions) holds them, so this example is from the Forum plugin, whose forums have [publishing policies](/docs/content-engine/container-policies):
 
 ```ts title="plugins/forum/src/api/lib/notifications.ts"
 decisions: {

@@ -99,6 +99,14 @@ const childIds = (
 ): string[] =>
   (containerNodes(state, into(zoneId, areaId)) ?? []).map(node => node.id);
 
+const children = (count: number): AnyBlockInstance[] =>
+  Array.from({ length: count }, (_, at) => block(`child-${at}`));
+
+const misshapen = (): AnyBlockInstance => ({
+  ...block("a"),
+  data: { body: 12 },
+});
+
 const inFlight = (state: VisualEditorState, canonical?: VisualEditorSnapshot) =>
   ({
     canonical,
@@ -1407,11 +1415,6 @@ describe("stored content the server would refuse", () => {
       registry,
     });
 
-  const misshapen = (): AnyBlockInstance => ({
-    ...block("a"),
-    data: { body: 12 },
-  });
-
   it("blocks the save for data only the field's own constraints refuse", () => {
     const constrained = createBlockRegistry([
       {
@@ -1497,9 +1500,11 @@ describe("stored content the server would refuse", () => {
     );
     const restore = setDefaultBlockRegistry(registry);
 
-    expect(unsafeZoneIds(state)).toStrictEqual(["main"]);
-
-    restore();
+    try {
+      expect(unsafeZoneIds(state)).toStrictEqual(["main"]);
+    } finally {
+      restore();
+    }
 
     expect(unsafeZoneIds(state)).toStrictEqual([]);
   });
@@ -2377,9 +2382,6 @@ describe("a cross-zone move the target zone cannot render", () => {
 });
 
 describe("the children an area is allowed to hold", () => {
-  const children = (count: number): AnyBlockInstance[] =>
-    Array.from({ length: count }, (_, at) => block(`child-${at}`));
-
   const full = (): AnyBlockInstance[] => children(AREA_CHILDREN_DEFAULT_MAX);
 
   it("refuses the block that would push an area past the cap", () => {
@@ -2591,9 +2593,6 @@ describe("the children an area is allowed to hold", () => {
 });
 
 describe("the blocks a zone has to keep and the blocks it can hold", () => {
-  const children = (count: number): AnyBlockInstance[] =>
-    Array.from({ length: count }, (_, at) => block(`child-${at}`));
-
   it("refuses the block that would push the zone past its max", () => {
     const state = mounted(
       mount("main", [block("a"), block("b")], undefined, { max: 2 }),
@@ -2971,9 +2970,6 @@ describe("the blocks a zone has to keep and the blocks it can hold", () => {
 });
 
 describe("what the sidebar is allowed to insert into", () => {
-  const children = (count: number): AnyBlockInstance[] =>
-    Array.from({ length: count }, (_, at) => block(`child-${at}`));
-
   it("refuses an area that is already at the child cap", () => {
     const holder = area(children(AREA_CHILDREN_DEFAULT_MAX));
     const state = mounted(mount("main", [holder]));
@@ -3988,11 +3984,6 @@ describe("a block the editor has already rejected, in a zone that must keep one"
     nodes: readonly (AnyBlockInstance | BlockAreaInstance)[],
     allowedBlocks?: EditorZoneMount["allowedBlocks"],
   ): VisualEditorState => zoneOf(nodes, { max: 1, min: 1 }, allowedBlocks);
-
-  const misshapen = (): AnyBlockInstance => ({
-    ...block("a"),
-    data: { body: 12 },
-  });
 
   const remove = (
     state: VisualEditorState,

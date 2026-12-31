@@ -5,6 +5,7 @@ import { buildRoute } from "@/builders";
 import { core_moderation_report_events } from "@/database/moderation";
 import { moderationReportNoteUpdatedEvent } from "@/events/moderation";
 import { requireModerator } from "@/lib/moderation/access";
+import { jsonBody } from "@/modules/openapi";
 
 import { recordReportAudit } from "../lib/audit";
 import { canChangeNote, loadReportNote } from "../lib/notes";
@@ -24,11 +25,7 @@ export const editReportNoteRoute = buildRoute({
       "Change an internal note. Authors edit their own notes; can_edit_notes edits anyone's",
     request: {
       params: noteParams,
-      body: {
-        content: {
-          "application/json": { schema: z.object({ body: richNoteSchema }) },
-        },
-      },
+      body: jsonBody(z.object({ body: richNoteSchema })),
     },
     responses: noteResponses,
   },
@@ -43,7 +40,7 @@ export const editReportNoteRoute = buildRoute({
     }
 
     await c.get("db").transaction(async tx => {
-      await tx
+      const [edited] = await tx
         .update(core_moderation_report_events)
         .set({
           data: {
@@ -53,7 +50,10 @@ export const editReportNoteRoute = buildRoute({
             editedById: moderator.user.id,
           },
         })
-        .where(eq(core_moderation_report_events.id, note.id));
+        .where(eq(core_moderation_report_events.id, note.id))
+        .returning({ id: core_moderation_report_events.id });
+      if (!edited) throw reportError(404, { error: "note_not_found" });
+
       await appendReportEvent(tx, {
         actorId: moderator.user.id,
         data: { after: body, before: note.data.body ?? null, noteId: note.id },

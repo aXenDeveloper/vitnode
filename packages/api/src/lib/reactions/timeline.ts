@@ -31,9 +31,9 @@ export interface ReactionTimelineItem {
  * Up to `first` reactions `userId` gave before entry `before`, newest first by
  * the date they were given, that the visitor can see: the reaction is enabled,
  * the target type is still registered, `access` lets the visitor read the
- * target and `preview` describes it. Reads in rounds until the page is full or
- * nothing is left, so a page never comes back short because some targets are
- * private.
+ * target and `preview` describes it. Reads up to four rounds to fill the page,
+ * so it can come back short, or empty with `done: false`, when many targets in a
+ * row are private: continue from `cursor`.
  */
 export const readReactionTimeline = async (
   c: Context,
@@ -42,7 +42,12 @@ export const readReactionTimeline = async (
     first,
     userId,
   }: { before: null | number; first: number; userId: number },
-): Promise<{ done: boolean; items: ReactionTimelineItem[] }> => {
+): Promise<{
+  /** The last entry read, visible or not: where the next page starts. */
+  cursor: null | number;
+  done: boolean;
+  items: ReactionTimelineItem[];
+}> => {
   const catalog = await getReactionCatalog(c);
   const enabled = new Map(
     catalog
@@ -76,7 +81,7 @@ export const readReactionTimeline = async (
       )
       .orderBy(...NEWEST_ENTRIES_FIRST)
       .limit(batch);
-    if (rows.length === 0) return { done: true, items };
+    if (rows.length === 0) return { cursor, done: true, items };
 
     const groups = new Map<string, typeof rows>();
     for (const row of rows) {
@@ -140,9 +145,9 @@ export const readReactionTimeline = async (
       if (items.length >= first) break;
     }
     if (rows.length < batch && items.length < first) {
-      return { done: true, items };
+      return { cursor, done: true, items };
     }
   }
 
-  return { done: false, items };
+  return { cursor, done: false, items };
 };

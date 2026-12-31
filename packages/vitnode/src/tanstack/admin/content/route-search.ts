@@ -11,6 +11,7 @@ import type {
   AdminTableParams,
 } from "@/views/admin/table/params";
 
+import { asSearchValue } from "@/lib/table-params";
 import { contentListSystemFilterValue } from "@/views/admin/views/content/table/list-filters";
 
 import type {
@@ -45,18 +46,6 @@ export const contentTableContract = (
   search: definition.admin.list.searchableFields.length > 0,
 });
 
-const readParam = (value: unknown): string | undefined => {
-  const one = Array.isArray(value) ? (value[0] as unknown) : value;
-
-  if (typeof one === "string") return one;
-  if (typeof one === "number") {
-    return Number.isFinite(one) ? String(one) : undefined;
-  }
-  if (typeof one === "boolean") return String(one);
-
-  return undefined;
-};
-
 export const contentListFilters = (
   input: UncheckedContentListSearch,
   definition: AnyContentTypeDefinition,
@@ -71,7 +60,7 @@ export const contentListFilters = (
             name,
             contentListSystemFilterValue(
               name,
-              readParam(source[name])?.trim() ?? "",
+              asSearchValue(source[name])?.trim() ?? "",
             ) ?? "",
           ] as const,
       )

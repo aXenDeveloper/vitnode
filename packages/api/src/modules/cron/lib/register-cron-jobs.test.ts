@@ -1,6 +1,8 @@
+import type { SQL } from "drizzle-orm";
 import type { drizzle } from "drizzle-orm/postgres-js";
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PgDialect } from "drizzle-orm/pg-core";
+import { describe, expect, it, vi } from "vitest";
 
 import type { CronJobConfig } from "@/lib/cron";
 
@@ -57,11 +59,10 @@ const createMockDb = (existing: DbRow[]) => {
   return { db, insertValues, deleteWhere, updateSet, updateWhere };
 };
 
-describe("registerCronJobs", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
+const boundIds = (where: ReturnType<typeof vi.fn>) =>
+  new PgDialect().sqlToQuery(where.mock.lastCall?.[0] as SQL).params;
 
+describe("registerCronJobs", () => {
   it("inserts jobs that are not yet in the database", async () => {
     const { db, insertValues, deleteWhere, updateSet } = createMockDb([]);
 
@@ -83,7 +84,7 @@ describe("registerCronJobs", () => {
   });
 
   it("updates a job whose schedule changed", async () => {
-    const { db, insertValues, updateSet } = createMockDb([
+    const { db, insertValues, updateSet, updateWhere } = createMockDb([
       makeRow({ schedule: "0 * * * *" }),
     ]);
 
@@ -94,6 +95,7 @@ describe("registerCronJobs", () => {
     expect(updateSet).toHaveBeenCalledWith(
       expect.objectContaining({ schedule: "* * * * *" }),
     );
+    expect(boundIds(updateWhere)).toEqual([1]);
   });
 
   it("deletes jobs that are no longer registered", async () => {
@@ -105,6 +107,7 @@ describe("registerCronJobs", () => {
     await registerCronJobs(db, [makeJob()]);
 
     expect(deleteWhere).toHaveBeenCalledTimes(1);
+    expect(boundIds(deleteWhere)).toEqual([2]);
     expect(insertValues).not.toHaveBeenCalled();
     expect(updateSet).not.toHaveBeenCalled();
   });

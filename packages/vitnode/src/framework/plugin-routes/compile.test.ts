@@ -141,14 +141,14 @@ describe("one snapshot, one file", () => {
       ),
     );
 
+    expect(compiled.manifest).toHaveLength(2);
     for (const route of compiled.manifest) {
       expect(compiled.components.get(route.id)).toBeDefined();
     }
   });
 
-  it("writes the file from the plugins that survived validation", () => {
-    // A tree that cannot be flattened fails the whole compilation, so there is
-    // no state in which a broken plugin leaves a stale import behind.
+  it("fails the whole compilation on one broken tree", () => {
+    // So a broken plugin never leaves a stale import behind.
     expect(
       thrownBy(() =>
         compile(
@@ -167,7 +167,11 @@ describe("one snapshot, one file", () => {
       source("@vitnode/example", page("/example", { component: lazyPage() })),
     );
 
-    expect(compiled.source).not.toContain("pages/");
+    expect(
+      [...compiled.source.matchAll(/^import .* from '([^']+)'$/gm)].map(
+        match => match[1],
+      ),
+    ).toEqual(["@vitnode/core/routing", "@vitnode/example/routes"]);
   });
 });
 

@@ -23,6 +23,9 @@ export class EditorFileTooLargeError extends Error {
   readonly limit: number;
 }
 
+/** The API refused the file; the message is the reason it gave. */
+export class EditorUploadRefusedError extends Error {}
+
 /** Throws the limit of the member's roles that refused the file, if one did. */
 const throwRoleLimit = async (response: Response): Promise<void> => {
   if (response.status !== 403) return;
@@ -76,10 +79,10 @@ export const uploadEditorFile = async (
   const response = await requestUpload(session, formData);
   await throwRoleLimit(response);
   if (!response.ok) {
-    throw new Error(
-      (await readApiErrorMessage(response)) ??
-        `The upload answered ${response.status}.`,
-    );
+    const reason = await readApiErrorMessage(response);
+    if (reason !== null) throw new EditorUploadRefusedError(reason);
+
+    throw new Error(`The upload answered ${response.status}.`);
   }
 
   return await response.json();

@@ -96,15 +96,23 @@ export const shiftMemberFollowCounters = async (
   const shift = (column: typeof core_users.followersCount): SQL =>
     sql`GREATEST(${column} + ${step}, 0)`;
 
-  await tx
-    .update(core_users)
-    .set({ followersCount: shift(core_users.followersCount) })
-    .where(eq(core_users.id, followingId));
+  const shiftFollowed = async () => {
+    await tx
+      .update(core_users)
+      .set({ followersCount: shift(core_users.followersCount) })
+      .where(eq(core_users.id, followingId));
+  };
+
+  // Lowest id first, like `recountMemberFollows`: two members who follow each
+  // other at once would otherwise each wait for the row the other one holds.
+  const followedFirst = followingId < followerId;
+  if (followedFirst) await shiftFollowed();
   const [follower] = await tx
     .update(core_users)
     .set({ followingCount: shift(core_users.followingCount) })
     .where(eq(core_users.id, followerId))
     .returning({ following: core_users.followingCount });
+  if (!followedFirst) await shiftFollowed();
 
   return follower?.following ?? 0;
 };

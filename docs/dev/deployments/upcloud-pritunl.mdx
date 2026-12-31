@@ -51,8 +51,8 @@ Choose **Incoming traffic rules → Edit rules → Add rule**. Select **Accept**
 | SSH temporary | TCP | Your current SSH client | Any | 22 |
 | Pritunl VPN | UDP | Any IPv4 | Any | 1194 |
 | NTP replies | UDP | Your time servers | 123 | Local range from above |
-| ICMP | ICMP | Any IPv4 | — | — |
-| ICMPv6 | ICMPv6 | Any IPv6 | — | — |
+| ICMP | ICMP | Any IPv4 | - | - |
+| ICMPv6 | ICMPv6 | Any IPv6 | - | - |
 
 For a fixed time source, use its address. For rotating time servers, allow replies from any source IP on source port 123 to that local range. Add a separate rule for each IP family you use. On a server with DHCP, retain any provider rules for address renewal.
 

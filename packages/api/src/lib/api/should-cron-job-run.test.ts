@@ -1,11 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { shouldCronJobRun } from "./should-cron-job-run";
 
 describe("shouldCronJobRun", () => {
-  beforeEach(() => {
-    // Reset any mocked console methods
-    vi.clearAllMocks();
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   describe("valid cron schedules", () => {
@@ -20,54 +20,44 @@ describe("shouldCronJobRun", () => {
 
     it("should return true when enough time has passed since last run", () => {
       const schedule = "0 * * * *"; // Every hour
-      const lastRun = new Date("2024-01-01T10:00:00Z");
+      const lastRun = new Date("2024-01-01T10:00:00");
 
-      // Mock current time to be 2 hours later
       vi.useFakeTimers();
-      vi.setSystemTime(new Date("2024-01-01T12:00:00Z"));
+      vi.setSystemTime(new Date("2024-01-01T12:00:00"));
 
       const result = shouldCronJobRun(schedule, lastRun);
 
       expect(result).toBe(true);
-
-      vi.useRealTimers();
     });
 
     it("should return false when not enough time has passed since last run", () => {
       const schedule = "0 * * * *"; // Every hour
-      const lastRun = new Date("2024-01-01T11:30:00Z");
+      const lastRun = new Date("2024-01-01T11:30:00");
 
-      // Mock current time to be 15 minutes later (not enough for hourly job)
       vi.useFakeTimers();
-      vi.setSystemTime(new Date("2024-01-01T11:45:00Z"));
+      vi.setSystemTime(new Date("2024-01-01T11:45:00"));
 
       const result = shouldCronJobRun(schedule, lastRun);
 
       expect(result).toBe(false);
-
-      vi.useRealTimers();
     });
 
     it("should handle every 5 minutes job correctly", () => {
       const schedule = "*/5 * * * *"; // Every 5 minutes
-      const lastRun = new Date("2024-01-01T10:00:00Z");
+      const lastRun = new Date("2024-01-01T10:00:00");
 
-      // Mock current time to be 3 minutes later (not enough)
       vi.useFakeTimers();
-      vi.setSystemTime(new Date("2024-01-01T10:03:00Z"));
+      vi.setSystemTime(new Date("2024-01-01T10:03:00"));
 
       const result = shouldCronJobRun(schedule, lastRun);
 
       expect(result).toBe(false);
 
-      // Mock current time to be 5 minutes later (enough)
-      vi.setSystemTime(new Date("2024-01-01T10:05:00Z"));
+      vi.setSystemTime(new Date("2024-01-01T10:05:00"));
 
       const result2 = shouldCronJobRun(schedule, lastRun);
 
       expect(result2).toBe(true);
-
-      vi.useRealTimers();
     });
   });
 
@@ -76,20 +66,18 @@ describe("shouldCronJobRun", () => {
       const consoleErrorSpy = vi
         .spyOn(console, "error")
         .mockImplementation(() => {});
-      const schedule = "invalid cron"; // Invalid schedule
+      const schedule = "invalid cron";
       const lastRun = null;
 
       const result = shouldCronJobRun(schedule, lastRun);
 
       expect(result).toBe(false);
       expect(consoleErrorSpy).toHaveBeenCalledWith(
-        expect.stringContaining("[VitNode]") &&
-          expect.stringContaining("Error parsing schedule") &&
-          expect.stringContaining("invalid cron"),
+        expect.stringMatching(
+          /\[VitNode\].*Error parsing schedule.*invalid cron/,
+        ),
         expect.any(Error),
       );
-
-      consoleErrorSpy.mockRestore();
     });
 
     it("should return false for malformed cron expression", () => {
@@ -103,8 +91,6 @@ describe("shouldCronJobRun", () => {
 
       expect(result).toBe(false);
       expect(consoleErrorSpy).toHaveBeenCalled();
-
-      consoleErrorSpy.mockRestore();
     });
 
     it("should return false for an empty cron schedule", () => {
@@ -114,40 +100,32 @@ describe("shouldCronJobRun", () => {
 
       expect(shouldCronJobRun("", null)).toBe(false);
       expect(consoleErrorSpy).toHaveBeenCalled();
-
-      consoleErrorSpy.mockRestore();
     });
   });
 
   describe("edge cases", () => {
     it("should handle lastRun being exactly at the next scheduled time", () => {
       const schedule = "0 * * * *"; // Every hour
-      const lastRun = new Date("2024-01-01T10:00:00Z");
+      const lastRun = new Date("2024-01-01T10:00:00");
 
-      // Mock current time to be exactly at the next scheduled time
       vi.useFakeTimers();
-      vi.setSystemTime(new Date("2024-01-01T11:00:00Z"));
+      vi.setSystemTime(new Date("2024-01-01T11:00:00"));
 
       const result = shouldCronJobRun(schedule, lastRun);
 
       expect(result).toBe(true);
-
-      vi.useRealTimers();
     });
 
     it("should handle lastRun being in the future (clock skew)", () => {
       const schedule = "0 * * * *"; // Every hour
-      const lastRun = new Date("2024-01-01T12:00:00Z"); // Future time
+      const lastRun = new Date("2024-01-01T12:00:00");
 
-      // Mock current time to be earlier
       vi.useFakeTimers();
-      vi.setSystemTime(new Date("2024-01-01T11:00:00Z"));
+      vi.setSystemTime(new Date("2024-01-01T11:00:00"));
 
       const result = shouldCronJobRun(schedule, lastRun);
 
       expect(result).toBe(false);
-
-      vi.useRealTimers();
     });
   });
 });

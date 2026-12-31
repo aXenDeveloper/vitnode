@@ -6,7 +6,7 @@ runtimes, and the `vitnode` CLI.
 
 - An API-only app depends on `@vitnode/api` alone.
 - A web app depends on `@vitnode/core`, which depends on `@vitnode/api`, and
-  lists `@vitnode/api` as a dev dependency for the `vitnode` command.
+  lists `@vitnode/api` itself for the `vitnode` command.
 
 The built-in plugin keeps its id `@vitnode/core`: endpoints stay under
 `/api/@vitnode/core/...` and `fetcher({ plugin: "@vitnode/core" })` calls do

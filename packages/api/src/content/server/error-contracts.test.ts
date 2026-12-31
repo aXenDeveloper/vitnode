@@ -94,8 +94,7 @@ describe("expected database failures map onto stable contracts", () => {
     expect(result.status).toBe(status);
   });
 
-  it("reads the SQLSTATE through the wrapper Drizzle puts around it", async () => {
-    // `DrizzleQueryError.code` is undefined; the real error is on `cause`.
+  it("reads the SQLSTATE of an error Drizzle did not wrap", async () => {
     const bare = Object.assign(new Error("duplicate"), { code: "23505" });
 
     await expect(responseOf(throwing(bare))).resolves.toMatchObject({
@@ -106,15 +105,13 @@ describe("expected database failures map onto stable contracts", () => {
   it("answers a delete blocked by a reference with 409, not 400", async () => {
     // On a create "the thing you pointed at is gone", on a delete "something
     // still points at this".
-    try {
-      await withHttpErrors(
+    await expect(
+      withHttpErrors(
         "delete",
         throwing(driverError("23503", "still referenced")),
         { contentTypeId: CONTENT_TYPE_ID },
-      );
-    } catch (error) {
-      expect((error as HTTPException).status).toBe(409);
-    }
+      ),
+    ).rejects.toMatchObject({ status: 409 });
   });
 
   it("answers the same way on both Postgres codes for a blocked delete", async () => {

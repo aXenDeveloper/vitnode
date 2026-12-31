@@ -37,7 +37,7 @@ export const loggerMiddleware = (c: Context): LoggerMiddlewareType => {
           `\x1b[34m[VitNode]\x1b[0m \x1b[33mWarning (${pluginId})\x1b[0m: ${msg}`,
         ),
     };
-    (loggers[type] ?? loggers.debug)(content);
+    loggers[type](content);
     const request = requestOf(c);
 
     await c

@@ -62,7 +62,7 @@ const hasApprovedPosts = async (
   }
 
   const trusted = total >= needed;
-  if (trusted) await entry.set(true).catch(() => undefined);
+  if (trusted) await entry.set(true);
 
   return trusted;
 };

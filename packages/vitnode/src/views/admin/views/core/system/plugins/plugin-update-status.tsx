@@ -174,6 +174,84 @@ const errorCode = (
 ): (typeof CHECK_ERRORS)[number] =>
   CHECK_ERRORS.find(entry => entry === error.code) ?? "network";
 
+/** The newer version, whether it fits the core here, and one that does. */
+const AvailableUpdate = ({
+  coreVersion,
+  result,
+}: {
+  coreVersion: string;
+  result: NonNullable<AdminComponentUpdate["result"]>;
+}) => {
+  const t = useTranslations("admin.system.plugins");
+  const { alternative, latest } = result;
+  if (latest === null) return null;
+
+  return (
+    <>
+      <Line icon={ArrowCircleUpIcon} tone="primary">
+        <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+          <span className="inline-flex flex-wrap items-center gap-1.5 font-medium">
+            {t.rich("updates.status.update_available", {
+              version: () => <PluginVersion version={latest.version} />,
+            })}
+          </span>
+          {latest.publishedAt === null ? null : (
+            <span className="text-muted-foreground">
+              ·{" "}
+              {t.rich("updates.released", {
+                date: () => <DateFormat date={latest.publishedAt ?? ""} />,
+              })}
+            </span>
+          )}
+          {safeHttpsHref(latest.url) === null ? null : (
+            <>
+              <span aria-hidden className="text-muted-foreground">
+                ·
+              </span>
+              <ExternalLink href={latest.url}>
+                {t("updates.release_notes")}
+              </ExternalLink>
+            </>
+          )}
+        </span>
+      </Line>
+      {result.compatibility === "incompatible" ? (
+        <Line icon={WarningIcon} tone="warn">
+          {t("updates.compatibility.incompatible", {
+            core: coreVersion,
+            range: latest.requiresCore ?? "",
+          })}
+        </Line>
+      ) : null}
+      {result.compatibility === "unknown" ? (
+        <Line icon={QuestionIcon}>{t("updates.compatibility.unknown")}</Line>
+      ) : null}
+      {alternative === null ? null : (
+        <p className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1 ps-5.5 text-sm leading-relaxed">
+          <span className="inline-flex flex-wrap items-center gap-1.5">
+            {t.rich("updates.compatibility.alternative", {
+              version: () => (
+                <PluginVersion
+                  className="text-foreground"
+                  version={alternative.version}
+                />
+              ),
+            })}
+          </span>
+          {safeHttpsHref(alternative.url) === null ? null : (
+            <>
+              <span aria-hidden>·</span>
+              <ExternalLink href={alternative.url}>
+                {t("updates.release_notes")}
+              </ExternalLink>
+            </>
+          )}
+        </p>
+      )}
+    </>
+  );
+};
+
 const ResultLines = ({
   coreVersion,
   update,
@@ -212,77 +290,8 @@ const ResultLines = ({
           })}
         </Line>
       );
-    case "update_available": {
-      const { alternative, latest } = result;
-      if (latest === null) return null;
-
-      return (
-        <>
-          <Line icon={ArrowCircleUpIcon} tone="primary">
-            <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
-              <span className="inline-flex flex-wrap items-center gap-1.5 font-medium">
-                {t.rich("updates.status.update_available", {
-                  version: () => <PluginVersion version={latest.version} />,
-                })}
-              </span>
-              {latest.publishedAt === null ? null : (
-                <span className="text-muted-foreground">
-                  ·{" "}
-                  {t.rich("updates.released", {
-                    date: () => <DateFormat date={latest.publishedAt ?? ""} />,
-                  })}
-                </span>
-              )}
-              {safeHttpsHref(latest.url) === null ? null : (
-                <>
-                  <span aria-hidden className="text-muted-foreground">
-                    ·
-                  </span>
-                  <ExternalLink href={latest.url}>
-                    {t("updates.release_notes")}
-                  </ExternalLink>
-                </>
-              )}
-            </span>
-          </Line>
-          {result.compatibility === "incompatible" ? (
-            <Line icon={WarningIcon} tone="warn">
-              {t("updates.compatibility.incompatible", {
-                core: coreVersion,
-                range: latest.requiresCore ?? "",
-              })}
-            </Line>
-          ) : null}
-          {result.compatibility === "unknown" ? (
-            <Line icon={QuestionIcon}>
-              {t("updates.compatibility.unknown")}
-            </Line>
-          ) : null}
-          {alternative === null ? null : (
-            <p className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1 ps-5.5 text-sm leading-relaxed">
-              <span className="inline-flex flex-wrap items-center gap-1.5">
-                {t.rich("updates.compatibility.alternative", {
-                  version: () => (
-                    <PluginVersion
-                      className="text-foreground"
-                      version={alternative.version}
-                    />
-                  ),
-                })}
-              </span>
-              {safeHttpsHref(alternative.url) === null ? null : (
-                <>
-                  <span aria-hidden>·</span>
-                  <ExternalLink href={alternative.url}>
-                    {t("updates.release_notes")}
-                  </ExternalLink>
-                </>
-              )}
-            </p>
-          )}
-        </>
-      );
-    }
+    case "update_available":
+      return <AvailableUpdate coreVersion={coreVersion} result={result} />;
     case "version_unknown":
       return (
         <Line icon={QuestionIcon} tone="warn">

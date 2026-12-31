@@ -68,11 +68,15 @@ export const AdminSessionGuard = () => {
     leavingRef.current = true;
 
     const result = await signOut({ isAdmin: true });
-    if (result.ok) {
-      toast.info(t("tabs_closed.title"), {
-        description: t("tabs_closed.desc"),
-      });
+    if (!result.ok) {
+      leavingRef.current = false;
+
+      return;
     }
+
+    toast.info(t("tabs_closed.title"), {
+      description: t("tabs_closed.desc"),
+    });
   });
 
   React.useEffect(() => {

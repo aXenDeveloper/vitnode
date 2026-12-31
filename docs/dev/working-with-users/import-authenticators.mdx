@@ -83,7 +83,7 @@ A password reset, an email link or a support request doesn't replace the old aut
 
 1. If the secret may have leaked, place an [account hold](/docs/dev/working-with-users/account-holds) first.
 2. Verify who they are through a channel that doesn't depend on their mailbox or password alone.
-3. Use **Security → Two-factor sign-in → Reset 2FA** on the AdminCP member page. It needs `admin.users.can_reset_mfa`, is written to the [activity log](/docs/dev/audit-logs) and notifies the member.
+3. Use **Password & passkeys → Two-factor sign-in → Reset 2FA** on the AdminCP member page. It needs `users:can_reset_mfa`, is written to the [activity log](/docs/dev/audit-logs) and notifies the member.
 
 After the reset the account has no second factor until the member sets one up, and its state is `inconsistent`. An app that uses another algorithm, length or period can't be imported: import the account without `totp`, on hold if it needs a check.
 

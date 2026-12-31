@@ -598,6 +598,8 @@ export const createContentPublicWriteService = <
 
     const ids = [...origins.keys()];
     for (let start = 0; start < ids.length; start += 1000) {
+      // One transaction: its connection runs one statement at a time.
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
       const owned = await tx
         .select({ id: core_files.id })
         .from(core_files)
@@ -612,6 +614,8 @@ export const createContentPublicWriteService = <
     for (const [fileId, field] of origins) {
       if (
         itemId !== undefined &&
+        // In document order: the error names the first field that fails.
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop
         (await contentRecordHasFile(c, accessModel, itemId, fileId))
       )
         continue;
@@ -660,6 +664,8 @@ export const createContentPublicWriteService = <
     const ids = [...fileFieldsOf({ ...stored, ...values }).keys()];
     let total = 0;
     for (let start = 0; start < ids.length; start += 1000) {
+      // One transaction: its connection runs one statement at a time.
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
       const owned = await tx
         .select({ size: core_files.size })
         .from(core_files)

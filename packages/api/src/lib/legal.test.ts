@@ -304,8 +304,8 @@ describe("diffLegalDocuments", () => {
     ],
     ["an empty attrs object", paragraph("Same", {})],
   ])("treats blocks that differ only by %s as unchanged", (_label, after) => {
-    // Regression: Tiptap writes `attrs: { textAlign: null }` and jsonb
-    // reorders keys; neither is a change a reader can see.
+    // Tiptap writes `attrs: { textAlign: null }` and jsonb reorders keys;
+    // neither is a change a reader can see.
     expect(diffLegalDocuments(doc(paragraph("Same")), doc(after))).toEqual([
       { kind: "unchanged", node: paragraph("Same") },
     ]);

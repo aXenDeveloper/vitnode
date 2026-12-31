@@ -434,6 +434,8 @@ export const createContentTranslationEditorialService = <
       row,
       version,
     });
+    // One transaction: its connection runs one statement at a time.
+    // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
     const delivery = await applyDelivery(tx, {
       after: operation === "delete" ? null : row,
       before,
@@ -519,6 +521,8 @@ export const createContentTranslationEditorialService = <
         // every language it has, so one added afterwards as a draft could never
         // be published. It takes the ordinary transition, in this transaction,
         // so it reserves its address and records the publish.
+        // One transaction: its connection runs one statement at a time.
+        // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
         const base = await translations.findBasePublication(itemId, { tx });
         const published =
           base?.status === "published"

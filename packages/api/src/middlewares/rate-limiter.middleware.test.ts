@@ -225,7 +225,7 @@ describe("rateLimiterMiddleware", () => {
     const retryAfter = Number(res.headers.get("Retry-After"));
     expect(retryAfter).toBeGreaterThan(0);
 
-    // The regression this guards against: a plain-text body made callers throw
+    // A plain-text body makes callers that parse JSON throw
     // `Unexpected token 'T', "Too Many Requests" is not valid JSON`.
     await expect(res.json()).resolves.toEqual({
       error: "Too Many Requests",

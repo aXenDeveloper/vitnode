@@ -54,13 +54,7 @@ const stubAiApi = () => {
 const renderReview = (content: RichTextDocument) => {
   const onContentChange = vi.fn();
   render(
-    <IntlProvider
-      locale="en"
-      messages={en}
-      onError={() => {
-        return;
-      }}
-    >
+    <IntlProvider locale="en" messages={en} onError={() => undefined}>
       <ArticleAiReview
         content={content}
         locale="en"

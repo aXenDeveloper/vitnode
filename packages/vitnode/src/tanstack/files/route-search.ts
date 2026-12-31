@@ -50,7 +50,7 @@ export const normalizeMyFilesRouteSearch = (
   return {
     ...(cursor === undefined ? {} : { cursor }),
     ...(page === undefined ? {} : { page: Number(page) }),
-    // See above: the default page size is the URL saying nothing.
+    // The default page size is left out of the URL.
     ...(first === undefined || first === DEFAULT_PAGE_SIZE
       ? {}
       : { first: Number(first) }),

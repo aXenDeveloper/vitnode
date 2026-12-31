@@ -16,7 +16,7 @@ const queued = (order: number, name = `photo-${order}`): QueuedFileUpload => ({
 });
 
 describe("placeUploadedFile", () => {
-  /** The three files of the reported case, picked in this order. */
+  /** Three files, picked in this order. */
   const [a, b, c] = [
     { id: 101, order: 0 },
     { id: 102, order: 1 },
@@ -181,7 +181,6 @@ describe("planFileGallery", () => {
 
 describe("moveFileId", () => {
   it("drags a file in front of another", () => {
-    // The reported gallery: the third image is the one that should lead.
     expect(moveFileId([1, 2, 3], 3, 1)).toEqual([3, 1, 2]);
   });
 

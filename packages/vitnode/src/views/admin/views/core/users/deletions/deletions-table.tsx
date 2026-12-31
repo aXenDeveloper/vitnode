@@ -143,7 +143,11 @@ const Timeline = ({ row }: { row: AccountDeletion }) => {
 const DeletionFacts = ({ row }: { row: AccountDeletion }) => {
   const t = useTranslations("admin.user.deletions");
   const facts = [
-    [t("details.requested_by"), row.requestedBy?.name ?? t("details.member")],
+    [
+      t("details.requested_by"),
+      row.requestedBy?.name ??
+        t(row.source === "admin" ? "source.admin" : "details.member"),
+    ],
     [t("details.attempts"), String(row.attempts)],
     [
       t("details.files"),

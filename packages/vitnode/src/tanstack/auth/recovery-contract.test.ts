@@ -11,11 +11,7 @@ import {
 const TOKEN = "PSyRy0nQ0hRnfx3iCYldQ40mBLU9lqfDWtvNhrTsJI4";
 
 describe("reset-request results", () => {
-  it("reads a 201 as accepted", () => {
-    expect(passwordResetRequestResultFromStatus(201)).toEqual({ ok: true });
-  });
-
-  it("answers the same way whether or not the address exists", () => {
+  it("reads a 201 as accepted, whether or not the address exists", () => {
     // The API returns 201 for an unknown address, a known one, and one it did
     // not email because a link was requested in the last five minutes: nothing
     // to enumerate.

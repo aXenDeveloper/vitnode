@@ -11,6 +11,7 @@ import {
 } from "@vitnode/api/content/live/refresh";
 import React from "react";
 
+import { newClientId } from "@/lib/client-id";
 import { useOptionalVitNodeWebSocketContext } from "@/ws/provider";
 
 /**
@@ -42,11 +43,6 @@ export interface ContentLiveRefreshHandlers {
    */
   onSubscribed?: (info: { reconnect: boolean; revision?: string }) => void;
 }
-
-const newClientId = (): string =>
-  typeof crypto !== "undefined" && "randomUUID" in crypto
-    ? crypto.randomUUID()
-    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 
 const RETRY_DELAYS_MS = [2_000, 10_000, 30_000];
 

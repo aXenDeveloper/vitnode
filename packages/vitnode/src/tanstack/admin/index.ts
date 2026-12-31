@@ -21,10 +21,6 @@ export * from "./return-to";
 export type { AdminScreenContext } from "./screen";
 export { requireAdminPermission } from "./screen";
 
-// The panel itself: the frame, the navigation, the breadcrumb, the palette, the
-// user menu and the sign-in screen, plus the table search contract every
-// AdminCP list route validates through.
-
 export { AdminSearch } from "./search";
 export type {
   AdminAccessState,

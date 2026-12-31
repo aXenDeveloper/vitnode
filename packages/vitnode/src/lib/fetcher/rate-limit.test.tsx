@@ -28,7 +28,7 @@ describe("isRateLimited", () => {
 
 describe("notifyRateLimited", () => {
   afterEach(() => {
-    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it("dispatches a rate-limit event with the parsed Retry-After seconds", () => {
@@ -60,14 +60,10 @@ describe("notifyRateLimited", () => {
   });
 
   it("is a no-op on the server (no window)", () => {
-    const original = globalThis.window;
-    // @ts-expect-error - simulate a server environment without `window`
-    delete globalThis.window;
+    vi.stubGlobal("window", undefined);
 
     expect(() =>
       notifyRateLimited(buildResponse(RATE_LIMIT_STATUS, "10")),
     ).not.toThrow();
-
-    globalThis.window = original;
   });
 });

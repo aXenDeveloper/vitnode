@@ -20,6 +20,7 @@ import {
 } from "../../lib/mentions/sync";
 import { contentMentionsQueueTask } from "../../modules/content/tasks/content-mentions.task";
 import { contentIdKey } from "../ids";
+import { logContentFailure } from "./effects-log";
 import { contentMentionFields } from "./mention-target";
 import { contentDefinitionOf, findContentModel } from "./model";
 import { readContentNotificationRow } from "./notifications/access";
@@ -28,6 +29,7 @@ import {
   contentNotificationActorId,
   contentNotificationRegistryOf,
 } from "./notifications/intents";
+import { threadRootOf } from "./notifications/registry";
 import { contentReactionTarget } from "./reaction-target";
 import { readTranslationRow } from "./report-target";
 import { toAuthorIds } from "./search-document";
@@ -39,7 +41,9 @@ type Row = Record<string, unknown>;
 const SYNCING_ACTIONS: ReadonlySet<ContentEventAction> = new Set([
   "created",
   "published",
+  "restored",
   "translation_created",
+  "translation_deleted",
   "translation_published",
   "translation_restored",
   "translation_updated",
@@ -115,11 +119,10 @@ export const queueContentMentions = async (
       )?.processAfterResponse?.(queued.id);
     }
   } catch (error) {
-    await c
-      .get("log")
-      ?.error(
-        `[mentions] ${definition.id}: mentions of ${contentIdKey(contentId)} were not queued (${describeError(error)}).`,
-      );
+    await logContentFailure(
+      c,
+      `[mentions] ${definition.id}: mentions of ${contentIdKey(contentId)} were not queued (${describeError(error)}).`,
+    );
   }
 };
 
@@ -197,12 +200,7 @@ const translationDocuments = async (
     .where(eq(tableColumns.itemId, itemId))) as Row[];
 
   return rows
-    .filter(
-      row =>
-        !("publishedAt" in row) ||
-        (row.publishedAt !== null &&
-          new Date(row.publishedAt as Date | string) <= new Date()),
-    )
+    .filter(row => !("publishedAt" in row) || isContentBaseRowPublic(row))
     .flatMap(row =>
       localized.map(field => row[field] as RichTextNode | undefined),
     )
@@ -236,7 +234,7 @@ const describe = async (
     .map(entry => entry.rule)
     .find(rule => rule.kind === "threadReply");
 
-  if (thread && thread.kind === "threadReply" && root) {
+  if (thread && root) {
     // The thread rule already tells these members about the reply.
     const exclude = [
       thread.parentAuthor && parent
@@ -250,7 +248,7 @@ const describe = async (
       title: contentNotificationText(
         thread.title
           ? thread.title({ content, root })
-          : await rootTitleOf(c, rootDefinitionOf(definition), root),
+          : await rootTitleOf(c, threadRootOf(definition), root),
       ),
       url: thread.target({ content, parent, root }),
     };
@@ -293,15 +291,6 @@ const rootTitleOf = async (
   });
 
   return translation?.[titleField] ?? "";
-};
-
-const rootDefinitionOf = (
-  definition: AnyContentTypeDefinition,
-): AnyContentTypeDefinition | null => {
-  if (!definition.thread.enabled) return null;
-  const field = definition.fields[definition.thread.rootField];
-
-  return field?.kind === "relation" ? field.target() : null;
 };
 
 const keyOf = (value: unknown): null | string =>
@@ -352,7 +341,7 @@ export const processContentMentions = async (
     ...(await translationDocuments(c, model, fields, content.id)),
   ];
 
-  const rootDefinition = rootDefinitionOf(definition);
+  const rootDefinition = threadRootOf(definition);
   const rootId = definition.thread.enabled
     ? keyOf(content[definition.thread.rootField])
     : null;

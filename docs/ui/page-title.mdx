@@ -61,16 +61,18 @@ import { PageTitle } from '@vitnode/core/components/ui/page-title'
 </PageTitle>
 ```
 
-`children` become actions on the right. On phones everything stacks and the
-actions go full width. From `sm` up, heading left, actions right.
+`children` become actions on the right. The row goes by its own width, not the
+screen's: actions that would squeeze the heading move below it, and in a row
+under 448px wide they stack at full width.
 
 ## h1 or h2
 
 Pass exactly one of `h1` or `h2`. TypeScript complains about both or neither.
 
-- `h1` is the page heading (`text-2xl sm:text-3xl`). One per page.
+- `h1` is the page heading: `text-xl`, or `text-2xl sm:text-3xl` in the AdminCP.
+  One per page.
 - `h2` is a section inside a page that already has an `h1`, like a settings
-  panel (`text-xl sm:text-2xl`).
+  panel: `text-lg`, or `text-xl sm:text-2xl` in the AdminCP.
 
 ```tsx
 <PageTitle h2="Danger zone" />
@@ -117,7 +119,7 @@ primary button and make the rest `outline` or `ghost`.
   h1="Blog posts"
 >
   <Button variant="outline">
-    <DownloadIcon aria-hidden />
+    <DownloadIcon aria-hidden weight="duotone" />
     Export
   </Button>
   <Button>

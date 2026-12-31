@@ -1,5 +1,7 @@
+import type { SQL } from "drizzle-orm";
 import type { Context } from "hono";
 
+import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -18,7 +20,7 @@ interface RecordedCall {
   op: string;
 }
 
-/** The same chainable Drizzle stand-in `service.test.ts` uses, plus `offset`. */
+/** A chainable Drizzle stand-in that records every builder call. */
 const createDbMock = (results: unknown[][]) => {
   const calls: RecordedCall[] = [];
   const queue = [...results];
@@ -166,7 +168,9 @@ describe("generated content search indexer", () => {
 
       await indexerFor(searchable).load(c, 400, 200);
 
-      expect(opOf(calls, "orderBy")).toBeDefined();
+      expect(
+        new PgDialect().sqlToQuery(opOf(calls, "orderBy") as SQL).sql,
+      ).toBe('"test_searchable_posts"."id" asc');
       expect(opOf(calls, "limit")).toBe(200);
     });
 

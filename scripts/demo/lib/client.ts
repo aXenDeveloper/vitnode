@@ -47,8 +47,8 @@ export class Client {
     let response: Response;
     // A dev server that restarts (its watcher reloads on file changes) refuses
     // connections for a few seconds, or drops the ones in flight. A refused
-    // request never arrived, so it is always sent again; a dropped one only
-    // when sending it twice changes nothing (GET, PUT, DELETE), never a POST.
+    // request never arrived, so it is always sent again. A dropped one may have,
+    // so a POST is not: it could create the same thing twice.
     for (let refused = 0; ; refused++) {
       try {
         response = await this.fetchOnce(path, { body, form, method });

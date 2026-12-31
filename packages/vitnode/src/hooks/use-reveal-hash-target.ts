@@ -1,6 +1,8 @@
 import { useRouter } from "@tanstack/react-router";
 import React from "react";
 
+import { readLocationHash } from "@/lib/location-hash";
+
 /**
  * - `idle`: the URL has no matching hash.
  * - `searching`: the target is not rendered yet, so more pages are loading.
@@ -78,15 +80,6 @@ const glideIntoView = (element: HTMLElement): (() => void) => {
   };
 };
 
-const readHash = () => {
-  const hash = window.location.hash.slice(1);
-  try {
-    return decodeURIComponent(hash);
-  } catch {
-    return hash;
-  }
-};
-
 /**
  * Brings the element named by the URL hash into view in a paginated list - a
  * notification linking to `#comment-42` on page three of a thread. Until the
@@ -148,7 +141,11 @@ export function useRevealHashTarget({
   );
   // The server never sees a hash, so it is read from the browser after each
   // navigation and on `hashchange`.
-  const hash = React.useSyncExternalStore(subscribe, readHash, () => "");
+  const hash = React.useSyncExternalStore(
+    subscribe,
+    readLocationHash,
+    () => "",
+  );
   const targetId = hash.startsWith(prefix) ? hash : null;
 
   const [revealedId, setRevealedId] = React.useState<null | string>(null);
@@ -165,7 +162,7 @@ export function useRevealHashTarget({
   const openingHashRef = React.useRef<null | string>(null);
 
   React.useEffect(() => {
-    openingHashRef.current = readHash();
+    openingHashRef.current = readLocationHash();
   }, []);
   const loadMoreRef = React.useRef(loadMore);
 

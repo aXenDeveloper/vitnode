@@ -4,12 +4,13 @@ import { HTTPException } from "hono/http-exception";
 
 import type { VitNodeApiConfig } from "../vitnode.config";
 
+import { describeError } from "../lib/error-details";
+
 // A provider that hangs would otherwise hold the request (and its connection)
 // open indefinitely. Five seconds is generous for a single verification call.
 const CAPTCHA_VERIFY_TIMEOUT_MS = 5000;
 
 interface CaptchaVerification {
-  "error-codes"?: string[];
   score: number;
   success: boolean;
 }
@@ -29,10 +30,12 @@ const getResFromReCaptcha = async ({
   // decision this code made on purpose.
   const { secretKey } = captchaConfig;
   if (!secretKey) {
-    return { success: false, score: 0, "error-codes": ["missing-secret-key"] };
+    return { success: false, score: 0 };
   }
 
   if (captchaConfig.type === "cloudflare_turnstile") {
+    // An error answer has `success: false` or no JSON: both fail the check.
+    // react-doctor-disable-next-line react-doctor/no-fetch-response-used-without-status-check
     const res = await fetch(
       "https://challenges.cloudflare.com/turnstile/v0/siteverify",
       {
@@ -49,20 +52,18 @@ const getResFromReCaptcha = async ({
       },
     );
 
-    const data: {
-      "error-codes"?: string[];
-      success: boolean;
-    } = await res.json();
+    const data: { success: boolean } = await res.json();
 
     return {
       success: data.success,
       score: data.success ? 1 : 0,
-      "error-codes": data["error-codes"],
     };
   }
   if (captchaConfig.type === "recaptcha_v3") {
     // A form body, not a query string: the client-supplied token cannot add
     // parameters of its own, and the secret key stays out of logged URLs.
+    // An error answer has `success: false` or no JSON: both fail the check.
+    // react-doctor-disable-next-line react-doctor/no-fetch-response-used-without-status-check
     const res = await fetch("https://www.google.com/recaptcha/api/siteverify", {
       method: "POST",
       headers: {
@@ -76,16 +77,11 @@ const getResFromReCaptcha = async ({
       signal: AbortSignal.timeout(CAPTCHA_VERIFY_TIMEOUT_MS),
     });
 
-    const data: {
-      "error-codes"?: string[];
-      score: number;
-      success: boolean;
-    } = await res.json();
+    const data: { score?: number; success: boolean } = await res.json();
 
     return {
       success: data.success,
       score: data.score ?? 0,
-      "error-codes": data["error-codes"],
     };
   }
 
@@ -117,11 +113,16 @@ export const captchaMiddleware = () => {
       token,
       userIp: c.get("ipAddress"),
       captchaConfig,
-    }).catch((): CaptchaVerification => ({
-      success: false,
-      score: 0,
-      "error-codes": ["verification-unavailable"],
-    }));
+    }).catch(async (error: unknown): Promise<CaptchaVerification> => {
+      await c
+        .get("log")
+        .error(
+          `[captcha] The provider gave no usable answer: ${describeError(error)}`,
+        )
+        .catch(() => undefined);
+
+      return { success: false, score: 0 };
+    });
 
     if (!res.success || res.score < 0.5) {
       throw new HTTPException(400, {

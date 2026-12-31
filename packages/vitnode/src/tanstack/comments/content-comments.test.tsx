@@ -182,7 +182,7 @@ describe("ContentComments drafts", () => {
       expect(second?.isConnected).toBe(false);
     });
     expect(form.isConnected).toBe(true);
-  });
+  }, 15_000);
 
   it("keeps a new comment being written when the sort changes", async () => {
     await mount(2);

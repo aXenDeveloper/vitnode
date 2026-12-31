@@ -99,10 +99,11 @@ describe("delivery keys", () => {
 
   it("stands a content type with no translations on one entry", () => {
     // `undefined` is "this record has exactly one address", and it has to be a
-    // stable segment rather than a hole - two calls must agree.
-    expect(contentDeliveryLocaleQueryKey(TYPE, ITEM, undefined)).toEqual(
-      contentDeliveryLocaleQueryKey(TYPE, ITEM, undefined),
-    );
+    // segment of its own rather than a hole.
+    expect(contentDeliveryLocaleQueryKey(TYPE, ITEM, undefined)).toEqual([
+      ...contentDeliveryQueryKey(TYPE, ITEM),
+      "",
+    ]);
   });
 
   it("expires every language of one record from the delivery root", () => {

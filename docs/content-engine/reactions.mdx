@@ -28,7 +28,7 @@ The `reactions` option lets members react to records with emoji, icons or custom
 ## Before you begin
 
 - A content type with a [public API](/docs/content-engine/public-api) and a record page, such as the article page from [Content page](/docs/content-engine/public-pages).
-- For comments, the comment section from [Threads](/docs/content-engine/threads-frontend).
+- For comments, the comment section from [Comments](/docs/content-engine/threads).
 - A member account to react with.
 
 <Steps>
@@ -114,27 +114,26 @@ Warm the reactions in the route's `load` with `queryReactions`, so the bars arri
 
 ```tsx title="plugins/newsroom/src/pages/article-page.tsx"
 import { queryReactions, ReactionBar } from '@vitnode/core/tanstack/reactions' // [!code ++]
+
+import { commentContentType } from '@/content/comment' // [!code ++]
 ```
 
 ```tsx title="plugins/newsroom/src/pages/article-page.tsx"
-const translations = await loadAutoTranslateSnapshot(context.queryClient, {
-  // ...
-})
+const page = await loadArticle(params.slug)
+const comments = await context.queryClient
+  .infiniteQuery(articleCommentsQueryOptions(page.item.id))
+  .catch(() => null)
+// [!code ++:10]
 await queryReactions(context.queryClient, [
-  // [!code ++]
-  contentTarget(manifest.id, articleContentType, page.item.id), // [!code ++]
-  ...(comments?.pages ?? []).flatMap(
-    (commentPage) =>
-      // [!code ++]
-      commentPage.items.flatMap(
-        (node) =>
-          // [!code ++]
-          node.record
-            ? [contentTarget(manifest.id, commentContentType, node.record.id)]
-            : [], // [!code ++]
-      ), // [!code ++]
-  ), // [!code ++]
-]) // [!code ++]
+  contentTarget(manifest.id, articleContentType, page.item.id),
+  ...(comments?.pages ?? []).flatMap((commentPage) =>
+    commentPage.items.flatMap((node) =>
+      node.record
+        ? [contentTarget(manifest.id, commentContentType, node.record.id)]
+        : [],
+    ),
+  ),
+])
 ```
 
 - Targets of one content type share one request per 100 for the same viewer and query client.

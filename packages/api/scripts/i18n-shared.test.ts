@@ -55,8 +55,8 @@ describe("effectiveDefaultTree", () => {
 
   it("uses the app's override as the source when the package doesn't ship the default locale", () => {
     // The package ships only `en`; the app declares `pl` as its default and
-    // provides the strings itself. Previously this resolved to `{}` and every
-    // translation was skipped.
+    // provides the strings itself. Resolving to `{}` would skip every
+    // translation.
     writePackageLocale(root, "en", {
       core: { cancel: "Cancel", save: "Save" },
     });

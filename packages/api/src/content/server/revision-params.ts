@@ -8,11 +8,12 @@ import {
   CONTENT_REVISION_OPERATIONS,
   CONTENT_TRANSLATION_REVISION_OPERATIONS,
 } from "../const";
+import { CONTENT_SERIAL_MAX } from "../ids";
 import { CONTENT_REVISIONS_MAX_PAGE_SIZE } from "./revisions-model";
 
 export const revisionIdentifier = (c: Context): number => {
   const value = Number(c.req.param("revisionId"));
-  if (!Number.isInteger(value) || value <= 0) {
+  if (!Number.isInteger(value) || value <= 0 || value > CONTENT_SERIAL_MAX) {
     throw new HTTPException(400, { message: "Invalid revision identifier." });
   }
 
@@ -25,7 +26,7 @@ export const revisionIdentifier = (c: Context): number => {
  * pull an entire record's history.
  */
 export const revisionQuery = z.object({
-  cursor: z.coerce.number().int().positive().optional(),
+  cursor: z.coerce.number().int().positive().max(CONTENT_SERIAL_MAX).optional(),
   first: z.coerce
     .number()
     .int()

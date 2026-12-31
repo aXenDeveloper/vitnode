@@ -65,7 +65,7 @@ HTTP/1.1 403
 | `AI_TIMEOUT`             | 504    | The provider took longer than `timeoutMs`.                              | Try again, or raise `timeoutMs`.                                    |
 | `AI_CANCELED`            | 408    | The `signal` aborted the run.                                           | Nothing. The run still costs points and counts toward the daily limit. |
 
-A user is charged only when they received output: a valid result, or streamed text before they stopped it. When the provider fails, times out or answers unusably, the site budget pays what the provider billed. See [Who pays what](/docs/dev/ai/costs-and-limits#who-pays-what).
+A user is charged when they received output (a valid result or streamed text) or canceled the run. When the provider fails, times out or answers unusably, the site budget pays what the provider billed. See [Who pays what](/docs/dev/ai/costs-and-limits#who-pays-what).
 
 ## Limits that refuse a run
 

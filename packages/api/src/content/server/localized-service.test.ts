@@ -8,7 +8,11 @@ import {
   testPostContentType,
 } from "@/tests/content-fixtures";
 
-import { ContentEngineError, ContentLanguageError } from "../errors";
+import {
+  ContentEngineError,
+  ContentLanguageError,
+  ContentTranslationExists,
+} from "../errors";
 import { createContentModel } from "./model";
 
 const localized = createContentModel(testLocalizedArticleContentType);
@@ -242,7 +246,7 @@ describe("localized create", () => {
         shared: {},
         translation: { title: "Hello" },
       }),
-    ).rejects.toThrow();
+    ).rejects.toBeInstanceOf(ContentTranslationExists);
     expect(state.rolledBack).toBe(true);
     expect(state.committed).toBe(false);
   });

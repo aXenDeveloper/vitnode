@@ -59,8 +59,8 @@ export interface ElasticsearchAdapterOptions {
 }
 
 interface EsSource {
-  /** `family:scopeId` of every access scope the item is filed in. */
   accessScopeCount?: number;
+  /** `family:scopeId` of every access scope the item is filed in. */
   accessScopes?: string[];
   authorIds?: number[];
   containerId: null | number;
@@ -465,6 +465,8 @@ export const ElasticsearchSearchAdapter = (
       const chunk = itemIds.slice(start, start + DELETE_MANY_CHUNK);
       const numericIds = chunk.filter(id => typeof id === "number");
 
+      // One delete-by-query at a time: each scans the index.
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
       await getClient().deleteByQuery(
         {
           index,

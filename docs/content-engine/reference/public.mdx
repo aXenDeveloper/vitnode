@@ -51,14 +51,14 @@ publicApi: {
 | Text, textarea, richText, slug, number, boolean, enum, dateTime, relation and blocks fields             | The value                         |
 | File fields                                                                                            | The public descriptor, never the file id |
 | Container fields                                                                                       | The container id                  |
-| The columns `id`, `createdAt`, `updatedAt` and `publishedAt`                                           | The value                         |
+| The columns `id`, `createdAt`, `updatedAt` and `publishedAt`, and `closedAt` with `close`              | The value                         |
 | Group and repeatable leaves, one at a time, such as `"seo.title"`                                      | The value                         |
 
 Naming a whole group throws, so a leaf added later stays private. `status` is refused, because every public row is published. `field.user()` is refused too, so an author is never published by accident; use `people` instead.
 
 ### `people`
 
-`people` is the explicit opt-in for publishing a user. Each named field comes back under its own name as `{ id, name, nameCode, avatarColor, avatarUrl, role: { color, prefix } }`.
+`people` is the explicit opt-in for publishing a user. Each named field comes back under its own name as `{ id, name, fullName, nameCode, avatarColor, avatarUrl, reputation, role: { color, prefix, name } }`.
 
 - The value is `null` when nobody is set or the account was deleted.
 - A field with `historicalAttribution: true` also comes with `<field>Attribution`: who wrote the record when it has no account, or `null`. See [Historical content API](/docs/content-engine/historical-content-api#public-response).
@@ -84,7 +84,7 @@ publicWrite: {
 },
 ```
 
-A [container field](/docs/content-engine/fields#container), such as `desk`, may be in `create.fields` only. Moving a record to another container is a staff edit.
+A [container field](/docs/content-engine/fields#container), such as `desk`, may be in `create.fields` only. To move a record later, use [`move`](/docs/content-engine/reference/admin#move).
 
 ## `delivery`
 
@@ -114,6 +114,8 @@ delivery: {
 | `seo.noIndexField`               | shared boolean field                                                                          |                           | `true` marks the page `noindex` and leaves it out of the sitemap                                                      |
 | `seo.openGraph.titleField`       | text field                                                                                    |                           | `og:title`                                                                                                            |
 | `seo.openGraph.descriptionField` | text, textarea or richText field                                                              |                           | `og:description`                                                                                                      |
+| `seo.openGraph.generateImage`    | `boolean`                                                                                     | `true`                    | Draws a [social card](/docs/content-engine/seo#social-images) for `og:image`. `false` uses `imageField` itself         |
+| `seo.openGraph.imageField`       | shared single file field                                                                      |                           | The `og:image` with `generateImage: false`                                                                            |
 | `sitemap`                        | `true` \| `{ changeFrequency, priority }`                                                     | off                       | Lists published URLs                                                                                                  |
 | `sitemap.changeFrequency`        | `"always"` \| `"hourly"` \| `"daily"` \| `"weekly"` \| `"monthly"` \| `"yearly"` \| `"never"` |                           |                                                                                                                       |
 | `sitemap.priority`               | `number`                                                                                      |                           | From 0 to 1 inclusive                                                                                                 |
