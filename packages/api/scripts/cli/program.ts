@@ -383,6 +383,11 @@ const registerGenerateCommands = (program: Command, run: Run) => {
     .description("Create a module with schemas, a service and CRUD routes")
     .argument("<name>", "module path for the resource, e.g. notes")
     .option("--kind <kind>", "what to generate: api or content")
+    .option("--preset <name>", "content starter: article, discussion, question, listing, review, resource, event, ticket, knowledge-base")
+    .option("--public", "mount published preset fields for reading")
+    .option("--with-ui", "add reusable list and detail components")
+    .option("--with-tests", "add a content contract test")
+    .option("--with-demo", "add a typed example record")
     .option(
       "--fields <fields>",
       "fields as name:type, e.g. title:string,pinned?:boolean",
