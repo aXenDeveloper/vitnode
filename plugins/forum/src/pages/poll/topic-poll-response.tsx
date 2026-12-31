@@ -16,7 +16,7 @@ import { useFormatter, useTranslations } from "use-intl";
 
 import type { ForumPollDescriptor, ForumPollViewer } from "@/polls/contract";
 
-import { pollLeaders } from "@/polls/contract";
+import { pollLeaders, pollQuestions } from "@/polls/contract";
 
 import { loginHref } from "../forum-links";
 
@@ -26,6 +26,8 @@ const BLOCK_ICONS = {
   no_permission: ProhibitIcon,
   not_published: EyeSlashIcon,
   sign_in: lineIcon(SignInIcon),
+  scheduled: ClockIcon,
+  ineligible: ProhibitIcon,
   topic_closed: PauseCircleIcon,
 } as const;
 
@@ -36,9 +38,13 @@ const VotingRules = ({ poll }: { poll: ForumPollDescriptor }) => {
   return (
     <>
       <span>
-        {poll.mode === "single"
-          ? t("rules.single")
-          : t("rules.multiple", { count: poll.maxChoices })}
+        {poll.ranked
+          ? t("rules.ranked")
+          : poll.additionalQuestions?.length
+            ? t("vote.complete")
+            : poll.mode === "single"
+              ? t("rules.single")
+              : t("rules.multiple", { count: poll.maxChoices })}
       </span>
       <span aria-hidden className="@max-2xs:hidden">
         ·
@@ -65,10 +71,10 @@ const VoterCount = ({ voters }: { voters: number }) => {
 
 /** The voters, and in a multiple choice poll everything they chose. */
 const PollTotals = ({
-  mode,
+  poll,
   results,
 }: {
-  mode: ForumPollDescriptor["mode"];
+  poll: ForumPollDescriptor;
   results: NonNullable<ForumPollViewer["results"]>;
 }) => {
   const t = useTranslations("@vitnode/forum.polls");
@@ -76,7 +82,9 @@ const PollTotals = ({
   return (
     <>
       <VoterCount voters={results.voters} />
-      {mode === "multiple" ? (
+      {!poll.ranked &&
+      !poll.additionalQuestions?.length &&
+      poll.mode === "multiple" ? (
         <span className="inline-flex items-center gap-1">
           <SlidingNumber
             className="text-foreground font-medium"
@@ -85,7 +93,9 @@ const PollTotals = ({
           {t("results.selections", { count: results.selections })}
         </span>
       ) : null}
-      {pollLeaders(results.options).length > 1 ? (
+      {!poll.ranked &&
+      !poll.additionalQuestions?.length &&
+      pollLeaders(results.options).length > 1 ? (
         <span>{t("results.tie")}</span>
       ) : null}
     </>
@@ -131,15 +141,26 @@ export const PollSummary = ({
   voting: boolean;
 }) => {
   const t = useTranslations("@vitnode/forum.polls");
+  const format = useFormatter();
 
   return (
     <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-5 @sm:gap-x-3">
       {voting ? (
         <VotingRules poll={poll} />
       ) : viewer.results ? (
-        <PollTotals mode={poll.mode} results={viewer.results} />
+        <PollTotals poll={poll} results={viewer.results} />
       ) : viewer.ballot ? (
         <span>{t("results.your_vote")}</span>
+      ) : null}
+      {poll.opensAt && viewer.voteBlock === "scheduled" ? (
+        <span>
+          {t("rules.opens", {
+            date: format.dateTime(new Date(poll.opensAt), {
+              dateStyle: "medium",
+              timeStyle: "short",
+            }),
+          })}
+        </span>
       ) : null}
       <PollDeadline poll={poll} />
     </div>
@@ -209,7 +230,22 @@ const unexplainedBlockOf = (
     ? null
     : voteBlock;
 
-/** The notes under the choices - hidden results, hints, why voting is blocked - beside the ballot's actions. */
+/** What there is to say under the choices: hidden results, a blocked vote, how to read the totals. */
+const pollNotesOf = (
+  poll: ForumPollDescriptor,
+  viewer: ForumPollViewer,
+  voting: boolean,
+) => ({
+  block: unexplainedBlockOf(poll, viewer),
+  empty: viewer.results?.voters === 0 && !voting,
+  multiple:
+    viewer.results !== null &&
+    !poll.ranked &&
+    pollQuestions(poll).some(({ mode }) => mode === "multiple"),
+  until: viewer.resultsHiddenUntil,
+});
+
+/** The notes under the choices, beside the ballot's actions. */
 export const PollResponse = ({
   children,
   poll,
@@ -222,12 +258,9 @@ export const PollResponse = ({
   voting: boolean;
 }) => {
   const t = useTranslations("@vitnode/forum.polls");
-  const until = viewer.resultsHiddenUntil;
-  const block = unexplainedBlockOf(poll, viewer);
-  const empty = viewer.results?.voters === 0 && !voting;
-  const multipleNote = viewer.results && poll.mode === "multiple";
-  if (!voting && !until && !empty && !block && !children && !multipleNote)
-    return null;
+  const notes = pollNotesOf(poll, viewer, voting);
+  const { block, empty, multiple, until } = notes;
+  if (!voting && !children && !Object.values(notes).some(Boolean)) return null;
 
   return (
     <div className="text-muted-foreground flex flex-wrap items-center justify-end gap-2 text-sm leading-relaxed @max-sm:flex-col @max-sm:items-stretch">
@@ -238,7 +271,7 @@ export const PollResponse = ({
         ) : null}
         {empty ? <span>{t("results.empty")}</span> : null}
         {block ? <PollBlockNote block={block} /> : null}
-        {multipleNote ? (
+        {multiple ? (
           <span className="text-pretty">{t("results.multiple_note")}</span>
         ) : null}
       </div>

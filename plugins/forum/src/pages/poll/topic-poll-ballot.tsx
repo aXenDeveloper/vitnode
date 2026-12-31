@@ -5,6 +5,7 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AutoHeight } from "@vitnode/core/components/ui/auto-height";
 import { Button } from "@vitnode/core/components/ui/button";
+import { Checkbox } from "@vitnode/core/components/ui/checkbox";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import React from "react";
 import { toast } from "sonner";
@@ -17,11 +18,16 @@ import type {
 } from "@/polls/contract";
 
 import { manifest } from "@/manifest.gen";
-import { readForumPollError, zodForumPollState } from "@/polls/contract";
+import {
+  pollQuestions,
+  readForumPollError,
+  zodForumPollState,
+} from "@/polls/contract";
+import { ballotOrder } from "@/polls/presentation";
 
 import type { useTopicPollState } from "./use-topic-poll-state";
 
-import { BallotChoices } from "./ballot-choices";
+import { BallotChoices, ballotReady } from "./ballot-choices";
 import { PollResponse } from "./topic-poll-response";
 
 /** A refused poll request, with the API's error code when it sent one. */
@@ -44,15 +50,18 @@ export const useBallot = ({
   query,
   queryKey,
   topicId,
+  userId,
 }: ReturnType<typeof useTopicPollState> & { topicId: number }) => {
   const t = useTranslations("@vitnode/forum.polls");
   const tErrors = useTranslations("@vitnode/forum.polls.errors");
   const queryClient = useQueryClient();
   const { data: state, refetch } = query;
+  const [consent, setConsent] = React.useState<string | null>(null);
+  const consentKey = [userId, poll?.id, poll?.version].join("/");
   const [picked, setPicked] = React.useState<number[]>([]);
   const [changing, setChanging] = React.useState(false);
   const [announcement, setAnnouncement] = React.useState("");
-  const ballotRef = React.useRef<HTMLFormElement>(null);
+  const ballotRef = React.useRef<HTMLDivElement>(null);
   // Voting, changing a vote and cancelling remove the button that was pressed.
   const refocusBallot = React.useRef(false);
 
@@ -69,6 +78,7 @@ export const useBallot = ({
           body: {
             expectedRevision: state.viewer?.ballot?.revision ?? 0,
             optionIds,
+            publicVoteConsent: consent === consentKey,
             pollVersion: state.poll.version,
           },
         },
@@ -95,6 +105,7 @@ export const useBallot = ({
       queryClient.setQueryData(queryKey, next);
       refocusBallot.current = true;
       setChanging(false);
+      setConsent(null);
       setPicked([]);
       const message = t("vote.saved");
       setAnnouncement(message);
@@ -119,8 +130,35 @@ export const useBallot = ({
     }
   }, [showForm]);
 
+  const orderedPoll = poll ? ballotOrder(poll, userId) : null;
+  const draft = new Set(picked);
+  const positions = new Set(orderedPoll?.options.map(option => option.id));
+  // An edit can remove a picked choice while the ballot is open.
+  const selected = !poll
+    ? []
+    : poll.ranked
+      ? [
+          ...picked.filter(id => positions.has(id)),
+          ...[...positions].filter(id => !draft.has(id)),
+        ]
+      : pollQuestions(poll).flatMap(group =>
+          group.options
+            .filter(option => draft.has(option.id))
+            .slice(0, group.maxChoices)
+            .map(option => option.id),
+        );
+
+  const ready =
+    !!poll &&
+    ballotReady(poll, selected) &&
+    (!poll.publicVotes || consent === consentKey);
+
   return {
     announcement,
+    orderedPoll,
+    consent: consent === consentKey,
+    setConsent: (checked: boolean) => setConsent(checked ? consentKey : null),
+    ready,
     cancelChange: () => {
       refocusBallot.current = true;
       setChanging(false);
@@ -129,10 +167,7 @@ export const useBallot = ({
     changing,
     ref: ballotRef,
     select: setPicked,
-    // An edit can remove a picked choice while the ballot is open.
-    selected: picked.filter(id =>
-      poll?.options.some(option => option.id === id),
-    ),
+    selected,
     showForm,
     startChange: () => {
       setPicked(viewer?.ballot?.optionIds ?? []);
@@ -165,7 +200,7 @@ export const ChangeVoteButton = ({ onClick }: { onClick: () => void }) => {
 
 /** Sends the ballot, or leaves a saved vote as it was. */
 const BallotActions = ({
-  ballot: { cancelChange, changing, selected, vote },
+  ballot: { cancelChange, changing, selected, vote, ready },
 }: {
   ballot: Ballot;
 }) => {
@@ -186,9 +221,12 @@ const BallotActions = ({
       ) : null}
       <Button
         className="min-w-28 pointer-coarse:min-h-11"
-        disabled={selected.length === 0}
+        disabled={!ready}
         isLoading={vote.isPending}
-        type="submit"
+        type="button"
+        onClick={() => {
+          vote.mutate(selected);
+        }}
       >
         <CheckCircleIcon aria-hidden weight="duotone" />
         {changing ? t("vote.save") : t("vote.submit")}
@@ -211,21 +249,13 @@ export const BallotForm = ({
   viewer: ForumPollViewer;
 }) => {
   const { select, selected, showForm, vote } = ballot;
+  const t = useTranslations("@vitnode/forum.polls");
 
   return (
     <div className="-m-1">
       <AutoHeight>
-        {/* A vote needs JavaScript: the choices are controlled and the ballot is private. */}
-        {/* react-doctor-disable-next-line react-doctor/no-prevent-default */}
-        <form
+        <div
           className="flex flex-col gap-3 p-1 outline-none"
-          onSubmit={event => {
-            event.preventDefault();
-            // On the edit page this form sits inside the topic's own.
-            event.stopPropagation();
-            if (showForm && selected.length && !vote.isPending)
-              vote.mutate(selected);
-          }}
           ref={ballot.ref}
           tabIndex={-1}
         >
@@ -233,15 +263,48 @@ export const BallotForm = ({
             ballotIds={viewer.ballot?.optionIds}
             onSelect={showForm ? select : undefined}
             pending={vote.isPending}
-            poll={poll}
+            poll={ballot.orderedPoll ?? poll}
             results={viewer.results}
             reveal={vote.isSuccess && !showForm}
             selected={selected}
           />
+          {poll.publicVotes && showForm ? (
+            <label className="flex items-start gap-2 text-sm">
+              <Checkbox
+                checked={ballot.consent}
+                onCheckedChange={ballot.setConsent}
+              />
+              {t("vote.consent")}
+            </label>
+          ) : null}
+          {poll.publicVotes &&
+          viewer.results &&
+          viewer.publicChoices?.length ? (
+            <details className="text-sm">
+              <summary className="cursor-pointer font-medium">
+                {t("results.public_votes")}
+              </summary>
+              {pollQuestions(poll).map(group => (
+                <div key={group.options[0].id} className="mt-2 wrap-anywhere">
+                  <strong>{group.question}</strong>
+                  {group.options.map(option => {
+                    const names = viewer.publicChoices
+                      ?.filter(row => row.optionId === option.id)
+                      .map(row => row.name);
+                    return names?.length ? (
+                      <p key={option.id}>
+                        {option.label} — {names.join(", ")}
+                      </p>
+                    ) : null;
+                  })}
+                </div>
+              ))}
+            </details>
+          ) : null}
           <PollResponse poll={poll} viewer={viewer} voting={showForm}>
             {showForm ? <BallotActions ballot={ballot} /> : action}
           </PollResponse>
-        </form>
+        </div>
       </AutoHeight>
     </div>
   );

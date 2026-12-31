@@ -24,6 +24,7 @@ export const PollRules = ({
   closesAt,
   maxChoices,
   mode,
+  perQuestion = false,
   results,
 }: {
   allowVoteChange: boolean;
@@ -31,6 +32,8 @@ export const PollRules = ({
   closesAt: null | string;
   maxChoices: number;
   mode: ForumPollMode;
+  /** The choice limit is shown beside each question, or a ranking has none. */
+  perQuestion?: boolean;
   results: ForumPollResults;
 }) => {
   const t = useTranslations("@vitnode/forum.polls.rules");
@@ -41,12 +44,18 @@ export const PollRules = ({
       timeStyle: "short",
     });
   const items = [
-    {
-      icon: mode === "single" ? RadioButtonIcon : CheckSquareIcon,
-      id: "mode",
-      text:
-        mode === "single" ? t("single") : t("multiple", { count: maxChoices }),
-    },
+    ...(perQuestion
+      ? []
+      : [
+          {
+            icon: mode === "single" ? RadioButtonIcon : CheckSquareIcon,
+            id: "mode",
+            text:
+              mode === "single"
+                ? t("single")
+                : t("multiple", { count: maxChoices }),
+          },
+        ]),
     {
       icon: EyeIcon,
       id: "results",

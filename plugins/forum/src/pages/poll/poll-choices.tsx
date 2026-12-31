@@ -22,13 +22,14 @@ import { CSS } from "@dnd-kit/utilities";
 import {
   ArrowDownIcon,
   ArrowUpIcon,
+  CircleIcon,
   DotsSixVerticalIcon,
   PlusIcon,
+  SquareIcon,
   XIcon,
 } from "@phosphor-icons/react/ssr";
 import { MotionFeatures } from "@vitnode/core/components/motion-features";
 import { Button } from "@vitnode/core/components/ui/button";
-import { SlidingNumber } from "@vitnode/core/components/ui/sliding-number";
 import { cn } from "cn";
 import { AnimatePresence, useIsPresent, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
@@ -46,7 +47,11 @@ import {
 import { FieldProblem } from "./poll-field-problem";
 
 type Choices = PollDraft["options"];
-const { optionsMin, optionsMax, optionMax } = FORUM_POLL_LIMITS;
+const { optionsMin, optionMax } = FORUM_POLL_LIMITS;
+
+// Out of the way until the row is in use; always there for touch.
+const rowActionClassName =
+  "text-muted-foreground hover:text-foreground focus-visible:ring-ring grid size-8 shrink-0 place-items-center rounded-md outline-none transition-[color,opacity] duration-150 focus-visible:ring-2 pointer-coarse:h-11 pointer-coarse:w-9 pointer-fine:opacity-0 pointer-fine:group-focus-within/choice:opacity-100 pointer-fine:group-hover/choice:opacity-100 pointer-fine:aria-expanded:opacity-100";
 
 const ChoiceRow = ({
   option,
@@ -58,6 +63,7 @@ const ChoiceRow = ({
   change,
   advance,
   inputRef,
+  marker,
 }: {
   advance: () => void;
   change: (label: string) => void;
@@ -65,6 +71,8 @@ const ChoiceRow = ({
   error?: string;
   index: number;
   inputRef: React.Ref<HTMLInputElement>;
+  /** What a voter sees before the choice: a circle, a box or its place. */
+  marker: React.ReactNode;
   move: (to: number) => void;
   option: Choices[number];
   remove: () => void;
@@ -135,20 +143,56 @@ const ChoiceRow = ({
         <div className="p-1">
           <div
             className={cn(
-              "bg-card text-card-foreground border-input focus-within:border-ring focus-within:ring-ring/25 flex min-w-0 items-center rounded-lg border transition-[scale] duration-150 ease-out focus-within:ring-2 motion-reduce:transition-none",
+              "bg-card text-card-foreground border-input focus-within:border-ring focus-within:ring-ring/25 group/choice flex min-w-0 items-center gap-2.5 rounded-lg border ps-3 pe-1 transition-[scale] duration-150 ease-out focus-within:ring-2 motion-reduce:transition-none",
               error && "border-destructive",
               isDragging
                 ? "border-primary shadow-md motion-safe:scale-[1.008]"
                 : "dark:bg-input/30",
             )}
           >
+            <span
+              aria-hidden
+              className="text-muted-foreground grid size-5 shrink-0 place-items-center text-sm font-medium tabular-nums [&_svg]:size-5"
+            >
+              {marker}
+            </span>
+            <input
+              aria-describedby={error ? `${id}-error` : undefined}
+              aria-invalid={!!error}
+              aria-label={t("item", { index: index + 1 })}
+              autoComplete="off"
+              className="placeholder:text-muted-foreground h-11 min-w-0 flex-1 scroll-mt-24 scroll-mb-28 truncate bg-transparent text-base outline-none pointer-fine:text-sm"
+              enterKeyHint="next"
+              maxLength={optionMax}
+              onChange={event => change(event.target.value)}
+              onKeyDown={event => {
+                if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  advance();
+                }
+                if (
+                  event.key === "Backspace" &&
+                  option.label === "" &&
+                  count > optionsMin
+                ) {
+                  event.preventDefault();
+                  remove();
+                }
+              }}
+              placeholder={t("placeholder", { index: index + 1 })}
+              ref={inputRef}
+              value={option.label}
+            />
             <button
               {...attributes}
               {...listeners}
               aria-controls={`${id}-moves`}
               aria-expanded={expanded}
               aria-label={t("move", { label })}
-              className="text-muted-foreground hover:text-foreground focus-visible:ring-ring grid size-11 shrink-0 cursor-grab touch-none place-items-center rounded-lg outline-none select-none focus-visible:ring-2 active:cursor-grabbing"
+              className={cn(
+                rowActionClassName,
+                "cursor-grab touch-none select-none active:cursor-grabbing",
+              )}
               onClick={() => toggle(!expanded)}
               onKeyDown={event => {
                 if (
@@ -174,38 +218,19 @@ const ChoiceRow = ({
             >
               <DotsSixVerticalIcon
                 aria-hidden
-                className="size-5 [&_path[opacity]]:hidden"
+                className="size-4.5 [&_path[opacity]]:hidden"
               />
             </button>
-            <input
-              aria-describedby={error ? `${id}-error` : undefined}
-              aria-invalid={!!error}
-              aria-label={t("item", { index: index + 1 })}
-              autoComplete="off"
-              className="placeholder:text-muted-foreground h-11 min-w-0 flex-1 scroll-mt-24 bg-transparent text-base outline-none pointer-fine:text-sm"
-              maxLength={optionMax}
-              onChange={event => change(event.target.value)}
-              onKeyDown={event => {
-                if (event.key === "Enter" && !event.nativeEvent.isComposing) {
-                  event.preventDefault();
-                  advance();
-                }
-              }}
-              placeholder={t("placeholder", { index: index + 1 })}
-              ref={inputRef}
-              value={option.label}
-            />
-            <Button
-              aria-label={t("remove", { label })}
-              className="text-muted-foreground hover:text-destructive size-11"
-              disabled={count <= optionsMin}
-              onClick={remove}
-              size="icon"
-              type="button"
-              variant="ghost"
-            >
-              <XIcon aria-hidden />
-            </Button>
+            {count > optionsMin ? (
+              <button
+                aria-label={t("remove", { label })}
+                className={cn(rowActionClassName, "cursor-pointer")}
+                onClick={remove}
+                type="button"
+              >
+                <XIcon aria-hidden className="size-4" />
+              </button>
+            ) : null}
           </div>
           <FoldReveal open={expanded}>
             <div
@@ -249,13 +274,20 @@ const ChoiceRow = ({
 
 /** Keep choice identity, text and focus together across drops, button moves and edits. */
 export const PollChoices = ({
+  optionsMax = FORUM_POLL_LIMITS.optionsMax,
   options,
   errors,
   onChange,
+  end,
+  marker,
 }: {
+  /** Shown at the end of the "Add choice" line. */
+  end?: React.ReactNode;
   errors: PollDraftErrors;
+  marker: "multiple" | "ranked" | "single";
   onChange: (options: Choices) => void;
   options: Choices;
+  optionsMax?: number;
 }) => {
   const t = useTranslations("@vitnode/forum.polls.editor.options");
   const id = React.useId();
@@ -302,17 +334,8 @@ export const PollChoices = ({
   const position = (key: number | string) =>
     options.findIndex(option => option.key === key);
   return (
-    <fieldset className="flex min-w-0 flex-col gap-2">
+    <fieldset className="flex min-w-0 flex-col">
       <legend className="sr-only">{t("label")}</legend>
-      <div className="flex items-center justify-between gap-2 text-sm leading-5">
-        <span aria-hidden className="font-medium">
-          {t("label")}
-        </span>
-        <span className="text-muted-foreground inline-flex items-center gap-1">
-          <SlidingNumber value={options.length} />
-          {t("count", { max: optionsMax })}
-        </span>
-      </div>
       <MotionFeatures>
         <DndContext
           accessibility={{
@@ -368,6 +391,15 @@ export const PollChoices = ({
                       else inputs.current.delete(option.key);
                     }}
                     key={option.key}
+                    marker={
+                      marker === "ranked" ? (
+                        index + 1
+                      ) : marker === "multiple" ? (
+                        <SquareIcon />
+                      ) : (
+                        <CircleIcon />
+                      )
+                    }
                     move={to => move(index, to)}
                     option={option}
                     remove={() => remove(index)}
@@ -378,24 +410,24 @@ export const PollChoices = ({
           </SortableContext>
         </DndContext>
       </MotionFeatures>
-      <Button
-        className="text-primary self-start px-1 pointer-coarse:h-11"
-        disabled={options.length >= optionsMax}
-        onClick={add}
-        size="sm"
-        type="button"
-        variant="ghost"
-      >
-        <PlusIcon aria-hidden />
-        {t("add")}
-      </Button>
+      <div className="flex min-h-11 items-center justify-between gap-2">
+        <button
+          className="text-muted-foreground hover:text-foreground focus-visible:ring-ring disabled:hover:text-muted-foreground flex h-11 cursor-pointer items-center gap-2.5 rounded-lg ps-3.25 pe-3 text-sm transition-colors duration-150 outline-none focus-visible:ring-2 disabled:cursor-default pointer-coarse:text-base"
+          disabled={options.length >= optionsMax}
+          onClick={add}
+          type="button"
+        >
+          <PlusIcon aria-hidden className="size-5 p-0.5" />
+          {options.length >= optionsMax
+            ? t("full", { max: optionsMax })
+            : t("add")}
+        </button>
+        {end}
+      </div>
       <span className="sr-only" role="status">
         {announcement}
       </span>
-      <FieldProblem
-        id={`${id}-error`}
-        message={errors.options ?? errors.poll}
-      />
+      <FieldProblem id={`${id}-error`} message={errors.options} />
     </fieldset>
   );
 };

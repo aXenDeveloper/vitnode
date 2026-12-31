@@ -30,6 +30,34 @@ export const forumContainers = defineContentContainer({
     // Whether members may add a poll to a new topic here. On for every forum,
     // those saved before the setting too; see `forumPollSettingsOf`.
     polls: field.boolean({ defaultValue: true }),
+    pollMinimumDays: field.number({
+      integer: true,
+      min: 0,
+      max: 3650,
+      defaultValue: 0,
+      visibleWhen: { equals: true, field: "polls" },
+    }),
+    pollMinimumPosts: field.number({
+      integer: true,
+      min: 0,
+      max: 1000,
+      defaultValue: 0,
+      visibleWhen: { equals: true, field: "polls" },
+    }),
+    pollQuestionsMax: field.number({
+      integer: true,
+      min: 1,
+      max: 5,
+      defaultValue: 5,
+      visibleWhen: { equals: true, field: "polls" },
+    }),
+    pollOptionsMax: field.number({
+      integer: true,
+      min: 2,
+      max: 10,
+      defaultValue: 10,
+      visibleWhen: { equals: true, field: "polls" },
+    }),
     // Lets a poll here show results to readers who have not voted. Off: an
     // "always" poll shows them after voting.
     pollResultsBeforeVote: field.boolean({
@@ -66,6 +94,10 @@ export const forumContainers = defineContentContainer({
       "color",
       "polls",
       "pollResultsBeforeVote",
+      "pollMinimumDays",
+      "pollMinimumPosts",
+      "pollQuestionsMax",
+      "pollOptionsMax",
       "redirectUrl",
     ],
   },

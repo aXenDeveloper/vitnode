@@ -135,7 +135,54 @@ export const ReviewProposalButtons = ({
   );
 };
 
-/** Closes the poll for good, once confirmed. */
+const ReopenPollButton = ({
+  busy,
+  run,
+  topicId,
+  version,
+}: PollActionProps & { version: number }) => {
+  const t = useTranslations("@vitnode/forum.polls.manage.reopen");
+
+  return (
+    <ConfirmActionAlertDialog
+      description={t("desc")}
+      icon={<LockSimpleIcon aria-hidden weight="duotone" />}
+      onSubmit={async ({ onClose }) => {
+        await run(
+          "reopen",
+          async () =>
+            await fetcher({
+              plugin: manifest.id,
+              module: "forum",
+              method: "post",
+              path: "/topics/{id}/poll/reopen",
+              args: {
+                params: { id: topicId },
+                body: { expectedVersion: version },
+              },
+            }),
+          { desc: t("done_desc"), title: t("done") },
+        );
+        onClose();
+      }}
+      submitVariant="default"
+      textSubmit={t("confirm")}
+      title={t("title")}
+    >
+      <Button
+        type="button"
+        disabled={busy !== null}
+        size="sm"
+        variant="outline"
+      >
+        <LockSimpleIcon aria-hidden weight="duotone" />
+        {t("action")}
+      </Button>
+    </ConfirmActionAlertDialog>
+  );
+};
+
+/** Closes the poll once confirmed. */
 const ClosePollButton = ({ busy, run, topicId }: PollActionProps) => {
   const t = useTranslations("@vitnode/forum.polls.manage.close");
 
@@ -266,7 +313,7 @@ const RemovePollButton = ({ busy, run, topicId }: PollActionProps) => {
 export const PollActions = ({
   onEdit,
   poll,
-  viewer: { canClose, canEdit, canModerate, suppressed },
+  viewer: { canClose, canEdit, canModerate, held, suppressed },
   ...actionProps
 }: PollActionProps & {
   onEdit: () => void;
@@ -290,6 +337,9 @@ export const PollActions = ({
           </Button>
         ) : null}
         {canClose ? <ClosePollButton {...actionProps} /> : null}
+        {canModerate && poll.closedAt && !held ? (
+          <ReopenPollButton version={poll.version} {...actionProps} />
+        ) : null}
         {canModerate ? (
           <SuppressPollButton suppressed={suppressed} {...actionProps} />
         ) : null}

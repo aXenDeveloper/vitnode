@@ -114,6 +114,7 @@ export interface DemoAnswer {
 
 /** A poll started with the topic, and the members who vote in it. */
 export interface DemoPoll {
+  followUp?: { question: string; options: string[] };
   allowVoteChange?: boolean;
   /** Days from now it closes; a real deadline, never backdated. Unset: none. */
   closesInDays?: number;
@@ -643,18 +644,22 @@ Za miesiąc powtarzamy. Napisz w odpowiedzi, która sobota ci pasuje i czy chces
       { action: "unpin", after: "end" },
     ],
     daysAgo: 4,
-    text: `Same place, first Saturday of next month, from 10:00. This time you pick the tasting.
+    text: `Same place, first weekend of next month, from 10:00. This time you pick the tasting and tell us whether Saturday or Sunday works better.
 
 Vote for up to **two**. You can change your vote until the poll closes, and we will plan around the winners.`,
     translation: {
       locale: "pl",
       title: "Następne spotkanie: co degustujemy?",
-      text: `To samo miejsce, pierwsza sobota przyszłego miesiąca, od 10:00. Tym razem to wy wybieracie, co degustujemy.
+      text: `To samo miejsce, pierwszy weekend przyszłego miesiąca, od 10:00. Wybierzcie, co degustujemy, i dajcie znać, czy bardziej pasuje wam sobota, czy niedziela.
 
 Możesz zagłosować na najwyżej **dwie** opcje. Głos da się zmienić do końca ankiety, a plan ułożymy pod zwycięzców.`,
     },
     poll: {
       question: "What should we taste at the next meetup?",
+      followUp: {
+        question: "Which day works best for you?",
+        options: ["Saturday", "Sunday", "Either day"],
+      },
       options: [
         "Blind espresso round two",
         "Light roast pour-over flight",

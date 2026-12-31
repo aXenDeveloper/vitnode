@@ -1,35 +1,37 @@
-import {
-  CaretDownIcon,
-  CheckSquareIcon,
-  RadioButtonIcon,
-  SlidersHorizontalIcon,
-} from "@phosphor-icons/react/ssr";
-import { Input } from "@vitnode/core/components/ui/input";
-import { Label } from "@vitnode/core/components/ui/label";
-import {
-  NativeSelect,
-  NativeSelectOption,
-} from "@vitnode/core/components/ui/native-select";
-import { SlidingNumber } from "@vitnode/core/components/ui/sliding-number";
-import { Switch } from "@vitnode/core/components/ui/switch";
-import { Textarea } from "@vitnode/core/components/ui/textarea";
+import { GearSixIcon, PlusIcon } from "@phosphor-icons/react/ssr";
+import { lazyDrawer } from "@vitnode/core/components/lazy-drawer";
+import { MotionFeatures } from "@vitnode/core/components/motion-features";
+import { Button } from "@vitnode/core/components/ui/button";
 import { cn } from "cn";
+import { AnimatePresence, useIsPresent } from "motion/react";
+import * as m from "motion/react-m";
 import React from "react";
+import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
+import { FORUM_POLL_LIMITS } from "@/polls/contract";
+
 import {
-  FORUM_POLL_LIMITS,
-  FORUM_POLL_RESULTS,
-  type ForumPollResults,
-} from "@/polls/contract";
-
-import type { PollDraft, PollDraftErrors } from "./poll-draft";
-
-import { FoldReveal } from "../fold-reveal";
-import { PollChoices } from "./poll-choices";
+  draftQuestions,
+  emptyQuestion,
+  patchQuestion,
+  type PollDraft,
+  type PollDraftErrors,
+  questionErrors,
+  questionOf,
+  withQuestions,
+} from "./poll-draft";
 import { FieldProblem } from "./poll-field-problem";
+import { PollQuestionEditor } from "./poll-question";
+import { usePollDate } from "./use-poll-date";
+
+const { Drawer: PollSettings, prepare: prepareSettings } = lazyDrawer(
+  async () => (await import("./poll-settings")).PollSettings,
+);
 
 interface PollEditorProps {
+  questionsMax?: number;
+  optionsMax?: number;
   /** Offer Always only where this forum allows results before a vote. */
   allowResultsBeforeVote?: boolean;
   errors?: PollDraftErrors;
@@ -38,11 +40,63 @@ interface PollEditorProps {
   value: PollDraft;
 }
 
-// One object for every render: `revealErrors` runs again when it changes.
+const QuestionReveal = ({ children }: { children: React.ReactNode }) => {
+  const present = useIsPresent();
+  return (
+    <m.div
+      className={cn(
+        "-mx-2 grid grid-cols-1 overflow-clip px-2 motion-safe:transition-[grid-template-rows] motion-safe:starting:grid-rows-[0fr]",
+        present
+          ? "grid-rows-[1fr] duration-200 ease-out"
+          : "grid-rows-[0fr] duration-150 ease-in-out",
+      )}
+      inert={!present}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.22, ease: "easeOut" }}
+      exit={{ opacity: 0, transition: { duration: 0.16, ease: "easeInOut" } }}
+    >
+      <div className="-mx-2 min-h-0 min-w-0 overflow-clip px-2">{children}</div>
+    </m.div>
+  );
+};
+
+/** The settings that differ from a new poll's, in a few words. */
+const SettingsSummary = ({ value }: { value: PollDraft }) => {
+  const t = useTranslations("@vitnode/forum.polls");
+  const format = usePollDate();
+  const closes = value.hasDeadline ? format(value.closesAt) : null;
+  const opens = value.opensAt ? format(value.opensAt) : null;
+  const parts = [
+    opens && t("rules.opens", { date: opens }),
+    closes && t("rules.closes", { date: closes }),
+    value.results !== "after_vote" && t(`editor.summary.${value.results}`),
+    value.allowVoteChange && t("editor.summary.change"),
+    value.publicVotes && t("rules.public_votes"),
+    value.shuffle && t("rules.shuffled"),
+  ].filter(Boolean);
+  if (parts.length === 0) return null;
+
+  return (
+    <p className="text-muted-foreground text-sm leading-relaxed">
+      {parts.join(" · ")}
+    </p>
+  );
+};
+
 const NO_ERRORS: PollDraftErrors = {};
+const SETTINGS_ERRORS = [
+  "title",
+  "description",
+  "opensAt",
+  "closesAt",
+  "results",
+] as const;
 
 /** A controlled poll draft shared by the composer and both editing surfaces. */
 export const PollEditor = ({
+  questionsMax = FORUM_POLL_LIMITS.questionsMax,
+  optionsMax = FORUM_POLL_LIMITS.optionsMax,
   allowResultsBeforeVote = true,
   errors = NO_ERRORS,
   value,
@@ -51,243 +105,188 @@ export const PollEditor = ({
 }: PollEditorProps) => {
   const t = useTranslations("@vitnode/forum.polls.editor");
   const id = React.useId();
+  const questions = draftQuestions(value);
+  const count = questions.length;
+  const keys = questions.map(({ key }, index) => key ?? String(index));
 
-  const [expanded, setOpen] = React.useState(false);
-  const multi = value.mode === "multiple";
-  // From 2 up to every choice.
-  const maxChoiceCounts = Array.from(
-    { length: value.options.length - 1 },
-    (_, i) => i + 2,
-  );
-  const set = (patch: Partial<PollDraft>) => onChange({ ...value, ...patch });
-  // On submission an invalid setting may be inside the folded panel.
-  const revealErrors = React.useCallback(
+  const list = React.useRef<HTMLDivElement>(null);
+  const addButton = React.useRef<HTMLButtonElement>(null);
+  const [folded, setFolded] = React.useState<ReadonlySet<string>>(new Set());
+  // `null` until first opened, so the settings load on request.
+  const [settings, setSettings] = React.useState<boolean | null>(null);
+  const [shownErrors, setShownErrors] = React.useState(NO_ERRORS);
+  // A refused poll opens whatever hides one of its problems.
+  if (shownErrors !== errors) {
+    setShownErrors(errors);
+    const wrong = new Set(
+      keys.filter(
+        (_, index) => Object.keys(questionErrors(errors, index)).length > 0,
+      ),
+    );
+    if ([...folded].some(key => wrong.has(key))) {
+      setFolded(new Set([...folded].filter(key => !wrong.has(key))));
+    }
+    if (wrong.size === 0 && SETTINGS_ERRORS.some(key => errors[key])) {
+      setSettings(true);
+    }
+  }
+  const focusError = React.useCallback(
     (node: HTMLDivElement | null) => {
       if (!node || !Object.keys(errors).length) return;
-      if (errors.closesAt || errors.maxChoices || errors.results) setOpen(true);
       const frame = requestAnimationFrame(() =>
         node.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
       );
-      return () => cancelAnimationFrame(frame);
+      return () => {
+        cancelAnimationFrame(frame);
+      };
     },
     [errors],
   );
+
+  // Undo puts the question back into the poll as it is by then.
+  const latest = React.useRef({ onChange, value });
+  const undoToast = React.useRef<null | number | string>(null);
+  React.useEffect(() => {
+    latest.current = { onChange, value };
+  });
+  React.useEffect(
+    () => () => {
+      if (undoToast.current !== null) toast.dismiss(undoToast.current);
+    },
+    [],
+  );
+
+  const add = () => {
+    onChange(
+      withQuestions(value, [...questions.map(questionOf), emptyQuestion()]),
+    );
+    requestAnimationFrame(() => {
+      const fields = list.current?.querySelectorAll<HTMLElement>(
+        "[data-poll-question]",
+      );
+      fields?.[fields.length - 1]?.focus();
+    });
+  };
+
+  const remove = (index: number) => {
+    const gone = questionOf(questions[index]);
+    onChange(
+      withQuestions(
+        value,
+        questions.filter((_, at) => at !== index).map(questionOf),
+      ),
+    );
+    requestAnimationFrame(() => addButton.current?.focus());
+    if (!gone.question.trim() && !gone.options.some(o => o.label.trim())) {
+      return;
+    }
+    undoToast.current = toast(t("removed"), {
+      action: {
+        label: t("undo"),
+        onClick: () => {
+          const now = latest.current;
+          const next = draftQuestions(now.value).map(questionOf);
+          if (next.length >= questionsMax) return;
+          next.splice(index, 0, gone);
+          now.onChange(withQuestions({ ...now.value, ranked: false }, next));
+        },
+      },
+      description:
+        gone.question.trim() || t("question_number", { index: index + 1 }),
+    });
+  };
+
   return (
-    <div className="@container flex min-w-0 flex-col gap-5" ref={revealErrors}>
-      <div className="flex flex-col gap-2">
-        <Label className="leading-5" htmlFor={`${id}-question`}>
-          {t("question.label")}
-        </Label>
-        <Textarea
-          aria-describedby={
-            errors.question ? `${id}-question-error` : undefined
-          }
-          aria-invalid={!!errors.question}
-          autoComplete="off"
-          className="min-h-11 resize-none scroll-mt-24 rounded-lg px-3 py-2.5 leading-relaxed"
-          id={`${id}-question`}
-          maxLength={FORUM_POLL_LIMITS.questionMax}
-          onChange={event => set({ question: event.target.value })}
-          placeholder={t("question.placeholder")}
-          ref={questionRef}
-          rows={1}
-          value={value.question}
-        />
-        <FieldProblem id={`${id}-question-error`} message={errors.question} />
-      </div>
-      <PollChoices
-        errors={errors}
-        onChange={options =>
-          set({
-            options,
-            maxChoices: Math.min(value.maxChoices, options.length),
-          })
-        }
-        options={value.options}
-      />
-      <div className="border-border border-t pt-2">
-        <button
-          aria-controls={`${id}-settings`}
-          aria-expanded={expanded}
-          className="focus-visible:ring-ring hover:text-primary flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-md text-start text-sm font-medium transition-colors outline-none focus-visible:ring-2"
-          onClick={() => setOpen(!expanded)}
-          type="button"
-        >
-          <SlidersHorizontalIcon
-            aria-hidden
-            className="size-4 shrink-0"
-            weight="duotone"
-          />
-          <span className="flex-1">{t("settings")}</span>
-          <span className="text-muted-foreground hidden items-center gap-1 font-normal @lg:inline-flex">
-            {multi ? (
-              <>
-                {t("max.prefix")} <SlidingNumber value={value.maxChoices} />
-              </>
-            ) : (
-              t("mode.summary")
-            )}
-            <span aria-hidden>·</span>
-            {t(`summary.${value.results}`)}
-          </span>
-          <CaretDownIcon
-            aria-hidden
-            className={cn(
-              "ease-fluid size-4 shrink-0 motion-safe:transition-transform motion-safe:duration-(--motion-collapse)",
-              expanded && "rotate-180",
-            )}
-          />
-        </button>
-        <div
-          aria-hidden={!expanded}
-          className={cn(
-            "ease-fluid grid transition-[grid-template-rows,opacity] duration-(--motion-collapse) motion-reduce:transition-opacity",
-            expanded
-              ? "grid-rows-[1fr] opacity-100"
-              : "grid-rows-[0fr] opacity-0",
-          )}
-          id={`${id}-settings`}
-          inert={!expanded}
-        >
-          <div className="min-h-0 overflow-clip">
-            <div className="flex flex-col gap-4 px-1 pt-3 pb-1">
-              <div className="flex flex-col gap-2">
-                <span className="text-sm font-medium" id={`${id}-mode`}>
-                  {t("mode.label")}
-                </span>
-                <div
-                  aria-labelledby={`${id}-mode`}
-                  className="bg-muted text-muted-foreground grid grid-cols-2 gap-1 rounded-lg p-1"
-                  role="group"
-                >
-                  {(["single", "multiple"] as const).map(mode => {
-                    const Icon =
-                      mode === "single" ? RadioButtonIcon : CheckSquareIcon;
-                    return (
-                      <button
-                        aria-pressed={value.mode === mode}
-                        className="aria-pressed:bg-card aria-pressed:text-card-foreground focus-visible:ring-ring hover:text-foreground flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-md px-1 text-sm font-medium transition-[color,background-color] duration-150 outline-none focus-visible:ring-2 aria-pressed:shadow-xs pointer-coarse:min-h-11"
-                        key={mode}
-                        onClick={() => set({ mode })}
-                        type="button"
-                      >
-                        <Icon
-                          aria-hidden
-                          className="size-4 shrink-0"
-                          weight="duotone"
-                        />
-                        {t(`mode.${mode}`)}
-                      </button>
-                    );
-                  })}
-                </div>
-                <FoldReveal open={multi}>
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                    <Label htmlFor={`${id}-max`}>{t("max.label")}</Label>
-                    <NativeSelect
-                      aria-describedby={
-                        errors.maxChoices ? `${id}-max-error` : undefined
-                      }
-                      aria-invalid={!!errors.maxChoices}
-                      id={`${id}-max`}
-                      onChange={event =>
-                        set({ maxChoices: Number(event.target.value) })
-                      }
-                      value={value.maxChoices}
-                    >
-                      {maxChoiceCounts.map(count => (
-                        <NativeSelectOption key={count} value={count}>
-                          {t("max.option", { count })}
-                        </NativeSelectOption>
-                      ))}
-                    </NativeSelect>
-                  </div>
-                  <FieldProblem
-                    id={`${id}-max-error`}
-                    message={errors.maxChoices}
-                  />
-                </FoldReveal>
-              </div>
-              <div className="flex flex-col gap-2">
-                <Label htmlFor={`${id}-results`}>{t("results.label")}</Label>
-                <NativeSelect
-                  aria-describedby={
-                    errors.results ? `${id}-results-error` : undefined
-                  }
-                  aria-invalid={!!errors.results}
-                  className="w-full"
-                  id={`${id}-results`}
-                  onChange={event =>
-                    set({ results: event.target.value as ForumPollResults })
-                  }
-                  value={value.results}
-                >
-                  {FORUM_POLL_RESULTS.filter(
-                    result => allowResultsBeforeVote || result !== "always",
-                  ).map(result => (
-                    <NativeSelectOption key={result} value={result}>
-                      {t(`results.${result}`)}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
-                <FieldProblem
-                  id={`${id}-results-error`}
-                  message={errors.results}
-                />
-              </div>
-              <div>
-                <Label className="flex min-h-11 cursor-pointer justify-between gap-4 font-normal">
-                  {t("change.label")}
-                  <Switch
-                    checked={value.allowVoteChange}
-                    onCheckedChange={allowVoteChange =>
-                      set({ allowVoteChange })
-                    }
-                  />
-                </Label>
-                <Label className="flex min-h-11 cursor-pointer justify-between gap-4 font-normal">
-                  {t("deadline.label")}
-                  <Switch
-                    checked={value.hasDeadline}
-                    onCheckedChange={hasDeadline => {
-                      set({ hasDeadline });
-                    }}
-                  />
-                </Label>
-                <FoldReveal
-                  className="flex min-w-0 flex-col gap-2 p-1"
-                  open={value.hasDeadline}
-                >
-                  <Label htmlFor={`${id}-deadline`}>
-                    {t("deadline.input")}
-                  </Label>
-                  <Input
-                    aria-describedby={`${id}-zone ${id}-deadline-error`}
-                    aria-invalid={!!errors.closesAt}
-                    className="h-11 max-w-full scroll-mb-28"
-                    id={`${id}-deadline`}
-                    onChange={event => set({ closesAt: event.target.value })}
-                    type="datetime-local"
-                    value={value.closesAt}
-                  />
-                  <p
-                    className="text-muted-foreground text-sm leading-relaxed"
-                    id={`${id}-zone`}
+    <div className="@container flex min-w-0 flex-col gap-4" ref={focusError}>
+      <FieldProblem id={`${id}-poll-error`} message={errors.poll} />
+      <div className="min-w-0" ref={list}>
+        <MotionFeatures>
+          <AnimatePresence initial={false}>
+            {questions.map((question, index) => {
+              const key = keys[index];
+
+              return (
+                <QuestionReveal key={key}>
+                  <div
+                    className={cn(
+                      index > 0 && "border-t pt-2",
+                      count > 1 && "pb-2",
+                    )}
                   >
-                    {t("deadline.zone", {
-                      zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-                    })}
-                  </p>
-                  <FieldProblem
-                    id={`${id}-deadline-error`}
-                    message={errors.closesAt}
-                  />
-                </FoldReveal>
-              </div>
-            </div>
-          </div>
-        </div>
+                    <PollQuestionEditor
+                      count={count}
+                      errors={questionErrors(errors, index)}
+                      index={index}
+                      onChange={patch => {
+                        onChange(patchQuestion(value, index, patch));
+                      }}
+                      onRemove={() => {
+                        remove(index);
+                      }}
+                      onToggle={() => {
+                        const next = new Set(folded);
+                        if (!next.delete(key)) next.add(key);
+                        setFolded(next);
+                      }}
+                      open={count === 1 || !folded.has(key)}
+                      optionsMax={optionsMax}
+                      question={question}
+                      questionRef={index === 0 ? questionRef : undefined}
+                      ranked={index === 0 && !!value.ranked}
+                    />
+                  </div>
+                </QuestionReveal>
+              );
+            })}
+          </AnimatePresence>
+        </MotionFeatures>
       </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {/* A ranking is one question. */}
+        {value.ranked ? null : (
+          <Button
+            className="pointer-coarse:h-11"
+            disabled={count >= questionsMax}
+            onClick={add}
+            ref={addButton}
+            type="button"
+            variant="outline"
+          >
+            <PlusIcon aria-hidden />
+            {count >= questionsMax
+              ? t("question_count", { count, max: questionsMax })
+              : t("add_question")}
+          </Button>
+        )}
+        <Button
+          aria-haspopup="dialog"
+          className="text-muted-foreground hover:text-foreground ms-auto -me-2 px-2 has-[>svg]:px-2 pointer-coarse:h-11"
+          onClick={() => {
+            setSettings(true);
+          }}
+          onFocus={prepareSettings}
+          onPointerDown={prepareSettings}
+          onPointerEnter={prepareSettings}
+          type="button"
+          variant="ghost"
+        >
+          <GearSixIcon aria-hidden weight="duotone" />
+          {t("settings.action")}
+        </Button>
+      </div>
+      <SettingsSummary value={value} />
+      {settings === null ? null : (
+        <PollSettings
+          allowResultsBeforeVote={allowResultsBeforeVote}
+          errors={errors}
+          onChange={patch => {
+            onChange({ ...value, ...patch });
+          }}
+          onOpenChange={setSettings}
+          open={settings}
+          value={value}
+        />
+      )}
     </div>
   );
 };

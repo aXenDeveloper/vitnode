@@ -1,6 +1,7 @@
 import {
   ArrowsClockwiseIcon,
   ChartBarHorizontalIcon,
+  DownloadIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
@@ -21,9 +22,12 @@ import { useTranslations } from "use-intl";
 
 import type {
   ForumPollDescriptor,
+  ForumPollResultsData,
   ForumPollState,
   ForumPollViewer,
 } from "@/polls/contract";
+
+import { pollCsv } from "@/polls/presentation";
 
 import { forumPollKeys } from "./poll-queries";
 import {
@@ -138,10 +142,47 @@ const PollHeading = ({
         />
         {t("title")}
       </span>
-      {showForm && poll.mode === "multiple" ? (
+      {showForm &&
+      !poll.ranked &&
+      !poll.additionalQuestions?.length &&
+      poll.mode === "multiple" ? (
         <PickedCount count={selected.length} max={poll.maxChoices} />
       ) : null}
     </>
+  );
+};
+
+/** Downloads the totals on screen as a spreadsheet. */
+const ExportResultsButton = ({
+  poll,
+  results,
+}: {
+  poll: ForumPollDescriptor;
+  results: ForumPollResultsData;
+}) => {
+  const t = useTranslations("@vitnode/forum.polls");
+
+  return (
+    <Button
+      className="self-start"
+      onClick={() => {
+        const blob = new Blob(["\uFEFF", pollCsv(poll, results)], {
+          type: "text/csv;charset=utf-8",
+        });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `poll-${poll.id}.csv`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }}
+      size="sm"
+      type="button"
+      variant="ghost"
+    >
+      <DownloadIcon aria-hidden weight="duotone" />
+      {t("results.export_csv")}
+    </Button>
   );
 };
 
@@ -164,15 +205,16 @@ const PollBody = ({
   if (isPending) return <PollPendingRows poll={poll} />;
   // A failed refresh keeps the ballot; only a failed first load has no state.
   if (!state) return <PollLoadError {...retry} />;
-  if (!state.viewer) return null;
+  const { viewer } = state;
+  if (!viewer) return null;
 
   return (
-    <BallotForm
-      action={action}
-      ballot={ballot}
-      poll={poll}
-      viewer={state.viewer}
-    />
+    <>
+      <BallotForm action={action} ballot={ballot} poll={poll} viewer={viewer} />
+      {viewer.results ? (
+        <ExportResultsButton poll={poll} results={viewer.results} />
+      ) : null}
+    </>
   );
 };
 
@@ -262,7 +304,7 @@ const TopicPoll = ({
   return (
     <TopicPollFrame
       heading={<PollHeading ballot={ballot} poll={poll} />}
-      question={poll.question}
+      poll={poll}
       summary={
         viewer ? (
           <PollSummary poll={poll} viewer={viewer} voting={ballot.showForm} />
