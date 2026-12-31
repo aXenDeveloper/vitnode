@@ -450,12 +450,14 @@ export const BlogPostCard = ({
             <PostHiddenIcon className="size-5" post={post} />
             <PostTitleLink className="decoration-foreground/30" post={post} />
           </h3>
-          <ContentSlot
-            contentTypeId="blog.post"
-            itemId={post.id}
-            slot="listItem"
-            title={post.title}
-          />
+          {!post.hidden ? (
+            <ContentSlot
+              contentTypeId="blog.post"
+              itemId={post.id}
+              slot="listItem"
+              title={post.title}
+            />
+          ) : null}
           <BlogPostByline
             className="mt-auto flex-none pt-1"
             post={post}

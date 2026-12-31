@@ -265,7 +265,9 @@ const BlogPostArticle = ({
 
   return (
     <BlogArticle
+      beforeContent={slot("beforeContent")}
       categories={categories}
+      contentHeader={slot("contentHeader")}
       contentLocale={translation.isTranslated ? readerLocale : null}
       elementRef={elementRef}
       footer={
@@ -326,13 +328,7 @@ const BlogPostArticle = ({
       hidden={metadata.hidden}
       item={{ ...item, content: translation.values.content }}
       locale={metadata.locale}
-      note={
-        <>
-          {slot("contentHeader")}
-          {slot("beforeContent")}
-          <AutoTranslateNote translation={translation} />
-        </>
-      }
+      note={<AutoTranslateNote translation={translation} />}
       sidebarBottom={
         sidebarBottom ? (
           <PageWidgetsZone

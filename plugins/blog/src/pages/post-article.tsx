@@ -357,7 +357,9 @@ const PostSidebar = ({
 };
 
 export const BlogArticle = ({
+  beforeContent,
   categories,
+  contentHeader,
   children,
   contentLocale,
   footer,
@@ -372,7 +374,9 @@ export const BlogArticle = ({
   top,
   viewCount,
 }: {
+  beforeContent?: React.ReactNode;
   categories: PostCategory[];
+  contentHeader?: React.ReactNode;
   children?: React.ReactNode;
   contentLocale?: null | string;
   /** Attached to the `<article>`, e.g. `useAutoTranslation`'s `elementRef`. */
@@ -443,6 +447,7 @@ export const BlogArticle = ({
         ) : null}
         {item.title}
       </h1>
+      {contentHeader}
     </header>
   );
 
@@ -485,6 +490,7 @@ export const BlogArticle = ({
               </div>
             </div>
             <CardContent className="flex flex-col gap-5 p-0 text-base">
+              {beforeContent}
               {/* The cover and the article's images open as one gallery. */}
               <LightboxGroup>
                 <PostCover
