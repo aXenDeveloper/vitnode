@@ -24,7 +24,7 @@ const Composer = ({ improved }: Scenario) => {
         else setBody("");
         return;
       }
-      setPublished(title);
+      setPublished(title.trim());
     }}>
       {published ? <div role="status">Published “{published}” in this example.</div> : <>
         <Label htmlFor={id}>Topic title</Label>
@@ -34,7 +34,7 @@ const Composer = ({ improved }: Scenario) => {
         }} />
         {failed && improved && <span id={id + "error"} role="alert">A topic already uses this title. Choose a different title.</span>}
         <Label htmlFor={id + "body"}>Message</Label>
-        <Input required id={id + "body"} value={body} onChange={event => setBody(event.target.value)} />
+        <Input required pattern=".*\S.*" id={id + "body"} value={body} onChange={event => setBody(event.target.value)} />
         {failed && !improved && <span id={id + "error"} role="alert">Could not publish.</span>}
         <Button type="submit" className="self-start"><PaperPlaneTiltIcon aria-hidden weight="duotone" />Publish topic</Button>
       </>}
@@ -43,5 +43,5 @@ const Composer = ({ improved }: Scenario) => {
 };
 
 export default function PatternPreview() {
-  return <Comparison example={Composer} task="Publish the draft. The title “Welcome” is already taken." before="The message disappears after a rejected title. This example only clears sample text." after="The message survives. Focus returns to the title so you can rename the topic and retry." />;
+  return <Comparison example={Composer} task="Publish the draft. The title “Welcome” is already taken." before="The message disappears after a rejected title. Use sample text only." after="The message survives. Focus returns to the title so you can rename the topic and retry." />;
 }

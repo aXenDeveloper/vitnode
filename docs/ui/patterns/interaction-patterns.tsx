@@ -12,12 +12,14 @@ const tickets = ["Change email", "Refund for a course", "Reset password", "Refun
 const Inbox = ({ improved }: Scenario) => {
   const id = useId();
   const [query, setQuery] = useState("");
+  const [lastOpened, setLastOpened] = useState("");
   const [ticket, setTicket] = useState("");
   const matches = tickets.filter(name => name.toLowerCase().includes(query.toLowerCase().trim()));
   if (ticket) return (
     <>
       <Button type="button" className="self-start" variant="outline" autoFocus onClick={() => {
-        if (!improved) setQuery("");
+        if (improved) setLastOpened(ticket);
+        else setQuery("");
         setTicket("");
       }}>
         <ArrowLeftIcon aria-hidden className="rtl:rotate-180" />Back to tickets
@@ -30,8 +32,8 @@ const Inbox = ({ improved }: Scenario) => {
   return (
     <>
       <Label htmlFor={id}>Find tickets</Label>
-      <Input type="search" id={id} value={query} onChange={event => setQuery(event.target.value)} />
-      {matches.map(name => <Button key={name} type="button" variant="outline" className="h-auto min-h-11 justify-start whitespace-normal" onClick={() => setTicket(name)}>
+      <Input type="search" id={id} value={query} onChange={event => {setLastOpened("");setQuery(event.target.value)}} />
+      {matches.map(name => <Button autoFocus={name === lastOpened} key={name} type="button" variant="outline" className="h-auto min-h-11 justify-start whitespace-normal" onClick={() => setTicket(name)}>
         <ArrowRightIcon aria-hidden className="rtl:rotate-180" />{name}
       </Button>)}
       {!matches.length && <div role="status">No tickets match. Try “refund”.</div>}

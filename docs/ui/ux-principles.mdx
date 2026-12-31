@@ -1,0 +1,36 @@
+---
+title: UX principles
+description: Design a VitNode screen around the decision a member or staff member needs to make.
+---
+
+import PatternPreview from './patterns/ux-principles'
+
+Start with a task someone can finish. A moderator reviewing one reply needs the conversation, the reply and a decision. Site totals can wait.
+
+## Try both designs
+
+Approve Lea's reply. Count the actions you need in each version. Switch between **Bad UX** and **Good UX** to restart with the same sample data. **Reset** restarts the current version. Changes stay in this example.
+
+<PatternPreview />
+
+The first design puts totals above the reply and hides approval under **More**. The second keeps the reply and decision together. History remains available for borderline cases.
+
+## Plan the screen
+
+Write down the role, starting point, goal, evidence and visible result before choosing a component. For example, a moderator opens a flagged reply from the queue, checks the surrounding discussion and approves it. The item leaves the queue.
+
+1. Find two comparable screens in the current checkout when available. Reuse the product's navigation, action placement and recovery behavior.
+2. Keep the primary action beside the information it affects. Put occasional actions in a labeled menu and separate destructive actions.
+3. Show required input immediately. Reveal optional tools when requested and dependent settings when they apply. Keep consequences visible before commitment.
+4. Remove repeated headings, decorative badges and totals that cannot change the decision. Use spacing and headings before adding another card.
+
+## Page patterns
+
+| What are you designing? | Try the task |
+| --- | --- |
+| A collection or workspace | [Compare plans for six people](/docs/ui/layout-patterns) |
+| A choice with consequences | [Restrict forum access](/docs/ui/component-selection) |
+| An AdminCP settings screen | [Set an inactivity period](/docs/ui/settings-patterns) |
+| A creation form | [Recover a draft after validation](/docs/ui/form-patterns) |
+| A list and details | [Return to a filtered inbox](/docs/ui/interaction-patterns) |
+| A release check | [Distinguish empty results from a failed refresh](/docs/ui/ux-review) |

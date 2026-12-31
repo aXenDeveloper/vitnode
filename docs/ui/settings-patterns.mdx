@@ -1,0 +1,41 @@
+---
+title: Settings patterns
+description: Organize a growing AdminCP form and make dependent settings easy to find.
+---
+
+import PatternPreview from './patterns/settings-patterns'
+
+Group controls by what administrators want to change. Reconsider the complete screen whenever a plugin adds another option.
+
+## Try both designs
+
+Set the interval to 90 days. Disable closing, check the result, then enable it again. Switch between **Bad UX** and **Good UX** to restart with the same sample data. **Reset** restarts the current version. Changes stay in this example.
+
+<PatternPreview />
+
+The flat list allows editing an inactive interval. In the grouped version the switch exposes the interval directly below it. Turning closing off leaves topics open. Reopening the group restores the draft value.
+
+## Organize a forum editor
+
+Use headings for a short page. Give independent tasks their own tab or destination when people revisit them separately. Only show features the forum supports.
+
+| Section | Contents |
+| --- | --- |
+| General | Name, description, parent and URL |
+| Appearance | Icon, color and cover |
+| Creating topics | Prefixes, templates and questions |
+| Rules and moderation | Rules, approval and inactivity period |
+| Permissions | Role grants and effective access |
+| Advanced | Infrequent technical options such as counting posts on profiles |
+
+Place common controls first. A group of switches works well for independent policies. Avoid a separate card per switch. On phones, keep one column and open long section menus in a drawer.
+
+## Connect the fields
+
+Use [AutoForm](/docs/ui/auto-form) with `children` for switch-dependent fields, `hidden` for other conditions, `tabs` for independent sections and `layout` for custom composition. Use `fieldLayout="split"` when labels and controls fit together.
+
+<Callout type="warn">
+  Hidden fields still submit. Give inactive values an optional schema or a default. Explicitly ignore or clear inactive values when saving. Keep the previous draft only when restoring it is safe.
+</Callout>
+
+Change a value, disable its parent and save. Reopen the record to check the persisted behavior. Make the save scope clear across tabs and reveal the tab containing the first validation error.

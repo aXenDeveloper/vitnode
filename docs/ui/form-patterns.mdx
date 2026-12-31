@@ -1,0 +1,37 @@
+---
+title: Form patterns
+description: Keep drafts intact when validation fails and guide the author to the field that needs attention.
+---
+
+import PatternPreview from './patterns/form-patterns'
+
+Start a topic with its title and message. Let the author add an attachment, poll or schedule when needed.
+
+## Try both designs
+
+Use sample text only. Publish the draft with the duplicate title, rename it and retry. The bad version clears the message on failure. Switch between **Bad UX** and **Good UX** to restart with the same sample data. **Reset** restarts the current version. Changes stay in this example.
+
+<PatternPreview />
+
+The vague failure forces the author to rediscover the error and rewrite the message. The improved form preserves the draft and points to the duplicate title.
+
+## Choose the editing surface
+
+| Scope | Surface |
+| --- | --- |
+| One independent value | Inline edit with an explicit way to cancel |
+| A few fields beside the list | Sheet with `AutoFormSheetFooter` |
+| A focused edit across sections | Dialog with a lazy-loaded form |
+| A full editor with previews or nested tools | Dedicated page |
+| Dependent stages with review | [Stepper form](/docs/ui/stepper-form) |
+
+Use [AutoForm](/docs/ui/auto-form) for product forms. Use one column for sequential entry. Align related values such as start and end dates when space permits. Supply useful defaults and preserve intentional edits.
+
+## Recover from failure
+
+- Put essential formatting constraints beside the field. Reserve `tip` for optional explanations.
+- Associate each label and error with its own control. Reveal the affected group before moving focus. Use separate IDs when a dialog and its parent share field names.
+- Show a pending state and block duplicate submissions. Keep the draft and surface a specific correction when saving fails.
+- Protect unsaved edits on exit. Close the editing surface only after success, refresh the data and confirm which record changed.
+
+Try a second save after correcting just one field. Verify the other answers survive and the list contains one new record.

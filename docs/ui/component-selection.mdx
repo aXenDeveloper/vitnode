@@ -1,0 +1,40 @@
+---
+title: Component selection
+description: Choose a VitNode control by what someone must understand before acting.
+---
+
+import PatternPreview from './patterns/component-selection'
+
+Expose choices together when the consequences differ. A compact control works well when people already know the value they need.
+
+## Try both designs
+
+Choose who can read an invitation-only forum. Try explaining each choice before selecting it. Switch between **Bad UX** and **Good UX** to restart with the same sample data. **Reset** restarts the current version. Changes stay in this example.
+
+<PatternPreview />
+
+A select reveals one explanation at a time. Labeled radio buttons expose all three audiences before a choice. These audience rules are local to the example.
+
+## Match the decision
+
+| Decision | Preferred control |
+| --- | --- |
+| Enable one behavior | [Switch](/docs/ui/switch) with a positive label |
+| Acknowledge a condition or choose independent items | [Checkbox](/docs/ui/checkbox) |
+| Compare a few mutually exclusive options | [Radio group](/docs/ui/radio-group) with consequences |
+| Change a compact display mode | [Toggle group](/docs/ui/toggle-group) with one active value |
+| Choose a familiar value from a short list | [Select](/docs/ui/select) |
+| Find one value in a large set | Searchable [Combobox](/docs/ui/combobox) |
+| Identify a member or role | [User](/docs/ui/user) or [Roles](/docs/ui/roles) picker |
+| Find a hierarchy path | [Cascader](/docs/ui/cascader) or a tree when branches must stay visible |
+| Compare grants across roles | Permission matrix with labeled rows and columns |
+| Edit an independent value | Inline field with Save and Cancel |
+| Edit a few related values | [Sheet](/docs/ui/sheet) |
+| Resolve a focused task with sections | [Dialog](/docs/ui/dialog) |
+| Write or configure complex content | Dedicated editor page |
+| Complete dependent stages | [Stepper form](/docs/ui/stepper-form) |
+| Run occasional actions | [Dropdown menu](/docs/ui/dropdown-menu) |
+| Refine a query with nested conditions | Filter builder with a visible summary |
+| Read optional details | [Accordion](/docs/ui/accordion) |
+
+Two to four short choices usually fit together. Check the longest translation and the available space. Keep essential warnings visible. Confirm a specialized component exists on the target branch before importing it.

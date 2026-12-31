@@ -1,4 +1,4 @@
-import { CheckIcon } from "@phosphor-icons/react/ssr";
+import { CheckIcon, PlusIcon } from "@phosphor-icons/react/ssr";
 import { Button } from "@vitnode/core/components/ui/button";
 import { useState } from "react";
 
@@ -22,8 +22,8 @@ const Plans = ({ improved }: Scenario) => {
             <strong className="min-w-16 flex-1">{name}</strong>
             <span className="min-w-16 tabular-nums">{seats} seats</span>
             <span className="min-w-14 tabular-nums">${price}/mo</span>
-            <Button type="button" variant="outline" aria-pressed={choice === name} aria-label={"Pick " + name} onClick={() => setChoice(name)}>
-              <CheckIcon aria-hidden />Pick
+            <Button type="button" variant={choice === name ? "default" : "outline"} aria-pressed={choice === name} aria-label={"Pick " + name} onClick={() => setChoice(name)}>
+              {choice === name ? <CheckIcon aria-hidden /> : <PlusIcon aria-hidden />}Pick
             </Button>
           </div>
         ))}

@@ -1,0 +1,29 @@
+---
+title: Interaction patterns
+description: Keep a user's place across lists, details and repeated management actions.
+---
+
+import PatternPreview from './patterns/interaction-patterns'
+
+Support agents often need to open several tickets from one search. Treat the return journey as part of opening a record.
+
+## Try both designs
+
+Search for **refund**, open the renewal ticket and return. Open the other matching ticket with the keyboard. Switch between **Bad UX** and **Good UX** to restart with the same sample data. **Reset** restarts the current version. Changes stay in this example.
+
+<PatternPreview />
+
+The first version drops the query. The second keeps the filtered list and returns focus to the ticket you opened. The example uses local state so the exercise leaves the docs URL alone.
+
+## Preserve context in a plugin
+
+1. Store shareable filters, sort order, pagination and the active tab in validated route search parameters. Keep sensitive queries and transient selections out of public URLs.
+2. Open details with a real link. Give nested pages a labeled parent link using [Page Title](/docs/ui/page-title). A direct visit needs a usable destination too.
+3. Restore the list, scroll position and keyboard focus after returning. Retain applicable selections by record ID. If an item disappeared, focus its neighbor or the list heading.
+4. After a successful action, update the affected record and announce the result. Keep the queue usable during a background refresh.
+
+## Reduce repeated work
+
+Offer bulk actions when staff repeat the same decision. State the affected count and scope before confirmation. Keep failed items selected for retry and report partial results separately.
+
+Use undo for reversible changes. For irreversible actions, explain the impact in a [confirmation dialog](/docs/ui/confirm-action-alert-dialog). Keep destructive actions away from routine actions and avoid stacking dialogs.

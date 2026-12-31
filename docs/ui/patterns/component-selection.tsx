@@ -41,5 +41,5 @@ const Visibility = ({ improved }: Scenario) => {
 };
 
 export default function PatternPreview() {
-  return <Comparison example={Visibility} task="Give access to invited members only." before="You must select each audience to learn who gets access." after="Read the consequences side by side before choosing an audience." />;
+  return <Comparison example={Visibility} task="Give access to invited members only." before="You must select each audience to learn who gets access." after="Compare the consequences before choosing an audience." />;
 }
