@@ -45,7 +45,9 @@ export const pollCsv = (
     results.options.map(option => [option.id, option.points ?? option.votes]),
   );
   return [
-    poll.ranked ? "question,option,points,ballots" : "question,option,votes,ballots",
+    poll.ranked
+      ? "question,option,points,ballots"
+      : "question,option,votes,ballots",
     ...[poll, ...(poll.additionalQuestions ?? [])].flatMap(question =>
       question.options.map(option =>
         [

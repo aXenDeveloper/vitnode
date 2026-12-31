@@ -50,11 +50,13 @@ export const PollSummary = ({
       {voting ? (
         <>
           <span>
-            {poll.ranked ? t("rules.ranked") : poll.additionalQuestions?.length
-              ? t("vote.complete")
-              : poll.mode === "single"
-                ? t("rules.single")
-                : t("rules.multiple", { count: poll.maxChoices })}
+            {poll.ranked
+              ? t("rules.ranked")
+              : poll.additionalQuestions?.length
+                ? t("vote.complete")
+                : poll.mode === "single"
+                  ? t("rules.single")
+                  : t("rules.multiple", { count: poll.maxChoices })}
           </span>
           <span aria-hidden className="@max-2xs:hidden">
             ·
@@ -76,7 +78,9 @@ export const PollSummary = ({
             />
             {t("results.voters", { count: results.voters })}
           </span>
-          {!poll.ranked && !poll.additionalQuestions?.length && poll.mode === "multiple" ? (
+          {!poll.ranked &&
+          !poll.additionalQuestions?.length &&
+          poll.mode === "multiple" ? (
             <span className="inline-flex items-center gap-1">
               <SlidingNumber
                 className="text-foreground font-medium"
@@ -85,7 +89,8 @@ export const PollSummary = ({
               {t("results.selections", { count: results.selections })}
             </span>
           ) : null}
-          {!poll.ranked && !poll.additionalQuestions?.length &&
+          {!poll.ranked &&
+          !poll.additionalQuestions?.length &&
           pollLeaders(results.options).length > 1 ? (
             <span>{t("results.tie")}</span>
           ) : null}
@@ -189,7 +194,8 @@ export const PollResponse = ({
     !(block === "closed" && poll.closedAt);
   const empty = viewer.results?.voters === 0 && !voting;
   const multipleNote =
-    viewer.results && !poll.ranked &&
+    viewer.results &&
+    !poll.ranked &&
     (poll.mode === "multiple" ||
       poll.additionalQuestions?.some(extra => extra.mode === "multiple"));
   if (!voting && !until && !empty && !showBlock && !children && !multipleNote)

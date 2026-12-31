@@ -130,7 +130,11 @@ export const pollInputOf = (draft: PollDraft): ForumPollInput => ({
   allowVoteChange: draft.allowVoteChange,
   closesAt: draft.hasDeadline ? toInstant(draft.closesAt) : null,
   ...questionInput(draft),
-  ...(draft.ranked && { ranked: true, mode: "multiple" as const, maxChoices: draft.options.length }),
+  ...(draft.ranked && {
+    ranked: true,
+    mode: "multiple" as const,
+    maxChoices: draft.options.length,
+  }),
   additionalQuestions: draft.additionalQuestions?.map(questionInput),
   results: draft.results,
 });

@@ -551,10 +551,16 @@ it("requires explicit consent before recording a public ballot", async () => {
   const site = await setUp();
   const added = await site.request("PATCH", site.path, {
     as: USER.MODERATOR,
-    body: { expectedVersion: 0, poll: {
-      question: "Which date?", mode: "single", maxChoices: 1, publicVotes: true,
-      options: [{ label: "Friday" }, { label: "Saturday" }],
-    } },
+    body: {
+      expectedVersion: 0,
+      poll: {
+        question: "Which date?",
+        mode: "single",
+        maxChoices: 1,
+        publicVotes: true,
+        options: [{ label: "Friday" }, { label: "Saturday" }],
+      },
+    },
   });
   expect(added.status).toBe(200);
   const optionIds = [site.rows(forum_poll_options)[0].id];

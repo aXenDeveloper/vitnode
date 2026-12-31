@@ -106,7 +106,16 @@ export const Poll = ({
               !onValueChange && checked && "font-semibold",
             )}
           >
-            {option.image ? <img src={option.image} alt="" width={56} height={56} loading="lazy" className="size-14 shrink-0 rounded-md object-cover" /> : null}
+            {option.image ? (
+              <img
+                src={option.image}
+                alt=""
+                width={56}
+                height={56}
+                loading="lazy"
+                className="size-14 shrink-0 rounded-md object-cover"
+              />
+            ) : null}
             <span className="min-w-0 wrap-anywhere">{option.label}</span>
             {!onValueChange && checked ? (
               <span

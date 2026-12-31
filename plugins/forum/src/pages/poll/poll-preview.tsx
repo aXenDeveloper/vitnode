@@ -38,7 +38,13 @@ export const PollPreview = ({ draft }: { draft: PollDraft }) => {
     maxChoices: item.mode === "single" ? 1 : item.maxChoices,
     options: item.options.map((option, index) => ({
       id: group * FORUM_POLL_LIMITS.optionsMax + index + 1,
-      image: option.image && /^\/poll-images\/[a-zA-Z0-9_-]+\.(?:jpg|jpeg|webp|png|avif)$/u.test(option.image) ? option.image : undefined,
+      image:
+        option.image &&
+        /^\/poll-images\/[a-zA-Z0-9_-]+\.(?:jpg|jpeg|webp|png|avif)$/u.test(
+          option.image,
+        )
+          ? option.image
+          : undefined,
       label:
         option.label.trim() ||
         t("editor.options.placeholder", { index: index + 1 }),
@@ -55,7 +61,10 @@ export const PollPreview = ({ draft }: { draft: PollDraft }) => {
   const options = [poll, ...(poll.additionalQuestions ?? [])].flatMap(
     item => item.options,
   );
-  const selected = draft.ranked && picked.length !== options.length ? options.map(option => option.id) : picked;
+  const selected =
+    draft.ranked && picked.length !== options.length
+      ? options.map(option => option.id)
+      : picked;
   const results =
     voted && !hidden
       ? {
@@ -64,7 +73,9 @@ export const PollPreview = ({ draft }: { draft: PollDraft }) => {
           options: options.map(({ id }) => ({
             id,
             votes: selected.includes(id) ? 1 : 0,
-            points: draft.ranked ? selected.length - selected.indexOf(id) : undefined,
+            points: draft.ranked
+              ? selected.length - selected.indexOf(id)
+              : undefined,
           })),
         }
       : null;

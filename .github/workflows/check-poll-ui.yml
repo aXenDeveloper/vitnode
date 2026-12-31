@@ -5,39 +5,57 @@ on:
 permissions:
   contents: read
 jobs:
-  preview:
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
+  database:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - name: Format and collect the diff
+      - name: Apply migrations and check an existing private ballot on PostgreSQL 17
         run: |
-          bunx oxfmt plugins/forum/src/pages/topic-edit-poll.tsx packages/vitnode/src/components/ui/poll.test.tsx packages/vitnode/src/components/ui/poll.tsx plugins/forum/src/api/history/polls.test.ts plugins/forum/src/api/history/polls.ts plugins/forum/src/api/modules/forum/routes/polls.route.ts plugins/forum/src/api/polls/rules.test.ts plugins/forum/src/api/polls/rules.ts plugins/forum/src/api/polls/service.ts plugins/forum/src/database/polls.ts plugins/forum/src/pages/poll/ballot-choices.tsx plugins/forum/src/pages/poll/poll-draft.test.ts plugins/forum/src/pages/poll/poll-draft.ts plugins/forum/src/pages/poll/poll-editor.tsx plugins/forum/src/pages/poll/poll-manage.tsx plugins/forum/src/pages/poll/poll-preview.tsx plugins/forum/src/pages/poll/poll-rules.tsx plugins/forum/src/pages/poll/topic-poll-pending.tsx plugins/forum/src/pages/poll/topic-poll-response.tsx plugins/forum/src/pages/poll/topic-poll.test.tsx plugins/forum/src/pages/poll/topic-poll.tsx plugins/forum/src/polls/contract.test.ts plugins/forum/src/polls/contract.ts plugins/forum/src/polls/read-contract.ts plugins/forum/src/polls/presentation.ts scripts/demo/forum/index.ts scripts/demo/forum/conversations.ts plugins/forum/src/polls/forum-settings.ts plugins/forum/src/content/forums.ts plugins/forum/src/pages/topic-new-poll.tsx plugins/forum/src/pages/poll/poll-choices.tsx plugins/forum/src/polls/presentation.test.ts plugins/forum/src/api/polls/audit.ts
-          git diff | base64 -w 3100 | sed 's/^/PATCH /'
-      - run: bun run build:scripts && bun run build:plugins
-      - name: Lint
-        continue-on-error: true
-        run: cd plugins/forum && bun run lint
-      - name: Check types
-        continue-on-error: true
-        run: bun run --cwd plugins/forum typecheck
-      - name: Check and capture the browser views
-        working-directory: apps/demo
-        run: |
-          printf '\n@source "../../../plugins/forum/src";\n@source "../../../packages/vitnode/src";\n' >> src/styles.css
-          npm install --prefix "$RUNNER_TEMP/browser" --no-save playwright@1.55.0
-          ln -s "$RUNNER_TEMP/browser/node_modules/playwright" node_modules/playwright
-          CHROME="$(which google-chrome)" node check.mjs
-      - uses: actions/upload-artifact@v7.0.2
-        if: always()
-        with:
-          name: poll-captures
-          path: apps/demo/captures
-          if-no-files-found: warn
-          retention-days: 1
-      - name: Check poll tests
-        if: always()
-        run: cd plugins/forum && bunx vitest run poll
+          bun run build:scripts
+          bun run build:plugins
+          docker run --rm -d --name polls-db -p 127.0.0.1:5482:5432 -e POSTGRES_DB=forum_test -e POSTGRES_PASSWORD=temporary postgres:17-alpine
+          trap 'docker stop polls-db' EXIT
+          export POSTGRES_URL=postgresql://postgres:temporary@127.0.0.1:5482/forum_test
+          for i in $(seq 1 50); do
+            if docker exec polls-db pg_isready -U postgres -d forum_test >/dev/null; then break; fi
+            sleep 1
+          done
+          cd apps/api
+          bun run db:prepare
+          git status --short migrations
+          cat > /tmp/fixture.sql <<'SQL'
+          SELECT "additionalQuestions", presentation, "historicalResults" FROM public.forum_polls LIMIT 1;
+          SELECT "publicConsent" FROM public.forum_poll_ballots LIMIT 1;
+          SELECT "rankPoints" FROM public.forum_poll_selections LIMIT 1;
+          BEGIN;
+          CREATE TEMP TABLE forum_polls (LIKE public.forum_polls INCLUDING ALL);
+          CREATE TEMP TABLE forum_poll_ballots (LIKE public.forum_poll_ballots INCLUDING ALL);
+          CREATE TEMP TABLE forum_poll_selections (LIKE public.forum_poll_selections INCLUDING ALL);
+          ALTER TABLE pg_temp.forum_polls DROP COLUMN "additionalQuestions", DROP COLUMN "presentation", DROP COLUMN "historicalResults";
+          ALTER TABLE pg_temp.forum_poll_ballots DROP COLUMN "publicConsent";
+          ALTER TABLE pg_temp.forum_poll_selections DROP COLUMN "rankPoints";
+          INSERT INTO forum_polls (id,"topicId",question,mode) VALUES(100,77,'How was the upgrade?','single');
+          INSERT INTO forum_poll_ballots ("pollId","userId") VALUES(100,7);
+          INSERT INTO forum_poll_selections ("pollId","userId","optionId") VALUES(100,7,5);
+          SQL
+          cat migrations/20261231115510_forum_poll_questions/migration.sql >>/tmp/fixture.sql
+          cat >> /tmp/fixture.sql <<'SQL'
+
+          DO $$
+          BEGIN
+            IF NOT EXISTS (
+              SELECT 1 FROM forum_polls AS p JOIN forum_poll_ballots AS b ON p.id=b."pollId"
+              JOIN forum_poll_selections AS s USING ("pollId", "userId")
+              WHERE p.id=100 AND p.question='How was the upgrade?' AND s."optionId"=5 AND b."userId"=7
+              AND p."additionalQuestions" IS NULL AND p.presentation IS NULL AND p."historicalResults" IS NULL
+              AND b."publicConsent" IS NULL AND s."rankPoints" IS NULL
+            ) THEN RAISE EXCEPTION 'Lost original ballot'; END IF;
+          END $$;
+          SELECT 'Preserved original vote and consent defaults' AS result;
+          ROLLBACK;
+          SQL
+          docker exec -i polls-db psql -v ON_ERROR_STOP=1 -U postgres -d forum_test </tmp/fixture.sql

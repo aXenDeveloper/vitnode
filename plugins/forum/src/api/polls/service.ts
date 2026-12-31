@@ -170,11 +170,19 @@ export const loadPollResults = async (
       .where(eq(forum_poll_selections.pollId, pollId))
       .groupBy(forum_poll_selections.optionId),
   ]);
-  const scoreRows = ranked ? await db.select({
-    optionId: forum_poll_selections.optionId,
-    score: sum(forum_poll_selections.rankPoints),
-  }).from(forum_poll_selections).where(eq(forum_poll_selections.pollId, pollId)).groupBy(forum_poll_selections.optionId) : [];
-  const scores = new Map(scoreRows.map(row => [row.optionId, Number(row.score)]));
+  const scoreRows = ranked
+    ? await db
+        .select({
+          optionId: forum_poll_selections.optionId,
+          score: sum(forum_poll_selections.rankPoints),
+        })
+        .from(forum_poll_selections)
+        .where(eq(forum_poll_selections.pollId, pollId))
+        .groupBy(forum_poll_selections.optionId)
+    : [];
+  const scores = new Map(
+    scoreRows.map(row => [row.optionId, Number(row.score)]),
+  );
   const byOption = new Map(counts.map(row => [row.optionId, row.votes]));
 
   return {
@@ -211,7 +219,10 @@ export const loadBallot = async (
   if (!ballot) return null;
 
   const selections = await db
-    .select({ optionId: forum_poll_selections.optionId, rankPoints: forum_poll_selections.rankPoints })
+    .select({
+      optionId: forum_poll_selections.optionId,
+      rankPoints: forum_poll_selections.rankPoints,
+    })
     .from(forum_poll_selections)
     .where(
       and(
@@ -221,7 +232,12 @@ export const loadBallot = async (
     );
 
   return {
-    optionIds: selections.sort((a, b) => (b.rankPoints ?? 0) - (a.rankPoints ?? 0) || a.optionId - b.optionId).map(row => row.optionId),
+    optionIds: selections
+      .sort(
+        (a, b) =>
+          (b.rankPoints ?? 0) - (a.rankPoints ?? 0) || a.optionId - b.optionId,
+      )
+      .map(row => row.optionId),
     revision: ballot.revision,
   };
 };
@@ -260,7 +276,13 @@ const additionalSettings = (poll: ForumPollInput) => {
 export const pollSettingsValues = (poll: ForumPollInput) => ({
   additionalQuestions: additionalSettings(poll),
   presentation:
-    poll.title || poll.description || poll.opensAt || poll.shuffle || poll.publicVotes || poll.ranked || pollOptions(poll).some(option => option.image)
+    poll.title ||
+    poll.description ||
+    poll.opensAt ||
+    poll.shuffle ||
+    poll.publicVotes ||
+    poll.ranked ||
+    pollOptions(poll).some(option => option.image)
       ? {
           title: poll.title,
           description: poll.description,
@@ -338,7 +360,11 @@ export const toPollDescriptor = (
   mode: poll.mode,
   options: options
     .slice(0, poll.additionalQuestions?.[0]?.offset)
-    .map((option, i) => ({ id: option.id, label: option.label, image: poll.presentation?.images?.[i] ?? undefined })),
+    .map((option, i) => ({
+      id: option.id,
+      label: option.label,
+      image: poll.presentation?.images?.[i] ?? undefined,
+    })),
   additionalQuestions: poll.additionalQuestions?.map(
     ({ question, mode, maxChoices, offset, optional }, index) => ({
       ...(optional && { optional }),
@@ -347,7 +373,11 @@ export const toPollDescriptor = (
       maxChoices,
       options: options
         .slice(offset, poll.additionalQuestions?.[index + 1]?.offset)
-        .map(({ id, label }, i) => ({ id, label, image: poll.presentation?.images?.[offset + i] ?? undefined })),
+        .map(({ id, label }, i) => ({
+          id,
+          label,
+          image: poll.presentation?.images?.[offset + i] ?? undefined,
+        })),
     }),
   ),
   question: poll.question,
@@ -576,18 +606,48 @@ export const buildPollViewer = async (
     canEdit: !locked && (access.isAuthor || access.isTopicModerator),
     canModerate: access.canModerate,
     canVote: voteBlock === null,
-    publicChoices: showResults && poll.presentation?.publicVotes && user
-      ? await db.select({ optionId: forum_poll_selections.optionId, name: core_users.name })
-          .from(forum_poll_selections)
-          .innerJoin(core_users, eq(core_users.id, forum_poll_selections.userId))
-          .innerJoin(forum_poll_ballots, and(eq(forum_poll_ballots.userId, forum_poll_selections.userId), eq(forum_poll_ballots.pollId, forum_poll_selections.pollId), eq(forum_poll_ballots.publicConsent, true)))
-          .innerJoin(forum_polls, and(eq(forum_polls.id, forum_poll_selections.pollId), eq(forum_polls.version, poll.version)))
-          .where(eq(forum_poll_selections.pollId, poll.id))
-          .orderBy(asc(forum_poll_selections.userId), asc(forum_poll_selections.optionId))
-          .limit(100)
-      : undefined,
+    publicChoices:
+      showResults && poll.presentation?.publicVotes && user
+        ? await db
+            .select({
+              optionId: forum_poll_selections.optionId,
+              name: core_users.name,
+            })
+            .from(forum_poll_selections)
+            .innerJoin(
+              core_users,
+              eq(core_users.id, forum_poll_selections.userId),
+            )
+            .innerJoin(
+              forum_poll_ballots,
+              and(
+                eq(forum_poll_ballots.userId, forum_poll_selections.userId),
+                eq(forum_poll_ballots.pollId, forum_poll_selections.pollId),
+                eq(forum_poll_ballots.publicConsent, true),
+              ),
+            )
+            .innerJoin(
+              forum_polls,
+              and(
+                eq(forum_polls.id, forum_poll_selections.pollId),
+                eq(forum_polls.version, poll.version),
+              ),
+            )
+            .where(eq(forum_poll_selections.pollId, poll.id))
+            .orderBy(
+              asc(forum_poll_selections.userId),
+              asc(forum_poll_selections.optionId),
+            )
+            .limit(100)
+        : undefined,
     results: showResults
-      ? await loadPollResults(db, poll.id, options, poll.historicalResults, poll.presentation?.ranked)
+      ? await loadPollResults(
+          db,
+          poll.id,
+          options,
+          poll.historicalResults,
+          poll.presentation?.ranked,
+        )
       : null,
     resultsHiddenUntil: showResults ? null : visibility.hiddenUntil,
     voteBlock,
@@ -653,7 +713,11 @@ export const writeBallot = async (
       );
     await tx
       .update(forum_poll_ballots)
-      .set({ publicConsent, revision: previous.revision + 1, updatedAt: new Date() })
+      .set({
+        publicConsent,
+        revision: previous.revision + 1,
+        updatedAt: new Date(),
+      })
       .where(
         and(
           eq(forum_poll_ballots.pollId, pollId),
@@ -661,11 +725,20 @@ export const writeBallot = async (
         ),
       );
   } else {
-    await tx.insert(forum_poll_ballots).values({ pollId, userId, publicConsent });
+    await tx
+      .insert(forum_poll_ballots)
+      .values({ pollId, userId, publicConsent });
   }
   await tx
     .insert(forum_poll_selections)
-    .values(optionIds.map((optionId, index) => ({ optionId, pollId, userId, rankPoints: ranked ? optionIds.length - index : null })));
+    .values(
+      optionIds.map((optionId, index) => ({
+        optionId,
+        pollId,
+        userId,
+        rankPoints: ranked ? optionIds.length - index : null,
+      })),
+    );
 
   return previous ? previous.revision + 1 : 1;
 };
@@ -714,7 +787,11 @@ export const exportMemberBallots = async (db: Db, userId: number) => {
     const choicesAt = (start: number, end = Infinity) =>
       chosenOptions
         .filter(row => row.position >= start && row.position < end)
-        .sort((a,b) => (b.rankPoints ?? 0) - (a.rankPoints ?? 0) || a.position - b.position)
+        .sort(
+          (a, b) =>
+            (b.rankPoints ?? 0) - (a.rankPoints ?? 0) ||
+            a.position - b.position,
+        )
         .map(row => row.label);
     return {
       ...ballot,

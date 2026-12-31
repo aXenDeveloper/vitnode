@@ -12,6 +12,7 @@ import {
 import { Alert, AlertDescription } from "@vitnode/core/components/ui/alert";
 import { AutoHeight } from "@vitnode/core/components/ui/auto-height";
 import { Button } from "@vitnode/core/components/ui/button";
+import { Checkbox } from "@vitnode/core/components/ui/checkbox";
 import {
   Empty,
   EmptyContent,
@@ -20,7 +21,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@vitnode/core/components/ui/empty";
-import { Checkbox } from "@vitnode/core/components/ui/checkbox";
 import { Skeleton } from "@vitnode/core/components/ui/skeleton";
 import { SlidingNumber } from "@vitnode/core/components/ui/sliding-number";
 import { createCoalescer } from "@vitnode/core/lib/coalesce";
@@ -176,7 +176,9 @@ const TopicPoll = ({
             expectedRevision: state.viewer?.ballot?.revision ?? 0,
             optionIds,
             pollVersion: state.poll.version,
-            publicVoteConsent: !!state.poll.publicVotes && consent === [userId, state.poll.id, state.poll.version].join("/"),
+            publicVoteConsent:
+              !!state.poll.publicVotes &&
+              consent === [userId, state.poll.id, state.poll.version].join("/"),
           },
         },
       });
@@ -261,17 +263,21 @@ const TopicPoll = ({
   const draft = new Set(draftIds);
   const ballot = ballotOrder(poll, userId);
   const positions = ballot.options.map(option => option.id);
-  const selected = poll.ranked ? [
-    ...draftIds.filter(id => positions.includes(id)),
-    ...positions.filter(id => !draft.has(id)),
-  ] : [poll, ...(poll.additionalQuestions ?? [])].flatMap(group =>
-    group.options
-      .filter(option => draft.has(option.id))
-      .slice(0, group.maxChoices)
-      .map(option => option.id),
-  );
+  const selected = poll.ranked
+    ? [
+        ...draftIds.filter(id => positions.includes(id)),
+        ...positions.filter(id => !draft.has(id)),
+      ]
+    : [poll, ...(poll.additionalQuestions ?? [])].flatMap(group =>
+        group.options
+          .filter(option => draft.has(option.id))
+          .slice(0, group.maxChoices)
+          .map(option => option.id),
+      );
   const consentKey = [userId, poll.id, poll.version].join("/");
-  const ready = ballotReady(poll, selected) && (!poll.publicVotes || consent === consentKey);
+  const ready =
+    ballotReady(poll, selected) &&
+    (!poll.publicVotes || consent === consentKey);
   const manages =
     viewer !== null &&
     (viewer.canEdit ||
@@ -322,19 +328,34 @@ const TopicPoll = ({
             />
             {poll.publicVotes && showForm ? (
               <label className="flex items-start gap-2 text-sm">
-                <Checkbox checked={consent === consentKey} onCheckedChange={checked => setConsent(checked ? consentKey : null)} />
+                <Checkbox
+                  checked={consent === consentKey}
+                  onCheckedChange={checked =>
+                    setConsent(checked ? consentKey : null)
+                  }
+                />
                 {t("vote.consent")}
               </label>
             ) : null}
-            {poll.publicVotes && viewer.results && viewer.publicChoices?.length ? (
+            {poll.publicVotes &&
+            viewer.results &&
+            viewer.publicChoices?.length ? (
               <details className="text-sm">
-                <summary className="cursor-pointer font-medium">{t("results.public_votes")}</summary>
+                <summary className="cursor-pointer font-medium">
+                  {t("results.public_votes")}
+                </summary>
                 {[poll, ...(poll.additionalQuestions ?? [])].map(group => (
                   <div key={group.options[0].id} className="mt-2 wrap-anywhere">
                     <strong>{group.question}</strong>
                     {group.options.map(option => {
-                      const names = viewer.publicChoices?.filter(row => row.optionId === option.id).map(row => row.name);
-                      return names?.length ? <p key={option.id}>{option.label} — {names.join(", ")}</p> : null;
+                      const names = viewer.publicChoices
+                        ?.filter(row => row.optionId === option.id)
+                        .map(row => row.name);
+                      return names?.length ? (
+                        <p key={option.id}>
+                          {option.label} — {names.join(", ")}
+                        </p>
+                      ) : null;
                     })}
                   </div>
                 ))}
@@ -397,7 +418,8 @@ const TopicPoll = ({
           </span>
           {showForm &&
           !poll.additionalQuestions?.length &&
-          !poll.ranked && poll.mode === "multiple" ? (
+          !poll.ranked &&
+          poll.mode === "multiple" ? (
             <span className="text-muted-foreground" role="status">
               {t.rich("vote.selected", {
                 count: poll.maxChoices,

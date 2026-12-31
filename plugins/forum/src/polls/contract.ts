@@ -57,7 +57,14 @@ const zodOptionLabel = z
 export const zodForumPollOptionInput = z.object({
   id: z.number().int().positive().optional(),
   label: zodOptionLabel,
-  image: z.string().max(220).regex(/^\/poll-images\/[a-zA-Z0-9_-]+\.(?:jpg|jpeg|webp|png|avif)$/u, "invalid_image").optional(),
+  image: z
+    .string()
+    .max(220)
+    .regex(
+      /^\/poll-images\/[a-zA-Z0-9_-]+\.(?:jpg|jpeg|webp|png|avif)$/u,
+      "invalid_image",
+    )
+    .optional(),
 });
 
 /**
@@ -123,9 +130,18 @@ export const zodForumPollInput = questionFields
     closesAt: z.iso.datetime({ offset: true }).nullable().default(null),
   })
   .superRefine((poll, ctx) => {
-    if (poll.ranked && (poll.additionalQuestions?.length || poll.mode !== "multiple" ||
-        poll.maxChoices !== poll.options.length || poll.publicVotes)) {
-      ctx.addIssue({ code: "custom", path: ["ranked"], message: "invalid_ranking" });
+    if (
+      poll.ranked &&
+      (poll.additionalQuestions?.length ||
+        poll.mode !== "multiple" ||
+        poll.maxChoices !== poll.options.length ||
+        poll.publicVotes)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["ranked"],
+        message: "invalid_ranking",
+      });
     }
     if (poll.optional) {
       ctx.addIssue({

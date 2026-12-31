@@ -535,7 +535,8 @@ export const voteTopicPollRoute = buildRoute({
   handler: async c => {
     const user = requireUser(c);
     const { id } = c.req.valid("param");
-    const { expectedRevision, optionIds, pollVersion, publicVoteConsent } = c.req.valid("json");
+    const { expectedRevision, optionIds, pollVersion, publicVoteConsent } =
+      c.req.valid("json");
     const db = c.get("db");
 
     const { access } = await loadVisiblePoll(c, id);
@@ -574,7 +575,8 @@ export const voteTopicPollRoute = buildRoute({
       if (poll.version !== pollVersion)
         throw pollError(409, "version_conflict");
 
-      if (poll.presentation?.publicVotes && !publicVoteConsent) throw pollError(400, "public_consent");
+      if (poll.presentation?.publicVotes && !publicVoteConsent)
+        throw pollError(400, "public_consent");
       const options = await loadPollOptions(tx, poll.id);
       const problem = ballotProblem(
         poll,
@@ -584,9 +586,16 @@ export const voteTopicPollRoute = buildRoute({
       if (problem) throw pollError(400, problem, "optionIds");
 
       const ranked = poll.presentation?.ranked === true;
-      if (ranked && optionIds.length !== options.length) throw pollError(400, "ballot_size", "optionIds");
-      if (ballot && sameBallot(ballot.optionIds, optionIds) &&
-        (!ranked || ballot.optionIds.every((choice, index) => choice === optionIds[index]))) {
+      if (ranked && optionIds.length !== options.length)
+        throw pollError(400, "ballot_size", "optionIds");
+      if (
+        ballot &&
+        sameBallot(ballot.optionIds, optionIds) &&
+        (!ranked ||
+          ballot.optionIds.every(
+            (choice, index) => choice === optionIds[index],
+          ))
+      ) {
         return { changed: false, forumId: topic.forum, pollId: poll.id };
       }
       if (ballot && !poll.allowVoteChange) {
@@ -601,7 +610,8 @@ export const voteTopicPollRoute = buildRoute({
         pollId: poll.id,
         previous: ballot,
         ranked,
-        publicConsent: !!poll.presentation?.publicVotes && publicVoteConsent === true,
+        publicConsent:
+          !!poll.presentation?.publicVotes && publicVoteConsent === true,
         userId: user.id,
       });
 
