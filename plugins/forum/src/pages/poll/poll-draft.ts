@@ -3,6 +3,7 @@ import { parseContentPublicWriteRejection } from "@vitnode/core/content";
 import type {
   ForumPollDescriptor,
   ForumPollInput,
+  ForumPollQuestion,
   ForumPollMode,
   ForumPollResults,
 } from "@/polls/contract";
@@ -10,26 +11,37 @@ import type {
 import { FORUM_POLL_ERRORS, zodForumPollInput } from "@/polls/contract";
 
 /** A poll as its editor holds it while it is typed. */
-export interface PollDraft {
+export interface PollDraft extends QuestionDraft {
+  title?: string;
+  description?: string;
+  opensAt?: string;
+  shuffle?: boolean;
+  publicVotes?: boolean;
+  ranked?: boolean;
+  additionalQuestions?: (QuestionDraft & { key: string })[];
   allowVoteChange: boolean;
   /** `YYYY-MM-DDTHH:mm` in the member's own time zone, or `""`. */
   closesAt: string;
   hasDeadline: boolean;
+  results: ForumPollResults;
+}
+
+export interface QuestionDraft {
+  /** Keeps the question's fields and fold state together as others come and go. */
+  key?: string;
+  optional?: boolean;
   maxChoices: number;
   mode: ForumPollMode;
   options: { id?: number; key: string; label: string }[];
   question: string;
-  results: ForumPollResults;
 }
 
 let nextKey = 0;
 /** A stable React key for a choice row that has no id yet. */
 export const newOptionKey = () => `new-${String(++nextKey)}`;
 
-export const emptyPollDraft = (): PollDraft => ({
-  allowVoteChange: false,
-  closesAt: "",
-  hasDeadline: false,
+export const emptyQuestion = (): QuestionDraft & { key: string } => ({
+  key: newOptionKey(),
   maxChoices: 2,
   mode: "single",
   options: [
@@ -37,6 +49,13 @@ export const emptyPollDraft = (): PollDraft => ({
     { key: newOptionKey(), label: "" },
   ],
   question: "",
+});
+
+export const emptyPollDraft = (): PollDraft => ({
+  ...emptyQuestion(),
+  allowVoteChange: false,
+  closesAt: "",
+  hasDeadline: false,
   results: "after_vote",
 });
 
@@ -56,11 +75,11 @@ const toInstant = (local: string): null | string => {
   return Number.isNaN(time) ? null : new Date(time).toISOString();
 };
 
-/** The saved poll, ready to edit. */
-export const draftFromPoll = (poll: ForumPollDescriptor): PollDraft => ({
-  allowVoteChange: poll.allowVoteChange,
-  closesAt: poll.closesAt ? toLocalDateTime(poll.closesAt) : "",
-  hasDeadline: poll.closesAt !== null,
+const draftQuestion = (
+  poll: ForumPollQuestion,
+): QuestionDraft & { key: string } => ({
+  ...(poll.optional && { optional: true }),
+  key: `question-${String(poll.options[0]?.id)}`,
   maxChoices: poll.mode === "single" ? 2 : poll.maxChoices,
   mode: poll.mode,
   options: poll.options.map(option => ({
@@ -69,6 +88,32 @@ export const draftFromPoll = (poll: ForumPollDescriptor): PollDraft => ({
     label: option.label,
   })),
   question: poll.question,
+});
+
+const questionInput = (draft: QuestionDraft) => ({
+  ...(draft.optional && { optional: true }),
+  maxChoices: draft.mode === "single" ? 1 : draft.maxChoices,
+  mode: draft.mode,
+  options: draft.options.map(option => ({
+    ...(option.id === undefined ? {} : { id: option.id }),
+    label: option.label,
+  })),
+  question: draft.question,
+});
+
+/** The saved poll, ready to edit. */
+export const draftFromPoll = (poll: ForumPollDescriptor): PollDraft => ({
+  title: poll.title,
+  description: poll.description,
+  opensAt: poll.opensAt ? toLocalDateTime(poll.opensAt) : "",
+  shuffle: poll.shuffle,
+  publicVotes: poll.publicVotes,
+  ranked: poll.ranked,
+  allowVoteChange: poll.allowVoteChange,
+  closesAt: poll.closesAt ? toLocalDateTime(poll.closesAt) : "",
+  hasDeadline: poll.closesAt !== null,
+  ...draftQuestion(poll),
+  additionalQuestions: poll.additionalQuestions?.map(draftQuestion),
   results: poll.results,
 });
 
@@ -78,16 +123,88 @@ export const draftFromPoll = (poll: ForumPollDescriptor): PollDraft => ({
  * deadline.
  */
 export const pollInputOf = (draft: PollDraft): ForumPollInput => ({
+  title: draft.title?.trim() ? draft.title.trim() : undefined,
+  description: draft.description?.trim() ? draft.description.trim() : undefined,
+  opensAt: draft.opensAt ? (toInstant(draft.opensAt) ?? undefined) : undefined,
+  shuffle: draft.shuffle ? true : undefined,
+  publicVotes: draft.publicVotes ? true : undefined,
   allowVoteChange: draft.allowVoteChange,
   closesAt: draft.hasDeadline ? toInstant(draft.closesAt) : null,
-  maxChoices: draft.mode === "single" ? 1 : draft.maxChoices,
-  mode: draft.mode,
-  options: draft.options.map(option => ({
-    ...(option.id === undefined ? {} : { id: option.id }),
-    label: option.label,
-  })),
-  question: draft.question,
+  ...questionInput(draft),
+  ...(draft.ranked && {
+    ranked: true,
+    mode: "multiple" as const,
+    maxChoices: draft.options.length,
+  }),
+  additionalQuestions: draft.additionalQuestions?.map(questionInput),
   results: draft.results,
+});
+
+/** The poll's questions in order; the first one lives on the draft itself. */
+export const draftQuestions = (draft: PollDraft): QuestionDraft[] => [
+  draft,
+  ...(draft.additionalQuestions ?? []),
+];
+
+/** The draft with one of its questions changed. */
+export const patchQuestion = (
+  draft: PollDraft,
+  index: number,
+  patch: Partial<QuestionDraft>,
+): PollDraft =>
+  index === 0
+    ? { ...draft, ...patch }
+    : {
+        ...draft,
+        additionalQuestions: draft.additionalQuestions?.map((question, at) =>
+          at === index - 1 ? { ...question, ...patch } : question,
+        ),
+      };
+
+/** The draft with these questions; the first can't be skipped. */
+export const withQuestions = (
+  draft: PollDraft,
+  [first, ...more]: QuestionDraft[],
+): PollDraft => ({
+  ...draft,
+  ...first,
+  additionalQuestions:
+    more.length > 0
+      ? more.map(question => ({
+          ...question,
+          key: question.key ?? newOptionKey(),
+        }))
+      : undefined,
+  optional: undefined,
+});
+
+/** One question of the draft, without the poll's own settings. */
+export const questionOf = ({
+  key,
+  maxChoices,
+  mode,
+  optional,
+  options,
+  question,
+}: QuestionDraft): QuestionDraft => ({
+  key,
+  maxChoices,
+  mode,
+  optional,
+  options,
+  question,
+});
+
+/** New choices for a question, where "any number" keeps meaning all of them. */
+export const patchOptions = (
+  { maxChoices, mode, options: before }: QuestionDraft,
+  options: QuestionDraft["options"],
+): Partial<QuestionDraft> => ({
+  maxChoices:
+    mode === "multiple" && maxChoices >= before.length
+      ? options.length
+      : Math.min(maxChoices, options.length),
+  options,
 });
 
 /** Error i18n keys by field path (`question`, `options.1`, `maxChoices`, `closesAt`). */
@@ -109,17 +226,23 @@ export const validatePollDraft = (
       errors.closesAt = FORUM_POLL_ERRORS.closesAtPast;
     }
   }
+  if (draft.opensAt) {
+    const start = toInstant(draft.opensAt);
+    if (!start) errors.opensAt = FORUM_POLL_ERRORS.invalidStart;
+    else if (
+      draft.hasDeadline &&
+      Date.parse(start) >= Date.parse(draft.closesAt)
+    ) {
+      errors.closesAt = FORUM_POLL_ERRORS.deadlineBeforeStart;
+    }
+  }
   const parsed = zodForumPollInput.safeParse(
     pollInputOf({ ...draft, hasDeadline: false }),
   );
   if (parsed.success) return errors;
 
   for (const issue of parsed.error.issues) {
-    const [first, index] = issue.path;
-    const key =
-      first === "options" && typeof index === "number"
-        ? `options.${String(index)}`
-        : String(first ?? "poll");
+    const key = pollErrorKeyOf(issue.path.map(String).join("."));
     errors[key] ??= issue.message;
   }
 
@@ -130,11 +253,7 @@ export const validatePollDraft = (
 export const pollErrorKeyOf = (field: null | string): string => {
   if (!field) return "poll";
   const path = field.replace(/^poll\./, "");
-  const option = /^options\.(\d+)/.exec(path);
-
-  return option
-    ? `options.${option[1] ?? "0"}`
-    : (path.split(".")[0] ?? "poll");
+  return path.replace(/\.label$/, "") || "poll";
 };
 
 /** The poll's problems in a refused content write, such as a filtered word; empty when it names none. */
@@ -152,5 +271,25 @@ export const pollErrorsOfRejection = async (
     (rejection?.issues ?? [])
       .filter(issue => issue.field?.startsWith("poll") ?? false)
       .map(issue => [pollErrorKeyOf(issue.field), issue.code]),
+  );
+};
+
+/** The errors of one question, keyed as if it were the only one. */
+export const questionErrors = (
+  errors: PollDraftErrors,
+  index: number,
+): PollDraftErrors => {
+  const path = `additionalQuestions.${String(index - 1)}.`;
+
+  return Object.fromEntries(
+    Object.entries(errors).flatMap(([key, message]) => {
+      if (index > 0) {
+        return key.startsWith(path) ? [[key.slice(path.length), message]] : [];
+      }
+
+      return /^(?:question$|options|maxChoices$|optional$|ranked$)/.test(key)
+        ? [[key, message]]
+        : [];
+    }),
   );
 };

@@ -236,7 +236,7 @@ describe("an old poll", () => {
       { options: [{ id: 1, label: "Yes" }, { label: "No" }] },
       "not_allowed",
     ],
-    ["with several questions", { questions: [] }, "not_allowed"],
+    ["with an unsupported questions field", { questions: [] }, "not_allowed"],
     ["that names its voters", { votersPublic: true }, "not_allowed"],
     ["older than its topic", { createdAt: new Date(0) }, "date_conflict"],
     ["over before it began", { closesAt: new Date(0) }, "date_conflict"],
@@ -440,4 +440,133 @@ describe("old votes", () => {
 
     expect(site.stored()).toEqual([[], [], [], []]);
   });
+});
+
+it("keeps historical choices with their own questions and refuses partial ballots", async () => {
+  const extra = {
+    question: "Which activities?",
+    mode: "multiple" as const,
+    maxChoices: 2,
+    options: [{ label: "Hike" }, { label: "Cycle" }, { label: "Swim" }],
+  };
+  const site = await setUp({ additionalQuestions: [extra] });
+  const ids = await site.pollOptions();
+  expect(ids).toHaveLength(6);
+  await expect(site.addPoll()).resolves.toMatchObject({ status: "unchanged" });
+  await expect(
+    site.addPoll({ additionalQuestions: [{ ...extra, question: "Other?" }] }),
+  ).resolves.toMatchObject({ status: "conflict" });
+  await expect(
+    site.addVotes([vote(USER.VOTER, [ids[1]])]),
+  ).rejects.toMatchObject({ code: "ballot_size" });
+  await expect(
+    site.addVotes([vote(USER.VOTER, [ids[1], ids[3], ids[5]])]),
+  ).resolves.toMatchObject({ status: "applied" });
+  const response = await site.request("GET", site.path, { as: USER.VOTER });
+  expect(response.body).toMatchObject({
+    poll: {
+      options: LABELS.map(label => ({ label })),
+      additionalQuestions: [extra],
+    },
+  });
+});
+
+it("keeps historical aggregates private until results are visible and counts each missing vote once", async () => {
+  const site = await setUp({
+    historicalResults: { voters: 3, votes: [2, 0, 1] },
+  });
+  await expect(site.addPoll()).resolves.toMatchObject({ status: "applied" });
+  await expect(site.addPoll()).resolves.toMatchObject({ status: "unchanged" });
+  await expect(
+    site.addPoll({ historicalResults: { voters: 2, votes: [1, 0, 1] } }),
+  ).resolves.toMatchObject({ status: "conflict" });
+  const ids = await site.pollOptions();
+  await site.addVotes([vote(USER.VOTER, [ids[1]])]);
+  const descriptor = await site.request("GET", site.path, { as: USER.VOTER });
+  expect(descriptor.body).toMatchObject({ poll: { locked: true } });
+  expect(JSON.stringify(descriptor.body)).not.toContain("historicalResults");
+  const response = await site.request("GET", `${site.path}/viewer`, {
+    as: USER.VOTER,
+  });
+  expect(response.body).toMatchObject({
+    viewer: {
+      results: {
+        voters: 4,
+        selections: 4,
+        options: [{ votes: 2 }, { votes: 1 }, { votes: 1 }],
+      },
+    },
+  });
+});
+
+it("refuses anonymous counts that could not come from the supplied poll", async () => {
+  const site = await setUp();
+  for (const votes of [[1], [1, 1, 1], [3, 0, 0], [1, 0, 0], [1, 1, 0, 0]]) {
+    await expect(
+      site.addPoll({ historicalResults: { voters: 2, votes } }),
+    ).rejects.toMatchObject({ code: "invalid" });
+  }
+  expect(site.stored()).toEqual([[], [], [], []]);
+});
+
+it("only lets a poll moderator reopen an expired poll and rejects stale versions", async () => {
+  const site = await setUp();
+  await site.addPoll();
+  const path = `${site.path}/reopen`;
+  const body = { expectedVersion: 1 };
+  expect(
+    (await site.request("POST", path, { as: USER.VOTER, body })).status,
+  ).toBe(403);
+  const reopened = await site.request("POST", path, {
+    as: USER.MODERATOR,
+    body,
+  });
+  expect(reopened.body).toMatchObject({
+    poll: { closesAt: null, closedAt: null, version: 2 },
+  });
+  expect(
+    (await site.request("POST", path, { as: USER.MODERATOR, body })).status,
+  ).toBe(409);
+});
+
+it("attaches just one poll to a published topic", async () => {
+  const site = await setUp();
+  const body = {
+    expectedVersion: 0,
+    poll: {
+      question: "Which date?",
+      mode: "single",
+      maxChoices: 1,
+      options: [{ label: "Friday" }, { label: "Saturday" }],
+    },
+  };
+  const submit = async () =>
+    await site.request("PATCH", site.path, { as: USER.MODERATOR, body });
+  expect((await submit()).status).toBe(200);
+  expect((await submit()).status).toBe(409);
+  expect(site.rows(forum_polls)).toHaveLength(1);
+});
+
+it("requires explicit consent before recording a public ballot", async () => {
+  const site = await setUp();
+  const added = await site.request("PATCH", site.path, {
+    as: USER.MODERATOR,
+    body: {
+      expectedVersion: 0,
+      poll: {
+        question: "Which date?",
+        mode: "single",
+        maxChoices: 1,
+        publicVotes: true,
+        options: [{ label: "Friday" }, { label: "Saturday" }],
+      },
+    },
+  });
+  expect(added.status).toBe(200);
+  const optionIds = [site.rows(forum_poll_options)[0].id];
+  const body = { expectedRevision: 0, optionIds, pollVersion: 1 };
+  const path = site.path + "/vote";
+  const refused = await site.request("PUT", path, { as: USER.VOTER, body });
+  expect(refused.body).toMatchObject({ code: "public_consent" });
+  expect(site.rows(forum_poll_ballots)).toHaveLength(0);
 });

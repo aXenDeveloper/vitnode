@@ -17,8 +17,8 @@ import { pollViewerQueryOptions } from "./poll-queries";
 
 /**
  * A topic's poll with the member's own state, kept per user. It's read again
- * when the topic's thread room signals a poll change, and at the deadline.
- * `poll` is `initial` until the first read lands.
+ * when the topic's thread room signals a poll change, and when voting
+ * opens or closes. `poll` is `initial` until the first read lands.
  */
 export const useTopicPollState = ({
   initial,
@@ -78,13 +78,18 @@ export const useTopicPollState = ({
 
   const state = query.data;
   const poll = state === undefined ? initial : state?.poll;
-  const closesAt = poll?.closedAt ? null : (poll?.closesAt ?? null);
+  const nextChangeAt =
+    state?.viewer?.voteBlock === "scheduled" && poll?.opensAt
+      ? poll.opensAt
+      : poll?.closedAt
+        ? null
+        : (poll?.closesAt ?? null);
 
-  // The deadline closes the poll on the server; read it again then, so the
-  // ballot form gives way to the totals without a reload.
+  // The server opens and closes the poll by its own clock; read it again then,
+  // so the ballot form and the totals trade places without a reload.
   React.useEffect(() => {
-    if (!closesAt) return;
-    const wait = Date.parse(closesAt) - Date.now();
+    if (!nextChangeAt) return;
+    const wait = Date.parse(nextChangeAt) - Date.now();
     if (wait <= 0 || wait > 2 ** 31 - 1) return;
     const timer = setTimeout(() => {
       refresh.flush();
@@ -93,7 +98,7 @@ export const useTopicPollState = ({
     return () => {
       clearTimeout(timer);
     };
-  }, [closesAt, refresh]);
+  }, [nextChangeAt, refresh]);
 
-  return { poll, query, queryKey: viewerOptions.queryKey };
+  return { poll, query, queryKey: viewerOptions.queryKey, userId };
 };

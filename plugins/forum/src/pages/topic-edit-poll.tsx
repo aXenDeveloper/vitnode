@@ -15,10 +15,7 @@ import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import React, { useState } from "react";
 import { useTranslations } from "use-intl";
 
-import type {
-  ForumPollDescriptor,
-  ForumPollState,
-} from "@/polls/read-contract";
+import type { ForumPollState } from "@/polls/read-contract";
 
 import { manifest } from "@/manifest.gen";
 import { readForumPollError, zodForumPollEditResult } from "@/polls/contract";
@@ -31,6 +28,7 @@ import type { PollDraft, PollDraftErrors } from "./poll/poll-draft";
 
 import {
   draftFromPoll,
+  emptyPollDraft,
   pollErrorKeyOf,
   pollErrorsOfRejection,
   pollInputOf,
@@ -147,6 +145,8 @@ const EditablePoll = ({
         >
           <PollEditor
             allowResultsBeforeVote={settings.resultsBeforeVote}
+            questionsMax={settings.questionsMax}
+            optionsMax={settings.optionsMax}
             errors={errors}
             onChange={onChange}
             value={{
@@ -160,12 +160,44 @@ const EditablePoll = ({
   );
 };
 
+/** An edited poll and the version it was read at; `0` is a poll the topic does not have yet. */
+interface PollEdit {
+  draft: PollDraft;
+  version: number;
+}
+
+/** The poll that can still be edited, its draft on screen, and whether saving the topic has to save it. */
+const pollEditOf = ({
+  edited,
+  mayCreate,
+  removed,
+  state,
+}: {
+  edited: null | PollEdit;
+  mayCreate: boolean;
+  removed: boolean;
+  state: ForumPollState | null | undefined;
+}) => {
+  const canAdd = mayCreate && state?.poll === null;
+  if (canAdd && edited?.version === 0) {
+    return { canAdd, changed: true, draft: edited.draft, poll: null };
+  }
+  if (!state?.poll || !state.viewer?.canEdit || state.poll.locked) {
+    return { canAdd, changed: false, draft: null, poll: null };
+  }
+  const { poll } = state;
+  const base = draftFromPoll(poll);
+  // A newer poll replaces a stale draft.
+  const draft = edited?.version === poll.version ? edited.draft : base;
+
+  return { canAdd, changed: removed || !sameInput(draft, base), draft, poll };
+};
+
 /**
  * The topic's poll in its edit form. Before the first vote the author or a
  * moderator edits or removes it with the rest of the topic, and **Save
  * changes** saves both; once someone voted it is the live poll, which can
- * still be closed. A topic without a poll shows nothing: polls are added
- * when a topic is started.
+ * still be closed. A draft at version zero attaches a poll to an existing topic.
  */
 export const useTopicEditPoll = ({
   settings,
@@ -175,32 +207,26 @@ export const useTopicEditPoll = ({
   settings: ForumPollSettings;
   topicId: number;
 }) => {
+  const t = useTranslations("@vitnode/forum.polls");
   const queryClient = useQueryClient();
   const userId = useSessionQuery().data?.user?.id ?? null;
   const viewerOptions = pollViewerQueryOptions(topicId, userId);
   const { data: state } = useQuery(viewerOptions);
   const frameRef = React.useRef<HTMLDivElement>(null);
-  const poll: ForumPollDescriptor | null =
-    state?.poll && state.viewer?.canEdit && !state.poll.locked
-      ? state.poll
-      : null;
-  // Edits are kept per poll version, so a newer poll replaces a stale draft.
-  const [edited, setEdited] = useState<null | {
-    draft: PollDraft;
-    version: number;
-  }>(null);
+  const [edited, setEdited] = useState<null | PollEdit>(null);
   const [removed, setRemoved] = useState(false);
   const swapFocus = useSwapFocus();
   const [errors, setErrors] = useState<PollDraftErrors>({});
-
-  const base = poll ? draftFromPoll(poll) : null;
-  const draft = poll && edited?.version === poll.version ? edited.draft : base;
-  const changed =
-    !!poll && (removed || (!!draft && !!base && !sameInput(draft, base)));
+  const { canAdd, changed, draft, poll } = pollEditOf({
+    edited,
+    mayCreate: settings.polls && userId !== null,
+    removed,
+    state,
+  });
 
   /** Checks the draft before anything is saved; marks the fields and scrolls to them. */
   const validate = (): boolean => {
-    if (!poll || removed || !draft || !changed) return true;
+    if (removed || !draft || !changed) return true;
     const problems = validatePollDraft(draft);
     setErrors(problems);
     if (Object.keys(problems).length === 0) return true;
@@ -221,7 +247,7 @@ export const useTopicEditPoll = ({
   };
 
   const saveChange = async (): Promise<TopicEditPollOutcome> => {
-    if (!poll || !changed) return "none";
+    if (!draft || !changed) return "none";
 
     if (removed) {
       const res = await fetcher({
@@ -244,7 +270,6 @@ export const useTopicEditPoll = ({
       return "failed";
     }
 
-    if (!draft) return "none";
     const res = await fetcher({
       plugin: manifest.id,
       module: "forum",
@@ -253,7 +278,7 @@ export const useTopicEditPoll = ({
       args: {
         params: { id: topicId },
         body: {
-          expectedVersion: poll.version,
+          expectedVersion: poll?.version ?? 0,
           poll: pollInputOf({
             ...draft,
             results: effectivePollResults(draft.results, settings),
@@ -302,41 +327,63 @@ export const useTopicEditPoll = ({
     }
   };
 
-  const section = !poll ? (
-    <React.Suspense fallback={null}>
-      <TopicPoll
-        allowResultsBeforeVote={settings.resultsBeforeVote}
-        initial={null}
-        topicId={topicId}
+  let section: React.ReactNode;
+  if (draft && removed) {
+    section = (
+      <RemovedPoll
+        onUndo={() => {
+          swapFocus.request();
+          setRemoved(false);
+        }}
+        undoRef={swapFocus.ref}
       />
-    </React.Suspense>
-  ) : removed ? (
-    <RemovedPoll
-      onUndo={() => {
-        swapFocus.request();
-        setRemoved(false);
-      }}
-      undoRef={swapFocus.ref}
-    />
-  ) : draft ? (
-    <EditablePoll
-      draft={draft}
-      errors={errors}
-      frameRef={frameRef}
-      held={!!state?.viewer?.held}
-      onChange={next => {
-        setEdited({ draft: next, version: poll.version });
-        if (Object.keys(errors).length) setErrors({});
-      }}
-      onRemove={() => {
-        swapFocus.request();
-        setRemoved(true);
-        setErrors({});
-      }}
-      removeRef={swapFocus.ref}
-      settings={settings}
-    />
-  ) : null;
+    );
+  } else if (draft) {
+    section = (
+      <EditablePoll
+        draft={draft}
+        errors={errors}
+        frameRef={frameRef}
+        held={!!state?.viewer?.held}
+        onChange={next => {
+          setEdited({ draft: next, version: poll?.version ?? 0 });
+          if (Object.keys(errors).length) setErrors({});
+        }}
+        onRemove={() => {
+          swapFocus.request();
+          if (poll) setRemoved(true);
+          else setEdited(null);
+          setErrors({});
+        }}
+        removeRef={swapFocus.ref}
+        settings={settings}
+      />
+    );
+  } else if (canAdd) {
+    section = (
+      <Button
+        onClick={() => {
+          setEdited({ draft: emptyPollDraft(), version: 0 });
+          setRemoved(false);
+        }}
+        type="button"
+        variant="outline"
+      >
+        <ChartBarHorizontalIcon aria-hidden weight="duotone" />
+        {t("composer.add")}
+      </Button>
+    );
+  } else {
+    section = (
+      <React.Suspense fallback={null}>
+        <TopicPoll
+          allowResultsBeforeVote={settings.resultsBeforeVote}
+          initial={null}
+          topicId={topicId}
+        />
+      </React.Suspense>
+    );
+  }
 
   return { changed, save, section, validate };
 };

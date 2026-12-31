@@ -1,23 +1,17 @@
 import { z } from "zod";
 
 import {
+  FORUM_POLL_LIMITS,
   FORUM_POLL_MODES,
   FORUM_POLL_RESULTS,
   FORUM_POLL_VOTE_BLOCKS,
+  pollQuestions,
   zodForumPollState,
 } from "./read-contract";
 
 export * from "./read-contract";
 
 // Browser-safe: the composer, the topic page and the API all read these.
-
-/** The limits a poll is checked against, on the client and the server. */
-export const FORUM_POLL_LIMITS = {
-  questionMax: 200,
-  optionMax: 100,
-  optionsMin: 2,
-  optionsMax: 10,
-} as const;
 
 /**
  * The text a label is compared by: trimmed, inner whitespace collapsed,
@@ -30,7 +24,11 @@ export const normalizePollLabel = (label: string): string =>
 /** Validation messages, as i18n keys under `@vitnode/forum.polls.errors`. */
 export const FORUM_POLL_ERRORS = {
   closesAtPast: "closes_at_past",
+  deadlineBeforeStart: "deadline_before_start",
   duplicateOption: "duplicate_option",
+  firstRequired: "first_required",
+  invalidRanking: "invalid_ranking",
+  invalidStart: "invalid_start",
   maxChoices: "max_choices",
   optionEmpty: "option_empty",
   optionTooLong: "option_too_long",
@@ -59,23 +57,20 @@ export const zodForumPollOptionInput = z.object({
 });
 
 /**
- * A poll as its author writes it. `maxChoices` is `1` for a single-choice
- * poll and 2 through the number of choices for a multiple-choice one.
- * `closesAt` is an absolute ISO instant, or `null` for no deadline; whether
- * it is in the future is checked by the server against its own clock.
+ * One question as its author writes it. `maxChoices` is `1` for a
+ * single-choice question and 2 through the number of choices for a
+ * multiple-choice one.
  */
-export const zodForumPollInput = z
+const questionFields = z
   .object({
     question: zodQuestion,
+    optional: z.boolean().optional(),
     options: z
       .array(zodForumPollOptionInput)
       .min(FORUM_POLL_LIMITS.optionsMin, FORUM_POLL_ERRORS.optionsMin)
       .max(FORUM_POLL_LIMITS.optionsMax, FORUM_POLL_ERRORS.optionsMax),
     mode: z.enum(FORUM_POLL_MODES),
     maxChoices: z.number().int().min(1).max(FORUM_POLL_LIMITS.optionsMax),
-    allowVoteChange: z.boolean().default(false),
-    results: z.enum(FORUM_POLL_RESULTS).default("after_vote"),
-    closesAt: z.iso.datetime({ offset: true }).nullable().default(null),
   })
   .superRefine((poll, ctx) => {
     const seen = new Map<string, number>();
@@ -91,17 +86,6 @@ export const zodForumPollInput = z
       seen.set(key, index);
     });
 
-    const ids = poll.options.flatMap(option =>
-      option.id === undefined ? [] : [option.id],
-    );
-    if (new Set(ids).size !== ids.length) {
-      ctx.addIssue({
-        code: "custom",
-        message: FORUM_POLL_ERRORS.duplicateOption,
-        path: ["options"],
-      });
-    }
-
     const valid =
       poll.mode === "single"
         ? poll.maxChoices === 1
@@ -115,6 +99,85 @@ export const zodForumPollInput = z
     }
   });
 
+/**
+ * A poll as its author writes it. The first question lives on the poll itself
+ * and later ones follow in `additionalQuestions`, each with its own selection
+ * rule; option IDs are unique poll-wide. `closesAt` is an absolute ISO
+ * instant, or `null` for no deadline; whether it is in the future is checked
+ * by the server against its own clock.
+ */
+export const zodForumPollInput = questionFields
+  .safeExtend({
+    title: z.string().trim().min(1).max(FORUM_POLL_LIMITS.titleMax).optional(),
+    description: z
+      .string()
+      .trim()
+      .min(1)
+      .max(FORUM_POLL_LIMITS.descriptionMax)
+      .optional(),
+    opensAt: z.iso.datetime({ offset: true }).optional(),
+    shuffle: z.boolean().optional(),
+    publicVotes: z.boolean().optional(),
+    ranked: z.boolean().optional(),
+    additionalQuestions: z
+      .array(questionFields)
+      .max(FORUM_POLL_LIMITS.questionsMax - 1)
+      .optional(),
+    allowVoteChange: z.boolean().default(false),
+    results: z.enum(FORUM_POLL_RESULTS).default("after_vote"),
+    closesAt: z.iso.datetime({ offset: true }).nullable().default(null),
+  })
+  .superRefine((poll, ctx) => {
+    if (
+      poll.ranked &&
+      (poll.additionalQuestions?.length ||
+        poll.mode !== "multiple" ||
+        poll.maxChoices !== poll.options.length ||
+        poll.publicVotes)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["ranked"],
+        message: FORUM_POLL_ERRORS.invalidRanking,
+      });
+    }
+    if (poll.optional) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["optional"],
+        message: FORUM_POLL_ERRORS.firstRequired,
+      });
+    }
+    if (
+      poll.opensAt &&
+      poll.closesAt &&
+      Date.parse(poll.opensAt) >= Date.parse(poll.closesAt)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["closesAt"],
+        message: FORUM_POLL_ERRORS.deadlineBeforeStart,
+      });
+    }
+    const ids = pollOptions(poll).flatMap(option =>
+      option.id === undefined ? [] : [option.id],
+    );
+    if (new Set(ids).size !== ids.length) {
+      ctx.addIssue({
+        code: "custom",
+        message: FORUM_POLL_ERRORS.duplicateOption,
+        path: ["options"],
+      });
+    }
+  });
+
+type QuestionInput = z.output<typeof questionFields>;
+
+/** Poll-wide positions keep option IDs stable and ballots flat. */
+export const pollOptions = (
+  poll: QuestionInput & { additionalQuestions?: QuestionInput[] },
+) => pollQuestions(poll).flatMap(question => question.options);
+
 export type ForumPollInput = z.output<typeof zodForumPollInput>;
 export type ForumPollInputDraft = z.input<typeof zodForumPollInput>;
 
@@ -127,8 +190,9 @@ export const zodForumPollVoteInput = z.object({
   optionIds: z
     .array(z.number().int().positive())
     .min(1)
-    .max(FORUM_POLL_LIMITS.optionsMax),
+    .max(FORUM_POLL_LIMITS.optionsMax * FORUM_POLL_LIMITS.questionsMax),
   expectedRevision: z.number().int().min(0),
+  publicVoteConsent: z.boolean().optional(),
 });
 
 /**
@@ -169,6 +233,8 @@ export const FORUM_POLL_ERROR_CODES = [
   "proposal_pending",
   "no_proposal",
   "polls_disabled",
+  "forum_limit",
+  "public_consent",
   "results_not_allowed",
   "posting_restricted",
   ...FORUM_POLL_VOTE_BLOCKS,

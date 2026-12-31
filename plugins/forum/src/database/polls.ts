@@ -41,6 +41,27 @@ export const forum_polls = camelCase.table.withRLS(
       .notNull()
       .unique()
       .references(() => forum_topics.id, { onDelete: "cascade" }),
+    presentation: t.jsonb().$type<{
+      title?: string;
+      description?: string;
+      opensAt?: string;
+      shuffle?: boolean;
+      publicVotes?: boolean;
+      ranked?: boolean;
+    }>(),
+    /** Anonymous historical totals only. Never accepted by a public write. */
+    historicalResults: t.jsonb().$type<{ voters: number; votes: number[] }>(),
+    /** Null for a single question. Each offset starts a new group within
+     * the poll's ordered choices. No existing option or ballot needs a rewrite. */
+    additionalQuestions: t.jsonb().$type<
+      {
+        question: string;
+        mode: ForumPollMode;
+        maxChoices: number;
+        offset: number;
+        optional?: boolean;
+      }[]
+    >(),
     question: t.varchar({ length: 200 }).notNull(),
     mode: t.varchar({ length: 16 }).$type<ForumPollMode>().notNull(),
     maxChoices: t.smallint().notNull().default(1),
@@ -111,8 +132,9 @@ export const forum_poll_options = camelCase.table.withRLS(
 
 /**
  * One member's ballot in one poll. The member is stored privately, only for
- * uniqueness and eligibility; no route returns it. `revision` grows with each
- * replacement. The row goes with the member and with the poll.
+ * uniqueness and eligibility; only their explicit consent shows their name.
+ * `revision` grows with each replacement. The row goes with the member and
+ * with the poll.
  */
 export const forum_poll_ballots = camelCase.table.withRLS(
   "forum_poll_ballots",
@@ -125,6 +147,7 @@ export const forum_poll_ballots = camelCase.table.withRLS(
       .integer()
       .notNull()
       .references(() => core_users.id, { onDelete: "cascade" }),
+    publicConsent: t.boolean(),
     revision: t.integer().notNull().default(1),
     createdAt: t.timestamp().notNull().defaultNow(),
     updatedAt: t.timestamp().notNull().defaultNow(),
@@ -146,6 +169,7 @@ export const forum_poll_selections = camelCase.table.withRLS(
     pollId: t.integer().notNull(),
     userId: t.integer().notNull(),
     optionId: t.integer().notNull(),
+    rankPoints: t.smallint(),
   }),
   t => [
     primaryKey({ columns: [t.pollId, t.userId, t.optionId] }),

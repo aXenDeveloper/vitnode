@@ -22,7 +22,7 @@ import {
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import React from "react";
 import { toast } from "sonner";
-import { useTranslations } from "use-intl";
+import { useFormatter, useTranslations } from "use-intl";
 
 import type { ForumPollState, ForumPollViewer } from "@/polls/contract";
 
@@ -246,9 +246,41 @@ const ProposedPoll = ({
 }) => {
   const t = useTranslations("@vitnode/forum.polls.manage.proposal");
   const labelId = React.useId();
+  const rules = useTranslations("@vitnode/forum.polls.rules");
+  const format = useFormatter();
+  // A proposal can repeat a question verbatim and has no saved question IDs.
+  const duplicates = new Map<string, number>();
+  const questions =
+    proposal.additionalQuestions?.map(extra => {
+      const signature = JSON.stringify(extra);
+      const occurrence = (duplicates.get(signature) ?? 0) + 1;
+      duplicates.set(signature, occurrence);
+      return { extra, key: `${signature}-${occurrence}` };
+    }) ?? [];
 
   return (
     <div className="flex flex-col gap-2 text-sm leading-relaxed">
+      {proposal.title ? (
+        <p className="font-semibold wrap-anywhere">{proposal.title}</p>
+      ) : null}
+      {proposal.description ? (
+        <p className="wrap-anywhere whitespace-pre-line">
+          {proposal.description}
+        </p>
+      ) : null}
+      {proposal.opensAt ? (
+        <p>
+          {rules("opens", {
+            date: format.dateTime(new Date(proposal.opensAt), {
+              dateStyle: "medium",
+              timeStyle: "short",
+            }),
+          })}
+        </p>
+      ) : null}
+      {proposal.ranked ? <p>{rules("ranked")}</p> : null}
+      {proposal.publicVotes ? <p>{rules("public_votes")}</p> : null}
+      {proposal.shuffle ? <p>{rules("shuffled")}</p> : null}
       <p className="font-medium" id={labelId}>
         {t("choices")}
       </p>
@@ -260,6 +292,23 @@ const ProposedPoll = ({
           <li key={label}>{label}</li>
         ))}
       </ol>
+      {questions.map(({ extra, key }) => (
+        <div key={key}>
+          <p className="font-medium wrap-anywhere">
+            {extra.question} {extra.optional ? rules("optional") : null}
+          </p>
+          <p className="text-muted-foreground">
+            {extra.mode === "single"
+              ? rules("single")
+              : rules("multiple", { count: extra.maxChoices })}
+          </p>
+          <ol className="list-inside list-decimal wrap-anywhere">
+            {extra.options.map(choice => (
+              <li key={choice}>{choice}</li>
+            ))}
+          </ol>
+        </div>
+      ))}
       <PollRules
         allowVoteChange={proposal.allowVoteChange}
         closesAt={proposal.closesAt}
@@ -306,7 +355,7 @@ const PollNotices = ({
 
 /**
  * What the author and moderators may do with a poll: edit or remove it before
- * anyone voted, close it for good, hide it from readers, and decide a change
+ * anyone voted, close and reopen it, hide it from readers, and decide a change
  * waiting for review. Loaded only for viewers who may do any of it.
  */
 const PollManage = ({
