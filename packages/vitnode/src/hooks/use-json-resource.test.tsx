@@ -114,7 +114,9 @@ it("infers a shared contract and rejects invalid input and responses", async () 
   vi.stubGlobal("fetch", request);
   const { result } = renderHook(() => useJsonResource("/data", contract));
   expectTypeOf(result.current.data).toEqualTypeOf<number[] | undefined>();
-  expectTypeOf(result.current.write).parameter(0).toEqualTypeOf<{ title: string }>();
+  expectTypeOf(result.current.write)
+    .parameter(0)
+    .toEqualTypeOf<{ title: string }>();
   await waitFor(() => expect(result.current.data).toEqual([1]));
   await act(async () => {
     expect(await result.current.write({ title: "" })).toBe(false);

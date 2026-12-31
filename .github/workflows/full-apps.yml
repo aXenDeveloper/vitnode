@@ -21,11 +21,12 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - run: |
-          bunx oxfmt packages/api/src/lib/{member-queries,query-resource*,resource-contract}.ts packages/vitnode/src/hooks/use-json-resource.{ts,test.tsx} packages/api/scripts/cli/{commands/context*.ts,program.ts}
+          bunx oxfmt packages/api/src/lib/{member-queries*,query-resource*,resource-contract}.ts packages/vitnode/src/hooks/use-json-resource.{ts,test.tsx} packages/api/scripts/cli/{commands/context*.ts,program.ts}
           git diff -- packages
           bun run build:scripts
           cd packages/api
-          bunx vitest run --project unit --project isolated --project integration scripts/cli/commands/context-feature.test.ts src/lib/query-resource.test.ts
+          bunx tsc --noEmit > /tmp/diag || { head -c 4800 /tmp/diag; }
+          bunx vitest run --project unit --project isolated --project integration scripts/cli/commands/context-feature.test.ts src/lib/query-resource.test.ts src/lib/member-queries.test.ts
           cd ../vitnode
           bunx vitest run --project dom src/hooks/use-json-resource.test.tsx
   generate:

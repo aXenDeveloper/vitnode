@@ -9,11 +9,11 @@ import { jsonResource } from "./json-resource";
 
 type MaybeAsync<T> = T | Promise<T>;
 
-interface QueryContext {
+export interface QueryContext {
   db: { execute: (statement: SQL) => PromiseLike<unknown> };
 }
 
-interface Queries<Scope, Input, Data, Payload> {
+export interface Queries<Scope, Input, Data, Payload> {
   contract: ResourceContract<Input, Data, Payload>;
   select: (scope: Scope) => MaybeAsync<SQL>;
   meta?: (scope: Scope) => MaybeAsync<unknown>;
@@ -33,6 +33,30 @@ const rowsOf = (result: unknown): unknown[] => {
   throw new TypeError("Expected rows from the database driver");
 };
 
+/** Execute the same declarations for native VitNode routes and Hono hosts. */
+export function queryOperations<Scope extends QueryContext, Input, Data, Payload>(
+  options: Queries<Scope, Input, Data, Payload>,
+) {
+  return {
+    read: async (scope: Scope) => {
+      const statement = await options.select(scope);
+      const rows = rowsOf(await scope.db.execute(statement));
+      const meta = await options.meta?.(scope);
+
+      return options.contract.output.parseAsync({ rows, meta });
+    },
+    write: async (scope: Scope, input: Input) => {
+      const statement = await options.change(scope, input);
+      if (!statement) return false;
+
+      // PostgreSQL rejects a missing RETURNING clause before executing the CTE.
+      const checked = sql`with changed as (${statement}) select 1 from changed limit 1`;
+
+      return rowsOf(await scope.db.execute(checked)).length > 0;
+    },
+  };
+}
+
 /** Bind trusted request services once. Each read and write resolves them anew. */
 export function bindQueries<Scope extends QueryContext>(
   resolve: (c: Context) => MaybeAsync<Scope | null>,
@@ -43,23 +67,7 @@ export function bindQueries<Scope extends QueryContext>(
     return jsonResource({
       actor: resolve,
       input: options.contract.input,
-      read: async scope => {
-        const statement = await options.select(scope);
-        const rows = rowsOf(await scope.db.execute(statement));
-        const meta = await options.meta?.(scope);
-
-        return options.contract.output.parseAsync({ rows, meta });
-      },
-      write: async (scope, input) => {
-        const statement = await options.change(scope, input);
-        if (!statement) return false;
-
-        // A guarded mutation must return a row to count as successful.
-        // PostgreSQL rejects a missing RETURNING clause before executing the CTE.
-        const checked = sql`with changed as (${statement}) select 1 from changed limit 1`;
-
-        return rowsOf(await scope.db.execute(checked)).length > 0;
-      },
+      ...queryOperations(options),
     });
   };
 }
