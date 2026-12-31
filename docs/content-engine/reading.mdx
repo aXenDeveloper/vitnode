@@ -1,0 +1,34 @@
+---
+title: Reading and placement
+description: Save reading progress, mute articles and highlight content on the blog or in one category.
+---
+
+Open a published article in the demo as a signed-in member. **Save position** records how much of the article fits above the bottom of the viewport. A pause of 1.2 seconds while scrolling through the body also saves advances of at least five percentage points. **Continue reading** returns to the saved percentage on another device.
+
+**Mark as read** records completion. **Mark as unread** clears it. **Mute in the blog feed** moves the card to **Muted articles** on the same results page. Open that link to show the article again. Following and notifications are independent.
+
+## Highlight an article
+
+With moderator permission to edit blog posts, choose the blog home or one of the article’s categories. Choose an expiry and press **Pin** or **Feature**. Open the first page of that list. A link appears above the regular results. Remove a placement with **Unpin** or **Remove highlight** in the same scope.
+
+Expiry applies to the placement only. The article remains published. The shelf checks expiry on every request and refreshes within a minute while open in the foreground. It draws from the 100 most recent active placements in the selected scope and checks article visibility and category membership before rendering links.
+
+## Add storage to a plugin
+
+For an existing serial-ID model, export the two tables alongside its other database tables. Use a unique prefix for each type.
+
+```ts title="plugins/blog/src/database/reading.ts"
+import { createContentReading } from "@vitnode/api/content/server/reading";
+
+import { blog_posts } from "./posts";
+
+export const articleReading = createContentReading("blog_posts", () => blog_posts.id);
+export const blog_posts_reading = articleReading.members;
+export const blog_posts_placements = articleReading.placements;
+```
+
+Build the plugin and generate and apply a [database migration](/docs/content-engine/database). The tables reference the article and cascade on deletion.
+
+Use the Blog routes in `plugins/blog/src/api/modules/posts/routes/reading.route.ts` as a working example. Resolve the member from the session and filter IDs with the public service before calling `read` or `save`. Check staff permission before `place`. Never send the raw result of `active` to a browser. Keep member state out of shared caches.
+
+The React control is available as `ReadingControls` from `@vitnode/core/tanstack/content/reading`. The plugin supplies labels, scopes, progress and save and resume handlers.

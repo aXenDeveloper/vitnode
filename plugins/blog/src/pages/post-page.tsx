@@ -60,6 +60,7 @@ import {
   postCommentsQueryOptions,
 } from "./post-comments-data";
 import { blogPostQueryOptions } from "./post-query";
+import { PostReading } from "./post-reading";
 
 const loadBlogPost = async (
   queryClient: QueryClient,
@@ -327,7 +328,12 @@ const BlogPostArticle = ({
           />
         ) : undefined
       }
-      top={<PageWidgetsZone id={BLOG_ARTICLE_ZONE_IDS.header} />}
+      top={
+        <>
+          <PageWidgetsZone id={BLOG_ARTICLE_ZONE_IDS.header} />
+          {!metadata.hidden ? <PostReading id={item.id} categories={categories} /> : null}
+        </>
+      }
       viewCount={metadata.hidden ? undefined : (viewCount ?? null)}
     >
       <div className="flex flex-col gap-5">

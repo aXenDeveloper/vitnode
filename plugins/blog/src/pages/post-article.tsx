@@ -497,6 +497,7 @@ export const BlogArticle = ({
                     "px-4 pb-5 sm:px-7 sm:pb-7",
                     !item.coverImage && "pt-5",
                   )}
+                  data-blog-reading=""
                   lang={contentLocale ?? undefined}
                 >
                   <RichTextContent

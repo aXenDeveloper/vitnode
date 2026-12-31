@@ -26,6 +26,9 @@ import {
   blogViewerPostsQueryOptions,
 } from "./blog-queries";
 
+import { blogPostHref } from "./blog-post-href";
+import { ReadingShelf, useArticleReading } from "./post-reading";
+
 const TOP_STORIES = 6;
 
 const TopStories = ({
@@ -256,7 +259,11 @@ export const BlogIndex = ({
     search,
     selected: renderedSelected,
   });
-  const edges = posts?.edges ?? [];
+  const original = posts?.edges ?? [];
+  const reading = useArticleReading(original.map(post => post.id), selected?.id ?? 0);
+  const items = reading.query.data?.items ?? [];
+  const muted = new Set(items.filter(item => item.muted).map(item => item.id));
+  const edges = original.filter(post => !muted.has(post.id));
   // After hydration: the list itself renders once, shared by every reader.
   const viewCounts = useContentViewCounts({
     contentTypeId: blogPostRef.id,
@@ -298,6 +305,31 @@ export const BlogIndex = ({
       <BlogIndexHeader selected={selected} />
 
       {header}
+
+      {page === 1 ? <ReadingShelf reading={reading} /> : null}
+      {muted.size > 0 ? (
+        <details className="rounded-lg border p-3 text-sm">
+          <summary className="cursor-pointer">{t("muted")}</summary>
+          {original.filter(post => muted.has(post.id)).map(post => (
+            <HrefLink key={post.id} className="block py-2 underline-offset-4 hover:underline" href={blogPostHref(post.friendlyUrl)}>
+              {post.title}
+            </HrefLink>
+          ))}
+        </details>
+      ) : null}
+      {items.some(item => item.progress > 0 && item.progress < 100 && !item.muted) ? (
+        <div className="flex flex-wrap gap-3 text-sm">
+          <strong>{t("continueReading")}</strong>
+          {items.map(item => {
+            const post = original.find(article => article.id === item.id);
+            return post && !item.muted && item.progress > 0 && item.progress < 100 ? (
+              <HrefLink key={post.id} className="underline-offset-4 hover:underline" href={blogPostHref(post.friendlyUrl)}>
+                {post.title} · {item.progress}%
+              </HrefLink>
+            ) : null;
+          })}
+        </div>
+      ) : null}
 
       {nav ? (
         <div className="lg:hidden">

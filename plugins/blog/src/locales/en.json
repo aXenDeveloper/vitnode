@@ -201,6 +201,10 @@
       }
     },
     "list": {
+      "muted": "Muted articles",
+      "pinned": "Pinned",
+      "featured": "Featured",
+      "continueReading": "Continue reading",
       "title": "Blog",
       "title_page": "Blog - page {page}",
       "desc": "Articles, guides and news from the team, newest first.",
@@ -236,6 +240,25 @@
       }
     },
     "post": {
+      "position": "Reading position",
+      "savePosition": "Save position",
+      "resume": "Continue reading",
+      "markRead": "Mark as read",
+      "markUnread": "Mark as unread",
+      "mute": "Mute in the blog feed",
+      "unmute": "Show in the blog feed",
+      "pin": "Pin",
+      "feature": "Feature",
+      "removePin": "Unpin",
+      "removeFeature": "Remove highlight",
+      "allBlog": "Blog home",
+      "expires": "Expires",
+      "noExpiry": "No expiry",
+      "oneDay": "After one day",
+      "oneWeek": "After one week",
+      "place": "Article placement",
+      "saveFailed": "Couldn’t save changes. Try again.",
+      "loadFailed": "Reload reading settings",
       "published": "Published",
       "hidden": {
         "label": "Article hidden",
