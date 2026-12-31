@@ -79,6 +79,7 @@
     "database",
     "caching",
     "production",
+    "inspector",
     "---Reference---",
     "reference",
     "fields",

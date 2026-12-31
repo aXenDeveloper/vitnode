@@ -30,6 +30,8 @@ import {
   useRecheckDebugSources,
 } from "./query";
 
+import {Inspection} from "./inspection";
+
 const Unavailable = () => {
   const t = useTranslations("admin.debug");
 
@@ -120,11 +122,14 @@ export const DebugVitnodeTab = () => {
   const { area, sources } = useDebugArea("vitnode");
 
   return area && sources.installed ? (
+    <>
     <VitnodeSection
       area={area}
       installed={sources.installed}
       updates={sources.updates}
     />
+    <Inspection />
+    </>
   ) : (
     <Unavailable />
   );

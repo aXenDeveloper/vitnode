@@ -1,6 +1,7 @@
 import { buildModule } from "@/builders";
 
 import { clearSearchDebugAdminRoute } from "./routes/clear-search.route";
+import { contentInspectionRoute } from "./routes/content-inspection.route";
 import { contentStatusDebugAdminRoute } from "./routes/content-status.route";
 import { integrationsDebugAdminRoute } from "./routes/integrations.route";
 import { logsDebugAdminRoute } from "./routes/logs.route";
@@ -22,6 +23,7 @@ export const debugAdminModule = buildModule({
     rebuildSearchDebugAdminRoute,
     clearSearchDebugAdminRoute,
     contentStatusDebugAdminRoute,
+    contentInspectionRoute,
     sendTestEmailDebugAdminRoute,
     sendTestPushDebugAdminRoute,
     testAiDebugAdminRoute,
