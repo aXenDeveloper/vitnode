@@ -14,8 +14,9 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - uses: ./.github/actions/setup
       - run: |
-          npx --yes oxfmt@0.83.0 packages/vitnode/src/hooks/use-json-resource.{ts,test.tsx}
+          bunx oxfmt packages/vitnode/src/hooks/use-json-resource.{ts,test.tsx}
           git diff -- packages/vitnode/src/hooks/use-json-resource.{ts,test.tsx}
   replay:
     if: github.event_name == 'workflow_dispatch'
