@@ -1,111 +1,130 @@
-name: Rebase editor, passages and moderation tools
+name: Capture consolidated VitNode screens
 on:
   push:
     branches: ['verify/consolidation-286c4bb']
 permissions:
-  contents: write
+  contents: read
 jobs:
-  replay:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        group: [editor, passages, accounts]
-    env:
-      GROUP: ${{ matrix.group }}
+  editor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
+          ref: 01d6eb23a525c908a341ca7648b47fb25fdf7fd0
           fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Render editor on desktop and mobile
+        run: |
+          for f in review.cjs review.jsx review-config.mjs; do git show eabbac60c4b429c3f698d3a00dffa394825ae1e5~3:$f > /tmp/$f; done
+          mkdir -p /tmp/shots
+          npm install --prefix /tmp playwright@1.58.2 --ignore-scripts
+          /tmp/node_modules/.bin/playwright install chromium --only-shell
+          for STAGE in 2 3 4 5 6 7; do
+            export STAGE
+            cp /tmp/review-config.mjs apps/demo/review-config.mjs
+            echo 'export const config=()=>({}),createIsomorphicFn=()=>({server:()=>({client:fn=>fn}),client:fn=>fn}),createClientOnlyFn=fn=>fn,createServerOnlyFn=()=>()=>{},createServerFn=()=>({handler:()=>()=>{}}),getRequest=()=>null,getRequestHeader=()=>null,getResponseHeader=()=>null,getRequestHeaders=()=>({}),getCookie=()=>null,getCookies=()=>({}),getRequestIP=()=>null,getRequestURL=()=>new URL("http://127.0.0.1"),getWebRequest=()=>null,setCookie=()=>{},deleteCookie=()=>{},setResponseHeader=()=>{},setResponseHeaders=()=>{},getResponseHeaders=()=>({}),getResponseStatus=()=>200,setResponseStatus=()=>{},getRequestHost=()=>"localhost",getRequestProtocol=()=>"http",getStartContext=()=>null,createMiddleware=()=>({server:fn=>fn})' > packages/vitnode/start-fixture.js
+            echo 'export class AsyncLocalStorage {getStore(){return undefined} run(state,fn,...args){return fn(...args)}};const disabled=()=>{throw new Error("No Node service in isolated browser preview")};export {disabled as createHmac,disabled as timingSafeEqual,disabled as randomBytes,disabled as createHash, disabled as randomUUID, disabled as createCipheriv, disabled as createDecipheriv, disabled as scrypt, disabled as randomInt, disabled as pbkdf2, disabled as createPublicKey};export default {}' > packages/vitnode/disabled-node.js
+            cp /tmp/review.jsx packages/vitnode/review.jsx
+            if [ "$STAGE" = 6 ]; then
+              echo 'import {EmojiPacksEditor} from "./src/views/admin/views/core/system/general/emoji-packs-field"; export const Showcase = () => <EmojiPacksEditor packs={[{label:"Brew Notes",emojis:[{name:"brewnotes",src:"/brew.svg",tags:["coffee","kawa"]}]}]} inherited={false} set={()=>{}} />' > packages/vitnode/extra.jsx
+              mkdir -p packages/vitnode/public
+              cp apps/demo/public/emoji/brew.svg packages/vitnode/public/brew.svg
+            elif [ "$STAGE" = 7 ]; then
+              echo 'import {ToolbarSettings} from "./src/views/admin/views/core/system/general/editor-profiles-field"; export const Showcase = () => <ToolbarSettings profiles={[{scope:"default",role:null,tools:["bold","italic","link","emoji","insert"]}]} set={()=>{}} />' > packages/vitnode/extra.jsx
+            else
+              echo 'export const Showcase = () => null' > packages/vitnode/extra.jsx
+            fi
+            echo '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><script>window.process={env:{NODE_ENV:"development"},cwd:()=>"/",browser:true}</script><div id="root"></div><script type="module" src="/review.jsx"></script>' > packages/vitnode/index.html
+            echo '@source "../../../packages/vitnode/src";' >> apps/demo/src/styles.css
+            VITE_STAGE="$STAGE" node apps/demo/node_modules/vite/bin/vite.js --config apps/demo/review-config.mjs --host 127.0.0.1 --port 5182 --strictPort &
+            pid=$!
+            sleep 4
+            node /tmp/review.cjs || echo "Capture $STAGE failed"
+            kill $pid || true
+            wait $pid || true
+            git restore apps/demo/src/styles.css
+          done
+          test "$(ls /tmp/shots/*.png | wc -l)" = 12
+  passages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 6e7653aca60b6746cc0229f32fff08bea0eca912
+          fetch-depth: 0
+          persist-credentials: false
       - run: |
-          python3 - <<'PY'
-          import json, os, re, subprocess as sp
-          from pathlib import Path
-          base='286c4bb03bde9de0f47cd682de8b4425a7365822'
-          changes={"editor":[[1097,"59279bf217d5586f28e82878fdc580dbc28487cb","767ea4a352c0897e4fc809aadbf428e3516089b5","feat(editor): register plugin tools and public renderers"],[1098,"59279bf217d5586f28e82878fdc580dbc28487cb","71a94ecaf8825de741110613a5070f9d898157ea","feat(editor): preserve abbreviations, scripts and paragraph rhythm"],[1099,"59279bf217d5586f28e82878fdc580dbc28487cb","99d3cb60aeb318703c542cb70c7b49a66a53c6b6","feat(editor): add link cards and opt-in media previews"],[1101,"59279bf217d5586f28e82878fdc580dbc28487cb","648b31be1ddbd6b772b0871a84578045a6532bdf","feat(editor): retain attribution on single reply quotes"],[1103,"59279bf217d5586f28e82878fdc580dbc28487cb","ccf5d98c8037650a7b552545d669bd0d49b70e6e","feat(editor): publish custom emoji packs from AdminCP"],[1104,"59279bf217d5586f28e82878fdc580dbc28487cb","00707157492c26563b35db4cf58c5d19a2d8ea6d","feat(admin): manage editor toolbar profiles by role and surface"]],"passages":[[1102,"bc94c34fbf8bd2d5ff06737539c1bd4f8a581028","2958397a3e53a3fbb0682fcee767caa7d6c8b4d6","feat(forum): protect selected topic text with reader access rules"]],"accounts":[[1070,"5ead57a14c1671c4a86285f9fb8ff34fae424cfe","05e090c7a2bdcafb721f878f0d648b41bc8c4162","feat(moderation): inspect masked member IPs and shared registrations in ModCP"],[1072,"5ead57a14c1671c4a86285f9fb8ff34fae424cfe","4b1ba4372ff3433efc9d8995a156def79985f5a8","feat(moderation): review related accounts from retained sign-in evidence"]]}
-          name=os.environ['GROUP']
-          def run(*a, **kw):
-            return sp.run(a,check=True,**kw)
-          def git(*a):
-            return sp.check_output(['git',*a]).decode().strip()
-          def reconcile(key, left, right, original):
-            if left == right or right == original: return left
-            if left == original: return right
-            assert all(isinstance(v,dict) for v in (left,right,original)), key
-            result=dict(left)
-            for k,v in right.items():
-              if k not in original and k not in left: result[k]=v
-              elif k in left: result[k]=reconcile(key+'.'+k,left[k],v,original.get(k,{}))
-              else: assert v==original[k],k
-            return result
-          def resolve(path):
-            p=Path(path)
-            if path.endswith('.json'):
-              orig,ours,theirs=[json.loads(git('show',f':{i}:{path}')) for i in [1,2,3]]
-              p.write_text(json.dumps(reconcile('',ours,theirs,orig),ensure_ascii=False,indent=2)+'\n')
-            else:
-              def join(m):
-                a,b=m.groups()
-                if path.endswith('member.tsx'): return a+'          ) : null}\n'+b
-                if path.endswith('mdx'): return a+'\n'+b
-                assert path.endswith('.ts') and len(a+b)<420, path
-                return a+b
-              p.write_text(re.sub(r'(?ms)^<<<<<<< ours\n(.*?)^=======\n(.*?)^>>>>>>> theirs\n',join,p.read_text()))
-            assert '<<<<<<<' not in p.read_text(), path
-            run('git','add',path)
-          run('git','checkout','--detach',base)
-          run('git','config','user.name','github-actions[bot]')
-          run('git','config','user.email','41898282+github-actions[bot]@users.noreply.github.com')
-          expected=set()
-          for n,old,head,title in changes[name]:
-            patch=sp.check_output(['git','diff','--binary',old,head])
-            result=sp.run(['git','apply','-3','--whitespace=nowarn'],input=patch)
-            if result.returncode:
-              conflicts=git('diff','--name-only','--diff-filter=U').splitlines()
-              assert n==1072 and len(conflicts)==8,conflicts
-              for path in conflicts: resolve(path)
-            paths=set(git('diff','--name-only',old,head).splitlines())
-            expected.update(paths)
-            print('SOURCE',n,len(paths),head,flush=True)
-            run('git','commit','-m',title,'-m',f'Replay #{n} from {old}..{head}')
-          if name=='editor':
-            path=Path('docs/ui/editor.mdx')
-            content=path.read_text()
-            assert all('/docs/ui/editor-'+str(i) in content for i in range(2,8))
-            content=content.replace('## Preview\n','''## Set up the writing experience
-          
-          Use **AdminCP → System → General** to choose which tools members see in each editor and to publish emoji packs. For example, give replies a compact toolbar and leave the article toolbar expanded. Open a new reply as a member to check the result. A toolbar profile controls visibility only. Enforce access rules where content is saved and read.
-          
-          Use a plugin when the editor needs a new action or a custom reader. Test the saved post with the plugin disabled as well as enabled. A standalone link should still give the reader a destination when a preview cannot load.
-          
-          ## Preview
-          ''',1)
-            path.write_text(content)
-          elif name=='passages':
-            path=Path('docs/guides/forum/topics.mdx')
-            path.write_text(path.read_text().replace('Pick one condition.', '''For example, publish a puzzle in the public message, put its solution in the separate box and select **Reply**. Keep the solution out of the title, links and attachments. A reader who posts a visible reply can then choose **Reveal text**.
-          
-          Pick one condition.''',1))
-          elif name=='accounts':
-            path=Path('docs/dev/moderation/reference/warnings.mdx')
-            path.write_text(path.read_text().replace("## Review a member's IP addresses",'''## Choose a review tool
-          
-          Start with **Related accounts** to check for a shared browser or registration network. Use **Check IPs** when the network details matter. A shared connection may be a school or a household. Record the explanation in the account review without copying full addresses into notes.
-          
-          | Task | Required warning permissions |
-          | --- | --- |
-          | Review account pairs | `can_view`, `can_review_accounts` |
-          | Inspect masked addresses | `can_view`, `can_inspect_ips` |
-          | Reveal full addresses | `can_view`, `can_inspect_ips`, `can_reveal_ips` |
-          
-          ## Review a member's IP addresses''',1))
-            assert '## Review related accounts' in path.read_text()
-          run('git','add',str(path))
-          run('git','commit','-m','docs: explain how to use the combined controls')
-          actual=set(git('diff','--name-only',base,'HEAD').splitlines())
-          print('COVERAGE',len(expected), len(actual), 'MISSING',expected-actual, 'EXTRA',actual-expected,flush=True)
-          assert expected==actual
-          run('git','diff','--check',base,'HEAD')
-          run('git','push','origin','HEAD:refs/heads/consolidate/'+name+'-286c4bb')
-          PY
+          git restore --source=fb3d824e0db4a2afab72699a6a760d94abf50385^ -- apps/demo/{capture.mjs,checks.ts,checks.tsx,fixture.ts,index.html}
+          sed -i "s/console.log(\"PASSAGE-\"+width+\"-\"+result.toString('base64'))/for(const part of result.toString('base64').match(\/.{1,3000}\/g)) console.log('shot64','passage-'+width,part)/" apps/demo/capture.mjs
+      - uses: ./.github/actions/setup
+      - name: Render components on local synthetic inputs
+        run: |
+          cd apps/demo
+          echo '@source "../../../plugins/forum/src/pages";' >> src/styles.css
+          echo '@source "../../../packages/vitnode/src/components/ui";' >> src/styles.css
+          npm install --prefix "$RUNNER_TEMP/browser" playwright@1.58.2 --ignore-scripts --no-audit --no-fund
+          "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install chromium --only-shell
+          cp capture.mjs "$RUNNER_TEMP/browser/"
+          bunx vite --config checks.ts --host 127.0.0.1 --port 4919 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in $(seq 1 50); do
+            if curl -sf http://127.0.0.1:4919/index.html -o /dev/null; then break; fi
+            sleep 1
+          done
+          node "$RUNNER_TEMP/browser/capture.mjs"
+
+  accounts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    services:
+      postgres:
+        image: postgres:17
+        ports: ['5432:5432']
+        env:
+          POSTGRES_USER: root
+          POSTGRES_PASSWORD: root
+          POSTGRES_DB: vitnode
+        options: --health-cmd "pg_isready -U root -d vitnode" --health-interval 5s --health-timeout 4s --health-retries 12
+    env:
+      POSTGRES_URL: postgresql://root:root@localhost:5432/vitnode
+      VITNODE_WEB_URL: http://localhost:3000
+      VITNODE_API_URL: http://localhost:8000
+      DEMO_PR: 1070
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 1d3a4d6988bea492ae7bd1148ce0c023e44a2924
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: |
+          git show 77a4d8493fed0da4a632018b69c1043b1cff1660^:.review/screens.mjs > /tmp/screens.mjs
+          sed -i "s/console.log('IMAGE-'+width+' '+block)/console.log('shot64',id+'-'+width,block)/" /tmp/screens.mjs
+          npm install --prefix /tmp playwright@1.58.2 --ignore-scripts
+          /tmp/node_modules/.bin/playwright install chromium --only-shell
+          echo "CRON_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+      - name: Seed a disposable local site
+        run: |
+          bun run build:scripts
+          bun run build:plugins
+          bun run db:prepare
+          bun run build > "$RUNNER_TEMP/build.log" 2>&1 || { tail -30 "$RUNNER_TEMP/build.log"; exit 1; }
+      - name: Inspect both tools
+        run: |
+            done
+          (cd apps/api && PORT=8000 bun src/index.ts) > "$RUNNER_TEMP/api.log" 2>&1 &
+          PORT=3000 bun apps/demo/.output/server/index.mjs > "$RUNNER_TEMP/demo.log" 2>&1 &
+          for round in {1..45}; do
+            if curl -sf http://localhost:8000/api/@vitnode/core/users/session >/dev/null && curl -s http://localhost:3000/ >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -sS -X POST -H 'Content-Type: application/json' -H 'Origin: http://localhost:3000' -d '{"name":"Alex","email":"test@test.com","password":"Test123!","language":"en"}' http://localhost:8000/api/@vitnode/core/users/sign_up -o /dev/null -w '%{http_code}'
+          bun run demo:seed --only forum --api http://localhost:8000 > "$RUNNER_TEMP/seed.log" || tail -10 "$RUNNER_TEMP/seed.log"
+          export SOURCE_ID="$(psql "$POSTGRES_URL" -Atc "select id from core_users where name='Maya Chen' limit 1")"
+          export RELATED_ID="$(psql "$POSTGRES_URL" -Atc "select id from core_users where name='Inês Duarte' limit 1")"
+          DEMO_PR=1070 node /tmp/screens.mjs
+          DEMO_PR=1072 node /tmp/screens.mjs
