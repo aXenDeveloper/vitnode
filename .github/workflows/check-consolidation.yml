@@ -1,85 +1,13 @@
-name: Capture consolidated VitNode screens
+name: Check concurrent feature migrations
 on:
   push:
     branches: ['verify/consolidation-286c4bb']
 permissions:
   contents: read
 jobs:
-  editor:
+  database:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: 01d6eb23a525c908a341ca7648b47fb25fdf7fd0
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      - name: Render editor on desktop and mobile
-        run: |
-          for f in review.cjs review.jsx review-config.mjs; do git show eabbac60c4b429c3f698d3a00dffa394825ae1e5~3:$f > /tmp/$f; done
-          mkdir -p /tmp/shots
-          npm install --prefix /tmp playwright@1.58.2 --ignore-scripts
-          /tmp/node_modules/.bin/playwright install chromium --only-shell
-          for STAGE in 2 3 4 5 6 7; do
-            export STAGE
-            cp /tmp/review-config.mjs apps/demo/review-config.mjs
-            echo 'export const config=()=>({}),createIsomorphicFn=()=>({server:()=>({client:fn=>fn}),client:fn=>fn}),createClientOnlyFn=fn=>fn,createServerOnlyFn=()=>()=>{},createServerFn=()=>({handler:()=>()=>{}}),getRequest=()=>null,getRequestHeader=()=>null,getResponseHeader=()=>null,getRequestHeaders=()=>({}),getCookie=()=>null,getCookies=()=>({}),getRequestIP=()=>null,getRequestURL=()=>new URL("http://127.0.0.1"),getWebRequest=()=>null,setCookie=()=>{},deleteCookie=()=>{},setResponseHeader=()=>{},setResponseHeaders=()=>{},getResponseHeaders=()=>({}),getResponseStatus=()=>200,setResponseStatus=()=>{},getRequestHost=()=>"localhost",getRequestProtocol=()=>"http",getStartContext=()=>null,createMiddleware=()=>({server:fn=>fn})' > packages/vitnode/start-fixture.js
-            echo 'export class AsyncLocalStorage {getStore(){return undefined} run(state,fn,...args){return fn(...args)}};const disabled=()=>{throw new Error("No Node service in isolated browser preview")};export {disabled as createHmac,disabled as timingSafeEqual,disabled as randomBytes,disabled as createHash, disabled as randomUUID, disabled as createCipheriv, disabled as createDecipheriv, disabled as scrypt, disabled as randomInt, disabled as pbkdf2, disabled as createPublicKey};export default {}' > packages/vitnode/disabled-node.js
-            cp /tmp/review.jsx packages/vitnode/review.jsx
-            if [ "$STAGE" = 6 ]; then
-              echo 'import {EmojiPacksEditor} from "./src/views/admin/views/core/system/general/emoji-packs-field"; export const Showcase = () => <EmojiPacksEditor packs={[{label:"Brew Notes",emojis:[{name:"brewnotes",src:"/brew.svg",tags:["coffee","kawa"]}]}]} inherited={false} set={()=>{}} />' > packages/vitnode/extra.jsx
-              mkdir -p packages/vitnode/public
-              cp apps/demo/public/emoji/brew.svg packages/vitnode/public/brew.svg
-            elif [ "$STAGE" = 7 ]; then
-              echo 'import {ToolbarSettings} from "./src/views/admin/views/core/system/general/editor-profiles-field"; export const Showcase = () => <ToolbarSettings profiles={[{scope:"default",role:null,tools:["bold","italic","link","emoji","insert"]}]} set={()=>{}} />' > packages/vitnode/extra.jsx
-            else
-              echo 'export const Showcase = () => null' > packages/vitnode/extra.jsx
-            fi
-            echo '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><script>window.process={env:{NODE_ENV:"development"},cwd:()=>"/",browser:true}</script><div id="root"></div><script type="module" src="/review.jsx"></script>' > packages/vitnode/index.html
-            echo '@source "../../../packages/vitnode/src";' >> apps/demo/src/styles.css
-            VITE_STAGE="$STAGE" node apps/demo/node_modules/vite/bin/vite.js --config apps/demo/review-config.mjs --host 127.0.0.1 --port 5182 --strictPort &
-            pid=$!
-            sleep 4
-            node /tmp/review.cjs || echo "Capture $STAGE failed"
-            kill $pid || true
-            wait $pid || true
-            git restore apps/demo/src/styles.css
-          done
-          test "$(ls /tmp/shots/*.png | wc -l)" = 12
-  passages:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: 6e7653aca60b6746cc0229f32fff08bea0eca912
-          fetch-depth: 0
-          persist-credentials: false
-      - run: |
-          git restore --source=fb3d824e0db4a2afab72699a6a760d94abf50385^ -- apps/demo/{capture.mjs,checks.ts,checks.tsx,fixture.ts,index.html}
-          sed -i "s/console.log(\"PASSAGE-\"+width+\"-\"+result.toString('base64'))/for(const part of result.toString('base64').match(\/.{1,3000}\/g)) console.log('shot64','passage-'+width,part)/" apps/demo/capture.mjs
-      - uses: ./.github/actions/setup
-      - name: Render components on local synthetic inputs
-        run: |
-          cd apps/demo
-          echo '@source "../../../plugins/forum/src/pages";' >> src/styles.css
-          echo '@source "../../../packages/vitnode/src/components/ui";' >> src/styles.css
-          npm install --prefix "$RUNNER_TEMP/browser" playwright@1.58.2 --ignore-scripts --no-audit --no-fund
-          "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install chromium --only-shell
-          cp capture.mjs "$RUNNER_TEMP/browser/"
-          bunx vite --config checks.ts --host 127.0.0.1 --port 4919 &
-          server=$!
-          trap 'kill "$server" || true' EXIT
-          for i in $(seq 1 50); do
-            if curl -sf http://127.0.0.1:4919/index.html -o /dev/null; then break; fi
-            sleep 1
-          done
-          node "$RUNNER_TEMP/browser/capture.mjs"
-
-  accounts:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 16
     services:
       postgres:
         image: postgres:17
@@ -93,37 +21,33 @@ jobs:
       POSTGRES_URL: postgresql://root:root@localhost:5432/vitnode
       VITNODE_WEB_URL: http://localhost:3000
       VITNODE_API_URL: http://localhost:8000
-      DEMO_PR: 1070
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: 1d3a4d6988bea492ae7bd1148ce0c023e44a2924
+          ref: 286c4bb03bde9de0f47cd682de8b4425a7365822
           fetch-depth: 0
           persist-credentials: false
-      - uses: ./.github/actions/setup
-      - run: |
-          git show 77a4d8493fed0da4a632018b69c1043b1cff1660^:.review/screens.mjs > /tmp/screens.mjs
-          sed -i "s/console.log('IMAGE-'+width+' '+block)/console.log('shot64',id+'-'+width,block)/" /tmp/screens.mjs
-          npm install --prefix /tmp playwright@1.58.2 --ignore-scripts
-          /tmp/node_modules/.bin/playwright install chromium --only-shell
-          echo "CRON_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
-      - name: Seed a disposable local site
+      - name: Identify overlapping changes without updating any refs
         run: |
+          python3 - <<'PY'
+          import itertools,subprocess
+          for (n,a),(m,b) in itertools.combinations([["1127","e6a57222d7f22c53ebe3333fd05bf35fab9a251d"],["1128","3a0fdc6bad88b09227ff70f7c8084f7b178e7c95"],["1129","6e7653aca60b6746cc0229f32fff08bea0eca912"],["1130","1d3a4d6988bea492ae7bd1148ce0c023e44a2924"],["1131","01d6eb23a525c908a341ca7648b47fb25fdf7fd0"],["1133","0c8179d895ee8ea487fdb44b2f4fa2c60e412081"],["1134","2036b804bc581027220f0ae92556b22a0188704e"],["1135","ab12d27cfb14eee3b9be33dae76406210ec420c0"],["1136","d5fdb23e6f4890c640dc3272128b337c1dec0aaf"],["1137","b9959872e58f9dba8389f92893ff456be117a04d"],["1138","54880ca0adbf9ea3c46ad338d6ced1d2df176b01"],["1139","d8addcb23009d63b65b3bd03ab4ba1256a37627f"]],2):
+            c=subprocess.run(['git','merge-tree','--write-tree','--name-only','--no-messages',a,b],capture_output=True,text=True)
+            assert c.returncode in (0,1),c.stderr
+            if c.returncode: print('PAIR',n,m,c.stdout.splitlines()[1:])
+          PY
+      - uses: ./.github/actions/setup
+      - name: Migrate a clean canary database, then apply five PR migrations together
+        run: |
+          echo "Building CLI"
           bun run build:scripts
           bun run build:plugins
-          bun run db:prepare
-          bun run build > "$RUNNER_TEMP/build.log" 2>&1 || { tail -30 "$RUNNER_TEMP/build.log"; exit 1; }
-      - name: Inspect both tools
-        run: |
-          (cd apps/api && PORT=8000 bun src/index.ts) > "$RUNNER_TEMP/api.log" 2>&1 &
-          PORT=3000 bun apps/demo/.output/server/index.mjs > "$RUNNER_TEMP/demo.log" 2>&1 &
-          for round in {1..45}; do
-            if curl -sf http://localhost:8000/api/@vitnode/core/users/session >/dev/null && curl -s http://localhost:3000/ >/dev/null; then break; fi
-            sleep 2
-          done
-          curl -sS -X POST -H 'Content-Type: application/json' -H 'Origin: http://localhost:3000' -d '{"name":"Alex","email":"test@test.com","password":"Test123!","language":"en"}' http://localhost:8000/api/@vitnode/core/users/sign_up -o /dev/null -w '%{http_code}'
-          bun run demo:seed --only forum --api http://localhost:8000 > "$RUNNER_TEMP/seed.log" || tail -10 "$RUNNER_TEMP/seed.log"
-          export SOURCE_ID="$(psql "$POSTGRES_URL" -Atc "select id from core_users where name='Maya Chen' limit 1")"
-          export RELATED_ID="$(psql "$POSTGRES_URL" -Atc "select id from core_users where name='Inês Duarte' limit 1")"
-          DEMO_PR=1070 node /tmp/screens.mjs
-          DEMO_PR=1072 node /tmp/screens.mjs
+          bun run db:migrate
+          git restore --source=6e7653aca60b6746cc0229f32fff08bea0eca912 -- apps/api/migrations/20261231115511_forum_topic_passages
+          git restore --source=2036b804bc581027220f0ae92556b22a0188704e -- apps/api/migrations/20261231141805_content_editorial
+          git restore --source=ab12d27cfb14eee3b9be33dae76406210ec420c0 -- apps/api/migrations/20261231141801_content_engagement
+          git restore --source=54880ca0adbf9ea3c46ad338d6ced1d2df176b01 -- apps/api/migrations/20261231141848_forum_topics
+          git restore --source=d8addcb23009d63b65b3bd03ab4ba1256a37627f -- apps/api/migrations/20261231141853_forum_moderation
+          bun run db:migrate
+          bun run db:migrate
+          psql "$POSTGRES_URL" -Atc "select tablename from pg_tables where schemaname='public' and tablename ~ '(feedback|automation|workflow|reading|placement|passages|reply_templates|prefix)'"
