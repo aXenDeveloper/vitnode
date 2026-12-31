@@ -99,15 +99,6 @@ export const createContentJunctionTable = ({
           name: primaryKeyName,
         }),
         uniqueIndex(positionIndexName).on(columnMap.itemId, columnMap.position),
-        ...(contentReference
-          ? [
-              index().on(
-                columnMap.targetType,
-                columnMap.targetKey,
-                columnMap.itemId,
-              ),
-            ]
-          : []),
         // The primary key serves `(itemId, ...)`; only the reverse direction,
         // which an `ON DELETE RESTRICT` check on the target uses, needs an
         // index.
@@ -159,6 +150,15 @@ export const createContentRepeatableTable = ({
 
       return [
         uniqueIndex(positionIndexName).on(columnMap.itemId, columnMap.position),
+        ...(contentReference
+          ? [
+              index().on(
+                columnMap.targetType,
+                columnMap.targetKey,
+                columnMap.itemId,
+              ),
+            ]
+          : []),
       ];
     },
   ) as unknown as ContentRepeatableChildTable<unknown, ContentIdStrategy>;
