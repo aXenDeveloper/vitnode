@@ -11,6 +11,7 @@
     "services",
     "operation-workflow",
     "resources",
+    "json-resource",
     "response-fields",
     "migrate-typed-apis",
     "moved-imports"

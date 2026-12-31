@@ -1,0 +1,32 @@
+import io
+import tarfile
+import unittest
+
+from trial import BRIEFS, COMMON, STACKS, ask, pack, paths, START, NEXT
+
+
+class Contract(unittest.TestCase):
+    def test_equal_brief_budget_and_file_categories(self):
+        for task, brief in BRIEFS.items():
+            baseline = ask(task, STACKS[0])
+            for stack in STACKS:
+                request = ask(task, stack)
+                self.assertTrue(request["prompt"].startswith(brief + "\n" + COMMON + "\n"))
+                self.assertEqual(request["options"], baseline["options"])
+                self.assertEqual(request["model"], baseline["model"])
+                self.assertEqual(request["format"]["required"], paths(stack))
+                self.assertEqual(len(paths(stack)), 3)
+                self.assertEqual(set(request["format"]["properties"]), set(paths(stack)))
+                self.assertFalse(request["format"]["additionalProperties"])
+                self.assertFalse(set(paths(stack)).intersection({**START, **NEXT}))
+
+    def test_project_contains_only_requested_sources_and_wiring(self):
+        for stack in STACKS:
+            shell = NEXT if stack == "next" else START
+            files = {path: "new source" for path in paths(stack)}
+            with tarfile.open(fileobj=io.BytesIO(pack({**shell, **files}))) as archive:
+                self.assertEqual(set(archive.getnames()), set(shell) | set(files))
+                for path in files:
+                    self.assertEqual(archive.extractfile(path).read(), b"new source")
+            self.assertFalse(any("article" in s or "<form" in s or "CREATE TABLE" in s
+                                 for s in shell.values()))

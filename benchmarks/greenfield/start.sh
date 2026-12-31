@@ -3,7 +3,7 @@ set -euo pipefail
 export DATABASE_URL="postgres://writer@127.0.0.1:5432/blank"
 mkdir /tmp/app
 cd /tmp/app
-ln -s /deps/node_modules node_modules
+cp -R /deps/node_modules node_modules
 node -e 'const p=require("/deps/package.json");require("fs").writeFileSync("package.json",JSON.stringify({...p,type:"module"}))'
 # The stream contains only the generated files, with paths fixed by the host.
 tar -xf - --no-same-owner

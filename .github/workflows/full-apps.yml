@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: blank-apps-${{ github.ref }}
+  group: blank-apps-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        task: [booking, listings, courses, tickets, social]
+        task: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["booking","listings","courses","tickets","social"]' || '["probe"]') }}
         stack: [next, tan, vit]
     steps:
       - uses: actions/checkout@v6
@@ -34,7 +34,12 @@ jobs:
           cd benchmarks/greenfield
           cp ../../packages/api/src/lib/json-resource.ts .
           docker build --tag blank .
+      - name: Check HTTP wiring
+        run: |
+          python3 -m unittest discover -s benchmarks/greenfield
+          python3 benchmarks/greenfield/preflight.py ${{ matrix.stack }}
       - name: Download local model
+        if: matrix.task != 'probe'
         run: |
           docker run -d -p 127.0.0.1:11434:11434 --name inference --memory 9g ollama/ollama:0.11.10
           for n in {1..30}; do
@@ -43,6 +48,7 @@ jobs:
           done
           docker exec inference ollama pull qwen2.5-coder:7b 2>pull.log || { tail -c 500 pull.log; exit 1; }
       - name: Generate project and exercise in isolation
+        if: matrix.task != 'probe'
         run: python3 benchmarks/greenfield/trial.py ${{ matrix.task }} ${{ matrix.stack }}
       - uses: actions/upload-artifact@v7
         if: always()
@@ -52,7 +58,7 @@ jobs:
           retention-days: 14
   report:
     needs: generate
-    if: always() && needs.generate.result != 'skipped' && !cancelled()
+    if: always() && github.event_name == 'workflow_dispatch' && needs.generate.result != 'skipped' && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

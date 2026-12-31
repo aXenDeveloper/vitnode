@@ -4,15 +4,15 @@ import { z } from "zod";
 import { jsonResource } from "./json-resource";
 
 const setup = (signedIn = true) => {
-  const read = vi.fn(async () => [{ id: 1 }]);
-  const write = vi.fn(async () => false);
+  const read = vi.fn<() => Promise<unknown>>().mockResolvedValue([{ id: 1 }]);
+  const write = vi.fn<() => Promise<boolean>>().mockResolvedValue(false);
   const app = jsonResource({
     actor: () => (signedIn ? { id: 7 } : null),
     input: z.strictObject({ text: z.string() }),
     read,
     write,
   });
-  const post = (body: string, type = "application/json") =>
+  const post = async (body: string, type = "application/json") =>
     app.request("/", {
       body,
       headers: { "content-type": type },

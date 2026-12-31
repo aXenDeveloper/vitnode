@@ -88,10 +88,10 @@ def pack(project):
     return buffer.getvalue()
 
 
-def exercise(task, stack, project):
+def exercise(task, stack, project, smoke=False):
     name = "blank-app"
     limits = ["--cap-drop=ALL","--security-opt=no-new-privileges","--pids-limit=512",
-              "--memory=5g","--read-only","--tmpfs=/tmp:rw,exec,nosuid,size=2g,mode=1777","--shm-size=512m"]
+              "--memory=7g","--read-only","--tmpfs=/tmp:rw,exec,nosuid,size=4g,mode=1777","--shm-size=512m"]
     cmd = ["docker","run","-i","--name",name,"--network=none",*limits,"blank",stack]
     start = time.monotonic()
     proc = None
@@ -102,7 +102,7 @@ def exercise(task, stack, project):
             proc.stdin.close()
             for _ in range(90):
                 if proc.poll() is not None:
-                    return False, (OUT/"server.log").read_text(errors="replace")[-1400:]
+                    return False, (OUT/"server.log").read_text(errors="replace")[-2300:]
                 probe = sp.run(["docker","exec",name,"node","-e",
                                 "fetch('http://127.0.0.1:3100/').then(r=>process.exit(r.ok?0:1))"],
                                capture_output=True, timeout=45)
@@ -110,7 +110,12 @@ def exercise(task, stack, project):
                     break
                 time.sleep(1)
             else:
-                return False, (OUT/"server.log").read_text(errors="replace")[-1400:]
+                return False, (OUT/"server.log").read_text(errors="replace")[-2300:]
+            if smoke:
+                check = sp.run(["docker","exec",name,"node","-e",
+                                "fetch('http://127.0.0.1:3100/api/bench',{headers:{cookie:'session=alice'}}).then(async r=>process.exit(r.ok && await r.text()==='[]'?0:1))"],
+                               capture_output=True, timeout=50)
+                return check.returncode == 0, (OUT/"server.log").read_text(errors="replace")[-2600:]
             test = sp.run(["docker","run","--rm","--network=container:"+name,*limits,
                            "-e","BENCH_APP="+task,"-e","BENCH_URL=http://127.0.0.1:3100",
                            "--entrypoint","bash","blank","-c",

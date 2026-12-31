@@ -25,7 +25,7 @@ export function jsonResource<Actor extends object, Input>(options: {
     const actor = await options.actor(c);
     if (!actor) return c.body(null, 401);
 
-    return c.json(await options.read(actor));
+    return Response.json(await options.read(actor));
   });
 
   app.post("/", async c => {
