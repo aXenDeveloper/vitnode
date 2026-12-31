@@ -29,6 +29,7 @@ export const PollPreview = ({ draft }: { draft: PollDraft }) => {
       option.label.trim() ||
       t("editor.options.placeholder", { index: index + 1 }),
   }));
+  const selectedIds = new Set(selected);
   const results =
     voted && !hidden
       ? {
@@ -36,7 +37,7 @@ export const PollPreview = ({ draft }: { draft: PollDraft }) => {
           selections: selected.length,
           options: options.map(({ id }) => ({
             id,
-            votes: selected.includes(id) ? 1 : 0,
+            votes: selectedIds.has(id) ? 1 : 0,
           })),
         }
       : null;
