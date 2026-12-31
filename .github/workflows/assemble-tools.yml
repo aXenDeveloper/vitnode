@@ -22,7 +22,7 @@ jobs:
       - name: Verify the upstream hook change
         run: |
           cd packages/vitnode
-          sed -i 's/Response.json(\[\])/Response.json(["Before"])/; /const field = view.getByRole/i\  await view.findByText("Before");' src/hooks/use-json-resource.test.tsx
+          sed -i '/if (!controller) return false;/a\    sequence.current++;' src/hooks/use-json-resource.ts
           ./node_modules/.bin/oxlint --type-aware --fix src/hooks/use-json-resource.ts src/hooks/use-json-resource.test.tsx
           ../../node_modules/.bin/oxfmt --write src/hooks/use-json-resource.ts src/hooks/use-json-resource.test.tsx
           cd ../..
