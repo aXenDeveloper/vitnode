@@ -10,6 +10,7 @@ import { topicContent } from "@/database/topics";
 import { json } from "../lib/json-response";
 import {
   countPublicComments,
+  loadFirstUnreadSlug,
   loadLastReadAt,
   loadReadCounts,
   parseTopicIds,
@@ -93,8 +94,11 @@ export const topicLastReadRoute = buildRoute({
     },
     responses: {
       200: json(
-        z.object({ readAt: z.string().nullable() }),
-        "When the topic was last read",
+        z.object({
+          firstUnreadSlug: z.string().nullable(),
+          readAt: z.string().nullable(),
+        }),
+        "Last visit and the first visible reply published since then",
       ),
       400: { description: "Invalid topic id" },
       401: { description: "Not signed in" },
@@ -113,7 +117,15 @@ export const topicLastReadRoute = buildRoute({
     const readAt =
       readable === undefined ? null : await loadLastReadAt(c, user.id, id);
 
-    return c.json({ readAt: readAt?.toISOString() ?? null }, 200, PRIVATE);
+    const firstUnreadSlug = readAt
+      ? await loadFirstUnreadSlug(c, user.id, id, readAt)
+      : null;
+
+    return c.json(
+      { firstUnreadSlug, readAt: readAt?.toISOString() ?? null },
+      200,
+      PRIVATE,
+    );
   },
 });
 

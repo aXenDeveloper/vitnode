@@ -18,6 +18,7 @@
     },
     "topics": {
       "detail": {
+        "first_unread": "Przejdź do pierwszej nieprzeczytanej odpowiedzi",
         "staff_badge": "Zespół",
         "staff_failed": "Nie udało się sprawdzić, kto należy do zespołu, więc może brakować niektórych oznaczeń.",
         "staff_retry": "Spróbuj ponownie"

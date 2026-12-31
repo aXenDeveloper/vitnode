@@ -2,7 +2,7 @@ import type { Context } from "hono";
 
 import { z } from "@hono/zod-openapi";
 import { CONTENT_SERIAL_MAX } from "@vitnode/api/content";
-import { and, count, eq, inArray, lte, sql } from "drizzle-orm";
+import { and, count, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
 import { commentContent } from "@/database/comments";
@@ -143,6 +143,37 @@ export const loadLastReadAt = async (
   }
 
   return null;
+};
+
+/**
+ * Earliest public reply by someone else, only after the parent was cleared
+ * for this member. Use whole milliseconds like the client unread separator.
+ * The topic, publishedAt, id index also handles ties between imports.
+ */
+export const loadFirstUnreadSlug = async (
+  c: Context,
+  userId: number,
+  topicId: number,
+  readAt: Date,
+): Promise<null | string> => {
+  const comments = commentContent.table;
+  const after = new Date(readAt.getTime() + 1);
+  const [first] = await c
+    .get("db")
+    .select({ slug: comments.slug })
+    .from(comments)
+    .where(
+      and(
+        eq(comments.topic, topicId),
+        gte(comments.publishedAt, after),
+        sql`${comments.author} is distinct from ${userId}`,
+        publicComment(),
+      ),
+    )
+    .orderBy(comments.publishedAt, comments.id)
+    .limit(1);
+
+  return first?.slug ?? null;
 };
 
 /** Public comment count per topic, counted now (not from a cache). */
