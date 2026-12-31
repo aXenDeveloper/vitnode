@@ -23,6 +23,7 @@ import type {
 } from "./const";
 import type { AnyContentContainerDefinition } from "./containers/types";
 import type { ResolvedContentTypeAccess } from "./define-access";
+import type { ContentTextFormat } from "./field-formats";
 import type { ContentFileDescriptor } from "./files";
 import type {
   ContentId,
@@ -113,7 +114,7 @@ export interface ContentTextField<
   // `HasColumnDefault`.
   defaultValue: TDefault;
   kind: "text";
-  format?: import("./field-formats").ContentTextFormat;
+  format?: ContentTextFormat;
   // Literal: an optional `boolean | undefined` would resolve every field to the
   // shared branch of the partitions below.
   localized: TLocalized;
