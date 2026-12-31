@@ -310,29 +310,43 @@ const zodHexColor = z.string().transform((value, ctx) => {
 });
 
 /** Published emoji artwork must be a same-site asset or an HTTPS resource. */
-const emojiSource = z.string().max(512).refine(value => {
-  if (/[\\\s]/.test(value)) return false;
-  try {
-    const url = new URL(value, "https://local.invalid");
-    if (url.username || url.password) return false;
-    return /^\/(?!\/)/.test(value) ? url.origin === "https://local.invalid" :
-      value.startsWith("https://") && url.protocol === "https:";
-  } catch {
-    return false;
-  }
-});
+const emojiSource = z
+  .string()
+  .max(512)
+  .refine(value => {
+    if (/[\\\s]/.test(value)) return false;
+    try {
+      const url = new URL(value, "https://local.invalid");
+      if (url.username || url.password) return false;
+      return /^\/(?!\/)/.test(value)
+        ? url.origin === "https://local.invalid"
+        : value.startsWith("https://") && url.protocol === "https:";
+    } catch {
+      return false;
+    }
+  });
 
-export const zodEditorEmojiPacks = z.array(z.strictObject({
-  label: z.string().trim().min(1).max(64),
-  emojis: z.array(z.strictObject({
-    name: z.string().regex(/^[a-z0-9][a-z0-9_-]{0,39}$/),
-    src: emojiSource,
-    tags: z.array(z.string().trim().min(1).max(32)).max(8).optional(),
-  })).min(1).max(64),
-})).max(12).refine(packs => {
-  const names = packs.flatMap(pack => pack.emojis.map(item => item.name));
-  return new Set(names).size === names.length && names.length <= 256;
-});
+export const zodEditorEmojiPacks = z
+  .array(
+    z.strictObject({
+      label: z.string().trim().min(1).max(64),
+      emojis: z
+        .array(
+          z.strictObject({
+            name: z.string().regex(/^[a-z0-9][a-z0-9_-]{0,39}$/),
+            src: emojiSource,
+            tags: z.array(z.string().trim().min(1).max(32)).max(8).optional(),
+          }),
+        )
+        .min(1)
+        .max(64),
+    }),
+  )
+  .max(12)
+  .refine(packs => {
+    const names = packs.flatMap(pack => pack.emojis.map(item => item.name));
+    return new Set(names).size === names.length && names.length <= 256;
+  });
 
 const zodFileId = z.number().int().positive();
 

@@ -47,7 +47,10 @@ export const VitNodeRootProviders = ({
     >
       <CSPProvider nonce={router.options.ssr?.nonce}>
         <RouteMessages>
-          <VitNodeProviders config={{ ...config, editor, logo }} toaster={toaster}>
+          <VitNodeProviders
+            config={{ ...config, editor, logo }}
+            toaster={toaster}
+          >
             <VitNodeWebSocketProvider>
               <RealtimeListeners />
               <RememberUrlLocale />

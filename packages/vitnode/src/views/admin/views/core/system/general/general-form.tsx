@@ -7,7 +7,10 @@ import {
   ShareNetworkIcon,
 } from "@phosphor-icons/react/ssr";
 import { useSelector } from "@tanstack/react-form";
-import { SITE_SETTINGS_LIMITS, zodEditorEmojiPacks } from "@vitnode/api/lib/site-settings";
+import {
+  SITE_SETTINGS_LIMITS,
+  zodEditorEmojiPacks,
+} from "@vitnode/api/lib/site-settings";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -311,7 +314,9 @@ export const GeneralSettingsForm = ({
 
   const formSchema = z
     .object({
-      emojiPacks: zodEditorEmojiPacks.nullable().default(base.overrides.emojiPacks ?? null),
+      emojiPacks: zodEditorEmojiPacks
+        .nullable()
+        .default(base.overrides.emojiPacks ?? null),
       siteName: inheritableTranslated.default(initial.siteName),
       shortName: inheritableTranslated.default(initial.shortName),
       homeTitle: inheritableTranslated.default(initial.homeTitle),
