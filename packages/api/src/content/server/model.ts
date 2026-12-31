@@ -8,6 +8,7 @@ import type {
   ResolvedContentLocalizationConfig,
 } from "../types";
 import type { ContentAdvancedStore } from "./advanced-store";
+import type { ContentAutomationAction } from "./automations";
 import type { ContentDeliveryService } from "./delivery-service";
 import type { ContentEditorialService } from "./editorial-service";
 import type { ContentLocalizedService } from "./localized-service";
@@ -95,6 +96,7 @@ export interface ContentModel<TDefinition extends AnyContentTypeDefinition> {
     | undefined;
 
   moderationScope: ContentModerationScope | null;
+  automationActions?: Record<string, ContentAutomationAction>;
 
   /**
    * Generated tables of `historicalAttribution` and `attachmentBindings`, each
@@ -199,10 +201,17 @@ export const createContentModel = <
 >(
   definition: TDefinition,
   options: {
+    /** Registered server-side actions, available only with editorial.automations. */
+    automationActions?: Record<string, ContentAutomationAction>;
     moderationScope?: ContentModerationScope<ContentColumnName<TDefinition>>;
     references?: ContentReferences<TDefinition["fields"]>;
   } = {},
 ): ContentModel<TDefinition> => {
+  for (const action of Object.keys(options.automationActions ?? {})) {
+    if (!definition.editorial.automations || action === "expire" || !/^[a-z][a-z0-9_]{0,62}$/.test(action)) {
+      throw new Error(`Check the automation action "${action}" on ${definition.id}.`);
+    }
+  }
   const table = createContentTable(definition, options);
   const columns = contentTableColumns(definition, table);
   const advancedTables = createContentAdvancedTables(definition, {
@@ -412,6 +421,7 @@ export const createContentModel = <
           })
       : undefined,
     localization: definition.localization,
+    ...(options.automationActions ? { automationActions: options.automationActions } : {}),
     moderationScope: options.moderationScope ?? null,
     provenanceTables,
     localizedService: localized

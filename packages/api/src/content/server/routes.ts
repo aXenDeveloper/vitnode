@@ -75,6 +75,7 @@ import {
   type ContentPermission,
   orderableColumns,
 } from "../registry";
+import { buildAutomationRoutes } from "./automation-routes";
 import { resolveContentActor } from "./actor";
 import {
   contentAdminAuthorGuard,
@@ -2120,6 +2121,7 @@ export const buildContentRoutes = <
     ...(hasFileFields ? [upload] : []),
     ...(previewEnabled ? [previewToken, livePreviewPeople] : []),
     ...(definition.delivery.enabled ? [deliveryDetail] : []),
+    ...(definition.editorial.automations ? buildAutomationRoutes(model, pluginId) : []),
     ...(definition.editorial.scheduling.enabled
       ? [scheduleList, scheduleCreate(), scheduleCancel()]
       : []),

@@ -25,6 +25,7 @@ import {
   contentLocalizedFieldNames,
 } from "@/content/admin/spec";
 import { uploadContentFile } from "@/content/admin/upload";
+import { AutomationPanel } from "../automation-panel";
 import { useLastPresent } from "@/hooks/use-last-present";
 
 import type { TranslationRow } from "../content-mutation";
@@ -404,6 +405,9 @@ const ContentFormFields = ({
                 },
               }}
             >
+              {data && spec.automations && canPublish ? (
+                <AutomationPanel itemId={data.id} target={spec} />
+              ) : null}
               <ContentFormVersionSync
                 onFollow={save.version.follow}
                 version={save.version.server}

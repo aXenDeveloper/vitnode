@@ -143,6 +143,7 @@ import {
   projectRevisionSnapshot,
 } from "./revision-snapshot";
 import { createContentRevisionsModel } from "./revisions-model";
+import { onAutomationRevision } from "./automations";
 import { createContentSchedulesModel } from "./schedules-model";
 import {
   assertContentThreadPlacement,
@@ -735,6 +736,9 @@ export const createContentEditorialService = <
       revisionId,
     });
 
+    if (definition.editorial.automations && !historical) {
+      await onAutomationRevision(c, tx, contentTypeId, itemId, operation, row.status);
+    }
     return revisionId;
   };
 

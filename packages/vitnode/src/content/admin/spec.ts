@@ -109,6 +109,7 @@ export interface ContentFormSpec {
 
   defaultLocale: null | string;
   editorial?: true;
+  automations?: true;
   fields: ContentFormFieldSpec[];
   liveEditing?: true;
 
@@ -329,6 +330,7 @@ export const buildContentFormSpec = ({
     defaultLocale: definition.localization.enabled
       ? definition.localization.defaultLocale
       : null,
+    ...(definition.editorial.automations ? { automations: true as const } : {}),
     ...(definition.editorial.enabled ? { editorial: true as const } : {}),
     ...(definition.liveEditing.enabled ? { liveEditing: true as const } : {}),
     permissionModule: definition.permissionModule,

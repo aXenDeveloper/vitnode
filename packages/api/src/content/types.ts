@@ -1915,6 +1915,8 @@ export interface ContentEditorialConfig<
   revisions?: ContentEditorialRevisionsConfig;
   /** Schedule a publish or unpublish for later. Needs `publication`. Defaults to `false`. */
   scheduling?: TPublication extends true ? boolean : false;
+  /** Enable per-record rules on scheduled editorial types. */
+  automations?: TPublication extends true ? boolean : false;
 }
 
 export type ContentEditorialInput<
@@ -1951,6 +1953,7 @@ export interface ResolvedContentEditorialConfig<
   };
   revisions: { retention: number };
   scheduling: { enabled: TScheduling };
+  automations?: true;
 }
 
 type ContentEditorialColumns<TDefinition> = TDefinition extends {

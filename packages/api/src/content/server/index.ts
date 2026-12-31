@@ -633,3 +633,5 @@ export {
   contentEditorialWriteEffects,
   contentPlainWriteEffects,
 } from "./write-effects";
+
+export type { ContentAutomationAction } from "./automations";

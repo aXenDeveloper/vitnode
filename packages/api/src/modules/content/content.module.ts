@@ -15,6 +15,7 @@ import {
   contentViewCountsRoute,
   contentViewRecordRoute,
 } from "./routes/views.routes";
+import { contentAutomationTask } from "./tasks/content-automation.task";
 import { contentHistoricalMaintenanceQueueTask } from "./tasks/content-historical-maintenance.task";
 import { contentMentionsQueueTask } from "./tasks/content-mentions.task";
 import { contentNotificationsQueueTask } from "./tasks/content-notifications.task";
@@ -39,6 +40,7 @@ export const contentModule = buildModule({
     contentTranslationCleanupCron,
   ],
   queueTasks: [
+    contentAutomationTask,
     contentScheduleQueueTask,
     contentScheduleEffectsQueueTask,
     contentSearchDependentsQueueTask,
