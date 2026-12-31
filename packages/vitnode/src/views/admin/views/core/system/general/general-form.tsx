@@ -29,6 +29,8 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import { zodEditorProfiles } from "@vitnode/api/lib/site-settings";
+import { EditorProfilesField } from "./editor-profiles-field";
 import { useFormApi } from "@/components/ui/form";
 import { PageTitle } from "@/components/ui/page-title";
 import { adminErrorBodyOf } from "@/views/admin/views/core/shared/admin-mutation";
@@ -324,6 +326,7 @@ export const GeneralSettingsForm = ({
         })
         .default(initial.socialImage),
       twitterSite: inheritable.default(initial.twitterSite),
+      editorProfiles: zodEditorProfiles.default(base.overrides.editorProfiles ?? []),
       themeColor: inheritable.default(initial.themeColor),
       backgroundColor: inheritable.default(initial.backgroundColor),
       appIcon: z
@@ -414,6 +417,7 @@ export const GeneralSettingsForm = ({
 
                 <RevisionAlert draft={draft} namespace="admin.system.general" />
 
+                <EditorProfilesField />
                 {SECTIONS.map(({ fields, icon, id }) => (
                   <Section
                     icon={icon}
