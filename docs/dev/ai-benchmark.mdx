@@ -63,6 +63,10 @@ Never infer a provider invoice or an external coding agent's total usage from th
 - [VitNode CLI in CI](/docs/dev/cli/ci)
 - [Measure the client bundle](/docs/dev/performance)
 
+## Measure project context
+
+Run `python3 benchmarks/cli/context.py` from the repository root after building the CLI and installing the tokenizer below. It runs both JSON modes in `apps/api` and verifies that the compact result keeps the same project paths, mode, runtime, ambiguous fields and plugin registrations. This measures CLI output alone and does not change the app benchmark totals.
+
 ## Measure CLI previews independently
 
 The [CLI preview workflow](https://github.com/aXenDeveloper/vitnode/actions/workflows/cli-preview.yml) runs the generator twice on each of five disposable plugins. All use the same article fields. The cases cover AdminCP, a list, a list with details, CRUD, and CRUD with approval. The checks verify that both previews leave the project untouched. The tokenizer counts three strings per preview using `o200k_base` — the same resource YAML, the command and its terminal output. The combined short previews must save at least half the tokens.
