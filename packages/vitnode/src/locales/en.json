@@ -4496,6 +4496,25 @@
           "self": "You can’t mark yourself as a spammer.",
           "unknown": "Check your connection and try again in a moment."
         }
+      },
+      "related_accounts": {
+        "button": "Related accounts",
+        "title": "Accounts linked to {name}",
+        "hint": "Shared homes, devices and networks are common. These signals never trigger a restriction or merge.",
+        "browser": "Same browser",
+        "ip": "Shared registration network address",
+        "empty": "No recent signals for this member.",
+        "loading": "Checking for related accounts…",
+        "error": "Couldn’t review these accounts. Check your permissions and try again.",
+        "dismiss": "Shared access explained",
+        "restore": "Reopen review",
+        "reviewed": "Reviewed",
+        "shared": "Shared browsers: {count}",
+        "latest": "Latest signal",
+        "show": "Show reviewed accounts ({count})",
+        "hide": "Hide reviewed accounts",
+        "recent": "Recent signals",
+        "signals": "Signals linking {name}"
       }
     },
     "activity_logs": {
@@ -4770,6 +4789,10 @@
           "archived": "Archived profile field",
           "restored": "Restored profile field",
           "deleted": "Deleted profile field"
+        },
+        "account_links": {
+          "reviewed": "Updated an account link review",
+          "viewed": "Reviewed possible account links"
         }
       },
       "fields": {
@@ -10105,5 +10128,6 @@
   "@vitnode/core:profile_fields:can_view": "View profile field definitions",
   "@vitnode/core:profile_fields:can_manage": "Manage profile fields and their categories",
   "@vitnode/core:profile_fields:can_delete": "Delete empty categories, archived profile fields and their answers",
-  "@vitnode/core:roles:can_manage_sanctions": "Restrict roles"
+  "@vitnode/core:roles:can_manage_sanctions": "Restrict roles",
+  "@vitnode/core:warnings:can_review_accounts": "Review related member accounts"
 }

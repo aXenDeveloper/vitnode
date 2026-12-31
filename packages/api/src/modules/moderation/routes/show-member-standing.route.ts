@@ -49,6 +49,7 @@ export const memberStandingRoute = buildRoute({
           permissions: z.object({
             inspectIps: z.boolean(),
             revealIps: z.boolean(),
+            reviewAccounts: z.boolean(),
             warn: z.boolean(),
             revoke: z.boolean(),
             viewSanctions: z.boolean(),
@@ -108,6 +109,7 @@ export const memberStandingRoute = buildRoute({
         permissions: {
           inspectIps: has(WARNING_PERMISSIONS.inspectIps),
           revealIps: has(WARNING_PERMISSIONS.revealIps),
+          reviewAccounts: has(WARNING_PERMISSIONS.reviewAccounts),
           warn: has(WARNING_PERMISSIONS.warn) && id !== moderator.user.id,
           revoke:
             mayRevoke &&

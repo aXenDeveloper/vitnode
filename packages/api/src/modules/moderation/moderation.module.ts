@@ -22,6 +22,7 @@ import { markSpammerRoute } from "./routes/mark-spammer.route";
 import { placeReportRoute } from "./routes/place-report.route";
 import { previewWarningRoute } from "./routes/preview-warning.route";
 import { rejectApprovalRoute } from "./routes/reject-approval.route";
+import { reviewAccountsRoute } from "./routes/related-accounts.route";
 import { reopenReportRoute } from "./routes/reopen-report.route";
 import { resolveReportRoute } from "./routes/resolve-report.route";
 import { revokeSanctionRoute } from "./routes/revoke-sanction.route";
@@ -67,6 +68,7 @@ export const moderationModule = buildModule({
     applySanctionRoute,
     revokeSanctionRoute,
     searchMembersRoute,
+    reviewAccountsRoute,
     memberStandingRoute,
     memberLogRoute,
     inspectIpsRoute,

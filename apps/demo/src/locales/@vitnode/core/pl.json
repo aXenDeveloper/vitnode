@@ -8690,6 +8690,25 @@
           "self": "Nie możesz oznaczyć siebie jako spamera.",
           "unknown": "Sprawdź połączenie i spróbuj ponownie za chwilę."
         }
+      },
+      "related_accounts": {
+        "button": "Powiązane konta",
+        "title": "Powiązania użytkownika {name}",
+        "hint": "Domownicy mogą korzystać z jednej sieci i urządzenia. Te sygnały nigdy nie skutkują automatyczną blokadą ani scaleniem kont.",
+        "browser": "Ta sama przeglądarka",
+        "ip": "Ten sam adres IP przy rejestracji",
+        "empty": "Brak ostatnich powiązań tego użytkownika.",
+        "loading": "Sprawdzanie powiązań…",
+        "error": "Nie udało się sprawdzić powiązań. Sprawdź uprawnienia i spróbuj ponownie.",
+        "dismiss": "Wspólny dostęp wyjaśniony",
+        "restore": "Otwórz ponownie",
+        "reviewed": "Sprawdzone",
+        "shared": "Wspólne przeglądarki: {count}",
+        "latest": "Ostatni sygnał",
+        "show": "Pokaż sprawdzone konta ({count})",
+        "hide": "Ukryj sprawdzone konta",
+        "recent": "Ostatnie sygnały",
+        "signals": "Powiązania użytkownika {name}"
       }
     },
     "activity_logs": {
@@ -8953,6 +8972,10 @@
           "archived": "Zarchiwizowano pole profilu",
           "restored": "Przywrócono pole profilu",
           "deleted": "Usunięto pole profilu"
+        },
+        "account_links": {
+          "reviewed": "Zaktualizowano ocenę powiązania kont",
+          "viewed": "Sprawdzono możliwe powiązania kont"
         }
       },
       "fields": {
@@ -9742,5 +9765,6 @@
   "@vitnode/core:profile_fields:can_view": "Wyświetlanie definicji pól profilu",
   "@vitnode/core:profile_fields:can_manage": "Zarządzanie polami profilu i ich kategoriami",
   "@vitnode/core:profile_fields:can_delete": "Usuwanie pustych kategorii, zarchiwizowanych pól profilu i ich odpowiedzi",
-  "@vitnode/core:roles:can_manage_sanctions": "Ograniczanie ról"
+  "@vitnode/core:roles:can_manage_sanctions": "Ograniczanie ról",
+  "@vitnode/core:warnings:can_review_accounts": "Sprawdzanie powiązań kont"
 }

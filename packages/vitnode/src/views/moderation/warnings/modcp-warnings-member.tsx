@@ -52,6 +52,7 @@ import {
   MemberRestrictions,
   RestrictMemberButton,
 } from "./member-restrictions";
+import { RelatedAccounts } from "./related-accounts";
 import {
   memberSearchQueryOptions,
   memberStandingQueryOptions,
@@ -393,6 +394,9 @@ const MemberBandBody = ({ userId }: { userId: number }) => {
           </Link>
           {data.permissions.inspectIps && !standing.isPlaceholderData ? (
             <IpReview key={data.user.id} standing={data} />
+          ) : null}
+          {data.permissions.reviewAccounts && !standing.isPlaceholderData ? (
+            <RelatedAccounts key={data.user.id} standing={data} />
           ) : null}
           <WarnThisMember standing={data} />
           <RestrictMemberButton standing={data} />

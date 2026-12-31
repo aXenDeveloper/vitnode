@@ -5,6 +5,7 @@ import type { MultiLangValue } from "@/lib/helpers/multi-lang";
 export const WARNING_PERMISSIONS = {
   inspectIps: "can_inspect_ips",
   revealIps: "can_reveal_ips",
+  reviewAccounts: "can_review_accounts",
   view: "can_view",
   warn: "can_warn",
   overridePoints: "can_override_points",
