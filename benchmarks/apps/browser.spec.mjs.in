@@ -217,6 +217,7 @@ test("MVP · " + app, async ({browser}) => {
       await reload(staff)
       checkpoint = "hide"
       await button(await only(staff),"Hide").click()
+      checkpoint = "read after hide"
       await expect(articles(staff)).toHaveCount(0)
       checkpoint = "read"
       for (const member of [a,b]) {
