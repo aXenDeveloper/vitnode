@@ -3,12 +3,13 @@ import { useLocale } from "use-intl";
 
 import { useEditorConfig } from "@/components/editor-provider";
 import { resolveEditorPreview } from "@/lib/editor-previews";
-
 import { getVitNodeConfig } from "@/vitnode.config";
 
 const pluginResolvers = () => {
   try {
-    return getVitNodeConfig().plugins.flatMap(plugin => plugin.linkProviders ?? []);
+    return getVitNodeConfig().plugins.flatMap(
+      plugin => plugin.linkProviders ?? [],
+    );
   } catch {
     return [];
   }
@@ -26,7 +27,10 @@ export const LinkPreview = ({
   const { linkProviders, allowFrame } = useEditorConfig();
   const [accepted, accept] = useState("");
   const pl = useLocale().startsWith("pl");
-  const result = resolveEditorPreview(href, [...(linkProviders ?? []), ...pluginResolvers()]);
+  const result = resolveEditorPreview(href, [
+    ...(linkProviders ?? []),
+    ...pluginResolvers(),
+  ]);
   if (!result) return <p>{children}</p>;
   const frame = result.frame;
   const permitted = embed && frame && (allowFrame?.(new URL(frame)) ?? true);

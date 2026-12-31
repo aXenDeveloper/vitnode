@@ -19,8 +19,9 @@ import type { AdminStaffPermissionRef } from "@vitnode/api/lib/staff-permissions
 
 import { assertPluginManifest } from "@vitnode/api/lib/plugin-manifest";
 
-import type { ItemAutoFormComponentProps } from "../components/form/auto-form";
 import type { EditorLinkProvider } from "@/lib/editor-previews";
+
+import type { ItemAutoFormComponentProps } from "../components/form/auto-form";
 import type { PluginRoutes } from "../routing/tree";
 import type { AdminNavItem as ResolvedAdminNavItem } from "../views/admin/layouts/sidebar/nav/nav-model";
 import type { ContentFormSkeletonControl } from "../views/admin/views/content/form/skeleton";
