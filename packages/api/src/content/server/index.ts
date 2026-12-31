@@ -106,6 +106,12 @@ export { contentHistoricalAttributionEffects } from "./attribution-effects";
 export type { ContentAttributionEffectsResult } from "./attribution-effects";
 export { bindContentPlugin } from "./bind-content-plugin";
 export {
+  deleteContentBookmarks,
+  readContentBookmarks,
+  removeContentBookmark,
+  saveContentBookmark,
+} from "./bookmarks";
+export {
   buildContentColumn,
   buildEditorialColumns,
   buildPublicationColumns,

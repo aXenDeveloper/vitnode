@@ -50,10 +50,17 @@ export const topicFollowConfig = (
 /** Follow the topic: hear about new comments and replies in it. */
 export const TopicFollowButton = ({
   className,
+  iconOnly,
   topicId,
 }: {
   className?: string;
+  /** Only the bell; the full control must be on the page too. */
+  iconOnly?: boolean;
   topicId: number;
 }) => (
-  <ContentFollowButton className={className} {...topicFollowConfig(topicId)} />
+  <ContentFollowButton
+    className={className}
+    iconOnly={iconOnly}
+    {...topicFollowConfig(topicId)}
+  />
 );

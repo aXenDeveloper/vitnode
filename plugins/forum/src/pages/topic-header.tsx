@@ -1,8 +1,11 @@
 import type { ContentPermissions } from "@vitnode/core/tanstack/content";
 
 import { ContentTagLinks } from "@vitnode/core/components/tags/tag-links";
+import { ContentBookmarkButton } from "@vitnode/core/tanstack/bookmarks";
 import { sharedPagePart } from "@vitnode/core/tanstack/view-transitions";
 import { useTranslations } from "use-intl";
+
+import { topicRef } from "@/content/refs";
 
 import type { Forum, ForumStats } from "./forum-data";
 import type { TopicPageData } from "./topic-data";
@@ -17,6 +20,7 @@ import {
   TimeAgo,
 } from "./forum-ui";
 import { TopicActionsMenu } from "./topic-actions-menu";
+import { TopicFollowButton } from "./topic-follow-button";
 import { TopicLabels } from "./topic-labels";
 import { TopicSolutionBadge } from "./topic-solution";
 
@@ -135,6 +139,15 @@ export const TopicByline = ({
         aria-label={t("actions")}
         className="-me-1 flex shrink-0 items-center gap-1"
       >
+        {/* Below `lg` the rail is in a drawer: Follow and Save stay at hand
+          here. The full Follow control with its delivery panel is in the
+          drawer. */}
+        <TopicFollowButton className="lg:hidden" iconOnly topicId={topic.id} />
+        <ContentBookmarkButton
+          className="lg:hidden"
+          contentTypeId={topicRef.id}
+          itemId={topic.id}
+        />
         <TopicActionsMenu
           author={topic.author}
           authorAttribution={topic.authorAttribution}

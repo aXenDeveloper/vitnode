@@ -10,12 +10,15 @@ import {
 } from "@vitnode/core/components/ui/card";
 import { UserFormat } from "@vitnode/core/components/user-format";
 import { resolveImageAlt } from "@vitnode/core/lib/files/resolve-alt";
+import { ContentBookmarkButton } from "@vitnode/core/tanstack/bookmarks";
 import { ContentViewCount } from "@vitnode/core/tanstack/content";
 import { getIntlRuntime } from "@vitnode/core/tanstack/i18n";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { sharedItemPart } from "@vitnode/core/tanstack/view-transitions";
 import { cn } from "cn";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
+
+import { blogPostRef } from "@/content/refs";
 
 import type { BlogIndexCategory, BlogPostCardData } from "./blog-queries";
 
@@ -450,12 +453,21 @@ export const BlogPostCard = ({
             <PostHiddenIcon className="size-5" post={post} />
             <PostTitleLink className="decoration-foreground/30" post={post} />
           </h3>
-          <BlogPostByline
-            className="mt-auto flex-none pt-1"
-            post={post}
-            ringClassName="ring-card dark:ring-popover"
-            viewCount={viewCount}
-          />
+          <div className="mt-auto flex items-center justify-between gap-2 pt-1">
+            <BlogPostByline
+              className="min-w-0"
+              post={post}
+              ringClassName="ring-card dark:ring-popover"
+              viewCount={viewCount}
+            />
+            <ContentBookmarkButton
+              className="-me-2"
+              contentTypeId={blogPostRef.id}
+              display="icon"
+              itemId={post.id}
+              variant="ghost"
+            />
+          </div>
         </div>
       </CardContent>
     </Card>

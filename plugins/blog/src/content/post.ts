@@ -49,6 +49,8 @@ export const blogPostContentType = defineContentType({
   reports: true,
   reactions: true,
   follow: true,
+  // Members save articles privately under Bookmarks, in any language.
+  bookmarks: true,
   // Counts readers, guests included; the article page reports the view.
   views: true,
 

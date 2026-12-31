@@ -1,6 +1,7 @@
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 
 import {
+  BookmarkSimpleIcon,
   FileIcon,
   GearSixIcon,
   KeyIcon,
@@ -29,6 +30,7 @@ export type UserHeaderState =
 
 export const USER_HEADER_HREF = {
   adminCp: "/admin",
+  bookmarks: "/bookmarks",
   files: "/files",
   modCp: "/modcp/reports",
   settings: "/settings",
@@ -47,6 +49,7 @@ export interface UserHeaderMenuItem {
 
 export type UserHeaderMenuItemKey =
   | "admin_cp"
+  | "bookmarks"
   | "files"
   | "mod_cp"
   | "my_profile"
@@ -65,6 +68,11 @@ export const userHeaderMenu = (
       href: userProfileHref(user.nameCode),
       Icon: UserIcon,
       key: "my_profile",
+    },
+    {
+      href: USER_HEADER_HREF.bookmarks,
+      Icon: BookmarkSimpleIcon,
+      key: "bookmarks",
     },
     { href: USER_HEADER_HREF.files, Icon: FileIcon, key: "files" },
     { href: USER_HEADER_HREF.settings, Icon: GearSixIcon, key: "settings" },

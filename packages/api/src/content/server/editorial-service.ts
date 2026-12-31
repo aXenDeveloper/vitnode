@@ -97,6 +97,7 @@ import {
   withContentDuplicateAudit,
   writeContentAuditEntries,
 } from "./audit";
+import { deleteContentBookmarks } from "./bookmarks";
 import { buildContentCollections } from "./collection-api";
 import { takeOverContentHide } from "./content-actions-access";
 import {
@@ -1483,6 +1484,7 @@ export const createContentEditorialService = <
         await cancelContentSubmissions(tx, definition, id);
         await cancelCascadedContentSubmissions(c, tx, cascaded);
         await deleteContentFollows(tx, definition, id);
+        await deleteContentBookmarks(tx, definition, id);
         await deleteContentViews(tx, definition, id);
         await deleteContentActivity(tx, definition, id);
         if (definition.tags.enabled) {

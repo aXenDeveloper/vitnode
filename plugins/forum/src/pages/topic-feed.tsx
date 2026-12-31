@@ -55,6 +55,7 @@ import {
   useAutoTranslateContext,
   useAutoTranslation,
 } from "@vitnode/core/tanstack/auto-translate";
+import { ContentBookmarkButton } from "@vitnode/core/tanstack/bookmarks";
 import { ContentViewCount } from "@vitnode/core/tanstack/content";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { ReactionBar } from "@vitnode/core/tanstack/reactions";
@@ -979,6 +980,13 @@ const FeedCard = ({
                 value={topic.viewCount}
               />
               <CommentCount topic={topic} />
+              <ContentBookmarkButton
+                className="text-muted-foreground"
+                contentTypeId={topicRef.id}
+                display="icon"
+                itemId={topic.id}
+                variant="ghost"
+              />
             </div>
           </footer>
         </CardContent>

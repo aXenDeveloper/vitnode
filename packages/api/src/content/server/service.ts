@@ -96,6 +96,7 @@ import {
   resolveContentAuditLabel,
   withContentDuplicateAudit,
 } from "./audit";
+import { deleteContentBookmarks } from "./bookmarks";
 import { buildContentCollections } from "./collection-api";
 import { takeOverContentHide } from "./content-actions-access";
 import { runContentDuplicate } from "./duplicate";
@@ -1241,6 +1242,7 @@ export const createContentService = <
         await cancelContentSubmissions(database, definition, id);
         await cancelCascadedContentSubmissions(c, database, cascaded);
         await deleteContentFollows(database, definition, id);
+        await deleteContentBookmarks(database, definition, id);
         await deleteContentViews(database, definition, id);
         await deleteContentActivity(database, definition, id);
         if (definition.tags.enabled) {
@@ -1260,11 +1262,12 @@ export const createContentService = <
         return toRow(row);
       };
 
-      // The notification cleanup, the follow cleanup and the submissions of
+      // The notification cleanup, the follow and bookmark cleanup and the submissions of
       // cascaded content must commit with the delete.
       return hasContentNotificationDependents(c, definition) ||
         hasCascadingContent(c, definition) ||
         definition.follow.enabled ||
+        definition.bookmarks.enabled ||
         definition.tags.enabled
         ? await inTransaction(options, remove)
         : await auditedTransaction(options, remove);

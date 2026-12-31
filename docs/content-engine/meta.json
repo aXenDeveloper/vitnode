@@ -30,6 +30,7 @@
     "follows",
     "container-follows",
     "member-follows",
+    "bookmarks",
     "views",
     "---Organization---",
     "relations",
