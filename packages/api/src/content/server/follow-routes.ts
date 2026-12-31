@@ -176,6 +176,7 @@ export const buildFollowRoutes = <
         contentFollowAvailability(c, contentTypeId),
       ]);
       // After the write, so the count includes this follow.
+      // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
       const followerCount = await countContentFollowers(c.get("db"), record);
       if (state.delivery) {
         await c.get("events").emit(notificationsFollowSavedEvent, {

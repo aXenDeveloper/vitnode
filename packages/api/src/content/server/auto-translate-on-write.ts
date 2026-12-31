@@ -30,8 +30,10 @@ const translatedFieldsChanged = (
     return true;
   }
 
+  const translated = new Set(fields);
+
   return (payload.changedFields as unknown[]).some(
-    field => typeof field === "string" && fields.includes(field),
+    field => typeof field === "string" && translated.has(field),
   );
 };
 

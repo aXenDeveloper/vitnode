@@ -35,10 +35,13 @@ const fileIdsOfModels = async (
     fileSources(model, true),
   )) {
     for (const column of files ?? []) {
+      // Each reads a whole table: one at a time keeps the pool free.
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
       const rows = await db.selectDistinct({ id: column }).from(table);
       for (const row of rows) add(row.id);
     }
     for (const column of jsonbColumnsOf(table)) {
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
       const rows = await db
         .selectDistinct({
           id: sql<unknown>`jsonb_path_query(${column}, '$.**.attrs.fileId')`,

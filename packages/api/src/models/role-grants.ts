@@ -619,6 +619,8 @@ export class RoleGrantsModel {
     let ended = 0;
     for (const { id } of due) {
       try {
+        // Oldest first: two grants of one member restore roles in that order.
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop
         const result = await this.end(id, {
           reason: "expired",
           skipLocked: true,
@@ -1032,6 +1034,8 @@ export class RoleGrantsModel {
     let sent = 0;
     for (const grant of due) {
       // It may have ended or been extended since the list was read.
+      // One by one: a failure leaves the remaining grants unclaimed for the next run.
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
       const [claimed] = await this.db
         .update(core_users_role_grants)
         .set({ remindedAt: now })

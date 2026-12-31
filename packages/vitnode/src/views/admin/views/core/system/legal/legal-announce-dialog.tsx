@@ -44,6 +44,51 @@ const announceErrorKey = (code: string | undefined) =>
 /** The browser's IANA time zone, spelled out next to every date the dialog shows. */
 const browserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
+/** Whether a replaced version is emailed again; off while no adapter is configured. */
+const NotifyMembersField = ({
+  canEmail,
+  checked,
+  disabled,
+  onCheckedChange,
+  version,
+}: {
+  canEmail: boolean;
+  checked: boolean;
+  disabled: boolean;
+  onCheckedChange: (checked: boolean) => void;
+  version: number;
+}) => {
+  const t = useTranslations("admin.system.legal.announce");
+  const notifyId = React.useId();
+
+  return (
+    <div className="flex items-start justify-between gap-4 rounded-lg border px-4 py-3">
+      <div className="flex min-w-0 flex-col gap-0.5 text-start">
+        <span className="text-foreground text-sm font-medium" id={notifyId}>
+          {t("notify_label")}
+        </span>
+        <span
+          className="text-muted-foreground text-sm leading-relaxed text-pretty"
+          id={`${notifyId}-desc`}
+        >
+          {canEmail
+            ? t(checked ? "notify_on" : "notify_off", {
+                version,
+              })
+            : t("errors.EMAIL_UNAVAILABLE")}
+        </span>
+      </div>
+      <Switch
+        aria-describedby={`${notifyId}-desc`}
+        aria-labelledby={notifyId}
+        checked={canEmail && checked}
+        disabled={!canEmail || disabled}
+        onCheckedChange={onCheckedChange}
+      />
+    </div>
+  );
+};
+
 /**
  * The final confirmation before a version is announced: the exact effective
  * moment with its time zone, whether acceptance will be required, and the
@@ -86,7 +131,6 @@ export const LegalAnnounceDialog = ({
   const queryClient = useQueryClient();
   const [isAnnouncing, setIsAnnouncing] = React.useState(false);
   const [notifyMembers, setNotifyMembers] = React.useState(false);
-  const notifyId = React.useId();
   // Kept for the whole opening: a second click after a lost response sends
   // the same key, and the API answers with the version it already created.
   const requestKey = React.useRef<null | string>(null);
@@ -187,33 +231,13 @@ export const LegalAnnounceDialog = ({
             {replacing ? null : <span>{t("desc")}</span>}
           </AlertDialogDescription>
           {replacing ? (
-            <div className="flex items-start justify-between gap-4 rounded-lg border px-4 py-3">
-              <div className="flex min-w-0 flex-col gap-0.5 text-start">
-                <span
-                  className="text-foreground text-sm font-medium"
-                  id={notifyId}
-                >
-                  {t("notify_label")}
-                </span>
-                <span
-                  className="text-muted-foreground text-sm leading-relaxed text-pretty"
-                  id={`${notifyId}-desc`}
-                >
-                  {canEmail
-                    ? t(notifyMembers ? "notify_on" : "notify_off", {
-                        version: replacing.version,
-                      })
-                    : t("errors.EMAIL_UNAVAILABLE")}
-                </span>
-              </div>
-              <Switch
-                aria-describedby={`${notifyId}-desc`}
-                aria-labelledby={notifyId}
-                checked={canEmail && notifyMembers}
-                disabled={!canEmail || isAnnouncing}
-                onCheckedChange={setNotifyMembers}
-              />
-            </div>
+            <NotifyMembersField
+              canEmail={canEmail}
+              checked={notifyMembers}
+              disabled={isAnnouncing}
+              onCheckedChange={setNotifyMembers}
+              version={replacing.version}
+            />
           ) : null}
         </AlertDialogHeader>
         <AlertDialogFooter>

@@ -44,17 +44,17 @@ const loadFamilies = async (
   c: Context,
   groups: Iterable<readonly ContentAccessScopeRef[]>,
 ) => {
-  const states = new Map<string, ContentAccessFamilyState | string>();
+  const ids = new Set<string>();
   for (const scopes of groups) {
-    for (const { family: id } of scopes) {
-      if (states.has(id)) continue;
-      const family = findContentAccessFamily(c, id);
-      states.set(
-        id,
-        family ? await loadContentAccessFamilyState(c, family) : id,
-      );
-    }
+    for (const { family } of scopes) ids.add(family);
   }
+  const states = new Map<string, ContentAccessFamilyState>();
+  await Promise.all(
+    [...ids].map(async id => {
+      const family = findContentAccessFamily(c, id);
+      if (family) states.set(id, await loadContentAccessFamilyState(c, family));
+    }),
+  );
   return ({ family, scopeId }: ContentAccessScopeRef) =>
     requirementsOfScope(states.get(family) ?? family, scopeId);
 };
@@ -163,6 +163,8 @@ export const flagsForAccessGroups = async <T>(
       }
       let allowed = byScope.get(ref.scopeId);
       if (!allowed) {
+        // Read at most once, and only when a record has a scope.
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop
         who ??= await resolveContentAccessActor(c);
         allowed = scopeFlags(who, requirements(ref));
         byScope.set(ref.scopeId, allowed);

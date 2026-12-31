@@ -248,7 +248,8 @@ export const ComparedFields = ({
   const changed = fields.filter(
     field => !sameValue(current[field.name], proposedOf(field)),
   );
-  const unchanged = fields.filter(field => !changed.includes(field));
+  const changedSet = new Set(changed);
+  const unchanged = fields.filter(field => !changedSet.has(field));
 
   return (
     <div className="flex flex-col gap-5">

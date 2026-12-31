@@ -48,6 +48,7 @@ export const ContentTranslationForm = ({
   const { data } = useSuspenseQuery(options);
   const canManage = useAdminStaffPermission(ADMIN_AI_PERMISSIONS.manage);
   const codes = data.languages.map(language => language.code);
+  const installed = new Set(codes);
   const { stats } = data;
 
   const formSchema = z
@@ -55,7 +56,7 @@ export const ContentTranslationForm = ({
       enabled: z.boolean().default(data.enabled),
       locales: z
         .array(z.string())
-        .default(data.locales.filter(code => codes.includes(code))),
+        .default(data.locales.filter(code => installed.has(code))),
       monthlyBudgetUsd: z
         .number()
         .min(0)

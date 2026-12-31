@@ -5,27 +5,19 @@ import {
   ProhibitIcon,
   SquaresFourIcon,
 } from "@phosphor-icons/react/ssr";
-import { isBlockAreaInstance } from "@vitnode/api/blocks/area";
 import { cn } from "cn";
-import { createElement, Fragment, memo, useEffect, useMemo } from "react";
+import { createElement } from "react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 
 import type { ContentZoneMount } from "../../blocks/edit-context";
-import type {
-  AnyBlockInstance,
-  BlockRegistry,
-  ContentNode,
-} from "../../blocks/types";
-import type { EditorZoneMount, EditorZoneState } from "../state/types";
+import type { ContentNode } from "../../blocks/types";
+import type { EditorPreviewDevice } from "../context";
 import type { ZoneDropTone } from "./drop-state";
 
-import { resolveBlockRegistry } from "../../blocks/registry";
 import { ContentRenderer } from "../../blocks/renderer";
-import { EditableBlockShell } from "../block-shell/block-shell";
 import { useVisualEditor, useVisualEditorActions } from "../context";
-import { ContainerSortable } from "../dnd/container-sortable";
 import { useZoneDroppable } from "../dnd/use-container-droppable";
 import {
   fitsRootNodeCap,
@@ -33,16 +25,13 @@ import {
   zoneBlockCount,
   zoneRootNodeCount,
 } from "../state/bounds";
-import { sameNodeRef } from "../state/reducer";
-import { EditableAreaFrame } from "./area-frame";
-import { EditableBlockBody } from "./block-body";
-import { classifyZoneEntries } from "./classify";
-import { EditorDropSlot } from "./drop-slot";
 import { zoneDropState, zoneDropTone } from "./drop-state";
 import { InvalidZoneEntries } from "./invalid-entries";
 import { DROP_TARGET_CLASSES } from "./node-chrome";
 import { ZONE_REJECTION_LABELS } from "./rejection-labels";
+import { useZoneMount } from "./use-zone-mount";
 import { zoneDisplayName } from "./zone-name";
+import { ZoneNodes } from "./zone-nodes";
 
 const ZONE_CLASSES = {
   blocked: "outline-input opacity-50",
@@ -59,43 +48,80 @@ const HIGHLIGHTED_TONES: ReadonlySet<ZoneDropTone> = new Set([
   "targeting",
 ]);
 
-const EditableBlock = memo(
-  ({
-    areaId,
-    arriving,
-    index,
-    instance,
-    registry,
-    selected,
-    zone,
-    zoneId,
-  }: {
-    areaId: null | string;
-    arriving: boolean;
-    index: number;
-    instance: AnyBlockInstance;
-    registry: BlockRegistry | undefined;
-    selected: boolean;
-    zone: EditorZoneState | undefined;
-    zoneId: string;
-  }): ReactElement => {
-    const entry = registry?.get(instance.type);
+const previewClassName = (device: EditorPreviewDevice): string =>
+  cn(
+    "group/editor-preview @container/preview mx-auto w-full min-w-0",
+    device === "phone" && "max-w-98",
+    device === "tablet" && "max-w-192",
+    device === "desktop" ? "contents" : "flex flex-col gap-[inherit]",
+  );
 
+/** Aims the block picker at the end of the zone, or says why it can't. */
+const AddBlockAction = ({
+  full,
+  highlighted,
+  index,
+  zoneId,
+}: {
+  full: boolean;
+  highlighted: boolean;
+  index: number;
+  zoneId: string;
+}): ReactElement => {
+  const t = useTranslations("core.editor");
+  const { setInsertTarget, setPanel } = useVisualEditorActions();
+
+  if (full) {
     return (
-      <EditableBlockShell
-        areaId={areaId}
-        arriving={arriving}
-        index={index}
-        instance={instance}
-        selected={selected}
-        zone={zone}
-        zoneId={zoneId}
-      >
-        <EditableBlockBody entry={entry} index={index} instance={instance} />
-      </EditableBlockShell>
+      <p className="text-muted-foreground text-xs leading-relaxed text-pretty">
+        {t("zone.full")}
+      </p>
     );
-  },
-);
+  }
+
+  return (
+    <Button
+      onClick={() => {
+        setInsertTarget({ areaId: null, index, zoneId });
+        setPanel();
+      }}
+      size="sm"
+      variant={highlighted ? "default" : "outline"}
+    >
+      <PlusIcon aria-hidden />
+      {t("zone.add_block")}
+    </Button>
+  );
+};
+
+const EmptyZone = ({
+  notAllowed,
+  tone,
+}: {
+  /** Shown while the zone refuses what is dragged. */
+  notAllowed: ReactElement;
+  tone: ZoneDropTone;
+}): ReactElement => {
+  const t = useTranslations("core.editor");
+
+  return (
+    <div
+      className={cn(
+        "ease-fluid flex min-h-16 items-center justify-center rounded-lg border border-dashed px-3 py-3 text-center transition-colors duration-150 motion-reduce:transition-none",
+        DROP_TARGET_CLASSES[tone],
+        tone === "idle" && "bg-background/60 text-muted-foreground",
+      )}
+    >
+      {tone === "rejected" ? (
+        notAllowed
+      ) : (
+        <p className="text-sm leading-relaxed text-pretty">
+          {t("zone.drop_here")}
+        </p>
+      )}
+    </div>
+  );
+};
 
 export const EditableZone = ({
   mount,
@@ -103,46 +129,11 @@ export const EditableZone = ({
   mount: ContentZoneMount;
 }): null | ReactElement => {
   const t = useTranslations("core.editor");
-  const { arrivingNodeId, insertTarget, preview, previewDevice, state } =
-    useVisualEditor();
-  const { dispatch, setInsertTarget, setPanel } = useVisualEditorActions();
+  const { insertTarget, preview, previewDevice, state } = useVisualEditor();
   const { active, over, rejection, setNodeRef } = useZoneDroppable({
     zoneId: mount.id,
   });
-  const { id } = mount;
-
-  const incoming = useMemo((): EditorZoneMount => {
-    const { invalid, nodes } = classifyZoneEntries(mount.blocks);
-
-    return {
-      allowedBlocks: mount.allowedBlocks,
-      id: mount.id,
-      invalid,
-      max: mount.max,
-      min: mount.min,
-      nodes,
-      registry: mount.registry,
-    };
-  }, [
-    mount.allowedBlocks,
-    mount.blocks,
-    mount.id,
-    mount.max,
-    mount.min,
-    mount.registry,
-  ]);
-
-  useEffect(() => {
-    dispatch({ type: "mount", zone: incoming });
-  }, [dispatch, incoming]);
-
-  useEffect(
-    () => () => {
-      dispatch({ type: "unmount", zoneId: id });
-    },
-    [dispatch, id],
-  );
-
+  const incoming = useZoneMount(mount);
   const zone = state.zones[mount.id];
   const nodes: readonly ContentNode[] = zone?.nodes ?? incoming.nodes;
   const invalid = zone?.invalid ?? incoming.invalid;
@@ -151,14 +142,7 @@ export const EditableZone = ({
     if (nodes.length === 0) return null;
     return (
       <div
-        className={cn(
-          "group/editor-preview @container/preview mx-auto w-full min-w-0",
-          previewDevice === "phone" && "max-w-98",
-          previewDevice === "tablet" && "max-w-192",
-          previewDevice === "desktop"
-            ? "contents"
-            : "flex flex-col gap-[inherit]",
-        )}
+        className={previewClassName(previewDevice)}
         data-editor-preview={previewDevice}
       >
         {createElement(ContentRenderer, {
@@ -172,47 +156,14 @@ export const EditableZone = ({
     );
   }
 
-  const registry =
-    nodes.length === 0
-      ? undefined
-      : resolveBlockRegistry(zone?.registry ?? mount.registry);
   const inserting = insertTarget?.zoneId === mount.id;
   const tone = zoneDropTone(
     zoneDropState({ active, inserting, over, rejected: rejection !== null }),
     over,
   );
-  const highlighted = HIGHLIGHTED_TONES.has(tone);
-  const isSelected = (areaId: null | string, nodeId: string): boolean =>
-    sameNodeRef(state.selected, { areaId, kind: "block", nodeId, zoneId: id });
   const full =
     !fitsZoneMax(mount.max, zoneBlockCount(nodes) + 1) ||
     !fitsRootNodeCap(zoneRootNodeCount(nodes) + 1);
-
-  const addBlock = (
-    <Button
-      onClick={() => {
-        setInsertTarget({
-          areaId: null,
-          index: nodes.length,
-          zoneId: mount.id,
-        });
-        setPanel();
-      }}
-      size="sm"
-      variant={highlighted ? "default" : "outline"}
-    >
-      <PlusIcon aria-hidden />
-      {t("zone.add_block")}
-    </Button>
-  );
-
-  const addAction = full ? (
-    <p className="text-muted-foreground text-xs leading-relaxed text-pretty">
-      {t("zone.full")}
-    </p>
-  ) : (
-    addBlock
-  );
 
   const notAllowed = (
     <p className="text-destructive flex items-center gap-1.5 text-xs leading-relaxed text-pretty">
@@ -247,97 +198,30 @@ export const EditableZone = ({
           <span className="truncate">{zoneDisplayName(mount.id)}</span>
           {inserting && <span className="sr-only"> {t("zone.targeted")}</span>}
         </span>
-        {tone === "rejected" && nodes.length > 0 ? notAllowed : addAction}
+        {tone === "rejected" && nodes.length > 0 ? (
+          notAllowed
+        ) : (
+          <AddBlockAction
+            full={full}
+            highlighted={HIGHLIGHTED_TONES.has(tone)}
+            index={nodes.length}
+            zoneId={mount.id}
+          />
+        )}
       </div>
       {invalid.length === 0 ? null : (
         <InvalidZoneEntries entries={invalid} zoneId={mount.id} />
       )}
 
       {nodes.length === 0 ? (
-        <div
-          className={cn(
-            "ease-fluid flex min-h-16 items-center justify-center rounded-lg border border-dashed px-3 py-3 text-center transition-colors duration-150 motion-reduce:transition-none",
-            DROP_TARGET_CLASSES[tone],
-            tone === "idle" && "bg-background/60 text-muted-foreground",
-          )}
-        >
-          {tone === "rejected" ? (
-            notAllowed
-          ) : (
-            <p className="text-sm leading-relaxed text-pretty">
-              {t("zone.drop_here")}
-            </p>
-          )}
-        </div>
+        <EmptyZone notAllowed={notAllowed} tone={tone} />
       ) : (
-        <ContainerSortable
-          container={{ areaId: null, zoneId: mount.id }}
+        <ZoneNodes
+          mountRegistry={mount.registry}
           nodes={nodes}
-        >
-          {nodes.map((node, index) => (
-            <Fragment key={node.id}>
-              <EditorDropSlot
-                areaId={null}
-                edge="before"
-                nodeId={node.id}
-                zoneId={mount.id}
-              />
-              {isBlockAreaInstance(node) ? (
-                <EditableAreaFrame area={node} index={index} zoneId={mount.id}>
-                  <ContainerSortable
-                    columns={node.layout.columns}
-                    container={{ areaId: node.id, zoneId: mount.id }}
-                    nodes={node.children}
-                  >
-                    {node.children.map((child, childIndex) => (
-                      <Fragment key={child.id}>
-                        <EditorDropSlot
-                          areaId={node.id}
-                          edge="before"
-                          nodeId={child.id}
-                          zoneId={mount.id}
-                        />
-                        <EditableBlock
-                          areaId={node.id}
-                          arriving={arrivingNodeId === child.id}
-                          index={childIndex}
-                          instance={child}
-                          registry={registry}
-                          selected={isSelected(node.id, child.id)}
-                          zone={zone}
-                          zoneId={mount.id}
-                        />
-                        <EditorDropSlot
-                          areaId={node.id}
-                          edge="after"
-                          nodeId={child.id}
-                          zoneId={mount.id}
-                        />
-                      </Fragment>
-                    ))}
-                  </ContainerSortable>
-                </EditableAreaFrame>
-              ) : (
-                <EditableBlock
-                  areaId={null}
-                  arriving={arrivingNodeId === node.id}
-                  index={index}
-                  instance={node}
-                  registry={registry}
-                  selected={isSelected(null, node.id)}
-                  zone={zone}
-                  zoneId={mount.id}
-                />
-              )}
-              <EditorDropSlot
-                areaId={null}
-                edge="after"
-                nodeId={node.id}
-                zoneId={mount.id}
-              />
-            </Fragment>
-          ))}
-        </ContainerSortable>
+          zone={zone}
+          zoneId={mount.id}
+        />
       )}
     </div>
   );

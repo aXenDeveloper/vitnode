@@ -54,19 +54,21 @@ export const withContentSearchAccessScopes = async <
   docs: readonly TDoc[],
 ): Promise<TDoc[]> => {
   const tokens = new Map<TDoc, string[]>();
-  for (const { model, group } of scopedSearchGroups(c, docs)) {
-    const scopes = await contentRecordAccessScopes(c, model, [
-      ...new Set(group.map(doc => doc.itemId)),
-    ]);
-    for (const doc of group) {
-      const id = contentIdKey(doc.itemId);
-      // A deleted record must never look like an unscoped document.
-      tokens.set(
-        doc,
-        scopes.get(id)?.map(contentSearchAccessToken) ?? [`:missing:${id}`],
-      );
-    }
-  }
+  await Promise.all(
+    [...scopedSearchGroups(c, docs)].map(async ({ model, group }) => {
+      const scopes = await contentRecordAccessScopes(c, model, [
+        ...new Set(group.map(doc => doc.itemId)),
+      ]);
+      for (const doc of group) {
+        const id = contentIdKey(doc.itemId);
+        // A deleted record must never look like an unscoped document.
+        tokens.set(
+          doc,
+          scopes.get(id)?.map(contentSearchAccessToken) ?? [`:missing:${id}`],
+        );
+      }
+    }),
+  );
   return docs.map(doc => {
     const accessScopes = tokens.get(doc);
     return accessScopes ? { ...doc, accessScopes } : doc;
@@ -88,15 +90,16 @@ export const contentSearchAllowedScopes = async (
   const who = actor ?? (await resolveContentAccessActor(c));
   if (who.kind === "member" && who.system) return null;
 
-  const allowed: { all: boolean; family: string; ids: string[] }[] = [];
-  for (const family of families) {
-    const group = await contentAccessAllowedScopes(c, {
-      action: "read",
-      actor: who,
-      family,
-    });
-    allowed.push({ family: family.id, ...group });
-  }
+  const allowed = await Promise.all(
+    families.map(async family => ({
+      family: family.id,
+      ...(await contentAccessAllowedScopes(c, {
+        action: "read",
+        actor: who,
+        family,
+      })),
+    })),
+  );
   if (allowed.every(group => group.all)) return null;
   // A restricted query still needs all tokens for every fully open family.
   const tokens: string[] = [];

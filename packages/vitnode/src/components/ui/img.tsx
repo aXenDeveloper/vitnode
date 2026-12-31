@@ -34,6 +34,27 @@ export interface ImgProps extends Omit<
   variants?: readonly ImageVariant[];
 }
 
+/** The average colour, then the blur over it, under the caller's own style. */
+const placeholderStyle = (
+  color: null | string,
+  blur: null | string,
+  style: React.CSSProperties | undefined,
+): React.CSSProperties | undefined => {
+  if (!color && !blur) return style;
+
+  return {
+    backgroundColor: color ?? undefined,
+    ...(blur
+      ? {
+          backgroundImage: `url(${blur})`,
+          backgroundPosition: "center",
+          backgroundSize: "cover",
+        }
+      : {}),
+    ...style,
+  };
+};
+
 /**
  * An `<img>` that loads the right size and never shifts the layout: pass the
  * intrinsic `width` and `height`, the `variants` and `sizes` of an uploaded
@@ -112,21 +133,7 @@ export const Img = ({
       sizes={candidates ? sizes : undefined}
       src={src}
       srcSet={candidates ?? undefined}
-      style={
-        state === "loaded" || (!color && !blur)
-          ? style
-          : {
-              backgroundColor: color ?? undefined,
-              ...(blur
-                ? {
-                    backgroundImage: `url(${blur})`,
-                    backgroundPosition: "center",
-                    backgroundSize: "cover",
-                  }
-                : {}),
-              ...style,
-            }
-      }
+      style={state === "loaded" ? style : placeholderStyle(color, blur, style)}
       width={width}
     />
   );

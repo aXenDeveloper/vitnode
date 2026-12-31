@@ -189,12 +189,15 @@ const textFieldsOf = (
   definition: AnyContentTypeDefinition,
   values: Record<string, unknown>,
   extra: readonly string[],
-): string[] =>
-  Object.keys(values).filter(
+): string[] => {
+  const extraNames = new Set(extra);
+
+  return Object.keys(values).filter(
     name =>
       TEXT_KINDS.has(definition.fields[name]?.kind ?? "") ||
-      (extra.includes(name) && !(name in definition.fields)),
+      (extraNames.has(name) && !(name in definition.fields)),
   );
+};
 
 /**
  * The filter stage of a public write, run before its transaction: the word

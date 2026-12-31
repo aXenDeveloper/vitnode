@@ -61,7 +61,8 @@ const assertKnownKeys = (
   known: readonly string[],
   hints: Record<string, string> = {},
 ): void => {
-  const unknown = Object.keys(value).find(key => !known.includes(key));
+  const accepted = new Set(known);
+  const unknown = Object.keys(value).find(key => !accepted.has(key));
   if (unknown === undefined) return;
 
   throw new ContentEngineError(

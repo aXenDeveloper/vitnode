@@ -40,6 +40,8 @@ export const reactionsCleanupCron = buildCron({
           .where(sql`${idColumn}::text = ${core_reactions_entries.targetId}`),
       );
 
+      // One content type at a time: its deletion, then the recount that needs it.
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
       const removed = await db
         .delete(core_reactions_entries)
         .where(

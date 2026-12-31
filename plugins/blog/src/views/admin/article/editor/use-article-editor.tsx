@@ -259,13 +259,14 @@ export const useArticleEditor = ({
   }, [fieldLocale, focusLanguage]);
 
   const missing = checks.find(check => check.id === "translations")?.missing;
+  const outdatedCodes = new Set(outdated);
   const translationLanguages = languages
     .filter(language => language.code !== source)
     .map(language => ({
       code: language.code,
       missing: missing?.[language.code] ?? 0,
       name: language.name,
-      outdated: outdated.includes(language.code),
+      outdated: outdatedCodes.has(language.code),
     }));
 
   const contentField = (

@@ -74,6 +74,7 @@ export const cleanupContentTranslations = async (
     const localized = definition.autoTranslate.fields
       .filter(field => field.localized)
       .map(field => field.name);
+    const localizedNames = new Set(localized);
     const shared = definition.autoTranslate.fields
       .filter(field => !field.localized)
       .map(field => field.name);
@@ -86,6 +87,8 @@ export const cleanupContentTranslations = async (
     ];
     if (ids.length === 0) continue;
 
+    // A background sweep: one content type at a time, on one connection.
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
     const records = await db
       .select({
         id: columns.id,
@@ -150,7 +153,7 @@ export const cleanupContentTranslations = async (
         ? [...(variants.get(row.recordId) ?? new Map())].map(
             ([locale, variant]) => ({
               sourceLocale: locale,
-              value: localized.includes(row.field)
+              value: localizedNames.has(row.field)
                 ? variant[row.field]
                 : record[row.field],
             }),

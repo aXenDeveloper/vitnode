@@ -729,6 +729,8 @@ export const moveMergedContentTags = async (
       ],
     });
   for (const [contentTypeId, keys] of groupByType(batch)) {
+    // One connection: a transaction runs its queries in order anyway.
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
     await tx
       .delete(core_content_tags)
       .where(

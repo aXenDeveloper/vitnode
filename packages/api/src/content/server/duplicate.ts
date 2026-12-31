@@ -526,6 +526,8 @@ export const runContentDuplicate = async <TBase, TTranslation>(
     for (let attempt = 1; ; attempt += 1) {
       const slugs: Record<string, string> = {};
       for (const plan of plans) {
+        // One transaction: its connection runs one statement at a time.
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop
         slugs[plan.field] = await chooseSlug(
           tx,
           plan,

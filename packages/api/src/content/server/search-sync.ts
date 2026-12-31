@@ -106,12 +106,12 @@ const touchesSearchDocument = (
   changedFields: readonly string[] = [],
 ): boolean => {
   const indexed = contentSearchIndexedPaths(definition);
-  const access = accessFieldsOf(definition);
+  const access = new Set(accessFieldsOf(definition));
 
   return changedFields.some(
     name =>
       indexed.has(name) ||
-      access.includes(name) ||
+      access.has(name) ||
       // A record's tags are projected into its document for the tag filter.
       (name === "tags" && definition.tags.enabled),
   );
@@ -222,13 +222,13 @@ const dependentSyncOf = (
     return changed === true ? "upsert" : "skip";
   }
 
-  const linked = [
+  const linked = new Set([
     definition.search.titleField,
     definition.publicApi.slugField,
     ...accessFieldsOf(definition),
-  ];
+  ]);
 
-  return (changedFields ?? []).some(name => linked.includes(name))
+  return (changedFields ?? []).some(name => linked.has(name))
     ? "upsert"
     : "skip";
 };
@@ -443,6 +443,8 @@ export const syncContentSearchContainerDependents = async (
       continue;
     }
 
+    // Each re-indexes every record of a type filed here: one type at a time.
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
     await write(c, definition, {
       action: "upsert",
       documentId: `${containerType}:${container.id}`,
@@ -689,6 +691,8 @@ export const syncContentLocalizedSearch = async (
     }
 
     outcomes.push(
+      // One language after another: `index` may credit the record's parent.
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
       await write(c, definition, {
         action: document ? "upsert" : "delete",
         documentId,
@@ -708,11 +712,10 @@ export const syncContentLocalizedSearch = async (
     );
   }
 
+  const access = new Set(accessFieldsOf(definition));
   if (
     (input.operation === "update" || input.operation === "restore") &&
-    (input.changedFields ?? []).some(name =>
-      accessFieldsOf(definition).includes(name),
-    )
+    (input.changedFields ?? []).some(name => access.has(name))
   ) {
     await refreshContentSearchDependentAccess(c, definition, itemId);
   }

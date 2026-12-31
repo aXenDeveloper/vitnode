@@ -275,11 +275,11 @@ const pluginChecks = (
     PluginProblemKind,
     { names: string[]; tone: DebugTone }
   >();
+  const updatesById = new Map(
+    updates?.plugins.map(update => [update.id, update]),
+  );
   for (const plugin of installed.plugins) {
-    const problem = pluginProblem(
-      plugin,
-      updates?.plugins.find(update => update.id === plugin.id),
-    );
+    const problem = pluginProblem(plugin, updatesById.get(plugin.id));
     if (!problem) continue;
     const group = grouped.get(problem.kind) ?? {
       names: [],

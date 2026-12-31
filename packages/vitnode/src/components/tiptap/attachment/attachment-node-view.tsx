@@ -78,6 +78,8 @@ export const EditorAttachmentNodeView = ({
           className="shrink-0"
           nativeButton={false}
           render={
+            // `Button` puts its children inside the link and `aria-label` names it.
+            // react-doctor-disable-next-line react-doctor/anchor-has-content
             <a href={src} rel="noopener noreferrer nofollow" target="_blank" />
           }
           size="icon-sm"

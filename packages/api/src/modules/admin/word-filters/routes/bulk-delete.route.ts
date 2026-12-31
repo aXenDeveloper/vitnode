@@ -41,6 +41,8 @@ export const bulkDeleteWordFiltersAdminRoute = buildRoute({
         });
 
       for (const row of rows) {
+        // One connection: a transaction runs its queries in order anyway.
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop
         await writeAuditLog(
           c,
           {
@@ -57,6 +59,8 @@ export const bulkDeleteWordFiltersAdminRoute = buildRoute({
     if (deleted.length > 0) {
       await forgetWordFilters(c);
       for (const filterId of deleted) {
+        // Events go out one at a time, in order.
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop
         await c.get("events").emit(wordFilterDeletedEvent, { filterId });
       }
     }

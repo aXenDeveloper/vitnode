@@ -57,6 +57,8 @@ export const i18nCheck = async ({
     defaultLocale,
     packageIds: getPackageIds,
   } = await loadI18nConfig(cwd);
+  // After `loadI18nConfig`, which writes the registries this config imports.
+  // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
   const serverConfig = await getConfig({
     baseDir: cwd,
     optional: true,

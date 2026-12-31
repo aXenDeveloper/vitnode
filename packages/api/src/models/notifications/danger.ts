@@ -165,6 +165,8 @@ export const deleteAllNotifications = async (
   c: NotificationsContext,
 ): Promise<{ events: number; items: number }> => {
   const items = await removeNotificationItems(c, { where: sql`true` });
+  // Finds the events that the deletion above left without notifications.
+  // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
   const events = await deleteUnreferencedEvents(c.get("db"));
   await expireNotificationOverviewTotals(c);
 

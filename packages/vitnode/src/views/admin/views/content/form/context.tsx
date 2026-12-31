@@ -146,6 +146,9 @@ export const ContentFormProvider = ({
 
   return (
     <ContentFormContext.Provider
+      // `value` holds the fields the form has just rendered, so every render
+      // has a new one to pass on.
+      // react-doctor-disable-next-line react-doctor/jsx-no-constructed-context-values
       value={{ ...value, markHeaderRendered, markRendered }}
     >
       {children}
