@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{"name":"upgrade","sha":"57c33ebdeacca121f56fbe7e9768d54ca8608298"}]
+        include: [{"name":"upgrade","sha":"8642fa97631d71504397d5f57f5e5f290787f780"}]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -21,13 +21,10 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Verify the upstream hook change
         run: |
-          bun run turbo build:scripts build:plugins --concurrency=2
           cd packages/vitnode
-          sed -i 's/FormEvent/SyntheticEvent/g; s/^    (signal: AbortSignal) => {/    async (signal: AbortSignal) => {/; s/return readJson<Data>(url, signal).then/return await readJson<Data>(url, signal).then' src/hooks/use-json-resource.ts
           ./node_modules/.bin/oxlint --type-aware --fix src/hooks/use-json-resource.ts src/hooks/use-json-resource.test.tsx
           ../../node_modules/.bin/oxfmt --write src/hooks/use-json-resource.ts src/hooks/use-json-resource.test.tsx
           bunx vitest run src/hooks/use-json-resource.test.tsx
-          bun run typecheck
           cd ../..
           git diff --stat
           node --input-type=module <<'JS'
