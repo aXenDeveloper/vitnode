@@ -1,0 +1,5 @@
+import {pgTable,serial,text,boolean,jsonb} from "drizzle-orm/pg-core"
+export const tickets=pgTable("tickets",{
+  id:serial().primaryKey(),title:text().notNull(),owner:text().notNull(),
+  closed:boolean().notNull().default(false),replies:jsonb().$type<string[]>().notNull().default([])
+})

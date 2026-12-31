@@ -1,0 +1,5 @@
+import {pgTable,serial,text,integer,boolean} from "drizzle-orm/pg-core"
+export const ads=pgTable("ads",{
+  id:serial().primaryKey(),title:text().notNull(),price:integer().notNull(),
+  owner:text().notNull(),approved:boolean().notNull().default(false)
+})

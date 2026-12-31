@@ -1,0 +1,5 @@
+import {pgTable,serial,text,boolean,jsonb} from "drizzle-orm/pg-core"
+export const posts=pgTable("posts",{
+  id:serial().primaryKey(),body:text().notNull(),hidden:boolean().notNull().default(false),
+  comments:jsonb().$type<string[]>().notNull().default([]),fans:text().array().notNull().default([])
+})

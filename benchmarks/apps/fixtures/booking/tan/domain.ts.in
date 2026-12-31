@@ -1,0 +1,25 @@
+import {z} from "zod"
+import {eq,and,isNull,gt,sql} from "drizzle-orm"
+import {db,id,type Actor} from "../adapter"
+import {slots as t} from "./schema"
+const input=z.union([
+  z.strictObject({op:z.literal("add"),slot:z.iso.datetime()}),
+  z.strictObject({op:z.enum(["book","cancel"]),id})
+])
+export const read=(u:Actor)=>db.select({
+  id:t.id,slot:t.slot,booked:sql<boolean>`${t.owner} is not null`,
+  mine:sql<boolean>`coalesce(${t.owner}=${u.id},false)`
+}).from(t).orderBy(t.slot)
+export async function change(u:Actor,raw:unknown){
+  const a=input.safeParse(raw).data
+  if(!a) return
+  if(a.op==="add"){
+    const slot=new Date(a.slot)
+    if(u.staff && slot.getTime()>Date.now())
+      return db.insert(t).values({slot}).onConflictDoNothing().returning()
+    return
+  }
+  const book=a.op==="book"
+  return db.update(t).set({owner:book?u.id:null}).where(and(eq(t.id,a.id),
+    book?and(isNull(t.owner),gt(t.slot,sql`now()`)):eq(t.owner,u.id))).returning()
+}

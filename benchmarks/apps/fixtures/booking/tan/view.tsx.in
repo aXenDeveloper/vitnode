@@ -1,0 +1,14 @@
+import {createFileRoute} from "@tanstack/react-router"
+import {Board,Act} from "../clients/tan/ui"
+type Slot={id:number;slot:string;booked:boolean;mine:boolean}
+export const Route=createFileRoute("/")({component:Page})
+function Page(){
+  return <Board<Slot>>{(rows,staff,submit)=><>
+    {staff && <Act submit={submit} op="add" fields={["slot"]}/>}
+    {rows.map(r=><article key={r.id}>
+      <time>{r.slot}</time>
+      {r.booked && !r.mine ? "Taken" :
+        <Act submit={submit} op={r.mine?"cancel":"book"} id={r.id}/>}
+    </article>)}
+  </>}</Board>
+}

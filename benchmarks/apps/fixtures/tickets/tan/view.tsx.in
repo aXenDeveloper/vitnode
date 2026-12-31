@@ -1,0 +1,17 @@
+import {createFileRoute} from "@tanstack/react-router"
+import {Board,Act} from "../clients/tan/ui"
+type Ticket={id:number;title:string;closed:boolean;replies:string[]}
+export const Route=createFileRoute("/")({component:Page})
+function Page(){
+  return <Board<Ticket>>{(rows,staff,submit)=><>
+    <Act submit={submit} op="add" fields={["title"]}/>
+    {rows.map(r=><article key={r.id}>
+      <h2>{r.title}</h2>
+      {r.replies.map((v,i)=><p key={i}>{v}</p>)}
+      {r.closed ? "Closed" : <>
+        <Act submit={submit} id={r.id} op="reply" fields={["body"]}/>
+        {staff && <Act submit={submit} id={r.id} op="close"/>}
+      </>}
+    </article>)}
+  </>}</Board>
+}

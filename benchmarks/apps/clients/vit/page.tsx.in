@@ -1,0 +1,45 @@
+import {useEffect,useState} from "react"
+const Input="input"
+const buttonVariants=()=>""
+
+const url="/api/bench"
+import View from "../../case/view"
+
+type Rows=Awaited<ReturnType<ReturnType<typeof service.forUser>["list"]>>
+export type Data={rows:Rows,staff:boolean}
+export default function Home(){
+  const [data,set]=useState<Data>()
+  const [busy,block]=useState(false)
+  const [error,warn]=useState("")
+  async function load(){
+    const r=await fetch(url,{cache:"no-store"})
+    if(!r.ok) throw Error()
+    set({rows:await r.json(),staff:r.headers.get("X-Staff")==="true"})
+  }
+  useEffect(()=>{load().catch(()=>warn("Sign in to continue"))},[])
+  function Act({op,id,fields=[]}:{op:string,id?:number,fields?:string[]}){
+    return <form onSubmit={async e=>{
+      e.preventDefault()
+      if(busy) return
+      block(true)
+      const f=e.currentTarget
+      const x:Record<string,unknown>=Object.fromEntries(new FormData(f))
+      try{
+        if(x.price) x.price=Number(x.price)
+        if(x.slot) x.slot=new Date(String(x.slot)).toISOString()
+        const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({op,id,...x})})
+        await load()
+        warn(r.ok?"":"Action unavailable")
+      }catch{warn("Could not save")}finally{block(false)}
+    }}>
+      {fields.map(name=><label key={name}>{name}
+        <Input name={name} required type={name==="slot"?"datetime-local":name==="price"?"number":"text"}/>
+      </label>)}
+      <button disabled={busy} type="submit" className={buttonVariants()}>{op.charAt(0).toUpperCase()+op.slice(1)}</button>
+    </form>
+  }
+  return <>{error && <p role="alert">{error}</p>}
+    {data && <View {...data} Act={Act}/>}</>
+}
+export type Props=Data & {Act: React.ComponentType<{op:string,id?:number,fields?:string[]}>}

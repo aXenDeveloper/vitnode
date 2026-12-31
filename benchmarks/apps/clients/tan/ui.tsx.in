@@ -1,0 +1,48 @@
+import {useEffect,useState,type ReactNode} from "react"
+import {load,send} from "./transport"
+import {resource} from "../../case/resource"
+
+type Submit=(op:string,data:object)=>Promise<boolean>
+export function Board<T>({children}:{children:(rows:T[],staff:boolean,submit:Submit)=>ReactNode}){
+  const [data,set]=useState<{rows:T[],staff:boolean}>()
+  const [error,warn]=useState("")
+  async function refresh(){
+    const res=await load()
+    if(!res.ok) throw Error()
+    set({rows:await res.json(),staff:res.headers.get("X-Staff")==="true"})
+  }
+  useEffect(()=>{ refresh().catch(()=>warn("Sign in and refresh.")) },[])
+  const submit:Submit=async(op,values)=>{
+    warn("")
+    try{
+      const response=await send(op,values)
+      await refresh()
+      if(response.ok) return true
+    }catch{}
+    warn("Unable to save. Check the form and try again.")
+    return false
+  }
+  return <>{error && <p role="alert">{error}</p>}
+    {data && <main><h1>{resource}</h1>{children(data.rows,data.staff,submit)}</main>}</>
+}
+type Props={submit:Submit;op:string;id?:number;fields?:string[]}
+export function Act({submit,op,id,fields=[]}:Props){
+  const [busy,block]=useState(false)
+  return <form onSubmit={async e=>{
+    e.preventDefault()
+    const form=e.currentTarget
+    const values:Record<string,unknown>=Object.fromEntries(new FormData(form))
+    if(values.price) values.price=Number(values.price)
+    if(values.slot) values.slot=new Date(String(values.slot)).toISOString()
+    block(true)
+    if(await submit(op,{id,...values})) form.reset()
+    block(false)
+  }}>
+    {fields.map(name=><label key={name}>{name}
+      {name==="body" ? <textarea name={name} required/> :
+        <input required name={name} min={name==="price"?1:undefined}
+          type={name==="slot"?"datetime-local":name==="price"?"number":"text"}/>}
+    </label>)}
+    <button disabled={busy}>{op.charAt(0).toUpperCase()+op.slice(1)}</button>
+  </form>
+}

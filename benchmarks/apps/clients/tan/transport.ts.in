@@ -1,0 +1,4 @@
+export const load=()=>fetch("/api/bench",{cache:"no-store"})
+export const send=(op:string,data:object)=>fetch("/api/bench",{
+  method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({op,...data})
+})

@@ -1,0 +1,18 @@
+import {sql,input,id,body} from "../adapter"
+const parse=input({add:{body},like:{id},comment:{id,body},hide:{id}})
+export const read = u => sql`
+  select id,body,comments,cardinality(fans) likes,${u.id}=any(fans) liked
+  from posts where not hidden order by id desc`
+export function change(u,raw){
+  const a=parse(raw)
+  if(!a) return
+  if(a.op==="add") return sql`insert into posts(body) values(${a.body}) returning id`
+  if(a.op==="hide") return u.staff &&
+    sql`update posts set hidden=true where id=${a.id} returning id`
+  if(a.op==="like") return sql`
+    update posts set fans=case when ${u.id}=any(fans) then fans
+    else array_append(fans,${u.id}::uuid) end
+    where id=${a.id} and not hidden returning id`
+  return sql`update posts set comments=comments || jsonb_build_array(${a.body}::text)
+    where id=${a.id} and not hidden returning id`
+}

@@ -1,0 +1,27 @@
+// src/api.server.ts
+import {Hono} from "hono"
+import {z} from "zod"
+
+
+export type Actor={id:string;staff:boolean}
+export const api=new Hono<{Variables:{actor:Actor}}>()
+api.use("*",async(c,next)=>{
+  const user=c.env.actor
+  if(!user) return c.body(null,401)
+  c.set("actor",user)
+  c.header("X-Staff",String(user.staff))
+  c.header("Cache-Control","private, no-store")
+  await next()
+})
+
+// src/handlers.server.ts
+
+import {read,change} from "./case/domain"
+
+api.get("/api/bench",async c=>c.json(await read(c.get("actor"))))
+api.post("/api/bench",async c=>{
+  if(c.req.header("content-type")?.split(";")[0]!=="application/json") return c.body(null,415)
+  const input=await c.req.json().catch(()=>null)
+  const rows=await change(c.get("actor"),input)
+  return c.body(null,rows?.length ? 204 : 409)
+})

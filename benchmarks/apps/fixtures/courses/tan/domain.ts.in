@@ -1,0 +1,25 @@
+import {z} from "zod"
+import {eq,and,sql,desc} from "drizzle-orm"
+import {db,id,title,body,type Actor} from "../adapter"
+import {courses as c,progress as p} from "./schema"
+const input=z.union([
+  z.strictObject({op:z.literal("add"),title,body}),
+  z.strictObject({op:z.enum(["enroll","complete"]),id})
+])
+export const read=(u:Actor)=>db.select({
+  id:c.id,title:c.title,body:sql`case when ${u.staff} or ${p.member} is not null then ${c.body} end`,
+  enrolled:sql`${p.member} is not null`,completed:sql`coalesce(${p.done},false)`
+}).from(c).leftJoin(p,and(eq(c.id,p.course),eq(p.member,u.id))).orderBy(desc(c.id))
+export async function change(u:Actor,raw:unknown){
+  const a=input.safeParse(raw).data
+  if(!a) return
+  if(a.op==="add"){
+    if(u.staff) return db.insert(c).values({title:a.title,body:a.body}).returning()
+    return
+  }
+  if(a.op==="complete") return db.update(p).set({done:true})
+    .where(and(eq(p.course,a.id),eq(p.member,u.id))).returning()
+  return db.insert(p).select(db.select({
+    course:c.id,member:sql<string>`${u.id}::text`,done:sql<boolean>`false`
+  }).from(c).where(eq(c.id,a.id))).onConflictDoNothing().returning()
+}

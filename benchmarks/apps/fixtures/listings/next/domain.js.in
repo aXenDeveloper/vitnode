@@ -1,0 +1,14 @@
+import {sql,input,id,title} from "../adapter"
+const parse=input({add:{title,price:id},approve:{id},remove:{id}})
+export const read = u => sql`
+  select id,title,price,approved,owner=${u.id} mine from ads
+  where approved or owner=${u.id} or ${u.staff} order by id desc`
+export function change(u,raw){
+  const a=parse(raw)
+  if(!a) return
+  if(a.op==="add") return sql`
+    insert into ads(owner,title,price) values(${u.id},${a.title},${a.price}) returning id`
+  if(a.op==="approve") return u.staff &&
+    sql`update ads set approved=true where id=${a.id} returning id`
+  return sql`delete from ads where id=${a.id} and owner=${u.id} returning id`
+}
