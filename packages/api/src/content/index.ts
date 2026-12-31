@@ -381,7 +381,11 @@ export type {
   ContentUnpublishedPayload,
   ContentUpdatedPayload,
 } from "./events";
+export { createFieldPolicy } from "./field-policy";
+export type { CalculatedField, FieldRule } from "./field-policy";
 export { field } from "./fields";
+export { queryContentReferences } from "./reference-query";
+export type { ContentReference, ReferenceFilter } from "./reference-query";
 export {
   assertContentFileMaxBytes,
   contentFileAccept,

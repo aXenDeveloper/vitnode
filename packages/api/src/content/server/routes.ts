@@ -118,6 +118,7 @@ import {
 import { resolveContentPreviewTarget } from "./preview-target";
 import { createContentPreviewToken } from "./preview-token";
 import { publicationMethods } from "./publication";
+import { referencedByVisibleContent } from "./referenced-by";
 import {
   revisionDetailSchema,
   revisionIdentifier,
@@ -1995,6 +1996,15 @@ export const buildContentRoutes = <
       },
     });
 
+  const deleteQuery = z.object({ warnIfLinked: z.literal("1").optional() });
+  const referenceWarning = jsonResponse(
+    z.object({ code: z.literal("CONTENT_HAS_BACKLINKS") }),
+    "Another record links here. Confirm deletion to continue.",
+  );
+  const checkLinks = async (c: Context, id: ContentId) =>
+    c.req.query("warnIfLinked") === "1" &&
+    (await referencedByVisibleContent(c, definition.id, id));
+
   /**
    * The editorial `DELETE`: same path and method, one required body key. In the
    * body because a query parameter would end up in access logs and browser
@@ -2008,7 +2018,11 @@ export const buildContentRoutes = <
       method: "delete",
       path: "/{id}",
       description: `Delete a ${name}`,
-      request: { params: schemas.params, body: jsonBody(versionEnvelope) },
+      request: {
+        params: schemas.params,
+        query: deleteQuery,
+        body: jsonBody(versionEnvelope),
+      },
       responses: {
         200: jsonResponse(schemas.selectObject, `${name} deleted successfully`),
         400: invalidIdentifier,
@@ -2017,11 +2031,16 @@ export const buildContentRoutes = <
           zodContentConflict,
           "Still referenced by other content, or the version moved",
         ),
+        412: referenceWarning,
       },
     },
     handler: async c => {
       const id = contentIdentifier(c, definition);
       const { expectedVersion } = await readJson(c, versionEnvelope);
+
+      if (await checkLinks(c, id)) {
+        return c.json({ code: "CONTENT_HAS_BACKLINKS" as const }, 412);
+      }
 
       // The history outlives the record: a final `delete` revision is what makes
       // "who removed this, and what did it say" answerable afterwards.
@@ -2054,16 +2073,21 @@ export const buildContentRoutes = <
       method: "delete",
       path: "/{id}",
       description: `Delete a ${name}`,
-      request: { params: schemas.params },
+      request: { params: schemas.params, query: deleteQuery },
       responses: {
         200: jsonResponse(schemas.selectObject, `${name} deleted successfully`),
         400: invalidIdentifier,
         404: { description: `${name} not found` },
         409: { description: "Still referenced by other content" },
+        412: referenceWarning,
       },
     },
     handler: async c => {
       const id = contentIdentifier(c, definition);
+
+      if (await checkLinks(c, id)) {
+        return c.json({ code: "CONTENT_HAS_BACKLINKS" as const }, 412);
+      }
 
       const row = await withHttpErrors("delete", async () =>
         model.service(c).delete(id),

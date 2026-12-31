@@ -125,7 +125,9 @@ export const deleteContentInBrowser = async ({
   id,
   target,
   version,
+  warnIfLinked,
 }: ContentRowMutationArgs & {
+  warnIfLinked?: boolean;
   /** Whether this content type's delete route takes a precondition at all. */
   editorial: boolean;
   version?: number;
@@ -134,6 +136,7 @@ export const deleteContentInBrowser = async ({
     await mutate({
       ...(editorial ? { body: { expectedVersion: version } } : {}),
       method: "delete",
+      ...(warnIfLinked ? { query: { warnIfLinked: "1" } } : {}),
       path: `/${id}`,
       target,
     })

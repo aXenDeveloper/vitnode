@@ -755,6 +755,16 @@ export const defineContentType = <
     localizedFields,
   );
 
+  for (const path of resolvedPublicApi.fields) {
+    const owner = fieldMap[path.split(".")[0]];
+    if (owner?.kind === "repeatable" && owner.contentReference) {
+      throw new ContentEngineError(
+        "Expand references with createContentReferences so each target is checked for visibility.",
+        { contentTypeId: id },
+      );
+    }
+  }
+
   const resolvedPublicWrite = resolvePublicWrite(id, fieldMap, publicWrite, {
     localized: Object.keys(localizedFields).length > 0,
     publicApi: resolvedPublicApi,

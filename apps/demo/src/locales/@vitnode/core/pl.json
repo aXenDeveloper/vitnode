@@ -7272,7 +7272,9 @@
         "conflict": {
           "title": "Ten rekord się zmienił",
           "desc": "Ktoś zapisał go po wczytaniu tej strony, więc nie został usunięty. Odśwież listę, sprawdź, co się zmieniło, i usuń go ponownie, jeśli nadal chcesz."
-        }
+        },
+        "linked": "Inne treści zawierają odnośniki do tego elementu. Po usunięciu zniknie on z ich podglądów. Tej operacji nie można cofnąć.",
+        "anyway": "Usuń mimo to"
       },
       "duplicate": {
         "title": "Zduplikować „{title}”?",
