@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        stack: [next, tan, vit]
+        stack: [next, tan, vit, short]
     steps:
       - uses: actions/checkout@v6
         with:
@@ -45,7 +45,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        stack: [next, tan, vit]
+        stack: [next, tan, vit, short]
     steps:
       - uses: actions/checkout@v6
         with:

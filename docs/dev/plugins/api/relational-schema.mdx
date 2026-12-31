@@ -65,3 +65,22 @@ With two items of equal rank for one owner, the smaller ID comes first. Insertin
 
 - [Build private endpoints](/docs/dev/plugins/api/json-resource)
 - [Write plugin routes](/docs/dev/plugins/api/routes)
+
+## Connect a plugin
+
+Pass the same schema declaration to `recordBindings(schema, "/api/items")` from `@vitnode/api/lib/record-bindings` to get `schema.ts`, `schema.sql`, `api.js` and `page.jsx`. The string overload `recordBindings("items", "/api/items")` preserves the earlier JSONB layout. To move existing data, create and review a migration with explicit mappings, foreign keys and a backfill before switching routes.
+
+The relational API module imports your server-only `rules.js` and a named `relations` function from `host.js`. For a VitNode member module, export a wrapper like this one. Supply your projection, read predicate and command in `rules.js` using [relational queries](/docs/dev/plugins/api/relational-query).
+
+```js
+import { memberRelations } from "@vitnode/api/lib/member-relations"
+
+export const relations = rules => memberRelations({
+  ...rules,
+  pluginId: "@example/items",
+  path: "/items",
+  actor: ({ user }) => ({ id: user.id }),
+})
+```
+
+The generated page imports your `view.jsx` and passes it the result of `useRelationPage(url)` from `@vitnode/core/hooks/use-relation-page`. Handle `rows` being undefined during loading. Display `failed` and place your navigation with `next`, `advance()` and `reset()`. A successful `write(payload)` refreshes the current page. Call `reset()` if a new entry belongs at the beginning. No markup or domain actions come from the binding generator.

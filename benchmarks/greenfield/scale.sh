@@ -10,6 +10,7 @@ docker run -i --rm --network=none --cap-drop=ALL --security-opt=no-new-privilege
     cat > scale.mjs
     initdb -U tester --auth=trust --encoding=UTF8 --locale=C -D /tmp/pg >/dev/null
     pg_ctl -D /tmp/pg -o "-k /tmp -h 127.0.0.1 -F" -l /tmp/pg.log -w start
+    export PGUSER=tester PGDATABASE=postgres PGHOST=127.0.0.1 PGPORT=5432
     export DATABASE_URL="postgres://tester@127.0.0.1:5432/postgres"
     node scale.mjs
     node_modules/.bin/tsc --skipLibCheck --noEmit --target es2022 --module nodenext --strict tables.ts

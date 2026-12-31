@@ -9,6 +9,8 @@ from trial import MODEL, REV, STACKS, OUT, api, paths
 
 
 def names(stack):
+    if stack == "short":
+        return ["schema.json", "rules.js", "view.jsx"]
     if stack not in STACKS:
         raise ValueError("Invalid stack")
     return ["schema.json" if stack == "vit" else "schema.sql", *paths(stack)[1:]]

@@ -101,6 +101,8 @@ Call `useJsonResource(url, contract)` with the mounted endpoint URL. TypeScript 
 
 ## Small collections with private state
 
+For native columns, [generate related Drizzle tables](/docs/dev/plugins/api/relational-schema) and [page in SQL](/docs/dev/plugins/api/relational-query). Existing JSONB plugins keep their original table layout.
+
 Use `recordContract` and `memberRecords` when each command creates, updates or deletes one small JSON document. The plugin decides which fields are public, who may act and what a command changes. No screens, workflow names or business decisions come with these helpers.
 
 ### Write the three source modules
@@ -186,8 +188,18 @@ export const records = (contract, rules) => memberRecords({
 
 For scoped moderator grants, resolve permissions in `actor` using the request's `can` function. A standalone Hono host can instead export `bindRecords(resolve)` from `@vitnode/api/lib/record-store`. Resolve a trusted `{ user, db }` or `null` for every request. That host owns authentication, CSRF defenses and rate limits.
 
-### Storage limits
+### Page through existing documents
 
-Use a dedicated table for each small collection. Reads load up to 500 records before applying the projection. Inserts take a short table lock in a PostgreSQL transaction at the default read committed isolation level. When 500 records exist, another insert returns 409. External imports must respect that limit. Updates and deletes check the stored version. A losing writer cannot silently overwrite a newer value.
+There is no collection size limit. Existing tables need no migration. Each request scans an ID range of 50 candidates by default. Set `limit` to a number from 1 through 100. PostgreSQL uses the primary key and fetches one extra row to discover another page. The response includes `next` when more candidates exist.
 
-Keep the size of each document bounded. For large collections, unbounded history, indexed search or operations that span multiple rows, use explicit relational tables and queries. The record helper provides neither multi-row transactions for plugin callbacks nor pagination.
+Use `where` with a bound SQL expression for visibility checks that can be pushed into PostgreSQL. For example, with `sql` from `drizzle-orm` and an integer member ID, use the following option.
+
+```ts
+where: user => sql`value->>'owner' = ${String(user.id)}`,
+```
+
+This predicate applies before pagination and when reading, updating or deleting an existing row. Create commands still require their own guard. Keep the final projection in `view`. It can hide further rows, so a page may be empty even when `next` is present. For highly selective filters, prefer an indexed column on a native table.
+
+Both `useRecords` and the component passed to `recordView` expose `next`, `advance()` and `reset()`. Place navigation in your own JSX. When calling the endpoint directly, send the last `next` value as `?cursor=...`. Older clients must add navigation to see more than the first page.
+
+Inserts rely on the unique index instead of counting and locking the table. Updates and deletes still compare the stored version. Keep individual documents small and move growing child lists into their own tables.

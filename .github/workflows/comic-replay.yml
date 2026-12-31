@@ -29,50 +29,35 @@ jobs:
       - name: Test SQL plans, permissions, transactions and generated Drizzle tables
         run: bash benchmarks/greenfield/scale.sh
 
-  evaluate:
-    permissions:
-      actions: read
-      contents: read
+  generate:
     runs-on: ubuntu-latest
     timeout-minutes: 80
     strategy:
       fail-fast: false
       matrix:
-        stack: [next, tan, vit]
+        stack: [short]
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Wait for the fixed generation run
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Download local model
         run: |
-          for attempt in {1..220}; do
-            if [[ "$(gh api repos/aXenDeveloper/vitnode/actions/runs/53017056671 --jq .status)" == "completed" ]]; then break; fi
-            sleep 15
+          docker run -d -p 127.0.0.1:11434:11434 --name inference --memory 12g ollama/ollama@sha256:668c3d617fb5909328accbb74eb435e2fde5573a6b8227636c6d90fa0abf52b5
+          for n in {1..30}; do
+            if docker exec inference ollama list >/dev/null 2>&1; then break; fi
+            sleep 2
           done
-      - uses: actions/download-artifact@v7
-        with:
-          run-id: 53017056671
-          github-token: ${{ github.token }}
-          name: raw-${{ matrix.stack }}
-          path: raw
-      - name: Build runtime
-        run: |
-          cd benchmarks/greenfield
-          cp ../../packages/api/src/lib/query-resource.ts .
-          cp ../../packages/api/src/lib/json-resource.ts .
-          cp ../../packages/vitnode/src/hooks/use-json-resource.ts .
-          docker build --tag blank-base .
-          cp ../../packages/api/src/lib/{record-bindings,record-contract,record-store,relational-schema,relational-query}.ts .
-          cp ../../packages/vitnode/src/hooks/{use-records,use-relation-page}.ts .
-          docker build --tag blank -f Records.Dockerfile .
-          python3 -m pip install tiktoken==0.12.0
-      - name: Test exactly the files returned by the model
-        run: python3 benchmarks/greenfield/comic_replay.py ${{ matrix.stack }} raw metered
+          for attempt in 1 2 3; do
+            if docker exec inference ollama pull qwen3.5:9b 2>pull.log; then exit 0; fi
+            sleep 10
+          done
+          tail -c 500 pull.log
+          exit 1
+      - name: Generate all application files
+        run: python3 benchmarks/greenfield/comic_generate.py ${{ matrix.stack }}
       - uses: actions/upload-artifact@v7
-        if: always()
         with:
-          name: measured-${{ matrix.stack }}
+          name: raw-${{ matrix.stack }}
           path: greenfield-results/
           retention-days: 30
+

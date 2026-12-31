@@ -11,7 +11,7 @@ import {recordOperations} from "@vitnode/api/lib/record-store"
 import {relationOperations} from "@vitnode/api/lib/relational-query"
 
 const client=postgres(process.env.DATABASE_URL,{max:4})
-const db=drizzle(client)
+const db=drizzle({client})
 const config={
   tables:{
     details:{item:"ref:items",label:"text"},
