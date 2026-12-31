@@ -1,0 +1,36 @@
+name: Check consolidation patches
+on:
+  push:
+    branches: ['verify/consolidation-286c4bb']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: |
+          python3 - <<'PY'
+          import subprocess as sp
+          for name, changes in {"schema":[[1107,"59279bf217d5586f28e82878fdc580dbc28487cb","1fc90f1368c765c5abd94df2f2aa4f3240b6eb0b"],[1112,"59279bf217d5586f28e82878fdc580dbc28487cb","6b6427003107008c5d136d8cbe7bab1b6a1cdc0a"],[1117,"59279bf217d5586f28e82878fdc580dbc28487cb","ed99741b09dda8f4dfc4a1634da684179d3bf1de"]],"editorial":[[1108,"59279bf217d5586f28e82878fdc580dbc28487cb","74cd28908cf40f3a8611baf0b829457f2775a097"],[1114,"59279bf217d5586f28e82878fdc580dbc28487cb","f96c872bcd2c01815bdb9d58eb586de34fc167b1"]],"engagement":[[1110,"59279bf217d5586f28e82878fdc580dbc28487cb","6918ff68a8b63f412306db419c69045b29532282"],[1113,"59279bf217d5586f28e82878fdc580dbc28487cb","065b5ecd827f2659b4257377d4975dc5a89ad623"],[1115,"59279bf217d5586f28e82878fdc580dbc28487cb","f0c6ec3c587901783b82ec2803d16de54185e8b6"],[1109,"59279bf217d5586f28e82878fdc580dbc28487cb","02c12cf67f6ae12cdb8c4f2b7b03462dee847b60"]],"presets":[[1116,"59279bf217d5586f28e82878fdc580dbc28487cb","32b572bf08b4bdc5e53c3d8470d398b2a4931f69"]],"editor":[[1097,"59279bf217d5586f28e82878fdc580dbc28487cb","767ea4a352c0897e4fc809aadbf428e3516089b5"],[1098,"59279bf217d5586f28e82878fdc580dbc28487cb","71a94ecaf8825de741110613a5070f9d898157ea"],[1099,"59279bf217d5586f28e82878fdc580dbc28487cb","99d3cb60aeb318703c542cb70c7b49a66a53c6b6"],[1101,"59279bf217d5586f28e82878fdc580dbc28487cb","648b31be1ddbd6b772b0871a84578045a6532bdf"],[1103,"59279bf217d5586f28e82878fdc580dbc28487cb","ccf5d98c8037650a7b552545d669bd0d49b70e6e"],[1104,"59279bf217d5586f28e82878fdc580dbc28487cb","00707157492c26563b35db4cf58c5d19a2d8ea6d"]],"passages":[[1102,"bc94c34fbf8bd2d5ff06737539c1bd4f8a581028","2958397a3e53a3fbb0682fcee767caa7d6c8b4d6"]],"forums":[[1034,"5ead57a14c1671c4a86285f9fb8ff34fae424cfe","b745b9a924d99c4ada93407d7c414c0ae69f3b65"],[1043,"5ead57a14c1671c4a86285f9fb8ff34fae424cfe","1c2d44577837b08ac7b13a9b0d22cf5aeceb6376"],[1044,"5ead57a14c1671c4a86285f9fb8ff34fae424cfe","49f5ca9ee4fb9d6584c40a26bcd9692b0624bf45"],[1048,"5ead57a14c1671c4a86285f9fb8ff34fae424cfe","4e421a602b9d84354c278a14b18eb9c044e831f9"]],"topics":[[1047,"5ead57a14c1671c4a86285f9fb8ff34fae424cfe","933e8a6368b7c5587ec1abf5c3b6e58dd391ac74"],[1079,"5ead57a14c1671c4a86285f9fb8ff34fae424cfe","2a9efb7fec85b4f96f80c8fbc6b41502aac792b8"]],"moderation":[[1038,"5ead57a14c1671c4a86285f9fb8ff34fae424cfe","44b9a34dea061e77f690fda304451ce2f8be7f01"],[1045,"5ead57a14c1671c4a86285f9fb8ff34fae424cfe","51ba8f1fcbbf735624b957146436f4ffb0c2d329"],[1050,"5ead57a14c1671c4a86285f9fb8ff34fae424cfe","6fbc5c853068852af6cdc76704ae07b9168d6de7"]],"accounts":[[1070,"5ead57a14c1671c4a86285f9fb8ff34fae424cfe","05e090c7a2bdcafb721f878f0d648b41bc8c4162"],[1072,"5ead57a14c1671c4a86285f9fb8ff34fae424cfe","4b1ba4372ff3433efc9d8995a156def79985f5a8"]],"upgrade":[[1025,"efca49d7b77da15c4104047a8b3bc2048dc8a3e8","77e803975bbb31ce3573ec6476c1cea1aa366fd7"],[1027,"77e803975bbb31ce3573ec6476c1cea1aa366fd7","7127a2cd0c6bb04c0cf700292f8da25562efc6e1"]],"diagnostics":[[1071,"5ead57a14c1671c4a86285f9fb8ff34fae424cfe","ee93ab26142f001833b5345f60312af4b51332c8"],[1081,"5ead57a14c1671c4a86285f9fb8ff34fae424cfe","97cadd7cf57866e807b7f8e1659085e6ada10ae2"]],"jobs":[[1083,"5ead57a14c1671c4a86285f9fb8ff34fae424cfe","6922a1c8ed779aca40c28ec1577c3505e62e5a99"],[1084,"5ead57a14c1671c4a86285f9fb8ff34fae424cfe","d7c4adc997af7e0a62b7357e5ba2ccc8cc36cbee"]]}.items():
+            sp.run(['git','reset','--hard','286c4bb03bde9de0f47cd682de8b4425a7365822'],check=True)
+            print('GROUP',name,flush=True)
+            for n,base,head in changes:
+              patch=sp.check_output(['git','diff','--binary',base,head])
+              p=sp.run(['git','apply','-3','--whitespace=nowarn'],input=patch,capture_output=True)
+              if p.returncode:
+                paths=sp.check_output(['git','diff','--name-only','--diff-filter=U'],text=True).splitlines()
+                print('BLOCK',n,paths,flush=True)
+                if not paths: print(p.stderr.decode()[-1500:])
+                for path in paths:
+                  if not path.endswith('snapshot.json'):
+                    print('FILE',path)
+                    for block in open(path).read().split('<<<<<<< ours\n')[1:]:
+                      print(block.split('>>>>>>> theirs')[0][:2500])
+                  sp.run(['git','checkout','--ours',path])
+                  sp.run(['git','add',path])
+          PY
