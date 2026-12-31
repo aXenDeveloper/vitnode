@@ -1,0 +1,31 @@
+name: Verify forum passage schema
+on:
+  push:
+    branches: ['verify/hidden-1096']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Prepare the disposable demo
+        run: |
+          bun run build:scripts
+          bun run build:plugins
+          docker run --rm -d --name passage-db -p 127.0.0.1:5482:5432 -e POSTGRES_DB=forum_test -e POSTGRES_PASSWORD=temporary postgres:17-alpine
+          trap 'docker stop passage-db' EXIT
+          export POSTGRES_URL=postgresql://postgres:temporary@127.0.0.1:5482/forum_test
+          for i in $(seq 1 50); do
+            if docker exec passage-db pg_isready -U postgres -d forum_test >/dev/null; then break; fi
+            sleep 1
+          done
+          cd apps/api
+          bun run db:prepare
+          docker exec passage-db psql -U postgres -d forum_test -c '\d forum_topic_passages'
+          docker exec passage-db psql -U postgres -d forum_test -c 'SELECT "topicId", "authorId", rule, text FROM forum_topic_passages LIMIT 1;'
+          grep -h -A 9 'CREATE TABLE "forum_topic_passages"' migrations/*/migration.sql || true
