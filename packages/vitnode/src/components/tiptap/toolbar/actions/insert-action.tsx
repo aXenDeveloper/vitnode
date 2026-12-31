@@ -14,6 +14,7 @@ import {
 import React from "react";
 import { useTranslations } from "use-intl";
 
+import { useEditorConfig } from "@/components/editor-provider";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -40,6 +41,20 @@ const INSERT_COMMANDS = BLOCK_COMMANDS.filter(
 );
 
 export const InsertAction = () => {
+  const { contributions } = useEditorConfig();
+  const { editor } = useToolbarEditor();
+
+  return (
+    <>
+      <InsertMenu />
+      {contributions?.map(({ action: Action, id }) =>
+        Action ? <Action editor={editor} key={id} /> : null,
+      )}
+    </>
+  );
+};
+
+const InsertMenu = () => {
   const t = useTranslations("core.global.editor");
   const { editor } = useToolbarEditor();
   const [isAudioOpen, setIsAudioOpen] = React.useState(false);
