@@ -202,18 +202,16 @@ export const buildWorkflowRoutes = <
         return next;
       });
       // Only staff tools subscribe. Public content, search and page caches did not change.
-      await c
-        .get("events")
-        .emit(
-          contentEventDefinitionOf(definition, "workflow_changed"),
-          {
-            ...position,
-            contentId: id,
-            actorUserId: actorId,
-            action: input.action,
-          },
-          { pluginId },
-        );
+      await c.get("events").emit(
+        contentEventDefinitionOf(definition, "workflow_changed"),
+        {
+          ...position,
+          contentId: id,
+          actorUserId: actorId,
+          action: input.action,
+        },
+        { pluginId },
+      );
       return c.json({ version: position.version }, 200);
     },
   });
