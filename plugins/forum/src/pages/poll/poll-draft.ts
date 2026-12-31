@@ -116,10 +116,10 @@ export const draftFromPoll = (poll: ForumPollDescriptor): PollDraft => ({
  * deadline.
  */
 export const pollInputOf = (draft: PollDraft): ForumPollInput => ({
-  title: draft.title?.trim() || undefined,
-  description: draft.description?.trim() || undefined,
+  title: draft.title?.trim() ? draft.title.trim() : undefined,
+  description: draft.description?.trim() ? draft.description.trim() : undefined,
   opensAt: draft.opensAt ? (toInstant(draft.opensAt) ?? undefined) : undefined,
-  shuffle: draft.shuffle || undefined,
+  shuffle: draft.shuffle ? true : undefined,
   allowVoteChange: draft.allowVoteChange,
   closesAt: draft.hasDeadline ? toInstant(draft.closesAt) : null,
   ...questionInput(draft),
@@ -149,7 +149,10 @@ export const validatePollDraft = (
   if (draft.opensAt) {
     const start = toInstant(draft.opensAt);
     if (!start) errors.opensAt = "invalid_start";
-    else if (draft.hasDeadline && Date.parse(start) >= Date.parse(draft.closesAt)) {
+    else if (
+      draft.hasDeadline &&
+      Date.parse(start) >= Date.parse(draft.closesAt)
+    ) {
       errors.closesAt = "deadline_before_start";
     }
   }

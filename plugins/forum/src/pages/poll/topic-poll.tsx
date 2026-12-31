@@ -89,7 +89,7 @@ const TopicPoll = ({
   const [draftIds, setSelected] = React.useState<number[]>([]);
   const [changing, setChanging] = React.useState(false);
   const [announcement, setAnnouncement] = React.useState("");
-  const ballotRef = React.useRef<HTMLFormElement>(null);
+  const ballotRef = React.useRef<HTMLDivElement>(null);
   // Voting, changing a vote and cancelling remove the button that was pressed.
   const refocusBallot = React.useRef(false);
 
@@ -138,9 +138,12 @@ const TopicPoll = ({
 
   const state = query.data;
   const poll = state === undefined ? initial : state?.poll;
-  const closesAt = state?.viewer?.voteBlock === "scheduled" && poll?.opensAt
-    ? poll.opensAt
-    : poll?.closedAt ? null : (poll?.closesAt ?? null);
+  const closesAt =
+    state?.viewer?.voteBlock === "scheduled" && poll?.opensAt
+      ? poll.opensAt
+      : poll?.closedAt
+        ? null
+        : (poll?.closesAt ?? null);
 
   // The deadline closes the poll on the server; read it again then, so the
   // ballot form gives way to the totals without a reload.
@@ -293,14 +296,8 @@ const TopicPoll = ({
     body = (
       <div className="-m-1">
         <AutoHeight>
-          <form
+          <div
             className="flex flex-col gap-3 p-1 outline-none"
-            onSubmit={event => {
-              event.preventDefault();
-              // On the edit page this form sits inside the topic's own.
-              event.stopPropagation();
-              if (showForm && ready && !vote.isPending) vote.mutate(selected);
-            }}
             ref={ballotRef}
             tabIndex={-1}
           >
@@ -334,7 +331,11 @@ const TopicPoll = ({
                     className="min-w-28 pointer-coarse:min-h-11"
                     disabled={!ready}
                     isLoading={vote.isPending}
-                    type="submit"
+                    type="button"
+                    onClick={() => {
+                      if (showForm && ready && !vote.isPending)
+                        vote.mutate(selected);
+                    }}
                   >
                     <CheckCircleIcon aria-hidden weight="duotone" />
                     {changing ? t("vote.save") : t("vote.submit")}
@@ -344,7 +345,7 @@ const TopicPoll = ({
                 changeVote
               )}
             </PollResponse>
-          </form>
+          </div>
         </AutoHeight>
       </div>
     );

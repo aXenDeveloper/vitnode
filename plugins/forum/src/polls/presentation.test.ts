@@ -15,7 +15,10 @@ const poll: ForumPollDescriptor = {
   maxChoices: 1,
   mode: "single",
   question: "Which day?",
-  options: [{ id: 11, label: '=1+2' }, { id: 12, label: 'Sunday, "maybe"' }],
+  options: [
+    { id: 11, label: "=1+2" },
+    { id: 12, label: 'Sunday, "maybe"' },
+  ],
   results: "after_vote",
   version: 1,
   shuffle: true,
@@ -24,15 +27,24 @@ const poll: ForumPollDescriptor = {
 it("shuffles choices consistently without mutating the original", () => {
   const fixed = ballotOrder(poll, 77);
   expect(fixed).toEqual(ballotOrder(poll, 77));
-  expect(fixed.options.map(x => x.id).sort()).toEqual([11, 12]);
+  expect(fixed.options.map(x => x.id).sort((a, b) => a - b)).toEqual([11, 12]);
   expect(poll.options[0].id).toBe(11);
 });
 
 it("checks forum caps and quotes spreadsheet cells", () => {
-  const settings = forumPollSettingsOf({ pollQuestionsMax: 1, pollOptionsMax: 2 });
-  expect(exceedsPollLimits({ ...poll, additionalQuestions: [poll] }, settings)).toBe(true);
+  const settings = forumPollSettingsOf({
+    pollQuestionsMax: 1,
+    pollOptionsMax: 2,
+  });
+  expect(
+    exceedsPollLimits({ ...poll, additionalQuestions: [poll] }, settings),
+  ).toBe(true);
   expect(exceedsPollLimits(poll, settings)).toBe(false);
-  const csv = pollCsv(poll, { voters: 2, selections: 2, options: [{ id: 11, votes: 2 }] });
+  const csv = pollCsv(poll, {
+    voters: 2,
+    selections: 2,
+    options: [{ id: 11, votes: 2 }],
+  });
   expect(csv).toContain(`"'=1+2",2,2`);
   expect(csv).toContain('"Sunday, ""maybe""",0,2');
 });

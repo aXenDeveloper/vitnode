@@ -27,6 +27,7 @@ const BLOCK_ICONS = {
   not_published: EyeSlashIcon,
   sign_in: lineIcon(SignInIcon),
   scheduled: ClockIcon,
+  ineligible: ProhibitIcon,
   topic_closed: PauseCircleIcon,
 } as const;
 
@@ -93,9 +94,14 @@ export const PollSummary = ({
         <span>{t("results.your_vote")}</span>
       ) : null}
       {poll.opensAt && viewer.voteBlock === "scheduled" ? (
-        <span>{t("rules.opens", {
-          date: format.dateTime(new Date(poll.opensAt), { dateStyle: "medium", timeStyle: "short" }),
-        })}</span>
+        <span>
+          {t("rules.opens", {
+            date: format.dateTime(new Date(poll.opensAt), {
+              dateStyle: "medium",
+              timeStyle: "short",
+            }),
+          })}
+        </span>
       ) : null}
       {deadline ? (
         <span className="inline-flex min-w-0 items-center gap-1.5">

@@ -613,14 +613,19 @@ export const forumDemo = defineDemoModule<ForumState>({
                   question: poll.question,
                   ...(poll.followUp && {
                     title: "Plan our next tasting",
-                    description: "Pick the coffees and tell us when you can make it.",
-                    additionalQuestions: [{
-                      question: poll.followUp.question,
-                      options: poll.followUp.options.map(label => ({ label })),
-                      mode: "single",
-                      maxChoices: 1,
-                      optional: true,
-                    }],
+                    description:
+                      "Pick the coffees and tell us when you can make it.",
+                    additionalQuestions: [
+                      {
+                        question: poll.followUp.question,
+                        options: poll.followUp.options.map(label => ({
+                          label,
+                        })),
+                        mode: "single",
+                        maxChoices: 1,
+                        optional: true,
+                      },
+                    ],
                   }),
                   results: poll.results ?? "after_vote",
                 },
@@ -774,15 +779,18 @@ export const forumDemo = defineDemoModule<ForumState>({
           await voter.client.send(`${pollPath}/vote`, {
             body: {
               expectedRevision: state.viewer?.ballot?.revision ?? 0,
-              optionIds: [...picks.map(index => {
-                const option = options[index];
-                if (!option) {
-                  throw new Error(
-                    `@${handle} votes for choice ${String(index)} of "${topic.title}", which has ${String(options.length)}.`,
-                  );
-                }
-                return option.id;
-              }), ...(day ? [day.id] : [])],
+              optionIds: [
+                ...picks.map(index => {
+                  const option = options[index];
+                  if (!option) {
+                    throw new Error(
+                      `@${handle} votes for choice ${String(index)} of "${topic.title}", which has ${String(options.length)}.`,
+                    );
+                  }
+                  return option.id;
+                }),
+                ...(day ? [day.id] : []),
+              ],
               pollVersion: version,
             },
             method: "PUT",

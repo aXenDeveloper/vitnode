@@ -116,7 +116,10 @@ const QuestionEditor = ({
       {remove ? (
         <Label className="flex min-h-11 cursor-pointer justify-between gap-4 font-normal">
           {t("optional")}
-          <Switch checked={!!value.optional} onCheckedChange={optional => set({ optional })} />
+          <Switch
+            checked={!!value.optional}
+            onCheckedChange={optional => set({ optional })}
+          />
         </Label>
       ) : null}
       <PollChoices
@@ -228,7 +231,15 @@ export const PollEditor = ({
   const revealErrors = React.useCallback(
     (node: HTMLDivElement | null) => {
       if (!node || !Object.keys(errors).length) return;
-      if (errors.title || errors.description || errors.opensAt || errors.closesAt || errors.maxChoices || errors.results) setOpen(true);
+      if (
+        errors.title ||
+        errors.description ||
+        errors.opensAt ||
+        errors.closesAt ||
+        errors.maxChoices ||
+        errors.results
+      )
+        setOpen(true);
       const frame = requestAnimationFrame(() =>
         node.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
       );
@@ -364,7 +375,10 @@ export const PollEditor = ({
                   value={value.description ?? ""}
                   onChange={event => set({ description: event.target.value })}
                 />
-                <FieldProblem id={`${id}-description-error`} message={errors.description} />
+                <FieldProblem
+                  id={`${id}-description-error`}
+                  message={errors.description}
+                />
                 <Label htmlFor={`${id}-start`}>{t("start")}</Label>
                 <Input
                   type="datetime-local"
@@ -373,10 +387,16 @@ export const PollEditor = ({
                   value={value.opensAt ?? ""}
                   onChange={event => set({ opensAt: event.target.value })}
                 />
-                <FieldProblem id={`${id}-start-error`} message={errors.opensAt} />
+                <FieldProblem
+                  id={`${id}-start-error`}
+                  message={errors.opensAt}
+                />
                 <Label className="flex min-h-11 cursor-pointer justify-between gap-4 font-normal">
                   {t("shuffle")}
-                  <Switch checked={!!value.shuffle} onCheckedChange={shuffle => set({ shuffle })} />
+                  <Switch
+                    checked={!!value.shuffle}
+                    onCheckedChange={shuffle => set({ shuffle })}
+                  />
                 </Label>
               </div>
               <div className="flex flex-col gap-2">

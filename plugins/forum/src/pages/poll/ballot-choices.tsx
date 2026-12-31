@@ -92,7 +92,8 @@ export const BallotChoices = ({
       >
         <legend className="float-start flex w-full flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <span className="font-semibold wrap-anywhere">
-            {i + 1}. {group.question} {group.optional ? t("rules.optional") : null}
+            {i + 1}. {group.question}{" "}
+            {group.optional ? t("rules.optional") : null}
           </span>
           {onSelect ? (
             <span className="text-muted-foreground text-sm">
@@ -103,8 +104,14 @@ export const BallotChoices = ({
           ) : null}
         </legend>
         {onSelect && group.optional && picked.length ? (
-          <Button className="self-start" type="button" size="sm" variant="ghost"
-            disabled={props.pending} onClick={() => onSelect(selected.filter(id => !ids.has(id)))}>
+          <Button
+            className="self-start"
+            type="button"
+            size="sm"
+            variant="ghost"
+            disabled={props.pending}
+            onClick={() => onSelect(selected.filter(id => !ids.has(id)))}
+          >
             {t("vote.skip")}
           </Button>
         ) : null}

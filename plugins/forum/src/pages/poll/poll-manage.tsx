@@ -268,9 +268,17 @@ const ProposedPoll = ({
 
   return (
     <div className="flex flex-col gap-2 text-sm leading-relaxed">
-      {proposal.title ? <p className="font-semibold wrap-anywhere">{proposal.title}</p> : null}
-      {proposal.description ? <p className="whitespace-pre-line wrap-anywhere">{proposal.description}</p> : null}
-      {proposal.opensAt ? <time dateTime={proposal.opensAt}>{proposal.opensAt}</time> : null}
+      {proposal.title ? (
+        <p className="font-semibold wrap-anywhere">{proposal.title}</p>
+      ) : null}
+      {proposal.description ? (
+        <p className="wrap-anywhere whitespace-pre-line">
+          {proposal.description}
+        </p>
+      ) : null}
+      {proposal.opensAt ? (
+        <time dateTime={proposal.opensAt}>{proposal.opensAt}</time>
+      ) : null}
       {proposal.shuffle ? <p>{rules("shuffled")}</p> : null}
       <p className="font-medium" id={labelId}>
         {t("choices")}
@@ -285,7 +293,9 @@ const ProposedPoll = ({
       </ol>
       {questions.map(({ extra, key }) => (
         <div key={key}>
-          <p className="font-medium wrap-anywhere">{extra.question} {extra.optional ? rules("optional") : null}</p>
+          <p className="font-medium wrap-anywhere">
+            {extra.question} {extra.optional ? rules("optional") : null}
+          </p>
           <p className="text-muted-foreground">
             {extra.mode === "single"
               ? rules("single")
@@ -311,7 +321,7 @@ const ProposedPoll = ({
 
 /**
  * What the author and moderators may do with a poll: edit or remove it before
- * anyone voted, close it for good, hide it from readers, and decide a change
+ * anyone voted, close and reopen it, hide it from readers, and decide a change
  * waiting for review. Loaded only for viewers who may do any of it.
  */
 const PollManage = ({
@@ -471,6 +481,38 @@ const PollManage = ({
                 <Button disabled={busy !== null} size="sm" variant="outline">
                   <LockSimpleIcon aria-hidden weight="duotone" />
                   {t("close.action")}
+                </Button>
+              </ConfirmActionAlertDialog>
+            ) : null}
+            {viewer.canModerate && poll.closedAt && !viewer.held ? (
+              <ConfirmActionAlertDialog
+                description={t("reopen.desc")}
+                icon={<LockSimpleIcon aria-hidden weight="duotone" />}
+                onSubmit={async ({ onClose }) => {
+                  await run(
+                    "reopen",
+                    async () =>
+                      await fetcher({
+                        plugin: manifest.id,
+                        module: "forum",
+                        method: "post",
+                        path: "/topics/{id}/poll/reopen",
+                        args: {
+                          params: { id: topicId },
+                          body: { expectedVersion: poll.version },
+                        },
+                      }),
+                    { desc: t("reopen.done_desc"), title: t("reopen.done") },
+                  );
+                  onClose();
+                }}
+                submitVariant="default"
+                textSubmit={t("reopen.confirm")}
+                title={t("reopen.title")}
+              >
+                <Button disabled={busy !== null} size="sm" variant="outline">
+                  <LockSimpleIcon aria-hidden weight="duotone" />
+                  {t("reopen.action")}
                 </Button>
               </ConfirmActionAlertDialog>
             ) : null}
