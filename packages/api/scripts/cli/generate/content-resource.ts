@@ -679,7 +679,7 @@ export const ${tableName} = ${model}.table;
           f.type === "richText"
             ? '{ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Sample text" }] }] }'
             : f.type === "dateTime"
-              ? 'new Date("2030-01-02T10:00:00Z")'
+              ? '"2030-01-02T10:00:00Z"'
               : f.type === "text"
                 ? JSON.stringify("Sample " + f.name)
                 : f.type === "boolean"
@@ -704,7 +704,7 @@ export const ${camel}Example = { ${fixture} } satisfies ContentCreateInput<typeo
 import { checkContentContract } from "@vitnode/api/content/test-kit";
 import { ${definition} } from "./${name}";
 it("checks publication, inputs and public fields",()=>{
- expect(checkContentContract(${definition},{ publicFields: ${JSON.stringify(exposed)}, permissionModule: ${JSON.stringify(permissionModule)}, invalid: [{}] })).toEqual([]);
+ expect(checkContentContract(${definition},{ publicFields: ${JSON.stringify(exposed)}, permissionModule: ${JSON.stringify(permissionModule)}, create: { ${fixture} }, invalid: [{}] })).toEqual([]);
 });
 `,
         "content contract test",

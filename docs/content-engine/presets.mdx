@@ -22,3 +22,7 @@ Pick `article`, `discussion`, `question`, `listing`, `review`, `resource`, `even
 - `--with-tests` writes a Vitest test. The `checkContentContract` helper in `@vitnode/api/content/test-kit` checks the field allowlist, permission module and schema examples. Add integration tests for your actual roles.
 
 Open the generated screen in AdminCP. Save a draft and verify that an anonymous request cannot read it. Publish and check that the internal note is absent from both public routes.
+
+## Check a public record's lifecycle
+
+Import `checkContentLifecycle` from `@vitnode/api/content/test-kit` in an integration test. Supply the seven operations from `ContentLifecycleProbe` using your test app's real guest, staff and unauthorized clients. Use a disposable test database. The probe creates a draft, checks guest and staff reads, attempts an unauthorized edit, publishes, unpublishes and deletes the record even when a check throws. Assert that the returned array is empty. Only use this probe for records intended for public reading. Return `false` on a denied or absent read and throw on unexpected server errors.
