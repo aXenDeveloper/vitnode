@@ -3,6 +3,8 @@ import type { MultiLangValue } from "@/lib/helpers/multi-lang";
 
 /** Moderator permissions of core's `warnings` module. */
 export const WARNING_PERMISSIONS = {
+  inspectIps: "can_inspect_ips",
+  revealIps: "can_reveal_ips",
   view: "can_view",
   warn: "can_warn",
   overridePoints: "can_override_points",
