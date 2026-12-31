@@ -22,8 +22,11 @@ import { RowSelectableDataTable } from "./selection";
 
 const INTERACTIVE_TARGET = "a,button,input,select,textarea,[role=checkbox]";
 
-const isInsideControl = (target: EventTarget) =>
-  Boolean((target as HTMLElement).closest(INTERACTIVE_TARGET));
+// React bubbles events through portals, so the row also hears its open menus
+// and dialogs.
+const isRowEvent = ({ currentTarget, target }: React.SyntheticEvent) =>
+  currentTarget.contains(target as Node) &&
+  !(target as HTMLElement).closest(INTERACTIVE_TARGET);
 
 const cellContentOf = <T extends DataTableTMin>(
   column: ColumnDef<T>,
@@ -61,16 +64,13 @@ const OpenableRowDataTable = <T extends DataTableTMin>({
       motion={motion}
       onClick={event => {
         // Selecting text in a cell is reading it, not asking to leave.
-        if (
-          isInsideControl(event.target) ||
-          window.getSelection()?.toString()
-        ) {
+        if (!isRowEvent(event) || window.getSelection()?.toString()) {
           return;
         }
         rowOpens(row);
       }}
       onKeyDown={event => {
-        if (isInsideControl(event.target)) {
+        if (!isRowEvent(event)) {
           return;
         }
         if (event.key === "Enter" || event.key === " ") {
@@ -163,7 +163,10 @@ export const EmptyBodyDataTable = ({
           data-testid="table-no-results"
         >
           <EmptyHeader>
-            <EmptyMedia variant="icon">
+            <EmptyMedia
+              variant="icon"
+              illustration={customNoResults?.illustration ?? "search"}
+            >
               {customNoResults?.icon ?? (
                 <MagnifyingGlassMinusIcon aria-hidden weight="duotone" />
               )}

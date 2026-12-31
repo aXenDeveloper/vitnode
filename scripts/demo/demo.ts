@@ -14,8 +14,9 @@
  *
  * The APIs stamp everything "now", so afterwards the run moves its content
  * back over `--days` (default 42) straight in Postgres - posts, edits,
- * reactions, follows, notifications, join dates - and clears the Redis caches
- * that held the old dates. The posts' saved translations go in the same way
+ * reactions, follows, notifications, join dates - then rebuilds the search
+ * index when Elasticsearch keeps its own copy of the old dates (`lib/search.ts`)
+ * and clears the Redis caches that held them. The posts' saved translations go in the same way
  * (`lib/translations.ts`), and automatic translation is off until they are
  * saved, so a run never calls the AI model. Connection settings come from the environment or
  * `apps/api/.env` (POSTGRES_URL, REDIS_URL, REDIS_PASSWORD).
@@ -42,10 +43,12 @@ import { legalDemo } from "./legal";
 import { answerOf, api, Client, CORE_PLUGIN } from "./lib/client";
 import { loadDemoEnv, purgeDemoCache, withDemoDatabase } from "./lib/database";
 import { DemoImageStore } from "./lib/images";
+import { rebuildDemoSearch } from "./lib/search";
 import { pauseAutoTranslation } from "./lib/translations";
 import { DemoVideoStore } from "./lib/videos";
 import { DEMO_PASSWORD, DEMO_PEOPLE, demoEmail } from "./people";
 import {
+  cleanupDemoProfileCategory,
   cleanupDemoProfileFields,
   type CreatedProfileField,
   seedDemoProfileFields,
@@ -76,6 +79,7 @@ const REPO_ROOT = resolve(SCRIPT_DIR, "../..");
 /** Pages cached by the SSR page cache, whichever module rendered them. */
 const PAGE_CACHE_PREFIX = "vitnode:page-cache:";
 const HOUR = 3_600_000;
+const DEFAULT_BASE = "http://localhost:3000";
 
 const { values: args } = parseArgs({
   options: {
@@ -83,7 +87,7 @@ const { values: args } = parseArgs({
     "admin-password": { default: "Test123!", type: "string" },
     "allow-remote": { default: false, type: "boolean" },
     api: { type: "string" },
-    base: { default: "http://localhost:3000", type: "string" },
+    base: { default: DEFAULT_BASE, type: "string" },
     cleanup: { type: "string" },
     "database-url": { type: "string" },
     days: { default: "42", type: "string" },
@@ -125,9 +129,7 @@ const resolveApi = async () => {
   apiBase = new URL(
     args.api ??
       (await loadDemoEnv(REPO_ROOT)).VITNODE_API_URL ??
-      (base.origin === "http://localhost:3000"
-        ? "http://localhost:8000"
-        : base.href),
+      (base.origin === DEFAULT_BASE ? "http://localhost:8000" : base.href),
   );
   for (const url of [base, apiBase]) {
     if (
@@ -162,6 +164,8 @@ const random = (): number => {
 interface Manifest {
   base: string;
   modules: Record<string, object>;
+  /** The profile field category this run created, when there was none. */
+  profileCategory?: number;
   /** Custom profile fields this run created; reused ones are left alone on cleanup. */
   profileFields?: CreatedProfileField[];
   /** Roles this run created; reused ones are left alone on cleanup. */
@@ -312,6 +316,10 @@ const activeRuns = async (): Promise<Manifest[]> => {
   return runs.filter(run => run.base === base.origin);
 };
 
+/** The command that cleans up a run on this install: it refuses another `--base`. */
+const cleanupCommand = (runId: string): string =>
+  `bun run demo:seed --cleanup ${runId}${base.origin === DEFAULT_BASE ? "" : ` --base ${base.origin}`}`;
+
 /** Stops before anything is created when an earlier run's content is in the way. */
 const assertNoConflicts = async (admin: Client, modules: DemoModule[]) => {
   const runs = await activeRuns();
@@ -332,7 +340,7 @@ const assertNoConflicts = async (admin: Client, modules: DemoModule[]) => {
       ? `Clean up the earlier demo first, newest run first:\n${runs
           .filter(run => run.runId >= owner)
           .reverse()
-          .map(run => `  bun run demo:seed --cleanup ${run.runId}`)
+          .map(run => `  ${cleanupCommand(run.runId)}`)
           .join("\n")}`
       : "No recorded demo run made them, so rename or delete them in the AdminCP.";
     throw new Error(
@@ -347,6 +355,8 @@ const seed = async () => {
   const unknown = only?.filter(id => !MODULES.some(m => m.id === id)) ?? [];
   if (unknown.length > 0)
     throw new Error(`Unknown module: ${unknown.join(", ")}`);
+  const days = Number(args.days);
+  if (!(days >= 1 && days <= 365)) throw new Error("--days must be 1-365.");
 
   const runId = `demo-${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "")}`;
   const manifest: Manifest = {
@@ -452,6 +462,10 @@ const seed = async () => {
     admin,
     log,
     members,
+    onCategoryCreated: async id => {
+      manifest.profileCategory = id;
+      await saveManifest(manifest);
+    },
     onCreated: async field => {
       manifest.profileFields?.push(field);
       await saveManifest(manifest);
@@ -478,8 +492,6 @@ const seed = async () => {
     },
   });
 
-  const days = Number(args.days);
-  if (!(days >= 1 && days <= 365)) throw new Error("--days must be 1-365.");
   const now = new Date();
   const activity = new Map<number, { first: Date; last: Date }>();
 
@@ -541,7 +553,15 @@ const seed = async () => {
     if (args["no-backdate"]) {
       log("\nLeft dated now (--no-backdate).");
     } else {
-      await backdate({ activity, days, manifest, members, modules, now });
+      await backdate({
+        activity,
+        admin,
+        days,
+        manifest,
+        members,
+        modules,
+        now,
+      });
     }
   } finally {
     // After `backdate`, which saves the translations.
@@ -554,11 +574,12 @@ const seed = async () => {
 Done. Open ${modules.map(m => `${base.origin}${m.path ?? `/${m.id}`}`).join(" or ")}
 Sign in as any member: <handle>@demo.example.com / ${DEMO_PASSWORD}
   (${DEMO_PEOPLE.map(p => p.handle).join(", ")})
-Remove it again: bun run demo:seed --cleanup ${runId}`);
+Remove it again: ${cleanupCommand(runId)}`);
 };
 
 const backdate = async ({
   activity,
+  admin,
   days,
   manifest,
   members,
@@ -566,6 +587,7 @@ const backdate = async ({
   now,
 }: {
   activity: Map<number, { first: Date; last: Date }>;
+  admin: Client;
   days: number;
   manifest: Manifest;
   members: DemoMember[];
@@ -642,6 +664,14 @@ const backdate = async ({
     `moved ${modules.map(m => m.id).join(", ")} and ${String(users.length)} members into the past`,
   );
 
+  try {
+    await rebuildDemoSearch(admin, log);
+  } catch (error) {
+    log(
+      `Could not rebuild the search index (${error instanceof Error ? error.message : String(error)}). Profile timelines and search show the old dates until you rebuild it in AdminCP > Debug > Search.`,
+    );
+  }
+
   const redisUrl = args["redis-url"] ?? env.REDIS_URL;
   if (!redisUrl) return;
   try {
@@ -661,21 +691,32 @@ const backdate = async ({
 const cleanup = async (which: string) => {
   let runId = which;
   if (which === "last") {
-    const last = (await runFiles()).at(-1);
-    if (!last) throw new Error("No demo run to clean up.");
-    runId = last.replace(/\.json$/, "");
+    const last = (await activeRuns()).at(-1);
+    if (!last) throw new Error(`No demo run to clean up on ${base.origin}.`);
+    runId = last.runId;
   }
   const manifest = JSON.parse(
     await readFile(manifestPath(runId), "utf8"),
   ) as Manifest;
+  // On another install, its ids belong to somebody else's accounts and content.
+  if (manifest.base !== base.origin) {
+    throw new Error(
+      `${runId} filled ${manifest.base}, not ${base.origin}. Run the cleanup with --base ${manifest.base}.`,
+    );
+  }
   const admin = await signInAdmin();
   console.log(`Cleaning up ${runId}`);
+  let refused = 0;
+  const refuse = (line: string) => {
+    refused++;
+    log(line);
+  };
 
   for (const module of [...MODULES].reverse()) {
     const moduleState = manifest.modules[module.id];
     if (!moduleState) continue;
     console.log(`\n${module.id}`);
-    await module.cleanup(admin, moduleState, log);
+    await module.cleanup(admin, moduleState, log, refuse);
   }
 
   const env = await loadDemoEnv(REPO_ROOT);
@@ -698,6 +739,7 @@ const cleanup = async (which: string) => {
 
   // One at a time, with one retry: erasing accounts that replied to and
   // reacted to each other can fail with a 409 when run in parallel.
+  let erased = 0;
   for (const id of manifest.users) {
     const erase = async () =>
       await admin.request(api(CORE_PLUGIN, `/admin/users/${String(id)}`), {
@@ -706,17 +748,40 @@ const cleanup = async (which: string) => {
       });
     let result = await erase();
     if (result.status === 409) result = await erase();
-    if (!result.ok && result.status !== 404) {
-      log(`account ${String(id)}: ${answerOf(result)}`);
+    if (result.ok) erased++;
+    else if (result.status !== 404) {
+      refuse(`account ${String(id)}: ${answerOf(result)}`);
     }
   }
-  log(`accounts deleted: ${String(manifest.users.length)}`);
+  log(`accounts deleted: ${String(erased)}`);
 
   // After the accounts, so few members still hold a demo role.
-  await cleanupDemoProfileFields(admin, manifest.profileFields ?? [], log);
-  await cleanupDemoRoles(admin, manifest.roles ?? [], log);
-  await cleanupDemoWarningReasons(admin, manifest.warningReasons ?? [], log);
-  await cleanupDemoWordFilters(admin, manifest.wordFilters ?? [], log);
+  await cleanupDemoProfileFields(
+    admin,
+    manifest.profileFields ?? [],
+    log,
+    refuse,
+  );
+  await cleanupDemoProfileCategory(
+    admin,
+    manifest.profileCategory,
+    log,
+    refuse,
+  );
+  await cleanupDemoRoles(admin, manifest.roles ?? [], log, refuse);
+  await cleanupDemoWarningReasons(
+    admin,
+    manifest.warningReasons ?? [],
+    log,
+    refuse,
+  );
+  await cleanupDemoWordFilters(admin, manifest.wordFilters ?? [], log, refuse);
+
+  if (refused > 0) {
+    throw new Error(
+      `${runId} is not fully cleaned up: ${String(refused)} removals were refused, see above. Fix the cause, then run it again:\n  ${cleanupCommand(runId)}`,
+    );
+  }
 
   await rename(
     manifestPath(runId),

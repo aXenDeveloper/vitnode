@@ -9,7 +9,7 @@ import {
   MagnifyingGlassIcon,
   UploadIcon,
 } from "@phosphor-icons/react/ssr";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatBytes } from "@vitnode/api/lib/format-bytes";
 import {
   SITE_SETTINGS_IMAGE_MIME_TYPES,
@@ -53,6 +53,7 @@ import type {
 
 import {
   adminSiteSettingsImagesQueryOptions,
+  adminSiteSettingsImagesQueryRoot,
   uploadAdminSiteImage,
 } from "./general-query";
 
@@ -82,6 +83,7 @@ const acceptOf = (kind: SiteSettingsImageKind) =>
 /** Uploads one file for `kind`, toasting a refusal; resolves with the image. */
 export const useImageUpload = (kind: SiteSettingsImageKind) => {
   const t = useTranslations("admin.system.general.image");
+  const queryClient = useQueryClient();
   const { remember } = useGeneralImages();
   const [isUploading, setIsUploading] = React.useState(false);
 
@@ -119,6 +121,9 @@ export const useImageUpload = (kind: SiteSettingsImageKind) => {
         return null;
       }
       remember([result.data]);
+      void queryClient.invalidateQueries({
+        queryKey: adminSiteSettingsImagesQueryRoot,
+      });
 
       return result.data;
     } finally {
@@ -197,7 +202,7 @@ const LibraryGrid = ({
       </div>
     );
   }
-  if (query.isError) {
+  if (!query.data) {
     return (
       <Empty role="alert">
         <EmptyHeader>
@@ -227,7 +232,7 @@ const LibraryGrid = ({
     return (
       <Empty>
         <EmptyHeader>
-          <EmptyMedia variant="icon">
+          <EmptyMedia variant="icon" illustration="media">
             <ImagesIcon aria-hidden="true" weight="duotone" />
           </EmptyMedia>
           <EmptyTitle>{t("empty.title")}</EmptyTitle>

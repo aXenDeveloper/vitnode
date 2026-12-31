@@ -58,7 +58,6 @@ export const AccountDeletionActions = ({
           }
           onClose();
           if (isAdminMutationError(result)) {
-            if (isAdminConfirmationCancelled(result.error)) return;
             toast.error(tErrors("title"), {
               description: tErrors("internal_server_error"),
             });

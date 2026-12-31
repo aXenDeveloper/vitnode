@@ -20,6 +20,7 @@ import {
   commandResults,
   commandRow,
 } from "./command-styles";
+import { glideHighlightFrom } from "./glide-highlight";
 import { menuSeparatorClassName, menuShortcutClassName } from "./menu-styles";
 
 /** A `cmdk` command menu: a filterable list of actions. */
@@ -127,19 +128,50 @@ function CommandInput({
   );
 }
 
-/** The scrolling list of groups and items. */
+// Runs before cmdk selects the hovered row, so the old highlight can still be
+// measured. Only pointer moves glide: arrow keys and typing stay instant.
+const glideHighlight = (event: React.PointerEvent<HTMLDivElement>) => {
+  if (event.pointerType === "touch" || !(event.target instanceof Element)) {
+    return;
+  }
+  const row = event.target.closest('[data-slot="command-item"]');
+  if (!row || row.getAttribute("aria-selected") === "true") return;
+
+  const selector = '[data-slot="command-highlight"]';
+  const next = row.querySelector(selector);
+  const previous = event.currentTarget.querySelector(
+    `[data-slot="command-item"][aria-selected="true"] ${selector}`,
+  );
+  if (!next || !previous) return;
+
+  // Read the moving highlight before cancelling it, so a fast reversal
+  // continues from where it is.
+  const from = previous.getBoundingClientRect();
+  for (const highlight of [previous, next]) {
+    for (const animation of highlight.getAnimations()) animation.cancel();
+  }
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  glideHighlightFrom(next, from);
+};
+
+/** The scrolling list of groups and items. The highlight follows the pointer. */
 function CommandList({
   className,
+  onPointerMoveCapture,
   ...props
 }: React.ComponentProps<typeof CommandPrimitive.List>) {
   return (
     <CommandPrimitive.List
       className={cn(
         commandResults,
-        "in-data-[slot=popover-content]:max-h-72 [&>[cmdk-list-sizer]]:p-1.25",
+        "relative isolate in-data-[slot=popover-content]:max-h-72 [&>[cmdk-list-sizer]]:p-1.25",
         className,
       )}
       data-slot="command-list"
+      onPointerMoveCapture={event => {
+        glideHighlight(event);
+        onPointerMoveCapture?.(event);
+      }}
       {...props}
     />
   );
@@ -220,6 +252,12 @@ function CommandItem({
       <CheckIcon
         aria-hidden
         className="ms-auto hidden size-4 group-has-data-[slot=command-shortcut]/command-item:hidden! group-data-[checked=true]/command-item:block"
+      />
+      {/* Last, so a leading icon stays the row's first child. */}
+      <span
+        aria-hidden
+        className="bg-accent pointer-events-none invisible absolute inset-0 -z-10 origin-top rounded-[inherit] group-data-[selected=true]/command-item:visible"
+        data-slot="command-highlight"
       />
     </CommandPrimitive.Item>
   );

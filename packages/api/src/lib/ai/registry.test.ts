@@ -177,6 +177,8 @@ describe("AI action registry", () => {
     ]);
     const [metadata] = registry.publicMetadata();
 
+    // The JSON round trip is what this test checks.
+    // react-doctor-disable-next-line react-doctor/no-json-parse-stringify-clone
     expect(JSON.parse(JSON.stringify(metadata))).toEqual(metadata);
     expect(metadata).not.toHaveProperty("buildPrompt");
     expect(metadata).not.toHaveProperty("inputSchema");

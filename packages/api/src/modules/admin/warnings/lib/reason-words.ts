@@ -1,13 +1,14 @@
 import type { z } from "@hono/zod-openapi";
-import type { Context } from "hono";
+
+import type { ContentDatabase } from "@/content/server/service";
 
 import { WARNING_REASON_WORDS } from "@/lib/moderation/warnings/reasons";
-import { saveLanguageWords } from "@/lib/save-language-words";
+import { writeLanguageWords } from "@/lib/save-language-words";
 
 import type { reasonBody } from "../warning-reasons.schema";
 
 export const saveReasonWords = async (
-  c: Context,
+  tx: ContentDatabase,
   reasonId: number,
   body: Partial<z.infer<typeof reasonBody>>,
 ) => {
@@ -15,7 +16,7 @@ export const saveReasonWords = async (
     (["title", "description", "message"] as const).map(async variable => {
       const values = body[variable];
       if (values === undefined) return;
-      await saveLanguageWords(c, {
+      await writeLanguageWords(tx, {
         ...WARNING_REASON_WORDS,
         itemId: reasonId,
         values: values.filter(item => item.value.length > 0),

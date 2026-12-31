@@ -1,7 +1,8 @@
-import { InfinityIcon } from "@phosphor-icons/react/ssr";
+import { CoinsIcon, InfinityIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
 
+import { EmptyMessage } from "@/components/ui/empty";
 import {
   type AiActionTranslate,
   translateAiActionText,
@@ -73,9 +74,12 @@ export const AiPointsBreakdown = ({
 
   if (segments.length === 0) {
     return (
-      <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
+      <EmptyMessage
+        illustration="credits"
+        icon={<CoinsIcon aria-hidden weight="duotone" />}
+      >
         {t("empty")}
-      </p>
+      </EmptyMessage>
     );
   }
 

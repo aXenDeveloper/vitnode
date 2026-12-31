@@ -93,15 +93,6 @@ const DeletionBadge = ({
   </TooltipWithContent>
 );
 
-/**
- * Marks a user's email verified.
- *
- * A button and `React.useTransition` rather than a form binding: the write here
- * is an ordinary promise the caller supplied.
- *
- * The toast is the caller's, not this component's: what "it worked" should say
- * is the host's decision, and it does not belong in a table cell.
- */
 const VerifyEmailButton = ({
   emailVerified,
   id,
@@ -153,8 +144,6 @@ export const UsersAdminTableContent = ({
   const format = useFormatter();
 
   /**
-   * The filter's options, as the dropdown wants them.
-   *
    * The label is a rendered role rather than a string, so the colour a
    * community gave a role survives into the filter - and the untranslated names
    * become `keywords`, so typing a role's Polish name finds it while reading
@@ -285,6 +274,7 @@ export const UsersAdminTableContent = ({
         },
       ]}
       customNoResults={{
+        illustration: "members",
         description: t("noResults.description"),
         icon: <UserFocusIcon aria-hidden weight="duotone" />,
         title: t("noResults.title"),

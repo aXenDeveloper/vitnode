@@ -1,10 +1,10 @@
 import { Progress as ProgressPrimitive } from "@base-ui/react/progress";
 import { cn } from "cn";
-import { useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
 
 import { MotionFeatures } from "@/components/motion-features";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
 
 const INDETERMINATE_SWEEP = {
   duration: 1.4,

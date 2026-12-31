@@ -16,7 +16,6 @@ import React from "react";
 export const EditorFrame = ({
   action,
   children,
-  className,
   description,
   icon: Icon,
   panelClassName,
@@ -24,7 +23,6 @@ export const EditorFrame = ({
 }: {
   action?: React.ReactNode;
   children: React.ReactNode;
-  className?: string;
   description?: React.ReactNode;
   icon: React.ElementType<{
     "aria-hidden"?: boolean;
@@ -39,7 +37,7 @@ export const EditorFrame = ({
   return (
     <Card
       aria-labelledby={titleId}
-      className={cn("w-full", className)}
+      className="w-full"
       render={<section />}
       variant="secondary"
     >

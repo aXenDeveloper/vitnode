@@ -64,14 +64,16 @@ export const deleteProfileFieldAdminRoute = buildRoute({
         .from(core_profile_field_values)
         .where(eq(core_profile_field_values.fieldId, id));
       // Answers go with the definition (`on delete cascade`).
-      await tx
+      const [removed] = await tx
         .delete(core_profile_fields)
         .where(
           and(
             eq(core_profile_fields.id, id),
             eq(core_profile_fields.status, "archived"),
           ),
-        );
+        )
+        .returning({ id: core_profile_fields.id });
+      if (!removed) return null;
       await writeAuditLog(
         c,
         {
@@ -84,6 +86,7 @@ export const deleteProfileFieldAdminRoute = buildRoute({
 
       return total;
     });
+    if (answers === null) return c.json({ error: "not_archived" }, 409);
 
     await invalidateProfileFieldPages();
     await c

@@ -286,7 +286,7 @@ describe("POST /localized", () => {
   });
 
   it("rolls the whole create back when one language is refused", async () => {
-    const { app, editorial, translationEditorial } = await harness();
+    const { app, editorial, translationEditorial, txLog } = await harness();
     editorial.create.mockResolvedValue(createdOutcome);
     translationEditorial.create.mockImplementation(
       async (_id: number, locale: string) => {
@@ -318,6 +318,7 @@ describe("POST /localized", () => {
     expect((await response.json()) as { locale: string }).toMatchObject({
       locale: "pl",
     });
+    expect(txLog).toEqual({ committed: false, entered: true });
   });
 });
 
@@ -380,7 +381,7 @@ describe("PUT /{id}/localized", () => {
   });
 
   it("commits nothing when one language's version moved", async () => {
-    const { app, editorial, translationEditorial } = await harness();
+    const { app, editorial, translationEditorial, txLog } = await harness();
     editorial.update.mockResolvedValue(sharedOutcome);
     translationEditorial.update.mockImplementation(
       async (_id: number, locale: string) => {
@@ -413,6 +414,7 @@ describe("PUT /{id}/localized", () => {
       code: "CONTENT_TRANSLATION_VERSION_CONFLICT",
       locale: "en",
     });
+    expect(txLog).toEqual({ committed: false, entered: true });
   });
 
   it("reports a base version conflict before writing any language", async () => {

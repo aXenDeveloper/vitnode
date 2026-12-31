@@ -4,6 +4,28 @@
       "blog": "Blog",
       "forum": "Forum",
       "discover": "Discover"
+    },
+    "demo": {
+      "title": "Explore VitNode",
+      "intro": "Build your own app from plugins. Accounts, permissions and an admin panel are already built in.",
+      "sign_in": "Sign in to the demo",
+      "settings": "Open your settings",
+      "limits": "This demo is read-only. You can’t submit data, upload files or use AI.",
+      "destinations": "Explore the demo",
+      "pet": "Pet Kiti",
+      "meta": {
+        "title": "Live demo",
+        "social_title": "VitNode live demo",
+        "description": "Browse a forum, a blog and member activity in one VitNode app. Sign in with the test account to see more.",
+        "image_alt": "Build the fun part. An open-source app framework for AI agents, with accounts, permissions and an admin panel built in."
+      },
+      "links": {
+        "label": "VitNode links",
+        "website": "VitNode website",
+        "docs": "Docs",
+        "plugins": "Plugins",
+        "github": "GitHub"
+      }
     }
   }
 }

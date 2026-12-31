@@ -2,47 +2,47 @@ import { describe, expect, it } from "vitest";
 
 import { getCronHealth, isCronJobOverdue } from "./cron-health";
 
-const NOW = new Date("2026-10-04T15:35:00Z");
+const NOW = new Date("2026-10-04T15:35:00");
 
 const job = (overrides: {
   createdAt?: string;
   lastRun?: null | string;
   schedule?: string;
 }) => ({
-  createdAt: new Date(overrides.createdAt ?? "2026-01-01T00:00:00Z"),
+  createdAt: new Date(overrides.createdAt ?? "2026-01-01T00:00:00"),
   lastRun: overrides.lastRun ? new Date(overrides.lastRun) : null,
   schedule: overrides.schedule ?? "* * * * *",
 });
 
 describe("isCronJobOverdue", () => {
   it("is on time when the last run is within the schedule", () => {
-    expect(
-      isCronJobOverdue(job({ lastRun: "2026-10-04T15:34:00Z" }), NOW),
-    ).toBe(false);
+    expect(isCronJobOverdue(job({ lastRun: "2026-10-04T15:34:00" }), NOW)).toBe(
+      false,
+    );
   });
 
   it("tolerates a missed tick inside the grace period", () => {
-    expect(
-      isCronJobOverdue(job({ lastRun: "2026-10-04T15:25:00Z" }), NOW),
-    ).toBe(false);
+    expect(isCronJobOverdue(job({ lastRun: "2026-10-04T15:25:00" }), NOW)).toBe(
+      false,
+    );
   });
 
   it("is overdue once the expected run is past the grace period", () => {
-    expect(
-      isCronJobOverdue(job({ lastRun: "2026-10-04T15:00:00Z" }), NOW),
-    ).toBe(true);
+    expect(isCronJobOverdue(job({ lastRun: "2026-10-04T15:00:00" }), NOW)).toBe(
+      true,
+    );
   });
 
   it("measures a job that never ran from its registration", () => {
     expect(
       isCronJobOverdue(
-        job({ createdAt: "2026-10-04T09:51:00Z", schedule: "*/5 * * * *" }),
+        job({ createdAt: "2026-10-04T09:51:00", schedule: "*/5 * * * *" }),
         NOW,
       ),
     ).toBe(true);
     expect(
       isCronJobOverdue(
-        job({ createdAt: "2026-10-04T15:30:00Z", schedule: "*/5 * * * *" }),
+        job({ createdAt: "2026-10-04T15:30:00", schedule: "*/5 * * * *" }),
         NOW,
       ),
     ).toBe(false);
@@ -51,7 +51,7 @@ describe("isCronJobOverdue", () => {
   it("does not flag a daily job before its next slot", () => {
     expect(
       isCronJobOverdue(
-        job({ lastRun: "2026-10-04T03:20:00Z", schedule: "20 3 * * *" }),
+        job({ lastRun: "2026-10-04T03:20:00", schedule: "20 3 * * *" }),
         NOW,
       ),
     ).toBe(false);
@@ -63,15 +63,15 @@ describe("getCronHealth", () => {
     expect(
       getCronHealth(
         [
-          job({ lastRun: "2026-10-04T15:34:00Z" }),
-          job({ lastRun: "2026-10-04T15:00:00Z", schedule: "0 * * * *" }),
+          job({ lastRun: "2026-10-04T15:34:00" }),
+          job({ lastRun: "2026-10-04T15:00:00", schedule: "0 * * * *" }),
         ],
         NOW,
       ),
     ).toEqual({
       jobs: 2,
-      lastRun: new Date("2026-10-04T15:34:00Z"),
-      nextRun: new Date("2026-10-04T15:35:00Z"),
+      lastRun: new Date("2026-10-04T15:34:00"),
+      nextRun: new Date("2026-10-04T15:35:00"),
       overdueJobs: 0,
       stale: false,
     });
@@ -81,15 +81,15 @@ describe("getCronHealth", () => {
     expect(
       getCronHealth(
         [
-          job({ lastRun: "2026-09-06T16:41:00Z" }),
-          job({ lastRun: "2026-09-06T16:00:00Z", schedule: "0 * * * *" }),
-          job({ createdAt: "2026-10-04T09:51:00Z", schedule: "*/5 * * * *" }),
+          job({ lastRun: "2026-09-06T16:41:00" }),
+          job({ lastRun: "2026-09-06T16:00:00", schedule: "0 * * * *" }),
+          job({ createdAt: "2026-10-04T09:51:00", schedule: "*/5 * * * *" }),
         ],
         NOW,
       ),
     ).toEqual({
       jobs: 3,
-      lastRun: new Date("2026-09-06T16:41:00Z"),
+      lastRun: new Date("2026-09-06T16:41:00"),
       nextRun: null,
       overdueJobs: 3,
       stale: true,
@@ -98,7 +98,7 @@ describe("getCronHealth", () => {
 
   it("is stale on an install where no job has ever run", () => {
     expect(
-      getCronHealth([job({ createdAt: "2026-10-04T12:00:00Z" })], NOW),
+      getCronHealth([job({ createdAt: "2026-10-04T12:00:00" })], NOW),
     ).toMatchObject({ lastRun: null, overdueJobs: 1, stale: true });
   });
 
@@ -106,8 +106,8 @@ describe("getCronHealth", () => {
     expect(
       getCronHealth(
         [
-          job({ lastRun: "2026-10-04T15:34:00Z" }),
-          job({ lastRun: "2026-10-04T12:00:00Z", schedule: "0 * * * *" }),
+          job({ lastRun: "2026-10-04T15:34:00" }),
+          job({ lastRun: "2026-10-04T12:00:00", schedule: "0 * * * *" }),
         ],
         NOW,
       ),
@@ -118,13 +118,13 @@ describe("getCronHealth", () => {
     expect(
       getCronHealth(
         [
-          job({ lastRun: "2026-10-04T12:00:00Z", schedule: "0 * * * *" }),
-          job({ lastRun: "2026-10-04T15:30:00Z", schedule: "*/10 * * * *" }),
-          job({ lastRun: "2026-10-04T03:20:00Z", schedule: "20 3 * * *" }),
+          job({ lastRun: "2026-10-04T12:00:00", schedule: "0 * * * *" }),
+          job({ lastRun: "2026-10-04T15:30:00", schedule: "*/10 * * * *" }),
+          job({ lastRun: "2026-10-04T03:20:00", schedule: "20 3 * * *" }),
         ],
         NOW,
       ).nextRun,
-    ).toEqual(new Date("2026-10-04T15:40:00Z"));
+    ).toEqual(new Date("2026-10-04T15:40:00"));
   });
 
   it("is healthy without any registered job", () => {

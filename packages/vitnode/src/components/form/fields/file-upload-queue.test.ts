@@ -162,9 +162,9 @@ const harness = ({
 
 describe("createFileUploadQueue", () => {
   it("keeps an existing gallery, a refusal and the pick order all at once", async () => {
-    // The three rules meeting in one selection, which is where the old version
-    // came apart: two files already stored, three picked, one of the three
-    // refused, and none of them answering in the order they were chosen.
+    // The three rules meeting in one selection: two files already stored, three
+    // picked, one of the three refused, and none of them answering in the order
+    // they were chosen.
     const files = harness({ ids: [8, 9] });
     await files.pick("A.webp", "B.webp", "C.webp");
 

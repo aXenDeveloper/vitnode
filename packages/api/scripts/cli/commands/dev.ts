@@ -102,7 +102,7 @@ const watchManifest = (root: string, ui: CommandContext["ui"]) => {
  *   `--no-db-prepare` skips the bootstrap in both, for a workspace whose root
  *   `dev` runs `db:prepare` once before any of them starts.
  * - A plugin package: tsdown and `tsc` in watch mode, so the apps importing
- *   its `dist` reload as it changes - what `vitnode dev` has always done there.
+ *   its `dist` reload as it changes.
  *   `--no-typecheck` (or `VITNODE_DEV_TYPECHECK=0`) leaves `tsc` out.
  */
 export const runDevCommand = async (

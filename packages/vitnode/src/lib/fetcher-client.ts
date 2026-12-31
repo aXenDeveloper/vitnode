@@ -12,6 +12,7 @@ import { coreFetcher } from "./fetcher/core";
 import { withIdentityConfirmation } from "./fetcher/identity-confirmation";
 import { isRateLimited, notifyRateLimited } from "./fetcher/rate-limit";
 import { rawApiFetch } from "./fetcher/raw";
+import { notifyIfReadOnly } from "./fetcher/read-only";
 
 export type {
   AllEndpoints,
@@ -44,7 +45,8 @@ export type FetcherClientOptions = Omit<
  * TanStack Start uses `fetcher` from `@vitnode/core/tanstack/fetcher`.
  *
  * Sends `credentials: "include"` (the API may live on another origin) and
- * dispatches a `vitnode:rate-limit` window event on a `429`. When a sensitive
+ * dispatches a `vitnode:rate-limit` window event on a `429` and a
+ * `vitnode:read-only` one when a read-only site refuses the request. When a sensitive
  * route asks the member to confirm it is them, the "Confirm it's you" dialog
  * opens and the request is sent again; if they cancel, the `403` is returned
  * and `isIdentityConfirmationCancelled` is `true` for it.
@@ -99,6 +101,7 @@ export async function fetcherClient<
   if (isRateLimited(response)) {
     notifyRateLimited(response);
   }
+  await notifyIfReadOnly(response);
 
   return response;
 }
@@ -127,8 +130,8 @@ export type UniversalRawFetchArgs = Omit<
 export const rawFetcherClient = async ({
   options,
   ...args
-}: UniversalRawFetchArgs): Promise<Response> =>
-  await withIdentityConfirmation(
+}: UniversalRawFetchArgs): Promise<Response> => {
+  const response = await withIdentityConfirmation(
     args,
     async () =>
       await rawApiFetch({
@@ -136,6 +139,10 @@ export const rawFetcherClient = async ({
         options: { credentials: "include", ...options },
       }),
   );
+  await notifyIfReadOnly(response);
+
+  return response;
+};
 
 /** The {@link UniversalFetcher} of untyped calls. See {@link rawFetcherClient}. */
 export type UniversalRawFetcher = typeof rawFetcherClient;

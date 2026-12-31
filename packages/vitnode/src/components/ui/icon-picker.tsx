@@ -127,7 +127,7 @@ const IconGrid = ({
       setScroll({ search, top: container.scrollTop });
     }
 
-    focusPendingRef.current = true;
+    focusPendingRef.current = index !== activeIndex;
     setActive({ index, search });
   };
 

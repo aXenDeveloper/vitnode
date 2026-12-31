@@ -173,11 +173,15 @@ export const ReactionFlight = ({
   return createPortal(
     <span
       aria-hidden="true"
+      // Mounted only while the icon flies, so the hint goes with it.
+      // react-doctor-disable-next-line react-doctor/no-permanent-will-change
       className="pointer-events-none invisible fixed top-0 left-0 z-60 inline-flex will-change-transform"
       ref={ghostRef}
     >
       <ReactionIcon reaction={reaction} />
     </span>,
+    // Mounts only after a press on a reaction, so never on the server.
+    // react-doctor-disable-next-line react-doctor/no-unguarded-browser-global-in-render-or-hook-init
     document.body,
   );
 };

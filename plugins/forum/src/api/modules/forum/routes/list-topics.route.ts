@@ -1,5 +1,6 @@
 import { z } from "@hono/zod-openapi";
 import {
+  CONTENT_SERIAL_MAX,
   zodContentPublicAttribution,
   zodContentPublicPerson,
 } from "@vitnode/api/content";
@@ -36,7 +37,12 @@ export const forumTopicsRoute = buildRoute({
       "One page of a forum's public topics, without bodies, each with its public comment count, last comment time and view count",
     request: {
       query: zodPaginationQuery.extend({
-        forumId: z.coerce.number().int().positive().openapi({ example: 1 }),
+        forumId: z.coerce
+          .number()
+          .int()
+          .positive()
+          .max(CONTENT_SERIAL_MAX)
+          .openapi({ example: 1 }),
       }),
     },
     responses: {

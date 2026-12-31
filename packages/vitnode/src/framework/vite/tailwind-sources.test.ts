@@ -63,9 +63,12 @@ describe("the Tailwind sources a VitNode app scans", () => {
   it("scans a package's whole build output rather than named directories", async () => {
     const { transform } = await prepared();
 
-    for (const source of sourcesIn(
+    const sources = sourcesIn(
       transform(APP_CSS, "/app/src/styles.css")?.code ?? "",
-    )) {
+    );
+
+    expect(sources).toHaveLength(3);
+    for (const source of sources) {
       expect(source).toMatch(/\/dist\/src\/\*\*\/\*\.js$/);
     }
   });
@@ -211,7 +214,6 @@ describe("the Tailwind sources a VitNode app scans", () => {
   it("reads the configured plugins from the app root it was given", async () => {
     const readPluginIds = vi.fn(async () => Promise.resolve([]));
 
-    vitNodeTailwindSources({ appRoot: "/app", readPluginIds });
     await prepared({ readPluginIds });
 
     expect(readPluginIds).toHaveBeenCalledWith("/app");

@@ -47,6 +47,11 @@ Use `ContentDataTable` for a list that members can sort, filter or search. In th
         endCursor: string | null;
       }`,
     },
+    pageSizeOptions: {
+      description: 'Choices in the rows-per-page select.',
+      type: 'readonly number[]',
+      default: '[10, 20, 30, 40]',
+    },
     order: {
       description: 'Sortable columns and the default sort.',
       required: true,
@@ -56,7 +61,8 @@ Use `ContentDataTable` for a list that members can sort, filter or search. In th
       }`,
     },
     rowOpens: {
-      description: 'Makes each row clickable and keyboard-focusable.',
+      description:
+        'Makes each row clickable and keyboard-focusable. Ignored with `bulkActions`.',
       type: '(row: T) => void',
     },
     header: {
@@ -69,6 +75,7 @@ Use `ContentDataTable` for a list that members can sort, filter or search. In th
         title?: string;
         description?: string;
         icon?: ReactNode;
+        illustration?: EmptyIllustration;
         footer?: ReactNode;
       }`,
     },
@@ -216,7 +223,8 @@ order={{
 ## Clickable rows
 
 `rowOpens` makes the whole row clickable and focusable. Enter or Space opens it
-too. Clicks on links, buttons and inputs inside the row don't trigger it.
+too. Clicks on links, buttons and inputs inside the row don't trigger it. A
+table with `bulkActions` ignores `rowOpens`.
 
 ```tsx
 rowOpens={user => navigate({ to: `/admin/core/users/${user.id}` })}

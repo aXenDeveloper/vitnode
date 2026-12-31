@@ -190,7 +190,6 @@ describe("StorageModel.upload", () => {
     expect(Buffer.isBuffer(arg.body)).toBe(true);
     expect(result.url).toContain(arg.key);
 
-    // records file metadata in core_files
     expect(insertValues).toHaveBeenCalledTimes(1);
     const row = insertValues.mock.calls[0][0];
     expect(row).toMatchObject({
@@ -234,7 +233,7 @@ describe("StorageModel.upload", () => {
 
     await expect(
       new StorageModel(ctx).upload({ file, folder: "avatars" }),
-    ).rejects.toThrow();
+    ).rejects.toMatchObject({ status: 500 });
     expect(upload).not.toHaveBeenCalled();
   });
 
@@ -246,7 +245,7 @@ describe("StorageModel.upload", () => {
 
     await expect(
       new StorageModel(ctx).upload({ file, folder: "avatars", maxBytes: 10 }),
-    ).rejects.toThrow();
+    ).rejects.toThrow("The maximum is");
     expect(upload).not.toHaveBeenCalled();
   });
 
@@ -361,7 +360,9 @@ describe("StorageModel.deleteFile", () => {
   it("throws 404 when the file does not exist", async () => {
     const { ctx, del } = makeDeleteCtx(undefined);
 
-    await expect(new StorageModel(ctx).deleteFile(999)).rejects.toThrow();
+    await expect(new StorageModel(ctx).deleteFile(999)).rejects.toMatchObject({
+      status: 404,
+    });
     expect(del).not.toHaveBeenCalled();
   });
 
@@ -413,8 +414,9 @@ describe("StorageModel.deleteFile", () => {
       { holders: [{ avatarId: 1, coverId: null, id: 7 }], pins: 2 },
     );
 
-    await new StorageModel(ctx).deleteFile(1).catch(() => undefined);
-
+    await expect(new StorageModel(ctx).deleteFile(1)).rejects.toMatchObject({
+      status: 409,
+    });
     expect(emit).not.toHaveBeenCalled();
   });
 
@@ -444,7 +446,7 @@ describe("StorageModel.deleteFile", () => {
 
     await expect(
       new StorageModel(ctx).deleteFile(1, { ownerId: 7 }),
-    ).rejects.toThrow();
+    ).rejects.toMatchObject({ status: 404 });
     expect(del).not.toHaveBeenCalled();
   });
 

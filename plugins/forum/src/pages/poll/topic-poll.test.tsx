@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { setSessionData } from "@vitnode/core/tanstack/auth";
 import React from "react";
@@ -59,7 +58,7 @@ const viewer: ForumPollViewer = {
 let root: Root;
 let container: HTMLElement;
 
-/** Renders with a signed-in member. No API runs here, so every request fails. */
+/** Renders with a signed-in member. */
 const mount = async (
   children: React.ReactNode,
   {
@@ -100,6 +99,11 @@ const button = (name: string) => {
 };
 
 beforeEach(() => {
+  // Every request fails, also while an API runs on this machine.
+  vi.stubGlobal(
+    "fetch",
+    vi.fn<typeof fetch>().mockRejectedValue(new TypeError("fetch failed")),
+  );
   vi.stubGlobal(
     "ResizeObserver",
     class {

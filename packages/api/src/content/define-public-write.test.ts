@@ -233,7 +233,7 @@ describe("publicWrite configuration", () => {
     [
       "delete",
       { ownership, delete: true, update: { fields: ["title"] } },
-      /publicWrite.delete is not supported/,
+      /publicWrite.delete is not an option/,
     ],
     [
       "permissions",

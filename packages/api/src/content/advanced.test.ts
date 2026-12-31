@@ -641,7 +641,7 @@ describe("repeatables", () => {
     ).toThrow(/must be a whole number between 1 and/);
   });
 
-  it("refuses two fields that would generate the same table", () => {
+  it("refuses a field name that would generate another field's table", () => {
     expect(() =>
       defineContentType({
         ...base,
@@ -652,7 +652,7 @@ describe("repeatables", () => {
           name: field.text({ required: true }),
         },
       }),
-    ).toThrow(/must be camelCase|already used by/);
+    ).toThrow(/must be camelCase/);
   });
 });
 

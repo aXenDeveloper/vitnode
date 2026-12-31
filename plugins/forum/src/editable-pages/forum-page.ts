@@ -12,7 +12,7 @@ export const FORUM_PAGE_ZONE_IDS = {
   beforeFeed: "before-feed",
   /** Below the end of the topic feed. */
   footer: "footer",
-  /** Under subforums, or in the centered column when there are none. */
+  /** Under the subforums, or the forum list when there are none. */
   sidebar: "sidebar",
 } as const;
 

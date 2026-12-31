@@ -16,10 +16,10 @@ Automatic translation shows public posts, such as forum topics, blog articles an
 - **At least two site languages** in `i18n.locales`. Translations only go between them.
 - **A content type that opted in.** Other plugins add the [`autoTranslate` option](/docs/content-engine/auto-translate). The first-party plugins already have:
 
-  | Plugin           | What is translated       |
-  | :--------------- | :----------------------- |
-  | `@vitnode/forum` | Topic bodies, replies    |
-  | `@vitnode/blog`  | Article bodies, comments |
+  | Plugin           | What is translated                |
+  | :--------------- | :-------------------------------- |
+  | `@vitnode/forum` | Topic titles and bodies, comments |
+  | `@vitnode/blog`  | Article bodies, comments          |
 
 ## Turn it on
 
@@ -103,7 +103,7 @@ While a translation runs, the original stays visible. **Translate** gives that p
 
 ## Turn it off as a member
 
-Members use the **Automatically translate content** switch in **Settings → Profile → Translation**. It is on for everyone by default, targets their interface language, is saved on their account and only appears while the site feature is on.
+Members use the **Translate posts automatically** switch in **Settings → Profile → Translation**. It is on for everyone by default, targets their interface language, is saved on their account and only appears while the site feature is on.
 
 With it off, pages show originals, send no posts and ignore late answers. Each post keeps a **Translate** button that reuses a saved translation. Guests have no settings page, so they use **Show original** instead.
 

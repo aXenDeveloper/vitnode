@@ -209,10 +209,9 @@ describe("search status collection ownership", () => {
   });
 
   it("keeps an over-indexed collection with no indexer truthful", async () => {
-    // The regression: `total` used to fall back to `indexed`, so a collection
-    // with no indexer reported 11/11 and read as fully indexed. There is no
-    // source to count, so there is no total - and it must still not be called
-    // core.
+    // Falling back to `indexed` for `total` would report 11/11, which reads as
+    // fully indexed. There is no source to count, so there is no total - and it
+    // must still not be called core.
     const { collections } = harness({
       rows: [indexedRow("example.article", "@vitnode/example", 11)],
     });

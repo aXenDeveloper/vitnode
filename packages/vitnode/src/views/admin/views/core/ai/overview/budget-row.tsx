@@ -19,6 +19,9 @@ import { openAiSettings } from "../settings/open-settings";
 import { useOverviewFormat } from "./overview-format";
 import { usdNumber } from "./overview-metrics";
 
+const budgetShare = (spent: number, limit: null | number): number =>
+  limit === null || limit <= 0 ? 0 : spent / limit;
+
 const useBasis = (data: AdminAiOverview): string => {
   const t = useTranslations("admin.ai.overview.basis");
   const formatter = useOverviewFormat();
@@ -106,7 +109,7 @@ const BudgetAlert = ({ data }: { data: AdminAiOverview }) => {
       <AlertTitle>
         {t("closed", {
           month,
-          share: formatter.percent(spent / limit, 0),
+          share: formatter.percent(budgetShare(spent, limit), 0),
           spent: formatter.usd(spent),
         })}
       </AlertTitle>
@@ -145,7 +148,7 @@ export const AiBudgetRow = ({
   const nextMonth = shiftAiMonth(budget.month, 1);
   const firstMonth = data.firstDay ? aiMonthOf(data.firstDay) : budget.month;
   const monthDays = countAiDays(budget);
-  const share = limit === null || limit <= 0 ? 0 : spent / limit;
+  const share = budgetShare(spent, limit);
   const forecastOver =
     limit !== null && (budget.live ? forecast > limit : spent > limit);
   const tone = aiUsageTone(share);
@@ -242,7 +245,7 @@ export const AiBudgetRow = ({
                     "h-full rounded-full",
                     AI_USAGE_TONE_BAR[barTone],
                   )}
-                  style={{ width: `${Math.min(spent / limit, 1) * 100}%` }}
+                  style={{ width: `${Math.min(share, 1) * 100}%` }}
                 />
               </div>
               {budget.live ? (

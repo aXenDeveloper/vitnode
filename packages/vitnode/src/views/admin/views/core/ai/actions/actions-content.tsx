@@ -320,7 +320,11 @@ export const AiActionsContent = ({
         className="table-fixed"
         customNoResults={
           actions.length === 0
-            ? { description: t("empty.desc"), title: t("empty.title") }
+            ? {
+                illustration: "automation",
+                description: t("empty.desc"),
+                title: t("empty.title"),
+              }
             : {
                 description: t("no_results.desc"),
                 footer: (

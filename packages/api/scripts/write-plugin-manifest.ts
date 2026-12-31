@@ -97,11 +97,13 @@ export const watchPluginManifest = ({
   };
 
   const watch = (next: readonly string[]) => {
+    const wanted = new Set(next);
+    const current = new Set(watched);
     for (const file of watched) {
-      if (!next.includes(file)) unwatchFile(file, listener);
+      if (!wanted.has(file)) unwatchFile(file, listener);
     }
     for (const file of next) {
-      if (!watched.includes(file)) {
+      if (!current.has(file)) {
         watchFile(file, { interval: POLL_MS }, listener);
       }
     }

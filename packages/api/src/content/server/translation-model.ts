@@ -55,6 +55,7 @@ import {
 } from "./language-resolver";
 import { diffChangedFields } from "./query";
 import { createSlugNormalizer } from "./slugs";
+import { toDate } from "./visibility";
 
 export interface ContentTranslationOptions {
   /** Run inside an existing transaction. */
@@ -186,15 +187,6 @@ export interface ContentTranslationModel<TDefinition> {
 const translationSystemFields: readonly string[] =
   CONTENT_TRANSLATION_SYSTEM_FIELDS;
 
-const toNullableDate = (value: unknown): Date | null => {
-  if (value instanceof Date) return value;
-  if (typeof value !== "string") return null;
-
-  const parsed = new Date(value);
-
-  return Number.isNaN(parsed.getTime()) ? null : parsed;
-};
-
 /**
  * Builds raw access to a localized type's translation rows. Plugins use the model's `translationService` factory instead,
  * which passes the right tables and columns.
@@ -289,7 +281,7 @@ export const createContentTranslationModel = <
   const publicationOf = (row: Record<string, unknown>): object =>
     publication
       ? {
-          publishedAt: toNullableDate(row.publishedAt),
+          publishedAt: toDate(row.publishedAt),
           status: row.status,
         }
       : {};
@@ -634,12 +626,10 @@ export const createContentTranslationModel = <
       return {
         ...(hideable
           ? {
-              hiddenAt: toNullableDate(
-                (row as Record<string, unknown>).hiddenAt,
-              ),
+              hiddenAt: toDate((row as Record<string, unknown>).hiddenAt),
             }
           : {}),
-        publishedAt: toNullableDate(row.publishedAt),
+        publishedAt: toDate(row.publishedAt),
         status: typeof row.status === "string" ? row.status : undefined,
       };
     },
@@ -678,6 +668,8 @@ export const createContentTranslationModel = <
         );
 
       // The rows only hold the language id, and all are in the one asked for.
+      // With `tx`, both reads share its one connection.
+      // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
       const languages = await listContentLanguagesById(c, options?.tx);
       const locale = languages.get(languageId)?.locale ?? "";
 
@@ -693,6 +685,8 @@ export const createContentTranslationModel = <
         .where(eq(itemColumn, itemId))
         .orderBy(asc(languageColumn));
 
+      // With `tx`, both reads share its one connection.
+      // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
       const languages = await listContentLanguagesById(c, options?.tx);
 
       return rows.map(row =>
@@ -707,6 +701,8 @@ export const createContentTranslationModel = <
         .where(eq(itemColumn, itemId))
         .orderBy(asc(languageColumn));
 
+      // With `tx`, both reads share its one connection.
+      // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
       const languages = await listContentLanguagesById(c, options?.tx);
 
       return rows.map(row =>
@@ -723,6 +719,8 @@ export const createContentTranslationModel = <
         .where(inArray(itemColumn, [...itemIds]))
         .orderBy(asc(itemColumn), asc(languageColumn));
 
+      // With `tx`, both reads share its one connection.
+      // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
       const languages = await listContentLanguagesById(c, options?.tx);
 
       return rows.map(row =>

@@ -83,10 +83,9 @@ describe("loadPublicSiteSettings", () => {
     const c = requestContext({ db });
 
     await Promise.all([loadPublicSiteSettings(c), loadPublicSiteSettings(c)]);
-    const first = reads();
     await loadPublicSiteSettings(c);
 
-    expect(reads()).toBe(first);
+    expect(reads()).toBe(1);
   });
 
   it("falls back to Postgres when the cache fails", async () => {

@@ -18,11 +18,11 @@ import { sharedItemPart } from "@vitnode/core/tanstack/view-transitions";
 import { cn } from "cn";
 import { useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
-import React from "react";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
 
 import type { ForumTreeNode } from "./forum-cover";
 import type { ForumTreeStats } from "./forum-data";
+import type { PreviewPosition, RowHighlight } from "./use-forum-preview";
 
 import { forumColor } from "./forum-cover";
 import { forumDescription } from "./forum-description";
@@ -30,62 +30,23 @@ import { forumHref } from "./forum-links";
 import { forumRedirect } from "./forum-redirect";
 import { ForumTreeCard } from "./forum-tree-card";
 import { ForumIcon } from "./forum-ui";
+import { useForumPreview } from "./use-forum-preview";
 
-/** The first hover waits this long before the card opens. */
-const OPEN_DELAY = 250;
-/** After the card closes, the next hover within this window opens it at once. */
-const SKIP_DELAY = 300;
-/** Leaving the tree closes the card this much later; coming back keeps it. */
-const CLOSE_DELAY = 150;
-/** A row crossed on the way to the card takes over only if the pointer rests. */
-const AIM_DELAY = 150;
 const SPRING = { type: "spring", visualDuration: 0.28, bounce: 0.12 } as const;
 
-type Stats = ReadonlyMap<number, ForumTreeStats>;
-
-interface Point {
-  x: number;
-  y: number;
-}
-
-interface Highlight {
-  color: string;
-  height: number;
-  id: number;
-  /** Keyboard focus and the first hover jump instead of gliding. */
-  instant: boolean;
-  visible: boolean;
-  width: number;
-  x: number;
-  y: number;
-}
-
-interface PreviewPosition {
-  /** The first open and keyboard focus place the card without gliding. */
-  instant: boolean;
-  node: ForumTreeNode;
-  y: number;
-}
-
-const cross = (a: Point, b: Point, c: Point) =>
-  (a.x - c.x) * (b.y - c.y) - (b.x - c.x) * (a.y - c.y);
-
-const inTriangle = (p: Point, a: Point, b: Point, c: Point) => {
-  const d1 = cross(p, a, b);
-  const d2 = cross(p, b, c);
-  const d3 = cross(p, c, a);
-
-  return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
-};
+/** `null` when the counts could not be loaded. */
+type Stats = null | ReadonlyMap<number, ForumTreeStats>;
 
 const Rows = ({
   activeId,
+  currentId,
   depth = 0,
   nodes,
   onShow,
   stats,
 }: {
   activeId: null | number;
+  currentId?: number;
   depth?: number;
   nodes: ForumTreeNode[];
   onShow: (
@@ -126,7 +87,8 @@ const Rows = ({
               }}
             >
               <HrefLink
-                className="focus-visible:ring-ring flex min-h-11 touch-manipulation items-center gap-3 rounded-lg p-2 focus-visible:ring-2 focus-visible:outline-none lg:min-h-0"
+                aria-current={currentId === node.id ? "page" : undefined}
+                className="focus-visible:ring-ring aria-[current=page]:bg-muted flex min-h-11 touch-manipulation items-center gap-3 rounded-lg p-2 group-data-active/row:bg-transparent! focus-visible:ring-2 focus-visible:outline-none lg:min-h-0"
                 href={destination ?? forumHref(node.slug)}
               >
                 <ForumIcon
@@ -156,8 +118,16 @@ const Rows = ({
                       // The count rolls out and an arrow rolls in on the active row.
                       <span className="grid h-5 min-w-5 shrink-0 place-items-center justify-items-end overflow-hidden text-xs tabular-nums">
                         <span className="text-muted-foreground col-start-1 row-start-1 transition-[translate,opacity] duration-150 ease-out group-data-active/row:-translate-y-3 group-data-active/row:opacity-0 motion-reduce:translate-y-0!">
-                          <span className="sr-only">{t("stats.topics")}: </span>
-                          {format.number(stats.get(node.id)?.topicCount ?? 0)}
+                          {stats ? (
+                            <>
+                              <span className="sr-only">
+                                {t("stats.topics")}:{" "}
+                              </span>
+                              {format.number(
+                                stats.get(node.id)?.topicCount ?? 0,
+                              )}
+                            </>
+                          ) : null}
                         </span>
                         <ArrowRightIcon
                           aria-hidden="true"
@@ -211,6 +181,7 @@ const Rows = ({
               <div className="border-border ms-6 border-s ps-2">
                 <Rows
                   activeId={activeId}
+                  currentId={currentId}
                   depth={depth + 1}
                   nodes={node.children}
                   onShow={onShow}
@@ -225,6 +196,108 @@ const Rows = ({
   );
 };
 
+/** One highlight for the whole tree: it glides to the active row. */
+const TreeHighlight = ({
+  highlight,
+  reduce,
+}: {
+  highlight: null | RowHighlight;
+  reduce: boolean | null;
+}) => {
+  const jump = !highlight || highlight.instant || reduce;
+
+  return (
+    <m.span
+      animate={{
+        // The highlight takes the size of the row it glides to; scaling it would
+        // stretch its corners. It's out of the flow, so nothing else moves.
+        // react-doctor-disable-next-line react-doctor/no-layout-property-animation
+        height: highlight?.height ?? 0,
+        opacity: highlight?.visible ? 1 : 0,
+        // react-doctor-disable-next-line react-doctor/no-layout-property-animation
+        width: highlight?.width ?? 0,
+        x: highlight?.x ?? 0,
+        y: highlight?.y ?? 0,
+      }}
+      aria-hidden="true"
+      className="pointer-events-none absolute top-0 left-0 -z-10 rounded-lg transition-colors duration-200 ease-out"
+      initial={false}
+      style={{
+        backgroundColor: highlight
+          ? `color-mix(in oklch, ${highlight.color} 12%, transparent)`
+          : undefined,
+      }}
+      transition={
+        jump
+          ? { default: { duration: 0 }, opacity: { duration: 0.15 } }
+          : { default: SPRING, opacity: { duration: 0.15 } }
+      }
+    >
+      <span
+        className="absolute top-1/2 left-0 h-4 w-1 -translate-y-1/2 rounded-full transition-colors duration-200 ease-out"
+        style={{ backgroundColor: highlight?.color }}
+      />
+    </m.span>
+  );
+};
+
+/**
+ * The card of the active forum, beside the sidebar and over the feed's edge.
+ * Its transparent end padding bridges the gap, so the pointer never leaves the
+ * tree on the way in. It stays mounted, so it glides between rows.
+ */
+const TreePreview = ({
+  cardRef,
+  onPointerEnter,
+  open,
+  preview,
+  reduce,
+  stats,
+}: {
+  cardRef: React.Ref<HTMLDivElement>;
+  onPointerEnter: () => void;
+  open: boolean;
+  preview: null | PreviewPosition;
+  reduce: boolean | null;
+  stats: Stats;
+}) => {
+  const jump = !preview || preview.instant || reduce;
+
+  return (
+    <m.div
+      animate={{
+        opacity: open ? 1 : 0,
+        scale: open || reduce ? 1 : 0.97,
+        y: (preview?.y ?? 0) - 8,
+      }}
+      className="absolute top-0 right-full hidden w-[22.5rem] origin-top-right pe-5 lg:block"
+      inert={!open}
+      initial={false}
+      onPointerEnter={onPointerEnter}
+      style={{ pointerEvents: open ? "auto" : "none" }}
+      transition={{
+        opacity: { duration: 0.15, ease: "easeOut" },
+        scale: { duration: 0.15, ease: "easeOut" },
+        y: jump ? { duration: 0 } : SPRING,
+      }}
+    >
+      <div
+        className="bg-popover text-popover-foreground overflow-hidden rounded-2xl shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_2px_6px_rgb(0_0_0/0.06),0_16px_40px_-12px_rgb(0_0_0/0.18)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.1)]"
+        ref={cardRef}
+      >
+        {preview ? (
+          <ForumTreeCard
+            color={forumColor(preview.node)}
+            key={preview.node.id}
+            node={preview.node}
+            stats={stats}
+          />
+        ) : null}
+      </div>
+    </m.div>
+  );
+};
+
 /**
  * The `/forum` sidebar's forum tree. One highlight glides between rows in
  * each forum's color; resting on a forum (or focusing it) opens a card beside
@@ -234,256 +307,47 @@ const Rows = ({
  * Server addresses have separate copy buttons inside the row highlight.
  */
 export const ForumTree = ({
+  currentId,
   labelledBy,
   nodes,
   stats,
 }: {
+  /** The forum whose page this is; its row is marked as the current one. */
+  currentId?: number;
   /** The id of the heading that names the tree. */
   labelledBy: string;
   nodes: ForumTreeNode[];
   stats: Stats;
 }) => {
-  const navRef = React.useRef<HTMLElement>(null);
-  const cardRef = React.useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
-  const [highlight, setHighlight] = React.useState<Highlight | null>(null);
-  const [card, setCard] = React.useState<PreviewPosition | null>(null);
-  const [open, setOpen] = React.useState(false);
-  const openRef = React.useRef(false);
-  const openTimer = React.useRef<number>(undefined);
-  const closeTimer = React.useRef<number>(undefined);
-  const closedAt = React.useRef(0);
-  // Safe triangle: where the pointer last was on the active row, where it is
-  // now, and the row it crossed while heading for the card.
-  const activeRow = React.useRef<HTMLElement | null>(null);
-  const anchor = React.useRef<null | Point>(null);
-  const pointer = React.useRef<Point>({ x: 0, y: 0 });
-  const pending = React.useRef<null | {
-    element: HTMLElement;
-    node: ForumTreeNode;
-  }>(null);
-  const pendingTimer = React.useRef<number>(undefined);
-
-  const setCardOpen = (next: boolean) => {
-    openRef.current = next;
-    setOpen(next);
-  };
-
-  const closeCard = () => {
-    window.clearTimeout(openTimer.current);
-    if (openRef.current) closedAt.current = performance.now();
-    setCardOpen(false);
-  };
-
-  const cancelPending = () => {
-    window.clearTimeout(pendingTimer.current);
-    pending.current = null;
-  };
-
-  /** Is the pointer on its way from the active row to the open card? */
-  const aimingAtCard = () => {
-    const box = cardRef.current?.getBoundingClientRect();
-    if (!openRef.current || !anchor.current || !box) return false;
-
-    return inTriangle(
-      pointer.current,
-      anchor.current,
-      { x: box.right, y: box.top - 8 },
-      { x: box.right, y: box.bottom + 8 },
-    );
-  };
-
-  const apply = (
-    element: HTMLElement,
-    node: ForumTreeNode,
-    keyboard: boolean,
-  ) => {
-    const nav = navRef.current;
-    if (!nav) return;
-    cancelPending();
-    activeRow.current = element;
-    anchor.current = keyboard ? null : pointer.current;
-    const box = nav.getBoundingClientRect();
-    const row = element.getBoundingClientRect();
-    const y = row.top - box.top;
-    setHighlight(previous => ({
-      color: forumColor(node),
-      height: row.height,
-      id: node.id,
-      instant: keyboard || !previous?.visible,
-      visible: true,
-      width: row.width,
-      x: row.left - box.left,
-      y,
-    }));
-
-    window.clearTimeout(openTimer.current);
-    const wasOpen = openRef.current;
-    const warm = performance.now() - closedAt.current < SKIP_DELAY;
-    if (wasOpen || keyboard || warm) {
-      setCard({ instant: keyboard || !wasOpen, node, y });
-      setCardOpen(true);
-
-      return;
-    }
-    openTimer.current = window.setTimeout(() => {
-      setCard({ instant: true, node, y });
-      setCardOpen(true);
-    }, OPEN_DELAY);
-  };
-
-  const show = (
-    element: HTMLElement,
-    node: ForumTreeNode,
-    keyboard: boolean,
-  ) => {
-    if (!window.matchMedia("(width >= 64rem)").matches) return;
-    if (!keyboard && aimingAtCard()) {
-      pending.current = { element, node };
-      window.clearTimeout(pendingTimer.current);
-      pendingTimer.current = window.setTimeout(() => {
-        const next = pending.current;
-        if (next) apply(next.element, next.node, false);
-      }, AIM_DELAY);
-
-      return;
-    }
-    apply(element, node, keyboard);
-  };
-
-  const hide = () => {
-    cancelPending();
-    activeRow.current = null;
-    anchor.current = null;
-    setHighlight(previous => previous && { ...previous, visible: false });
-    closeCard();
-  };
-
-  React.useEffect(
-    () => () => {
-      window.clearTimeout(openTimer.current);
-      window.clearTimeout(closeTimer.current);
-      window.clearTimeout(pendingTimer.current);
-    },
-    [],
-  );
-
-  // Escape closes the card for mouse users too, whose focus is not in the tree.
-  React.useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      window.clearTimeout(openTimer.current);
-      closedAt.current = performance.now();
-      openRef.current = false;
-      setOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-
-    return () => {
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-
-  const jump = !highlight || highlight.instant || reduce;
-  const cardJump = !card || card.instant || reduce;
+  const { cancelPending, card, cardRef, highlight, navProps, open, show } =
+    useForumPreview();
 
   return (
     <MotionFeatures>
       <nav
         aria-labelledby={labelledBy}
         className="relative isolate"
-        onBlur={event => {
-          if (!event.currentTarget.contains(event.relatedTarget)) hide();
-        }}
-        onPointerEnter={() => {
-          window.clearTimeout(closeTimer.current);
-        }}
-        onPointerLeave={event => {
-          if (event.pointerType !== "mouse") return;
-          window.clearTimeout(closeTimer.current);
-          closeTimer.current = window.setTimeout(hide, CLOSE_DELAY);
-        }}
-        onPointerMove={event => {
-          pointer.current = { x: event.clientX, y: event.clientY };
-          if (activeRow.current?.contains(event.target as Node)) {
-            anchor.current = pointer.current;
-          }
-          // Left the path to the card: the crossed row takes over now.
-          const next = pending.current;
-          if (next && !aimingAtCard()) apply(next.element, next.node, false);
-        }}
-        ref={navRef}
+        {...navProps}
       >
-        <m.span
-          animate={{
-            height: highlight?.height ?? 0,
-            opacity: highlight?.visible ? 1 : 0,
-            width: highlight?.width ?? 0,
-            x: highlight?.x ?? 0,
-            y: highlight?.y ?? 0,
-          }}
-          aria-hidden="true"
-          className="pointer-events-none absolute top-0 left-0 -z-10 rounded-lg transition-colors duration-200 ease-out"
-          initial={false}
-          style={{
-            backgroundColor: highlight
-              ? `color-mix(in oklch, ${highlight.color} 12%, transparent)`
-              : undefined,
-          }}
-          transition={
-            jump
-              ? { default: { duration: 0 }, opacity: { duration: 0.15 } }
-              : { default: SPRING, opacity: { duration: 0.15 } }
-          }
-        >
-          <span
-            className="absolute top-1/2 left-0 h-4 w-1 -translate-y-1/2 rounded-full transition-colors duration-200 ease-out"
-            style={{ backgroundColor: highlight?.color }}
-          />
-        </m.span>
+        <TreeHighlight highlight={highlight} reduce={reduce} />
 
         <Rows
           activeId={highlight?.visible ? highlight.id : null}
+          currentId={currentId}
           nodes={nodes}
           onShow={show}
           stats={stats}
         />
 
-        {/* Beside the sidebar, over the feed's edge. Its transparent end
-            padding bridges the gap, so the pointer never leaves the tree on the
-            way in. */}
-        <m.div
-          animate={{
-            opacity: open ? 1 : 0,
-            scale: open || reduce ? 1 : 0.97,
-            y: (card?.y ?? 0) - 8,
-          }}
-          className="absolute top-0 right-full hidden w-[22.5rem] origin-top-right pe-5 lg:block"
-          inert={!open}
-          initial={false}
+        <TreePreview
+          cardRef={cardRef}
           onPointerEnter={cancelPending}
-          style={{ pointerEvents: open ? "auto" : "none" }}
-          transition={{
-            opacity: { duration: 0.15, ease: "easeOut" },
-            scale: { duration: 0.15, ease: "easeOut" },
-            y: cardJump ? { duration: 0 } : SPRING,
-          }}
-        >
-          <div
-            className="bg-popover text-popover-foreground overflow-hidden rounded-2xl shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_2px_6px_rgb(0_0_0/0.06),0_16px_40px_-12px_rgb(0_0_0/0.18)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.1)]"
-            ref={cardRef}
-          >
-            {card ? (
-              <ForumTreeCard
-                color={forumColor(card.node)}
-                key={card.node.id}
-                node={card.node}
-                stats={stats}
-              />
-            ) : null}
-          </div>
-        </m.div>
+          open={open}
+          preview={card}
+          reduce={reduce}
+          stats={stats}
+        />
       </nav>
     </MotionFeatures>
   );
@@ -492,11 +356,14 @@ export const ForumTree = ({
 /** The directory stays unclipped so a forum preview can open beside it. */
 export const ForumDirectory = ({
   className,
+  currentId,
   nodes,
   stats,
   title,
 }: {
   className?: string;
+  /** The forum whose page this is; its row is marked as the current one. */
+  currentId?: number;
   nodes: ForumTreeNode[];
   stats: Stats;
   title: string;
@@ -509,7 +376,12 @@ export const ForumDirectory = ({
       <CardTitle render={<h2 id="forum-tree" />}>{title}</CardTitle>
     </CardHeader>
     <CardContent className="p-1">
-      <ForumTree labelledBy="forum-tree" nodes={nodes} stats={stats} />
+      <ForumTree
+        currentId={currentId}
+        labelledBy="forum-tree"
+        nodes={nodes}
+        stats={stats}
+      />
     </CardContent>
   </Card>
 );

@@ -9,6 +9,12 @@ import { cn } from "cn";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
+import type {
+  AdminAiAction,
+  AdminAiOverview,
+  AiUsageEntity,
+} from "@/views/admin/views/core/ai/ai-query";
+
 import { Badge } from "@/components/ui/badge";
 import { DynamicIcon } from "@/components/ui/dynamic-icon";
 import {
@@ -85,20 +91,119 @@ const AiUsageSkeleton = () => (
   </div>
 );
 
-const AiUsageContent = () => {
+/** What was spent this month against the limit, and where the month is heading. */
+const MonthBudget = ({
+  budget,
+  today,
+}: Pick<AdminAiOverview, "budget" | "today">) => {
   const t = useTranslations("admin.dashboard.widgets.ai-usage");
-  const tGlobal = useTranslations("core.global");
-  const tAll = useTranslations() as unknown as AiActionTranslate;
+  const formatter = useOverviewFormat();
+  const spent = usdNumber(budget.spentUsd);
+  const limit = budget.limitUsd === null ? null : usdNumber(budget.limitUsd);
+  const forecast = usdNumber(budget.forecastUsd ?? budget.spentUsd);
+  const ratio = limit === null || limit === 0 ? 0 : spent / limit;
+  const forecastRatio = limit === null || limit === 0 ? 0 : forecast / limit;
+  const tone = toneOf(ratio);
+  const daysLeft = Math.max(
+    0,
+    Math.round(
+      (dayAsDate(budget.end).getTime() - dayAsDate(today).getTime()) / DAY_MS,
+    ),
+  );
+
+  return (
+    <div className="flex flex-col gap-2.5 border-b px-4 pt-3 pb-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <p className="flex flex-wrap items-baseline gap-1.5">
+          <span className="text-3xl leading-none font-semibold tracking-tight tabular-nums">
+            {formatter.usd(spent)}
+          </span>
+          <span className="text-muted-foreground text-sm tabular-nums">
+            {limit === null
+              ? t("this_month")
+              : t("of_limit", { limit: formatter.usd(limit) })}
+          </span>
+        </p>
+        {limit === null ? (
+          <span className="text-muted-foreground text-sm">{t("no_limit")}</span>
+        ) : (
+          <span className={cn("text-sm font-medium tabular-nums", tone.text)}>
+            {t("used", { percent: Math.round(ratio * 100) })}
+          </span>
+        )}
+      </div>
+
+      {limit === null ? null : (
+        <div
+          aria-label={t("limit_bar")}
+          aria-valuemax={100}
+          aria-valuemin={0}
+          aria-valuenow={Math.min(100, Math.round(ratio * 100))}
+          className="bg-muted relative h-2 rounded-full"
+          role="progressbar"
+        >
+          <span className="absolute inset-0 overflow-hidden rounded-full">
+            <Bar className={tone.bar} width={ratio} />
+          </span>
+          <span
+            aria-hidden="true"
+            className="bg-foreground absolute -inset-y-1 w-0.5 -translate-x-1/2 rounded-full"
+            style={{ left: `${Math.min(1, forecastRatio) * 100}%` }}
+          />
+        </div>
+      )}
+
+      <p className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 text-xs tabular-nums">
+        {limit === null ? null : (
+          <span
+            aria-hidden="true"
+            className="bg-foreground h-3 w-0.5 rounded-full"
+          />
+        )}
+        <span>
+          {t.rich("forecast", {
+            amount: formatter.usd(forecast),
+            value: chunks => (
+              <span
+                className={cn(
+                  "font-medium",
+                  forecastRatio > 1 ? "text-destructive" : "text-foreground",
+                )}
+              >
+                {chunks}
+              </span>
+            ),
+          })}
+          {forecastRatio > 1 ? ` · ${t("over_limit")}` : ""}
+        </span>
+        <span aria-hidden="true">·</span>
+        <span>{t("days_left", { count: daysLeft })}</span>
+      </p>
+    </div>
+  );
+};
+
+interface FeatureSpend {
+  current: number;
+  icon: null | string;
+  key: string;
+  label: string;
+  previous: number;
+}
+
+const FeatureRow = ({
+  highest,
+  row,
+  total,
+}: {
+  /** The most any feature cost: its bar is full. */
+  highest: number;
+  row: FeatureSpend;
+  total: number;
+}) => {
+  const t = useTranslations("admin.dashboard.widgets.ai-usage");
   const locale = useLocale();
   const formatter = useOverviewFormat();
-  const adminUserId = useAdminIdentity();
-  const overview = useQuery(
-    adminAiOverviewQueryOptions({
-      adminUserId,
-      search: { range: "this-month" },
-    }),
-  );
-  const actions = useQuery(adminAiActionsQueryOptions({ adminUserId }));
   const percent = React.useMemo(
     () =>
       new Intl.NumberFormat(locale, {
@@ -108,6 +213,146 @@ const AiUsageContent = () => {
       }),
     [locale],
   );
+  const change =
+    row.previous === 0 ? null : (row.current - row.previous) / row.previous;
+
+  return (
+    <li className="flex items-center gap-3 px-4 py-2.5">
+      <span
+        aria-hidden="true"
+        className="bg-primary/10 text-primary ring-primary/10 flex size-8 shrink-0 items-center justify-center rounded-md ring-1 [&_svg]:size-4"
+      >
+        {row.icon ? (
+          <DynamicIcon
+            fallback={<SparkleIcon aria-hidden weight="duotone" />}
+            name={row.icon}
+          />
+        ) : (
+          <SparkleIcon aria-hidden weight="duotone" />
+        )}
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <div className="flex items-baseline justify-between gap-3 text-sm">
+          <span className="truncate font-medium">{row.label}</span>
+          <span className="shrink-0 font-medium tabular-nums">
+            {formatter.usd(row.current)}
+          </span>
+        </div>
+        <div className="flex items-center gap-3">
+          <span className="bg-muted h-1.5 flex-1 overflow-hidden rounded-full">
+            <Bar
+              className="bg-primary"
+              width={highest === 0 ? 0 : row.current / highest}
+            />
+          </span>
+          <span className="text-muted-foreground w-9 shrink-0 text-end text-xs tabular-nums">
+            {Math.round((total === 0 ? 0 : row.current / total) * 100)}%
+          </span>
+          {change === null ? (
+            <Badge className="w-14 justify-center" variant="outline">
+              {t("new")}
+            </Badge>
+          ) : (
+            <span
+              className={cn(
+                "flex w-14 shrink-0 items-center justify-end gap-0.5 text-xs font-medium tabular-nums",
+                change > 0 ? "text-destructive" : "text-success",
+              )}
+            >
+              {change > 0 ? (
+                <TrendUpIcon aria-hidden="true" className="size-3.5" />
+              ) : (
+                <TrendDownIcon aria-hidden="true" className="size-3.5" />
+              )}
+              {percent.format(change)}
+              <span className="sr-only">{t("vs_last_month")}</span>
+            </span>
+          )}
+        </div>
+      </div>
+    </li>
+  );
+};
+
+/** The features that cost the most this month, with the rest added up as one. */
+const TopFeatures = ({
+  actionsByKey,
+  byAction,
+}: {
+  actionsByKey: ReadonlyMap<string, AdminAiAction>;
+  byAction: AiUsageEntity[];
+}) => {
+  const t = useTranslations("admin.dashboard.widgets.ai-usage");
+  const tAll = useTranslations() as unknown as AiActionTranslate;
+  const features = byAction
+    .map(entity => ({
+      current: measureValue("cost", entity.current),
+      key: entity.key,
+      previous: measureValue("cost", entity.previous),
+    }))
+    .filter(feature => feature.current > 0)
+    .sort((a, b) => b.current - a.current);
+  const shown = features.slice(0, TOP_FEATURES);
+  const rest = features.slice(TOP_FEATURES);
+  const rows: FeatureSpend[] = [
+    ...shown.map(feature => {
+      const action = actionsByKey.get(feature.key);
+
+      return {
+        ...feature,
+        icon: action?.icon ?? null,
+        label: action ? translateAiActionText(tAll, action.title) : feature.key,
+      };
+    }),
+    ...(rest.length > 0
+      ? [
+          {
+            current: rest.reduce((sum, feature) => sum + feature.current, 0),
+            icon: null,
+            key: "other",
+            label: t("other"),
+            previous: rest.reduce((sum, feature) => sum + feature.previous, 0),
+          },
+        ]
+      : []),
+  ];
+  const total = rows.reduce((sum, row) => sum + row.current, 0);
+  const highest = Math.max(0, ...rows.map(row => row.current));
+
+  if (rows.length === 0) {
+    return (
+      <Empty size="sm" className="flex-1 p-6">
+        <EmptyHeader>
+          <EmptyMedia variant="icon" illustration="chart">
+            <SparkleIcon aria-hidden="true" weight="duotone" />
+          </EmptyMedia>
+          <EmptyTitle>{t("empty_title")}</EmptyTitle>
+          <EmptyDescription>{t("empty_desc")}</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    );
+  }
+
+  return (
+    <ul className="divide-border flex flex-col divide-y">
+      {rows.map(row => (
+        <FeatureRow highest={highest} key={row.key} row={row} total={total} />
+      ))}
+    </ul>
+  );
+};
+
+const AiUsageContent = () => {
+  const t = useTranslations("admin.dashboard.widgets.ai-usage");
+  const tGlobal = useTranslations("core.global");
+  const adminUserId = useAdminIdentity();
+  const overview = useQuery(
+    adminAiOverviewQueryOptions({
+      adminUserId,
+      search: { range: "this-month" },
+    }),
+  );
+  const actions = useQuery(adminAiActionsQueryOptions({ adminUserId }));
   const actionsByKey = React.useMemo(
     () =>
       new Map(
@@ -143,214 +388,11 @@ const AiUsageContent = () => {
   }
 
   const { budget, byAction, today } = overview.data;
-  const spent = usdNumber(budget.spentUsd);
-  const limit = budget.limitUsd === null ? null : usdNumber(budget.limitUsd);
-  const forecast = usdNumber(budget.forecastUsd ?? budget.spentUsd);
-  const ratio = limit === null || limit === 0 ? 0 : spent / limit;
-  const forecastRatio = limit === null || limit === 0 ? 0 : forecast / limit;
-  const tone = toneOf(ratio);
-  const daysLeft = Math.max(
-    0,
-    Math.round(
-      (dayAsDate(budget.end).getTime() - dayAsDate(today).getTime()) / DAY_MS,
-    ),
-  );
-  const features = byAction
-    .map(entity => ({
-      current: measureValue("cost", entity.current),
-      key: entity.key,
-      previous: measureValue("cost", entity.previous),
-    }))
-    .filter(feature => feature.current > 0)
-    .sort((a, b) => b.current - a.current);
-  const shown = features.slice(0, TOP_FEATURES);
-  const rest = features.slice(TOP_FEATURES);
-  const rows = [
-    ...shown.map(feature => {
-      const action = actionsByKey.get(feature.key);
-
-      return {
-        ...feature,
-        icon: action?.icon ?? null,
-        label: action ? translateAiActionText(tAll, action.title) : feature.key,
-      };
-    }),
-    ...(rest.length > 0
-      ? [
-          {
-            current: rest.reduce((sum, feature) => sum + feature.current, 0),
-            icon: null,
-            key: "other",
-            label: t("other"),
-            previous: rest.reduce((sum, feature) => sum + feature.previous, 0),
-          },
-        ]
-      : []),
-  ];
-  const featuresTotal = rows.reduce((sum, row) => sum + row.current, 0);
-  const top = Math.max(0, ...rows.map(row => row.current));
 
   return (
     <div className="flex flex-1 flex-col">
-      <div className="flex flex-col gap-2.5 border-b px-4 pt-3 pb-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <p className="flex flex-wrap items-baseline gap-1.5">
-            <span className="text-3xl leading-none font-semibold tracking-tight tabular-nums">
-              {formatter.usd(spent)}
-            </span>
-            <span className="text-muted-foreground text-sm tabular-nums">
-              {limit === null
-                ? t("this_month")
-                : t("of_limit", { limit: formatter.usd(limit) })}
-            </span>
-          </p>
-          {limit === null ? (
-            <span className="text-muted-foreground text-sm">
-              {t("no_limit")}
-            </span>
-          ) : (
-            <span className={cn("text-sm font-medium tabular-nums", tone.text)}>
-              {t("used", { percent: Math.round(ratio * 100) })}
-            </span>
-          )}
-        </div>
-
-        {limit === null ? null : (
-          <div
-            aria-label={t("limit_bar")}
-            aria-valuemax={100}
-            aria-valuemin={0}
-            aria-valuenow={Math.min(100, Math.round(ratio * 100))}
-            className="bg-muted relative h-2 rounded-full"
-            role="progressbar"
-          >
-            <span className="absolute inset-0 overflow-hidden rounded-full">
-              <Bar className={tone.bar} width={ratio} />
-            </span>
-            <span
-              aria-hidden="true"
-              className="bg-foreground absolute -inset-y-1 w-0.5 -translate-x-1/2 rounded-full"
-              style={{ left: `${Math.min(1, forecastRatio) * 100}%` }}
-            />
-          </div>
-        )}
-
-        <p className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 text-xs tabular-nums">
-          {limit === null ? null : (
-            <span
-              aria-hidden="true"
-              className="bg-foreground h-3 w-0.5 rounded-full"
-            />
-          )}
-          <span>
-            {t.rich("forecast", {
-              amount: formatter.usd(forecast),
-              value: chunks => (
-                <span
-                  className={cn(
-                    "font-medium",
-                    forecastRatio > 1 ? "text-destructive" : "text-foreground",
-                  )}
-                >
-                  {chunks}
-                </span>
-              ),
-            })}
-            {forecastRatio > 1 ? ` · ${t("over_limit")}` : ""}
-          </span>
-          <span aria-hidden="true">·</span>
-          <span>{t("days_left", { count: daysLeft })}</span>
-        </p>
-      </div>
-
-      {rows.length === 0 ? (
-        <Empty className="flex-1 p-6">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <SparkleIcon aria-hidden="true" weight="duotone" />
-            </EmptyMedia>
-            <EmptyTitle>{t("empty_title")}</EmptyTitle>
-            <EmptyDescription>{t("empty_desc")}</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      ) : (
-        <ul className="divide-border flex flex-col divide-y">
-          {rows.map(row => {
-            const change =
-              row.previous === 0
-                ? null
-                : (row.current - row.previous) / row.previous;
-
-            return (
-              <li className="flex items-center gap-3 px-4 py-2.5" key={row.key}>
-                <span
-                  aria-hidden="true"
-                  className="bg-primary/10 text-primary ring-primary/10 flex size-8 shrink-0 items-center justify-center rounded-md ring-1 [&_svg]:size-4"
-                >
-                  {row.icon ? (
-                    <DynamicIcon
-                      fallback={<SparkleIcon aria-hidden weight="duotone" />}
-                      name={row.icon}
-                    />
-                  ) : (
-                    <SparkleIcon aria-hidden weight="duotone" />
-                  )}
-                </span>
-                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <div className="flex items-baseline justify-between gap-3 text-sm">
-                    <span className="truncate font-medium">{row.label}</span>
-                    <span className="shrink-0 font-medium tabular-nums">
-                      {formatter.usd(row.current)}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span className="bg-muted h-1.5 flex-1 overflow-hidden rounded-full">
-                      <Bar
-                        className="bg-primary"
-                        width={top === 0 ? 0 : row.current / top}
-                      />
-                    </span>
-                    <span className="text-muted-foreground w-9 shrink-0 text-end text-xs tabular-nums">
-                      {Math.round(
-                        (featuresTotal === 0
-                          ? 0
-                          : row.current / featuresTotal) * 100,
-                      )}
-                      %
-                    </span>
-                    {change === null ? (
-                      <Badge className="w-14 justify-center" variant="outline">
-                        {t("new")}
-                      </Badge>
-                    ) : (
-                      <span
-                        className={cn(
-                          "flex w-14 shrink-0 items-center justify-end gap-0.5 text-xs font-medium tabular-nums",
-                          change > 0 ? "text-destructive" : "text-success",
-                        )}
-                      >
-                        {change > 0 ? (
-                          <TrendUpIcon
-                            aria-hidden="true"
-                            className="size-3.5"
-                          />
-                        ) : (
-                          <TrendDownIcon
-                            aria-hidden="true"
-                            className="size-3.5"
-                          />
-                        )}
-                        {percent.format(change)}
-                        <span className="sr-only">{t("vs_last_month")}</span>
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      <MonthBudget budget={budget} today={today} />
+      <TopFeatures actionsByKey={actionsByKey} byAction={byAction} />
 
       <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t px-4 py-3">
         <AdminLink

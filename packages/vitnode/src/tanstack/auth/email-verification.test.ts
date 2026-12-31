@@ -118,7 +118,7 @@ describe("the auth operations", () => {
     expect(verifyEmail).toHaveBeenCalledWith({ token: LINK });
   });
 
-  it("answer a resend the same way whatever the address", async () => {
+  it("read a 201 for a resend as accepted", async () => {
     const operations = createAuthOperations(
       requester({
         resendEmailVerification: async () => Promise.resolve({ status: 201 }),

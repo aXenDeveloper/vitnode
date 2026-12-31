@@ -18,7 +18,7 @@ export type OutputMode = "plain" | "pretty";
 export interface TaskHandle {
   fail: (label?: string) => void;
   /** Ends the task without a result line, e.g. when the step was a no-op. */
-  skip: (label?: string) => void;
+  skip: () => void;
   succeed: (label?: string, detail?: string) => void;
 }
 
@@ -38,11 +38,7 @@ export interface Ui {
   /** A secondary line: a hint, a path, a reason. */
   note: (text: string) => void;
   rule: () => void;
-  runTask: <T>(
-    label: string,
-    action: () => Promise<T>,
-    options?: { done?: (result: T) => string | undefined },
-  ) => Promise<T>;
+  runTask: <T>(label: string, action: () => Promise<T>) => Promise<T>;
   section: (title: string) => void;
   success: (text: string, detail?: string) => void;
   readonly symbols: Symbols;
@@ -193,12 +189,8 @@ export const createUi = ({
           status(colors.error(symbols.error), "FAIL", failedLabel);
         });
       },
-      skip: skippedLabel => {
-        end(() => {
-          if (skippedLabel !== undefined) {
-            status(colors.muted(symbols.pending), "SKIP", skippedLabel);
-          }
-        });
+      skip: () => {
+        end(() => undefined);
       },
       succeed: (doneLabel = label, detail) => {
         end(() => {
@@ -248,12 +240,12 @@ export const createUi = ({
       if (plain) return;
       line(colors.muted(symbols.line.repeat(40)));
     },
-    runTask: async (label, action, options = {}) => {
+    runTask: async (label, action) => {
       const handle = task(label);
 
       try {
         const result = await action();
-        handle.succeed(label, options.done?.(result));
+        handle.succeed();
 
         return result;
       } catch (thrown) {

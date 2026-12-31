@@ -390,7 +390,7 @@ describe("SSO callback input normalisation", () => {
     { code: "oauth-code" },
     { code: "", state: "abcdef0123456789" },
     { code: "oauth-code", state: "" },
-    { code: "a".repeat(2049), state: "abcdef0123456789" },
+    { code: "a".repeat(4097), state: "abcdef0123456789" },
   ])("rejects the unusable callback %j", query => {
     expect(parseSsoCallback({ providerId, query })).toEqual({
       ok: false,

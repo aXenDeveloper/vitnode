@@ -37,7 +37,7 @@ export const fetchForumStats = async (
     path: "/stats/forums",
   });
 
-  if (res.status !== 200) return [];
+  if (res.status !== 200) throw new Error("Loading the forum counts failed.");
 
   const { items } = await res.json();
 

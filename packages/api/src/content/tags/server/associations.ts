@@ -166,6 +166,9 @@ export const assertAssignableContentTags = async (
         inArray(core_tags.status, [...ASSIGNABLE_STATUSES]),
       ),
     )
+    // In id order like the vocabulary's own locks, so a merge cannot deadlock
+    // with this.
+    .orderBy(asc(core_tags.id))
     .for("share");
   const found = new Set(rows.map(row => row.id));
   const missing = ids.filter(id => !found.has(id));
@@ -298,11 +301,12 @@ export const deleteContentTags = async (
  * Where each id stands now, for restoring an old revision: an active tag (or
  * a suggestion still waiting for staff) maps to itself, a merged one to the
  * active tag it was merged into (following the chain), anything else to
- * `null`.
+ * `null`. `includeArchived` lets the chain end at an archived tag too.
  */
 export const canonicalContentTagIds = async (
   db: ContentDatabase,
   ids: readonly number[],
+  { includeArchived = false }: { includeArchived?: boolean } = {},
 ): Promise<Map<number, null | number>> => {
   const result = new Map<number, null | number>();
   if (ids.length === 0) return result;
@@ -343,7 +347,11 @@ export const canonicalContentTagIds = async (
     const row = currentId === null ? undefined : byId.get(currentId);
     result.set(
       id,
-      row?.status === "active" || row?.status === "pending" ? currentId : null,
+      row?.status === "active" ||
+        row?.status === "pending" ||
+        (includeArchived && row?.status === "archived")
+        ? currentId
+        : null,
     );
   }
 

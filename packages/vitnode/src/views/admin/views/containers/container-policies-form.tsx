@@ -6,7 +6,7 @@ import type {
 } from "@vitnode/api/content/containers/policies";
 import type { AnyContentContainerDefinition } from "@vitnode/api/content/containers/types";
 
-import { ShieldWarningIcon } from "@phosphor-icons/react/ssr";
+import { FolderOpenIcon, ShieldWarningIcon } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { contentNouns } from "@vitnode/api/content/admin/labels";
 import {
@@ -31,6 +31,7 @@ import { AutoFormSheetFooter } from "@/components/form/auto-form-sheet-footer";
 import { AutoFormNullableNumber } from "@/components/form/fields/nullable-number";
 import { AutoFormSelect } from "@/components/form/fields/select";
 import { useDialog } from "@/components/ui/dialog";
+import { EmptyMessage } from "@/components/ui/empty";
 import { FormFieldsPendingSkeleton } from "@/tanstack/pending";
 import { isAdminRequestError } from "@/views/admin/admin-request";
 import { LoadErrorEmpty } from "@/views/error/load-error";
@@ -285,9 +286,12 @@ const PoliciesForm = ({
             </p>
 
             {report.contentTypes.length === 0 ? (
-              <p className="bg-muted text-muted-foreground rounded-md p-3 text-sm leading-relaxed text-pretty">
+              <EmptyMessage
+                illustration="files"
+                icon={<FolderOpenIcon aria-hidden weight="duotone" />}
+              >
                 {t("empty")}
-              </p>
+              </EmptyMessage>
             ) : null}
 
             {report.contentTypes.map((entry, index) => {

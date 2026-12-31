@@ -19,8 +19,8 @@ import { blogCategoryNav, blogPostNav } from "./nav";
  * The blog's AdminCP content screens, loaded from `@vitnode/blog/admin/content`
  * into the app's generated `src/generated/content-registry.gen.ts`.
  *
- * Articles swap the generated inputs for the Tiptap editor and the AI-assisted
- * text fields, and share one custom layout between create and edit.
+ * Articles swap the generated inputs for the Tiptap editor and text fields with
+ * length counters, and share one custom layout between create and edit.
  * Categories get a colour picker and a colour swatch column.
  */
 export const adminContent = {
@@ -29,7 +29,6 @@ export const adminContent = {
     contentTypeAdmin({
       ...blogPostNav,
       fields: {
-        // The Tiptap editor, inside the same AutoForm as everything else.
         content: { component: BlogArticleEditorField, skeleton: "editor" },
         title: { component: ArticleTitleField },
         friendlyUrl: { component: ArticleSlugField },

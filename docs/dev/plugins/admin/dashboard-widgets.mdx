@@ -224,7 +224,7 @@ Let the plugin rebuild (or run its `build:plugins` script), then reload the Admi
 | `allowMultiple` | `boolean` | No | `false` | Lets an administrator place more than one copy, each with its own settings |
 | `flush` | `boolean` | No | `false` | Renders the body edge to edge without padding, for lists whose rows draw their own dividers |
 | `category` | `string` | No | the plugin | Groups the widget in the panel, titled by `admin.dashboard.widgets.categories.{category}` (the raw value when that key is missing) |
-| `permission` | `{ module, permission }` | No | - | Hides the widget from administrators without this staff permission of the declaring plugin |
+| `permission` | `AdminStaffPermissionRef` | No | - | Hides the widget from administrators without this staff permission of the declaring plugin |
 | `settingsComponent` | `ComponentType<AdminDashboardWidgetProps>` | No | - | A form for this copy's `settings`, shown while an administrator edits the dashboard. Saves with `useWidgetSettingsDialog().save` |
 
 ## Built-in widgets

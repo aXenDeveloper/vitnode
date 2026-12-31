@@ -14,7 +14,7 @@ export const adminScopedQueryKey = (
   ...rest: readonly unknown[]
 ) => [...adminScopedQueryRoot(screen, adminUserId), ...rest] as const;
 
-/** The screen names used below, so a typo is a compile error rather than a miss. */
+/** The screen names, so a typo is a compile error rather than a cache miss. */
 export const ADMIN_USERS_SCREEN = "users";
 export const ADMIN_ROLES_SCREEN = "roles";
 export const ADMIN_ROLE_GRANTS_SCREEN = "role-grants";

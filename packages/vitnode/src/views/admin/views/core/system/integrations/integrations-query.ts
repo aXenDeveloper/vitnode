@@ -43,7 +43,6 @@ export interface AdminIntegrations {
   webUrl: { configured: boolean };
 }
 
-/** The read, as arguments to whichever fetcher is carrying it. */
 /** How the board's data is actually fetched. */
 export type IntegrationsFetcher = () => Promise<AdminIntegrations>;
 

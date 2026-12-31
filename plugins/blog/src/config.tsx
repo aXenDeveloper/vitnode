@@ -6,8 +6,8 @@ import { articlesNavItem } from "./navigation";
 import { routes } from "./routes";
 
 /**
- * The blog's frontend half: its manifest, locale files and the public
- * `/blog/article/:slug` article page.
+ * The blog's frontend half: its manifest, locale files, navigation item and
+ * public pages (`routes.ts`).
  *
  * Register it in the app's `src/vitnode.config.ts`, next to
  * `blogApiPlugin` in `src/vitnode.api.config.ts` - both read the same

@@ -246,6 +246,8 @@ const diagnosePlugins = async (
       reports.push({ ...target, checks: [notInstalledCheck(target.id)] });
       continue;
     }
+    // Validate one plugin at a time to keep captured output separate.
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
     const validation = await validatePlugin(target.root, {
       importModule: deps.importModule,
     });
@@ -257,6 +259,7 @@ const diagnosePlugins = async (
         registryCheck(target.root),
         appRegistrationCheck({
           appRoot,
+          configError: target.configError,
           configured: target.configured,
           cwd,
           id: target.id,

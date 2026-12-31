@@ -66,9 +66,8 @@ export const zodSearchHitSchema = z.object({
 export const zodSearchResultSchema = z.object({
   edges: z.array(zodSearchHitSchema),
   // The search index has its own pagination - a relevance-sorted page walks by
-  // offset, and an ordinary one by row id - so it keeps the numeric cursors it
-  // has always had rather than the opaque keyset cursor `withPagination` mints
-  // for a table.
+  // offset, and an ordinary one by row id - so it uses numeric cursors rather
+  // than the opaque keyset cursor `withPagination` mints for a table.
   pageInfo: zodSearchPageInfo,
   /** The `tags` filter as it was resolved: current slugs, in request order. */
   tags: z.array(zodContentTagSummary).optional(),
@@ -119,4 +118,5 @@ export const zodSearchTimelineQuery = zodPaginationQuery.extend({
 export const zodSearchTimelineUserId = z
   .string()
   .regex(/^\d+$/, "Must be a whole number.")
+  .refine(id => Number(id) <= 2_147_483_647)
   .openapi({ example: "1" });

@@ -399,6 +399,61 @@ const FollowLabel = ({ text }: { text: string }) => {
 const UNFOLLOW_CLASS_NAME =
   "border-destructive/40 bg-destructive/5 text-destructive hover:bg-destructive/10 hover:text-destructive dark:border-destructive/40 dark:bg-destructive/10 dark:hover:bg-destructive/15";
 
+type TogglePending = "follow" | "unfollow" | null;
+
+/**
+ * Whether a resting mouse turns Following into Unfollow. Off after a follow,
+ * until the pointer leaves: the cursor that just followed shouldn't land on
+ * Unfollow.
+ */
+const useUnfollowHover = (beat: FollowBeat) => {
+  const [hovered, setHovered] = React.useState(false);
+  const [armed, setArmed] = React.useState(true);
+
+  return {
+    disarm: () => {
+      setArmed(false);
+    },
+    offersUnfollow: hovered && armed && beat === "idle",
+    pointerProps: {
+      onPointerEnter: (event: React.PointerEvent) => {
+        if (event.pointerType === "mouse") setHovered(true);
+      },
+      onPointerLeave: () => {
+        setHovered(false);
+        // The beat shrinks the button out from under a resting pointer; that
+        // leave isn't the person moving away.
+        if (beat === "idle") setArmed(true);
+      },
+    },
+  };
+};
+
+interface ToggleLook {
+  beat: FollowBeat;
+  following: boolean;
+  unfollowing: boolean;
+}
+
+const glyphOf = (
+  { beat, following, unfollowing }: ToggleLook,
+  pending: TogglePending,
+): "spinner" | FollowShape => {
+  if (beat === "loading" || pending) return "spinner";
+  if (beat === "confirm") return "check";
+  if (unfollowing) return "cross";
+
+  return following ? "check" : "plus";
+};
+
+/** The visible label's message key, or `null` while the beat hides it. */
+const labelKeyOf = ({ beat, following, unfollowing }: ToggleLook) => {
+  if (beat !== "idle") return null;
+  if (unfollowing) return "unfollow";
+
+  return following ? "following" : "follow";
+};
+
 /**
  * Follow's main button. Follow shows a plus; a follow collapses it to a
  * spinner, draws a check, then opens it as Following. A mouse resting on
@@ -428,38 +483,17 @@ export const FollowToggle = ({
   messages?: FollowMessages;
   onToggle: () => void;
   /** The toggle's own request in flight, if any. */
-  pending: "follow" | "unfollow" | null;
+  pending: TogglePending;
   /** Button height: `"sm"` (32px, default) or `"default"` (36px). */
   size?: "default" | "sm";
   variant: "default" | "outline";
 }) => {
   const t = useTranslations(messages);
-  const [hovered, setHovered] = React.useState(false);
-  // Off after a follow, until the pointer leaves: the cursor that just
-  // followed shouldn't land on Unfollow.
-  const [armed, setArmed] = React.useState(true);
-  const unfollowing =
-    hovered &&
-    armed &&
-    beat === "idle" &&
-    (following || pending === "unfollow");
-
-  const glyph =
-    beat === "loading" || pending
-      ? "spinner"
-      : beat === "confirm" || (following && !unfollowing)
-        ? "check"
-        : unfollowing
-          ? "cross"
-          : "plus";
-  const label =
-    beat === "idle"
-      ? unfollowing
-        ? t("unfollow")
-        : following
-          ? t("following")
-          : t("follow")
-      : "";
+  const { disarm, offersUnfollow, pointerProps } = useUnfollowHover(beat);
+  const unfollowing = offersUnfollow && (following || pending === "unfollow");
+  const look = { beat, following, unfollowing };
+  const labelKey = labelKeyOf(look);
+  const label = labelKey ? t(labelKey) : "";
   const busy = beat !== "idle" || pending !== null;
 
   const props = {
@@ -468,21 +502,15 @@ export const FollowToggle = ({
     disabled: disabled && !busy,
     onClick: () => {
       if (busy) return;
-      if (!following) setArmed(false);
+      if (!following) disarm();
       onToggle();
     },
-    onPointerEnter: (event: React.PointerEvent) => {
-      if (event.pointerType === "mouse") setHovered(true);
-    },
-    onPointerLeave: () => {
-      setHovered(false);
-      // The beat shrinks the button out from under a resting pointer; that
-      // leave isn't the person moving away.
-      if (beat === "idle") setArmed(true);
-    },
+    ...pointerProps,
     variant,
   };
-  const glyphNode = <FollowGlyph draw={beat === "confirm"} state={glyph} />;
+  const glyphNode = (
+    <FollowGlyph draw={beat === "confirm"} state={glyphOf(look, pending)} />
+  );
 
   if (iconOnly) {
     return (

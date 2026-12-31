@@ -10,8 +10,7 @@ import { createContentPreviewToken } from "./preview-token";
 import { buildContentPublicRoutes } from "./public-routes";
 
 const PLUGIN_ID = "@vitnode/example";
-// The shape of what an install generates for itself: 32-ish random bytes. See
-// `preview-secret.test.ts` for where that value comes from.
+// The shape of what an install generates for itself: 32-ish random bytes.
 const SECRET = "unit-test-content-preview-secret-0123456789";
 
 const posts = createContentModel(testEditorialPostContentType);
@@ -238,8 +237,11 @@ describe("route registration", () => {
       entry => entry.route.path === "/preview/{token}",
     );
 
-    expect(preview).toBeDefined();
-    expect(preview).not.toHaveProperty("adminStaffPermission");
+    // `createRoute` types `middleware` per route config. The one that is left
+    // names the plugin; a permission would add its guard.
+    const route = preview?.route as undefined | { middleware?: unknown[] };
+
+    expect(route?.middleware).toHaveLength(1);
   });
 
   it("cannot shadow a record whose slug is literally 'preview'", async () => {

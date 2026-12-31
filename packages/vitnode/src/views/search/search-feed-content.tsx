@@ -2,6 +2,7 @@ import {
   ArrowClockwiseIcon,
   ArrowDownIcon,
   MagnifyingGlassMinusIcon,
+  ClockCounterClockwiseIcon,
 } from "@phosphor-icons/react/ssr";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { cn } from "cn";
@@ -14,6 +15,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { EmptyMessage } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { userProfileHref } from "@/components/user-format";
 import { useWindowVirtualList } from "@/hooks/use-window-virtual-list";
@@ -324,36 +326,14 @@ export interface SearchFeedListQuery {
   refetch?: () => Promise<unknown>;
 }
 
-export const SearchFeedList = ({
-  chronological = true,
-  highlight,
-  owner,
-  query: {
-    data,
-    fetchNextPage,
-    hasNextPage,
-    isError,
-    isFetchNextPageError,
-    isFetching,
-    isFetchingNextPage,
-    isLoading,
-    refetch,
-  },
-  variant = "list",
-}: {
-  /** Relevance ranking may revisit a date, so skip the day picker in that order. */
-  chronological?: boolean;
-  highlight?: string;
-  owner?: SearchTimelineOwner;
-  query: SearchFeedListQuery;
-  variant?: SearchFeedVariant;
-}) => {
-  const t = useTranslations("core.search");
-  const tErrors = useTranslations("core.global.errors");
-  const pattern = React.useMemo(
-    () => searchHighlightPattern(searchHighlightWords(highlight)),
-    [highlight],
-  );
+/** Loads the next page as the returned sentinel nears the screen. */
+const useLoadMoreOnScroll = ({
+  fetchNextPage,
+  hasNextPage,
+  isError,
+  isFetching,
+  isFetchingNextPage,
+}: SearchFeedListQuery) => {
   const sentinelRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
@@ -374,58 +354,85 @@ export const SearchFeedList = ({
     return () => observer.disconnect();
   }, [hasNextPage, isFetching, isError, isFetchingNextPage, fetchNextPage]);
 
-  const entries = React.useMemo<SearchTimelineEntry[]>(
-    () => data?.pages.flatMap(page => page.edges) ?? [],
-    [data],
+  return sentinelRef;
+};
+
+const SearchFeedPending = ({ variant }: { variant: SearchFeedVariant }) =>
+  variant === "timeline" ? (
+    <SearchTimelineSkeleton />
+  ) : (
+    <div className="flex flex-col gap-3">
+      {["a", "b", "c"].map(id => (
+        <Skeleton className="h-24 w-full rounded-xl" key={id} />
+      ))}
+    </div>
   );
-  const items =
-    variant === "timeline"
-      ? undefined
-      : entries.filter(
-          (entry): entry is SearchResultItem =>
-            !isSearchTimelineReaction(entry),
-        );
 
-  if (isLoading) {
-    return variant === "timeline" ? (
-      <SearchTimelineSkeleton />
-    ) : (
-      <div className="flex flex-col gap-3">
-        {["a", "b", "c"].map(id => (
-          <Skeleton className="h-24 w-full rounded-xl" key={id} />
-        ))}
-      </div>
-    );
-  }
+const SearchFeedLoadError = ({
+  query: { isFetching, refetch },
+}: {
+  query: SearchFeedListQuery;
+}) => {
+  const t = useTranslations("core.search");
+  const tErrors = useTranslations("core.global.errors");
 
-  // A failed first page must never read as "nothing found".
-  if (isError === true && !data) {
-    return (
-      <LoadErrorEmpty
-        className="border"
-        description={t("load_error.desc")}
-        icon={<MagnifyingGlassMinusIcon aria-hidden="true" weight="duotone" />}
-        retry={
-          refetch && {
-            isLoading: isFetching,
-            label: tErrors("try_again"),
-            onClick: () => void refetch(),
-          }
+  return (
+    <LoadErrorEmpty
+      className="border"
+      description={t("load_error.desc")}
+      icon={<MagnifyingGlassMinusIcon aria-hidden="true" weight="duotone" />}
+      retry={
+        refetch && {
+          isLoading: isFetching,
+          label: tErrors("try_again"),
+          onClick: () => void refetch(),
         }
-        title={t("load_error.title")}
-      />
-    );
-  }
+      }
+      title={t("load_error.title")}
+    />
+  );
+};
 
-  if (!(items ?? entries).length) {
-    return (
-      <p className="text-muted-foreground py-10 text-center text-pretty">
-        {highlight ? t("empty_search", { term: highlight }) : t("empty")}
-      </p>
-    );
-  }
+const SearchFeedEmpty = ({
+  highlight,
+  variant,
+}: {
+  highlight?: string;
+  variant: SearchFeedVariant;
+}) => {
+  const t = useTranslations("core.search");
+  const isTimeline = variant === "timeline" && !highlight;
 
-  const errorAlert = isError && (
+  return (
+    <EmptyMessage
+      illustration={isTimeline ? "timeline" : "search"}
+      icon={
+        isTimeline ? (
+          <ClockCounterClockwiseIcon aria-hidden />
+        ) : (
+          <MagnifyingGlassMinusIcon aria-hidden weight="duotone" />
+        )
+      }
+      description={highlight ? t("empty_search_hint") : t("empty_hint")}
+      size="default"
+      className="border"
+      role="status"
+    >
+      {highlight ? t("empty_search", { term: highlight }) : t("empty")}
+    </EmptyMessage>
+  );
+};
+
+/** A failed refetch or next page, over or under the results already shown. */
+const SearchFeedErrorAlert = ({
+  query: { fetchNextPage, isFetching, isFetchNextPageError, refetch },
+}: {
+  query: SearchFeedListQuery;
+}) => {
+  const t = useTranslations("core.search");
+  const tErrors = useTranslations("core.global.errors");
+
+  return (
     <Alert variant="warning">
       <AlertDescription>{t("load_error.desc")}</AlertDescription>
       {refetch && (
@@ -442,6 +449,51 @@ export const SearchFeedList = ({
       )}
     </Alert>
   );
+};
+
+export const SearchFeedList = ({
+  chronological = true,
+  highlight,
+  owner,
+  query,
+  variant = "list",
+}: {
+  /** Relevance ranking may revisit a date, so skip the day picker in that order. */
+  chronological?: boolean;
+  highlight?: string;
+  owner?: SearchTimelineOwner;
+  query: SearchFeedListQuery;
+  variant?: SearchFeedVariant;
+}) => {
+  const t = useTranslations("core.search");
+  const { data, isError, isFetchNextPageError } = query;
+  const pattern = React.useMemo(
+    () => searchHighlightPattern(searchHighlightWords(highlight)),
+    [highlight],
+  );
+  const sentinelRef = useLoadMoreOnScroll(query);
+  const entries = React.useMemo<SearchTimelineEntry[]>(
+    () => data?.pages.flatMap(page => page.edges) ?? [],
+    [data],
+  );
+  const items =
+    variant === "timeline"
+      ? undefined
+      : entries.filter(
+          (entry): entry is SearchResultItem =>
+            !isSearchTimelineReaction(entry),
+        );
+
+  if (query.isLoading) return <SearchFeedPending variant={variant} />;
+
+  // A failed first page must never read as "nothing found".
+  if (isError === true && !data) return <SearchFeedLoadError query={query} />;
+
+  if (!(items ?? entries).length) {
+    return <SearchFeedEmpty highlight={highlight} variant={variant} />;
+  }
+
+  const errorAlert = isError && <SearchFeedErrorAlert query={query} />;
 
   return (
     <SearchHighlightContext value={pattern}>
@@ -458,11 +510,11 @@ export const SearchFeedList = ({
         )}
         <div ref={sentinelRef} />
         {isFetchNextPageError && errorAlert}
-        {hasNextPage && (
+        {query.hasNextPage && (
           <Button
             className="mx-auto"
-            isLoading={isFetchingNextPage}
-            onClick={() => void fetchNextPage()}
+            isLoading={query.isFetchingNextPage}
+            onClick={() => void query.fetchNextPage()}
             variant="outline"
           >
             <ArrowDownIcon aria-hidden />

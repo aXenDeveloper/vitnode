@@ -115,12 +115,14 @@ describe("pushServiceWorker", () => {
     expect(sw.opened).toEqual([]);
   });
 
-  it("serves a script that runs on its own", () => {
+  it("serves a script that runs on its own", async () => {
     const sw = createScope();
     const source = buildPushServiceWorkerSource({ icon: "/icon.png" });
 
     runInNewContext(source, { self: sw.scope, URL });
 
     expect(source.startsWith('"use strict";')).toBe(true);
+    await sw.dispatch("notificationclick", click("/topic/1"));
+    expect(sw.opened).toEqual([`${ORIGIN}/topic/1`]);
   });
 });

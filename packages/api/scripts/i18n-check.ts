@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join, relative } from "node:path";
 
 import type { Ui } from "./cli/ui/ui.js";
@@ -11,25 +11,14 @@ import {
   listAppLocaleFiles,
   loadI18nConfig,
   packageLocaleRoots,
+  readJsonTree,
 } from "./i18n-shared.js";
 import { findRepoRoot } from "./shared/file-utils.js";
 
 const MAX_LISTED_KEYS = 8;
 
-const readKeys = (
-  filePath: string,
-  onError: (message: string) => void,
-): null | string[] => {
-  if (!existsSync(filePath)) return null;
-
-  try {
-    return flattenKeys(JSON.parse(readFileSync(filePath, "utf-8")));
-  } catch (error) {
-    onError(`  Could not parse ${filePath}: ${String(error)}`);
-
-    return [];
-  }
-};
+const readKeys = (filePath: string): null | string[] =>
+  existsSync(filePath) ? flattenKeys(readJsonTree(filePath)) : null;
 
 /**
  * `vitnode i18n check` - which translations are missing, unknown or never
@@ -62,13 +51,19 @@ export const i18nCheck = async ({
   // The app's message loaders live in the server-only config, because the
   // shared one is browser-safe. Read from both, so an installation still on
   // the old shape - loaders inside `i18n.messages` - is measured correctly.
-  const [
-    { config, scope, defaultLocale, packageIds: getPackageIds },
-    serverConfig,
-  ] = await Promise.all([
-    loadI18nConfig(cwd),
-    getConfig({ baseDir: cwd, optional: true, type: "server.config" }),
-  ]);
+  const {
+    config,
+    scope,
+    defaultLocale,
+    packageIds: getPackageIds,
+  } = await loadI18nConfig(cwd);
+  // After `loadI18nConfig`, which writes the registries this config imports.
+  // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
+  const serverConfig = await getConfig({
+    baseDir: cwd,
+    optional: true,
+    type: "server.config",
+  });
   const declared = (config.i18n?.locales ?? []).map(locale => locale.code);
   const appMessages = serverConfig?.messages ?? config.i18n?.messages ?? {};
   const packageIds = getPackageIds();
@@ -107,9 +102,7 @@ export const i18nCheck = async ({
       const paths = roots.map(dir => join(dir, `${locale}.json`));
       const override = overrides.get(`${pluginId}/${locale}`);
       if (override) paths.push(override);
-      const trees = paths
-        .map(path => readKeys(path, message => say(red(message))))
-        .filter(keys => keys !== null);
+      const trees = paths.map(readKeys).filter(keys => keys !== null);
       return trees.length ? new Set(trees.flat()) : null;
     };
     const baseKeys = keysFor(defaultLocale);
@@ -230,7 +223,6 @@ export const i18nCheck = async ({
 
   const summary = `${problems} issue(s)${errors > 0 ? `, ${errors} error(s)` : ""}, ${missingTotal} untranslated key(s).`;
 
-  // Missing/unloadable files always fail; key-level gaps only fail under --ci.
   if (errors > 0 || ci) {
     throw new ValidationError(summary, {
       hint:

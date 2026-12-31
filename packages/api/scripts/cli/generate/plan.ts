@@ -177,8 +177,8 @@ export const applyPlan = (
       const target = join(root, change.path);
       ensureDir(dirname(target));
       const temp = `${target}.vitnode-${stamp}.tmp`;
-      writeFileSync(temp, change.after, "utf8");
       staged.push({ target, temp });
+      writeFileSync(temp, change.after, "utf8");
     }
 
     for (const [index, { target, temp }] of staged.entries()) {

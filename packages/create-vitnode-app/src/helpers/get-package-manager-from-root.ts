@@ -11,7 +11,7 @@ export const getPackageManagerFromRoot = (rootPath: string): string => {
     );
 
     if (packageJson.packageManager) {
-      // Extract package manager name from "pnpm@10.18.3" -> "pnpm"
+      // "pnpm@10.18.3" -> "pnpm"
       return packageJson.packageManager.split("@")[0];
     }
 

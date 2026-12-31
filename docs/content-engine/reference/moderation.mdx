@@ -17,7 +17,7 @@ visibility: true,
 
 It adds:
 
-- the nullable `hiddenAt` and `hiddenBy` columns
+- the nullable `hiddenAt`, `hiddenBy` and `hiddenReason` columns
 - the `can_hide` permission
 - the `POST /{id}/hide` and `POST /{id}/unhide` staff routes
 - a **Visibility** filter in the AdminCP list
@@ -31,8 +31,8 @@ publicApi: { path: "blog", fields: ["id", "title", "friendlyUrl", "content"] },
 reports: true,
 ```
 
-- It registers a report target and adds `can_view_reports` and `can_manage_reports` to the moderator catalog. With `visibility`, it also adds `can_view_hidden` and `can_hide`.
-- Pass `{ titleField, snapshotFields }` instead of `true` to choose what the report's snapshot keeps.
+- It registers a report target and adds `can_view_reports`, `can_manage_reports`, `can_edit_notes`, `can_delete_notes` and `can_warn` to the moderator catalog. With `visibility`, it also adds `can_view_hidden` and `can_hide`.
+- Pass `{ titleField, snapshotFields }` instead of `true` to choose what the report's snapshot keeps, and `selfReport: true` to let authors report their own records.
 - Render the public button with `ReportButton` and `contentTarget(manifest.id, definition, record.id)`.
 
 ## `thread`

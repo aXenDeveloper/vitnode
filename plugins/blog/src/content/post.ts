@@ -63,17 +63,12 @@ export const blogPostContentType = defineContentType({
     categoryId: field.relation({
       min: 1,
       multiple: true,
-      // Postgres itself refuses to delete a category that still has articles,
-      // which is what the plugin's own delete route was trying to be careful
-      // about with a `SELECT` first.
       onDelete: "restrict",
       target: () => blogCategoryContentType,
     }),
 
     authorId: field.user({ min: 1, multiple: true, ordered: true }),
 
-    // Localized: exactly the three variables the plugin kept in
-    // `core_languages_words`.
     title: field.text({
       localized: true,
       required: true,
@@ -180,8 +175,8 @@ export const blogPostContentType = defineContentType({
     // never becomes one: `orderableFields` is untouched, and a list sorted by a
     // per-language value would reshuffle itself per reader.
     titleField: "title",
-    // The page-mode reference. Both actions, so a create hands straight over to
-    // the article's own edit page.
+    // Both actions, so a create hands straight over to the article's own edit
+    // page.
     create: { mode: "page" },
     edit: { mode: "page" },
     list: {

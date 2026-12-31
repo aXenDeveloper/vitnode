@@ -58,9 +58,9 @@ import {
 ```
 
 Every `LightboxImage` inside a `LightboxGroup` opens the same viewer. Images can
-sit anywhere inside the group, including nested components. They page in their
-on-screen order, not mount order, so a grid that reorders on narrow screens
-pages in the order the reader sees.
+sit anywhere inside the group, including nested components. They page in the
+order of the page's HTML, not in mount order. Reordering them with CSS doesn't
+change it.
 
 A `LightboxImage` outside any group is a gallery of one, which is what
 `ImageZoom` uses. [Rich text](/docs/content-engine/rich-text) puts each
@@ -78,7 +78,7 @@ document's images in one gallery.
 
 The arrow buttons show from the `sm` breakpoint up; on phones, swiping replaces
 them. The previous button hides on the first image and the next button on the
-last. A counter such as "2 / 4" shows in the top bar when the group has more
+last. A counter such as "2 of 4" shows in the top bar when the group has more
 than one image.
 
 A click on the image closes the viewer at once. A tap waits a moment first, so

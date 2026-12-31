@@ -73,7 +73,6 @@ Content filed with a `field.container()` into the collection, and records under 
 | `CONTENT_ACCESS_ACTIONS`              | Every action, in the order above      |
 | `CONTENT_ACCESS_MODES`                | `everyone`, `members`, `roles`        |
 | `CONTENT_ACCESS_PREREQUISITES`        | The action each action needs          |
-| `CONTENT_ACCESS_MAX_ROLES`            | `100`                                 |
 | `CONTENT_ACCESS_REQUIRED_CODE`        | `"CONTENT_ACCESS_REQUIRED"`           |
 
 ## `createContentAccess`
@@ -261,6 +260,11 @@ interface StoragePrivateStore {
   upload: (args: StorageUploadArgs) => Promise<{ key: string }>;
   read: (key: string) => Promise<null | { body: ReadableStream<Uint8Array>; size?: number }>;
   delete: (key: string) => Promise<void>;
+  /** Optional: finds objects an interrupted upload left behind. */
+  list?: (args: { cursor?: string; limit: number; prefix: string }) => Promise<{
+    cursor: null | string;
+    objects: { key: string; modifiedAt?: Date; size?: number }[];
+  }>;
 }
 ```
 

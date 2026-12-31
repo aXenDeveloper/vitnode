@@ -1,4 +1,8 @@
-import { FloppyDiskIcon, HourglassIcon } from "@phosphor-icons/react/ssr";
+import {
+  MagnifyingGlassMinusIcon,
+  FloppyDiskIcon,
+  HourglassIcon,
+} from "@phosphor-icons/react/ssr";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import React from "react";
@@ -14,6 +18,7 @@ import { resolveRoleName } from "@/components/role-name";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DialogClose, DialogFooter, useDialog } from "@/components/ui/dialog";
+import { EmptyMessage } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -119,6 +124,58 @@ const RoleNote = ({ children }: { children: React.ReactNode }) => (
   </span>
 );
 
+/** The scrolling list under its Role, Primary and Secondary headings. */
+const RoleList = ({
+  children,
+  isBusy,
+  onPrimaryChange,
+  primaryId,
+}: {
+  children: React.ReactNode;
+  isBusy: boolean;
+  onPrimaryChange: (value: unknown) => void;
+  primaryId: number;
+}) => {
+  const t = useTranslations("admin.role_automation.roles_dialog");
+
+  return (
+    <RadioGroup
+      aria-busy={isBusy}
+      aria-label={t("primary")}
+      className="-mx-3 flex h-72 w-auto flex-col gap-0 overflow-y-auto overscroll-contain sm:h-96"
+      onValueChange={onPrimaryChange}
+      value={String(primaryId)}
+    >
+      <div
+        aria-hidden="true"
+        className="bg-popover text-muted-foreground sticky top-0 z-10 flex shrink-0 items-center border-b py-2 text-xs font-medium"
+      >
+        <span className="flex-1 ps-3">{t("role")}</span>
+        <span className="w-16 text-center sm:w-18">{t("primary")}</span>
+        <span className="w-16 text-center sm:w-18">{t("secondary")}</span>
+      </div>
+      <ul className="flex flex-col pt-1">{children}</ul>
+    </RadioGroup>
+  );
+};
+
+/** The end date in short, with the year only when it isn't this one. */
+const useFormatUntil = () => {
+  const format = useFormatter();
+
+  return (expiresAt: Date | null | string | undefined) => {
+    if (!expiresAt) return null;
+    const date = new Date(expiresAt);
+
+    return format.dateTime(date, {
+      day: "numeric",
+      month: "short",
+      year:
+        date.getFullYear() === new Date().getFullYear() ? undefined : "numeric",
+    });
+  };
+};
+
 /** The roles to list for a search: those the member holds first, then the rest. */
 const useRoleRows = ({
   draft,
@@ -147,17 +204,15 @@ const useRoleRows = ({
   });
 
   const needle = query.trim().toLowerCase();
-  const isInitial = (role: UserRoleRef) =>
-    role.id === initial.primaryId || initial.secondaryIds.includes(role.id);
+  const initialIds = new Set([initial.primaryId, ...initial.secondaryIds]);
+  const draftIds = new Set([draft.primaryId, ...draft.secondaryIds]);
+  const isInitial = (role: UserRoleRef) => initialIds.has(role.id);
   const isOption = (role: UserRoleRef) =>
     options?.some(option => option.id === role.id) ?? false;
   // Roles held when the dialog opened stay on top, so a row never jumps away
   // from the pointer; ones picked from an earlier search follow.
   const held = [...knownRoles.values()].filter(
-    role =>
-      isInitial(role) ||
-      role.id === draft.primaryId ||
-      draft.secondaryIds.includes(role.id),
+    role => isInitial(role) || draftIds.has(role.id),
   );
   const rows = options && [
     ...held.filter(
@@ -217,7 +272,7 @@ const UserRolesForm = ({
   const tError = useTranslations("core.global.errors");
   const tGlobal = useTranslations("core.global");
   const locale = useLocale();
-  const format = useFormatter();
+  const formatUntil = useFormatUntil();
   const { setIsDirty, setOpen } = useDialog();
   const [isPending, startTransition] = React.useTransition();
 
@@ -241,17 +296,6 @@ const UserRolesForm = ({
   const [openRemoving, setRemoving] = React.useState<null | number>(null);
   const removing = useLastPresent(openRemoving);
 
-  const formatUntil = (expiresAt: Date | null | string | undefined) => {
-    if (!expiresAt) return null;
-    const date = new Date(expiresAt);
-
-    return format.dateTime(date, {
-      day: "numeric",
-      month: "short",
-      year:
-        date.getFullYear() === new Date().getFullYear() ? undefined : "numeric",
-    });
-  };
   const untilOf = (roleId: number): null | string | undefined => {
     const temporary = temporaryRoles.find(role => role.roleId === roleId);
     if (temporary) return formatUntil(temporary.expiresAt);
@@ -291,6 +335,7 @@ const UserRolesForm = ({
     });
   };
 
+  const secondaryIds = new Set(draft.secondaryIds);
   const replacesTemporary =
     hasTemporaryPrimary && draft.primaryId !== initial.primaryId;
   const waits = replacesTemporary && draft.waits === true;
@@ -313,7 +358,7 @@ const UserRolesForm = ({
     }
     const isHeld =
       roleId === draft.primaryId ||
-      draft.secondaryIds.includes(roleId) ||
+      secondaryIds.has(roleId) ||
       (waits && roleId === initial.primaryId);
     const until = untilOf(roleId);
     if (!isHeld || until === undefined) return null;
@@ -386,11 +431,9 @@ const UserRolesForm = ({
           type="search"
           value={query}
         />
-        <RadioGroup
-          aria-busy={isFetching}
-          aria-label={t("primary")}
-          className="-mx-3 flex h-72 w-auto flex-col gap-0 overflow-y-auto overscroll-contain sm:h-96"
-          onValueChange={value => {
+        <RoleList
+          isBusy={isFetching}
+          onPrimaryChange={value => {
             const role = rows?.find(
               ({ id: roleId }) => String(roleId) === value,
             );
@@ -398,67 +441,63 @@ const UserRolesForm = ({
             remember(role);
             makePrimary(role.id);
           }}
-          value={String(draft.primaryId)}
+          primaryId={draft.primaryId}
         >
-          <div
-            aria-hidden="true"
-            className="bg-popover text-muted-foreground sticky top-0 z-10 flex shrink-0 items-center border-b py-2 text-xs font-medium"
-          >
-            <span className="flex-1 ps-3">{t("role")}</span>
-            <span className="w-16 text-center sm:w-18">{t("primary")}</span>
-            <span className="w-16 text-center sm:w-18">{t("secondary")}</span>
-          </div>
-          <ul className="flex flex-col pt-1">
-            {rows?.map(role => {
-              const isSecondary = draft.secondaryIds.includes(role.id);
-              const isTemporary = untilOf(role.id) !== undefined;
+          {rows?.map(role => {
+            const isSecondary = secondaryIds.has(role.id);
+            const isTemporary = untilOf(role.id) !== undefined;
 
-              return (
-                <RoleRow
-                  blockedPrimary={
-                    isSecondary && isTemporary && role.id !== initial.primaryId
-                      ? t("make_primary_blocked")
-                      : undefined
+            return (
+              <RoleRow
+                blockedPrimary={
+                  isSecondary && isTemporary && role.id !== initial.primaryId
+                    ? t("make_primary_blocked")
+                    : undefined
+                }
+                hideSecondary={
+                  role.id === draft.primaryId ||
+                  (waits && role.id === initial.primaryId)
+                }
+                isSecondary={isSecondary}
+                key={role.id}
+                name={resolveRoleName(role, locale)}
+                note={noteOf(role.id)}
+                onSecondaryChange={() => {
+                  if (!isSecondary) {
+                    remember(role);
+                    update({
+                      ...draft,
+                      secondaryIds: [...draft.secondaryIds, role.id],
+                    });
+                  } else if (isTemporary) {
+                    setRemoving(role.id);
+                  } else {
+                    remove(role.id);
                   }
-                  hideSecondary={
-                    role.id === draft.primaryId ||
-                    (waits && role.id === initial.primaryId)
-                  }
-                  isSecondary={isSecondary}
-                  key={role.id}
-                  name={resolveRoleName(role, locale)}
-                  note={noteOf(role.id)}
-                  onSecondaryChange={() => {
-                    if (!isSecondary) {
-                      remember(role);
-                      update({
-                        ...draft,
-                        secondaryIds: [...draft.secondaryIds, role.id],
-                      });
-                    } else if (isTemporary) {
-                      setRemoving(role.id);
-                    } else {
-                      remove(role.id);
-                    }
-                  }}
-                  role={role}
-                />
-              );
-            }) ??
-              (hasFailed ? (
-                <li>
-                  <OptionsError onRetry={onRetry} />
-                </li>
-              ) : (
-                <RowsSkeleton />
-              ))}
-            {rows?.length === 0 ? (
-              <li className="text-muted-foreground flex min-h-24 items-center justify-center text-sm">
-                {t("no_results")}
+                }}
+                role={role}
+              />
+            );
+          }) ??
+            (hasFailed ? (
+              <li>
+                <OptionsError onRetry={onRetry} />
               </li>
-            ) : null}
-          </ul>
-        </RadioGroup>
+            ) : (
+              <RowsSkeleton />
+            ))}
+          {rows?.length === 0 ? (
+            <li>
+              <EmptyMessage
+                illustration="search"
+                role="status"
+                icon={<MagnifyingGlassMinusIcon aria-hidden weight="duotone" />}
+              >
+                {t("no_results")}
+              </EmptyMessage>
+            </li>
+          ) : null}
+        </RoleList>
 
         <DialogFooter>
           <DialogClose

@@ -74,6 +74,14 @@ const StatusTabs = ({ status }: { status: ModcpApprovalStatus }) => {
                 )}
                 href={next ? `?${next}` : "?"}
                 onClick={event => {
+                  if (
+                    event.metaKey ||
+                    event.ctrlKey ||
+                    event.shiftKey ||
+                    event.altKey
+                  ) {
+                    return;
+                  }
                   event.preventDefault();
                   navigate(next);
                 }}
@@ -230,7 +238,7 @@ const Queue = ({ filter }: { filter: ModcpApprovalsFilter }) => {
       {data.items.length === 0 ? (
         <Empty className="py-12">
           <EmptyHeader>
-            <EmptyMedia variant="icon">
+            <EmptyMedia variant="icon" illustration="approvals">
               <ClipboardTextIcon aria-hidden weight="duotone" />
             </EmptyMedia>
             <EmptyTitle>

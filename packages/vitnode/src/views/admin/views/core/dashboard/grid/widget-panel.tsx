@@ -9,6 +9,7 @@ import {
   Empty,
   EmptyDescription,
   EmptyHeader,
+  EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
 import {
@@ -164,8 +165,11 @@ export const WidgetPanel = ({
             <SidebarContent className="gap-3 overflow-y-auto overscroll-contain px-3 pb-3">
               {!query.trim() && layouts}
               {widgets.length === 0 ? (
-                <Empty className="p-6">
+                <Empty size="sm" className="p-6">
                   <EmptyHeader>
+                    <EmptyMedia variant="icon" illustration="dashboard">
+                      <SquaresFourIcon aria-hidden weight="duotone" />
+                    </EmptyMedia>
                     <EmptyTitle className="text-sm">
                       {t("panel.empty_title")}
                     </EmptyTitle>
@@ -175,8 +179,11 @@ export const WidgetPanel = ({
                   </EmptyHeader>
                 </Empty>
               ) : groups.length === 0 ? (
-                <Empty className="p-6">
+                <Empty size="sm" className="p-6">
                   <EmptyHeader>
+                    <EmptyMedia variant="icon" illustration="search">
+                      <SquaresFourIcon aria-hidden weight="duotone" />
+                    </EmptyMedia>
                     <EmptyTitle className="text-sm">
                       {t("panel.no_results_title")}
                     </EmptyTitle>

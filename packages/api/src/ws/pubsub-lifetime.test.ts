@@ -32,7 +32,7 @@ const fakeClient = () => {
 };
 
 describe("without Redis configured", () => {
-  it("is off, and single-process delivery still works", () => {
+  it("is off", () => {
     expect(isRealtimePubSubEnabled()).toBe(false);
   });
 

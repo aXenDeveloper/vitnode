@@ -37,9 +37,9 @@ describe("CONFIG.api", () => {
   });
 
   it("works on a hostname nobody could have configured", () => {
-    // A preview deployment: the URL is generated per branch, so the old
-    // `http://localhost:3000` default pointed every visitor's browser at their
-    // own machine.
+    // A preview deployment: the URL is generated per branch, so a
+    // `http://localhost:3000` default would point every visitor's browser at
+    // their own machine.
     vi.stubEnv("VITNODE_API_URL", undefined);
 
     expect(
@@ -74,6 +74,7 @@ describe("CONFIG.api", () => {
     // Node: the API server, a script, a build. Nothing to read, so the
     // configured value - or its default - is all there is.
     vi.stubEnv("VITNODE_API_URL", undefined);
+    vi.stubEnv("VITNODE_WEB_URL", undefined);
 
     expect(inBrowserAt(undefined, () => CONFIG.api.origin)).toBe(
       "http://localhost:3000",
@@ -84,6 +85,7 @@ describe("CONFIG.api", () => {
     // A sandboxed iframe reports the string `"null"`, which `new URL()` would
     // reject - and a throw here takes the whole render with it.
     vi.stubEnv("VITNODE_API_URL", undefined);
+    vi.stubEnv("VITNODE_WEB_URL", undefined);
 
     expect(inBrowserAt("null", () => CONFIG.api.origin)).toBe(
       "http://localhost:3000",

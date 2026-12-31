@@ -26,16 +26,16 @@ export const legalSlug = (value: string) =>
 /** A legal text's headings with unique, readable ids ("your-account", "your-account-2"). */
 export const legalOutline = (body: unknown): LegalOutline => {
   const ids = new WeakMap<RichTextNode, string>();
-  const used = new Map<string, number>();
+  const used = new Set<string>();
   const headings: TableOfContentsHeading[] = [];
 
   const visit = (node: RichTextNode) => {
     if (node.type === "heading") {
       const title = richTextToPlainText(node);
       const base = legalSlug(title) || "section";
-      const count = (used.get(base) ?? 0) + 1;
-      used.set(base, count);
-      const id = count === 1 ? base : `${base}-${count}`;
+      let id = base;
+      for (let copy = 2; used.has(id); copy += 1) id = `${base}-${copy}`;
+      used.add(id);
       ids.set(node, id);
       const level = node.attrs?.level === 3 ? 3 : 2;
       if (title && Number(node.attrs?.level ?? 2) <= 3) {

@@ -53,7 +53,7 @@ Cookie: vitnode_auth=<session>
 | `canComment` | The access rules allow a reply, and the record (or a reply's thread root) is not [closed](/docs/content-engine/close), unless the visitor is a moderator with `can_comment_closed` | Follows the access rules |
 | `canCreate` | The access rules let the visitor start another top-level record where this one is filed. Independent of `canEdit`, and it does not cover signing in, publishing rules or approval | Follows the access rules |
 | `canDelete` | `POST /{id}/delete` would accept the visitor: a moderator with `can_delete`, or the author when a role allows deleting own content | `false` |
-| `canEdit` | `GET /{id}/edit` and `PATCH /{id}` would accept the visitor: a moderator with `can_edit` in the record's container, or the owner while the record is not hidden, `update.own` is on and the container's `authorEdit` policy allows it | `false` |
+| `canEdit` | `GET /{id}/edit` and `PATCH /{id}` would accept the visitor: a moderator with `can_edit` in the record's container, or the owner while the record is not hidden, `update.own` is on, a role has **Allow editing own content** with its **Time to edit** still open, and the container's `authorEdit` policy allows it | `false` |
 | `canHide` | The type has `visibility`, the record is published, and `POST /{id}/hide` (or `/unhide`) would accept the visitor: a moderator with `can_hide`, or the author when a role allows hiding own content. Authors unhide only what they hid, and nothing of their own while a [restriction](/docs/dev/moderation/restrictions) keeps them from posting | `false` |
 | `canMove` | The type has `move` and `publicWrite`, and `POST /{id}/move` would accept the visitor for some destination: a moderator with `can_move` where the record is, or staff with the AdminCP `can_move`. `false` for their own record while a restriction keeps them from posting. See [Move content](/docs/content-engine/move-content) | `false` |
 | `canReact` | The type has `reactions`, the record is public, and the visitor did not write it, unless a role allows reacting to own content | `true`; reacting asks them to sign in |
@@ -93,9 +93,9 @@ The hook runs in the browser, after the session is known, so shared cached HTML 
 
 The hook drops duplicate ids and sends the rest in batches of 50, at most three requests at a time. Each batch is its own query, cut from `ids` in the order given and sorted inside:
 
-- A thread with 120 comments on screen makes three requests instead of one refused one.
+- A page that opens with 120 comments makes three requests instead of one refused one.
 - **Load more** that appends ids keeps every earlier batch, and its cached answer, untouched.
-- The same records in the same order always produce the same query keys.
+- Appended ids get batches of their own, even when the last batch was not full.
 
 Hide a button while its record's flags are unknown, rather than showing a page-wide spinner. A failed batch hides only its own buttons.
 

@@ -31,8 +31,8 @@ still handles search, filters, pagination and the empty state.
   there.
 - **Row features still work.** The checkbox, the expand chevron and the drag
   handle sit in front of your layout, and `rowOpens` makes the whole row
-  clickable. A click on a button, link or switch inside your layout does not
-  trigger `rowOpens`.
+  clickable unless you also pass `bulkActions`. A click on a button, link or
+  switch inside your layout does not trigger `rowOpens`.
 - **No outer padding.** The cell already has the row's padding.
 
 <Callout type="info" title="Sorting needs a column header">

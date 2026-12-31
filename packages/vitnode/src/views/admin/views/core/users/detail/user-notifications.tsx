@@ -1,4 +1,4 @@
-import { BellSlashIcon } from "@phosphor-icons/react/ssr";
+import { BellIcon, BellSlashIcon } from "@phosphor-icons/react/ssr";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React from "react";
 import { toast } from "sonner";
@@ -7,6 +7,7 @@ import { useTranslations } from "use-intl";
 import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope";
 import type { NotificationPreferenceTypeView } from "@/views/notifications/notifications-query";
 
+import { EmptyMessage } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LoadErrorEmpty } from "@/views/error/load-error";
 import { NotificationTypeItem } from "@/views/notifications/settings/type-item";
@@ -65,8 +66,6 @@ export const UserNotificationsPanel = ({
   const [openId, setOpenId] = React.useState<null | string>(null);
 
   const save = async (typeId: string, patch: AdminUserNotificationPatch) => {
-    const previous =
-      queryClient.getQueryData<NotificationPreferenceTypeView[]>(queryKey);
     queryClient.setQueryData<NotificationPreferenceTypeView[]>(
       queryKey,
       current =>
@@ -82,16 +81,15 @@ export const UserNotificationsPanel = ({
     });
 
     if ("error" in result) {
-      queryClient.setQueryData(queryKey, previous);
       showFailure();
-
-      return;
+    } else {
+      toast.success(t("saved"), {
+        description: t("savedDesc", { name: user.name }),
+      });
     }
-
-    queryClient.setQueryData(queryKey, result.data);
-    toast.success(t("saved"), {
-      description: t("savedDesc", { name: user.name }),
-    });
+    // Two quick changes can be answered out of order, so neither answer is
+    // kept: the last save to finish reads what is stored.
+    await queryClient.invalidateQueries({ queryKey });
   };
 
   if (isPending) {
@@ -131,7 +129,12 @@ export const UserNotificationsPanel = ({
         ) : null}
       </p>
       {groups.length === 0 ? (
-        <p className="text-muted-foreground text-sm">{t("empty")}</p>
+        <EmptyMessage
+          illustration="notifications"
+          icon={<BellIcon aria-hidden weight="duotone" />}
+        >
+          {t("empty")}
+        </EmptyMessage>
       ) : (
         <ul className="bg-card ring-foreground/10 overflow-hidden rounded-md shadow-xs ring-1">
           {groups.map(group => (

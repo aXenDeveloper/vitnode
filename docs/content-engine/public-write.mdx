@@ -32,7 +32,8 @@ This page continues the article from [Content page](/docs/content-engine/public-
 | Who | Staff with the content type's admin permissions | Any signed-in member creates; the owner or a moderator edits |
 | Session | AdminCP session | The member's session on the site |
 | Fields | Every field | Only the fields listed in `publicWrite` |
-| Publish, hide, delete | Yes | No. The server decides the status, and there is no public delete |
+| Publish | Yes | No. The server decides the status |
+| Hide, delete | Yes | Moderators, and authors whose role allows it. Hiding needs `visibility` |
 | Routes | `/api/newsroom/admin/content/article` | `/api/newsroom/content/news` |
 
 <Steps>
@@ -83,7 +84,7 @@ Edit `src/content/article.ts`. Add an `author` field, `editorial` and `publicWri
 
 ### Migrate
 
-Run this from the workspace root while `pnpm dev` is running, or after `pnpm build:plugins`:
+Run this from the workspace root while `bun run dev` is running, or after `bun run build:plugins`:
 
 <Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Migrate the database">
 
@@ -154,7 +155,7 @@ Creating needs a signed-in member. The server takes the owner from the session a
 
 | Who | May edit when |
 | --- | --- |
-| The owner | `update.own` is `true` (the default) and the record is not [hidden](/docs/content-engine/content-visibility). `update.own: false` leaves editing to moderators |
+| The owner | `update.own` is `true` (the default), the record is not [hidden](/docs/content-engine/content-visibility) and one of their roles has **Allow editing own content** (on by default) with its **Time to edit** still open. `update.own: false` leaves editing to moderators |
 | A moderator | They hold the content type's `can_edit` moderator permission. Grant it in **AdminCP → Staff → Moderators**: add a role or member, choose **Restricted**, and turn on **Edit articles** under Newsroom. Root roles and **Unrestricted** entries hold every moderator permission |
 
 The admin `can_edit` permission only opens the AdminCP routes. An AdminCP session adds no powers on the public site, so moderators use the same forms as members. [Permissions](/docs/content-engine/public-permissions) shows how a page asks who may edit.
@@ -198,12 +199,13 @@ Public writes trigger the same effects as AdminCP writes, so nothing new needs w
 
 ## Containers
 
-For a content type filed in [containers](/docs/content-engine/containers), such as discussions in forum boards, list the `field.container()` in `create.fields` so members pick one. It cannot be in `update.fields`, so moving a record stays a staff edit. The server resolves the container inside the write's transaction and refuses a missing or foreign one with a `400` on that field.
+For a content type filed in [containers](/docs/content-engine/containers), such as discussions in forum boards, list the `field.container()` in `create.fields` so members pick one. It cannot be in `update.fields`, so members can't move a record later. Staff can, and moderators with [`move`](/docs/content-engine/move-content). The server resolves the container inside the write's transaction and refuses a missing or foreign one with a `400` on that field.
 
 The server, never the payload, decides whether a new record starts as a draft:
 
 | Setup | New record |
 | --- | --- |
 | No container policies, `create.status: "published"` | Live at once |
+| As above, but a [word filter](/docs/dev/moderation/word-filter) or a [restriction](/docs/dev/moderation/restrictions) sends it to a moderator | `status: "draft"` with a pending `approval` |
 | No container policies, `create.status: "draft"` | A plain draft: `status: "draft"`, `approval: null`, and no moderator is asked to review it |
 | The container collection has [publishing policies](/docs/content-engine/container-policies) | The container decides who may create, whether new records and edits wait for a moderator, and how long the owner may edit. A record that waits answers `status: "draft"` with a pending `approval`, see [Approvals](/docs/content-engine/approvals) |

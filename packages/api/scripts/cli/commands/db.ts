@@ -196,6 +196,8 @@ export const runDbMigrateCommand = async (
   const { services } = servicesFor(context, create);
   const config = await services.drizzleConfig();
   const local = await services.readLocalMigrations(config.migrationsFolder);
+  // After the reads that can fail, so a failure leaves no connection open.
+  // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
   const handle = await connect(ui, services, config);
 
   try {

@@ -10,7 +10,7 @@ import { invalidateSessionCacheForUser } from "@/models/session-revoke";
 import { json } from "@/modules/openapi";
 
 import { assertCanEditAdminTarget } from "../lib/assert-edit-user-permission";
-import { userNotFoundResponse } from "../lib/target-user";
+import { parseEntityId, userNotFoundResponse } from "../lib/target-user";
 
 export const verifyEmailUserAdminRoute = buildRoute({
   adminStaffPermission: coreStaffPermissions.admin.users.canEdit,
@@ -39,8 +39,8 @@ export const verifyEmailUserAdminRoute = buildRoute({
   },
   handler: async c => {
     const { id } = c.req.valid("param");
-    const userId = Number(id);
-    if (!Number.isInteger(userId)) {
+    const userId = parseEntityId(id);
+    if (userId === null) {
       return c.json({ error: "User not found" }, 404);
     }
 

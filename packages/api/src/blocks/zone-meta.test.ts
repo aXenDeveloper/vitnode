@@ -310,7 +310,7 @@ describe("the bounds a zone is edited under", () => {
     expect(resolved(NONE).min).toBeUndefined();
   });
 
-  it("keeps the looser of the two mins, because a call site may only tighten", () => {
+  it("keeps the tighter of the two mins, because a call site may only tighten", () => {
     expect(
       resolved({ max: undefined, min: 2 }, { max: undefined, min: 0 }).min,
     ).toBe(2);

@@ -18,7 +18,7 @@ Each task run does one bounded step and queues the next:
 | **Send** | Claims up to 50 due deliveries (`FOR UPDATE SKIP LOCKED`, so overlapping workers never share a row), checks each member again, renders the email in their language and hands it to the adapter |
 | **Settle** | Marks the campaign done once no delivery is open, or queues a run for the next due retry |
 
-Every step is idempotent and resumes from the rows, so a crash or duplicated run sends nothing twice from VitNode's side. Each delivery passes the provider the idempotency key `vitnode-legal-<versionId>-<userId>`. Providers that honour keys, such as Resend, drop duplicates. SMTP ignores them, so a worker that crashes after the provider accepted a message can resend it once its 10-minute claim expires.
+Every step is idempotent and resumes from the rows, so a crash or duplicated run sends nothing twice from VitNode's side. Each delivery passes the provider the idempotency key `vitnode-legal-<versionId>-<userId>-<deliveryId>`. Providers that honour keys, such as Resend, drop duplicates. SMTP ignores them, so a worker that crashes after the provider accepted a message can resend it once its 10-minute claim expires.
 
 | Outcome    | When                                                                                     |
 | :--------- | :--------------------------------------------------------------------------------------- |
@@ -66,7 +66,7 @@ Members with a pending acceptance can still export their data, delete their acco
 
 ## Upgrade an existing site
 
-The migration adds tables and seeds one control row per document, with no acceptances, so nothing changes for members until staff announce the first version.
+The migration only adds empty tables, so nothing changes for members until staff announce the first version.
 
 - The first Terms version always requires acceptance. Once it takes effect, every existing member must accept it on their next member page visit, and their writes are refused until they do. Pick an effective date and tell your community first.
 - The Privacy Policy notification goes only to members who joined before that version was announced. New members see the current policy at sign-up.

@@ -15,7 +15,6 @@ import {
 } from "@/database/notifications";
 import { core_roles } from "@/database/roles";
 import { core_users } from "@/database/users";
-import { describeError } from "@/lib/error-details";
 import { parseStoredNotificationData } from "@/lib/notifications/registry";
 import {
   plainNotificationText,
@@ -25,7 +24,7 @@ import { storageUrlOf } from "@/lib/storage-url";
 
 import type { NotificationsContext } from "./shared";
 
-import { getNotificationRegistry } from "./shared";
+import { getNotificationRegistry, logNotificationError } from "./shared";
 
 /**
  * The event columns every read path needs. `recipientIds` is left out on
@@ -261,11 +260,11 @@ export const presentNotification = (
       title,
     };
   } catch (error) {
-    void c
-      .get("log")
-      .error(
-        `[Notifications] "${args.registered.definition.id}" failed to render: ${describeError(error)}`,
-      );
+    void logNotificationError(
+      c,
+      `"${args.registered.definition.id}" failed to render`,
+      error,
+    );
 
     return null;
   }
@@ -278,15 +277,14 @@ export const presentNotificationEmail = (
   const inApp = presentNotification(c, args);
   if (!inApp) return null;
 
-  const { email } = args.registered.definition;
-  if (typeof email !== "function") {
-    return {
-      body: inApp.body,
-      subject: inApp.title,
-      target: inApp.target,
-      title: inApp.title,
-    };
-  }
+  const inAppWording = {
+    body: inApp.body,
+    subject: inApp.title,
+    target: inApp.target,
+    title: inApp.title,
+  };
+  const { email, id } = args.registered.definition;
+  if (typeof email !== "function") return inAppWording;
 
   try {
     const presented = email(presentArgs(args));
@@ -298,13 +296,14 @@ export const presentNotificationEmail = (
       target: inApp.target,
       title: plainNotificationText(presented.title) || inApp.title,
     };
-  } catch {
-    return {
-      body: inApp.body,
-      subject: inApp.title,
-      target: inApp.target,
-      title: inApp.title,
-    };
+  } catch (error) {
+    void logNotificationError(
+      c,
+      `"${id}" failed to render its email, so the in-app text was used`,
+      error,
+    );
+
+    return inAppWording;
   }
 };
 

@@ -596,7 +596,7 @@ const color = <
  *   fields: {
  *     title: field.text({ required: true, maxLength: 120 }),
  *     slug: field.slug({ source: "title" }),
- *     body: field.richText(),
+ *     body: field.richText({ required: true }),
  *     authorId: field.user(),
  *   },
  * });

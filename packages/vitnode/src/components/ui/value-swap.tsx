@@ -1,9 +1,10 @@
 import { cn } from "cn";
-import { AnimatePresence, useReducedMotion } from "motion/react";
+import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
 
 import { MotionFeatures } from "@/components/motion-features";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
 
 const EASE_FLUID = [0.22, 1, 0.36, 1] as const;
 const ENTER_MS = 200;
@@ -137,7 +138,7 @@ export const ValueSwap = ({
             className={
               typeof children === "string"
                 ? "block min-w-0 truncate group-data-swapping/value-swap:text-clip"
-                : "flex min-w-0 items-center gap-1.5"
+                : "flex min-w-0 items-center gap-1.5 group-data-swapping/value-swap:**:text-clip"
             }
             exit={{
               filter: "blur(2px)",

@@ -14,14 +14,12 @@ import {
 } from "@/components/ui/empty";
 import { ReportReasonLabel } from "@/views/moderation/report-reason-label";
 
-import type { ReportPerson } from "../report-tone";
-
 import {
   invalidateModcp,
   modcpReportQueryOptions,
   ModcpRequestError,
 } from "../modcp-query";
-import { EventText } from "../report-event-text";
+import { EventText, peopleOf } from "../report-event-text";
 import { AssigneeField, ReportControls } from "../report-sidebar";
 import { Person } from "../report-tone";
 import { readSnapshot } from "../snapshot-view";
@@ -37,7 +35,10 @@ const ReportPreview = ({
 }) => {
   const t = useTranslations("core.moderation.modcp.detail");
   const client = useQueryClient();
-  const query = useQuery(modcpReportQueryOptions(id));
+  const query = useQuery({
+    ...modcpReportQueryOptions(id),
+    refetchOnMount: true,
+  });
   if (query.isPending) return pending;
   const status =
     query.error instanceof ModcpRequestError ? query.error.status : undefined;
@@ -74,15 +75,7 @@ const ReportPreview = ({
   const { data } = query;
   const { report, reporter, events } = data;
   const snapshot = readSnapshot(data.snapshot);
-  const people = new Map<number, ReportPerson>();
-  for (const person of [
-    reporter,
-    data.assignee,
-    ...data.authors,
-    ...events.map(event => event.actor),
-  ]) {
-    if (person) people.set(person.id, person);
-  }
+  const people = peopleOf(data);
   const onDone = async () => invalidateModcp(client);
   return (
     <div className="flex min-w-0 flex-col gap-4 p-4 text-sm wrap-anywhere">

@@ -23,19 +23,22 @@ export interface GeneratorProject {
 
 const hasApi = (dir: string) => existsSync(join(dir, API_CONFIG));
 
-const describe = (cwd: string, root: string): GeneratorProject => {
+/** Whether the plugin's `tsconfig.json` maps `@/*`. */
+export const hasSourceAlias = (root: string): boolean => {
   const tsconfig = join(root, "tsconfig.json");
-  const alias =
-    existsSync(tsconfig) &&
-    /["']@\/\*["']\s*:/.test(readFileSync(tsconfig, "utf8"));
 
-  return {
-    alias,
-    display: toDisplayPath(relative(cwd, root)) || ".",
-    id: readPackageJson(root)?.name ?? root,
-    root,
-  };
+  return (
+    existsSync(tsconfig) &&
+    /["']@\/\*["']\s*:/.test(readFileSync(tsconfig, "utf8"))
+  );
 };
+
+const describe = (cwd: string, root: string): GeneratorProject => ({
+  alias: hasSourceAlias(root),
+  display: toDisplayPath(relative(cwd, root)) || ".",
+  id: readPackageJson(root)?.name ?? root,
+  root,
+});
 
 const requireApi = (cwd: string, root: string): GeneratorProject => {
   const project = describe(cwd, root);
@@ -55,14 +58,16 @@ const requireApi = (cwd: string, root: string): GeneratorProject => {
   return project;
 };
 
-const eligiblePlugins = (cwd: string): string[] => {
+const workspacePlugins = (cwd: string): string[] => {
   const workspaceRoot = findWorkspaceRoot(cwd);
-  if (workspaceRoot === null) return [];
 
-  return workspacePackageDirs(workspaceRoot).filter(
-    dir => isPluginPackage(dir) && hasApi(dir),
-  );
+  return workspaceRoot === null
+    ? []
+    : workspacePackageDirs(workspaceRoot).filter(isPluginPackage);
 };
+
+const eligiblePlugins = (cwd: string): string[] =>
+  workspacePlugins(cwd).filter(hasApi);
 
 export const resolveGeneratorProject = async ({
   cwd,
@@ -76,7 +81,7 @@ export const resolveGeneratorProject = async ({
   ui: Ui;
 }): Promise<GeneratorProject> => {
   if (project !== undefined) {
-    const byName = eligiblePluginsOrAll(cwd).find(
+    const byName = workspacePlugins(cwd).find(
       dir => readPackageJson(dir)?.name === project,
     );
     if (byName !== undefined) return requireApi(cwd, byName);
@@ -148,12 +153,4 @@ export const resolveGeneratorProject = async ({
   }
 
   return describe(cwd, await prompter.select("Which plugin?", choices));
-};
-
-const eligiblePluginsOrAll = (cwd: string): string[] => {
-  const workspaceRoot = findWorkspaceRoot(cwd);
-
-  return workspaceRoot === null
-    ? []
-    : workspacePackageDirs(workspaceRoot).filter(dir => isPluginPackage(dir));
 };

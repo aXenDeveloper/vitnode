@@ -101,11 +101,15 @@ describe("the provenance options", () => {
     const { create, publicWrite, update } = archiveTopicContentType.schemas;
 
     for (const schema of [create, publicWrite.create]) {
+      expect(schema.safeParse({ board: 1, title: "Archived" }).success).toBe(
+        true,
+      );
       expect(
         schema.safeParse({ board: 1, title: "Archived", ...extra }).success,
       ).toBe(false);
     }
     for (const schema of [update, publicWrite.update]) {
+      expect(schema.safeParse({ title: "Archived" }).success).toBe(true);
       expect(schema.safeParse({ title: "Archived", ...extra }).success).toBe(
         false,
       );

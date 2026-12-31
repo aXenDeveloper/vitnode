@@ -53,7 +53,8 @@ const locationOf = (client: unknown): null | string => {
 
   const first = (value: unknown) =>
     Array.isArray(value) ? (value[0] as unknown) : value;
-  const host = first(options.host);
+  // postgres.js calls it `host`, Bun.SQL `hostname`.
+  const host = first(options.host ?? options.hostname);
   const port = first(options.port);
   const database = options.database;
 

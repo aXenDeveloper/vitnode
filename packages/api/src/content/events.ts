@@ -276,8 +276,9 @@ export interface ContentTranslationRestoredPayload<
 
 /**
  * The six events a localized content type adds, gated on `localization`, so a
- * listener for one cannot be registered without it. The three lifecycle events
- * also need publication: without it there is no translation status to move.
+ * listener for one cannot be registered without it. `translation_published` and
+ * `translation_unpublished` also need publication: without it there is no
+ * translation status to move. `translation_restored` also needs `editorial`.
  */
 type ContentLocalizationEventsFor<TDefinition extends { id: string }> =
   (TDefinition extends {

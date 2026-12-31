@@ -84,10 +84,5 @@ export const applyPatch = (
   patch: NotificationTypePolicyPatch,
 ): AdminNotificationType => ({
   ...type,
-  policy: {
-    ...type.policy,
-    ...Object.fromEntries(
-      Object.entries(patch).filter(([, value]) => value !== undefined),
-    ),
-  },
+  policy: { ...type.policy, ...patch },
 });

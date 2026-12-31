@@ -55,8 +55,10 @@ const YoutubeTile = ({
         allowFullScreen
         className="size-full border-0"
         referrerPolicy="strict-origin-when-cross-origin"
-        // oxlint-disable-next-line react/iframe-missing-sandbox -- the player is cross-origin (youtube-nocookie.com), so allow-same-origin grants it only its own origin; YouTube needs both to play
-        sandbox="allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox"
+        // The player is cross-origin (youtube-nocookie.com), so allow-same-origin
+        // grants it only its own origin; YouTube needs both to play.
+        // react-doctor-disable-next-line react-doctor/iframe-missing-sandbox
+        sandbox="allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox" // oxlint-disable-line react/iframe-missing-sandbox
         src={youtubeEmbedUrl(videoId, { autoplay: true })}
         title={t("video_title", { title })}
       />
@@ -92,8 +94,8 @@ const YoutubeTile = ({
 
 /** How wide a tile is shown, for picking the right size of an upload. */
 const TILE_SIZES = {
-  half: "(min-width: 48rem) 20rem, 50vw",
-  whole: "(min-width: 48rem) 40rem, 100vw",
+  half: "(min-width: 80rem) 28rem, (min-width: 64rem) 20rem, 50vw",
+  whole: "(min-width: 80rem) 55rem, (min-width: 64rem) 40rem, 100vw",
 };
 
 /**
@@ -133,6 +135,8 @@ export const FeedMedia = ({
               layout?.[index],
               !layout && "size-full",
             )}
+            // The same picture can appear twice, so the place tells them apart.
+            // react-doctor-disable-next-line react-doctor/no-array-index-as-key
             key={
               item.kind === "image"
                 ? `${item.src}-${index}`

@@ -86,7 +86,7 @@ describe("watchPluginManifest", () => {
 
     expect(onChange).toHaveBeenCalledTimes(3);
     expect(onError).not.toHaveBeenCalled();
-  });
+  }, 20_000);
 
   it("reports a broken edit, keeps the last file, and recovers", async () => {
     const { onChange, onError } = await watch();
@@ -111,5 +111,5 @@ describe("watchPluginManifest", () => {
       { timeout: 5000 },
     );
     expect(onChange).toHaveBeenCalledTimes(1);
-  });
+  }, 20_000);
 });

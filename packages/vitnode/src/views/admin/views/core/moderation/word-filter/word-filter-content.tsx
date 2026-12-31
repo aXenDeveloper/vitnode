@@ -3,36 +3,30 @@ import type { FilterAction } from "@vitnode/api/lib/moderation/spam/const";
 import {
   ArrowsDownUpIcon,
   CaretDownIcon,
-  DotsThreeOutlineIcon,
   DownloadIcon,
   FileJsIcon,
   FileXlsIcon,
   FunnelIcon,
-  PencilIcon,
   PlusIcon,
   ToggleLeftIcon,
   ToggleRightIcon,
   TrashIcon,
   UploadIcon,
-  UserIcon,
 } from "@phosphor-icons/react/ssr";
 import {
   FILTER_ACTIONS,
   FILTER_MATCH,
   WORD_FILTER_LIMITS,
 } from "@vitnode/api/lib/moderation/spam/const";
-import { cn } from "cn";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
-import type { ColumnDef } from "@/components/table/data-table-content";
 import type { AdminMutationResult } from "@/views/admin/views/core/shared/admin-mutation";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { ContentDataTable } from "@/components/table/content";
 import { useDataTableSelection } from "@/components/table/selection";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import {
@@ -46,8 +40,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Sheet } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Switch } from "@/components/ui/switch";
-import { TooltipWithContent } from "@/components/ui/tooltip";
 import { useLastPresent } from "@/hooks/use-last-present";
 import { FormSheetContent } from "@/views/admin/views/core/shared/form-sheet-content";
 import { LimitedCreateButton } from "@/views/admin/views/core/shared/limited-create-button";
@@ -55,7 +47,8 @@ import { LimitedCreateButton } from "@/views/admin/views/core/shared/limited-cre
 import type { AdminWordFilter, AdminWordFilterInput } from "./word-filter-api";
 import type { WordFilterFormProps } from "./word-filter-form";
 
-import { ACTION_ICON, ACTION_TONE } from "./word-filter-action";
+import { ACTION_ICON } from "./word-filter-action";
+import { useWordFilterColumns } from "./word-filter-columns";
 import { downloadWordFilters } from "./word-filter-io";
 
 const WordFilterForm = React.lazy(
@@ -188,37 +181,6 @@ export const WordFilterIoMenu = ({
   );
 };
 
-/** On/off in the row: flips at once, settles when the list refreshes. */
-const EnabledSwitch = ({
-  disabled,
-  filter,
-  onToggle,
-}: {
-  disabled: boolean;
-  filter: AdminWordFilter;
-  onToggle: (filter: AdminWordFilter, enabled: boolean) => Promise<boolean>;
-}) => {
-  const t = useTranslations("admin.moderation.word_filter");
-  const [pending, setPending] = React.useState<boolean | null>(null);
-  const [seen, setSeen] = React.useState(filter.enabled);
-  if (seen !== filter.enabled) {
-    setSeen(filter.enabled);
-    setPending(null);
-  }
-
-  return (
-    <Switch
-      aria-label={t("actions.enabled_label", { pattern: filter.pattern })}
-      checked={pending ?? filter.enabled}
-      disabled={disabled}
-      onCheckedChange={async enabled => {
-        setPending(enabled);
-        if (!(await onToggle(filter, enabled))) setPending(null);
-      }}
-    />
-  );
-};
-
 const BulkBar = ({
   actions,
   filters,
@@ -240,8 +202,9 @@ const BulkBar = ({
     title: string,
   ) => {
     setBusy(true);
-    const result = await actions.bulkUpdate({ ...body, ids });
-    setBusy(false);
+    const result = await actions.bulkUpdate({ ...body, ids }).finally(() => {
+      setBusy(false);
+    });
     if ("error" in result) {
       toast.error(t("bulk.error"), { description: t("bulk.error_desc") });
 
@@ -438,154 +401,16 @@ export const WordFilterContent = ({
     return true;
   };
 
-  const columns: ColumnDef<AdminWordFilter>[] = [
-    {
-      accessorKey: "pattern",
-      header: t("columns.pattern"),
-      className: "min-w-48",
-      cell: ({ row }) => {
-        const content = (
-          <span className="flex min-w-0 flex-col gap-0.5 whitespace-normal">
-            <span className="flex min-w-0 items-center gap-2">
-              <span
-                className={cn(
-                  "font-mono text-sm break-all underline-offset-4",
-                  canManage && "group-hover/pattern:underline",
-                  row.enabled
-                    ? "text-foreground"
-                    : "text-muted-foreground line-through decoration-1",
-                )}
-              >
-                {row.pattern}
-              </span>
-              {row.applyToProfiles ? (
-                <TooltipWithContent text={t("profiles")}>
-                  <UserIcon
-                    aria-label={t("profiles")}
-                    className="text-muted-foreground size-3.5 shrink-0"
-                    role="img"
-                    weight="duotone"
-                  />
-                </TooltipWithContent>
-              ) : null}
-            </span>
-            {row.action === "replace" ? (
-              <span className="text-muted-foreground font-mono text-xs break-all">
-                → {row.replacement ?? t("mask_default")}
-              </span>
-            ) : null}
-          </span>
-        );
-
-        return canManage ? (
-          <button
-            aria-label={`${t("actions.edit")}: ${row.pattern}`}
-            className="group/pattern focus-visible:ring-ring/50 rounded-sm text-start outline-none focus-visible:ring-3"
-            onClick={() => {
-              onOpenSheet({ filter: row, mode: "edit" });
-            }}
-            type="button"
-          >
-            {content}
-          </button>
-        ) : (
-          content
-        );
-      },
+  const columns = useWordFilterColumns({
+    canManage,
+    onDelete: filter => {
+      setDeleting({ filters: [filter] });
     },
-    {
-      accessorKey: "action",
-      header: t("columns.action"),
-      className: "w-48",
-      cell: ({ row }) => {
-        const Icon = ACTION_ICON[row.action];
-
-        return (
-          <Badge variant={row.enabled ? ACTION_TONE[row.action] : "outline"}>
-            <Icon
-              aria-hidden="true"
-              data-icon="inline-start"
-              weight="duotone"
-            />
-            {t(`action.${row.action}`)}
-          </Badge>
-        );
-      },
+    onEdit: filter => {
+      onOpenSheet({ filter, mode: "edit" });
     },
-    {
-      accessorKey: "match",
-      header: t("columns.match"),
-      className: "w-36",
-      cell: ({ row }) => (
-        <span className="text-muted-foreground text-sm">
-          {t(`match.${row.match}`)}
-        </span>
-      ),
-    },
-    {
-      accessorKey: "hits",
-      align: "right",
-      header: t("columns.hits"),
-      className: "w-24",
-      cell: ({ row }) => (
-        <span className="text-sm tabular-nums">{row.hits}</span>
-      ),
-    },
-    {
-      accessorKey: "enabled",
-      align: "center",
-      header: t("columns.enabled"),
-      className: "w-16",
-      cell: ({ row }) => (
-        <EnabledSwitch disabled={!canManage} filter={row} onToggle={toggle} />
-      ),
-    },
-    ...(canManage
-      ? [
-          {
-            id: "actions",
-            align: "right",
-            header: "",
-            className: "w-14",
-            cell: ({ row }) => (
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={
-                    <Button
-                      aria-label={t("actions.label", { pattern: row.pattern })}
-                      size="icon"
-                      variant="ghost"
-                    />
-                  }
-                >
-                  <DotsThreeOutlineIcon aria-hidden="true" weight="duotone" />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem
-                    onClick={() => {
-                      onOpenSheet({ filter: row, mode: "edit" });
-                    }}
-                  >
-                    <PencilIcon aria-hidden="true" weight="duotone" />
-                    {t("actions.edit")}
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    onClick={() => {
-                      setDeleting({ filters: [row] });
-                    }}
-                    variant="destructive"
-                  >
-                    <TrashIcon aria-hidden="true" weight="duotone" />
-                    {t("actions.delete")}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ),
-          } satisfies ColumnDef<AdminWordFilter>,
-        ]
-      : []),
-  ];
+    onToggle: toggle,
+  });
 
   return (
     <>
@@ -605,6 +430,7 @@ export const WordFilterContent = ({
         customNoResults={
           filters.length === 0
             ? {
+                illustration: "tags",
                 description: t("empty_desc"),
                 footer: canManage ? (
                   <div className="flex flex-wrap justify-center gap-2">
@@ -711,15 +537,13 @@ export const WordFilterContent = ({
                 const removed =
                   created.length > 0 ? await actions.bulkDelete(created) : null;
                 if (removed && "error" in removed) return false;
-                for (const filter of previous) {
-                  const restored = await actions.save({
-                    id: filter.id,
-                    values: inputOf(filter),
-                  });
-                  if ("error" in restored) return false;
-                }
+                if (previous.length === 0) return true;
+                const restored = await actions.importFilters({
+                  filters: previous.map(inputOf),
+                  overwrite: true,
+                });
 
-                return true;
+                return !("error" in restored);
               }}
             />
           </React.Suspense>

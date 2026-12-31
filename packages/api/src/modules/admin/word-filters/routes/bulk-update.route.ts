@@ -64,6 +64,8 @@ export const bulkUpdateWordFiltersAdminRoute = buildRoute({
           enabled: row.enabled,
           replacement: row.replacement,
         };
+        // One connection: a transaction runs its queries in order anyway.
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop
         await writeAuditLog(
           c,
           {
@@ -81,6 +83,8 @@ export const bulkUpdateWordFiltersAdminRoute = buildRoute({
     if (changed.length > 0) {
       await forgetWordFilters(c);
       for (const filterId of changed) {
+        // Events go out one at a time, in order.
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop
         await c.get("events").emit(wordFilterUpdatedEvent, { filterId });
       }
     }

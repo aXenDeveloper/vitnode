@@ -45,6 +45,7 @@ import {
 import { searchFacetsQueryOptions } from "./search-filters-query";
 import {
   appliedSearchTerm,
+  BROWSE_SEARCH_SORT,
   defaultSearchSort,
   parseSearchTypes,
   SEARCH_SORT_VALUES,
@@ -53,6 +54,7 @@ import {
   searchDayRangeBounds,
   searchFeedParamsFor,
   sortForAppliedTerm,
+  TERM_SEARCH_SORT,
 } from "./search-params";
 import {
   SearchActiveTags,
@@ -194,7 +196,12 @@ export const SearchControlsContent = ({
 
     setAppliedTerm(next);
     onSearchChange?.(next);
-    if (next.length > 0) setSort(sortForAppliedTerm);
+    setSort(current => {
+      if (next.length > 0) return sortForAppliedTerm(current);
+
+      // Nothing to rank by without a term.
+      return current === TERM_SEARCH_SORT ? BROWSE_SEARCH_SORT : current;
+    });
   }, SEARCH_TERM_DEBOUNCE_MS);
 
   const changeFilters = (next: SearchFilterValue) => {
@@ -221,6 +228,7 @@ export const SearchControlsContent = ({
   const total = firstPage?.pageInfo.totalCount;
   const resolvedTags = firstPage?.tags;
   const missingTags = firstPage?.missingTags ?? [];
+  const missingTagSet = new Set(missingTags);
   const tagsEnabled = onTagsChange !== undefined;
   const active =
     activeSearchFilterCount(filters) + (tagsEnabled ? tags.length : 0);
@@ -365,7 +373,7 @@ export const SearchControlsContent = ({
             <SearchMissingTags
               missing={missingTags}
               onRemove={() =>
-                setTags(tags.filter(slug => !missingTags.includes(slug)))
+                setTags(tags.filter(slug => !missingTagSet.has(slug)))
               }
             />
           </>

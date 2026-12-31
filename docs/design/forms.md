@@ -37,7 +37,7 @@ const [name, setName] = useState("");
 - Use [steps](../ui/stepper-form.mdx) for an ordered flow. Use tabs when sections are independent. Keep `FormMessage` mounted so the error can fold away after a correction.
 - Keep calendar values local. A date range stores two ISO date strings in order. A time picker stores a 24-hour `HH:mm` string. Tags store a list of strings.
 - For a server error on one field, call `setFormFieldError`, not a toast.
-- These field components exist, in `components/form/fields/`: `AutoForm` + `Input`, `Textarea`, `Number`, `NullableNumber`, `Switch`, `Checkbox`, `RadioGroup`, `Select`, `Combobox`, `Cascader`, `DatePicker`, `DateRangePicker`, `TimePicker`, `DateTime`, `TagInput`, `Color`, `EmojiIcon`, `Editor`, `File`, `Files`, `InputOTP`, `User`, `Roles`, `Array` (so `AutoFormTextarea`, `AutoFormUser` and so on). A new field type goes there.
+- These field components exist, in `components/form/fields/`: `AutoForm` + `Input`, `Textarea`, `Number`, `NullableNumber`, `Switch`, `Checkbox`, `RadioGroup`, `Select`, `Slider`, `Combobox`, `Cascader`, `DatePicker`, `DateRangePicker`, `TimePicker`, `DateTime`, `TagInput`, `Color`, `EmojiIcon`, `Editor`, `File`, `Files`, `InputOTP`, `User`, `Roles`, `Array` (so `AutoFormTextarea`, `AutoFormUser` and so on). A new field type goes there.
 
 ## Choice control
 

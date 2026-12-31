@@ -55,6 +55,7 @@ By default a zone renders **only the widgets**, so it doesn't break the `gap` of
 
 ```tsx
 <ContentZone
+  allowedBlocks={['core:text']}
   as="aside"
   className="flex w-full flex-col gap-4 md:w-64"
   id="sidebar"
@@ -77,7 +78,7 @@ By default a zone renders **only the widgets**, so it doesn't break the `gap` of
 </Card>
 ```
 
-A wrapper carries the zone's id and allowlist:
+A wrapper carries the zone's id and, with `allowedBlocks`, its allowlist:
 
 ```html
 <aside data-vitnode-zone="sidebar" data-vitnode-zone-allowed="core:text">…</aside>

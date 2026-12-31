@@ -370,10 +370,10 @@ export const canCommentOnContentRecord = async (
 
 /**
  * For a thread type whose root has `close`, which of `rootIds` the visitor may
- * still comment under: open roots, and closed ones where they are a moderator
- * with `can_comment_closed`. Keyed by `contentIdKey`; a root that was not
- * found is left out, and so is every id when the root cannot be closed - the
- * caller reads a missing key as "open". Server-only.
+ * not comment under: closed roots where they are no moderator with
+ * `can_comment_closed`. Keyed by `contentIdKey`; a root that was not found is
+ * left out, and so is every id when the root cannot be closed - the caller
+ * reads a missing key as "open". Server-only.
  */
 export const contentThreadRootsClosedTo = async (
   c: Context,

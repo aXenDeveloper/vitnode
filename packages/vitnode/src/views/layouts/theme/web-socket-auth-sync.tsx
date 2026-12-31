@@ -1,13 +1,14 @@
 import type { VitNodeSocketUserId } from "@vitnode/api/ws/auth-sync";
 
 import { shouldReconnectForUser } from "@vitnode/api/ws/auth-sync";
-// The user id comes from whatever the app resolved the session to - the
-// canonical session query - so the reconnect must be driven by the prop changing
-// (sign-in/sign-out) rather than by a client event handler.
 import React from "react";
 
 import { useVitNodeWebSocketContext } from "@/ws/provider";
 
+/**
+ * Reconnects the socket when `userId` changes. Driven by the prop rather than a
+ * sign-in or sign-out handler, because the id follows the session query.
+ */
 export const WebSocketAuthSync = ({
   userId,
 }: {

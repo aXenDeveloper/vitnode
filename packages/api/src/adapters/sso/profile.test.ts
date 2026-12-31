@@ -161,6 +161,11 @@ describe("normalizing what an adapter returns", () => {
   };
 
   it("keeps only https avatar URLs", () => {
+    const secure = "https://example.test/a.png";
+    expect(
+      normalizeSsoProfile(everything, { avatarUrl: secure }).avatarUrl,
+    ).toBe(secure);
+
     for (const avatarUrl of [
       "http://example.test/a.png",
       "javascript:alert(1)",

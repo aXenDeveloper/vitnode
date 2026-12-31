@@ -9,6 +9,8 @@ export const execShellCommand = async (
     exec(cmd, (error, stdout, stderr) => {
       if (error) {
         resolve(undefined);
+
+        return;
       }
       const result = stdout ? stdout : stderr;
 

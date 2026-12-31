@@ -36,6 +36,7 @@ import {
   isEmailConfigured,
   isPushConfigured,
   loadNotificationSettings,
+  logNotificationError,
   sendNotificationStates,
 } from "./shared";
 
@@ -88,6 +89,8 @@ export const applyUnreadDeltas = async (
 
   const updates: StateUpdate[] = [];
   for (const [delta, userIds] of byDelta) {
+    // One connection: a transaction runs its queries in order anyway.
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
     const rows = await tx
       .update(core_notification_user_state)
       .set({
@@ -236,7 +239,18 @@ const processBatch = async (
   const policy = settings.policies.get(definition.id);
   // A follow is read again for every batch: a member who unfollowed, or
   // followed only after the event, gets nothing through it.
-  const followContext = notificationFollowContextOf(registered, event, data);
+  const followContext = notificationFollowContextOf(
+    registered,
+    event,
+    data,
+    error => {
+      void logNotificationError(
+        c,
+        `The follow hook of "${definition.id}" failed, so follows were not applied`,
+        error,
+      );
+    },
+  );
   const followOf = followContext
     ? await loadActiveFollows(tx, {
         contexts: [followContext],

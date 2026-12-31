@@ -62,7 +62,6 @@ import {
   buildSearchCondition,
 } from "./query";
 
-/** Where the row nesting lives now. Re-exported so its path is unchanged. */
 export { nestContentPublicRow } from "./public-row-hydration";
 
 export interface ContentPublicReadOptions {

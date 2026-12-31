@@ -19,7 +19,10 @@ import type { AnyContentTypeDefinition } from "../../types";
 import type { ContentAccessAction, ContentAccessActor } from "../policy";
 import type { ContentAccessFamily } from "./families";
 
-import { contentContainerFieldOf } from "../../containers/association";
+import {
+  contentContainerFieldOf,
+  contentRelationTargetOf,
+} from "../../containers/association";
 import { contentIdKey } from "../../ids";
 import { contentSearchContextSource } from "../../search";
 import { contentDefinitionOf, findContentModel } from "../../server/model";
@@ -83,11 +86,9 @@ const parentFieldsOf = (
     ) {
       return;
     }
-    try {
-      const target = descriptor.target();
-      if (target.id !== definition.id) candidates.push({ field, target });
-    } catch {
-      // A relation whose target cannot load is no parent.
+    const target = contentRelationTargetOf(descriptor);
+    if (target && target.id !== definition.id) {
+      candidates.push({ field, target });
     }
   };
 

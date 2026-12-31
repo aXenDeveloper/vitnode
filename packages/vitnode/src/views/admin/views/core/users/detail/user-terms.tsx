@@ -1,4 +1,5 @@
 import {
+  FileTextIcon,
   ArrowsClockwiseIcon,
   CheckCircleIcon,
   CircleDashedIcon,
@@ -13,6 +14,7 @@ import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope"
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { EmptyMessage } from "@/components/ui/empty";
 import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
 import { Skeleton } from "@/components/ui/skeleton";
 import { lineIcon } from "@/lib/line-icon";
@@ -138,9 +140,9 @@ const VersionRow = ({ row }: { row: VisibleRow }) => {
 };
 
 /**
- * The member's Terms of Service: whether they are cleared, and for every
- * announced version whether they accepted it (when, in which language and
- * where) or still have to. Needs `legal:can_view_records`.
+ * The member's Terms of Service: whether they are cleared, and the versions of
+ * `visibleTermsRows` with when and in which language they accepted each. Needs
+ * `legal:can_view_records`.
  */
 export const UserTermsCard = ({
   adminUserId,
@@ -183,9 +185,12 @@ export const UserTermsCard = ({
           </Button>
         </div>
       ) : visibleTermsRows(query.data.versions).length === 0 ? (
-        <p className="text-muted-foreground text-sm leading-relaxed">
+        <EmptyMessage
+          illustration="document"
+          icon={<FileTextIcon aria-hidden weight="duotone" />}
+        >
           {t("empty")}
-        </p>
+        </EmptyMessage>
       ) : (
         <ul className="divide-border -my-2.5 flex flex-col divide-y">
           {visibleTermsRows(query.data.versions).map(row => (

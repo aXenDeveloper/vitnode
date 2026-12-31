@@ -333,9 +333,10 @@ describe("POST /{id}/translations/{locale}", () => {
       ),
     );
 
-    const body = await (await post(app, { values: { title: "Witaj" } })).text();
+    const response = await post(app, { values: { title: "Witaj" } });
 
-    expect(body).not.toContain("unique constraint");
+    expect(response.status).toBe(409);
+    expect(await response.text()).not.toContain("unique constraint");
   });
 });
 
@@ -521,7 +522,7 @@ describe("the OpenAPI document", () => {
       "put",
     ]);
     expect(detail?.put?.responses?.["409"]).toBeDefined();
-    // The list route is metadata-only, so it has no 409 at all.
+    // The list route only reads, so nothing can conflict.
     expect(
       document.paths?.["/{id}/translations"]?.get?.responses?.["409"],
     ).toBeUndefined();

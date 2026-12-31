@@ -144,9 +144,10 @@ Core tables that hold records of every content type store the id as text. Their 
 | Area | Tables |
 | --- | --- |
 | Editorial and delivery | `core_content_revisions`, `core_content_schedules`, `core_content_slug_history` |
-| Search | `core_search_index` |
+| Search | `core_search_index`, `core_search_popularity` |
 | [Live editing](/docs/content-engine/live-editing-api#where-the-data-lives) | `core_content_drafts`, `core_content_field_locks`, `core_content_documents` |
 | AI translation | `core_ai_translation_sources` |
+| Members and moderation | `core_content_follows`, `core_content_views`, `core_content_tags`, `core_content_activity`, `core_content_submissions` |
 
 Custom SQL that joins these tables to a content table needs a cast, such as `"core_content_revisions"."itemId" = "newsroom_stories"."id"::text`.
 

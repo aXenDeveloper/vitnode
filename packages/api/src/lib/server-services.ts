@@ -106,6 +106,7 @@ export type ServerServicesOptions = Pick<VitNodeApiConfig, "metadata"> &
     | "payments"
     | "plugins"
     | "queue"
+    | "readOnly"
     | "search"
     | "storage"
     | "updates"
@@ -152,6 +153,7 @@ export const createServerServices = ({
   ogImage,
   payments,
   queue,
+  readOnly = false,
   search,
   storage,
   updates,
@@ -420,6 +422,7 @@ export const createServerServices = ({
         plugin.roleSettings ? [plugin.roleSettings] : [],
       ),
       queueRetentionDays,
+      readOnly,
       i18n: i18nMetadata,
       metadata,
       email,

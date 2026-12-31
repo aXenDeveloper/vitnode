@@ -1,11 +1,10 @@
 import type { PageCacheRoute } from "@vitnode/api/page-cache/policy";
 
-const quote = (value: string): string =>
-  `'${value.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`;
+import { toSingleQuotedLiteral } from "@vitnode/api/lib/source-literal";
 
 const routeLiteral = (route: PageCacheRoute): string =>
   [
-    `path: ${quote(route.path)}`,
+    `path: ${toSingleQuotedLiteral(route.path)}`,
     ...(route.maxAge === undefined ? [] : [`maxAge: ${String(route.maxAge)}`]),
     ...(route.staleWhileRevalidate === undefined
       ? []

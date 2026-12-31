@@ -61,6 +61,8 @@ import { ReactionBar } from "@vitnode/core/tanstack/reactions";
 import { sharedItemPart } from "@vitnode/core/tanstack/view-transitions";
 import { cn } from "cn";
 import React from "react";
+// `useChosenTab` commits before the navigation transition would hold it back.
+// react-doctor-disable-next-line react-doctor/no-flush-sync
 import { flushSync } from "react-dom";
 import { useTranslations } from "use-intl";
 
@@ -1158,7 +1160,10 @@ const FeedEmpty = ({
   return (
     <Empty className="border">
       <EmptyHeader>
-        <EmptyMedia variant="icon">
+        <EmptyMedia
+          variant="icon"
+          illustration={isTopWindow && !solution ? "chart" : "post"}
+        >
           <EmptyIcon aria-hidden="true" weight="duotone" />
         </EmptyMedia>
         <EmptyTitle render={<h3 />}>{t(`${empty}.title`)}</EmptyTitle>

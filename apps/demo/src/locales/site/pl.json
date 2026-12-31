@@ -4,6 +4,28 @@
       "blog": "Blog",
       "forum": "Forum",
       "discover": "Odkrywaj"
+    },
+    "demo": {
+      "title": "Poznaj VitNode",
+      "intro": "Zbuduj własną aplikację z wtyczek. Konta, uprawnienia i panel administratora są już gotowe.",
+      "sign_in": "Zaloguj się do demo",
+      "settings": "Otwórz swoje ustawienia",
+      "limits": "Demo działa w trybie tylko do odczytu. Nie możesz wysyłać danych, przesyłać plików ani korzystać z AI.",
+      "destinations": "Poznaj demo",
+      "pet": "Pogłaszcz Kiti",
+      "meta": {
+        "title": "Demo na żywo",
+        "social_title": "VitNode – demo na żywo",
+        "description": "Zobacz forum, blog i aktywność użytkowników w jednej aplikacji VitNode. Zaloguj się na konto testowe, aby zobaczyć więcej.",
+        "image_alt": "Zacznij od tego, co lubisz. Framework open source dla agentów AI. Konta, uprawnienia i panel administratora są już gotowe."
+      },
+      "links": {
+        "label": "Linki VitNode",
+        "website": "Strona VitNode",
+        "docs": "Dokumentacja",
+        "plugins": "Wtyczki",
+        "github": "GitHub"
+      }
     }
   }
 }

@@ -284,6 +284,13 @@ const signIn = async (
   return await h.request("/sign-in", json({ response: assertion }));
 };
 
+const challengeToken = (h: Harness, cookieName: string) => {
+  const token = h.cookies().get(cookieName);
+  if (!token) throw new Error(`The browser has no ${cookieName} cookie`);
+
+  return token;
+};
+
 const newAuthenticator = (aaguid?: string) =>
   createSoftwareAuthenticator({ aaguid, origin: ORIGIN, rpId: RP_ID });
 
@@ -501,7 +508,10 @@ describe("passkey registration challenges", () => {
     const h = harness();
     h.signInAs(ALICE);
     await startSignIn(h);
-    const signInToken = h.cookies().get("vitnode_auth_passkey_authentication");
+    const signInToken = challengeToken(
+      h,
+      "vitnode_auth_passkey_authentication",
+    );
     const options = await startRegistration(h);
     const credential = newAuthenticator().createCredential({
       challenge: options.challenge,
@@ -509,7 +519,7 @@ describe("passkey registration challenges", () => {
     });
 
     h.restoreCookies(
-      new Map([["vitnode_auth_passkey_registration", signInToken ?? ""]]),
+      new Map([["vitnode_auth_passkey_registration", signInToken]]),
     );
     const response = await h.request(
       "/register",
@@ -1036,7 +1046,6 @@ describe("AdminCP passkey sign-in", () => {
 
   it("starts an AdminCP session for a staff member's passkey", async () => {
     const { authenticator, h } = await enrolled();
-    await h.grantStaff(ALICE);
 
     const response = await adminSignIn(h, authenticator);
 
@@ -1073,7 +1082,6 @@ describe("AdminCP passkey sign-in", () => {
 
   it("refuses an assertion made without user verification", async () => {
     const { authenticator, h } = await enrolled();
-    await h.grantStaff(ALICE);
 
     const response = await adminSignIn(h, authenticator, {
       userVerified: false,
@@ -1087,7 +1095,6 @@ describe("AdminCP passkey sign-in", () => {
   it("refuses a challenge older than two minutes", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     const { authenticator, h } = await enrolled();
-    await h.grantStaff(ALICE);
     const options = await startAdminSignIn(h);
     const assertion = authenticator.getAssertion({
       challenge: options.challenge,
@@ -1106,7 +1113,6 @@ describe("AdminCP passkey sign-in", () => {
 
   it("refuses a reused AdminCP challenge", async () => {
     const { authenticator, h } = await enrolled();
-    await h.grantStaff(ALICE);
     const options = await startAdminSignIn(h);
     const cookies = h.cookies();
     const assertion = authenticator.getAssertion({
@@ -1131,7 +1137,6 @@ describe("AdminCP passkey sign-in", () => {
 
   it("refuses a public sign-in challenge presented to the AdminCP", async () => {
     const { authenticator, h } = await enrolled();
-    await h.grantStaff(ALICE);
     const options = await startSignIn(h);
     const assertion = authenticator.getAssertion({
       challenge: options.challenge,
@@ -1139,10 +1144,7 @@ describe("AdminCP passkey sign-in", () => {
 
     h.restoreCookies(
       new Map([
-        [
-          ADMIN_CHALLENGE_COOKIE,
-          h.cookies().get(PUBLIC_CHALLENGE_COOKIE) ?? "",
-        ],
+        [ADMIN_CHALLENGE_COOKIE, challengeToken(h, PUBLIC_CHALLENGE_COOKIE)],
       ]),
     );
     const response = await h.request(
@@ -1157,7 +1159,6 @@ describe("AdminCP passkey sign-in", () => {
 
   it("refuses an AdminCP challenge presented to public sign-in", async () => {
     const { authenticator, h } = await enrolled();
-    await h.grantStaff(ALICE);
     const options = await startAdminSignIn(h);
     const assertion = authenticator.getAssertion({
       challenge: options.challenge,
@@ -1165,10 +1166,7 @@ describe("AdminCP passkey sign-in", () => {
 
     h.restoreCookies(
       new Map([
-        [
-          PUBLIC_CHALLENGE_COOKIE,
-          h.cookies().get(ADMIN_CHALLENGE_COOKIE) ?? "",
-        ],
+        [PUBLIC_CHALLENGE_COOKIE, challengeToken(h, ADMIN_CHALLENGE_COOKIE)],
       ]),
     );
     const response = await h.request("/sign-in", json({ response: assertion }));
@@ -1180,7 +1178,6 @@ describe("AdminCP passkey sign-in", () => {
 
   it("refuses a registration challenge presented to the AdminCP", async () => {
     const { authenticator, h } = await enrolled();
-    await h.grantStaff(ALICE);
     h.signInAs(ALICE);
     h.signInToAdminAs(ALICE);
     const registration = await startRegistration(h);
@@ -1192,7 +1189,7 @@ describe("AdminCP passkey sign-in", () => {
       new Map([
         [
           ADMIN_CHALLENGE_COOKIE,
-          h.cookies().get("vitnode_auth_passkey_registration") ?? "",
+          challengeToken(h, "vitnode_auth_passkey_registration"),
         ],
       ]),
     );
@@ -1207,7 +1204,6 @@ describe("AdminCP passkey sign-in", () => {
 
   it("refuses an assertion from the wrong origin", async () => {
     const { authenticator, h } = await enrolled();
-    await h.grantStaff(ALICE);
 
     const response = await adminSignIn(h, authenticator, {
       origin: "https://admin.evil.example",
@@ -1219,7 +1215,6 @@ describe("AdminCP passkey sign-in", () => {
 
   it("refuses an assertion for the wrong RP ID", async () => {
     const { authenticator, h } = await enrolled();
-    await h.grantStaff(ALICE);
 
     const response = await adminSignIn(h, authenticator, {
       rpId: "evil.example",
@@ -1231,7 +1226,6 @@ describe("AdminCP passkey sign-in", () => {
 
   it("never turns a public session into an AdminCP session", async () => {
     const { h } = await enrolled();
-    await h.grantStaff(ALICE);
     h.signInAs(ALICE);
 
     const withoutChallenge = await h.request(
@@ -1245,7 +1239,6 @@ describe("AdminCP passkey sign-in", () => {
 
   it("keeps public passkey sign-in public, even for staff", async () => {
     const { authenticator, h } = await enrolled();
-    await h.grantStaff(ALICE);
 
     const response = await signIn(h, authenticator);
 

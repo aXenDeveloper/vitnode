@@ -31,8 +31,21 @@ the arrow keys to move or **Home** and **End** to jump to either end.
       default: '""',
     },
     onChange: {
-      description: 'Called on every change with the current HTML.',
+      description:
+        'Called with the current HTML after changes, at most every 200ms, and when the editor loses focus.',
       type: '(value: string) => void',
+    },
+    format: {
+      description:
+        'What the editor reads and stores: an HTML string or a Tiptap JSON document. Content Engine rich text needs `json`.',
+      type: 'html | json',
+      default: 'html',
+    },
+    mentions: {
+      description:
+        'Typing `@` suggests members to mention, when the role allows it. Set `false` to turn it off.',
+      type: 'boolean',
+      default: 'true',
     },
     placeholder: {
       description: 'Shown while the editor is empty.',
@@ -63,7 +76,7 @@ the arrow keys to move or **Home** and **End** to jump to either end.
     },
     reusableUploads: {
       description:
-        'Images and files from other language versions, shown in a Reuse bar under the toolbar. AutoFormEditor with multiLang fills it in.',
+        'Images and files from other language versions, shown in a Reuse bar under the toolbar. AutoFormEditor with multiLang and format="json" fills it in.',
       type: 'EditorReusableUpload[]',
     },
     uploads: {
@@ -110,7 +123,7 @@ const formSchema = z.object({
 
   <Tab value="Manual">
 
-`value` is the initial HTML. `onChange` gets the current HTML on every edit.
+`value` is the initial HTML. `onChange` gets the current HTML as people edit.
 
 ```tsx
 import { Editor } from '@vitnode/core/components/ui/editor'
@@ -153,9 +166,8 @@ It detects the [languages that get colors](/docs/ui/code-block#languages). Other
 code stays plain text, and so do short snippets that could be anything.
 
 Press <kbd>Tab</kbd> to indent and <kbd>Shift</kbd> + <kbd>Tab</kbd> to go
-back. To leave the block, press <kbd>Enter</kbd> three times or
-
-<kbd>↓</kbd> on the last line.
+back. To leave the block, press <kbd>Enter</kbd> three times or <kbd>↓</kbd> on
+the last line.
 
 `RichTextContent` shows the same block to readers, with line numbers unless they
 are turned off. The HTML format keeps a plain `<pre>`, without colors, numbers or
@@ -412,7 +424,7 @@ A dropped or pasted video shows a local preview with a spinner while it uploads,
 
 ### Choose what members may upload
 
-Member editors (`session: 'member'`, the default) offer only what the member's roles allow. Set this in **AdminCP → Members → Roles**, under a role's **Uploads & media**. **Allow file upload** is the main switch: while it is off, the role adds no kinds and its limits don't count. With it on, pick the kinds:
+Member editors (`session: 'member'`, the default) offer only what the member's roles allow. Set this in **AdminCP → Core → Members → Roles**, under a role's **Uploads & media**. **Allow file upload** is the main switch: while it is off, the role adds no kinds and its limits don't count. With it on, pick the kinds:
 
 | Switch                          | Upload kind  | Default |
 | ------------------------------- | ------------ | ------- |
@@ -483,11 +495,11 @@ When another language version of the field uses images or files this one doesn't
 
 Both languages point at the same `core_files` file, so nothing is uploaded again, and deleting the file later updates every language. Each item leaves the bar once this language uses it, and the bar goes away when it's empty.
 
-The bar appears in `AutoFormEditor` with `multiLang` and `uploads`. A plain `Editor` can pass its own list through `reusableUploads`.
+The bar appears in `AutoFormEditor` with `multiLang`, `uploads` and `format="json"`. A plain `Editor` can pass its own list through `reusableUploads`.
 
 ### When a file is deleted
 
-Deleting an uploaded file, from **Settings → Files** or **AdminCP → Files**, removes it from every document that showed it. A placeholder saying **Image deleted**, **Video deleted** or **File deleted** takes its place, with the old alt text or file name crossed out and no link to the file.
+Deleting an uploaded file, from **Settings → My files** or **AdminCP → Core → System → Files**, removes it from every document that showed it. A placeholder saying **Image deleted**, **Video deleted** or **File deleted** takes its place, with the old alt text or file name crossed out and no link to the file.
 
 This runs once, right after the delete, across Content Engine rich text: records, translations, repeatable rows, revision history, live-editing drafts, and editors open at that moment. Cached public pages of the affected content types expire. The author can remove the placeholder like any other block.
 

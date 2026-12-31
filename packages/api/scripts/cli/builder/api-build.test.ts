@@ -128,7 +128,7 @@ describe("vitnode build in a standalone API app", () => {
     expect(exists("dist/data.json.js")).toBe(false);
   });
 
-  it("compiles a script nothing imports, keeping the .mjs name tsc gave it", () => {
+  it("compiles a script nothing imports, naming the output of an .mts file .mjs", () => {
     expect(run(join(root, "dist", "job.mjs")).trim()).toBe("job for api");
     expect(exists("dist/lib/label.test.js")).toBe(false);
   });

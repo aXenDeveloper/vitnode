@@ -173,10 +173,10 @@ From `@vitnode/api/content/server`:
 
 | Function                                                      | Returns                                      | Behavior                                                                  |
 | ------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------- |
-| `resolveContentRowContainer(c, db, definition, row)`          | `ContentRecordContainer \| null`             | The container an existing row is filed in, with its ancestor chain        |
-| `resolveContentWriteContainer(c, db, definition, values)`     | `ContentRecordContainer \| null`             | The container a new record would be filed in                              |
+| `resolveContentRowContainer(c, db, definition, row)`          | `Promise<ContentRecordContainer \| null>`    | The container an existing row is filed in, with its ancestor chain        |
+| `resolveContentWriteContainer(c, db, definition, values)`     | `Promise<ContentRecordContainer \| null>`    | The container a new record would be filed in                              |
 | `effectiveContentPolicy(definition, container)`               | `EffectiveContentContainerPolicy \| null`    | `null` when the collection has no policies                                |
-| `resolveContentPublicationPolicy({ actor, c, container, definition, operation: "create", pluginId })` | `{ approval, policy, status }` | How a member's new record is published. Throws `moderators_only` when creating is not allowed |
+| `resolveContentPublicationPolicy({ actor, c, container, definition, operation: "create", pluginId })` | `Promise<{ approval, policy, status }>` | How a member's new record is published. Throws `moderators_only` when creating is not allowed |
 | `canModerateContent(c, { container, definition, permission, pluginId })` | `Promise<boolean>`                | Checks a moderator permission against the container's scope               |
 
 The [container service](/docs/content-engine/container-hierarchy#use-the-service-on-the-server) has `policies(id)` and `updatePolicies(id, overrides)`, the same calls the routes make. [`createIn`](/docs/content-engine/historical-content-api#containers-and-access-rules) creates a container with its overrides in your own transaction.

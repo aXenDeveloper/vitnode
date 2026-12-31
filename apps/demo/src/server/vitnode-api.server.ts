@@ -17,10 +17,11 @@ const createVitNodeApi = () => {
 
   VitNodeAPI({ app, vitNodeApiConfig })
 
-  // The handshake half of `/api/ws`: Nitro's route (`./websocket.ts`) sends
-  // each upgrade through here, so it passes the Origin check and the API's
-  // middleware before the socket opens. A handshake is a cookie-authenticated
-  // GET that neither CSRF nor the same-origin policy covers - see the middleware.
+  // The handshake half of `/api/ws`: the Nitro route that `webSocket` in
+  // `vite.config.ts` adds sends each upgrade through here, so it passes the
+  // Origin check and the API's middleware before the socket opens. A handshake
+  // is a cookie-authenticated GET that neither CSRF nor the same-origin policy
+  // covers - see the middleware.
   app.get(
     '/ws',
     websocketOriginMiddleware(),

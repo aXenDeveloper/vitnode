@@ -2,21 +2,14 @@ import type { QueryClient } from "@tanstack/react-query";
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
 import {
-  ArrowLeftIcon,
+  ChatCircleDotsIcon,
   ChatsIcon,
   NotePencilIcon,
   TreeStructureIcon,
 } from "@phosphor-icons/react/ssr";
 import { useLocation, useRouter } from "@tanstack/react-router";
+import { EmptyList } from "@vitnode/core/components/empty-list";
 import { buttonVariants } from "@vitnode/core/components/ui/button";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@vitnode/core/components/ui/empty";
 import { Tabs, TabsList, TabsTrigger } from "@vitnode/core/components/ui/tabs";
 import { contentContainerTree } from "@vitnode/core/content";
 import { AutoTranslateScope } from "@vitnode/core/tanstack/auto-translate";
@@ -29,7 +22,7 @@ import {
 } from "@vitnode/core/tanstack/widgets";
 import { cn } from "cn";
 import React from "react";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
 
 import {
   FORUM_HOME_ZONE_IDS,
@@ -44,6 +37,7 @@ import { feedHref, topicNewHref } from "./forum-links";
 import {
   feedInfiniteQueryOptions,
   forumsQueryOptions,
+  forumQueryKeys,
   forumStatsQueryOptions,
 } from "./forum-queries";
 import { ForumDirectory } from "./forum-tree";
@@ -63,13 +57,14 @@ const loadForums = async (
 ) => {
   const [forums, stats, feed] = await Promise.all([
     queryClient.query(forumsQueryOptions(locale)),
-    queryClient.query(forumStatsQueryOptions()),
+    // A failed read only costs the counts, covers and last posts.
+    queryClient.query(forumStatsQueryOptions()).catch(() => null),
     queryClient.infiniteQuery(feedInfiniteQueryOptions(search)),
     // Never throws: without a layout the page renders without its zones.
     loadPageWidgets(queryClient, forumHomePage),
   ]);
 
-  const treeStats = stats.map(forumTreeStats);
+  const treeStats = stats?.map(forumTreeStats) ?? null;
 
   return {
     forums,
@@ -77,7 +72,7 @@ const loadForums = async (
     stats: treeStats,
     translations: await loadFeedTranslations(queryClient, {
       locale,
-      stats: treeStats,
+      stats: treeStats ?? [],
       topics: feed.pages.flatMap(page => page.topics),
     }),
   };
@@ -106,10 +101,12 @@ const ForumsPage = ({
   loaderData,
 }: PluginRoutePageProps<ForumsPageData, ForumSearch>) => {
   const t = useTranslations("@vitnode/forum.forums");
+  const locale = useLocale();
   const { forums, search } = loaderData;
   // Serialize the directory only once. The tree and feed index share its rows.
   const tree = React.useMemo(() => contentContainerTree(forums), [forums]);
-  const stats = indexBy(loaderData.stats, item => item.forumId);
+  const stats =
+    loaderData.stats && indexBy(loaderData.stats, item => item.forumId);
   const forumsById = indexBy(forums, item => item.id);
   const canCreate = forums.some(canStartTopic);
   const feed = useTopicFeed(search);
@@ -138,24 +135,13 @@ const ForumsPage = ({
   if (tree.length === 0) {
     return (
       <ForumShell description={t("desc")} title={t("title")}>
-        <Empty className="border">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <ChatsIcon aria-hidden="true" weight="duotone" />
-            </EmptyMedia>
-            <EmptyTitle render={<h2 />}>{t("empty.title")}</EmptyTitle>
-            <EmptyDescription>{t("empty.desc")}</EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <HrefLink
-              className={buttonVariants({ variant: "outline" })}
-              href="/"
-            >
-              <ArrowLeftIcon aria-hidden="true" />
-              {t("empty.home")}
-            </HrefLink>
-          </EmptyContent>
-        </Empty>
+        <EmptyList
+          illustration="discussion"
+          icon={<ChatCircleDotsIcon aria-hidden weight="duotone" />}
+          title={t("empty.title")}
+          description={t("empty.desc")}
+          queryKey={forumQueryKeys.forums(locale)}
+        />
       </ForumShell>
     );
   }

@@ -1,7 +1,7 @@
 import type { Context } from "hono";
 
 import { z } from "@hono/zod-openapi";
-import { contentPublicItemTag } from "@vitnode/api/content";
+import { CONTENT_SERIAL_MAX, contentPublicItemTag } from "@vitnode/api/content";
 import { createContentAccess } from "@vitnode/api/content/server";
 import { setPageCacheTags } from "@vitnode/api/lib/page-cache";
 import { HTTPException } from "hono/http-exception";
@@ -29,7 +29,12 @@ import {
 const PRIVATE = { "Cache-Control": "private, no-store" };
 
 const zodParams = z.object({
-  id: z.coerce.number().int().positive().openapi({ example: 1 }),
+  id: z.coerce
+    .number()
+    .int()
+    .positive()
+    .max(CONTENT_SERIAL_MAX)
+    .openapi({ example: 1 }),
 });
 
 const zodExpectedVersion = z.number().int().min(0).openapi({
@@ -165,7 +170,12 @@ export const updateTopicSolutionRoute = buildRoute({
         content: {
           "application/json": {
             schema: z.object({
-              commentId: z.number().int().positive().openapi({ example: 7 }),
+              commentId: z
+                .number()
+                .int()
+                .positive()
+                .max(CONTENT_SERIAL_MAX)
+                .openapi({ example: 7 }),
               expectedVersion: zodExpectedVersion,
             }),
           },

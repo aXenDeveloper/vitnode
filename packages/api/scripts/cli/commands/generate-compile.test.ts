@@ -24,9 +24,6 @@ import { writePluginManifest } from "../../write-plugin-manifest";
 import { runCli } from "../index";
 import { createFakeRuntime } from "../testing";
 
-const packageRoot = API_ROOT;
-const creator = CREATOR_ROOT;
-
 interface TasksModule {
   hono: {
     request: (path: string, init?: RequestInit) => Promise<Response>;
@@ -39,10 +36,6 @@ let tasksModule: TasksModule;
 const write = (path: string, content: string) => {
   mkdirSync(dirname(join(root, path)), { recursive: true });
   writeFileSync(join(root, path), content);
-};
-
-const linkDependencies = () => {
-  linkWorkspaceModules(join(root, "node_modules"));
 };
 
 const generate = async (...argv: string[]) => {
@@ -122,16 +115,16 @@ beforeAll(async () => {
   if (missing !== null) throw new Error(missing);
 
   root = realpathSync(mkdtempSync(join(tmpdir(), "vitnode-generate-compile-")));
-  linkDependencies();
+  linkWorkspaceModules(join(root, "node_modules"));
   const { pluginPackageExports, pluginRouteScaffold } = (await import(
     pathToFileURL(
-      join(creator, "src", "plugin", "create", "route-templates.ts"),
+      join(CREATOR_ROOT, "src", "plugin", "create", "route-templates.ts"),
     ).href
   )) as {
     pluginPackageExports: () => Record<string, unknown>;
     pluginRouteScaffold: (name: string) => Record<string, string>;
   };
-  cpSync(join(creator, "copy-of-vitnode-plugin", "root"), root, {
+  cpSync(join(CREATOR_ROOT, "copy-of-vitnode-plugin", "root"), root, {
     recursive: true,
   });
   for (const [file, content] of Object.entries(
@@ -228,7 +221,7 @@ afterAll(() => {
 describe("a plugin grown by vitnode generate", () => {
   it("type checks, typed staff permission refs and fetcher calls included", () => {
     const result = spawnSync(
-      join(packageRoot, "node_modules", ".bin", "tsc"),
+      join(API_ROOT, "node_modules", ".bin", "tsc"),
       [
         "--noEmit",
         "-p",

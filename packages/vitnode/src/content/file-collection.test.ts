@@ -60,7 +60,7 @@ describe("the descriptor", () => {
 });
 
 describe("the generated schemas", () => {
-  const { create, publicSelectObject, selectObject, update } =
+  const { advancedSelect, create, publicSelectObject, update } =
     testFileGalleryContentType.schemas;
 
   it("takes a list of identifiers, and defaults to the empty one on create", () => {
@@ -96,7 +96,13 @@ describe("the generated schemas", () => {
   });
 
   it("selects the identifiers, and never a nullable list", () => {
-    expect(() => selectObject.parse({ gallery: null })).toThrow();
+    expect(advancedSelect.parse({ attachments: [], gallery: [3, 4] })).toEqual({
+      attachments: [],
+      gallery: [3, 4],
+    });
+    expect(() =>
+      advancedSelect.parse({ attachments: [], gallery: null }),
+    ).toThrow();
   });
 
   it("crosses the public boundary as descriptors, once per entry", () => {
@@ -108,17 +114,20 @@ describe("the generated schemas", () => {
       url: "https://cdn.example/photo.webp",
     };
 
-    const parsed = publicSelectObject.parse({
+    const row = {
       cover: descriptor,
       gallery: [descriptor, { ...descriptor, id: 4 }],
-      publishedAt: new Date(),
+      publishedAt: new Date(0),
       slug: "trip",
       title: "Trip",
-    });
+    };
+    const parsed = publicSelectObject.parse(row);
 
     expect(parsed.gallery).toEqual([descriptor, { ...descriptor, id: 4 }]);
     // Never the identifiers, and never a bag with the storage key in it.
-    expect(() => publicSelectObject.parse({ gallery: [3, 4] })).toThrow();
+    expect(() =>
+      publicSelectObject.parse({ ...row, gallery: [3, 4] }),
+    ).toThrow();
   });
 });
 
@@ -191,8 +200,8 @@ describe("the AdminCP form spec", () => {
     });
 
     expect(parsed.gallery).toEqual([7, 8]);
-    // `min: 1` and `max: 4` reach the form too, so the submit button is disabled
-    // rather than the save being refused after the uploads are already spent.
+    // `min: 1` and `max: 4` reach the form too, so it refuses the save itself
+    // instead of the API doing so after the uploads are already spent.
     expect(() =>
       schema.parse({
         attachments: [],
@@ -267,7 +276,7 @@ describe("what a file collection may not be", () => {
     }
   });
 
-  it("is not a list column, an orderBy, a title or a colour", () => {
+  it("is not a list column or a title", () => {
     expect(() =>
       galleryWith(
         { gallery, title: field.text({ required: true }) },

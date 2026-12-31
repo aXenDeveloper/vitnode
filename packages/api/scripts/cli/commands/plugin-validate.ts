@@ -148,6 +148,8 @@ export const runPluginValidateCommand = async (
         target.root === null
           ? [notInstalledCheck(target.id)]
           : (
+              // Run one plugin at a time to isolate console output.
+              // react-doctor-disable-next-line react-doctor/async-await-in-loop
               await validatePlugin(target.root, {
                 importModule: deps.importModule,
               })

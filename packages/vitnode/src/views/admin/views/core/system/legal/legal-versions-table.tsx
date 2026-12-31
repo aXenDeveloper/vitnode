@@ -131,6 +131,7 @@ export const LegalVersionsTable = ({
       customNoResults={
         document.versions.length === 0
           ? {
+              illustration: "history",
               title: t("history_empty"),
               description: t("table.history_empty_desc"),
             }

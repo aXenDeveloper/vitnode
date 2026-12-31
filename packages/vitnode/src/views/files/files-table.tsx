@@ -105,6 +105,7 @@ export const FilesTable = <T extends MyFile>({
         },
       ]}
       customNoResults={{
+        illustration: "files",
         title: t("noResults.title"),
         description: t("noResults.description"),
         icon: <FileIcon aria-hidden weight="duotone" />,

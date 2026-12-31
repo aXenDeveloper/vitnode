@@ -92,7 +92,8 @@ export const withQuietOutput = async <T>(
   try {
     return await action();
   } catch (error) {
-    process.stderr.write(session.restore());
+    const held = session.restore();
+    process.stderr.write(held);
     throw error;
   } finally {
     session.restore();

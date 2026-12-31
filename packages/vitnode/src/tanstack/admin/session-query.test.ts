@@ -1,5 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { AdminSessionReadResult } from "./session-api";
 
@@ -14,7 +14,7 @@ import {
   AdminSessionUnavailableError,
   removeAdminSession,
 } from "./state";
-import { setAdminTransport } from "./transport";
+import { resetAdminTransport, setAdminTransport } from "./transport";
 
 let nextRead: AdminSessionReadResult = { status: "denied" };
 let reads = 0;
@@ -50,6 +50,8 @@ const adminB = {
 } as unknown as AdminSessionReadResult;
 
 const client = () => new QueryClient();
+
+afterAll(resetAdminTransport);
 
 beforeEach(() => {
   nextRead = { status: "denied" };
@@ -212,6 +214,9 @@ describe("staleness", () => {
 
     await invalidateAdminSession(queryClient);
 
+    expect(
+      queryClient.getQueryState(ADMIN_SESSION_QUERY_KEY)?.isInvalidated,
+    ).toBe(true);
     // Still there to render from while the fresh answer is fetched - the
     // difference between an invalidation and a removal.
     expect(queryClient.getQueryData(ADMIN_SESSION_QUERY_KEY)).toMatchObject({

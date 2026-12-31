@@ -23,6 +23,7 @@ import { Card, CardPanel } from "@/components/ui/card";
 import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useLastPresent } from "@/hooks/use-last-present";
 import { settingsSectionId } from "@/views/auth/settings/settings-group";
 import { SettingsPageHeading } from "@/views/auth/settings/settings-page-heading";
 import { LoadErrorEmpty } from "@/views/error/load-error";
@@ -427,6 +428,7 @@ const HistoryTable = ({
         aria-label={t("label")}
         columns={columns}
         customNoResults={{
+          illustration: "warnings",
           description: t("no_results.desc"),
           title: t("no_results.title"),
         }}
@@ -482,8 +484,7 @@ const DetailSheet = ({
   standing: ProfileStanding;
   target: StandingTarget;
 }) => {
-  const [shown, setShown] = React.useState(target);
-  if (target && target !== shown) setShown(target);
+  const shown = useLastPresent(target);
 
   return (
     <Sheet

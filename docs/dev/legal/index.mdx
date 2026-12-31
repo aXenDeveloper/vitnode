@@ -77,6 +77,7 @@ if (response.ok) {
 
 | Route                                          | Returns                                                                         |
 | :--------------------------------------------- | :------------------------------------------------------------------------------ |
+| `GET /legal/links`                             | `{ terms, privacy }`: whether each document has an announced version            |
 | `GET /legal/{kind}`                            | `{ effective, upcoming }`: the effective version's text, the upcoming summary   |
 | `GET /legal/{kind}/versions`                   | `{ versions }`: the effective and upcoming summaries, newest first              |
 | `GET /legal/{kind}/versions/{version}`         | An effective or upcoming version's text, else `404 { code: "NOT_FOUND" }`       |

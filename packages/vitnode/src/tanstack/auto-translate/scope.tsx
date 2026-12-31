@@ -227,6 +227,8 @@ export const AutoTranslateScope = ({
   const observer = React.useRef<IntersectionObserver | null>(null);
   const startTimer = React.useCallback(
     (state: Observed) => {
+      // Cleared when the element stops being observed and by the unmount effect below.
+      // react-doctor-disable-next-line react-doctor/effect-needs-cleanup
       state.timer ??= setTimeout(() => {
         state.timer = null;
         if (state.visible) enqueue(state.item);
@@ -265,20 +267,26 @@ export const AutoTranslateScope = ({
       }
       observed.current.clear();
       if (flushTimer.current) clearTimeout(flushTimer.current);
-      batch.current.clear();
+      flushTimer.current = null;
     },
     [],
   );
 
   React.useEffect(() => {
-    batch.current.clear();
+    const unsent = batch.current;
     for (const state of observed.current.values()) {
       if (state.timer) clearTimeout(state.timer);
       state.timer = null;
       // Restarts the visibility timers when the mode or locale changes.
       if (auto && state.visible) startTimer(state);
     }
-  }, [auto, locale, startTimer]);
+
+    return () => {
+      // Claimed but never sent: left claimed, they are never requested again.
+      for (const item of unsent.values()) store.release(locale, item);
+      unsent.clear();
+    };
+  }, [auto, locale, startTimer, store]);
 
   React.useEffect(() => {
     if (!settings.enabled) return;

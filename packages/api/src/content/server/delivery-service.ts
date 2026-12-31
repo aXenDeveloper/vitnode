@@ -230,7 +230,7 @@ export const createContentDeliveryService = <
         ? null
         : contentDeliveryInternalPath({ definition, slug });
     const alternates =
-      localized && itemId !== null ? await readAlternates(itemId, hidden) : [];
+      itemId === null ? [] : await readAlternates(itemId, hidden);
 
     return {
       alternates,
@@ -373,8 +373,7 @@ export const createContentDeliveryService = <
 
       return {
         ...(await metadataFor(values, {
-          // Only what the public projection actually carries - see
-          // `ContentDeliveryMetadata.itemId`.
+          // `null` when the public projection withholds `id`.
           itemId,
           origin,
           requestedLocale,

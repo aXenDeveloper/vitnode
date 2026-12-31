@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { buildRoute } from "@/builders";
 import { core_files } from "@/database/files";
+import { containsLikePattern } from "@/lib/api/like-pattern";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { SITE_SETTINGS_UPLOAD_MIME_TYPES } from "@/lib/site-settings";
 import { json } from "@/modules/openapi";
@@ -31,7 +32,7 @@ export const listSiteSettingsImagesAdminRoute = buildRoute({
   },
   handler: async c => {
     const { search } = c.req.valid("query");
-    const term = search?.trim().replaceAll(/[\\%_]/g, "\\$&");
+    const term = search?.trim();
     const rows = await c
       .get("db")
       .select({
@@ -48,7 +49,7 @@ export const listSiteSettingsImagesAdminRoute = buildRoute({
         and(
           eq(core_files.visibility, "public"),
           inArray(core_files.mimeType, SITE_SETTINGS_UPLOAD_MIME_TYPES),
-          term ? ilike(core_files.name, `%${term}%`) : undefined,
+          term ? ilike(core_files.name, containsLikePattern(term)) : undefined,
         ),
       )
       .orderBy(desc(core_files.createdAt), desc(core_files.id))

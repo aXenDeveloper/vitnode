@@ -482,8 +482,8 @@ const isCursorValue = (value: unknown): value is PaginationCursorValue =>
  * 2. **the wrong column** - a cursor minted while the list was ordered by
  *    `updatedAt`, replayed against a list now ordered by `title`. The two
  *    describe different sequences, so the position means nothing;
- * 3. **a legacy numeric cursor on a non-primary-key ordering** - the exact case
- *    that used to skip rows. A bare number is still accepted when the list is
+ * 3. **a legacy numeric cursor on a non-primary-key ordering** - the case
+ *    that would skip rows. A bare number is still accepted when the list is
  *    ordered by its identifier, because there it really is the whole tuple.
  *
  * The *value* is checked separately, against the column - see

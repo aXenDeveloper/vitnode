@@ -1,1 +1,0 @@
-ALTER TABLE "core_content_follows" ADD COLUMN "anonymous" boolean DEFAULT false NOT NULL;

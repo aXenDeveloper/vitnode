@@ -12,7 +12,10 @@ import { fetcherClient } from "@/lib/fetcher-client";
 import { fetcher } from "@/tanstack/fetcher";
 import { errorCodeOf } from "@/views/auth/sso/error-code-of";
 
-import { ModcpRequestError } from "../modcp/modcp-query";
+import {
+  ModcpRequestError,
+  refreshModerationQueries,
+} from "../modcp/modcp-query";
 
 export const WARNINGS_QUERY_ROOT = [
   "vitnode",
@@ -20,17 +23,17 @@ export const WARNINGS_QUERY_ROOT = [
   "warnings",
 ] as const;
 
-/** Every query that shows points, warnings or sanctions - invalidate after a write. */
 export const ACCOUNT_STATUS_QUERY_KEY = [
   "vitnode",
   "moderation",
   "account-status",
 ] as const;
 
+/** Refreshes every query that shows points, warnings or sanctions. */
 export const invalidateStanding = async (queryClient: QueryClient) =>
   await Promise.all(
     [WARNINGS_QUERY_ROOT, ACCOUNT_STATUS_QUERY_KEY].map(
-      async queryKey => await queryClient.invalidateQueries({ queryKey }),
+      async queryKey => await refreshModerationQueries(queryClient, queryKey),
     ),
   );
 

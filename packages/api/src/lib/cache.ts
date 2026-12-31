@@ -11,6 +11,7 @@ import {
   CacheEntryValidationError,
 } from "./cache-entry";
 import { MEMORY_CACHE_MAX_TTL_SECONDS } from "./cache-memory";
+import { describeError } from "./error-details";
 import { parseJsonWire } from "./json-wire";
 
 /**
@@ -266,13 +267,24 @@ export class CacheModel {
 
     try {
       if (fullKeys.length > 0) await this.client.del(fullKeys);
-    } catch {
-      /* swallow */
+    } catch (error) {
+      await this.warnStale(error);
     }
   }
 
   private systemKey(key: string): string {
     return `${CACHE_PREFIX}${SYSTEM_NAMESPACE}:${key}`;
+  }
+
+  /** A failed removal leaves readers on the old value until its TTL ends. */
+  private async warnStale(error: unknown): Promise<void> {
+    try {
+      await this.c
+        .get("log")
+        ?.warn(`[Cache] Could not remove cached data: ${describeError(error)}`);
+    } catch {
+      /* caching must never break the request */
+    }
   }
 
   private async writeKey<T>(

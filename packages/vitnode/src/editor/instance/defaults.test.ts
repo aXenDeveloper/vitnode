@@ -252,11 +252,13 @@ describe("blockInstanceIssue", () => {
 
     const restore = setDefaultBlockRegistry(registry);
 
-    expect(blockInstanceIssue(undefined, instance)).toBeNull();
-    expect(
-      blockInstanceIssue(undefined, { ...instance, type: "ghost:card" }),
-    ).toContain("ghost:card");
-
-    restore();
+    try {
+      expect(blockInstanceIssue(undefined, instance)).toBeNull();
+      expect(
+        blockInstanceIssue(undefined, { ...instance, type: "ghost:card" }),
+      ).toContain("ghost:card");
+    } finally {
+      restore();
+    }
   });
 });

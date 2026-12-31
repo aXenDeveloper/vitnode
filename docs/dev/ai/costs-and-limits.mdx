@@ -249,7 +249,7 @@ Settlement charges the real cost and releases the rest. With many API instances 
 | Stream failed after text was sent          | Full reservation (unknown)        | Full reservation in points, +1 run |
 | Process died mid-call (lease expired)      | Full reservation (unknown)        | Nothing                            |
 
-A member pays only when they received output: a valid result, or streamed text. A cancel always costs, because the provider bills the call and a free cancel would let anyone drain the site budget. When the provider fails or the answer is unusable, the site pays.
+A member pays when they received output (a valid result or streamed text) or canceled the run. A cancel always costs, because the provider bills the call and a free cancel would let anyone drain the site budget. When the provider fails or the answer is unusable, the site pays.
 
 A dead process's run stays `running` until its lease expires: `timeoutMs` per possible attempt plus one minute. The `ai-maintenance` cron, every 10 minutes, then settles it as `uncertain`. The same cron reconciles costs and prunes history, so the host must run [VitNode's cron](/docs/dev/cron).
 

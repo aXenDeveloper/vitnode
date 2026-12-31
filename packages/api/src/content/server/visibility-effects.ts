@@ -111,6 +111,8 @@ export const contentVisibilityEffects = async (
     pluginId,
   });
 
+  // Last: front ends refetch on this, after the API's own caches expired.
+  // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
   const revalidation = await dispatchContentRevalidation(
     c,
     await contentVisibilityRevalidation(c, model, {

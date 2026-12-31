@@ -60,10 +60,15 @@ export const withPrimaryRole = (
 export const isRoleDraftChanged = (
   draft: RoleDraft,
   initial: InitialRoles,
-): boolean =>
-  draft.primaryId !== initial.primaryId ||
-  draft.secondaryIds.length !== initial.secondaryIds.length ||
-  draft.secondaryIds.some(id => !initial.secondaryIds.includes(id));
+): boolean => {
+  const initialSecondaryIds = new Set(initial.secondaryIds);
+
+  return (
+    draft.primaryId !== initial.primaryId ||
+    draft.secondaryIds.length !== initial.secondaryIds.length ||
+    draft.secondaryIds.some(id => !initialSecondaryIds.has(id))
+  );
+};
 
 /** The API's `temporaryPrimaryRole` for a draft that replaces a temporary primary role. */
 export const temporaryPrimaryRoleOf = (

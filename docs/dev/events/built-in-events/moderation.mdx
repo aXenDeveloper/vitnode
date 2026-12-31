@@ -25,6 +25,7 @@ import {
   moderationReportReasonReorderedEvent,
   moderationReportReasonUpdatedEvent,
   moderationReportReopenedEvent,
+  moderationReportReorderedEvent,
   moderationReportResolvedEvent,
   moderationSanctionAppliedEvent,
   moderationSanctionRevokedEvent,
@@ -114,7 +115,7 @@ import {
 | Field           | Event                       | Description                                                       |
 | --------------- | --------------------------- | ----------------------------------------------------------------- |
 | `action`        | `moderation.filter.matched` | `replace`, `moderate` or `reject`.                                |
-| `contentTypeId` | `moderation.filter.matched` | The content type written to, or `profile` for a name or headline. |
+| `contentTypeId` | `moderation.filter.matched` | The content type written to, `profile` for a name or headline, or `tag` for a suggested tag. |
 | `hiddenCount`   | `moderation.spammer.marked` | How many posts a background task hides afterwards.                |
 
 Marking a spammer also emits `moderation.sanction.applied` with `source: "manual"`.

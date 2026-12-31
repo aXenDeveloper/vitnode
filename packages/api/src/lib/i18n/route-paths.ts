@@ -259,8 +259,10 @@ const assertSameParameters = (
 ) => {
   const sourceParams = paramNames(source.segments);
   const translatedParams = paramNames(translated.segments);
-  const missing = sourceParams.filter(name => !translatedParams.includes(name));
-  const added = translatedParams.filter(name => !sourceParams.includes(name));
+  const sourceNames = new Set(sourceParams);
+  const translatedNames = new Set(translatedParams);
+  const missing = sourceParams.filter(name => !translatedNames.has(name));
+  const added = translatedParams.filter(name => !sourceNames.has(name));
   const details = {
     code: "parameter-mismatch" as const,
     locale,
@@ -450,9 +452,10 @@ export const compileRoutePaths = (
   const bySource = new Map<string, CompiledRoutePath[]>();
   const byPublic = new Map<string, CompiledRoutePath[]>();
   const entries: CompiledRoutePath[] = [];
+  const enabledLocales = new Set(options.locales);
 
   for (const [locale, table] of Object.entries(options.routePaths ?? {})) {
-    if (!options.locales.includes(locale)) {
+    if (!enabledLocales.has(locale)) {
       throw new LocaleRoutingConfigError(
         `i18n.routePaths has translations for "${locale}", which is not an enabled locale. Enabled: ${options.locales.map(code => `"${code}"`).join(", ")}. Add it to i18n.locales or remove its routePaths.`,
         { code: "unknown-route-locale", locale },

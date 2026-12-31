@@ -92,7 +92,7 @@ The rule is already registered in `src/config.api.ts` through `contentNotificati
 Add the text to `plugins/forum/src/locales/api/en.json`, next to the other `comment_reply` keys:
 
 ```json title="plugins/forum/src/locales/api/en.json"
-"followed": "{actor} commented on \"{title}\", a topic you follow"
+"followed": "{actor} commented on “{title}”, a topic you follow"
 ```
 
 `{actor}` is the comment's author and `{title}` the topic title, translated into each recipient's language.
@@ -103,16 +103,16 @@ Add the text to `plugins/forum/src/locales/api/en.json`, next to the other `comm
 
 ### Render the Follow control
 
-Add `ContentFollowButton` to the topic header in `plugins/forum/src/pages/topic-page.tsx`. Each handler calls the typed `fetcher` with the topic's numeric id:
+Create `plugins/forum/src/pages/topic-follow-button.tsx`. Each handler calls the typed `fetcher` with the topic's numeric id:
 
-```tsx title="plugins/forum/src/pages/topic-page.tsx"
+```tsx title="plugins/forum/src/pages/topic-follow-button.tsx"
 import { fetcher } from '@vitnode/core/tanstack/fetcher'
 import { ContentFollowButton } from '@vitnode/core/tanstack/follow'
 
 import { topicContentType } from '@/content/topic'
 import { manifest } from '@/manifest.gen'
 
-const TopicFollowButton = ({ topicId }: { topicId: number }) => (
+export const TopicFollowButton = ({ topicId }: { topicId: number }) => (
   <ContentFollowButton
     contentTypeId={topicContentType.id}
     followers={async ({ cursor }) =>
@@ -156,7 +156,7 @@ const TopicFollowButton = ({ topicId }: { topicId: number }) => (
 )
 ```
 
-Render `<TopicFollowButton topicId={topic.id} />` in the header's action bar. Members get three joined buttons: **Follow**, the follower count, and an arrow that opens the delivery panel. Guests see a **Follow** link to the sign-in page and never request follow state. Pass the record id, not the slug, so a slug change keeps the follow.
+Render `<TopicFollowButton topicId={topic.id} />` in the header's action bar in `topic-page.tsx`. Members get three joined buttons: **Follow**, the follower count, and an arrow that opens the delivery panel. Guests see a **Follow** link to the sign-in page and never request follow state. Pass the record id, not the slug, so a slug change keeps the follow.
 
 </Step>
 

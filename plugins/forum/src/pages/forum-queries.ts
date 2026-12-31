@@ -473,6 +473,10 @@ export const invalidateForumTopics = async (
     queryClient.invalidateQueries({
       queryKey: forumQueryKeys.topicPinStates(),
     }),
+    // Closing or moving a topic changes who may mark its answer.
+    queryClient.invalidateQueries({
+      queryKey: forumQueryKeys.topicSolutionControlStates(),
+    }),
     queryClient.invalidateQueries({ queryKey: forumQueryKeys.commentLinks() }),
     queryClient.invalidateQueries({ queryKey: forumQueryKeys.submissions() }),
     queryClient.invalidateQueries({

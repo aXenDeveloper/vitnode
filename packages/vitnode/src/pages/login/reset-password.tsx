@@ -32,9 +32,7 @@ const PasswordResetPage = ({
 export const route = defineRoute<PasswordResetRouteData, PasswordResetSearch>({
   /**
    * The availability check runs first, and it is not a session guard - it asks
-   * whether this installation offers password recovery at all. It lived in
-   * `beforeLoad` when this route was built by hand; at the top of `load` it runs
-   * at the same point for the same reason, before anything is fetched.
+   * whether this installation offers password recovery at all.
    */
   load: async ({ context, search }) => {
     const availability = passwordRecoveryAvailability(

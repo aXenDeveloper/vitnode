@@ -1,4 +1,4 @@
-import { HourglassIcon } from "@phosphor-icons/react/ssr";
+import { ClockIcon, HourglassIcon } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import { useFormatter, useTranslations } from "use-intl";
 
@@ -7,8 +7,10 @@ import type { UserOption } from "@/components/form/fields/input-users";
 import type { AdminMutationResult } from "@/views/admin/views/core/shared/admin-mutation";
 
 import { RoleFormat } from "@/components/role-format";
+import { EmptyMessage } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DetailFrame } from "@/views/admin/views/core/shared/detail-frame";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 
 import type {
   AdminRoleGrantInput,
@@ -26,11 +28,14 @@ export interface UserTemporaryRolesCardProps {
   /** `false` hides grant, extend, end and keep: the admin lacks `roles:can_manage_temporary_roles`. */
   canManage: boolean;
   data: AdminUserRoleGrants | undefined;
+  isError?: boolean;
+  isFetching?: boolean;
   onCreate: (
     values: AdminRoleGrantInput,
   ) => Promise<AdminMutationResult<{ extended: boolean }>>;
   onEnd: (id: number, keep: boolean) => Promise<AdminMutationResult<true>>;
   onExtend: (id: number, days: number) => Promise<AdminMutationResult<unknown>>;
+  onRetry?: () => void;
   searchRoles: RoleSearch;
   searchUsers: (search: string) => Promise<UserOption[]>;
   user: UserOption;
@@ -51,14 +56,18 @@ const CardSkeleton = () => (
 export const UserTemporaryRolesCard = ({
   canManage,
   data,
+  isError = false,
+  isFetching = false,
   onCreate,
   onEnd,
   onExtend,
+  onRetry,
   searchRoles,
   searchUsers,
   user,
 }: UserTemporaryRolesCardProps) => {
   const t = useTranslations("admin.role_automation.grants");
+  const tError = useTranslations("core.global.errors");
   const format = useFormatter();
   const { dialogs, rowActions } = useRoleGrantActions({ onEnd, onExtend });
 
@@ -80,11 +89,31 @@ export const UserTemporaryRolesCard = ({
       title={t("user_card.title")}
     >
       {data === undefined ? (
-        <CardSkeleton />
+        isError ? (
+          <LoadErrorEmpty
+            className="md:p-6"
+            description={t("user_card.load_error.desc")}
+            icon={<HourglassIcon aria-hidden weight="duotone" />}
+            retry={
+              onRetry && {
+                isLoading: isFetching,
+                label: tError("try_again"),
+                onClick: onRetry,
+                size: "sm",
+              }
+            }
+            title={t("user_card.load_error.title")}
+          />
+        ) : (
+          <CardSkeleton />
+        )
       ) : data.active.length === 0 ? (
-        <p className="text-muted-foreground text-sm leading-relaxed">
+        <EmptyMessage
+          illustration="calendar"
+          icon={<ClockIcon aria-hidden weight="duotone" />}
+        >
           {t("user_card.empty")}
-        </p>
+        </EmptyMessage>
       ) : (
         <ul className="flex flex-col gap-4">
           {data.active.map(grant => (

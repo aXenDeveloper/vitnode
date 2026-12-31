@@ -16,12 +16,6 @@ import {
   DeviceModel,
 } from "./device";
 
-/**
- * A Drizzle stand-in that records how many device rows were written.
- *
- * `storedDevice` is what a `select` on the devices table finds - `null` for "no
- * such device", which is both the no-cookie case and the forged-cookie case.
- */
 interface StoredDevice {
   id: number;
   ipAddress: string;
@@ -39,6 +33,12 @@ const knownDevice = (overrides: Partial<StoredDevice> = {}): StoredDevice => ({
   ...overrides,
 });
 
+/**
+ * A Drizzle stand-in that records how many device rows were written.
+ *
+ * `storedDevice` is what a `select` on the devices table finds - `null` for "no
+ * such device", which is both the no-cookie case and the forged-cookie case.
+ */
 const fakeDb = (storedDevice: null | StoredDevice, selectError?: Error) => {
   const inserts: unknown[] = [];
   const updates: unknown[] = [];
@@ -161,9 +161,9 @@ const run = async <T>({
 describe("DeviceModel", () => {
   describe("getExistingDeviceId", () => {
     it("writes nothing when there is no device cookie", async () => {
-      // The regression this guards: session resolution used to create a device
-      // here, so any request carrying a made-up `vitnode_auth` cookie inserted a
-      // `core_sessions_known_devices` row before discovering there was no
+      // Session resolution calls this. If it created a device, any request
+      // carrying a made-up `vitnode_auth` cookie would insert a
+      // `core_sessions_known_devices` row before discovering there is no
       // session. Unauthenticated, one row per request, unbounded.
       const { inserts, result } = await run({
         act: async c => await new DeviceModel(c).getExistingDeviceId(),

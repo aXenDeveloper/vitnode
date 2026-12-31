@@ -294,9 +294,8 @@ describe("column values", () => {
     expect(isCursorSortableColumn(probes.big)).toBe(true);
   });
 
-  // Drizzle v1 describes an array by its *element* type plus a dimension count,
-  // where v0 reported the type as `array`. Reading only the data type would make
-  // `text[]` look like an ordinary sortable string.
+  // Drizzle describes an array by its *element* type plus a dimension count, so
+  // the data type alone makes `text[]` look like an ordinary sortable string.
   it("refuses an array column, which has no order to page along", () => {
     expect(isCursorSortableColumn(probes.tags)).toBe(false);
     expect(() => cursorValueForColumn(probes.tags, "a")).toThrow(HTTPException);

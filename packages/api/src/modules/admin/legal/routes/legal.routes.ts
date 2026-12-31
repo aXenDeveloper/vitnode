@@ -21,6 +21,7 @@ import {
 import { writeAuditLog } from "@/lib/audit/write";
 import { CONFIG } from "@/lib/config";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { describeError } from "@/lib/error-details";
 import {
   LEGAL_PAGE_CACHE_TAG,
   legalComparePath,
@@ -230,8 +231,9 @@ export const announceLegalAdminRoute = buildRoute({
         await c
           .get("log")
           .warn(
-            `[Legal] Page cache invalidation failed after announcing ${kind} v${String(version.version)}: ${String(error)}`,
-          );
+            `[Legal] Page cache invalidation failed after announcing ${kind} v${String(version.version)}: ${describeError(error)}`,
+          )
+          .catch(() => undefined);
       }
       await dispatchLegalRevalidation(c);
       await c.get("events").emit(legalVersionAnnouncedEvent, {
@@ -317,14 +319,20 @@ export const previewLegalEmailAdminRoute = buildRoute({
       readLegalDraft(db, kind),
       readLegalClock(db),
       db
-        .select({ version: core_legal_versions.version })
+        .select({
+          effectiveAt: core_legal_versions.effectiveAt,
+          version: core_legal_versions.version,
+        })
         .from(core_legal_versions)
         .where(eq(core_legal_versions.kind, kind))
         .orderBy(desc(core_legal_versions.version))
         .limit(1),
     ]);
-    const lastVersion = Math.max(0, latest?.version ?? 0);
-    const nextVersion = lastVersion + 1;
+    // A version that is still upcoming is replaced in place.
+    const nextVersion =
+      latest && latest.effectiveAt > now
+        ? latest.version
+        : (latest?.version ?? 0) + 1;
     const picked = pickLegalTranslation(
       draft.translations,
       languageCode,
@@ -333,7 +341,7 @@ export const previewLegalEmailAdminRoute = buildRoute({
     const effectiveAt = draft.effectiveAt ? new Date(draft.effectiveAt) : now;
     const action =
       kind === "terms"
-        ? lastVersion === 0
+        ? nextVersion === 1
           ? "require"
           : draft.termsAction
         : "inform";

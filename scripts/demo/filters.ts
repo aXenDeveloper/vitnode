@@ -127,15 +127,14 @@ export const cleanupDemoWordFilters = async (
   admin: Client,
   ids: number[],
   log: (line: string) => void,
+  refuse: (line: string) => void,
 ) => {
   if (ids.length === 0) return;
   const result = await admin.request<{ ids: number[] }>(
     `${WORD_FILTERS}/bulk-delete`,
     { body: { ids }, method: "POST" },
   );
-  log(
-    result.ok
-      ? `word filters: ${String(result.data.ids.length)} deleted`
-      : `word filters: ${String(result.status)}, left in place`,
-  );
+  if (result.ok) {
+    log(`word filters: ${String(result.data.ids.length)} deleted`);
+  } else refuse(`word filters: ${String(result.status)}, left in place`);
 };

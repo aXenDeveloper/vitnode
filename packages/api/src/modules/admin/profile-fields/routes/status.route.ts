@@ -33,7 +33,10 @@ const statusRoute = <TAction extends "archive" | "restore">(action: TAction) =>
         200: json(z.object({ id: z.number().int() }), "Status changed"),
         403: { description: "Access Denied" },
         404: json(errorSchema, "Profile field not found"),
-        409: json(errorSchema, "Already archived, or not archived"),
+        409: json(
+          errorSchema,
+          "Already archived, not archived, or changed meanwhile",
+        ),
       },
     },
     handler: async c => {
@@ -47,8 +50,8 @@ const statusRoute = <TAction extends "archive" | "restore">(action: TAction) =>
       }
       const status = action === "archive" ? "archived" : "disabled";
 
-      await db.transaction(async tx => {
-        await tx
+      const changed = await db.transaction(async tx => {
+        const [row] = await tx
           .update(core_profile_fields)
           .set({ status, version: sql`${core_profile_fields.version} + 1` })
           .where(
@@ -56,7 +59,9 @@ const statusRoute = <TAction extends "archive" | "restore">(action: TAction) =>
               eq(core_profile_fields.id, id),
               eq(core_profile_fields.status, current.status),
             ),
-          );
+          )
+          .returning({ id: core_profile_fields.id });
+        if (!row) return false;
         await writeAuditLog(
           c,
           {
@@ -72,7 +77,10 @@ const statusRoute = <TAction extends "archive" | "restore">(action: TAction) =>
           },
           tx,
         );
+
+        return true;
       });
+      if (!changed) return c.json({ error: "status_changed" }, 409);
 
       await invalidateProfileFieldPages();
       await c

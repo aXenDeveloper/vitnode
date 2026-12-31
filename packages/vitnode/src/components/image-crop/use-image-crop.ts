@@ -13,12 +13,7 @@ import type { Offset, Size } from "./crop-math";
 import type { ImageCropOutput, LoadedSource } from "./crop-render";
 
 import { clampOffset, clampZoom, MIN_ZOOM } from "./crop-math";
-import {
-  CROP_UNREADABLE,
-  encoderFor,
-  loadSource,
-  renderCrop,
-} from "./crop-render";
+import { encoderFor, loadSource, renderCrop } from "./crop-render";
 
 export type { ImageCropOutput } from "./crop-render";
 
@@ -70,12 +65,15 @@ export const useImageCrop = ({
 
   const formats = fileFormatLabels(constraints);
 
-  React.useEffect(
-    () => () => {
+  const isMountedRef = React.useRef(true);
+  React.useEffect(() => {
+    isMountedRef.current = true;
+
+    return () => {
+      isMountedRef.current = false;
       if (sourceRef.current) URL.revokeObjectURL(sourceRef.current.url);
-    },
-    [],
-  );
+    };
+  }, []);
 
   const replaceSource = (next: LoadedSource | null) => {
     if (sourceRef.current) URL.revokeObjectURL(sourceRef.current.url);
@@ -110,7 +108,9 @@ export const useImageCrop = ({
     setError(null);
     setIsLoading(true);
     try {
-      replaceSource(await loadSource(chosen));
+      const loaded = await loadSource(chosen);
+      if (isMountedRef.current) replaceSource(loaded);
+      else URL.revokeObjectURL(loaded.url);
     } catch {
       setError(t("errors.unreadable"));
     } finally {
@@ -168,7 +168,7 @@ export const useImageCrop = ({
     setError,
     source,
     toFile: async () => {
-      if (!source) throw new Error(CROP_UNREADABLE);
+      if (!source) throw new Error(t("errors.unreadable"));
 
       const blob = await renderCrop({
         frame: frameRef.current,
@@ -176,6 +176,8 @@ export const useImageCrop = ({
         output,
         source,
         zoom,
+      }).catch((cause: unknown) => {
+        throw new Error(t("errors.unreadable"), { cause });
       });
       if (blob.size > constraints.maxBytes) {
         throw new Error(

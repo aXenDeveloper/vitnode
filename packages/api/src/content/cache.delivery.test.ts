@@ -38,7 +38,7 @@ describe("delivery tag builders", () => {
 });
 
 describe("contentInvalidationTags without delivery", () => {
-  it("is byte-identical to the Stage 1-7 output for a flat mutation", () => {
+  it("adds no delivery tags for a flat mutation", () => {
     expect(
       contentInvalidationTags({
         contentTypeId: ID,
@@ -55,7 +55,7 @@ describe("contentInvalidationTags without delivery", () => {
     ]);
   });
 
-  it("is byte-identical for a localized mutation", () => {
+  it("adds none for a localized mutation", () => {
     expect(
       contentInvalidationTags({
         contentTypeId: ID,

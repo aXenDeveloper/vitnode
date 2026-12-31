@@ -454,6 +454,12 @@ export interface CreatedProfileField {
   key: string;
 }
 
+/** Made when the install has no category yet; fields go into the first one. */
+const DEMO_PROFILE_CATEGORY: LocalizedText = {
+  en: "Coffee profile",
+  pl: "Profil kawowy",
+};
+
 interface AdminFieldEdge {
   id: number;
   key: string;
@@ -572,6 +578,23 @@ const filterAnswersForForm = (
   return values;
 };
 
+/** A field needs a category, and a fresh install has none. */
+const ensureProfileCategory = async (
+  admin: Client,
+  onCreated: (id: number) => Promise<void>,
+): Promise<void> => {
+  const { categories } = await admin.send<{ categories: { id: number }[] }>(
+    `${PROFILE_FIELDS_ADMIN}?pageSize=1`,
+  );
+  if (categories.length > 0) return;
+
+  const { id } = await admin.send<{ id: number }>(
+    `${PROFILE_FIELDS_ADMIN}/categories`,
+    { body: { label: toMultiLang(DEMO_PROFILE_CATEGORY) }, method: "POST" },
+  );
+  await onCreated(id);
+};
+
 /**
  * Creates the custom profile fields in {@link DEMO_PROFILE_FIELDS} (reusing
  * any whose `custom.<key>` already exists), fills answers for several demo
@@ -582,12 +605,15 @@ export const seedDemoProfileFields = async ({
   admin,
   log,
   members,
+  onCategoryCreated,
   onCreated,
   roleIds,
 }: {
   admin: Client;
   log: (line: string) => void;
   members: readonly DemoMember[];
+  /** Called when the install had no category and one was made. */
+  onCategoryCreated: (id: number) => Promise<void>;
   /** Called after each new field, so an interrupted run can still clean it up. */
   onCreated: (field: CreatedProfileField) => Promise<void>;
   roleIds: ReadonlyMap<string, number>;
@@ -598,6 +624,7 @@ export const seedDemoProfileFields = async ({
 
     return;
   }
+  await ensureProfileCategory(admin, onCategoryCreated);
 
   const createdBySlug = new Map<string, CreatedProfileField>();
   const resolvedRoleIds = (roles?: readonly string[]): number[] =>
@@ -680,6 +707,8 @@ export const seedDemoProfileFields = async ({
             log(`profile fields for ${entry.handle}: ${answerOf(saved)}`);
           }
         }
+      } else {
+        log(`profile fields for ${entry.handle}: ${answerOf(formRes)}`);
       }
     }
 
@@ -702,6 +731,8 @@ export const seedDemoProfileFields = async ({
             log(`staff profile fields for ${entry.handle}: ${answerOf(saved)}`);
           }
         }
+      } else {
+        log(`staff profile fields for ${entry.handle}: ${answerOf(formRes)}`);
       }
     }
   }
@@ -765,6 +796,7 @@ export const cleanupDemoProfileFields = async (
   admin: Client,
   fields: readonly CreatedProfileField[],
   log: (line: string) => void,
+  refuse: (line: string) => void,
 ): Promise<void> => {
   if (fields.length === 0) return;
 
@@ -775,7 +807,7 @@ export const cleanupDemoProfileFields = async (
       { method: "POST" },
     );
     if (!archive.ok && archive.status !== 404 && archive.status !== 409) {
-      log(`profile field ${field.key} archive: ${answerOf(archive)}`);
+      refuse(`profile field ${field.key} archive: ${answerOf(archive)}`);
       continue;
     }
 
@@ -786,9 +818,27 @@ export const cleanupDemoProfileFields = async (
     if (removed.ok || removed.status === 404) {
       deleted++;
     } else {
-      log(`profile field ${field.key} delete: ${answerOf(removed)}`);
+      refuse(`profile field ${field.key} delete: ${answerOf(removed)}`);
     }
   }
 
   log(`profile fields deleted: ${String(deleted)}/${String(fields.length)}`);
+};
+
+/** Deletes the category a run made. Kept when it holds a field somebody added. */
+export const cleanupDemoProfileCategory = async (
+  admin: Client,
+  id: number | undefined,
+  log: (line: string) => void,
+  refuse: (line: string) => void,
+): Promise<void> => {
+  if (id === undefined) return;
+  const removed = await admin.request(
+    `${PROFILE_FIELDS_ADMIN}/categories/${String(id)}`,
+    { method: "DELETE" },
+  );
+  if (removed.ok || removed.status === 404) return;
+  if (removed.status === 409) {
+    log("profile field category kept: it has other fields");
+  } else refuse(`profile field category: ${answerOf(removed)}`);
 };

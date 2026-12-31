@@ -216,6 +216,8 @@ const run = async (
 
   const loads: PluginApiLoad[] = [];
   for (const { id, root } of targets) {
+    // Loading a plugin may print to the console.
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
     loads.push(await loadPluginApi(id, root, deps.importModule));
   }
 

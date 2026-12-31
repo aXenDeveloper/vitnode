@@ -47,8 +47,8 @@ describe("buildRoute", () => {
     const res = await mount(route).request("/");
 
     expect(res.status).toBe(200);
-    // Without the fix the `...route` spread replaced the composed array and
-    // `c.get("plugin")` was undefined.
+    // Letting the `...route` spread replace the composed array would leave
+    // `c.get("plugin")` undefined.
     expect(await res.json()).toEqual({ plugin: "@vitnode/test" });
     expect(marks).toEqual(["custom"]);
   });

@@ -454,6 +454,7 @@ export const createContentCommentsLive = <TRecord, TId extends ContentId>({
         : old,
     );
     for (const key of keys) {
+      if ((applied.get(key) ?? 0) > request) continue;
       applied.set(key, request);
       removals.delete(key);
       failed.delete(key);
@@ -769,6 +770,8 @@ export const createContentCommentsLive = <TRecord, TId extends ContentId>({
         start += CONTENT_THREAD_BRANCHES_MAX
       ) {
         if (disposed) return;
+        // One read of the thread at a time, and none once disposed.
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop
         await request(keys.slice(start, start + CONTENT_THREAD_BRANCHES_MAX));
       }
     },

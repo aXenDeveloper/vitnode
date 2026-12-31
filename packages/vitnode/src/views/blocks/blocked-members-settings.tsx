@@ -1,6 +1,7 @@
 import type { UserBlockLevel } from "@vitnode/api/lib/user-blocks/const";
 
 import {
+  ProhibitIcon,
   CaretDownIcon,
   UserCheckIcon,
   UserMinusIcon,
@@ -8,7 +9,6 @@ import {
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { USER_BLOCK_LEVELS } from "@vitnode/api/lib/user-blocks/const";
-import { cn } from "cn";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -16,6 +16,7 @@ import { useTranslations } from "use-intl";
 import { Avatar } from "@/components/avatar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { EmptyMessage } from "@/components/ui/empty";
 import {
   NativeSelect,
   NativeSelectOption,
@@ -219,13 +220,13 @@ export const BlockedMembersSettings = ({ viewerId }: { viewerId: number }) => {
           </li>
         ))
       ) : entries.length === 0 ? (
-        <li
-          className={cn(
-            SETTINGS_ROW,
-            "text-muted-foreground text-sm leading-relaxed",
-          )}
-        >
-          {t("empty")}
+        <li className={SETTINGS_ROW}>
+          <EmptyMessage
+            illustration="blocked"
+            icon={<ProhibitIcon aria-hidden weight="duotone" />}
+          >
+            {t("empty")}
+          </EmptyMessage>
         </li>
       ) : (
         entries.map(entry => (

@@ -485,23 +485,27 @@ export const runPromotionRule = async (
     ? notInArray(core_users.id, skipUserIds)
     : undefined;
 
+  const applies = and(
+    matchSql(criteria, rule),
+    actionNeededSql(rule),
+    sql`not ${stillApplied(rule)}`,
+  );
   const candidates = await db
     .select({ id: core_users.id })
     .from(core_users)
-    .where(
-      and(
-        matchSql(criteria, rule),
-        actionNeededSql(rule),
-        sql`not ${stillApplied(rule)}`,
-        skip,
-      ),
-    )
+    .where(and(applies, skip))
     .orderBy(asc(core_users.id))
     .limit(PROMOTION_BATCH_SIZE);
 
   const appliedUserIds: number[] = [];
   for (const { id } of candidates) {
-    if (await applyToUser(ctx, rule, id)) {
+    // A long batch: staff may have given this member another role meanwhile.
+    const [current] = await db
+      .select({ id: core_users.id })
+      .from(core_users)
+      .where(and(applies, eq(core_users.id, id)))
+      .limit(1);
+    if (current && (await applyToUser(ctx, rule, id))) {
       appliedUserIds.push(id);
       await ctx.get("events").emit(rolePromotionAppliedEvent, {
         action: rule.action,

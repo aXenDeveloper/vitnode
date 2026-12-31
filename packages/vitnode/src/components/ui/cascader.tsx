@@ -375,7 +375,6 @@ const tintStyle = (color: null | string | undefined) =>
       } as React.CSSProperties)
     : undefined;
 
-/** An option row's icon, label and, when it has one, description. */
 const CascaderOptionLabel = ({
   description,
   icon,

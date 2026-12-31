@@ -16,13 +16,16 @@ export type SignInMutationResult =
 /** What the form renders after a failed attempt, or nothing at all. */
 export type SignInFormError = "" | "access_denied" | "email_not_verified";
 
-export const createSignInFormSchema = ({
-  invalidEmail,
-  passwordRequired,
-}: SignInFormMessages) =>
+export const createSignInFormSchema = (
+  { invalidEmail, passwordRequired }: SignInFormMessages,
+  prefill: { email?: string; password?: string } = {},
+) =>
   z.object({
-    email: z.email({ message: invalidEmail }).default(""),
-    password: z.string().min(1, { message: passwordRequired }).default(""),
+    email: z.email({ message: invalidEmail }).default(prefill.email ?? ""),
+    password: z
+      .string()
+      .min(1, { message: passwordRequired })
+      .default(prefill.password ?? ""),
   });
 
 export type SignInFormSchema = ReturnType<typeof createSignInFormSchema>;

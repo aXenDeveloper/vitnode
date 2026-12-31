@@ -19,7 +19,7 @@ import {
 import { resolveStaffPermissions } from "@vitnode/api/lib/check-staff-permission";
 import { invalidatePageCacheTags } from "@vitnode/api/lib/page-cache";
 import { hasStaffPermission } from "@vitnode/api/lib/staff-permission";
-import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 
 import {
   forumTopicSolutionClearedEvent,
@@ -562,12 +562,7 @@ export const clearSolutionsForComments = async (
       selectedById: null,
       version: sql`${forum_topic_solutions.version} + 1`,
     })
-    .where(
-      and(
-        isNotNull(forum_topic_solutions.commentId),
-        inArray(forum_topic_solutions.commentId, commentIds),
-      ),
-    )
+    .where(inArray(forum_topic_solutions.commentId, commentIds))
     .returning({
       topicId: forum_topic_solutions.topicId,
       version: forum_topic_solutions.version,

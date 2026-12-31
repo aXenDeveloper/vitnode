@@ -4,6 +4,7 @@ import {
 } from "@phosphor-icons/react/ssr";
 import React from "react";
 
+import { EmptyMessage } from "@/components/ui/empty";
 import { fieldGroupClassName } from "@/components/ui/field-styles";
 
 /** The live search text, so rows can mark what matched. */
@@ -83,16 +84,13 @@ export const SettingsNoResults = ({
   description: string;
   title: string;
 }) => (
-  <div
-    className="flex h-full flex-col items-center justify-center gap-2 text-center"
+  <EmptyMessage
+    illustration="search"
+    icon={<MagnifyingGlassMinusIcon aria-hidden weight="duotone" />}
+    description={description}
     role="status"
+    className="h-full"
   >
-    <MagnifyingGlassMinusIcon
-      aria-hidden
-      className="text-muted-foreground size-6"
-      weight="duotone"
-    />
-    <p className="font-medium">{title}</p>
-    <p className="text-muted-foreground text-sm">{description}</p>
-  </div>
+    {title}
+  </EmptyMessage>
 );

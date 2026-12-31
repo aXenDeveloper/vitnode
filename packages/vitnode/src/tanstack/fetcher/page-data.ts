@@ -20,7 +20,7 @@ interface PageRead {
  * One loader's typed GETs share a page response. The first cache miss starts
  * the read. A part can only answer its own path and query, once. Release the
  * snapshot in the loader's finally block so future refetches use the API.
- * Pass the regular universal fetcher for misses and all writes.
+ * Pass the regular universal fetcher for misses, all writes and a failed read.
  */
 export const createPageFetcher = (
   fallback: UniversalFetcher,
@@ -38,9 +38,17 @@ export const createPageFetcher = (
         query: call.args?.query,
       });
       const key = url.pathname + url.search;
-      pending ??= load().then(
-        parts => new Map(parts.map(part => [part.path, part])),
-      );
+      pending ??= load()
+        .catch((error: unknown): readonly PagePart[] => {
+          // oxlint-disable-next-line no-console
+          console.error(
+            "[VitNode] The combined page read failed, so each part is read on its own.",
+            error,
+          );
+
+          return [];
+        })
+        .then(parts => new Map(parts.map(part => [part.path, part])));
       const parts = await pending;
       const part = parts.get(key);
       if (active && part) {

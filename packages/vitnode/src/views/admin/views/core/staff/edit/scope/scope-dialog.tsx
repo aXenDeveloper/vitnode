@@ -1,6 +1,7 @@
 import type { PermissionStaffScope } from "@vitnode/api/lib/permission-staff";
 
 import {
+  MagnifyingGlassMinusIcon,
   ArrowClockwiseIcon,
   CaretDownIcon,
   CheckIcon,
@@ -21,11 +22,14 @@ import type { StaffScopeFamily } from "@/views/admin/views/core/staff/staff-mode
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { EmptyMessage } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { modalActionsClassName } from "@/components/ui/modal-scrim";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Skeleton } from "@/components/ui/skeleton";
+
+import type { StaffScopeResource } from "./scope-query";
 
 import {
   staffScopeResourcesQueryOptions,
@@ -66,6 +70,193 @@ const ResourceLabel = ({
   </span>
 );
 
+/** The picked items. A fixed height, so checking one never moves the list below. */
+const SelectedResources = ({
+  known,
+  missing,
+  onRemove,
+  selected,
+}: {
+  known: ReadonlyMap<string, StaffScopeResource>;
+  /** Saved items that no longer exist. */
+  missing: ReadonlySet<string>;
+  onRemove: (id: string) => void;
+  selected: string[];
+}) => {
+  const t = useTranslations("admin.staff.edit.scope");
+  if (selected.length === 0) {
+    return (
+      <p className="text-muted-foreground h-16 text-sm">{t("none_selected")}</p>
+    );
+  }
+
+  return (
+    <section
+      aria-label={t("selection_title", { count: selected.length })}
+      className="flex h-16 flex-col gap-2"
+    >
+      <h3 className="text-muted-foreground text-xs font-semibold uppercase">
+        {t("selection_title", { count: selected.length })}
+      </h3>
+      <ul className="flex min-h-0 flex-1 flex-wrap content-start gap-2 overflow-y-auto overscroll-contain">
+        {selected.map(id => {
+          const resource = known.get(id);
+          const gone = missing.has(id);
+          const name = resource?.label ?? `#${id}`;
+
+          return (
+            <li
+              className={
+                gone
+                  ? "border-destructive/40 bg-destructive/5 text-destructive flex items-center gap-1 rounded-md border py-1 ps-2 pe-1 text-xs"
+                  : "bg-muted text-foreground flex items-center gap-1 rounded-md py-1 ps-2 pe-1 text-xs"
+              }
+              key={id}
+              title={gone ? t("removed_desc") : undefined}
+            >
+              {gone ? (
+                <WarningIcon aria-hidden className="size-3" weight="duotone" />
+              ) : null}
+              <span>
+                {name}
+                {gone ? ` (${t("removed")})` : null}
+              </span>
+              <button
+                aria-label={t("remove", { name })}
+                className="hover:bg-background/60 focus-visible:ring-ring/50 relative rounded p-0.5 outline-none after:absolute after:-inset-1.5 focus-visible:ring-3 focus-visible:ring-inset [&_svg_path[opacity]]:hidden"
+                onClick={() => {
+                  onRemove(id);
+                }}
+                type="button"
+              >
+                <XIcon aria-hidden className="size-3" />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+};
+
+const useScopeResources = ({
+  enabled,
+  family,
+  search,
+}: {
+  enabled: boolean;
+  family: string;
+  search: string;
+}) =>
+  useInfiniteQuery({
+    ...staffScopeResourcesQueryOptions({ family, search }),
+    enabled,
+    placeholderData: keepPreviousData,
+  });
+
+/** The items to pick from, a page at a time. */
+const ResourceList = ({
+  items,
+  list,
+  onToggle,
+  selected,
+}: {
+  items: StaffScopeResource[];
+  list: ReturnType<typeof useScopeResources>;
+  onToggle: (id: string, checked: boolean) => void;
+  selected: string[];
+}) => {
+  const t = useTranslations("admin.staff.edit.scope");
+  const selectedIds = new Set(selected);
+
+  return (
+    <div
+      aria-busy={list.isFetching && !list.isFetchingNextPage}
+      className={cn(
+        "h-72 max-h-[40dvh] overflow-y-auto overscroll-contain rounded-lg border transition-opacity",
+        list.isPlaceholderData && "opacity-60",
+      )}
+    >
+      {list.isPending ? (
+        <div className="flex flex-col divide-y" role="status">
+          <span className="sr-only">{t("loading")}</span>
+          {[0, 1, 2, 3, 4].map(index => (
+            <div className="flex items-center gap-3 px-3 py-2" key={index}>
+              <Skeleton className="size-4 rounded" />
+              <Skeleton className="h-5 w-40" />
+            </div>
+          ))}
+        </div>
+      ) : list.isError && items.length === 0 ? (
+        <div
+          className="flex flex-col items-center gap-3 p-4 text-center text-sm"
+          role="alert"
+        >
+          <p className="text-muted-foreground leading-relaxed text-pretty">
+            {t("load_error")}
+          </p>
+          <Button
+            isLoading={list.isFetching}
+            onClick={() => void list.refetch()}
+            size="sm"
+            variant="outline"
+          >
+            <ArrowClockwiseIcon aria-hidden="true" />
+            {t("retry")}
+          </Button>
+        </div>
+      ) : items.length === 0 ? (
+        <EmptyMessage
+          illustration="search"
+          icon={<MagnifyingGlassMinusIcon aria-hidden weight="duotone" />}
+        >
+          {t("empty")}
+        </EmptyMessage>
+      ) : (
+        <ul className="divide-y">
+          {items.map(item => (
+            <li key={item.id}>
+              <label className="hover:bg-muted/40 flex items-center gap-3 px-3 py-2">
+                <Checkbox
+                  checked={selectedIds.has(item.id)}
+                  onCheckedChange={checked => {
+                    onToggle(item.id, checked);
+                  }}
+                />
+                <ResourceLabel context={item.context} label={item.label} />
+              </label>
+            </li>
+          ))}
+        </ul>
+      )}
+      {list.hasNextPage ? (
+        <div className="flex flex-col gap-2 border-t p-2">
+          {list.isFetchNextPageError ? (
+            <p
+              className="text-destructive text-center text-sm text-pretty"
+              role="alert"
+            >
+              {t("load_error")}
+            </p>
+          ) : null}
+          <Button
+            className="w-full"
+            isLoading={list.isFetchingNextPage}
+            onClick={async () => {
+              await list.fetchNextPage();
+            }}
+            size="sm"
+            variant="ghost"
+          >
+            <CaretDownIcon aria-hidden="true" />
+            {t("load_more")}
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  );
+};
+
 export interface StaffScopeDialogContentProps {
   family: StaffScopeFamily;
   moduleScopedCount: number;
@@ -92,13 +283,10 @@ export const StaffScopeDialogContent = ({
   const [search, setSearch] = React.useState("");
   const debounced = useDebounced(search.trim());
 
-  const list = useInfiniteQuery({
-    ...staffScopeResourcesQueryOptions({
-      family: family.id,
-      search: debounced,
-    }),
+  const list = useScopeResources({
     enabled: mode === "selected",
-    placeholderData: keepPreviousData,
+    family: family.id,
+    search: debounced,
   });
   const initialIds = React.useMemo(
     () => (value?.mode === "selected" ? value.ids : []),
@@ -108,14 +296,13 @@ export const StaffScopeDialogContent = ({
     staffScopeSelectionQueryOptions({ family: family.id, ids: initialIds }),
   );
 
-  const known = new Map<string, { context: string[]; label: string }>();
+  const known = new Map<string, StaffScopeResource>();
   for (const item of saved.data?.items ?? []) known.set(item.id, item);
   for (const page of list.data?.pages ?? []) {
     for (const item of page.items) known.set(item.id, item);
   }
   const missing = new Set(saved.data?.missing ?? []);
   const items = list.data?.pages.flatMap(page => page.items) ?? [];
-  const selectedIds = new Set(selected);
 
   const toggle = (id: string, checked: boolean) => {
     setSelected(previous =>
@@ -158,62 +345,14 @@ export const StaffScopeDialogContent = ({
 
       {mode === "selected" ? (
         <div className="flex flex-col gap-3">
-          {/* A fixed height, so checking an item never moves the list below. */}
-          {selected.length > 0 ? (
-            <section
-              aria-label={t("selection_title", { count: selected.length })}
-              className="flex h-16 flex-col gap-2"
-            >
-              <h3 className="text-muted-foreground text-xs font-semibold uppercase">
-                {t("selection_title", { count: selected.length })}
-              </h3>
-              <ul className="flex min-h-0 flex-1 flex-wrap content-start gap-2 overflow-y-auto overscroll-contain">
-                {selected.map(id => {
-                  const resource = known.get(id);
-                  const gone = missing.has(id);
-                  const name = resource?.label ?? `#${id}`;
-
-                  return (
-                    <li
-                      className={
-                        gone
-                          ? "border-destructive/40 bg-destructive/5 text-destructive flex items-center gap-1 rounded-md border py-1 ps-2 pe-1 text-xs"
-                          : "bg-muted text-foreground flex items-center gap-1 rounded-md py-1 ps-2 pe-1 text-xs"
-                      }
-                      key={id}
-                      title={gone ? t("removed_desc") : undefined}
-                    >
-                      {gone ? (
-                        <WarningIcon
-                          aria-hidden
-                          className="size-3"
-                          weight="duotone"
-                        />
-                      ) : null}
-                      <span>
-                        {name}
-                        {gone ? ` (${t("removed")})` : null}
-                      </span>
-                      <button
-                        aria-label={t("remove", { name })}
-                        className="hover:bg-background/60 focus-visible:ring-ring/50 relative rounded p-0.5 outline-none after:absolute after:-inset-1.5 focus-visible:ring-3 focus-visible:ring-inset [&_svg_path[opacity]]:hidden"
-                        onClick={() => {
-                          toggle(id, false);
-                        }}
-                        type="button"
-                      >
-                        <XIcon aria-hidden className="size-3" />
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          ) : (
-            <p className="text-muted-foreground h-16 text-sm">
-              {t("none_selected")}
-            </p>
-          )}
+          <SelectedResources
+            known={known}
+            missing={missing}
+            onRemove={id => {
+              toggle(id, false);
+            }}
+            selected={selected}
+          />
 
           <div className="relative">
             <MagnifyingGlassIcon
@@ -232,85 +371,12 @@ export const StaffScopeDialogContent = ({
             />
           </div>
 
-          <div
-            aria-busy={list.isFetching && !list.isFetchingNextPage}
-            className={cn(
-              "h-72 max-h-[40dvh] overflow-y-auto overscroll-contain rounded-lg border transition-opacity",
-              list.isPlaceholderData && "opacity-60",
-            )}
-          >
-            {list.isPending ? (
-              <div className="flex flex-col divide-y" role="status">
-                <span className="sr-only">{t("loading")}</span>
-                {[0, 1, 2, 3, 4].map(index => (
-                  <div
-                    className="flex items-center gap-3 px-3 py-2"
-                    key={index}
-                  >
-                    <Skeleton className="size-4 rounded" />
-                    <Skeleton className="h-5 w-40" />
-                  </div>
-                ))}
-              </div>
-            ) : list.isError && items.length === 0 ? (
-              <div
-                className="flex flex-col items-center gap-3 p-4 text-center text-sm"
-                role="alert"
-              >
-                <p className="text-muted-foreground leading-relaxed text-pretty">
-                  {t("load_error")}
-                </p>
-                <Button
-                  isLoading={list.isFetching}
-                  onClick={() => void list.refetch()}
-                  size="sm"
-                  variant="outline"
-                >
-                  <ArrowClockwiseIcon aria-hidden="true" />
-                  {t("retry")}
-                </Button>
-              </div>
-            ) : items.length === 0 ? (
-              <p className="text-muted-foreground p-4 text-center text-sm">
-                {t("empty")}
-              </p>
-            ) : (
-              <ul className="divide-y">
-                {items.map(item => (
-                  <li key={item.id}>
-                    <label className="hover:bg-muted/40 flex items-center gap-3 px-3 py-2">
-                      <Checkbox
-                        checked={selectedIds.has(item.id)}
-                        onCheckedChange={checked => {
-                          toggle(item.id, checked);
-                        }}
-                      />
-                      <ResourceLabel
-                        context={item.context}
-                        label={item.label}
-                      />
-                    </label>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {list.hasNextPage ? (
-              <div className="border-t p-2">
-                <Button
-                  className="w-full"
-                  isLoading={list.isFetchingNextPage}
-                  onClick={async () => {
-                    await list.fetchNextPage();
-                  }}
-                  size="sm"
-                  variant="ghost"
-                >
-                  <CaretDownIcon aria-hidden="true" />
-                  {t("load_more")}
-                </Button>
-              </div>
-            ) : null}
-          </div>
+          <ResourceList
+            items={items}
+            list={list}
+            onToggle={toggle}
+            selected={selected}
+          />
         </div>
       ) : null}
 

@@ -45,7 +45,7 @@ interface Text {
 
 interface PlannedVersion {
   action: Action;
-  /** When it was announced, in days before now (fractions of the timeline below). */
+  /** When it was announced, in days before now. `planOf` scales most to `--days`. */
   announced: number;
   /** When it took or takes effect; negative is in the future. */
   effective: number;
@@ -130,9 +130,6 @@ Liczymy odsłony bez plików cookie. Te firmy przetwarzają dane w naszym imieni
 | Dostawca e-maili | Wysyła e-maile o koncie i ogłoszenia |
 | Dostawca hostingu | Utrzymuje serwis i bazę danych |`;
 
-/** Days before now, as a share of the demo timeline (`--days`). */
-const ago = (share: number) => (days: number) => share * days;
-
 const planOf = (days: number): PlannedDocument[] => [
   {
     kind: "terms",
@@ -159,8 +156,8 @@ const planOf = (days: number): PlannedDocument[] => [
       },
       {
         action: "inform",
-        announced: ago(0.62)(days),
-        effective: ago(0.55)(days),
+        announced: 0.62 * days,
+        effective: 0.55 * days,
         failedEmails: 3,
         en: {
           acceptanceLabel: ACCEPT_EN,
@@ -179,8 +176,8 @@ const planOf = (days: number): PlannedDocument[] => [
       },
       {
         action: "require",
-        announced: ago(0.3)(days),
-        effective: ago(0.2)(days),
+        announced: 0.3 * days,
+        effective: 0.2 * days,
         acceptedBy: 0.75,
         en: {
           acceptanceLabel: ACCEPT_EN,
@@ -278,8 +275,8 @@ const planOf = (days: number): PlannedDocument[] => [
       },
       {
         action: "inform",
-        announced: ago(0.4)(days),
-        effective: ago(0.35)(days),
+        announced: 0.4 * days,
+        effective: 0.35 * days,
         en: {
           sections: [...PRIVACY_BASE_EN, ANALYTICS_EN],
           summary:

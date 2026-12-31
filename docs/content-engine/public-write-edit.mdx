@@ -564,4 +564,4 @@ Sign in as the member who wrote an article in [Create form](/docs/content-engine
 
 ## When edits wait for a moderator
 
-Newsroom articles have no container, so a `200` from `PATCH /{id}` means the change is live. When a container's [publishing rules](/docs/content-engine/container-policies) hold edits for approval, `PATCH` answers `200` with `approval.status: "pending"` and the live record stays as it was. [Approval notices](/docs/content-engine/approval-notices) adds what such a page needs.
+A `200` from `PATCH /{id}` doesn't always mean the change is live. When a container's [publishing rules](/docs/content-engine/container-policies), a [word filter](/docs/dev/moderation/word-filter) or a [restriction](/docs/dev/moderation/restrictions) holds the edit for approval, `PATCH` answers `200` with `approval.status: "pending"` and the live record stays as it was. [Approval notices](/docs/content-engine/approval-notices) adds what such a page needs.

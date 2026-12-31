@@ -63,6 +63,7 @@ export const PasswordInput = ({
                     autoComplete="new-password"
                     type="password"
                     {...field}
+                    {...props}
                     maxLength={maxLength ?? props.maxLength}
                     minLength={minLength ?? props.minLength}
                     onBlur={e => {
@@ -78,7 +79,6 @@ export const PasswordInput = ({
                     pattern={pattern ?? props.pattern}
                     ref={typedRef}
                     value={field.value ?? ""}
-                    {...props}
                   />
                 }
               />
