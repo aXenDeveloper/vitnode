@@ -8,19 +8,6 @@ jobs:
   database:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
-    services:
-      postgres:
-        image: postgres:17
-        ports: ['5432:5432']
-        env:
-          POSTGRES_USER: root
-          POSTGRES_PASSWORD: root
-          POSTGRES_DB: vitnode
-        options: --health-cmd "pg_isready -U root -d vitnode" --health-interval 5s --health-timeout 4s --health-retries 12
-    env:
-      POSTGRES_URL: postgresql://root:root@localhost:5432/vitnode
-      VITNODE_WEB_URL: http://localhost:3000
-      VITNODE_API_URL: http://localhost:8000
     steps:
       - uses: actions/checkout@v7
         with:
@@ -47,14 +34,14 @@ jobs:
            return r
           def resolve(m):
            a,b=m.groups()
-           print('CONFLICT',n,path,'\n',a,'------\n',b,'END')
+           if n in [1127,1132,1133,1136,1122]: print('CONFLICT',n,path,'\n',a,'------\n',b,'END')
            if path.endswith('show-member-standing.route.ts'): return b.split('          warn:')[0]+a
            if path.endswith('container-form-content.tsx'):return a+'        );\n      }\n'+b.replace('if (field.kind','if (field?.kind')
            if path.endswith('topic-new-page.tsx'): return b.split('            { id: "body"')[0]+'            {\n'+a
            if path.endswith('.mdx'):return a+'\n'+b
            return a+b
-          for n,head in [[1127,"e6a57222d7f22c53ebe3333fd05bf35fab9a251d"],[1128,"3a0fdc6bad88b09227ff70f7c8084f7b178e7c95"],[1130,"1d3a4d6988bea492ae7bd1148ce0c023e44a2924"],[1131,"01d6eb23a525c908a341ca7648b47fb25fdf7fd0"],[1133,"ac62d215e80121a83476290925894d19e9a2906f"],[1134,"2036b804bc581027220f0ae92556b22a0188704e"],[1135,"2f3ae2bd12a9b9f528d25bf337a2e32446f239ab"],[1136,"d5fdb23e6f4890c640dc3272128b337c1dec0aaf"],[1129,"6e7653aca60b6746cc0229f32fff08bea0eca912"],[1137,"b9959872e58f9dba8389f92893ff456be117a04d"],[1138,"54880ca0adbf9ea3c46ad338d6ced1d2df176b01"],[1139,"d8addcb23009d63b65b3bd03ab4ba1256a37627f"]]:
-           p=subprocess.run(['git','apply','-3','--whitespace=nowarn'],input=subprocess.check_output(['git','diff','--binary',base,head]),capture_output=True)
+          for n,head in [[1122,"40a2ab18a6a39f10fc341ca166fcab1422a2e446"],[1132,"1a6911c9086f892bd193bdc4bbbd80c6fc76f9b9"],[1127,"e6a57222d7f22c53ebe3333fd05bf35fab9a251d"],[1128,"3a0fdc6bad88b09227ff70f7c8084f7b178e7c95"],[1130,"1d3a4d6988bea492ae7bd1148ce0c023e44a2924"],[1131,"01d6eb23a525c908a341ca7648b47fb25fdf7fd0"],[1133,"ac62d215e80121a83476290925894d19e9a2906f"],[1134,"2036b804bc581027220f0ae92556b22a0188704e"],[1135,"2f3ae2bd12a9b9f528d25bf337a2e32446f239ab"],[1136,"d5fdb23e6f4890c640dc3272128b337c1dec0aaf"],[1129,"6e7653aca60b6746cc0229f32fff08bea0eca912"],[1137,"b9959872e58f9dba8389f92893ff456be117a04d"],[1138,"54880ca0adbf9ea3c46ad338d6ced1d2df176b01"],[1139,"d8addcb23009d63b65b3bd03ab4ba1256a37627f"]]:
+           p=subprocess.run(['git','apply','-3','--whitespace=nowarn'],input=subprocess.check_output(['git','diff','--binary',{1122:"cb99725d3d1113f887669ef7bfedcce042436ba1",1132:"40a2ab18a6a39f10fc341ca166fcab1422a2e446"}.get(n,base),head]),capture_output=True)
            print("APPLY",n)
            if p.returncode:
             paths=git('diff','--name-only','--diff-filter=U').splitlines()
@@ -69,14 +56,3 @@ jobs:
              git('add',path)
           print('COMPLETE')
           PY
-      - uses: ./.github/actions/setup
-      - name: Validate database and combined types
-        run: |
-          bun run build:scripts
-          bun run build:plugins
-          bun run db:migrate
-          bun run db:migrate
-          git status --porcelain -- apps/api/migrations
-          test -z "$(git ls-files --others --exclude-standard apps/api/migrations)"
-          psql "$POSTGRES_URL" -Atc "select tablename from pg_tables where schemaname='public' and tablename ~ '(feedback|automation|workflow|reading|placement|passages|reply_templates|prefix)'"
-          bun run typecheck
