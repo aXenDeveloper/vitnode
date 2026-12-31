@@ -1,6 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 export DATABASE_URL="postgres://writer@127.0.0.1:5432/blank"
+export PGUSER=writer PGDATABASE=blank PGHOST=127.0.0.1 PGPORT=5432
 mkdir /tmp/app
 cd /tmp/app
 cp -R /deps/node_modules node_modules
