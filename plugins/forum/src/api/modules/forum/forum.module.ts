@@ -13,6 +13,11 @@ import { forumStatsRoute } from "./routes/list-forum-stats.route";
 import { topicStatsRoute } from "./routes/list-topic-stats.route";
 import { forumTopicsRoute } from "./routes/list-topics.route";
 import { topicPageRoute, topicViewerRoute } from "./routes/page-data.route";
+import {
+  createTopicWithPassageRoute,
+  passageRolesRoute,
+  passageViewerRoute,
+} from "./routes/passage.route";
 import { topicPinRoute, updateTopicPinRoute } from "./routes/pin.route";
 import { pollRoutes } from "./routes/polls.route";
 import {
@@ -44,6 +49,9 @@ export const forumModule = buildModule({
     forumTopicsRoute,
     topicPageRoute,
     topicViewerRoute,
+    createTopicWithPassageRoute,
+    passageRolesRoute,
+    passageViewerRoute,
     topicPinRoute,
     updateTopicPinRoute,
     topicStaffRoute,

@@ -26,6 +26,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@vitnode/core/components/ui/empty";
+import { richTextToPlainText } from "@vitnode/core/content";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
 import {
   ContentRestrictionNotice,
@@ -49,6 +50,7 @@ import {
 } from "@/editable-pages/forum-new-topic";
 import { manifest } from "@/manifest.gen";
 import { effectivePollResults } from "@/polls/forum-settings";
+import { duplicatesPublicText, zodPassage } from "@/protected/contract";
 
 import type { Forum } from "./forum-data";
 import type { TopicNewSearch } from "./forum-links";
@@ -63,6 +65,11 @@ import {
   refetchForums,
 } from "./forum-queries";
 import { BackLink, forumPageCrumbs } from "./forum-ui";
+import {
+  PassageComposer,
+  type PassageDraft,
+  type PassageEditor,
+} from "./passage-composer";
 import {
   pollErrorsOfRejection,
   pollInputOf,
@@ -233,6 +240,8 @@ const TopicNewPage = ({
   const tForm = useTranslations("@vitnode/forum.topics.form");
   const tErrors = useTranslations("@vitnode/forum.forums.errors");
   const rejectTopic = useForumRejection(TOPIC_FORM_FIELDS);
+  const [passage, setPassage] = useState<PassageDraft | null>(null);
+  const passageEditor = React.useRef<PassageEditor>(null);
   const [isLeaving, setIsLeaving] = useState(false);
   const queryClient = useQueryClient();
   const navigate = useHrefNavigate();
@@ -276,6 +285,29 @@ const TopicNewPage = ({
       forum: Number(forum),
       tags: tags.map(tag => tag.id),
     };
+    if (passage) {
+      if (
+        poll ||
+        !zodPassage.safeParse(passage).success ||
+        (passage.rule.kind === "date" &&
+          Date.parse(passage.rule.at) <= Date.now())
+      ) {
+        toast.error(t("passage.invalid"));
+
+        return;
+      }
+      if (
+        duplicatesPublicText(
+          passage.text,
+          values.title,
+          richTextToPlainText(values.body),
+        )
+      ) {
+        toast.error(t("passage.duplicate"));
+
+        return;
+      }
+    }
     const forumSettings = pollSettingsOfForum(forums, forum);
     if (poll && !forumSettings.polls) {
       setPollErrors({ poll: "polls_disabled" });
@@ -292,10 +324,19 @@ const TopicNewPage = ({
         return;
       }
     }
-    // Without a poll a topic takes the Content Engine's own route; with one,
-    // the forum's, which writes both in one transaction.
-    const create = async () =>
-      poll
+    // Each contribution is stored in the same transaction as the topic.
+    const create = async () => {
+      if (passage) {
+        return await fetcher({
+          plugin: manifest.id,
+          method: "post",
+          module: "forum",
+          path: "/topics/protected",
+          args: { body: { passage, topic: { values: topicValues } } },
+        });
+      }
+
+      return poll
         ? await fetcher({
             plugin: manifest.id,
             method: "post",
@@ -318,6 +359,7 @@ const TopicNewPage = ({
             path: "/",
             args: { body: { values: topicValues } },
           });
+    };
     const res = await create().catch(() => null);
     if (!res) {
       toast.error(tErrors("title"), { description: tErrors("unknown") });
@@ -410,7 +452,17 @@ const TopicNewPage = ({
                 <LiveForumField {...props} forums={destinations} />
               ),
             },
-            { id: "body", component: props => <BodyField {...props} /> },
+            {
+              id: "body",
+              component: props => (
+                <BodyField
+                  {...props}
+                  onEditor={editor => {
+                    passageEditor.current = editor;
+                  }}
+                />
+              ),
+            },
             {
               id: "tags",
               component: props => <TagsField {...props} max={tagsMax} />,
@@ -452,9 +504,17 @@ const TopicNewPage = ({
                       {fields.title}
                     </TitleWithSimilar>
                     {fields.body}
+                    {!poll && user ? (
+                      <PassageComposer
+                        draft={passage}
+                        editorRef={passageEditor}
+                        onChange={setPassage}
+                        userId={user.id}
+                      />
+                    ) : null}
                     {fields.tags}
                   </ComposerFrame>
-                  {pollFrame}
+                  {passage ? null : pollFrame}
                 </div>
 
                 <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-20 lg:col-start-2 lg:row-span-2 lg:row-start-1">

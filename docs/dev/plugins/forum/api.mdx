@@ -259,6 +259,47 @@ A refused poll request answers `{ code, field }`. `voteBlock` and `code` use the
 
 Sending the ballot the member already has succeeds and changes nothing, even when votes are final. The vote runs in one transaction that locks the poll row first, so simultaneous ballots, a close and an edit are applied one at a time. Each change emits a [`forum.poll.*` event](/docs/dev/events/built-in-events/plugins#forum-poll-events) and signals open topic pages through the topic's [live refresh room](/docs/content-engine/live-refresh#signal-a-change-beside-a-thread), which only readers of the topic can join.
 
+## Protected passages
+
+Build the forum plugin, generate the app migration (`vitnode db generate`)
+and run `vitnode db migrate` before serving the new routes. The plugin
+adds `forum_topic_passages`, keyed by topic with cascading deletion.
+
+Send the topic and passage together to `POST /topics/protected` in the
+`forum` module. As with polls, the normal Content Engine writer applies the
+speaker's permissions, word filter, link rules and moderation. The passage
+is a separate contribution inside the same transaction. The created record
+contains only public fields. A pending creation includes the protected text
+in the moderator's review.
+
+```ts
+await fetcher({
+  plugin: '@vitnode/forum',
+  method: 'post',
+  module: 'forum',
+  path: '/topics/protected',
+  args: {
+    body: {
+      topic: { values: { title: 'Coffee challenge', body: publicDocument, forum: 3 } },
+      passage: { rule: { kind: 'reply' }, text: 'Compare the two cups once cold.' },
+    },
+  },
+})
+```
+
+Choose one rule from `{ kind: 'member' }`, `{ kind: 'reply' }`,
+`{ kind: 'reaction' }`, `{ kind: 'posts', minimum: 10 }`,
+`{ kind: 'roles', ids: [3] }` or `{ kind: 'date', at: '2030-01-15T12:00:00Z' }`.
+Use `GET /passages/roles` for the author's own role IDs and translated names.
+The date must be in the future.
+
+- `GET /topics/{id}/protected?reveal=0` returns a hint and a null text.
+- `GET /topics/{id}/protected?reveal=1` checks the current viewer on the server and returns the text only when allowed. Inaccessible topics, unpublished topics and missing passages all produce a null hint and null text.
+- Both responses are private and non-cacheable. Keep the second response out of page loaders, translations, shared query caches, analytics and quotes. The passage is excluded from the public document, search and notifications.
+- Edit and preview only the public message. The author’s data export includes their own passage. Deleting the author or permanently deleting the topic removes the passage.
+
+See [Protect part of a new topic](/docs/guides/forum/topics#protect-part-of-a-new-topic).
+
 ## Read tracking
 
 Read state is private to each member and never cached for others:
