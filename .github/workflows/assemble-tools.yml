@@ -1,0 +1,54 @@
+name: Prepare VitNode tooling branches
+on:
+  push:
+    branches: ['verify/tools-286c4bb']
+permissions:
+  contents: write
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ["jobs","diagnostics","upgrade"]
+    env:
+      GROUP: ${{ matrix.group }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: |
+          python3 - <<'PY'
+          import os, subprocess as sp, pathlib, sys
+          plans={"upgrade":{"base":"eac8830f91715910aa038669776dd2ef715a07db","branch":"feat/upgrade-guides-286c4bb","title":"feat(cli): plan and verify upgrades with release guides and codemods","docs":["docs/dev/cli/upgrade.mdx","## Options","## Review a multi-release upgrade\n\nRead each release in the plan in order. Check the proposed codemod diff and identify any manual steps or database changes before applying the plan. A release without reviewed guidance still requires a review of its release notes.\n\nIf a required codemod is missing from your CLI, switch to a version that supports it and generate a fresh plan. Run `upgrade verify` after applying the plan. Schedule database migrations and deployment separately."],"patches":[[1025,"efca49d7b77da15c4104047a8b3bc2048dc8a3e8","77e803975bbb31ce3573ec6476c1cea1aa366fd7"],[1027,"77e803975bbb31ce3573ec6476c1cea1aa366fd7","7127a2cd0c6bb04c0cf700292f8da25562efc6e1"]]},"diagnostics":{"base":"286c4bb03bde9de0f47cd682de8b4425a7365822","branch":"feat/plugin-diagnostics-286c4bb","title":"feat(cli): diagnose plugin ownership and version compatibility","docs":["docs/dev/cli/plugins.mdx","## Check version compatibility","## Diagnose a failed plugin check\n\nRun `vitnode plugin validate` first. If the manifest ID or version is stale, rebuild the affected plugin and run the check again. For a route owned by the wrong plugin, follow the reported module path and import the builder bound to that plugin.\n\nOnce validation passes, use `vitnode plugin compatibility --strict` to check the declared version ranges. An incompatible range requires reviewing the dependency versions. Rebuilding the same package cannot change that range."],"patches":[[1071,"5ead57a14c1671c4a86285f9fb8ff34fae424cfe","ee93ab26142f001833b5345f60312af4b51332c8"],[1081,"5ead57a14c1671c4a86285f9fb8ff34fae424cfe","97cadd7cf57866e807b7f8e1659085e6ada10ae2"]]},"jobs":{"base":"286c4bb03bde9de0f47cd682de8b4425a7365822","branch":"feat/queue-permissions-286c4bb","title":"feat(admin): manage background jobs and enforce staff grants","docs":["docs/dev/advanced/queue.mdx","**Debug Panel → Queue** lists","The scheduler and the queue have separate access checks. If a staff member can see the scheduler but cannot open the queue, check the Debug Panel grant and `queue.can_view` first. Adding management or cleanup privileges is unnecessary for inspection."],"patches":[[1083,"5ead57a14c1671c4a86285f9fb8ff34fae424cfe","6922a1c8ed779aca40c28ec1577c3505e62e5a99"],[1084,"5ead57a14c1671c4a86285f9fb8ff34fae424cfe","d7c4adc997af7e0a62b7357e5ba2ccc8cc36cbee"]]}}
+          plan=plans[os.environ["GROUP"]]
+          def run(*a, **kwargs):
+              return sp.run(a,check=True,**kwargs)
+          def git(*a):
+              return sp.check_output(['git',*a],text=True).strip()
+          run('git','checkout','--detach',plan['base'])
+          for n,base,head in plan['patches']:
+              patch=sp.check_output(['git','diff','--binary',base,head,'--','.',':(exclude).github/workflows/publish-upgrade-guides.yml'])
+              result=sp.run(['git','apply','-3','--whitespace=nowarn'],input=patch)
+              if result.returncode:
+                  paths=git('diff','--name-only','--diff-filter=U').splitlines()
+                  for path in paths:
+                      print("CONFLICT",n,path,flush=True)
+                      content=pathlib.Path(path).read_text()
+                      for block in content.split('<<<<<<< ours\n')[1:]:
+                          print(block.split('>>>>>>> theirs')[0][:4000],flush=True)
+                  sys.exit(1)
+          path,anchor,section=plan['docs']
+          p=pathlib.Path(path)
+          s=p.read_text()
+          assert s.count(anchor)==1
+          s=s.replace(anchor,section+'\n\n'+anchor)
+          if os.environ['GROUP']=='jobs':
+              s=s.replace('It needs the `queue → can_view` staff permission.', 'It requires Debug Panel access and the `queue → can_view` staff permission.')
+          p.write_text(s)
+          run('git','add',path)
+          run('git','diff','--cached','--stat')
+          run('git','-c','user.name=github-actions[bot]','-c','user.email=41898282+github-actions[bot]@users.noreply.github.com','commit','-m',plan['title'],'-m','Reapply '+', '.join('#'+str(n)+' ('+head+')' for n,base,head in plan['patches']))
+          run('git','push','origin','HEAD:refs/heads/'+plan['branch'])
+          PY
