@@ -15,6 +15,7 @@ export interface PrivacySettings {
   deletionGraceDays: number;
   /** Days IP addresses are kept in logs and on accounts; `0` keeps them. */
   ipRetentionDays: number;
+  networkLabel?: (address: string) => null | string;
 }
 
 /** `users.accountDeletion` and `users.ipRetentionDays`, with defaults and bounds applied. */
@@ -26,6 +27,7 @@ export const resolvePrivacySettings = (
       ACCOUNT_DELETION_DEFAULT_GRACE_DAYS,
     ACCOUNT_DELETION_MAX_GRACE_DAYS,
   ),
+  ...(users?.networkLabel ? { networkLabel: users.networkLabel } : {}),
   ipRetentionDays:
     wholeDays(users?.ipRetentionDays) ?? IP_RETENTION_DEFAULT_DAYS,
 });

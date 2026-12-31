@@ -47,6 +47,9 @@ export const memberStandingRoute = buildRoute({
           /** Active sanctions of the member's roles. */
           inherited: z.array(inheritedSanctionSchema).nullable(),
           permissions: z.object({
+            inspectIps: z.boolean(),
+            revealIps: z.boolean(),
+            reviewAccounts: z.boolean(),
             warn: z.boolean(),
             revoke: z.boolean(),
             viewSanctions: z.boolean(),
@@ -104,6 +107,9 @@ export const memberStandingRoute = buildRoute({
           : null,
         inherited,
         permissions: {
+          inspectIps: has(WARNING_PERMISSIONS.inspectIps),
+          revealIps: has(WARNING_PERMISSIONS.revealIps),
+          reviewAccounts: has(WARNING_PERMISSIONS.reviewAccounts),
           warn: has(WARNING_PERMISSIONS.warn) && id !== moderator.user.id,
           revoke:
             mayRevoke &&

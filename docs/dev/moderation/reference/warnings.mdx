@@ -132,3 +132,58 @@ The history of these tables is in `core_audit_logs`. Warned users' rows cascade 
 | `core_moderation_warnings`           | Keeps a copy of its reason's title, the points it was issued with and a short content snapshot. `(issuedById, idempotencyKey)` is unique |
 | `core_moderation_sanctions`          | `warningId` is unique. So are `(createdById, idempotencyKey)` for staff and `systemRequestKey` for [imports](/docs/dev/moderation/restrictions#apply-restrictions-from-an-import) |
 | `core_moderation_role_sanctions` | Sanctions on a role, with the same keys. Deleted with the role; the activity log keeps the trace |
+
+
+## Choose a review tool
+
+Start with **Related accounts** to check for a shared browser or registration network. Use **Check IPs** when the network details matter. A shared connection may be a school or a household. Record the explanation in the account review without copying full addresses into notes.
+
+| Task | Required warning permissions |
+| --- | --- |
+| Review account pairs | `can_view`, `can_review_accounts` |
+| Inspect masked addresses | `can_view`, `can_inspect_ips` |
+| Reveal full addresses | `can_view`, `can_inspect_ips`, `can_reveal_ips` |
+
+## Review a member's IP addresses
+
+Open Warnings in ModCP, select a member and choose **Check IPs**.
+Grant `warnings.can_view` and `warnings.can_inspect_ips`. Addresses are masked on the server.
+The separate `warnings.can_reveal_ips` permission enables a second, audited request for the full values.
+Closing the dialog discards the results. Self and protected targets follow the warning rules.
+
+`POST /moderation/members/{id}/ip-review` takes `{ "reveal": false }`.
+It shows the retained registration IP and the last known address of up to twelve active sessions.
+Device timestamps reflect the latest use of that browser. They do not reconstruct logins.
+Results respect `users.ipRetentionDays` and exclude loopback addresses.
+The other accounts are a sample of up to 25 recent exact registration matches across the addresses, before protected accounts are removed.
+Other IPv6 spellings may be absent. Shared addresses alone do not establish ownership.
+No ban or suspension is applied. Lookups record `ip_review.viewed` without the addresses in metadata.
+
+Optionally supply a synchronous local provider in the server configuration, for example
+`users: { networkLabel: address => localAsnIndex.get(address) ?? null }`.
+It runs only on full reveals. Avoid network calls and personal information in labels.
+
+On a disposable database, run `bun run demo:seed` with the database URL configured.
+Newly created Maya and Tomasz share a fictional registration address. Confirm it is masked,
+then reveal it and search for `192.0.2.42`. Repeat without the reveal permission.
+
+## Review related accounts
+
+In ModCP → Warnings, choose a member and open **Related accounts**.
+Grant `warnings.can_view` and `warnings.can_review_accounts` only to investigators.
+The permission is independent of managing restrictions. Protected members and the reviewer are excluded.
+
+The tree lists direct matches from retained, shared browser sign-ins (at most twelve browsers and sixty matching records) and matching registration IPs (up to twenty records).
+The observation window is 30 days or the shorter configured IP retention. The first twenty distinct candidates are checked against staff protections.
+A device cookie identifies a browser, not a person. A household may use one browser. Many people may share an IP.
+There is no automatic suspension or account merge.
+
+`POST /moderation/members/{id}/related-accounts` accepts `{ "decision": null }` for inspection.
+Results omit network addresses, cookies and device identifiers.
+**Shared access explained** hides a pair for the team. Expand reviewed accounts to reopen it.
+Changes to the latest observation time, browser count or registration match resurface the pair.
+Reviews live in the moderation audit log and may expire with log retention or after 100 newer decisions in this result set.
+Review events record the account IDs, signal counts and timestamp. Use your site's audit retention policy.
+
+Run `bun run demo:seed` with a disposable database. New demo accounts Ines and Sofia share one fictional browser.
+Review from either account, mark the shared access explained, then reopen from the other account.

@@ -7,6 +7,7 @@ import { claimReportRoute } from "./routes/claim-report.route";
 import { noteReportRoute } from "./routes/create-report-note.route";
 import { createReportRoute } from "./routes/create-report.route";
 import { deleteReportNoteRoute } from "./routes/delete-report-note.route";
+import { inspectIpsRoute } from "./routes/ip-review.route";
 import { issueWarningRoute } from "./routes/issue-warning.route";
 import { accountStatusHistoryRoute } from "./routes/list-account-status-history.route";
 import { listApprovalsRoute } from "./routes/list-approvals.route";
@@ -21,6 +22,7 @@ import { markSpammerRoute } from "./routes/mark-spammer.route";
 import { placeReportRoute } from "./routes/place-report.route";
 import { previewWarningRoute } from "./routes/preview-warning.route";
 import { rejectApprovalRoute } from "./routes/reject-approval.route";
+import { reviewAccountsRoute } from "./routes/related-accounts.route";
 import { reopenReportRoute } from "./routes/reopen-report.route";
 import { resolveReportRoute } from "./routes/resolve-report.route";
 import { revokeSanctionRoute } from "./routes/revoke-sanction.route";
@@ -66,8 +68,10 @@ export const moderationModule = buildModule({
     applySanctionRoute,
     revokeSanctionRoute,
     searchMembersRoute,
+    reviewAccountsRoute,
     memberStandingRoute,
     memberLogRoute,
+    inspectIpsRoute,
     accountStatusRoute,
     accountStatusHistoryRoute,
     markSpammerRoute,

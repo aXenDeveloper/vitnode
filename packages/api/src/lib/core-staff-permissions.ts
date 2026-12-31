@@ -13,6 +13,9 @@ export const coreStaffPermissions = defineStaffPermissions(manifest, {
     widgets: ["can_edit"],
     site_status: ["can_access_offline"],
     warnings: [
+      { permission: "can_inspect_ips", dependsOn: ["can_view"] },
+      { permission: "can_reveal_ips", dependsOn: ["can_inspect_ips"] },
+      { permission: "can_review_accounts", dependsOn: ["can_view"] },
       "can_view",
       "can_warn",
       "can_override_points",

@@ -47,10 +47,12 @@ import type { ModcpMemberStanding } from "./warnings-api";
 
 import { Person, PersonAvatar, PersonName } from "../modcp/report-tone";
 import { MarkSpammerButton } from "../spam/mark-spammer-button";
+import { IpReview } from "./ip-review";
 import {
   MemberRestrictions,
   RestrictMemberButton,
 } from "./member-restrictions";
+import { RelatedAccounts } from "./related-accounts";
 import {
   memberSearchQueryOptions,
   memberStandingQueryOptions,
@@ -390,6 +392,12 @@ const MemberBandBody = ({ userId }: { userId: number }) => {
             <ArrowSquareOutIcon aria-hidden="true" />
             {t("member.profile")}
           </Link>
+          {data.permissions.inspectIps && !standing.isPlaceholderData ? (
+            <IpReview key={data.user.id} standing={data} />
+          ) : null}
+          {data.permissions.reviewAccounts && !standing.isPlaceholderData ? (
+            <RelatedAccounts key={data.user.id} standing={data} />
+          ) : null}
           <WarnThisMember standing={data} />
           <RestrictMemberButton standing={data} />
           {data.permissions.manageSanctions ? (

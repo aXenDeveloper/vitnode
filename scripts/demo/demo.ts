@@ -640,10 +640,38 @@ const backdate = async ({
 
   try {
     await withDemoDatabase(REPO_ROOT, databaseUrl, async sql => {
+      // A shared fictional browser on two fresh demo accounts. The random
+      // digest is unrelated to real cookies and expires with known devices.
+      const browser =
+        crypto.randomUUID().replaceAll("-", "") +
+        crypto.randomUUID().replaceAll("-", "");
+      for (const person of members) {
+        if (
+          created.has(person.id) &&
+          ["ines", "sofia"].includes(person.handle)
+        ) {
+          await sql(
+            'insert into core_users_known_devices ("userId", "deviceHash") values ($1, $2)',
+            [person.id, browser],
+          );
+        }
+      }
       for (const module of modules) {
         const state = manifest.modules[module.id];
         if (module.backdate && state) {
           await module.backdate(sql, state, readPublic);
+        }
+      }
+      // TEST-NET-1 for ModCP. Never change a reused account.
+      for (const member of members) {
+        if (
+          created.has(member.id) &&
+          ["maya", "tomasz"].includes(member.handle)
+        ) {
+          await sql('update core_users set "ipAddress" = $1 where id = $2', [
+            "192.0.2.42",
+            member.id,
+          ]);
         }
       }
       for (const user of users) {

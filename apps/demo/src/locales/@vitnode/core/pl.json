@@ -8657,6 +8657,21 @@
         },
         "from_role": "Z roli: {type}"
       },
+      "ip_review": {
+        "button": "Sprawdź IP",
+        "title": "Adresy użytkownika {name}",
+        "hint": "Domy, biura i sieci komórkowe mogą korzystać ze wspólnego IP. Widać tylko dostępne dane rejestracji i aktywnych sesji.",
+        "signup": "Rejestracja",
+        "session": "Aktywna sesja",
+        "reveal": "Pokaż pełne adresy",
+        "mask": "Ukryj adresy",
+        "error": "Nie udało się pobrać danych. Sprawdź uprawnienia i spróbuj ponownie.",
+        "empty": "Brak dostępnych adresów.",
+        "other": "Inne rejestracje z tego adresu (do 25)",
+        "none": "Brak innych rejestracji.",
+        "loading": "Sprawdzanie adresów…",
+        "filter": "Wyszukaj adres na liście"
+      },
       "spammer": {
         "button": "Oznacz jako spamera",
         "button_author": "Oznacz autora jako spamera",
@@ -8675,6 +8690,25 @@
           "self": "Nie możesz oznaczyć siebie jako spamera.",
           "unknown": "Sprawdź połączenie i spróbuj ponownie za chwilę."
         }
+      },
+      "related_accounts": {
+        "button": "Powiązane konta",
+        "title": "Powiązania użytkownika {name}",
+        "hint": "Domownicy mogą korzystać z jednej sieci i urządzenia. Te sygnały nigdy nie skutkują automatyczną blokadą ani scaleniem kont.",
+        "browser": "Ta sama przeglądarka",
+        "ip": "Ten sam adres IP przy rejestracji",
+        "empty": "Brak ostatnich powiązań tego użytkownika.",
+        "loading": "Sprawdzanie powiązań…",
+        "error": "Nie udało się sprawdzić powiązań. Sprawdź uprawnienia i spróbuj ponownie.",
+        "dismiss": "Wspólny dostęp wyjaśniony",
+        "restore": "Otwórz ponownie",
+        "reviewed": "Sprawdzone",
+        "shared": "Wspólne przeglądarki: {count}",
+        "latest": "Ostatni sygnał",
+        "show": "Pokaż sprawdzone konta ({count})",
+        "hide": "Ukryj sprawdzone konta",
+        "recent": "Ostatnie sygnały",
+        "signals": "Powiązania użytkownika {name}"
       }
     },
     "activity_logs": {
@@ -8890,6 +8924,9 @@
           "issued": "Ostrzeżono użytkownika",
           "revoked": "Cofnięto ostrzeżenie"
         },
+        "ip_review": {
+          "viewed": "Sprawdzono adresy użytkownika"
+        },
         "sanction": {
           "applied": "Nałożono ograniczenie na użytkownika",
           "revoked": "Zdjęto ograniczenie użytkownika"
@@ -8935,6 +8972,10 @@
           "archived": "Zarchiwizowano pole profilu",
           "restored": "Przywrócono pole profilu",
           "deleted": "Usunięto pole profilu"
+        },
+        "account_links": {
+          "reviewed": "Zaktualizowano ocenę powiązania kont",
+          "viewed": "Sprawdzono możliwe powiązania kont"
         }
       },
       "fields": {
@@ -9694,6 +9735,8 @@
   "@vitnode/core:warnings:can_override_expiration": "Zmiana terminu wygaśnięcia punktów ostrzeżenia",
   "@vitnode/core:warnings:can_view_notes": "Odczytywanie notatek zespołu przy ostrzeżeniach",
   "@vitnode/core:warnings:can_revoke": "Cofanie ostrzeżeń",
+  "@vitnode/core:warnings:can_inspect_ips": "Sprawdzanie zamaskowanych adresów IP",
+  "@vitnode/core:warnings:can_reveal_ips": "Odsłanianie adresów IP",
   "@vitnode/core:warnings:can_view_sanctions": "Wyświetlanie ograniczeń",
   "@vitnode/core:warnings:can_manage_sanctions": "Nakładanie i zdejmowanie ograniczeń",
   "@vitnode/core:warning_settings": "Ustawienia ostrzeżeń",
@@ -9722,5 +9765,6 @@
   "@vitnode/core:profile_fields:can_view": "Wyświetlanie definicji pól profilu",
   "@vitnode/core:profile_fields:can_manage": "Zarządzanie polami profilu i ich kategoriami",
   "@vitnode/core:profile_fields:can_delete": "Usuwanie pustych kategorii, zarchiwizowanych pól profilu i ich odpowiedzi",
-  "@vitnode/core:roles:can_manage_sanctions": "Ograniczanie ról"
+  "@vitnode/core:roles:can_manage_sanctions": "Ograniczanie ról",
+  "@vitnode/core:warnings:can_review_accounts": "Sprawdzanie powiązań kont"
 }
