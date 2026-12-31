@@ -1,0 +1,60 @@
+---
+title: Passkey Sign-in
+description: Preview the passkey button and its fallback message without requesting credentials.
+---
+
+Use an asynchronous callback to preview the button inside a sign-in screen. This
+example only displays a message.
+
+## Preview
+
+<Preview name="passkey-sign-in" />
+
+## Usage
+
+```tsx
+import { useState } from 'react'
+import { PasskeySignIn } from '@vitnode/core/components/ui/passkey-sign-in'
+
+export function PasskeySignInExample() {
+  const [message, setMessage] = useState('')
+
+  return (
+    <>
+      <PasskeySignIn
+        isSupported={true}
+        label="Try the passkey button"
+        unsupportedHint="Use your password on this device."
+        onSignIn={async () => {
+          setMessage('Preview only. No sign-in request was sent.')
+        }}
+      />
+      <output>{message}</output>
+    </>
+  )
+}
+```
+
+## Explain a missing browser feature
+
+Pass `isSupported={false}` when the browser can't use passkeys. The button is disabled and
+`unsupportedHint` names another way to sign in.
+
+<Preview name="passkey-sign-in-unsupported" />
+
+## Mark the last used method
+
+Place a badge beside the button and pass its ID as `aria-describedby`. This example also
+ends with the message to show when someone closes the passkey prompt.
+
+<Preview name="passkey-sign-in-last-used" />
+
+## Check the result
+
+Click the button to see the preview message. Set `isSupported` to `false` to check
+the fallback. In a sign-in form, use the app’s support check and return the promise
+for the entire passkey flow, including server verification.
+
+## Related
+
+- [Two-step Setup](/docs/ui/examples/two-step-setup)

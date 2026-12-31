@@ -1,9 +1,16 @@
+import type { Editor } from "@tiptap/react";
+
 import { ArrowBendDownLeftIcon, SparkleIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import { Kbd } from "@/components/ui/kbd";
+import {
+  MentionPrompt,
+  type PromptSuggestion,
+} from "@/components/ui/mention-prompt";
+import { usePointerGlide } from "@/components/ui/use-pointer-glide";
 
 import type { QuickAskItem, QuickAskMenu } from "./use-quick-ask-menu";
 
@@ -38,10 +45,17 @@ const QuickAskRow = ({
     <div
       {...props}
       className={cn(
-        "flex h-9 shrink-0 cursor-default items-center gap-3 rounded-md px-2.5 text-sm select-none",
-        isActive && "bg-accent text-accent-foreground",
+        "relative isolate flex h-9 shrink-0 cursor-default items-center gap-3 rounded-md px-2.5 text-sm select-none",
+        isActive && "text-accent-foreground",
       )}
     >
+      {isActive && (
+        <span
+          aria-hidden="true"
+          className="bg-accent absolute inset-0 -z-10 origin-top rounded-[inherit]"
+          data-glide
+        />
+      )}
       <span className="text-muted-foreground flex size-5 shrink-0 items-center justify-center [&_svg]:size-4">
         {item.kind === "custom" ? (
           <SparkleIcon aria-hidden className="text-primary" weight="duotone" />
@@ -70,11 +84,17 @@ const QuickAskRow = ({
 
 /** The input that filters the list; Enter runs the active option. */
 export const QuickAskPrompt = ({
+  children,
+  editor,
+  mentionsEnabled,
   inputRef,
   menu,
   onChoose,
   onFocus,
 }: {
+  children: React.ReactNode;
+  editor: Editor;
+  mentionsEnabled?: boolean;
   inputRef: React.RefObject<HTMLInputElement | null>;
   menu: QuickAskMenu;
   onChoose: (item: QuickAskItem | undefined) => void;
@@ -83,43 +103,63 @@ export const QuickAskPrompt = ({
   const t = useTranslations("core.global.ai_assist.quick_ask");
   const { activeItem, optionId, promptKey } = menu;
 
+  const assist = useTranslations("core.global.ai_assist");
+  const { allowAsk } = menu;
+  // Reuse only member labels already visible in this document. No directory
+  // queries, identifiers, or extra document context go into a custom prompt.
+  const members = React.useMemo(() => {
+    const names = new Set<string>();
+    if (allowAsk && mentionsEnabled) {
+      editor.state.doc.descendants(node => {
+        if (node.type.name !== "mention") return;
+        const name: unknown = node.attrs.label;
+        if (typeof name === "string" && name.trim()) names.add(name.trim());
+      });
+    }
+
+    return names;
+  }, [allowAsk, editor, mentionsEnabled]);
+  const suggestions: PromptSuggestion[] = [];
+  if (allowAsk) {
+    const assistant = assist("button");
+    suggestions.push({
+      icon: <SparkleIcon aria-hidden weight="duotone" />,
+      label: assistant,
+      trigger: "@",
+    });
+    for (const name of members) {
+      if (name !== assistant) suggestions.push({ label: name, trigger: "@" });
+    }
+  }
+
+  suggestions.push(...menu.commands);
   return (
-    <form
-      className="relative"
-      onSubmit={event => {
-        event.preventDefault();
-        // React bubbles events through portals: without this, Enter
-        // here would also submit the form the editor sits in.
-        event.stopPropagation();
-        onChoose(activeItem);
+    <MentionPrompt
+      emptyLabel={t("no_matches")}
+      fallbackActiveId={activeItem ? optionId(activeItem) : undefined}
+      fallbackListId={menu.listId}
+      icon={
+        <SparkleIcon
+          aria-hidden
+          className="text-primary size-4 shrink-0"
+          weight="duotone"
+        />
+      }
+      inputRef={inputRef}
+      label={t(`prompt_label.${promptKey}`)}
+      onFocus={onFocus}
+      onKeyDown={menu.onKeyDown}
+      onSubmit={() => onChoose(activeItem)}
+      onValueChange={value => {
+        menu.setQuery(value);
+        menu.setActive(0);
       }}
+      placeholder={t(`prompt.${promptKey}`)}
+      suggestions={suggestions}
+      value={menu.query}
     >
-      <SparkleIcon
-        aria-hidden="true"
-        className="text-primary pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2"
-        weight="duotone"
-      />
-      <input
-        aria-activedescendant={activeItem ? optionId(activeItem) : undefined}
-        aria-autocomplete="list"
-        aria-controls={menu.listId}
-        aria-expanded
-        aria-label={t(`prompt_label.${promptKey}`)}
-        autoComplete="off"
-        className="placeholder:text-muted-foreground h-12 w-full bg-transparent ps-10 pe-3.5 text-base outline-none pointer-fine:text-sm"
-        onChange={event => {
-          menu.setQuery(event.target.value);
-          menu.setActive(0);
-        }}
-        onFocus={onFocus}
-        onKeyDown={menu.onKeyDown}
-        placeholder={t(`prompt.${promptKey}`)}
-        ref={inputRef}
-        role="combobox"
-        spellCheck={false}
-        value={menu.query}
-      />
-    </form>
+      {children}
+    </MentionPrompt>
   );
 };
 
@@ -134,6 +174,7 @@ export const QuickAskList = ({
   const { activeIndex, items, optionId, selection, setActive, tileCount } =
     menu;
 
+  const glide = usePointerGlide(menu.listRef);
   const optionProps = (item: QuickAskItem, index: number) => ({
     "aria-selected": index === activeIndex,
     "data-index": index,
@@ -146,7 +187,9 @@ export const QuickAskList = ({
       event.preventDefault();
     },
     onMouseMove: () => {
-      if (index !== activeIndex) setActive(index);
+      if (index === activeIndex) return;
+      glide.leave();
+      setActive(index);
     },
     role: "option" as const,
   });

@@ -1,0 +1,68 @@
+---
+title: Mention Prompt
+description: A message field where @ brings in people and / picks a command.
+---
+
+Type `@` or `/` and a list opens at the word you are typing. A pick becomes a
+chip in the text, and the value you submit stays plain text.
+
+## Preview
+
+<Preview name="mention-prompt" />
+
+## Usage
+
+```tsx
+import { useState } from 'react'
+import { Card, CardPanel } from '@vitnode/core/components/ui/card'
+import { MentionPromptComposer } from '@vitnode/core/components/ui/mention-prompt'
+
+export function MentionPromptExample() {
+  const [prompt, setPrompt] = useState('')
+  const [submitted, setSubmitted] = useState('')
+
+  return (
+    <Card variant="secondary">
+      <CardPanel>
+        <MentionPromptComposer
+          label="Ask about an article"
+          placeholder="Ask, @ to mention, / for commands"
+          emptyLabel="No suggestions"
+          submitLabel="Send question"
+          triggerLabels={{ '@': 'Mention someone', '/': 'Add a command' }}
+          value={prompt}
+          onValueChange={setPrompt}
+          suggestions={[
+            { trigger: '@', label: 'Ada', group: 'People', description: 'Release manager' },
+            { trigger: '/', label: 'Summarize', group: 'Commands', keywords: 'brief' },
+          ]}
+          onSubmit={() => {
+            setSubmitted(prompt)
+            setPrompt('')
+          }}
+        />
+      </CardPanel>
+      <output>{submitted}</output>
+    </Card>
+  )
+}
+```
+
+## Offer actions before typing
+
+Inside a popover or a dialog use `MentionPrompt`, which keeps one line and shows its list
+underneath. Pass a list as `children` to show actions until the reader types `@` or `/`. Handle the
+arrow keys in `onKeyDown`, and connect the list with `fallbackListId` and `fallbackActiveId` so
+screen readers announce the active action.
+
+<Preview name="mention-prompt-actions" />
+
+## Check the result
+
+Type `@Ad` and press Enter or Tab to insert `@Ada`. Press Backspace right after the name to remove
+all of it. Press Enter with the list closed to submit, or Shift and Enter for a new line. Try
+`/brief` to find the command by keyword. Only offer names the reader may see.
+
+## Related
+
+- [AI Summary](/docs/ui/examples/ai-summary)

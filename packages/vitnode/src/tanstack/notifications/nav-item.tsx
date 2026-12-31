@@ -1,14 +1,41 @@
 import React from "react";
 import { useTranslations } from "use-intl";
 
-import type { NavItemActionStatus } from "@/lib/nav-items";
+import type { NavItemActionStatus, NavItemPanelProps } from "@/lib/nav-items";
 
 import { defineNavItem } from "@/lib/nav-items";
+import { trackPromise } from "@/lib/track-promise";
 import { NavActionHeaderButton } from "@/views/layouts/theme/header/nav-action";
 import { RingingBellIcon } from "@/views/layouts/theme/header/ringing-icon";
 import { useNotificationState } from "@/views/notifications/notification-state-store";
 
 import { useSessionQuery } from "../auth/session-query";
+
+const importPanel = async () => await import("./bell");
+
+let loading:
+  | React.ReactPromise<Awaited<ReturnType<typeof importPanel>>>
+  | undefined;
+
+// Not `async`: `React.use` needs the same promise on every call.
+// oxlint-disable-next-line typescript/promise-function-async
+const loadPanel = () => (loading ??= trackPromise(importPanel()));
+
+const preparePanel = () => {
+  loadPanel().then(undefined, () => {
+    // A failed chunk load may succeed on the next try.
+    loading = undefined;
+  });
+};
+
+const usePreparePanel = () => preparePanel;
+
+/** The inbox, at its full height from the first frame once prepared. */
+const NotificationsPanel = (props: NavItemPanelProps) => {
+  const { default: Panel } = React.use(loadPanel());
+
+  return <Panel {...props} />;
+};
 
 /**
  * The notifications item's status: hidden for guests, otherwise the unread
@@ -41,7 +68,8 @@ export const notificationsNavItem = defineNavItem({
   title: "core.global.nav_items.notifications",
   icon: RingingBellIcon,
   action: {
-    panel: React.lazy(async () => await import("./bell")),
+    panel: NotificationsPanel,
+    usePrepare: usePreparePanel,
     useStatus: useNotificationsNavStatus,
   },
 });

@@ -1,34 +1,32 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 
-import {
-  IdentificationCardIcon,
-  SealCheckIcon,
-} from "@phosphor-icons/react/ssr";
-import { cn } from "cn";
+import { SealCheckIcon } from "@phosphor-icons/react/ssr";
 import { useFormatter, useNow, useTranslations } from "use-intl";
 
 import { RoleFormat } from "@/components/role-format";
-import { EmptyMessage } from "@/components/ui/empty";
+import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SubscriptionList } from "@/components/ui/subscription-list";
 import { LoadErrorEmpty } from "@/views/error/load-error";
 
 import type { Membership } from "./memberships-api";
 
-import { SETTINGS_ROW, SettingsGroup } from "../settings-group";
+import { SettingsGroup } from "../settings-group";
 import { MembershipsRequestError } from "./memberships-api";
 
 const RowsSkeleton = ({ rows }: { rows: number }) => (
-  <>
+  <div aria-hidden="true" className="divide-y">
     {Array.from({ length: rows }, (_, index) => (
-      <li aria-hidden="true" className={SETTINGS_ROW} key={index}>
-        <div className="flex flex-1 flex-col gap-2">
-          <Skeleton className="h-4 w-32" />
-          <Skeleton className="h-4 w-48" />
+      <div className="flex flex-col gap-3 py-4" key={index}>
+        <div className="flex items-center justify-between gap-3">
+          <Skeleton className="h-6 w-32" />
+          <Skeleton className="h-5 w-20" />
         </div>
-        <Skeleton className="h-8 w-20" />
-      </li>
+        <Skeleton className="h-1.5 w-full rounded-full" />
+        <Skeleton className="h-5.75 w-48" />
+      </div>
     ))}
-  </>
+  </div>
 );
 
 const LoadError = ({ query }: { query: UseQueryResult }) => {
@@ -57,54 +55,6 @@ const LoadError = ({ query }: { query: UseQueryResult }) => {
   );
 };
 
-/** "12 Jan 2027 · in 32 days". */
-const EndsOn = ({ date }: { date: Date | null | string }) => {
-  const t = useTranslations("core.memberships.current");
-  const format = useFormatter();
-  const now = useNow({ updateInterval: 60_000 });
-  if (!date) return <span>{t("no_end")}</span>;
-  const value = new Date(date);
-
-  return (
-    <span>
-      {t("ends", {
-        date: format.dateTime(value, { dateStyle: "medium" }),
-        relative: format.relativeTime(value, now),
-      })}
-    </span>
-  );
-};
-
-const MembershipRow = ({ membership }: { membership: Membership }) => {
-  const t = useTranslations("core.memberships.current");
-
-  return (
-    <li className={cn(SETTINGS_ROW, "items-start")}>
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <RoleFormat className="font-medium" role={membership.role} />
-          <span className="text-muted-foreground text-xs">
-            {t(`sources.${membership.source}`)}
-          </span>
-        </div>
-        <span className="text-sm leading-relaxed">
-          <EndsOn date={membership.expiresAt} />
-        </span>
-        <span className="text-muted-foreground flex flex-wrap items-center gap-1 text-sm leading-relaxed">
-          {membership.previousRole ? (
-            <>
-              {t("then")}
-              <RoleFormat role={membership.previousRole} />
-            </>
-          ) : (
-            t("removed")
-          )}
-        </span>
-      </div>
-    </li>
-  );
-};
-
 export const MembershipsList = ({
   query,
 }: {
@@ -112,31 +62,65 @@ export const MembershipsList = ({
 }) => {
   const t = useTranslations("core.memberships.current");
 
+  const loadError = useTranslations("core.memberships.load_error");
+  const format = useFormatter();
+  const now = useNow({ updateInterval: 60_000 });
+
   if (query.isPending) {
     return (
-      <SettingsGroup section="memberships" title={t("title")}>
+      <SettingsGroup list={false} section="memberships" title={t("title")}>
         <RowsSkeleton rows={2} />
       </SettingsGroup>
     );
   }
-  if (query.isLoadingError) return <LoadError query={query} />;
+  if (
+    query.isLoadingError ||
+    (query.error instanceof MembershipsRequestError &&
+      query.error.status === 403)
+  ) {
+    return <LoadError query={query} />;
+  }
 
   return (
-    <SettingsGroup section="memberships" title={t("title")}>
-      {query.data.length === 0 ? (
-        <li className={SETTINGS_ROW}>
-          <EmptyMessage
-            illustration="identity"
-            icon={<IdentificationCardIcon aria-hidden weight="duotone" />}
-          >
-            {t("empty")}
-          </EmptyMessage>
-        </li>
-      ) : (
-        query.data.map(membership => (
-          <MembershipRow key={membership.id} membership={membership} />
-        ))
+    <>
+      {query.isRefetchError && (
+        <Alert variant="warning">
+          <AlertTitle>{loadError("title")}</AlertTitle>
+        </Alert>
       )}
-    </SettingsGroup>
+      <SettingsGroup list={false} section="memberships" title={t("title")}>
+        <SubscriptionList
+          empty={t("empty")}
+          now={now}
+          items={query.data.map(membership => {
+            const end = membership.expiresAt
+              ? new Date(membership.expiresAt)
+              : null;
+
+            return {
+              id: membership.id,
+              name: <RoleFormat role={membership.role} />,
+              badge: t(`sources.${membership.source}`),
+              startsAt: membership.startsAt,
+              endsAt: end,
+              schedule: end
+                ? t("ends", {
+                    date: format.dateTime(end, { dateStyle: "medium" }),
+                    relative: format.relativeTime(end, now),
+                  })
+                : t("no_end"),
+              outcome: membership.previousRole ? (
+                <>
+                  {t("then")}
+                  <RoleFormat role={membership.previousRole} />
+                </>
+              ) : (
+                t("removed")
+              ),
+            };
+          })}
+        />
+      </SettingsGroup>
+    </>
   );
 };

@@ -14,6 +14,12 @@ import type { AiAssistScope } from "@/lib/ai/stream-client";
 
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import {
+  diffSuggestedEdits,
+  SuggestedEdits,
+  SuggestedEditsText,
+} from "@/components/ui/suggested-edits";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { sendAiFeedback } from "@/lib/ai/assist-client";
 
 import type { QuickAskRequest, useQuickAskRun } from "./quick-ask-actions";
@@ -221,64 +227,70 @@ export const QuickAskReviewBar = ({
 }) => {
   const t = useTranslations("core.global.ai_assist.quick_ask.review");
   const { applied } = review;
+  const versions = applied?.versions;
+  const content = React.useMemo(() => {
+    if (!versions) return [];
+    const textOf = ({ content: slice }: QuickAskVersions["original"]) =>
+      slice.textBetween(0, slice.size, "\n", " ");
+
+    return diffSuggestedEdits(
+      textOf(versions.original),
+      textOf(versions.result),
+    );
+  }, [versions]);
   if (!applied) return null;
 
+  const { showing } = applied;
+
   return (
-    <div className="flex flex-wrap items-center gap-1">
-      <div
+    <div className="flex w-[30rem] max-w-[calc(100vw-2rem)] flex-col">
+      <section
         aria-label={t("compare")}
-        className="bg-muted relative grid grid-cols-2 rounded-lg p-0.5"
-        role="group"
+        className={cn(
+          "focus-visible:outline-ring max-h-[min(18rem,40dvh)] overflow-y-auto overscroll-contain rounded-t-xl px-3.5 py-3 focus-visible:outline-2 focus-visible:-outline-offset-2 [&_:is(del,ins)]:transition-opacity [&_:is(del,ins)]:duration-150",
+          // The version that isn't in the document steps back.
+          showing === "result" ? "[&_del]:opacity-70" : "[&_ins]:opacity-50",
+        )}
+        tabIndex={0}
       >
-        {/* The thumb slides to the version the document shows. */}
-        <span
-          aria-hidden="true"
-          className={cn(
-            "bg-background ease-fluid absolute inset-y-0.5 start-0.5 w-[calc(50%-0.125rem)] rounded-md shadow-xs transition-[translate] duration-200 motion-reduce:transition-none",
-            applied.showing === "result" &&
-              "translate-x-full rtl:-translate-x-full",
-          )}
-        />
-        {(["original", "result"] as const).map(version => (
-          <button
-            aria-pressed={applied.showing === version}
-            className={cn(
-              "relative h-7 rounded-md px-2.5 text-xs font-medium transition-colors duration-150",
-              applied.showing === version
-                ? "text-foreground"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-            key={version}
-            onClick={() => {
-              review.swap(version);
-            }}
+        <SuggestedEdits content={content}>
+          <SuggestedEditsText />
+        </SuggestedEdits>
+      </section>
+      <div className="bg-muted/40 flex flex-wrap items-center gap-2 border-t p-2">
+        <ToggleGroup
+          aria-label={t("compare")}
+          onValueChange={([value]: string[]) => {
+            if (value === "original" || value === "result") review.swap(value);
+          }}
+          size="sm"
+          value={[showing]}
+        >
+          <ToggleGroupItem value="original">{t("original")}</ToggleGroupItem>
+          <ToggleGroupItem value="result">
+            {selection ? t("rewritten") : t("written")}
+          </ToggleGroupItem>
+        </ToggleGroup>
+        <div className="ms-auto flex items-center gap-1">
+          <Button
+            onClick={() => void review.tryAgain()}
+            size="sm"
             type="button"
+            variant="ghost"
           >
-            {version === "original"
-              ? t("original")
-              : selection
-                ? t("rewritten")
-                : t("written")}
-          </button>
-        ))}
+            <ArrowsClockwiseIcon aria-hidden="true" />
+            {t("retry")}
+          </Button>
+          <Button onClick={review.undo} size="sm" type="button" variant="ghost">
+            <ArrowUUpLeftIcon aria-hidden="true" />
+            {t("undo")}
+          </Button>
+          <Button autoFocus onClick={review.done} size="sm" type="button">
+            <CheckIcon aria-hidden="true" />
+            {t("done")}
+          </Button>
+        </div>
       </div>
-      <Button
-        onClick={() => void review.tryAgain()}
-        size="sm"
-        type="button"
-        variant="ghost"
-      >
-        <ArrowsClockwiseIcon aria-hidden="true" />
-        {t("retry")}
-      </Button>
-      <Button onClick={review.undo} size="sm" type="button" variant="ghost">
-        <ArrowUUpLeftIcon aria-hidden="true" />
-        {t("undo")}
-      </Button>
-      <Button autoFocus onClick={review.done} size="sm" type="button">
-        <CheckIcon aria-hidden="true" />
-        {t("done")}
-      </Button>
     </div>
   );
 };

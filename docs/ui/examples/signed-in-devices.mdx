@@ -1,0 +1,96 @@
+---
+title: Signed-in Devices
+description: List where an account is signed in, with unusual sign-ins on top and a sign-out for each other device.
+---
+
+Give an unusual sign-in a reason in `unusual`, and it moves to the top with its buttons right under
+the reason. The device marked with `isCurrent` follows, without a button. The rest keep your order.
+
+## Preview
+
+<Preview className="*:max-w-160" name="signed-in-devices" />
+
+## Usage
+
+Rows bring their own padding, so place the list directly in a `CardPanel`.
+
+```tsx
+import { useState } from "react";
+import { SignOutIcon } from "@phosphor-icons/react/ssr";
+import { Button } from "@vitnode/core/components/ui/button";
+import { Card, CardPanel } from "@vitnode/core/components/ui/card";
+import { SignedInDevices } from "@vitnode/core/components/ui/signed-in-devices";
+
+export function SignedInDevicesExample() {
+  const [devices, setDevices] = useState([
+    {
+      publicId: "desk",
+      deviceType: "desktop" as const,
+      isCurrent: true,
+      name: "Desktop",
+      details: "Gdynia, active now",
+    },
+    {
+      publicId: "phone",
+      deviceType: "mobile" as const,
+      isCurrent: false,
+      name: "Phone",
+      details: "Near Porto, 3:52 AM",
+      unusual: "First sign-in from Portugal",
+    },
+  ]);
+
+  return (
+    <Card variant="secondary">
+      <CardPanel>
+        <SignedInDevices
+          devices={devices}
+          labels={{ current: "This device" }}
+          renderName={device => device.name}
+          renderDetails={device => device.details}
+          renderAction={(device, nameId) => (
+            <Button
+              aria-describedby={nameId}
+              onClick={() =>
+                setDevices(
+                  devices.filter(item => item.publicId !== device.publicId),
+                )
+              }
+              size="sm"
+              variant="outline"
+            >
+              <SignOutIcon aria-hidden />
+              Sign out
+            </Button>
+          )}
+        />
+      </CardPanel>
+    </Card>
+  );
+}
+```
+
+`renderAction` gets the ID of the device name. Pass it to `aria-describedby`, so a screen reader says
+which device each button signs out.
+
+## Answer an unusual sign-in
+
+Remove `unusual` when the member says it was them. The device glides to its place in the list. Leave
+the device out of `devices` when it's signed out, and its row folds away. The keyboard focus follows
+the device, or moves to the list when the device is gone.
+
+## Show sessions without actions
+
+Leave out `renderAction` when the viewer can only read the list, such as a staff member
+looking at someone else's account. `renderName` can add a badge beside the device.
+
+<Preview className="*:max-w-full" name="signed-in-devices-read-only" />
+
+## Check the result
+
+Only the phone offers an action. Signing it out changes the local preview. In an account
+screen, revoke the session on the server before removing the row.
+
+## Related
+
+- [Passkey Sign-in](/docs/ui/examples/passkey-sign-in)

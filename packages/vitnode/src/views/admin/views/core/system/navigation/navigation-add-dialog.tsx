@@ -9,7 +9,6 @@ import {
   PlusIcon,
   RowsIcon,
 } from "@phosphor-icons/react/ssr";
-import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -32,6 +31,7 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { SlidingNumber } from "@/components/ui/sliding-number";
+import { TreeView } from "@/components/ui/tree-view";
 import { lineIcon } from "@/lib/line-icon";
 
 import type { AddPick } from "./navigation-model";
@@ -48,130 +48,62 @@ export interface CopyableHeaderLink {
   name: string;
 }
 
-interface Card {
+interface Choice {
   description?: string;
   icon: NavigationIcon;
   id: string;
   isAction?: boolean;
-  isCustom?: boolean;
   isUsed?: boolean;
   pick: AddPick;
   title: string;
 }
 
 interface Section {
-  cards: Card[];
+  choices: Choice[];
   description?: string;
   id: string;
   title: string;
 }
 
-const matches = (card: Card, query: string) => {
+const matches = (choice: Choice, query: string) => {
   const q = query.trim().toLocaleLowerCase();
 
   return (
     q === "" ||
-    `${card.title} ${card.description ?? ""}`.toLocaleLowerCase().includes(q)
+    `${choice.title} ${choice.description ?? ""}`
+      .toLocaleLowerCase()
+      .includes(q)
   );
 };
 
-const unpickedCardStyle = (card: Card, disabled: boolean) =>
-  card.isCustom
-    ? cn("border-dashed", !disabled && "hover:bg-accent")
-    : cn("bg-card", !disabled && "hover:border-foreground/15");
-
-const PickCard = ({
-  card,
-  isDisabled,
-  isPicked,
-  onToggle,
-}: {
-  card: Card;
-  isDisabled: boolean;
-  isPicked: boolean;
-  onToggle: () => void;
-}) => {
+const PickLabel = ({ choice }: { choice: Choice }) => {
   const t = useTranslations("admin.system.navigation.picker");
-  const Icon = card.icon;
 
   return (
-    <button
-      aria-disabled={isDisabled || undefined}
-      aria-pressed={isPicked}
-      className={cn(
-        "relative flex min-h-20 items-start gap-3 rounded-xl border p-3 text-start",
-        "transition-[background-color,border-color,scale] duration-150 ease-out",
-        "focus-visible:outline-ring focus-visible:outline-2 focus-visible:outline-offset-2",
-        isPicked
-          ? "border-primary bg-primary/5 ring-primary ring-1"
-          : unpickedCardStyle(card, isDisabled),
-        isDisabled
-          ? "cursor-not-allowed opacity-50"
-          : "motion-safe:active:scale-97",
-      )}
-      onClick={() => {
-        if (!isDisabled) onToggle();
-      }}
-      type="button"
-    >
-      <span
-        className={cn(
-          "grid size-9 shrink-0 place-items-center rounded-lg transition-colors duration-150 ease-out",
-          isPicked && "bg-primary text-primary-foreground",
-          !isPicked &&
-            (card.isCustom ? "bg-primary/10 text-primary" : "bg-muted"),
-        )}
-      >
-        <Icon aria-hidden="true" className="size-4" weight="duotone" />
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5 pe-6">
-        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="text-sm font-medium">{card.title}</span>
-          {card.isAction ? (
-            <Badge variant="secondary">
-              <RowsIcon aria-hidden="true" weight="duotone" />
-              {t("action")}
-            </Badge>
-          ) : null}
+    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      {choice.title}
+      {choice.isAction ? (
+        <Badge variant="secondary">
+          <RowsIcon aria-hidden="true" weight="duotone" />
+          {t("action")}
+        </Badge>
+      ) : null}
+      {choice.isUsed ? (
+        <span className="text-muted-foreground flex items-center gap-1 text-xs">
+          <CheckIcon aria-hidden="true" className="size-3.5" />
+          {t("in_menu")}
         </span>
-        {card.description ? (
-          <span className="text-muted-foreground line-clamp-3 text-sm leading-relaxed">
-            {card.description}
-          </span>
-        ) : null}
-        {card.isUsed ? (
-          <span className="text-muted-foreground mt-1 flex items-center gap-1 text-xs">
-            <CheckIcon aria-hidden="true" className="size-3.5" />
-            {t("in_menu")}
-          </span>
-        ) : null}
-      </span>
-      <span
-        aria-hidden="true"
-        className={cn(
-          "absolute end-3 top-3 grid size-5 place-items-center rounded-full border transition-colors duration-150 ease-out",
-          isPicked
-            ? "bg-primary border-primary text-primary-foreground"
-            : "border-foreground/20",
-        )}
-      >
-        {isPicked ? (
-          <CheckIcon
-            aria-hidden
-            className="motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-60 ease-fluid size-3 motion-safe:duration-150"
-          />
-        ) : null}
-      </span>
-    </button>
+      ) : null}
+    </span>
   );
 };
 
 /**
- * The one way to add rows to a navigation list: a dialog of cards to pick -
+ * The one way to add rows to a navigation list: a tree of links to pick -
  * **Custom link** first, then the pages and features the site and its
  * plugins offer (one section per plugin), and in the bottom bar the header
- * links to copy - and one button that adds every picked card at once. The
- * footer counts the picks against the room left (`capacity`), and cards that
+ * links to copy - and one button that adds every picked link at once. The
+ * footer counts the picks against the room left (`capacity`), and links that
  * would not fit are disabled. `onAdd` runs once the dialog has closed, so the
  * editor can move focus to what it added.
  */
@@ -212,20 +144,19 @@ export const AddDialog = ({
   const [picked, setPicked] = React.useState<string[]>([]);
   const added = React.useRef<AddPick[] | null>(null);
 
-  const custom: Card = {
+  const custom: Choice = {
     description: t("custom_desc"),
     icon: PencilLineIcon,
     id: "custom",
-    isCustom: true,
     pick: { type: "custom" },
     title: t("custom"),
   };
   const sections: Section[] = [
-    { cards: [custom], id: "custom", title: t("section_own") },
+    { choices: [custom], id: "custom", title: t("section_own") },
     ...catalog.groups.map(group => ({
-      cards: group.options
+      choices: group.options
         .filter(option => includeActions || !option.isAction)
-        .map((option): Card => ({
+        .map((option): Choice => ({
           ...(option.description ? { description: option.description } : {}),
           icon: option.icon ?? LinkLineIcon,
           id: option.key,
@@ -238,7 +169,7 @@ export const AddDialog = ({
       title: group.title,
     })),
     {
-      cards: (copyFromHeader ?? []).map((link): Card => ({
+      choices: (copyFromHeader ?? []).map((link): Choice => ({
         ...(link.href ? { description: link.href } : {}),
         icon: link.icon ?? CopyIcon,
         id: `header:${link.id}`,
@@ -249,19 +180,21 @@ export const AddDialog = ({
       id: "header",
       title: tMobile("pick_title"),
     },
-  ].filter(section => section.cards.length > 0);
+  ].filter(section => section.choices.length > 0);
   const byId = new Map(
-    sections.flatMap(section => section.cards).map(card => [card.id, card]),
+    sections
+      .flatMap(section => section.choices)
+      .map(choice => [choice.id, choice]),
   );
   // Custom link stays listed whatever is typed: it is the way out of a search.
   const shown = sections
     .map(section => ({
       ...section,
-      cards: section.cards.filter(
-        card => card.isCustom === true || matches(card, query),
+      choices: section.choices.filter(
+        choice => choice.id === "custom" || matches(choice, query),
       ),
     }))
-    .filter(section => section.cards.length > 0);
+    .filter(section => section.choices.length > 0);
   const hasResults = shown.some(section => section.id !== "custom");
   const isFull = picked.length >= capacity;
   const pickedIds = new Set(picked);
@@ -332,41 +265,38 @@ export const AddDialog = ({
         </div>
 
         <div className="flex max-h-112 min-h-40 flex-col gap-5 overflow-y-auto overscroll-contain p-5">
-          {shown.map(section => (
-            <section
-              aria-label={section.title}
-              className="flex flex-col gap-2"
-              key={section.id}
-            >
-              <div className="flex flex-col gap-0.5">
-                <h3 className="text-muted-foreground text-xs font-medium">
-                  {section.title}
-                </h3>
-                {section.description ? (
-                  <p className="text-muted-foreground text-sm leading-relaxed">
-                    {section.description}
-                  </p>
-                ) : null}
-              </div>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {section.cards.map(card => {
-                  const isPicked = pickedIds.has(card.id);
+          <TreeView
+            aria-label={title}
+            defaultExpanded
+            items={shown.map(section => ({
+              children: section.choices.map(choice => {
+                const Icon = choice.icon;
 
-                  return (
-                    <PickCard
-                      card={card}
-                      isDisabled={!isPicked && isFull}
-                      isPicked={isPicked}
-                      key={card.id}
-                      onToggle={() => {
-                        togglePick(card.id);
-                      }}
-                    />
-                  );
-                })}
-              </div>
-            </section>
-          ))}
+                return {
+                  description: choice.description,
+                  disabled: isFull && !pickedIds.has(choice.id),
+                  icon: (
+                    <span className="bg-muted text-muted-foreground grid size-8 place-items-center rounded-lg">
+                      <Icon
+                        aria-hidden="true"
+                        className="size-4"
+                        weight="duotone"
+                      />
+                    </span>
+                  ),
+                  id: choice.id,
+                  label: <PickLabel choice={choice} />,
+                };
+              }),
+              description: section.description,
+              id: `section:${section.id}`,
+              label: section.title,
+            }))}
+            multiple
+            onSelect={togglePick}
+            query={query.trim()}
+            selectedIds={picked}
+          />
           {hasResults ? null : (
             <EmptyMessage
               illustration="search"
@@ -403,9 +333,9 @@ export const AddDialog = ({
               disabled={picked.length === 0}
               onClick={() => {
                 added.current = picked.flatMap(id => {
-                  const card = byId.get(id);
+                  const choice = byId.get(id);
 
-                  return card ? [card.pick] : [];
+                  return choice ? [choice.pick] : [];
                 });
                 setOpen(false);
               }}

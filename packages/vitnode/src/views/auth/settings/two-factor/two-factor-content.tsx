@@ -118,12 +118,6 @@ export const TwoFactorContent = ({
         title={t("title")}
       >
         <SettingsRow
-          // Three buttons need a wider card before they fit beside the text.
-          className={
-            enabledAt
-              ? "@lg:flex-col @lg:items-start @2xl:flex-row @2xl:items-center"
-              : undefined
-          }
           description={
             <>
               <p>
@@ -146,7 +140,8 @@ export const TwoFactorContent = ({
               </Badge>
             </>
           }
-          stacked
+          // Three buttons need a wider card before they fit beside the text.
+          stacked={enabledAt ? "wide" : true}
         >
           {enabledAt ? (
             <>

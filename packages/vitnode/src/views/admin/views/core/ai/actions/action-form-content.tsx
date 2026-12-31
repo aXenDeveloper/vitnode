@@ -26,9 +26,12 @@ import {
   CardPanel,
   CardTitle,
 } from "@/components/ui/card";
+import { TokenMeter } from "@/components/ui/token-budget";
 
 import type { AdminAiActionInput } from "../ai-mutations";
 import type { AdminAiAction, AdminAiModel } from "../ai-query";
+
+import { ActionCostEstimate } from "./action-cost-estimate";
 
 const AI_DEFAULT_MODEL = "__default__";
 
@@ -219,9 +222,30 @@ export const AiActionFormContent = ({
           id: "maxInputCharacters",
         },
         {
-          component: limitField(
-            t("max_output_tokens"),
-            defaults.maxOutputTokens,
+          component: props => (
+            <>
+              <AutoFormNullableNumber
+                {...props}
+                label={t("max_output_tokens")}
+                max={AI_ACTION_LIMITS.maxOutputTokens.max}
+                min={AI_ACTION_LIMITS.maxOutputTokens.min}
+                orLabel={t("or")}
+                resumeValue={defaults.maxOutputTokens}
+                step={1}
+                toggleLabel={t("use_default", {
+                  value: defaults.maxOutputTokens,
+                })}
+              />
+              <TokenMeter
+                label={t("max_output_tokens")}
+                limit={AI_ACTION_LIMITS.maxOutputTokens.max}
+                value={
+                  typeof props.field.value === "number"
+                    ? props.field.value
+                    : defaults.maxOutputTokens
+                }
+              />
+            </>
           ),
           id: "maxOutputTokens",
         },
@@ -249,6 +273,11 @@ export const AiActionFormContent = ({
                   {rendered.modelId}
                   {rendered.fallbackModelId}
                 </div>
+                <ActionCostEstimate
+                  action={action}
+                  defaultModelValue={AI_DEFAULT_MODEL}
+                  models={models}
+                />
                 {rendered.instructions}
               </CardContent>
             </Card>

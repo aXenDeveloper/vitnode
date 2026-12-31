@@ -1,0 +1,75 @@
+---
+title: Cron Builder
+description: Write a cron expression and see the week it runs in.
+---
+
+Seven days by 24 hours, with a dot in every hour the job runs. The expression is spelled
+out in words, and the field in focus lights its share of the picture.
+
+## Preview
+
+<Preview className="*:max-w-160" name="cron-builder" />
+
+## Usage
+
+```tsx
+import { useState } from 'react'
+import { Card, CardContent, CardHeader, CardTitle } from '@vitnode/core/components/ui/card'
+import { CronBuilder } from '@vitnode/core/components/ui/cron-builder'
+
+export function CronBuilderExample() {
+  const [expression, setExpression] = useState<string | null>('0 3 * * 1')
+
+  return (
+    <Card variant="secondary">
+      <CardHeader>
+        <CardTitle>Schedule</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <CronBuilder defaultValue="0 3 * * 1" onValueChange={setExpression} timeZone="UTC" />
+        <input type="hidden" name="schedule" value={expression ?? ''} />
+      </CardContent>
+    </Card>
+  )
+}
+```
+
+`onValueChange` gets `null` while a field can't be read or the schedule never runs. Keep
+the save button disabled until it has a value.
+
+The labels come from `admin.advanced.cron`. The AdminCP cron page already loads it. On
+any other page, wrap the builder in `RouteMessages`:
+
+```tsx
+import { RouteMessages } from '@vitnode/core/tanstack/i18n'
+
+<RouteMessages inherit namespaces={['admin.advanced.cron']}>
+  <CronBuilder defaultValue="0 3 * * 1" />
+</RouteMessages>
+```
+
+## Skip short months
+
+A job set for day 31 runs seven times a year. The builder counts the runs and says that
+months without the day are skipped.
+
+<Preview className="*:max-w-160" name="cron-builder-monthly" />
+
+## Name the time zone
+
+Runs follow the clock of the server that runs the job. Pass its zone as `timeZone` to
+show it beside the week. Without it, the week says "server time". Nothing is converted to
+the reader's own zone.
+
+## Check the result
+
+Type `25` as the hour. The field turns red, the message says what it accepts, and the
+last expression that worked stays in the picture. Then paste `*/20 8-15 * * 1-5` into any
+field to fill all five.
+
+The builder reads numbers, ranges, lists, steps and names such as `MON`. It refuses
+extensions such as `L` or `#`, even if your scheduler accepts them.
+
+## Related
+
+- [Retry Timeline](/docs/ui/examples/retry-timeline)

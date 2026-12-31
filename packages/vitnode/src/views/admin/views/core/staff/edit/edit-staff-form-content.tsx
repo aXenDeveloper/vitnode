@@ -205,6 +205,12 @@ export const EditStaffFormContent = ({
     [plugins],
   );
 
+  const [saved] = React.useState(
+    () =>
+      new Set(
+        defaultUnrestricted ? allItems.map(item => item.key) : grantedKeys,
+      ),
+  );
   const [checked, setChecked] = React.useState<Set<string>>(
     () => new Set(grantedKeys),
   );
@@ -410,6 +416,7 @@ export const EditStaffFormContent = ({
                             );
                           }}
                           open={openModules.has(moduleKey)}
+                          saved={saved}
                           scopes={scopes}
                           t={t}
                         />

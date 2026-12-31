@@ -41,7 +41,12 @@ import {
 
 const NO_AI: QuickAskAvailable = { ask: false, rewrite: false };
 
-const AvailableQuickAsk = ({ editor }: { editor: Editor }) => {
+interface QuickAskProps {
+  editor: Editor;
+  mentionsEnabled?: boolean;
+}
+
+const AvailableQuickAsk = ({ editor, mentionsEnabled }: QuickAskProps) => {
   const { data: actions = [] } = useAvailableAiActions(aiAssistScope());
 
   return (
@@ -51,6 +56,7 @@ const AvailableQuickAsk = ({ editor }: { editor: Editor }) => {
         rewrite: actions.includes(QUICK_ASK_REWRITE_ACTION),
       }}
       editor={editor}
+      mentionsEnabled={mentionsEnabled}
     />
   );
 };
@@ -62,20 +68,18 @@ const AvailableQuickAsk = ({ editor }: { editor: Editor }) => {
  * written straight into the document and reviewed there. Without AI access (or
  * outside a QueryClient) it is the `/` block menu only.
  */
-export const QuickAskPopover = ({ editor }: { editor: Editor }) =>
+export const QuickAskPopover = (props: QuickAskProps) =>
   React.use(QueryClientContext) ? (
-    <AvailableQuickAsk editor={editor} />
+    <AvailableQuickAsk {...props} />
   ) : (
-    <QuickAskPopoverContent available={NO_AI} editor={editor} />
+    <QuickAskPopoverContent available={NO_AI} {...props} />
   );
 
 const QuickAskPopoverContent = ({
   available,
   editor,
-}: {
-  available: QuickAskAvailable;
-  editor: Editor;
-}) => {
+  mentionsEnabled,
+}: QuickAskProps & { available: QuickAskAvailable }) => {
   const quickAsk = useQuickAskSession(editor, {
     selectionTrigger: available.rewrite || available.ask,
   });
@@ -99,6 +103,7 @@ const QuickAskPopoverContent = ({
       available={available}
       editor={editor}
       key={id}
+      mentionsEnabled={mentionsEnabled}
       mode={shown.session.mode}
       onExited={() => {
         setShown(current => (current?.session.id === id ? null : current));
@@ -275,6 +280,7 @@ const QuickAskPanel = ({
   anchor,
   available,
   editor,
+  mentionsEnabled,
   mode,
   onExited,
   open,
@@ -283,6 +289,7 @@ const QuickAskPanel = ({
   anchor: NonNullable<ReturnType<typeof useQuickAskSession>["anchor"]>;
   available: QuickAskAvailable;
   editor: Editor;
+  mentionsEnabled?: boolean;
   mode: QuickAskSession["mode"];
   onExited: () => void;
   /** `false` while the popover animates out after its session closed. */
@@ -392,22 +399,24 @@ const QuickAskPanel = ({
           ) : (
             <div className="flex w-[23rem] max-w-[calc(100vw-2rem)] flex-col">
               <QuickAskPrompt
+                editor={editor}
+                mentionsEnabled={mentionsEnabled}
                 inputRef={inputRef}
                 menu={menu}
                 onChoose={choose}
                 onFocus={quickAsk.focusPrompt}
-              />
+              >
+                {runner.phase.kind === "error" ? (
+                  <p
+                    className="text-destructive border-t px-3.5 py-2.5 text-sm leading-relaxed"
+                    role="alert"
+                  >
+                    {runner.phase.message}
+                  </p>
+                ) : null}
 
-              {runner.phase.kind === "error" ? (
-                <p
-                  className="text-destructive border-t px-3.5 py-2.5 text-sm leading-relaxed"
-                  role="alert"
-                >
-                  {runner.phase.message}
-                </p>
-              ) : null}
-
-              <QuickAskList menu={menu} onChoose={choose} />
+                <QuickAskList menu={menu} onChoose={choose} />
+              </QuickAskPrompt>
 
               <QuickAskHints estimate={estimate} selection={selection} />
             </div>

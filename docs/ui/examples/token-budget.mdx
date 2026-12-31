@@ -1,0 +1,67 @@
+---
+title: Token Budget
+description: Split a monthly token budget between agents or teams and warn before one runs out.
+---
+
+Pass the budget and one row per agent with its own limit. A row turns amber past the
+alert and red past its limit.
+
+## Preview
+
+<Preview name="token-budget" />
+
+## Usage
+
+```tsx
+import { useState } from 'react'
+import { Card, CardContent } from '@vitnode/core/components/ui/card'
+import { TokenBudget } from '@vitnode/core/components/ui/token-budget'
+
+export function TokenBudgetExample() {
+  const [alertAt, setAlertAt] = useState(0.8)
+
+  return (
+    <Card variant="secondary">
+      <CardContent>
+        <TokenBudget
+          alertAt={alertAt}
+          budget={20_000_000}
+          items={[
+            { id: 'helper', name: 'Forum helper', value: 9_100_000, limit: 12_000_000 },
+            { id: 'spam', name: 'Spam filter', value: 6_700_000, limit: 6_000_000 },
+          ]}
+          labels={{
+            alert: 'Alert at',
+            budget: budget => `of ${budget} tokens`,
+            over: 'Over',
+            status: ({ over, past }) => `${past} past it, ${over} over`,
+            total: 'Tokens used this month',
+            used: percent => <>{percent} used</>,
+          }}
+          onAlertAtChange={setAlertAt}
+        />
+      </CardContent>
+    </Card>
+  )
+}
+```
+
+Leave out `onAlertAtChange` to hide the slider. Pass `projected` with `labels.pace` to
+show where the month will end. A new set of rows, such as teams instead of agents,
+crossfades in place.
+
+## Show one count
+
+`TokenMeter` puts a single count and its limit on one line. Edit the prompt to move the
+bar. The count and percentage keep going past the limit.
+
+<Preview name="token-budget-meter" />
+
+## Check the result
+
+Drag the alert below 75%. Forum helper turns amber and the count beside the alert goes up.
+Use whole token counts and positive limits.
+
+## Related
+
+- [Cost Estimate](/docs/ui/examples/cost-estimate)

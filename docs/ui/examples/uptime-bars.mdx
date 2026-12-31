@@ -1,0 +1,78 @@
+---
+title: Uptime Bars
+description: Show the daily status of each service and what happened on any day.
+---
+
+One row of bars per service. Gray means it worked, so the amber and red days stand out.
+Point at a bar to read what happened.
+
+## Preview
+
+<Preview name="uptime-bars" />
+
+## Usage
+
+```tsx
+import { UptimeBars } from '@vitnode/core/components/ui/uptime-bars'
+
+export function UptimeBarsExample() {
+  return (
+    <UptimeBars
+      label="Service checks"
+      services={[
+        {
+          id: 'api',
+          label: 'API',
+          uptime: 0.9998,
+          samples: [
+            {
+              checkedAt: Date.parse('2026-03-10T09:00:00Z'),
+              status: 'up',
+              label: 'Responded in 84 ms',
+            },
+            {
+              checkedAt: Date.parse('2026-03-10T09:05:00Z'),
+              status: 'degraded',
+              label: 'Responded in 2 s',
+            },
+            {
+              checkedAt: Date.parse('2026-03-10T09:10:00Z'),
+              status: 'down',
+              label: 'Timed out',
+            },
+          ],
+        },
+      ]}
+      statusLabels={{ up: 'Up', degraded: 'Slow', down: 'Down' }}
+    />
+  )
+}
+```
+
+Set `precision="day"` when a bar stands for a whole day, and use midnight UTC for its
+`checkedAt`. Pass `uptime` only when you measure it. The component doesn't work it out
+from the bars.
+
+## Show single checks
+
+Bars don't have to be days. These are hourly checks, and `unknown` marks the hours before
+the first one.
+
+<Preview name="uptime-bars-services" />
+
+## Add a check to the history
+
+Append each new result to `samples`. Set `slots` to the most bars you keep, so the row
+has its full width from the first check and older bars move over.
+
+<Preview name="uptime-bars-check" />
+
+## Check the result
+
+Tab to the bars and use the arrow keys. Up and down move between services, and
+**Shift** with an arrow moves seven bars. Each bar represents one observation, even if the
+intervals vary.
+
+## Related
+
+- [Run Logs](/docs/ui/examples/run-logs)

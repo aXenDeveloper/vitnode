@@ -1,10 +1,9 @@
-import type React from "react";
-
 import {
   useQuery,
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
+import React from "react";
 import { useTranslations } from "use-intl";
 
 import type { DebugArea } from "@/views/admin/views/core/debug/health/health";
@@ -16,8 +15,12 @@ import {
 } from "@/components/staff-permission/provider";
 import { DataTableNavigationProvider } from "@/components/table/navigation";
 import { Card, CardPanel } from "@/components/ui/card";
+import { CronBuilderCard } from "@/views/admin/views/core/advanced/cron/cron-builder-card";
 import { cronHealthQueryOptions } from "@/views/admin/views/core/advanced/cron/cron-query";
-import { CronSchedulerStatus } from "@/views/admin/views/core/advanced/cron/cron-scheduler-status";
+import {
+  CronSchedulerStatus,
+  SchedulerChecks,
+} from "@/views/admin/views/core/advanced/cron/cron-scheduler-status";
 import { CronTableContent } from "@/views/admin/views/core/advanced/cron/cron-table-content";
 import { QueueTableContent } from "@/views/admin/views/core/advanced/queue/queue-table-content";
 import { SearchHeaderActions } from "@/views/admin/views/core/advanced/search/search-header-actions";
@@ -29,6 +32,7 @@ import {
   IssueRow,
   SectionHeader,
 } from "@/views/admin/views/core/debug/sections/frame-row";
+import { MostErroredPlugins } from "@/views/admin/views/core/debug/system-logs/most-errored-plugins";
 import { SystemLogsContent } from "@/views/admin/views/core/debug/system-logs/system-logs-content";
 import { ToneBadge } from "@/views/admin/views/core/debug/tone";
 import { isAdminMutationError } from "@/views/admin/views/core/shared/admin-mutation";
@@ -158,7 +162,8 @@ export const DebugCronTab = ({
   const { data } = useSuspenseQuery(
     cronQuery({ params: debugCronParams(search) }),
   );
-  const { data: health } = useSuspenseQuery(cronHealthQueryOptions());
+  const healthQuery = useSuspenseQuery(cronHealthQueryOptions());
+  const { data: health } = healthQuery;
   const onRun = useCronRunCallback();
   // Cron checks also depend on service configuration and failed tasks.
   const { integrations, queue } = debugSourceQueries();
@@ -197,7 +202,16 @@ export const DebugCronTab = ({
           </CardPanel>
         </Card>
       ) : null}
-      <CronSchedulerStatus health={health} />
+      <CronSchedulerStatus health={health}>
+        <SchedulerChecks
+          checkedAt={healthQuery.dataUpdatedAt}
+          failed={healthQuery.isRefetchError}
+          health={health}
+          isChecking={healthQuery.isFetching}
+          onCheck={() => void healthQuery.refetch()}
+        />
+      </CronSchedulerStatus>
+      <CronBuilderCard />
       <DataTableNavigationProvider value={navigation}>
         <CronTableContent data={data} onRun={onRun} />
       </DataTableNavigationProvider>
@@ -249,9 +263,11 @@ export const DebugLogsTab = ({
   navigate: AdminTableNavigate<DebugLogsRouteSearch>;
   search: DebugLogsRouteSearch;
 }) => {
-  const { data } = useSuspenseQuery(
-    debugLogsQuery({ params: debugLogsRouteParams(search) }),
-  );
+  const [automatic, setAutomatic] = React.useState(false);
+  const { data, isFetching, isRefetchError, refetch } = useSuspenseQuery({
+    ...debugLogsQuery({ params: debugLogsRouteParams(search) }),
+    refetchInterval: automatic ? 10000 : false,
+  });
   const navigation = useTableNavigation(
     search,
     navigate,
@@ -262,8 +278,18 @@ export const DebugLogsTab = ({
   return (
     <div className="flex flex-col gap-6">
       <DiagnosticHeader tab="logs" />
+      <MostErroredPlugins logs={data.edges} />
       <DataTableNavigationProvider value={navigation}>
-        <SystemLogsContent data={data} />
+        <SystemLogsContent
+          data={data}
+          automatic={automatic}
+          onAutomaticChange={setAutomatic}
+          onRefresh={() => {
+            void refetch();
+          }}
+          refreshing={isFetching}
+          failed={isRefetchError}
+        />
       </DataTableNavigationProvider>
     </div>
   );

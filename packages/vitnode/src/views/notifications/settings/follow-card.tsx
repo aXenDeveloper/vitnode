@@ -11,12 +11,11 @@ import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import {
-  SETTINGS_ROW,
   SettingsGroup,
   SettingsRow,
+  SettingsRowSkeleton,
 } from "@/views/auth/settings/settings-group";
 import { LoadErrorEmpty } from "@/views/error/load-error";
 
@@ -77,15 +76,13 @@ export const FollowPreferencesCard = ({
         <li className="sr-only" role="status">
           {t("follow.title")}
         </li>
-        {[0, 1, 2].map(index => (
-          <li className={SETTINGS_ROW} key={index}>
-            <div className="flex flex-1 flex-col gap-1.5">
-              <Skeleton className="h-4 w-40" />
-              <Skeleton className="h-5 w-64 max-w-full" />
-            </div>
-            <Skeleton className="h-5 w-9 rounded-full" />
-          </li>
-        ))}
+        <SettingsRowSkeleton icon={ChatCircleIcon} />
+        <SettingsRowSkeleton icon={BellRingingIcon} />
+        <SettingsRowSkeleton
+          control="h-8 w-40 rounded-md pointer-coarse:h-11"
+          icon={EnvelopeIcon}
+          stacked
+        />
       </SettingsGroup>
     );
   }

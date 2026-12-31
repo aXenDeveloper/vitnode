@@ -9,7 +9,7 @@ import type { Device } from "./devices-query";
 import type { RevokeDevice } from "./devices-revoke";
 
 import { SettingsGroup } from "../settings-group";
-import { CurrentDevice } from "./device-item";
+import { DeviceList } from "./device-item";
 import { isRevokableDevice } from "./devices-revoke";
 import { OtherDevicesTable } from "./other-devices-table";
 
@@ -38,10 +38,12 @@ export const DevicesContent = ({
   return (
     <>
       {current.length === 0 ? null : (
-        <SettingsGroup section="this-device" title={t("current_device")}>
-          {current.map(device => (
-            <CurrentDevice device={device} key={device.publicId} />
-          ))}
+        <SettingsGroup
+          list={false}
+          section="this-device"
+          title={t("current_device")}
+        >
+          <DeviceList devices={current} onRevoke={onRevoke} />
         </SettingsGroup>
       )}
 
@@ -66,6 +68,8 @@ export const DevicesContent = ({
           >
             {t("others_empty")}
           </EmptyMessage>
+        ) : others.length === 1 ? (
+          <DeviceList devices={others} onRevoke={onRevoke} />
         ) : (
           <OtherDevicesTable devices={others} onRevoke={onRevoke} />
         )}

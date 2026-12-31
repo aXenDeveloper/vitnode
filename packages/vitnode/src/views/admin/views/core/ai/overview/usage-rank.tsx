@@ -3,11 +3,19 @@ import { Link } from "@tanstack/react-router";
 import React from "react";
 import { useTranslations } from "use-intl";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { CompactBreakdown } from "@/components/ui/compact-breakdown";
 import { EmptyMessage } from "@/components/ui/empty";
 import { SlidingNumber } from "@/components/ui/sliding-number";
+import { SpendBreakdown } from "@/components/ui/spend-breakdown";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 import type { AdminAiOverview, AiUsageDay } from "../ai-query";
 
@@ -194,6 +202,7 @@ export const AiUsageRank = ({
 }) => {
   const t = useTranslations("admin.ai");
   const fmt = useOverviewFormat();
+  const spendTitleId = React.useId();
   const { range } = data;
   const items = React.useMemo(() => {
     const ranked = rows
@@ -277,14 +286,46 @@ export const AiUsageRank = ({
                 {note}
               </CardContent>
             </Card>
+          ) : metric === "spend" ? (
+            <Card>
+              <CardHeader>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <CardTitle id={spendTitleId} render={<h3 />}>
+                    {t("overview.usage.known")}
+                  </CardTitle>
+                  <ToggleGroup
+                    aria-label={t("overview.breakdown.split")}
+                    className="max-w-full flex-wrap"
+                    onValueChange={([next]) => {
+                      if (next === "action" || next === "model")
+                        onGroupChange(next);
+                    }}
+                    size="sm"
+                    value={[group]}
+                  >
+                    {periods.map(({ id, label }) => (
+                      <ToggleGroupItem key={id} value={id}>
+                        {label}
+                      </ToggleGroupItem>
+                    ))}
+                  </ToggleGroup>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <SpendBreakdown
+                  aria-labelledby={spendTitleId}
+                  caption={fmt.range(range.start, range.end)}
+                  emptyLabel={t("overview.breakdown.empty")}
+                  formatter={fmt.numberFormat("usd", smallest)}
+                  items={items}
+                />
+              </CardContent>
+              {note && <CardFooter>{note}</CardFooter>}
+            </Card>
           ) : (
             <CompactBreakdown
               className="max-w-none"
-              title={
-                metric === "spend"
-                  ? t("overview.usage.known")
-                  : t(`overview.metrics.${metric}`)
-              }
+              title={t(`overview.metrics.${metric}`)}
               totalLabel={fmt.range(range.start, range.end)}
               formatter={fmt.numberFormat(
                 AI_METRIC_SPEC[metric].format,

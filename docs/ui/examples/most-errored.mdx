@@ -1,0 +1,62 @@
+---
+title: Most Errored
+description: Rank the sources of failures in a selected log window.
+---
+
+Pass one entry for each job, plugin or service with its number of failures. The card
+sorts them and draws each bar against the worst one.
+
+## Preview
+
+Open a row to read its latest failures and retry them. The order holds while a row is open
+and settles when you close it.
+
+<Preview name="most-errored" className="*:max-w-full" />
+
+## Usage
+
+```tsx
+import { MostErrored } from '@vitnode/core/components/ui/most-errored'
+
+export function MostErroredExample() {
+  return (
+    <MostErrored
+      title="Most errored"
+      period="Last hour"
+      sources={[
+        { id: 'indexer', name: 'Indexer', failed: 2, total: 40 },
+        { id: 'mailer', name: 'Mailer', failed: 3, total: 90, error: 'Timed out' },
+      ]}
+      labels={{
+        failed: 'failed',
+        of: total => `of ${total}`,
+        total: total => `of ${total} runs`,
+        note: (name, every) => `${name} fails most often, 1 run in ${every}.`,
+      }}
+    />
+  )
+}
+```
+
+## Retry from the row
+
+Pass `onRetry` with the `retry`, `retrying`, `passed` and `cleared` labels. Set the
+source's `state` to `retrying` when the retry starts, then to `cleared` with `failed` at 0
+once it passes. Each source can list its latest `failures`. The first three show.
+
+## Switch the time window
+
+Pass the sources of the selected window and cap the list with `limit`. The total still
+counts every source. The component renders nothing without sources, so show your own empty
+message.
+
+<Preview name="most-errored-window" className="*:max-w-full" />
+
+## Check the result
+
+In the usage example, the mailer comes first with three failures, and the note names the
+indexer, which fails 1 run in 20. Leave out `total` when you only know the failures.
+
+## Related
+
+- [Run Logs](/docs/ui/examples/run-logs)

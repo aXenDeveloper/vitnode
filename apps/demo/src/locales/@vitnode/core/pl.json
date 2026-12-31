@@ -83,6 +83,60 @@
     },
     "advanced": {
       "cron": {
+        "builder": {
+          "title": "Kreator wyrażeń cron",
+          "help": "Sprawdź harmonogram w czasie serwera. Skopiuj wyrażenie do swojej wtyczki, aby go użyć.",
+          "minute": "Minuta",
+          "hour": "Godzina",
+          "day": "Dzień",
+          "month": "Miesiąc",
+          "weekday": "Dzień tyg.",
+          "expression": "Wyrażenie cron",
+          "server_time": "czas serwera",
+          "week": "{range}, {zone}",
+          "paste": "Wklej całe wyrażenie do dowolnego pola.",
+          "wrong": "{field}: tej wartości nie da się użyć. {hint}",
+          "never": "Taki dzień nie istnieje w kalendarzu, więc zadanie nigdy się nie uruchomi. Zmień dzień lub miesiąc.",
+          "short_month": "Harmonogram pomija miesiące bez tego dnia.",
+          "hints": {
+            "minute": "Od 0 do 59. Na przykład 0, 0,30 lub */10.",
+            "hour": "Od 0 do 23. Na przykład 3, 8-16 lub */4.",
+            "day": "Od 1 do 31. Na przykład 1, 1,15 lub */5.",
+            "month": "Od 1 do 12. Na przykład 6, 1-3 lub JAN,JUL.",
+            "weekday": "Od 0 do 6, gdzie 0 to niedziela. Na przykład 1-5 lub SAT,SUN."
+          },
+          "presets": {
+            "title": "Gotowe harmonogramy",
+            "hourly": "Co godzinę",
+            "daily": "Codziennie",
+            "weekdays": "Dni robocze",
+            "monthly": "Co miesiąc"
+          },
+          "runs": {
+            "week": "{count, plural, one {Raz w tygodniu} few {<n></n> uruchomienia w tygodniu} many {<n></n> uruchomień w tygodniu} other {<n></n> uruchomienia w tygodniu}}",
+            "month": "{count, plural, one {Raz w miesiącu} few {<n></n> uruchomienia w miesiącu} many {<n></n> uruchomień w miesiącu} other {<n></n> uruchomienia w miesiącu}}",
+            "year": "{count, plural, one {Raz w {year} r.} few {<n></n> uruchomienia w {year} r.} many {<n></n> uruchomień w {year} r.} other {<n></n> uruchomienia w {year} r.}}"
+          },
+          "words": {
+            "at": "O {times}",
+            "minutes": "{count, plural, one {Co minutę} few {Co # minuty} many {Co # minut} other {Co # minuty}}",
+            "hours": "{count, plural, one {Co godzinę} few {Co # godziny} many {Co # godzin} other {Co # godziny}} o {minute}",
+            "at_minutes": "W minutach {minutes}",
+            "times_an_hour": "{count, plural, one {# raz na godzinę} few {# razy na godzinę} many {# razy na godzinę} other {# razy na godzinę}}",
+            "time_range": "od {from} do {to}",
+            "in_hours": "w godzinach {hours}",
+            "hours_a_day": "{count, plural, one {przez # godzinę dziennie} few {przez # godziny dziennie} many {przez # godzin dziennie} other {przez # godziny dziennie}}",
+            "every_day": "każdego dnia",
+            "day_range": "{from}–{to}",
+            "on_weekdays": "dni: {days}",
+            "day": "{day}.",
+            "on_days": "{count, plural, one {{days} dnia miesiąca} few {{days} dnia miesiąca} many {{days} dnia miesiąca} other {{days} dnia miesiąca}}",
+            "month_day_range": "od {from}. do {to}. dnia miesiąca",
+            "days_a_month": "{count, plural, one {przez # dzień miesiąca} few {przez # dni miesiąca} many {przez # dni miesiąca} other {przez # dnia miesiąca}}",
+            "either": "{days} lub {weekdays}",
+            "in_months": "miesiące: {months}"
+          }
+        },
         "health": {
           "facts": {
             "jobs": "Zadania",
@@ -98,6 +152,11 @@
           "overdue": {
             "desc": "Harmonogram działa, ale część zadań nie zakończyła się na czas. Poszukaj błędów w logach serwera: nieudane zadanie nadal pokazuje ostatnie udane uruchomienie.",
             "title": "{count, plural, one {# zadanie cron jest zaległe} few {# zadania cron są zaległe} many {# zadań cron jest zaległych} other {# zadań cron jest zaległych}}"
+          },
+          "history": {
+            "error": "Nie udało się sprawdzić harmonogramu. Wyświetlamy ostatnie znane wyniki.",
+            "recheck": "Sprawdź ponownie",
+            "title": "Kontrole harmonogramu podczas tej wizyty"
           },
           "secret_rejected": "Endpoint cron odrzuca każde uruchomienie, bo CRON_SECRET nie jest ustawiony lub ma wbudowaną wartość domyślną. Ustaw CRON_SECRET na losową wartość w środowisku API i uruchom je ponownie.",
           "stale": {
@@ -644,12 +703,36 @@
         }
       },
       "logs": {
+        "most_errored": {
+          "title": "Wtyczki z największą liczbą błędów",
+          "period": "Na tej stronie",
+          "failed": "{count, plural, one {błąd} few {błędy} many {błędów} other {błędu}}",
+          "of": "z {total}",
+          "total": "z {total, plural, one {# logu} other {# logów}}",
+          "note": "{name} zgłasza błędy najczęściej: {every, plural, one {w każdym logu} other {w 1 logu na #}}."
+        },
+        "view": "Widok logów",
+        "table": "Tabela",
+        "run": "Dziennik",
+        "search_page": "Szukaj na tej stronie",
+        "clear_search": "Wyczyść wyszukiwanie",
+        "shown": "{count, plural, one {<n></n> wpis} few {<n></n> wpisy} many {<n></n> wpisów} other {<n></n> wpisu}}",
+        "empty": "Brak logów.",
+        "no_matches": "Brak pasujących logów na tej stronie.",
+        "automatic": "Odświeżaj co 10 sekund",
+        "refresh": "Odśwież logi",
+        "failed": "Nie udało się odświeżyć logów. Spróbuj ponownie.",
         "content": "Treść",
         "created_at": "Utworzono",
         "more": {
           "desc": "ID logu: <logId></logId>",
           "log_content": {
+            "copy": "Kopiuj podsumowanie",
             "full_log": "Pełna treść logu",
+            "library": "{count} w {names}",
+            "line": "wiersz {line}",
+            "steps": "Kroki, od najnowszego",
+            "summary": "{steps, plural, one {# krok} few {# kroki} many {# kroków} other {# kroku}}, {own} w Twoich plikach",
             "title": "Treść logu"
           },
           "log_overview": {
@@ -1332,6 +1415,8 @@
         "requires": "Wymaga {permission}",
         "save": "Zapisz zmiany",
         "search_empty": "Żadna wtyczka nie pasuje do „{query}”. Spróbuj innej nazwy.",
+        "saved_grants": "Zapisane",
+        "draft_grants": "Robocze",
         "search_plugins": "Szukaj wtyczek",
         "select_all": "Włącz wszystkie",
         "self": "Nie możesz edytować własnych uprawnień zespołu, w tym wpisów dla swoich ról.",
@@ -1855,6 +1940,20 @@
         "desc": "Nazwa, logo, podglądy linków i aplikacja Twojej strony.",
         "last_saved": "Ostatnio zapisano",
         "by": "przez {name}",
+        "review": {
+          "title": "Sprawdź zmiany",
+          "saved": "Zapisano",
+          "draft": "Wersja robocza",
+          "empty": "Wersja robocza jest taka sama jak zapisana.",
+          "count": "{count, plural, =0 {Brak zmian} one {# zmiana} few {# zmiany} many {# zmian} other {# zmiany}}",
+          "added": "to nowa wartość.",
+          "removed": "nie ma już wartości.",
+          "changed": "było {before}, teraz jest {after}.",
+          "edited": "ma nową wartość.",
+          "retyped": "zmienia typ: {before, select, array {lista} boolean {tak lub nie} number {liczba} object {grupa} other {tekst}} → {after, select, array {lista} boolean {tak lub nie} number {liczba} object {grupa} other {tekst}}.",
+          "missing": "Tu tego nie ma",
+          "more": "… jeszcze {count}"
+        },
         "sections": {
           "identity": {
             "title": "Tożsamość strony"
@@ -3737,6 +3836,13 @@
           "save_error": {
             "title": "Nie udało się zapisać akcji {title}",
             "model": "Wybrany model lub model zapasowy nie obsługuje tej akcji. Wybierz inny model i zapisz ponownie."
+          },
+          "estimate": {
+            "label": "Szacunkowy koszt odpowiedzi",
+            "tokens": "Tokeny wyjściowe",
+            "description": "Jedno wywołanie modelu {model} według stawki podstawowej za {tokens, plural, one {# token wyjściowy} few {# tokeny wyjściowe} many {# tokenów wyjściowych} other {# tokenu wyjściowego}}. Bez kosztów danych wejściowych, opłat i dodatkowych wywołań.",
+            "unavailable": "Brak danych",
+            "missing": "Nie ustawiono ceny dla modelu {model}."
           }
         },
         "search": "Szukaj akcji…",
@@ -4534,7 +4640,7 @@
           "regionTitle": "Region",
           "regionDesc": "Ta strefa czasowa obowiązuje przy wyświetlaniu dat i wysyłce podsumowań e-mail.",
           "timeZone": "Strefa czasowa",
-          "timeZoneDesc": "Wyszukaj miasto.",
+          "timeZoneDesc": "Szukaj miasta, kraju lub przesunięcia UTC.",
           "timeZoneAuto": "Według języka",
           "timeZoneAutoBadge": "Auto",
           "emailVerified": "Zweryfikowany",
@@ -4837,22 +4943,13 @@
             "title": "Typy powiadomień",
             "empty": "Nie ma jeszcze typów powiadomień do ustawienia.",
             "summary": {
-              "list": "Lista powiadomień",
               "push": "Push",
               "email": "E-mail",
-              "on": "włączone",
-              "off": "wyłączone",
               "unavailable": "niedostępne"
             },
             "mandatory": "Alerty bezpieczeństwa są zawsze włączone.",
             "locked": "Tylko administrator może to zmienić.",
-            "list_desc": "Pokazuj pod ikoną dzwonka.",
-            "push_desc": "Wysyłaj na urządzenia z włączonymi powiadomieniami push.",
-            "email_off": "Nie wysyłaj e-maili.",
-            "frequency_label": "Jak często wysyłać e-mail: {type}",
-            "email_immediate": "Wyślij od razu.",
-            "email_daily": "Dodaj do codziennego podsumowania.",
-            "email_weekly": "Dodaj do cotygodniowego podsumowania."
+            "frequency_label": "Jak często wysyłać e-mail: {type}"
           },
           "email_modes": {
             "none": "Wyłączone",
@@ -4925,8 +5022,10 @@
           },
           "points": {
             "left": "Pozostało {available} z {total} punktów",
-            "percent_used": "Wykorzystano {percent}",
+            "percent_used": "Wykorzystano <percent></percent>",
             "used_of": "Wykorzystano {used} z {total} punktów",
+            "of_total": "z {total} punktów",
+            "other": "Inne",
             "renews": "Odnowienie {date}",
             "unlimited": "Nielimitowane punkty",
             "unlimited_desc": "Bez limitu miesięcznego. Licznik zeruje się {date}.",
@@ -5139,7 +5238,13 @@
               "title": "Włączono logowanie dwuetapowe",
               "desc": "Przy następnym logowaniu poprosimy o kod. Wylogowano Cię z pozostałych urządzeń."
             },
-            "already_enabled_title": "Logowanie dwuetapowe jest już włączone"
+            "already_enabled_title": "Logowanie dwuetapowe jest już włączone",
+            "progress": {
+              "label": "Postęp konfiguracji aplikacji uwierzytelniającej",
+              "verify": "Potwierdź tożsamość",
+              "connect": "Połącz aplikację",
+              "complete": "Gotowe"
+            }
           },
           "recovery_codes": {
             "desc": "Każdy kod zastępuje kod z aplikacji tylko raz. Zapisz je teraz w bezpiecznym miejscu. Nie zobaczysz ich ponownie.",
@@ -5848,6 +5953,15 @@
         "description": "Przesłane pliki pojawią się tutaj.",
         "title": "Brak plików"
       },
+      "storage": "Miejsce na koncie",
+      "storage_meter": {
+        "used": "zajęte",
+        "of": "z {limit}",
+        "free": "<size></size> wolne",
+        "percent_used": "Zajęte <percent></percent>",
+        "almost_full": "Prawie pełne",
+        "full": "Brak miejsca"
+      },
       "title": "Moje pliki"
     },
     "global": {
@@ -6424,6 +6538,15 @@
         "move": "przejdź",
         "toggle": "zmień wybór"
       },
+      "time_zone_picker": {
+        "search": "Miasto, kraj lub przesunięcie UTC",
+        "local": "Twoja strefa czasowa",
+        "all": "Wszystkie strefy czasowe",
+        "matches": "{count, plural, one {<number>#</number> wynik} few {<number>#</number> wyniki} many {<number>#</number> wyników} other {<number>#</number> wyniku}}",
+        "matches_status": "{count, plural, one {# wynik} few {# wyniki} many {# wyników} other {# wyniku}}",
+        "ahead": "{hours, number} godz. do przodu",
+        "behind": "{hours, number} godz. do tyłu"
+      },
       "selected_count": "Zaznaczono: <number>{count}</number>",
       "submit": "Zapisz",
       "theme": {
@@ -6440,6 +6563,14 @@
         "deleted": "Usunięty użytkownik",
         "anonymous": "Anonimowy autor",
         "unknown": "Nieznany autor"
+      },
+      "inline_edit": {
+        "saving": "Zapisywanie…",
+        "saved": "Zapisano",
+        "email": "Wpisz pełny adres e-mail, np. nazwa@example.com."
+      },
+      "save_status": {
+        "last_saves": "Ostatnie zapisy"
       },
       "skip_to_content": "Przejdź do treści",
       "user_bar": {
@@ -6692,7 +6823,10 @@
         "toggle_active": "Filtry, aktywne: {count}",
         "all": "Wszystkie",
         "clear_all": "Wyczyść wszystkie",
-        "apply": "Pokaż wyniki"
+        "apply": "Pokaż wyniki",
+        "match_groups": "Zastosuj wszystkie filtry. W każdym wystarczy jedna z wybranych wartości.",
+        "add_group": "Dodaj filtr",
+        "remove_group": "Usuń filtr „{field}”"
       },
       "showing_range": "Wyświetlanie {from}–{to} z {total}",
       "rows_per_page": "Wierszy na stronę",
@@ -7593,6 +7727,7 @@
           "saved_at": "Zapisano automatycznie o {time}",
           "autosaved": "Zapisano automatycznie",
           "autosaved_hint": "Twoje zmiany zapisują się automatycznie, ale czytelnicy zobaczą je dopiero po zapisaniu zmian.",
+          "failed_hint": "Ostatnie zmiany są tylko na tej stronie. Wyślemy je ponownie przy następnej zmianie.",
           "failed": "Autozapis nie powiódł się",
           "discard": "Odrzuć",
           "discard_label": "Odrzuć automatycznie zapisane zmiany",

@@ -156,23 +156,27 @@ function FilterSelectionBadges({
   );
 }
 
-function FilterItem({ filter }: { filter: FilterDataTable }) {
+export function FilterPickerDataTable({
+  filter,
+  isPending,
+  onChange: applySelection,
+  value: selected,
+}: {
+  filter: FilterDataTable;
+  isPending?: boolean;
+  onChange: (values: string[]) => void;
+  value: string[];
+}) {
   const t = useTranslations("core.global");
-  const { isPending, navigate, searchParams } = useDataTableUrl();
 
   const isAsync = Boolean(filter.onSearch);
   const picker = useAsyncOptions(filter.onSearch);
 
-  const selected = filterSelectionOf(filter, searchParams);
   const selectedSet = new Set(selected);
   const options = isAsync ? picker.options : (filter.options ?? []);
 
   const handleOpenChange = (open: boolean) => {
     if (open && isAsync) picker.open();
-  };
-
-  const applySelection = (values: string[]) => {
-    navigate(withFilterSelection(filter, searchParams, values));
   };
 
   const toggle = (value: string) => {
@@ -191,6 +195,7 @@ function FilterItem({ filter }: { filter: FilterDataTable }) {
         render={
           <Button
             aria-busy={isPending}
+            type="button"
             className={cn("max-w-full", filter.triggerClassName)}
             variant="outline"
           />
@@ -287,10 +292,19 @@ function FilterItem({ filter }: { filter: FilterDataTable }) {
 
 /** One filter button per entry; `ContentDataTable` renders it from its `filters` prop. */
 export function FiltersDataTable({ filters }: { filters: FilterDataTable[] }) {
+  const { isPending, navigate, searchParams } = useDataTableUrl();
   return (
     <>
       {filters.map(filter => (
-        <FilterItem filter={filter} key={filter.id} />
+        <FilterPickerDataTable
+          filter={filter}
+          isPending={isPending}
+          key={filter.id}
+          onChange={values => {
+            navigate(withFilterSelection(filter, searchParams, values));
+          }}
+          value={filterSelectionOf(filter, searchParams)}
+        />
       ))}
     </>
   );

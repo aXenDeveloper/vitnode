@@ -1,0 +1,59 @@
+---
+title: AI Summary
+description: Fold a long discussion into one headline, with the original messages underneath.
+---
+
+Readers get the point in one line and can check it against the messages below. Press
+the arrows in the header to write the summary again.
+
+## Preview
+
+<Preview name="ai-summary" />
+
+## Usage
+
+```tsx
+import { AiSummary } from '@vitnode/core/components/ui/ai-summary'
+
+export function AiSummaryExample() {
+  return (
+    <AiSummary
+      source="Release 2.0"
+      sourceMeta="2 messages"
+      headline="Release notes go out Monday"
+      detail="Maya adds the screenshots first."
+      byline="Summarized by AI"
+      messagesLabel="Messages in Release 2.0"
+      moreLabel={count => `+ ${count} more`}
+      lessLabel="Show less"
+      messages={[
+        { id: 'ada', author: 'Ada', text: <a href="#ada">Let’s publish on Monday.</a> },
+        { id: 'maya', author: 'Maya', text: 'I’ll add the screenshots.' },
+      ]}
+    />
+  )
+}
+```
+
+## Start collapsed
+
+Set `previewCount={0}` to fold every message under one button. Use `action` for a control in the
+header, such as a dismiss button.
+
+<Preview name="ai-summary-collapsed" />
+
+## Explain a missing summary
+
+`emptyState` takes the place of the summary until there is a `headline`. Say when one will be ready.
+
+<Preview name="ai-summary-empty" />
+
+## Check the result
+
+Set `status` to `summarizing` while the model works, then to `ready` with the new text. The words
+write themselves in. A summary that is there on load shows at once. The panel displays supplied
+text. Your application writes the summary and picks the messages the reader may see.
+
+## Related
+
+- [Suggested Edits](/docs/ui/examples/suggested-edits)

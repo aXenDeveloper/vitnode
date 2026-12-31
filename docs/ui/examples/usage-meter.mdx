@@ -1,0 +1,65 @@
+---
+title: Usage Meter
+description: Show how much of a plan is used, what used it and what happens at the limit.
+---
+
+Set the quota and current usage in the same units. The meter draws no surface of its own, so
+place it in a [Card](/docs/ui/card).
+
+## Preview
+
+<Preview name="usage-meter" />
+
+Use credits until the plan is over its limit, then add more. The amounts roll, the bar rescales
+and the message slides open under it.
+
+## Usage
+
+```tsx
+import { UsageMeter, UsageMeterStatus } from '@vitnode/core/components/ui/usage-meter'
+
+export function UsageMeterExample() {
+  return (
+    <UsageMeter
+      label="AI credits"
+      limit={5000}
+      limitText="of 5,000 credits"
+      value={4260}
+      valueText="4,260 of 5,000 credits"
+      parts={[
+        { label: 'Translations', value: 2300 },
+        { label: 'Summaries', value: 1400 },
+        { label: 'Image tags', value: 560 },
+      ]}
+      status={
+        <UsageMeterStatus state="used" tone="warning">
+          85% used
+        </UsageMeterStatus>
+      }
+      tone="warning"
+      notice="At this pace, the credits run out in about 5 days."
+      description="Resets on April 1"
+    />
+  )
+}
+```
+
+Leave out `parts` for a single bar that takes the color of `tone`. You decide when the tone
+changes, so the meter matches the limits your API enforces.
+
+## Show every limit in a plan
+
+List the limits of a plan in one card with `size="sm"`. `tone="critical"` marks a limit that has
+been passed. Limits set to `null` or `0` show only their `valueText`.
+
+<Preview name="usage-meter-plan" />
+
+## Check the result
+
+The bar is split into three parts and ends at 85%. When `value` passes `limit`, the scale grows, a
+mark shows where the limit is and the part after it is hatched. A `null` limit means unlimited and
+zero means disabled. Set `valueText` to describe either case, because there is no bar.
+
+## Related
+
+- [Storage Meter](/docs/ui/examples/storage-meter)

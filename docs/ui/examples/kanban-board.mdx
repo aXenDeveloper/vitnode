@@ -1,0 +1,60 @@
+---
+title: Kanban Board
+description: Move articles from the draft column to review using a card action or drag and drop.
+---
+
+Use the same stage IDs for the columns and the cards. `getColumn` reads the stage and
+`onMove` updates it.
+
+## Preview
+
+<Preview name="kanban-board" className="*:max-w-full" />
+
+## Usage
+
+```tsx
+import { useState } from 'react'
+import { KanbanBoard } from '@vitnode/core/components/ui/kanban-board'
+
+export function KanbanBoardExample() {
+  const [cards, setCards] = useState([
+    { id: 1, title: 'Release notes', stage: 'draft' },
+  ])
+
+  return (
+    <KanbanBoard
+      label="Editorial board"
+      columns={[
+        { id: 'draft', label: 'Draft' },
+        { id: 'review', label: 'Review' },
+      ]}
+      items={cards}
+      getKey={card => card.id}
+      getColumn={card => card.stage}
+      renderCard={card => card.title}
+      onMove={(card, stage) =>
+        setCards(
+          cards.map(item => (item.id === card.id ? { ...item, stage } : item)),
+        )
+      }
+    />
+  )
+}
+```
+
+## Limit where cards can go
+
+Return a label from `moveLabel` for each allowed move and `undefined` for the rest.
+Drag and drop follows the same rules. Use `empty` for a column without cards.
+
+<Preview name="kanban-board-workflow" className="*:max-w-full" />
+
+## Check the result
+
+Move Release notes to Review and back. The board reads the column from each item, so
+update the item’s stage when a move succeeds. When you move a card with its button,
+keyboard focus follows the card to its new column.
+
+## Related
+
+- [Priority Icon](/docs/ui/examples/priority-icon)

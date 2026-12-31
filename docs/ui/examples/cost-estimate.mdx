@@ -1,0 +1,61 @@
+---
+title: Cost Estimate
+description: Show the tokens, cost and time of an AI request before it runs.
+---
+
+Work out the figures for the selected model and pass them in. The numbers roll to their
+new values when the model changes. Model names and prices here are samples.
+
+## Preview
+
+<Preview name="cost-estimate" />
+
+## Usage
+
+```tsx
+import { Card, CardContent } from '@vitnode/core/components/ui/card'
+import { CostEstimate } from '@vitnode/core/components/ui/cost-estimate'
+
+export function CostEstimateExample() {
+  const inputTokens = 2_000
+  const pricePerMillion = 2.5
+
+  return (
+    <Card variant="secondary">
+      <CardContent>
+        <CostEstimate
+          amount={(inputTokens * pricePerMillion) / 1_000_000}
+          currency="USD"
+          description="Excludes output tokens."
+          labels={{
+            cost: 'Estimated input cost',
+            tokens: 'Input tokens',
+            unavailable: 'No price',
+          }}
+          tokens={inputTokens}
+        />
+      </CardContent>
+    </Card>
+  )
+}
+```
+
+Add `seconds` for the duration and `credits` for a meter of what's left. When the
+estimate passes the credits, the meter turns amber and `labels.over` opens below it with
+your `action`. Set `estimating` while you wait for new figures.
+
+## Show missing, free and tiny prices
+
+Pass `null` as `amount` when a model has no price, so it never looks free. A price
+below $0.000001 shows as less than that amount instead of zero.
+
+<Preview name="cost-estimate-states" />
+
+## Check the result
+
+The estimate for 2,000 tokens is $0.005 at this sample rate. In the preview, pick Large
+to pass the credits, then add more.
+
+## Related
+
+- [Spend Breakdown](/docs/ui/examples/spend-breakdown)

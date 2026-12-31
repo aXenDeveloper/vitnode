@@ -1,0 +1,83 @@
+---
+title: Spend Breakdown
+description: Split the cost of a run or a month by step, feature or model, with a budget line.
+---
+
+Pass one item per row and a currency formatter. With `series`, every row splits into the
+same colors and a legend names them. Names and amounts here are samples.
+
+## Preview
+
+<Preview name="spend-breakdown" />
+
+## Usage
+
+```tsx
+import { Card, CardContent } from '@vitnode/core/components/ui/card'
+import { SpendBreakdown } from '@vitnode/core/components/ui/spend-breakdown'
+
+export function SpendBreakdownExample() {
+  return (
+    <Card variant="secondary">
+      <CardContent>
+        <SpendBreakdown
+          aria-label="Newsletter run cost"
+          budget={3}
+          emptyLabel="This run has no steps"
+          formatter={
+            new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
+          }
+          heading="By step"
+          items={[
+            {
+              label: 'Pick topics',
+              parts: [
+                { id: 'standard', value: 0.4 },
+                { id: 'compact', value: 0.1 },
+              ],
+            },
+            { label: 'Write', parts: [{ id: 'standard', value: 1 }] },
+            { label: 'Translate', parts: [] },
+          ]}
+          labels={{
+            budget: 'Budget',
+            left: (left, budget) => `${left} left of ${budget}`,
+            over: (over, budget) => `${over} over ${budget}`,
+          }}
+          series={[
+            { id: 'standard', label: 'Standard' },
+            { id: 'compact', label: 'Compact' },
+          ]}
+        />
+      </CardContent>
+    </Card>
+  )
+}
+```
+
+An empty `parts` list shows a step that hasn't started. Set `rowMax` during a run to keep
+the row bars on one scale while costs arrive.
+
+## Split by feature only
+
+Leave out `series` and give each item a `value`. Rows then carry their own color and
+share, and `caption` takes the place of the budget. Rows keep your order, so sort them
+first.
+
+<Preview name="spend-breakdown-features" />
+
+## Show a month without usage
+
+Pass an empty `items` array and name the period in `emptyLabel`. Say in the card's footer
+when costs will appear.
+
+<Preview name="spend-breakdown-empty" />
+
+## Check the result
+
+In the usage example, select Standard to see its $1.40 and 93.3% share. Select it again to
+return to the $1.50 total. Convert every item to one currency first.
+
+## Related
+
+- [Cost Estimate](/docs/ui/examples/cost-estimate)

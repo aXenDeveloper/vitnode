@@ -1,6 +1,5 @@
 import { BellIcon, BellSlashIcon } from "@phosphor-icons/react/ssr";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
@@ -10,9 +9,11 @@ import type { NotificationPreferenceTypeView } from "@/views/notifications/notif
 import { EmptyMessage } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LoadErrorEmpty } from "@/views/error/load-error";
-import { NotificationTypeItem } from "@/views/notifications/settings/type-item";
+import {
+  type NotificationTypesPatch,
+  NotificationTypesTable,
+} from "@/views/notifications/settings/types-table";
 
-import type { AdminUserNotificationPatch } from "./user-account-mutations";
 import type { AdminUserDetail } from "./user-query";
 
 import { useFailureToast } from "./use-failure-toast";
@@ -22,27 +23,6 @@ import {
   adminUserNotificationsQueryOptions,
   adminUserPushQueryOptions,
 } from "./user-account-query";
-
-interface NotificationGroup {
-  label: string;
-  types: NotificationPreferenceTypeView[];
-}
-
-const groupNotificationTypes = (
-  types: NotificationPreferenceTypeView[],
-): NotificationGroup[] => [
-  ...types
-    .reduce((map, type) => {
-      const group = map.get(type.category) ?? {
-        label: type.categoryLabel,
-        types: [],
-      };
-      group.types.push(type);
-
-      return map.set(type.category, group);
-    }, new Map<string, NotificationGroup>())
-    .values(),
-];
 
 export const UserNotificationsPanel = ({
   adminUserId,
@@ -63,22 +43,18 @@ export const UserNotificationsPanel = ({
     adminUserNotificationsQueryOptions(key),
   );
   const { data: push } = useQuery(adminUserPushQueryOptions(key));
-  const [openId, setOpenId] = React.useState<null | string>(null);
 
-  const save = async (typeId: string, patch: AdminUserNotificationPatch) => {
+  const save = async (patch: NotificationTypesPatch) => {
     queryClient.setQueryData<NotificationPreferenceTypeView[]>(
       queryKey,
       current =>
-        current?.map(type =>
-          type.id === typeId
-            ? { ...type, value: { ...type.value, ...patch } }
-            : type,
-        ),
+        current?.map(type => ({
+          ...type,
+          value: { ...type.value, ...patch[type.id] },
+        })),
     );
 
-    const result = await updateAdminUserNotificationPreferences(user.id, {
-      [typeId]: patch,
-    });
+    const result = await updateAdminUserNotificationPreferences(user.id, patch);
 
     if ("error" in result) {
       showFailure();
@@ -118,8 +94,6 @@ export const UserNotificationsPanel = ({
     );
   }
 
-  const groups = groupNotificationTypes(data);
-
   return (
     <div className="flex flex-col gap-4">
       <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
@@ -128,7 +102,7 @@ export const UserNotificationsPanel = ({
           <> {t("push_devices", { count: push.devices })}</>
         ) : null}
       </p>
-      {groups.length === 0 ? (
+      {data.length === 0 ? (
         <EmptyMessage
           illustration="notifications"
           icon={<BellIcon aria-hidden weight="duotone" />}
@@ -136,33 +110,15 @@ export const UserNotificationsPanel = ({
           {t("empty")}
         </EmptyMessage>
       ) : (
-        <ul className="bg-card ring-foreground/10 overflow-hidden rounded-md shadow-xs ring-1">
-          {groups.map(group => (
-            <React.Fragment key={group.label}>
-              {groups.length > 1 ? (
-                <li className="bg-muted/40 text-muted-foreground border-b px-4 py-2 text-xs font-medium">
-                  <h3>{group.label}</h3>
-                </li>
-              ) : null}
-              {group.types.map(type => (
-                <NotificationTypeItem
-                  isOpen={openId === type.id}
-                  key={type.id}
-                  onChange={patch => {
-                    if (!canEdit) return;
-                    void save(type.id, patch);
-                  }}
-                  onToggle={() => {
-                    setOpenId(current =>
-                      current === type.id ? null : type.id,
-                    );
-                  }}
-                  type={canEdit ? type : { ...type, locked: true }}
-                />
-              ))}
-            </React.Fragment>
-          ))}
-        </ul>
+        <NotificationTypesTable
+          className="bg-card ring-foreground/10 overflow-clip rounded-md shadow-xs ring-1"
+          headClassName="sticky top-0 z-1"
+          disabled={!canEdit}
+          onChange={patch => {
+            void save(patch);
+          }}
+          types={data}
+        />
       )}
     </div>
   );

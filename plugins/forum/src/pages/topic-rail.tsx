@@ -7,9 +7,9 @@ import {
   ShareNetworkIcon,
 } from "@phosphor-icons/react/ssr";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { Avatar } from "@vitnode/core/components/avatar";
 import { lazyDrawer } from "@vitnode/core/components/lazy-drawer";
 import { SharePopover } from "@vitnode/core/components/share-popover";
+import { AvatarStack } from "@vitnode/core/components/ui/avatar-stack";
 import { Button } from "@vitnode/core/components/ui/button";
 import {
   Card,
@@ -36,12 +36,6 @@ import { ForumCover, ForumCounts, ForumIconTile } from "./forum-cover";
 import { forumHref, topicHref } from "./forum-links";
 import { topicCommentsQueryOptions } from "./topic-comments";
 import { TopicPoints } from "./topic-points";
-
-/**
- * Slots in the rail's single row of faces. With more people the last slot
- * counts the rest (`+5`) instead of showing a face.
- */
-const FACE_SLOTS = 8;
 
 type Person = NonNullable<ForumPerson>;
 
@@ -336,11 +330,7 @@ export const TopicRail = ({
   inDrawer?: boolean;
 }) => {
   const t = useTranslations("@vitnode/forum.topics.detail.rail");
-  const format = useFormatter();
   const participants = useTopicParticipants(props.topicId, props.starter);
-  const overflows = participants.length > FACE_SLOTS;
-  const faces = participants.slice(0, overflows ? FACE_SLOTS - 1 : FACE_SLOTS);
-  const hiddenCount = participants.length - faces.length;
 
   return (
     <div className="flex flex-col gap-4 text-sm">
@@ -393,36 +383,19 @@ export const TopicRail = ({
           <h2 className="text-muted-foreground text-xs font-semibold">
             {t("people", { count: participants.length })}
           </h2>
-          <ul className="flex flex-wrap gap-1">
-            {faces.map(person => (
-              <li key={person.id}>
-                {/* Each face links to the profile and previews it on hover, a
-                tap on touch screens. Named by the avatar's alt text. */}
-                <UserPreview
-                  className="flex items-center justify-center rounded-full transition-[scale] duration-150 ease-out motion-safe:active:scale-97 pointer-coarse:size-11"
-                  nameCode={person.nameCode}
-                >
-                  <Avatar
-                    alt={person.name}
-                    className="size-8"
-                    size={32}
-                    user={person}
-                  />
-                </UserPreview>
-              </li>
-            ))}
-            {hiddenCount > 0 ? (
-              <li
-                aria-label={t("others", { count: hiddenCount })}
-                className="bg-muted text-muted-foreground flex size-8 items-center justify-center rounded-full text-xs font-medium tabular-nums"
-                title={t("others", { count: hiddenCount })}
+          <AvatarStack
+            overflowLabel={count => t("others", { count })}
+            renderMember={(person, avatar) => (
+              <UserPreview
+                className="flex items-center justify-center rounded-full transition-[scale] duration-150 ease-out motion-safe:active:scale-97 pointer-coarse:size-11"
+                nameCode={person.nameCode}
               >
-                <span aria-hidden="true">
-                  +{format.number(hiddenCount, { notation: "compact" })}
-                </span>
-              </li>
-            ) : null}
-          </ul>
+                {avatar}
+              </UserPreview>
+            )}
+            slots={8}
+            users={participants}
+          />
         </section>
 
         <div className="flex flex-col gap-2 border-t p-3">

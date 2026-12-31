@@ -1,0 +1,75 @@
+---
+title: Retry Timeline
+description: Show each attempt of a failing job and count down to the next one.
+---
+
+Each attempt is a point on the line, and the waits between them read above it. Pick one to
+see what went wrong.
+
+## Preview
+
+<Preview name="retry-timeline" />
+
+Press **Resume** to start the countdown, or **Retry now** to skip it. The first retry
+fails and the second one works.
+
+## Usage
+
+```tsx
+import { RetryTimeline } from '@vitnode/core/components/ui/retry-timeline'
+
+export function RetryTimelineExample() {
+  return (
+    <RetryTimeline
+      attempts={[
+        {
+          startedAt: '2026-03-10T09:00:00Z',
+          durationMs: 800,
+          status: 'failed',
+          details: 'The mail service timed out.',
+        },
+      ]}
+      next={{ heldMs: 4000, waitMs: 4000, details: 'Waits 4 seconds before the next try.' }}
+      labels={{
+        attempts: 'Attempts',
+        attempt: number => `Attempt ${number}`,
+        countdown: time => <>in {time}</>,
+        statuses: {
+          failed: 'Failed',
+          running: 'Running',
+          succeeded: 'Succeeded',
+          cancelled: 'Cancelled',
+          waiting: 'Waiting',
+          held: 'On hold',
+        },
+      }}
+    />
+  )
+}
+```
+
+Pass `at` instead of `heldMs` to count down to a start time. The timeline only shows the
+time. Start the job yourself and pass the new attempt. Render it inside the app's
+internationalization provider.
+
+## Add a try after the last one
+
+Leave out `next` when no more tries are planned. When someone queues the job again, pass
+`next` and the line makes room for it.
+
+<Preview name="retry-timeline-failed" />
+
+## Show other results
+
+Change the `status` of an attempt and its point changes in place.
+
+<Preview name="retry-timeline-statuses" />
+
+## Check the result
+
+Tab to the timeline and use the arrow keys, **Home** and **End** to read each attempt.
+When a new attempt appears, the timeline selects it.
+
+## Related
+
+- [Cron Builder](/docs/ui/examples/cron-builder)

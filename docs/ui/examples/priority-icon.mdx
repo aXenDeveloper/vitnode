@@ -1,0 +1,49 @@
+---
+title: Priority Icon
+description: Distinguish low, normal and high queue priorities with labeled bars.
+---
+
+Pair each job with a priority indicator. Supply a label when the job title alone
+leaves the priority unclear.
+
+## Preview
+
+<Preview name="priority-icon" />
+
+## Usage
+
+```tsx
+import { PriorityIcon } from '@vitnode/core/components/ui/priority-icon'
+
+export function PriorityIconExample() {
+  return (
+    <ul>
+      <li>
+        <PriorityIcon priority={-1} label="Low priority" /> Archive logs
+      </li>
+      <li>
+        <PriorityIcon priority={0} label="Normal priority" /> Rebuild the index
+      </li>
+      <li>
+        <PriorityIcon priority={1} label="High priority" /> Send a sign-in link
+      </li>
+    </ul>
+  )
+}
+```
+
+## Choose a priority
+
+Omit `label` when the priority is written next to the icon. Screen readers then skip
+the icon and read the text once.
+
+<Preview name="priority-icon-select" />
+
+## Check the result
+
+Look for one, two and three bars. The sign of the number determines the level.
+Increasing the last priority from 1 to 5 keeps the same icon.
+
+## Related
+
+- [Kanban Board](/docs/ui/examples/kanban-board)

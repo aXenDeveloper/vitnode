@@ -30,6 +30,7 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { useFormApi } from "@/components/ui/form";
+import { JsonDiff } from "@/components/ui/json-diff";
 import { PageTitle } from "@/components/ui/page-title";
 import { adminErrorBodyOf } from "@/views/admin/views/core/shared/admin-mutation";
 import { getVitNodeConfig } from "@/vitnode.config";
@@ -234,6 +235,36 @@ const RestoreDefaultsButton = ({
   );
 };
 
+/** Compare only the public overrides submitted by this form. */
+const DraftChanges = ({ initial }: { initial: GeneralFormValues }) => {
+  const t = useTranslations("admin.system.general.review");
+  const { form } = useFormApi();
+  const values = useSelector(
+    form.store,
+    state => state.values,
+  ) as GeneralFormValues;
+
+  return (
+    <JsonDiff
+      after={overridesOfFormValues(values)}
+      before={overridesOfFormValues(initial)}
+      labels={{
+        added: t("added"),
+        after: t("draft"),
+        before: t("saved"),
+        changed: (from, to) => t("changed", { after: to, before: from }),
+        edited: t("edited"),
+        empty: t("empty"),
+        missing: t("missing"),
+        more: count => t("more", { count }),
+        removed: t("removed"),
+        retyped: (from, to) => t("retyped", { after: to, before: from }),
+        title: count => t("count", { count }),
+      }}
+    />
+  );
+};
+
 /** Optional extras folded away: the X profile. */
 const AdditionalOptions = ({ children }: { children: React.ReactNode }) => {
   const t = useTranslations("admin.system.general.sections.social");
@@ -435,6 +466,29 @@ export const GeneralSettingsForm = ({
                     title={t(`sections.${id}.title`)}
                   />
                 ))}
+
+                <Collapsible className="flex min-w-0 flex-col">
+                  <CollapsibleTrigger
+                    render={
+                      <Button
+                        className="w-fit [&[data-panel-open]>svg]:rotate-180"
+                        type="button"
+                        variant="outline"
+                      />
+                    }
+                  >
+                    <CaretDownIcon
+                      aria-hidden="true"
+                      className="transition-transform duration-150 ease-out motion-reduce:transition-none"
+                    />
+                    {t("review.title")}
+                  </CollapsibleTrigger>
+                  <CollapsibleContent className="h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none">
+                    <div className="p-px pt-3">
+                      <DraftChanges initial={initial} />
+                    </div>
+                  </CollapsibleContent>
+                </Collapsible>
 
                 <RevisionedFooter
                   draft={draft}

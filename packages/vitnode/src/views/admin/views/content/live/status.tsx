@@ -1,11 +1,17 @@
-import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/ssr";
+import { Popover } from "@base-ui/react/popover";
+import {
+  ArrowClockwiseIcon,
+  ArrowCounterClockwiseIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
 import { useFormatter, useNow, useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
+import { MotionFeatures } from "@/components/motion-features";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
-import { TooltipWithContent } from "@/components/ui/tooltip";
+import { SaveStatus } from "@/components/ui/save-status";
 
 import { useContentLive } from "./context";
 
@@ -63,72 +69,86 @@ const DiscardChanges = ({
     >
       <Button
         aria-label={t("discard_label")}
-        className="text-muted-foreground hover:text-foreground"
         size="xs"
         type="button"
         variant="ghost"
       >
         <ArrowCounterClockwiseIcon aria-hidden />
-        <span className="max-sm:sr-only">{t("discard")}</span>
+        {t("discard")}
       </Button>
     </ConfirmActionAlertDialog>
   );
 };
 
-const AutosavedDraft = ({ savedAt }: { savedAt: null | string }) => {
-  const t = useTranslations("core.content.live.status");
-
-  return (
-    <TooltipWithContent text={t("autosaved_hint")}>
-      <span
-        className="text-foreground focus-visible:ring-ring/50 flex items-center gap-1.5 rounded-sm font-medium outline-none focus-visible:ring-3"
-        tabIndex={0}
-      >
-        <span aria-hidden className="bg-warn size-2 shrink-0 rounded-full" />
-        <span className="max-sm:sr-only">
-          {savedAt ? <SavedAt savedAt={savedAt} /> : t("autosaved")}
-        </span>
-      </span>
-    </TooltipWithContent>
-  );
-};
-
 /**
- * The live session's save state - saving, failed, an autosaved draft with a
- * Discard button, or when it was last saved - as a `role="status"` line.
+ * The live session's save state - saving, failed, an autosaved
+ * draft with a Discard button, or when it was last saved - as a `role="status"`
+ * line whose width stays the same.
  * Renders nothing outside a live editing session or before anything changes.
  * Place it in a custom content form layout's header.
  */
 export const ContentLiveStatus = ({ className }: { className?: string }) => {
   const t = useTranslations("core.content.live.status");
+  const tErrors = useTranslations("core.global.errors");
   const live = useContentLive();
   if (!live) return null;
 
   const { dirty, failed, savedAt, saving } = live.status;
   if (!dirty && !failed && !saving && !savedAt) return null;
 
+  const state = saving
+    ? "saving"
+    : failed
+      ? "failed"
+      : dirty
+        ? "draft"
+        : "saved";
+
+  const saved = savedAt ? <SavedAt savedAt={savedAt} /> : t("autosaved");
+
   return (
-    <div className={cn("flex min-w-0 items-center gap-1", className)}>
-      <p
-        className="text-muted-foreground flex min-w-0 items-center gap-2 text-sm leading-relaxed"
-        role="status"
+    <div className={cn("flex min-w-0 flex-wrap items-center gap-1", className)}>
+      <SaveStatus
+        hint={
+          state === "failed"
+            ? t("failed_hint")
+            : state === "saved"
+              ? undefined
+              : t("autosaved_hint")
+        }
+        labels={{
+          draft: saved,
+          failed: t("failed"),
+          saved,
+          saving: t("saving"),
+        }}
+        state={state}
       >
-        {saving ? (
-          <span className="flex items-center gap-1.5">
-            <Spinner className="size-3.5" />
-            <span className="max-sm:sr-only">{t("saving")}</span>
-          </span>
-        ) : failed ? (
-          <span className="text-destructive">{t("failed")}</span>
-        ) : dirty ? (
-          <AutosavedDraft savedAt={savedAt} />
-        ) : savedAt ? (
-          <span className="max-lg:sr-only">
-            <SavedAt savedAt={savedAt} />
-          </span>
+        {state === "failed" ? (
+          <Popover.Close
+            render={<Button size="sm" variant="outline" />}
+            onClick={() => void live.autosave.flush()}
+          >
+            <ArrowClockwiseIcon aria-hidden />
+            {tErrors("try_again")}
+          </Popover.Close>
         ) : null}
-      </p>
-      {dirty ? <DiscardChanges onDiscard={live.discard} /> : null}
+      </SaveStatus>
+      <MotionFeatures>
+        <AnimatePresence initial={false}>
+          {dirty ? (
+            <m.span
+              animate={{ opacity: 1 }}
+              className="inline-flex"
+              exit={{ opacity: 0, transition: { duration: 0.15 } }}
+              initial={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+            >
+              <DiscardChanges onDiscard={live.discard} />
+            </m.span>
+          ) : null}
+        </AnimatePresence>
+      </MotionFeatures>
     </div>
   );
 };

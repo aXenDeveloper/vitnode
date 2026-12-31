@@ -1,0 +1,68 @@
+---
+title: Poll
+description: Collect up to two topic choices for a community workshop.
+---
+
+Keep the selected IDs in the parent so readers can change their answers before
+submitting a vote.
+
+## Preview
+
+<Preview name="poll" />
+
+## Usage
+
+```tsx
+import { useState } from 'react'
+import { Poll } from '@vitnode/core/components/ui/poll'
+
+export function PollExample() {
+  const [choices, setChoices] = useState<number[]>([])
+
+  return (
+    <>
+      <Poll
+        aria-label="Which topics should we cover?"
+        options={[
+          { id: 1, label: 'Forms' },
+          { id: 2, label: 'Testing' },
+          { id: 3, label: 'Themes' },
+        ]}
+        labels={{
+          votes: count => (count === 1 ? 'vote' : 'votes'),
+          yourChoice: 'Your choice',
+        }}
+        value={choices}
+        maxChoices={2}
+        onValueChange={setChoices}
+      />
+      <output>{choices.length} of 2 selected</output>
+    </>
+  )
+}
+```
+
+## Show results during voting
+
+Pass `results` with `onValueChange` to keep the ballot open while the counts change.
+Omit `maxChoices` for a single answer. `labels.votes` returns only the word because the
+poll already renders the number.
+
+<Preview name="poll-live-results" />
+
+## Hide results until voting closes
+
+Omit `onValueChange` and `results` after someone votes. They still see their saved
+choice, and no counts reach the page.
+
+<Preview name="poll-hidden-results" />
+
+## Check the result
+
+Choose two topics, deselect one and pick a replacement. The array contains option
+IDs. Submit them separately and pass `results` only when the viewer may see vote
+counts.
+
+## Related
+
+- [Activity Feed](/docs/ui/examples/activity-feed)

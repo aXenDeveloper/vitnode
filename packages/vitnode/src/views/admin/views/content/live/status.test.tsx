@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { IntlProvider } from "use-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -43,6 +44,9 @@ const renderStatus = (
     </IntlProvider>,
   );
 
+/** What the live region reads out; the other labels only reserve width. */
+const announced = () => within(screen.getByRole("status"));
+
 describe("ContentLiveStatus", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -57,7 +61,7 @@ describe("ContentLiveStatus", () => {
     renderStatus({ savedAt: NOW.toISOString() });
 
     expect(
-      screen.getByText("core.content.live.status.saved_just_now"),
+      announced().getByText("core.content.live.status.saved_just_now"),
     ).toBeTruthy();
   });
 
@@ -71,28 +75,32 @@ describe("ContentLiveStatus", () => {
     expect(
       screen.queryByText("core.content.live.status.saved_just_now"),
     ).toBeNull();
-    expect(screen.getByText("core.content.live.status.saved")).toBeTruthy();
+    expect(
+      announced().getByText("core.content.live.status.saved"),
+    ).toBeTruthy();
   });
 
   it("keeps the ticking time out of the live region", () => {
     renderStatus({ savedAt: NOW.toISOString() });
 
-    const visible = screen.getByText("core.content.live.status.saved_just_now");
+    const visible = announced().getByText(
+      "core.content.live.status.saved_just_now",
+    );
 
     expect(visible.getAttribute("aria-hidden")).toBe("true");
     expect(visible.getAttribute("dateTime")).toBe(NOW.toISOString());
   });
 
-  it("shows saving and failure instead of the saved time", () => {
+  it("stays quiet while saving and announces a failure", () => {
     const { rerender } = renderStatus({
       saving: true,
       savedAt: NOW.toISOString(),
     });
 
-    expect(screen.getByText("core.content.live.status.saving")).toBeTruthy();
     expect(
-      screen.queryByText("core.content.live.status.saved_just_now"),
-    ).toBeNull();
+      screen.getByRole("button", { name: "core.content.live.status.saving" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toBe("");
 
     rerender(
       <IntlProvider locale="en" messages={{}} timeZone="UTC">
@@ -113,7 +121,9 @@ describe("ContentLiveStatus", () => {
       </IntlProvider>,
     );
 
-    expect(screen.getByText("core.content.live.status.failed")).toBeTruthy();
+    expect(
+      announced().getByText("core.content.live.status.failed"),
+    ).toBeTruthy();
   });
 
   it("discards unsaved changes once the person confirms", async () => {

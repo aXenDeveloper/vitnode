@@ -1,0 +1,72 @@
+---
+title: Suggested Edits
+description: Show a rewrite as tracked changes and accept or reject each one.
+---
+
+Point at an edit to see why it was made and decide on it, or settle all of them from
+the bar.
+
+## Preview
+
+<Preview name="suggested-edits" />
+
+## Usage
+
+```tsx
+import { useState } from 'react'
+import {
+  SuggestedEdits,
+  SuggestedEditsBar,
+  SuggestedEditsText,
+} from '@vitnode/core/components/ui/suggested-edits'
+
+export function SuggestedEditsExample() {
+  const [text, setText] = useState('Learn about our new editor')
+
+  return (
+    <>
+      <SuggestedEdits
+        content={[
+          { id: 'verb', remove: 'Learn about', insert: 'Try', reason: 'Says what to do' },
+          ' our new editor',
+        ]}
+        labels={{
+          accept: 'Accept edit',
+          acceptAll: 'Accept all',
+          reject: 'Reject edit',
+          rejectAll: 'Reject all',
+          undo: 'Undo',
+          reviewed: 'All reviewed',
+          keys: 'Press Enter to accept, Backspace to reject.',
+          pending: count => `${count} left`,
+          position: (position, total) => `Edit ${position} of ${total}`,
+          totals: (accepted, rejected) => `${accepted} accepted, ${rejected} rejected`,
+          edit: ({ remove, insert }) => `Replace ${remove} with ${insert}`,
+        }}
+        onDecisionsChange={(decisions, next) => setText(next)}
+      >
+        <SuggestedEditsText />
+        <SuggestedEditsBar summary="Wording only" />
+      </SuggestedEdits>
+      <output>{text}</output>
+    </>
+  )
+}
+```
+
+## Compare two versions
+
+`diffSuggestedEdits` turns an original and a rewrite into `content`. Leave out `labels` to show the
+changes without deciding on them.
+
+<Preview name="suggested-edits-fields" />
+
+## Check the result
+
+Tab to an edit, press Enter to accept it or Backspace to reject it. Focus moves to the next edit,
+then to the bar. Press Enter on a decided edit to review it again. `onDecisionsChange` gives you the
+text so far, where edits without a decision keep the original. Save it once the author confirms.
+
+## Related
+
+- [Translate Panel](/docs/ui/examples/translate-panel)

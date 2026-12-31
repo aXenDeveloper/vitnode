@@ -1,0 +1,70 @@
+---
+title: Permission Matrix
+description: Compare a read-only role with an editable set of moderator permissions.
+---
+
+Put permission keys in rows and one set of grants in each role column. A column without
+`onChange` is read-only, and `locked` protects single grants in an editable one.
+
+## Preview
+
+<Preview className="*:max-w-160" name="permission-matrix" />
+
+## Usage
+
+```tsx
+import { useState } from 'react'
+import { PermissionMatrix } from '@vitnode/core/components/ui/permission-matrix'
+
+export function PermissionMatrixExample() {
+  const [granted, setGranted] = useState(new Set(['read']))
+
+  return (
+    <PermissionMatrix
+      label="Article permissions"
+      rows={[
+        { key: 'read', label: 'Read' },
+        { key: 'edit', label: 'Edit' },
+      ]}
+      columns={[
+        { id: 'guest', label: 'Guest', granted: new Set(['read']) },
+        {
+          id: 'mod',
+          label: 'Moderator',
+          granted,
+          locked: new Set(['read']),
+          onChange: (key, checked) => {
+            const next = new Set(granted)
+            if (checked) next.add(key)
+            else next.delete(key)
+            setGranted(next)
+          },
+        },
+      ]}
+    />
+  )
+}
+```
+
+## Compare a draft with saved grants
+
+Pass the saved and the edited set as two columns, and give only the draft an `onChange`.
+Put extra controls for a permission, such as its scope, in the row's `details`.
+
+<Preview className="*:max-w-160" name="permission-matrix-draft" />
+
+## Compare several roles
+
+Leave out `onChange` in every column for a read-only overview. On a phone the table
+scrolls sideways inside its card.
+
+<Preview className="*:max-w-160" name="permission-matrix-read-only" />
+
+## Check the result
+
+Toggle Edit for Moderator. Read remains locked and Guest has no change handler.
+Persist the draft only after the server authorizes the role changes.
+
+## Related
+
+- [Agent Permissions](/docs/ui/examples/agent-permissions)

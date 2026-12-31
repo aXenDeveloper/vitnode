@@ -33,7 +33,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-import { TooltipGroup, TooltipWithContent } from "@/components/ui/tooltip";
+import { VersionHistory } from "@/components/ui/version-history";
 import { lineIcon } from "@/lib/line-icon";
 
 import type { LegalOutline } from "./legal-outline";
@@ -96,7 +96,7 @@ const headingRenderer =
     );
   };
 
-/** The public versions (effective and upcoming), each with its date in a tooltip. */
+/** Public revisions with their effective dates and publication status. */
 const LegalVersionsNav = ({
   current,
   kind,
@@ -112,36 +112,28 @@ const LegalVersionsNav = ({
   return (
     <nav aria-label={t("versions")} className="flex flex-col gap-3">
       <NavLabel icon={ClockCounterClockwiseLineIcon}>{t("versions")}</NavLabel>
-      {/* One shared tooltip glides between the rows instead of reopening. */}
-      <TooltipGroup side="right">
-        <ul className="-mx-2 flex flex-col" data-page-transition="fade">
-          {versions.map(item => (
-            <li key={item.id}>
-              <TooltipWithContent
-                text={t(
+      <div data-page-transition="fade">
+        <VersionHistory
+          className="max-h-64 overflow-y-auto p-1"
+          currentId={current}
+          entries={versions.map(item => ({
+            id: item.version,
+            label: t("version", { version: item.version }),
+            link: <Link to={legalVersionPath(kind, item.version)} />,
+            metadata: (
+              <time dateTime={item.effectiveAt}>
+                {t(
                   item.status === "upcoming"
                     ? "takes_effect"
                     : "effective_since",
                   { date: formatLegalDay(item.effectiveAt, locale) },
                 )}
-              >
-                <Link
-                  aria-current={item.version === current ? "page" : undefined}
-                  className={navItemClassName(item.version === current)}
-                  to={legalVersionPath(kind, item.version)}
-                >
-                  <span className="tabular-nums">
-                    {t("version", { version: item.version })}
-                  </span>
-                  <span className="ms-auto">
-                    <LegalStatusBadge status={item.status} />
-                  </span>
-                </Link>
-              </TooltipWithContent>
-            </li>
-          ))}
-        </ul>
-      </TooltipGroup>
+              </time>
+            ),
+            status: <LegalStatusBadge status={item.status} />,
+          }))}
+        />
+      </div>
       {current > 1 ? (
         <Button
           className="w-full"

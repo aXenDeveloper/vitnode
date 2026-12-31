@@ -1,0 +1,59 @@
+---
+title: Save Status
+description: Show whether work is saving, saved, kept on this device, refused or overtaken by someone else.
+---
+
+Keep `SaveStatus` mounted and change `state`. The icon and the words swap in place, and words two
+labels share stay still.
+
+## Preview
+
+Add an item, go offline and add another, or fail a save. Press the status to see the last saves.
+
+<Preview name="save-status" />
+
+## Usage
+
+```tsx
+import { useState } from 'react'
+import { SaveStatus } from '@vitnode/core/components/ui/save-status'
+
+export function SaveStatusExample() {
+  const [changed, setChanged] = useState(false)
+
+  return (
+    <>
+      <button type="button" onClick={() => setChanged(!changed)}>
+        {changed ? 'Discard changes' : 'Edit draft'}
+      </button>
+      <SaveStatus
+        labels={{ draft: 'Not saved yet', saved: 'Saved' }}
+        state={changed ? 'draft' : 'saved'}
+      />
+    </>
+  )
+}
+```
+
+Give `labels` the words for every state you use: `draft`, `saving`, `saved`, `local`, `failed` and
+`conflict`. The longest one sets the width, so nothing beside the status moves.
+
+## Offer a retry
+
+Pass `onRetry` to show a button beside a failed save.
+
+<Preview name="save-status-failed" />
+
+## Show the details
+
+With `hint` or `saves`, the status is a button that opens a popover. Use `hint` for what the state
+means and `saves` for the last saves, newest first. Children go below them, such as a button that
+compares two versions.
+
+## Check the result
+
+Screen readers hear each result once. They don't hear Saving, so typing stays quiet.
+
+## Related
+
+- [Inline Edit](/docs/ui/examples/inline-edit)

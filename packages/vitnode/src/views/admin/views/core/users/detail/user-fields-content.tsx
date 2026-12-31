@@ -1,10 +1,4 @@
-import {
-  CheckIcon,
-  EnvelopeIcon,
-  LinkIcon,
-  PencilIcon,
-  XIcon,
-} from "@phosphor-icons/react/ssr";
+import { EnvelopeIcon, LinkIcon, PencilIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -14,15 +8,13 @@ import type { AdminMutationResult } from "@/views/admin/views/core/shared/admin-
 import type { AdminUserUpdateInput } from "@/views/admin/views/core/users/users-mutations";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { InlineEdit } from "@/components/ui/inline-edit";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import {
   adminErrorCodeOf,
   isAdminConfirmationCancelled,
 } from "@/views/admin/views/core/shared/admin-mutation";
-import { IconAction } from "@/views/admin/views/core/shared/icon-action";
 import { IconDialogTrigger } from "@/views/admin/views/core/shared/icon-dialog-trigger";
 
 import { EditSheetContent } from "./edit-sheet-content";
@@ -36,6 +28,7 @@ export type UpdateAdminUser = (
 export const EditUserFieldContent = ({
   as: Tag = "span",
   canEdit = true,
+  className,
   field,
   id,
   inline = false,
@@ -45,10 +38,11 @@ export const EditUserFieldContent = ({
   type = "text",
   value,
   valueAttributes,
-  valueClassName,
 }: {
   as?: "h2" | "span";
   canEdit?: boolean;
+  /** Type size and weight, shared by the value and its field. */
+  className?: string;
   field: "email" | "name";
   id: number;
   inline?: boolean;
@@ -58,163 +52,67 @@ export const EditUserFieldContent = ({
   type?: "email" | "text";
   value: string;
   valueAttributes?: ReturnType<typeof sharedPagePart>;
-  valueClassName?: string;
 }) => {
   const t = useTranslations("admin.user");
-  const tGlobal = useTranslations("core.global");
   const tError = useTranslations("core.global.errors");
-  const [isEditing, setIsEditing] = React.useState(false);
-  const [draft, setDraft] = React.useState(value);
-  const [isPending, startTransition] = React.useTransition();
-  const returnFocus = React.useRef(false);
 
-  // The form replaces the edit button, so focus goes back to it on close.
-  const closeEditor = () => {
-    returnFocus.current = true;
-    setIsEditing(false);
-  };
+  const onSave = async (next: string) => {
+    const result = await onUpdate(id, { [field]: next });
 
-  const onSave = () => {
-    const next = draft.trim();
+    if ("error" in result) {
+      if (isAdminConfirmationCancelled(result.error)) return false;
 
-    if (!next || next === value) {
-      closeEditor();
-
-      return;
-    }
-
-    startTransition(async () => {
-      const result = await onUpdate(id, { [field]: next });
-
-      if ("error" in result) {
-        if (isAdminConfirmationCancelled(result.error)) return;
-
-        toast.error(tError("title"), {
-          description:
-            adminErrorCodeOf(result.error.message) === "account_held"
-              ? t("show.security.holds.email_locked")
-              : result.error.status === 409
-                ? t(
-                    field === "email"
-                      ? "create.email.exists"
-                      : "create.name.exists",
-                  )
-                : tError("internal_server_error"),
-        });
-
-        return;
+      if (adminErrorCodeOf(result.error.message) === "account_held") {
+        return t("show.security.holds.email_locked");
       }
 
-      toast.success(
-        t(field === "email" ? "show.emailSaved" : "show.nameSaved"),
-        { description: t("show.valueSavedDesc", { value: next }) },
-      );
-      closeEditor();
+      return result.error.status === 409
+        ? t(field === "email" ? "create.email.exists" : "create.name.exists")
+        : tError("internal_server_error");
+    }
+
+    toast.success(t(field === "email" ? "show.emailSaved" : "show.nameSaved"), {
+      description: t("show.valueSavedDesc", { value: next }),
     });
+
+    return true;
   };
 
-  if (isEditing) {
-    return (
-      <form
-        className="flex w-full items-center gap-2"
-        onSubmit={event => {
-          event.preventDefault();
-          onSave();
-        }}
-      >
-        <Input
-          aria-label={label}
-          autoFocus
-          className="flex-1"
-          disabled={isPending}
-          minLength={type === "email" ? undefined : 3}
-          name={field}
-          onChange={event => {
-            setDraft(event.target.value);
-          }}
-          onKeyDown={event => {
-            if (event.key === "Escape") closeEditor();
-          }}
-          required
-          type={type}
-          value={draft}
-        />
-        <IconAction
-          isLoading={isPending}
-          size="icon-sm"
-          tooltip={tGlobal("save")}
-          type="submit"
-          variant="default"
-        >
-          <CheckIcon aria-hidden />
-        </IconAction>
-        <IconAction
-          disabled={isPending}
-          onClick={closeEditor}
-          size="icon-sm"
-          tooltip={tGlobal("cancel")}
-          type="button"
-        >
-          <XIcon aria-hidden />
-        </IconAction>
-      </form>
-    );
-  }
-
-  const editButton = canEdit && (
-    <TooltipWithContent text={label}>
-      <Button
-        aria-label={label}
-        className={inline ? "ms-1 align-middle" : undefined}
-        onClick={() => {
-          setDraft(value);
-          setIsEditing(true);
-        }}
-        ref={button => {
-          if (!button || !returnFocus.current) return;
-          returnFocus.current = false;
-          button.focus();
-        }}
-        size={inline ? "icon-xs" : "icon-sm"}
-        variant={inline ? "ghost" : "secondary"}
-      >
-        <PencilIcon aria-hidden weight="duotone" />
-      </Button>
-    </TooltipWithContent>
-  );
-
-  if (inline) {
-    return (
-      <div className="max-w-full text-balance wrap-anywhere">
-        <Tag className={valueClassName} {...valueAttributes}>
-          {value}
-        </Tag>
-        {editButton}
-      </div>
-    );
-  }
-
   return (
-    <div className="flex max-w-full min-w-0 items-center justify-between gap-2">
-      <div className="flex min-w-0 items-center gap-2">
-        <Tag className={valueClassName} {...valueAttributes}>
-          {value}
-        </Tag>
-        {showUnverified && (
-          <>
-            <TooltipWithContent text={t("show.emailNotVerified")}>
-              <EnvelopeIcon
-                aria-hidden
-                className="text-destructive size-5 shrink-0"
-                weight="duotone"
-              />
-            </TooltipWithContent>
-            <span className="sr-only">{t("show.emailNotVerified")}</span>
-          </>
-        )}
-      </div>
-      {editButton}
-    </div>
+    <InlineEdit
+      align={inline ? "center" : "start"}
+      className={className}
+      key={`${id}-${field}-${canEdit}`}
+      label={label}
+      minLength={type === "email" ? undefined : 3}
+      name={field}
+      onSave={onSave}
+      readOnly={!canEdit}
+      // Signing in depends on these, so leaving the field must not change them.
+      saveOnBlur={false}
+      type={type}
+      value={value}
+    >
+      {shown => (
+        <span className="inline-flex max-w-full items-center gap-2">
+          <Tag className="min-w-0" {...valueAttributes}>
+            {shown}
+          </Tag>
+          {showUnverified && shown === value ? (
+            <>
+              <TooltipWithContent text={t("show.emailNotVerified")}>
+                <EnvelopeIcon
+                  aria-hidden
+                  className="text-destructive relative z-1 size-5 shrink-0"
+                  weight="duotone"
+                />
+              </TooltipWithContent>
+              <span className="sr-only">{t("show.emailNotVerified")}</span>
+            </>
+          ) : null}
+        </span>
+      )}
+    </InlineEdit>
   );
 };
 

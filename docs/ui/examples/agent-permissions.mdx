@@ -1,0 +1,83 @@
+---
+title: Agent Permissions
+description: Let someone review what an agent asks for, turn off what they don’t want, and allow or deny it.
+---
+
+Group permissions by what they do and add a `note` to the ones that still need approval.
+The whole row toggles its switch.
+
+## Preview
+
+<Preview name="agent-permissions" />
+
+## Usage
+
+```tsx
+import { useState } from 'react'
+import {
+  AgentPermissions,
+  AgentPermissionsDecision,
+} from '@vitnode/core/components/ui/agent-permissions'
+import { Card, CardContent, CardFooter } from '@vitnode/core/components/ui/card'
+
+const groups = [
+  {
+    id: 'read',
+    label: 'Read',
+    permissions: [{ id: 'articles', label: 'Read articles' }],
+  },
+  {
+    id: 'act',
+    label: 'Act for you',
+    permissions: [
+      { id: 'send', label: 'Send the newsletter', note: 'Needs approval each time' },
+    ],
+  },
+]
+
+export function AgentPermissionsExample() {
+  const [granted, setGranted] = useState(['articles'])
+  const [status, setStatus] = useState<'allowed' | 'denied' | 'pending'>('pending')
+
+  return (
+    <Card variant="secondary">
+      <CardContent>
+        <AgentPermissions
+          disabled={status !== 'pending'}
+          groups={groups}
+          labels={{ count: (on, total) => <>{on} of {total}</> }}
+          onValueChange={setGranted}
+          value={granted}
+        />
+      </CardContent>
+      <CardFooter>
+        <AgentPermissionsDecision
+          allowDisabled={granted.length === 0}
+          labels={{ allow: 'Allow', deny: 'Deny' }}
+          onAllow={() => setStatus('allowed')}
+          onDeny={() => setStatus('denied')}
+          result={status === 'denied' ? 'Denied' : `Allowed ${granted.length} of 2`}
+          status={status}
+          summary={`${granted.length} of 2 allowed`}
+        />
+      </CardFooter>
+    </Card>
+  )
+}
+```
+
+## Show grants without editing them
+
+Leave out `onValueChange` when the viewer can see grants but not change them. The
+switches are disabled and still show their state.
+
+<Preview name="agent-permissions-read-only" />
+
+## Check the result
+
+Turn every switch off and the allow button is disabled. After a decision the buttons turn
+into the result and focus moves to it. Check access on the server on every request.
+
+## Related
+
+- [Tool Catalog](/docs/ui/examples/tool-catalog)

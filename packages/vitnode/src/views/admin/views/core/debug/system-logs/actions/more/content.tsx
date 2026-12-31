@@ -1,7 +1,6 @@
 import {
   CalendarIcon,
   GlobeIcon,
-  HardDrivesIcon,
   HashIcon,
   PlugIcon,
   UserIcon,
@@ -14,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { StackTrace } from "@/components/ui/stack-trace";
 import { Textarea } from "@/components/ui/textarea";
 
 import type { DebugLogRow } from "../../../debug-query";
@@ -171,30 +171,19 @@ export const ContentMoreActionSystemLogs = ({
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <HardDrivesIcon aria-hidden className="size-4" weight="duotone" />
-            {t("log_content.title")}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-col gap-2">
-            <Label
-              className="text-muted-foreground text-xs font-medium"
-              htmlFor="log-content"
-            >
-              {t("log_content.full_log")}
-            </Label>
-            <Textarea
-              className="min-h-30 font-mono"
-              id="log-content"
-              readOnly
-              value={content}
-            />
-          </div>
-        </CardContent>
-      </Card>
+      <StackTrace
+        labels={{
+          copy: t("log_content.copy"),
+          fullLog: t("log_content.full_log"),
+          library: (count, names) => t("log_content.library", { count, names }),
+          line: line => t("log_content.line", { line: String(line) }),
+          steps: t("log_content.steps"),
+          summary: (steps, own) => t("log_content.summary", { own, steps }),
+          title: t("log_content.title"),
+        }}
+        value={content}
+        variant="default"
+      />
     </div>
   );
 };

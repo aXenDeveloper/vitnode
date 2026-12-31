@@ -1,0 +1,53 @@
+---
+title: Translate Panel
+description: Show a text beside its translation, with fixed terms marked in both.
+---
+
+Point at a sentence to light its pair. Change the tone to see a new translation
+arrive, or swap the languages.
+
+## Preview
+
+<Preview className="*:max-w-full" name="translate-panel" />
+
+## Usage
+
+```tsx
+import { TranslatePanel } from '@vitnode/core/components/ui/translate-panel'
+
+export function TranslatePanelExample() {
+  return (
+    <TranslatePanel
+      card
+      source={{ locale: 'pl', label: 'Polish' }}
+      target={{ locale: 'en', label: 'English' }}
+      pairs={[
+        { source: 'Witamy w Hilltop!', target: 'Welcome to Hilltop!' },
+        { source: 'Zaczynamy o 10:00.', target: 'We start at 10:00.' },
+      ]}
+      glossary={{
+        label: 'Glossary',
+        staysLabel: 'stays',
+        terms: [{ source: 'Hilltop', target: 'Hilltop' }],
+      }}
+    />
+  )
+}
+```
+
+## Edit a translation beside its source
+
+Put a field in `children` when someone writes the translation, and the original in
+`source.content`. With `showSourceLabel` and `hideSourceLabel` people can fold the original away.
+Use `status` to say that the source changed. Leave out `card` when the panel already sits in one.
+
+<Preview className="*:max-w-full" name="translate-panel-editor" />
+
+## Check the result
+
+Fold the original, then show it again: the draft stays as it was. The panel makes no translation
+request. Set `translating` while yours runs, then pass the new `pairs`.
+
+## Related
+
+- [Suggested Edits](/docs/ui/examples/suggested-edits)

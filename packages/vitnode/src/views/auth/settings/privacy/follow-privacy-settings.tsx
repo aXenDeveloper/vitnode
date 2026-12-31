@@ -9,13 +9,16 @@ import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
-import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { fetcher } from "@/tanstack/fetcher";
 import { LoadErrorEmpty } from "@/views/error/load-error";
 import { PROFILE_QUERY_ROOT } from "@/views/profile/profile-query";
 
-import { SETTINGS_ROW, SettingsGroup, SettingsRow } from "../settings-group";
+import {
+  SettingsGroup,
+  SettingsRow,
+  SettingsRowSkeleton,
+} from "../settings-group";
 
 /** A member's follow privacy, as `GET /users/me/follow-settings` returns it. */
 export interface MemberFollowSettings {
@@ -68,11 +71,13 @@ const saveMemberFollowSettings = async (
 const ROWS = [
   {
     description: "allow_desc",
+    icon: UserPlusIcon,
     key: "allowFollowers",
     label: "allow",
   },
   {
     description: "show_desc",
+    icon: UsersIcon,
     key: "showFollows",
     label: "show",
   },
@@ -109,13 +114,7 @@ export const FollowPrivacySettings = ({ userId }: { userId: number }) => {
     return (
       <SettingsGroup section="followers" title={t("title")}>
         {ROWS.map(row => (
-          <li aria-hidden="true" className={SETTINGS_ROW} key={row.key}>
-            <div className="flex flex-1 flex-col gap-1.5">
-              <Skeleton className="h-4 w-48" />
-              <Skeleton className="h-4 w-full max-w-80" />
-            </div>
-            <Skeleton className="h-5 w-9 rounded-full" />
-          </li>
+          <SettingsRowSkeleton icon={row.icon} key={row.key} />
         ))}
       </SettingsGroup>
     );
@@ -144,11 +143,11 @@ export const FollowPrivacySettings = ({ userId }: { userId: number }) => {
 
   return (
     <SettingsGroup section="followers" title={t("title")}>
-      {ROWS.map(({ description, key, label }) => (
+      {ROWS.map(({ description, icon, key, label }) => (
         <SettingsRow
           description={t(description)}
           descriptionId={`${id}-${key}-desc`}
-          icon={key === "allowFollowers" ? UserPlusIcon : UsersIcon}
+          icon={icon}
           key={key}
           label={t(label)}
           labelId={`${id}-${key}`}

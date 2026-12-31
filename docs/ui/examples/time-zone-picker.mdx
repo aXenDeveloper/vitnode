@@ -1,0 +1,67 @@
+---
+title: Time Zone Picker
+description: Find an IANA time zone by city, country or UTC offset and compare its local time with yours.
+---
+
+The reader's own zone comes first. Every row shows its local time, day or night, its
+UTC offset and how far ahead or behind it is, with "Tomorrow" or "Yesterday" when the
+date differs.
+
+## Preview
+
+<Preview name="time-zone-picker" />
+
+## Usage
+
+```tsx
+import { useState } from 'react'
+import { Card, CardFooter, CardHeader, CardPanel, CardTitle } from '@vitnode/core/components/ui/card'
+import { TimeZonePicker } from '@vitnode/core/components/ui/time-zone-picker'
+
+export function TimeZonePickerExample() {
+  const [zone, setZone] = useState('Europe/Warsaw')
+
+  return (
+    <Card variant="secondary">
+      <CardHeader>
+        <CardTitle>Digest time zone</CardTitle>
+      </CardHeader>
+      <CardPanel>
+        <TimeZonePicker inline aria-label="Digest time zone" value={zone} onChange={setZone} />
+      </CardPanel>
+      <CardFooter role="status">Saved as {zone}</CardFooter>
+    </Card>
+  )
+}
+```
+
+Search for `lon`, `Japan`, `PST` or `+5:30`. Pass `zones` to offer fewer choices, `localZone`
+to compare with an office instead of the device, and `at` to show times at a set moment
+instead of now.
+
+## Use a field with an automatic option
+
+Leave out `inline` for a field that opens the same list. `autoLabel` adds a first option
+with the value `auto`.
+
+The list shows current names. Search for Kolkata and select it: some browsers still
+pass the former identifier, `Asia/Calcutta`, to `onChange`. Both name the same zone, so
+save the value you receive.
+
+<Preview name="time-zone-picker-automatic" />
+
+## Use it in a form
+
+`AutoFormTimeZonePicker` takes its choices from the field's `z.enum`. Save without a choice
+to see the error.
+
+<Preview name="time-zone-picker-auto-form" />
+
+## Check the result
+
+Search for London and select it. The output changes to `Europe/London`. Save that
+identifier so local times can follow daylight saving changes.
+
+## Related
+
+- [Cron Builder](/docs/ui/examples/cron-builder)

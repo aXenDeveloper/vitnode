@@ -1,0 +1,52 @@
+{
+  // For editors only: resolves the imports of the playgrounds and previews to
+  // this workspace. `vitnode-prod` typechecks and builds them.
+  "compilerOptions": {
+    "target": "ESNext",
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noImplicitAny": false,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "verbatimModuleSyntax": true,
+    "types": ["../packages/vitnode/node_modules/vite/client"],
+    "paths": {
+      // Renderer helpers and images from the private site, when it is checked
+      // out next to this repository.
+      "@/docs/*": ["../../vitnode-prod/apps/web/src/docs/*"],
+      "fumadocs-ui/*": [
+        "../../vitnode-prod/apps/web/node_modules/fumadocs-ui/dist/*.d.ts"
+      ],
+      "@/*": ["../packages/vitnode/src/*"],
+      "@vitnode/core/*": ["../packages/vitnode/src/*"],
+      // Path mappings skip a package's `exports`, so its subpaths are listed.
+      "@phosphor-icons/react/ssr": [
+        "../packages/vitnode/node_modules/@phosphor-icons/react/dist/ssr/index.d.ts"
+      ],
+      "@tanstack/charts": [
+        "../packages/vitnode/node_modules/@tanstack/charts/dist/index.d.ts"
+      ],
+      "@tanstack/charts/d3/*": [
+        "../packages/vitnode/node_modules/@tanstack/charts/dist/d3-*.d.ts"
+      ],
+      "@tanstack/charts/mark/*": [
+        "../packages/vitnode/node_modules/@tanstack/charts/dist/mark-*.d.ts"
+      ],
+      "@tanstack/charts/transform/*": [
+        "../packages/vitnode/node_modules/@tanstack/charts/dist/transform-*.d.ts"
+      ],
+      "@tanstack/charts/*": [
+        "../packages/vitnode/node_modules/@tanstack/charts/dist/*.d.ts"
+      ],
+      "*": [
+        "../packages/vitnode/node_modules/@types/*",
+        "../packages/vitnode/node_modules/*"
+      ]
+    }
+  },
+  "include": ["ui/playground", "ui/previews", "../packages/vitnode/global.d.ts"]
+}

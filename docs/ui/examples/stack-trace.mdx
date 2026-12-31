@@ -1,0 +1,77 @@
+---
+title: Stack Trace
+description: Inspect individual JavaScript frames and switch to the full log for context.
+---
+
+Pass the error message and stack frames together as one string. Keep the original
+line breaks. The card puts your own files first and folds libraries into one row.
+
+## Preview
+
+Open a step to read the code around it, a library row to see its frames, or the full
+log below the card.
+
+<Preview name="stack-trace" className="*:max-w-full" />
+
+## Usage
+
+```tsx
+import { StackTrace } from '@vitnode/core/components/ui/stack-trace'
+
+export function StackTraceExample() {
+  return (
+    <StackTrace
+      labels={{
+        copy: 'Copy summary',
+        fullLog: 'Full log',
+        library: (count, names) => `${count} in ${names}`,
+        line: line => `line ${line}`,
+        steps: 'Steps',
+        summary: (steps, own) => `${steps} steps, ${own} in your files`,
+        title: 'Import log',
+      }}
+      value={[
+        'Error: Missing title',
+        '    at parseRow (/app/src/import.js:12:8)',
+        '    at run (/app/src/job.js:24:3)',
+      ].join('\n')}
+    />
+  )
+}
+```
+
+## Show the code around a step
+
+Pass `code` to look up source text by file. It returns the text and the number of its
+first line. The line from the log stands out, and the word at its column is marked. Rows
+without code stay closed. Return text you already have, because the lookup runs while the
+card renders.
+
+```tsx
+const FILES = {
+  '/app/src/import.js': { first: 11, text: 'const row = read()\nsave(row.title)' },
+}
+
+const code = ({ file }: { file: string }) => FILES[file as keyof typeof FILES]
+```
+
+Files in `node_modules`, the runtime and browser extensions count as libraries. Pass
+`isOwn` to decide yourself.
+
+## Show a log without frames
+
+Pass any log text as `value`. When it has no JavaScript frames, the card shows the text
+with a copy button and uses `labels.title` as its heading.
+
+<Preview name="stack-trace-plain" className="*:max-w-full" />
+
+## Check the result
+
+In the usage example, the heading reads **Import log** and both calls are listed without
+the folder they share. Open **Full log** to see the original text. Unrecognized logs and
+logs over 500 lines fall back to plain text. Redact sensitive details before passing the
+log to the browser.
+
+## Related
+
+- [Run Logs](/docs/ui/examples/run-logs)
