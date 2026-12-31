@@ -534,8 +534,33 @@ export const richTextNodeElement = (
         tag: "audio",
       };
     }
-    case "blockquote":
-      return { children: [RICH_TEXT_SLOT], tag: "blockquote" };
+    case "blockquote": {
+      const by = node.attrs?.author;
+      if (typeof by !== "string" || !by.trim()) {
+        return { children: [RICH_TEXT_SLOT], tag: "blockquote" };
+      }
+      const author = by.trim().slice(0, 120);
+      const source = node.attrs?.source;
+      const href = typeof source === "string" && /^\/(?!\/)/.test(source) &&
+        source.length <= 1024 && !/[\\\s]/.test(source) && !source.includes(String.fromCharCode(0)) ? source : null;
+      const date = node.attrs?.quotedAt;
+      const stamp = typeof date === "string" && /^\d{4}-\d{2}-\d{2}T/.test(date)
+        ? date.slice(0, 10) : "";
+      const label = stamp ? `${author} · ${stamp}` : author;
+
+      return {
+        attrs: {
+          "data-quote-author": author,
+          ...(href ? { "data-quote-source": href } : {}),
+          ...(stamp ? { "data-quote-date": date as string } : {}),
+        },
+        children: [
+          href ? { tag: "a", attrs: { href }, children: [label] } : { tag: "cite", children: [label] },
+          RICH_TEXT_SLOT,
+        ],
+        tag: "blockquote",
+      };
+    }
     case "bulletList":
       return {
         attrs: { class: "list-disc" },

@@ -155,7 +155,11 @@ const block = (text: string, mention: MentionResolver): Node => {
     };
   }
   if (every(/^> ?/)) {
+    const author = lines[0]?.match(/^> \[by:([^\]]+)\]/)?.[1];
+    if (author) lines[0] = lines[0].replace(/^> \[by:[^\]]+\] */, "> ");
+
     return {
+      ...(author ? { attrs: { author } } : {}),
       content: lines
         .map(line => line.replace(/^> ?/, ""))
         .join("\n")

@@ -254,6 +254,20 @@ const renderNode = (
     return mention ? <RichTextMentionLink key={key} mention={mention} /> : null;
   }
 
+  if (node.type === "blockquote" && typeof node.attrs?.author === "string") {
+    const quote = richTextNodeElement(node);
+    if (quote && ((node.content?.length ?? 0) > 3 || JSON.stringify(node.content ?? []).length > 1200)) {
+      return (
+        <details key={key} className="my-3">
+          <summary className="cursor-pointer text-sm font-medium">
+            {node.attrs.author.slice(0, 120)} · …
+          </summary>
+          {renderElement(quote, children)}
+        </details>
+      );
+    }
+  }
+
   if (node.type === "codeBlock") {
     const language = sanitizeRichTextCodeLanguage(node.attrs?.language);
 

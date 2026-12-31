@@ -24,6 +24,7 @@ import { EditorGiphy } from "./giphy/giphy-node";
 import { EditorImage } from "./image/image";
 import { createEditorMention } from "./mention/mention";
 import { Panel } from "./panel";
+import { QuoteAttribution } from "./quote-attribution";
 import { QuickAsk } from "./quick-ask/extension";
 import { EditorSpoiler } from "./spoiler/spoiler";
 import { SubmitFormShortcut } from "./submit-form-shortcut";
@@ -118,6 +119,7 @@ export const createTipTapExtensions = ({
   TaskItem.configure({ nested: true }),
   Panel,
   EditorSpoiler,
+  QuoteAttribution,
   QuickAsk,
   SubmitFormShortcut,
 ];

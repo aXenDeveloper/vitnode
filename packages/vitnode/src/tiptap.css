@@ -47,6 +47,12 @@
     @apply text-primary font-medium underline underline-offset-4 hover:no-underline;
   }
 
+  .ProseMirror & blockquote[data-quote-author]::before,
+  &.ProseMirror blockquote[data-quote-author]::before {
+    content: attr(data-quote-author);
+    @apply block text-sm font-medium not-italic;
+  }
+
   blockquote {
     @apply border-primary/50 text-muted-foreground my-4 border-s-4 ps-4 italic;
 
