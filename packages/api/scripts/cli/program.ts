@@ -103,7 +103,7 @@ export const createProgram = (hooks: ProgramHooks): Command => {
 
   const server = program
     .command("server")
-    .description(describe("server <task>"));
+    .description(describeCommand("server <task>"));
 
   for (const [task, description] of [
     ["setup", "Configure a dedicated Ubuntu host and deploy the first release"],
