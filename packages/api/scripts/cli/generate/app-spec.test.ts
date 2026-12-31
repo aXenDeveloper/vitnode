@@ -54,9 +54,9 @@ describe("app spec", () => {
       name: "guide",
       version: 1,
     };
-    expect(
-      parseAppSpec(JSON.stringify(data)).entities[0]?.options.search,
-    ).toBe("city,name");
+    expect(parseAppSpec(JSON.stringify(data)).entities[0]?.options.search).toBe(
+      "city,name",
+    );
   });
 
   it.each([

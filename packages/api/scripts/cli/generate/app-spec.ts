@@ -51,7 +51,11 @@ function list(value: unknown, path: string, allowed: readonly string[]) {
 
   const items = new Set<string>();
   for (const item of value) {
-    if (typeof item !== "string" || !allowed.includes(item) || items.has(item)) {
+    if (
+      typeof item !== "string" ||
+      !allowed.includes(item) ||
+      items.has(item)
+    ) {
       throw new UserError(
         `${path} needs distinct values from: ${allowed.join(", ")}.`,
       );
@@ -119,20 +123,22 @@ function parseEntity(name: string, input: unknown) {
   const writes = pages?.split(",").some(p => p === "create" || p === "edit");
   if (
     (flags.publicWrite === false && (writes || flags.approval)) ||
-    (flags.ownership === false && (writes || flags.approval || flags.publicWrite))
+    (flags.ownership === false &&
+      (writes || flags.approval || flags.publicWrite))
   ) {
     throw new UserError(
       `${path} disables a required member write or ownership.`,
     );
   }
-  const needsPublic =
-    pages ||
-    search ||
-    sort ||
-    flags.approval ||
-    flags.publicWrite ||
-    flags.reactions ||
-    flags.comments;
+  const needsPublic = [
+    pages,
+    search,
+    sort,
+    flags.approval,
+    flags.publicWrite,
+    flags.reactions,
+    flags.comments,
+  ].some(Boolean);
   if (
     (flags.publicApi === false && needsPublic) ||
     (flags.publication === false && (needsPublic || flags.publicApi))

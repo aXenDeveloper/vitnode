@@ -358,7 +358,8 @@ const registerGenerateCommands = (program: Command, run: Run) => {
     })
     .action(
       run(
-        async () => (await import("./commands/generate-app")).runGenerateAppCommand,
+        async () =>
+          (await import("./commands/generate-app")).runGenerateAppCommand,
       ),
     );
 
