@@ -9,14 +9,19 @@ from trial import BRIEFS, STACKS, MODEL, REV
 class ArchivedMeasurements(unittest.TestCase):
     def test_usage_and_acceptance(self):
         for path in (Path(__file__).parent / "results").glob("*.json"):
+            if path.stem == "record-sources":
+                # Source replays have no inference counters. ScoreChecks verifies each row.
+                continue
+            self.assertIn(path.stem, {"json", "reasoning", "records", "brief"})
             report = json.loads(path.read_text())
+            stacks = ["vit"] if path.stem in {"records", "brief"} else STACKS
             self.assertEqual(report["mode"], path.stem)
             self.assertEqual((report["model"], report["digest"]), (MODEL, REV))
-            valid = True
+            valid = stacks == STACKS
             records = report["attempts"]
             self.assertEqual({(r["stack"], r["task"]) for r in records},
-                             {(s, t) for s in STACKS for t in BRIEFS})
-            for stack in STACKS:
+                             {(s, t) for s in stacks for t in BRIEFS})
+            for stack in stacks:
                 group = [r for r in records if r["stack"] == stack]
                 total = report["totals"][stack]
                 for key in ["input", "output", "model_ms", "test_ms", "passed"]:
