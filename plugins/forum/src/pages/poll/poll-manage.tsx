@@ -279,6 +279,8 @@ const ProposedPoll = ({
       {proposal.opensAt ? (
         <time dateTime={proposal.opensAt}>{proposal.opensAt}</time>
       ) : null}
+      {proposal.ranked ? <p>{rules("ranked")}</p> : null}
+      {proposal.publicVotes ? <p>{rules("public_votes")}</p> : null}
       {proposal.shuffle ? <p>{rules("shuffled")}</p> : null}
       <p className="font-medium" id={labelId}>
         {t("choices")}

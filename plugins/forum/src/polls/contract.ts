@@ -57,6 +57,14 @@ const zodOptionLabel = z
 export const zodForumPollOptionInput = z.object({
   id: z.number().int().positive().optional(),
   label: zodOptionLabel,
+  image: z
+    .string()
+    .max(220)
+    .regex(
+      /^\/poll-images\/[a-zA-Z0-9_-]+\.(?:jpg|jpeg|webp|png|avif)$/u,
+      "invalid_image",
+    )
+    .optional(),
 });
 
 /**
@@ -111,6 +119,8 @@ export const zodForumPollInput = questionFields
     description: z.string().trim().min(1).max(500).optional(),
     opensAt: z.iso.datetime({ offset: true }).optional(),
     shuffle: z.boolean().optional(),
+    publicVotes: z.boolean().optional(),
+    ranked: z.boolean().optional(),
     additionalQuestions: z
       .array(questionFields)
       .max(FORUM_POLL_LIMITS.questionsMax - 1)
@@ -120,6 +130,19 @@ export const zodForumPollInput = questionFields
     closesAt: z.iso.datetime({ offset: true }).nullable().default(null),
   })
   .superRefine((poll, ctx) => {
+    if (
+      poll.ranked &&
+      (poll.additionalQuestions?.length ||
+        poll.mode !== "multiple" ||
+        poll.maxChoices !== poll.options.length ||
+        poll.publicVotes)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["ranked"],
+        message: "invalid_ranking",
+      });
+    }
     if (poll.optional) {
       ctx.addIssue({
         code: "custom",
@@ -174,6 +197,7 @@ export const zodForumPollVoteInput = z.object({
     .min(1)
     .max(FORUM_POLL_LIMITS.optionsMax * FORUM_POLL_LIMITS.questionsMax),
   expectedRevision: z.number().int().min(0),
+  publicVoteConsent: z.boolean().optional(),
 });
 
 /**
@@ -215,6 +239,7 @@ export const FORUM_POLL_ERROR_CODES = [
   "no_proposal",
   "polls_disabled",
   "forum_limit",
+  "public_consent",
   "results_not_allowed",
   "posting_restricted",
   ...FORUM_POLL_VOTE_BLOCKS,

@@ -1,5 +1,6 @@
 import type React from "react";
 
+import { arrayMove } from "@dnd-kit/sortable";
 import { Button } from "@vitnode/core/components/ui/button";
 import { Poll } from "@vitnode/core/components/ui/poll";
 import { useTranslations } from "use-intl";
@@ -70,9 +71,93 @@ export const BallotChoices = ({
   onSelect,
   ...props
 }: Omit<React.ComponentProps<typeof QuestionChoices>, "poll"> & {
-  poll: ForumPollQuestion & Pick<ForumPollDescriptor, "additionalQuestions">;
+  poll: ForumPollQuestion &
+    Pick<ForumPollDescriptor, "additionalQuestions" | "ranked">;
 }) => {
   const t = useTranslations("@vitnode/forum.polls");
+  if (poll.ranked) {
+    const ids = onSelect ? selected : (props.ballotIds ?? []);
+    const scores = new Map(
+      props.results?.options.map(row => [row.id, row.points ?? 0]),
+    );
+    const items = [...poll.options].sort((a, b) =>
+      onSelect || !props.results
+        ? ids.indexOf(a.id) - ids.indexOf(b.id)
+        : (scores.get(b.id) ?? 0) - (scores.get(a.id) ?? 0),
+    );
+    const move = (from: number, to: number) => {
+      if (
+        !props.pending &&
+        from >= 0 &&
+        from < items.length &&
+        to >= 0 &&
+        to < items.length
+      ) {
+        onSelect?.(
+          arrayMove(
+            items.map(option => option.id),
+            from,
+            to,
+          ),
+        );
+      }
+    };
+    return (
+      <ol className="flex flex-col gap-2">
+        {items.map((item, index) => (
+          <li
+            key={item.id}
+            className="flex items-center gap-2 rounded-lg border p-3"
+            draggable={!!onSelect && !props.pending}
+            onDragStart={event =>
+              event.dataTransfer.setData("text/x-poll-rank", String(index))
+            }
+            onDragOver={event => event.preventDefault()}
+            onDrop={event => {
+              event.preventDefault();
+              const source = event.dataTransfer.getData("text/x-poll-rank");
+              if (source) move(Number(source), index);
+            }}
+          >
+            <span className="text-muted-foreground">{index + 1}.</span>
+            {item.image ? (
+              <img src={item.image} alt="" width={40} height={40} />
+            ) : null}
+            <span className="min-w-0 flex-1 wrap-anywhere">{item.label}</span>
+            {props.results ? (
+              <span>
+                {t("results.points", { count: scores.get(item.id) ?? 0 })}
+              </span>
+            ) : null}
+            {onSelect ? (
+              <>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  aria-label={t("editor.options.up", { label: item.label })}
+                  disabled={props.pending || !index}
+                  onClick={() => move(index, index - 1)}
+                >
+                  ↑
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  aria-label={t("editor.options.down", { label: item.label })}
+                  disabled={props.pending || index === items.length - 1}
+                  onClick={() => move(index, index + 1)}
+                >
+                  ↓
+                </Button>
+              </>
+            ) : null}
+          </li>
+        ))}
+      </ol>
+    );
+  }
   if (!poll.additionalQuestions?.length)
     return (
       <QuestionChoices

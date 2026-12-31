@@ -27,7 +27,13 @@ export type ForumPollResults = (typeof FORUM_POLL_RESULTS)[number];
 const zodQuestionDescriptor = z.object({
   optional: z.boolean().optional(),
   question: z.string(),
-  options: z.array(z.object({ id: z.number(), label: z.string() })),
+  options: z.array(
+    z.object({
+      id: z.number(),
+      label: z.string(),
+      image: z.string().optional(),
+    }),
+  ),
   mode: z.enum(FORUM_POLL_MODES),
   maxChoices: z.number(),
 });
@@ -38,6 +44,8 @@ export const zodForumPollDescriptor = zodQuestionDescriptor.extend({
   description: z.string().optional(),
   opensAt: z.string().optional(),
   shuffle: z.boolean().optional(),
+  publicVotes: z.boolean().optional(),
+  ranked: z.boolean().optional(),
   id: z.number(),
   topicId: z.number(),
   additionalQuestions: z.array(zodQuestionDescriptor).optional(),
@@ -74,7 +82,13 @@ export const zodForumPollResults = z.object({
   voters: z.number(),
   /** Every chosen option over every ballot. */
   selections: z.number(),
-  options: z.array(z.object({ id: z.number(), votes: z.number() })),
+  options: z.array(
+    z.object({
+      id: z.number(),
+      votes: z.number(),
+      points: z.number().optional(),
+    }),
+  ),
 });
 
 export type ForumPollResultsData = z.infer<typeof zodForumPollResults>;
@@ -95,6 +109,9 @@ export const zodForumPollViewer = z.object({
   canModerate: z.boolean(),
   /** Totals, or `null` while the poll's rules hide them from this viewer. */
   results: zodForumPollResults.nullable(),
+  publicChoices: z
+    .array(z.object({ optionId: z.number(), name: z.string() }))
+    .optional(),
   /** When totals become visible, if hidden: after voting or after close. */
   resultsHiddenUntil: z.enum(["vote", "close"]).nullable(),
   /**
@@ -115,6 +132,8 @@ export const zodForumPollViewer = z.object({
       description: z.string().optional(),
       opensAt: z.string().optional(),
       shuffle: z.boolean().optional(),
+      publicVotes: z.boolean().optional(),
+      ranked: z.boolean().optional(),
       additionalQuestions: z
         .array(zodQuestionDescriptor.extend({ options: z.array(z.string()) }))
         .optional(),

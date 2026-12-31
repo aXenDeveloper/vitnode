@@ -190,6 +190,12 @@ For a poll with more than one question, add `additionalQuestions` to `poll` in t
 
 Each additional question accepts `optional: true`. The first always needs an answer. The poll accepts `title` (160 characters), `description` (500), `opensAt` (ISO timestamp with offset) and `shuffle` (boolean). A scheduled poll returns `voteBlock: "scheduled"` until the server clock reaches the opening time. The `pollQuestionsMax` and `pollOptionsMax` metadata on a forum constrain writes. Exceeding either returns `forum_limit`.
 
+A choice may include an `image` path to a local static file in `/poll-images/`. Use the [authoring guide](/docs/guides/forum/polls#add-images-and-rank-choices) for permitted filenames.
+
+For a single ranked question set `ranked: true`, `mode: "multiple"` and `maxChoices` to the number of options. Submit every ID in preference order. The API returns `points` beside each option's vote count and keeps ranking ballots private.
+
+A public poll uses `publicVotes: true`. Ask the voter to agree to disclose their name before sending `publicVoteConsent: true`. The API refuses a public vote without consent. Only eligible signed-in result viewers receive `viewer.publicChoices`, limited to 100 voter and option pairs. An unconsented, historical or private ballot never appears there. The site stores voter identities privately even in the default mode.
+
 To attach a poll to an existing, published topic, send `PATCH /topics/{id}/poll` with `{ poll, expectedVersion: 0 }`. The API serializes creation with a topic lock and checks poll grants, edit permission and content filters. A change that needs approval cannot create a poll on a live topic.
 
 Read the poll with the viewer's state, then send all chosen option IDs in a single request. The example picks the first option of every question. Missing a required answer or exceeding one question's limit rejects the entire ballot.
@@ -244,6 +250,8 @@ A refused poll request answers `{ code, field }`. `voteBlock` and `code` use the
 | ---------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------- |
 | `sign_in`                                                  | `401`  | A guest, or a suspended member                                                      |
 | `no_permission`, `already_voted`                           | `403`  | No role with **Vote in polls**, or a final ballot exists                            |
+| `scheduled`, `ineligible` | `403` | Voting starts later or the member falls short of `pollMinimumDays` or `pollMinimumPosts` in forum metadata |
+| `public_consent` | `400` | The member must acknowledge the public ballot |
 | `closed`, `topic_closed`, `not_published`                  | `403`  | Past the deadline or closed; the topic is closed; the topic or poll is not public   |
 | `ballot_unknown_option`, `ballot_duplicate`, `ballot_size` | `400`  | An option of another poll, a repeated option, or more or fewer than the poll allows |
 | `ballot_stale`, `version_conflict`                         | `409`  | The ballot or the poll changed since it was read. Read the viewer state again       |

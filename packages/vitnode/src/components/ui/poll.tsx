@@ -20,7 +20,7 @@ export interface PollProps {
   maxChoices?: number;
   /** Omit to show a read-only ballot with the viewer's saved choices. */
   onValueChange?: (next: number[]) => void;
-  options: readonly { id: number; label: string }[];
+  options: readonly { id: number; label: string; image?: string }[];
   /** Only supply counts the viewer may see. The denominator is distinct voters. */
   results?: null | {
     options: readonly { id: number; votes: number }[];
@@ -106,6 +106,16 @@ export const Poll = ({
               !onValueChange && checked && "font-semibold",
             )}
           >
+            {option.image ? (
+              <img
+                src={option.image}
+                alt=""
+                width={56}
+                height={56}
+                loading="lazy"
+                className="size-14 shrink-0 rounded-md object-cover"
+              />
+            ) : null}
             <span className="min-w-0 wrap-anywhere">{option.label}</span>
             {!onValueChange && checked ? (
               <span

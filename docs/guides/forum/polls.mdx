@@ -63,6 +63,12 @@ Expand **Voting settings** to add a heading and a description. Leave **Voting op
 
 **Shuffle choices for each voter** gives each signed-in reader a stable order within each question. Editing the poll always shows the original order. To try two questions in the demo, open the coffee tasting meetup. The first question accepts up to two coffees. The day is optional.
 
+### Add images and rank choices
+
+Open **Choice images** under a question to supply a local image for each choice. Put the files in the website’s `public/poll-images` directory and use a path such as `/poll-images/ethiopia.webp`. Use a filename made of letters, digits, hyphens or underscores with a lowercase JPG, JPEG, PNG, WebP or AVIF extension. Each option still needs a text label.
+
+For one question with private ballots, choose **Rank all options instead**. Drag options or use their arrow buttons. First place earns one point per option, second earns one fewer and last place gets one point. With three options the scores are 3, 2 and 1. The highest total wins. The CSV for a ranking reports points.
+
 ### Add a poll after publishing
 
 Edit an open topic without a poll, choose **Add poll**, fill it in and save. This requires permission to start polls and edit the topic directly. If an edit needs moderation, ask a moderator to add the poll instead.
@@ -113,11 +119,13 @@ In **AdminCP → Staff → Moderators**, give **Polls** to a moderator and limit
 
 The moderator must also be able to read the forum. If its access is restricted, tick one of their roles in the forum's [**Edit access** dialog](/docs/content-engine/access-behavior).
 
-The permission does not let a moderator vote for anyone or see who voted. Hiding or deleting the topic hides or deletes its poll; showing the topic again brings the poll back.
+The permission does not let a moderator vote on someone else’s behalf or inspect private ballots. Hiding or deleting the topic hides or deletes its poll; showing the topic again brings the poll back.
 
 ## Privacy and data
 
-Results are totals only. The site stores who voted, privately, so each member votes once, but no page, API answer or live update shows another member's choices. Polls are not anonymous: administrators with database access can see the ballots.
+By default the site only publishes totals. It keeps member IDs internally to enforce one ballot per member. Administrators with database access can see the ballots.
+
+When **Show members’ names beside their votes** is enabled, voters must explicitly agree before voting. Signed-in readers who can see results can expand **Public votes** to see names and choices, up to 100 selections. Names are excluded from CSV downloads, live updates and archived imports. This setting cannot change once anyone has voted.
 
 A member's ballots are part of their [data download](/docs/guides/account/privacy#download-your-data). When an account is erased, its ballots are deleted and the totals drop that vote.
 

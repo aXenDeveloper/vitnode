@@ -242,6 +242,8 @@ export const pollReviewText = (
     | "description"
     | "opensAt"
     | "shuffle"
+    | "publicVotes"
+    | "ranked"
     | "allowVoteChange"
     | "closesAt"
     | "maxChoices"
@@ -254,6 +256,8 @@ export const pollReviewText = (
     ...(poll.description ? [poll.description] : []),
     ...(poll.opensAt ? [`opensAt=${poll.opensAt}`] : []),
     ...(poll.shuffle ? ["shuffle=true"] : []),
+    ...(poll.ranked ? ["ranked=true"] : []),
+    ...(poll.publicVotes ? ["publicVotes=true"] : []),
     poll.question,
     ...poll.options.map(option => `• ${option.label}`),
     ...(poll.additionalQuestions ?? []).flatMap(extra => [
