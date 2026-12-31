@@ -1,5 +1,7 @@
 name: Product generation
 on:
+  pull_request:
+    types: [synchronize]
   workflow_dispatch:
 
 permissions:
@@ -12,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        stack: [fast, vit, tan, next]
+        stack: [lean]
         task: [shop, forum, membership, salon]
     steps:
       - uses: actions/checkout@v6
@@ -40,45 +42,3 @@ jobs:
           retention-days: 30
 
 
-  evaluate:
-    needs: generate
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        stack: [fast, vit, tan, next]
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v7
-        with:
-          pattern: raw-*-${{ matrix.stack }}
-          path: experiments
-      - name: Build runtime
-        run: |
-          bash benchmarks/greenfield/build-records.sh
-          python3 -m pip install tiktoken==0.12.0
-      - name: Run four isolated projects
-        run: python3 benchmarks/greenfield/product_replay.py ${{ matrix.stack }} metered experiments
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: metered-${{ matrix.stack }}
-          path: greenfield-results/
-          retention-days: 30
-
-  report:
-    needs: evaluate
-    if: always() && !cancelled()
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v7
-        with:
-          pattern: metered-*
-          path: summaries
-      - run: python3 benchmarks/greenfield/product_report.py summaries metered

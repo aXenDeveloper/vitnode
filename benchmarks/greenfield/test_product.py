@@ -33,7 +33,7 @@ class ProductBenchmark(unittest.TestCase):
         rows = [dict(stack=s,task=t,mode="metered",verified_rows=1000000,passed=True,sha256="test",
                      http={"requests":12},usage=dict(model=MODEL,digest=REV,input=1,output=n,total=1+n,
                      cached=0,model_ms=1000,stack=s,task=t,sha256="test"))
-                for t in TASKS for s,n in zip(STACKS,[10,9,7,2])]
+                for t in TASKS for s,n in zip(STACKS,[10,9,7,2,2])]
         self.assertIn("70.00%",summary(rows,"metered"))
         rows[0]["verified_rows"]=0
         with self.assertRaises(ValueError):

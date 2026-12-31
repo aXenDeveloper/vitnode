@@ -122,7 +122,9 @@ it("keeps the native record projection and commands scoped to the current member
 it("binds the signed-in actor to action queries on every request", async () => {
   const app = new OpenAPIHono();
   const execute = vi.fn().mockResolvedValue([{ id: 4, title: "Test" }]);
-  const transaction = async (run: (tx: { execute: typeof execute }) => Promise<boolean>) => run({ execute });
+  const transaction = async (
+    run: (tx: { execute: typeof execute }) => Promise<boolean>,
+  ) => run({ execute });
   app.use("*", async (c, next) => {
     const id = Number(c.req.header("x-test-member"));
     c.set("cache", createTestCache());
@@ -140,23 +142,29 @@ it("binds the signed-in actor to action queries on every request", async () => {
       Insert: [
         { title: "text" },
         id => id === 1,
-        (id, fields) => sql`insert into items(owner,title) values (${id},${fields.title}) returning id`,
+        (id, fields) =>
+          sql`insert into items(owner,title) values (${id},${fields.title}) returning id`,
       ],
     },
   });
   for (const route of routes) app.openapi(route.route, route.handler);
   expect((await app.request("/actions")).status).toBe(401);
   expect(execute).not.toHaveBeenCalled();
-  const res = await app.request("/actions", {headers: {"x-test-member":"1"}});
+  const res = await app.request("/actions", {
+    headers: { "x-test-member": "1" },
+  });
   expect(res.headers.get("cache-control")).toContain("no-store");
   expect(await res.json()).toEqual({
-    actions:{Insert:{title:"text"}},allowed:["Insert"],
-    rows:[{id:4,title:"Test",allowed:[]}],
+    actions: { Insert: { title: "text" } },
+    allowed: ["Insert"],
+    rows: [{ id: 4, title: "Test", allowed: [] }],
   });
-  const submit = (member:string)=>app.request("/actions", {
-    method:"POST",headers:{"content-type":"application/json","x-test-member":member},
-    body:JSON.stringify({op:"insert",title:"A"}),
-  });
+  const submit = (member: string) =>
+    app.request("/actions", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-test-member": member },
+      body: JSON.stringify({ op: "insert", title: "A" }),
+    });
   expect((await submit("2")).status).toBe(409);
   expect((await submit("1")).status).toBe(204);
   expect(execute).toHaveBeenCalledTimes(2);

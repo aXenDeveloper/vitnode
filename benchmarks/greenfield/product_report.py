@@ -43,16 +43,16 @@ def summary(rows, mode):
     matrix = scores(rows,mode)
     lines = ["## Product generation", "",
              "Input plus output from the model" if mode=="metered" else "Authored code only (o200k_base)",
-             "", "Task | Next | TanStack | VitNode JSON | VitNode actions | Reduction vs smaller control",
-             "--- | ---: | ---: | ---: | ---: | ---:"]
+             "", "Task | Next | TanStack | VitNode JSON | VitNode actions | Actions + helpers | Helper reduction vs smaller control",
+             "--- | ---: | ---: | ---: | ---: | ---: | ---:"]
     for task in (*TASKS,"All"):
         cells = []
         tasks = TASKS if task=="All" else (task,)
         for stack in STACKS:
             cells.append((sum(matrix[t,stack][0] for t in tasks),all(matrix[t,stack][1] for t in tasks)))
         value = "unranked"
-        if all(cells[i][1] for i in [0,1,3]):
-            value = f"{1 - cells[3][0]/min(cells[0][0],cells[1][0]):.2%}"
+        if all(cells[i][1] for i in [0,1,4]):
+            value = f"{1 - cells[4][0]/min(cells[0][0],cells[1][0]):.2%}"
         counts = [str(n) + ("" if ok else " (failed)") for n,ok in cells]
         lines.append(" | ".join([task,*counts,value]))
     lines.extend(["","Stack | E2E | Input | Output | Inference seconds | Test seconds",

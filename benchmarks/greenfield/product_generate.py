@@ -13,7 +13,7 @@ SPEC = json.loads(Path(__file__).with_name("product-prompts.json").read_text())
 def files(stack):
     if stack not in SPEC["stacks"]:
         raise ValueError("Unknown stack")
-    return ["schema.sql","api.js","view.jsx"] if stack == "fast" else paths(stack)
+    return ["schema.sql","api.js","view.jsx"] if stack in ("fast", "lean") else paths(stack)
 
 
 def request(task, stack):
