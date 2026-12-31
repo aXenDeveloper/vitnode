@@ -8,11 +8,18 @@ import { z } from "zod";
 import { createTestCache } from "@/tests/cache";
 import { grantStaffPermissions } from "@/tests/staff-permissions";
 
-import { emptyLegalSnapshot, rememberLegalSnapshot } from "./legal.server";
 import { memberQueries } from "./member-queries";
 import { memberRecords } from "./member-records";
 import { recordContract } from "./record-contract";
 import { defineStaffPermissions } from "./staff-permissions";
+
+// Empty site settings, role memberships and legal version metadata.
+const emptySelect = () => ({
+  from: () => ({
+    limit: () => [],
+    where: () => Object.assign([], { limit: () => [], orderBy: () => [] }),
+  }),
+});
 
 it("resolves the signed-in member, grants and database on each request", async () => {
   const cache = createTestCache();
@@ -26,15 +33,7 @@ it("resolves the signed-in member, grants and database on each request", async (
   app.use("*", async (c, next) => {
     const id = Number(c.req.header("x-test-member"));
     c.set("cache", cache);
-    const db = {
-      execute,
-      select: () => ({
-        from: () => ({
-          where: () =>
-            Object.assign([], { limit: vi.fn().mockResolvedValue([]) }),
-        }),
-      }),
-    };
+    const db = { execute, select: emptySelect };
     c.set("db", db as unknown as Context["var"]["db"]);
     c.set("user", id ? ({ id, roleId: 1 } as Context["var"]["user"]) : null);
     await next();
@@ -81,16 +80,7 @@ it("keeps the native record projection and commands scoped to the current member
   app.use("*", async (c, next) => {
     const id = Number(c.req.header("x-test-member"));
     c.set("cache", createTestCache());
-    rememberLegalSnapshot(c as unknown as Context, emptyLegalSnapshot());
-    const db = {
-      execute,
-      select: () => ({
-        from: () => ({
-          where: () =>
-            Object.assign([], { limit: vi.fn().mockResolvedValue([]) }),
-        }),
-      }),
-    };
+    const db = { execute, select: emptySelect };
     c.set("db", db as unknown as Context["var"]["db"]);
     c.set("user", id ? ({ id, roleId: 1 } as Context["var"]["user"]) : null);
     await next();
