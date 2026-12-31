@@ -8,13 +8,13 @@ const fs=require('node:fs')
  p.on('pageerror',err=>console.error(err.message.slice(0,200)))
  await p.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort())
  await p.goto('http://127.0.0.1:5182/')
- await p.locator('[data-shot]').waitFor({timeout:30000})
- await p.evaluate(()=>{document.querySelectorAll('details').forEach(el=>{if(location.host && el.textContent.includes('Emoji packs'))el.open=true});return document.fonts.ready})
+ await p.locator('[data-shot]').waitFor({timeout:12000})
+ await p.evaluate(()=>{document.querySelectorAll('details').forEach(el=>{if(location.host && /Emoji packs|Editor toolbar/.test(el.textContent))el.open=true});return document.fonts.ready})
  await p.waitForTimeout(500)
  const name='stage-'+process.env.STAGE+'-'+width
  const buf=await p.locator('[data-shot]').screenshot({path:'/tmp/shots/'+name+'.png'})
  console.log('capture',name,buf.length)
- console.log('shot64',name,buf.toString('base64'))
+ for (const part of buf.toString('base64').match(/.{1,3000}/g)) console.log('shot64',name,part)
  await p.close()
  }
  }finally{await browser.close()}

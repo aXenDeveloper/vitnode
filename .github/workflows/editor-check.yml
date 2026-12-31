@@ -34,18 +34,22 @@ jobs:
               echo 'import {EmojiPacksEditor} from "./src/views/admin/views/core/system/general/emoji-packs-field"; export const Showcase = () => <EmojiPacksEditor packs={[{label:"Brew Notes",emojis:[{name:"brewnotes",src:"/brew.svg",tags:["coffee","kawa"]}]}]} inherited={false} set={()=>{}} />' > packages/vitnode/extra.jsx
               mkdir -p packages/vitnode/public
               cp apps/demo/public/emoji/brew.svg packages/vitnode/public/brew.svg
+            elif [ "$STAGE" = 7 ]; then
+              echo 'import {ToolbarSettings} from "./src/views/admin/views/core/system/general/editor-profiles-field"; export const Showcase = () => <ToolbarSettings profiles={[{scope:"default",role:null,tools:["bold","italic","link","emoji","insert"]}]} set={()=>{}} />' > packages/vitnode/extra.jsx
             else
               echo 'export const Showcase = () => null' > packages/vitnode/extra.jsx
             fi
             echo '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><div id="root"></div><script type="module" src="/review.jsx"></script>' > packages/vitnode/index.html
+            echo '@source "../../../packages/vitnode/src";' >> apps/demo/src/styles.css
             VITE_STAGE="$STAGE" node apps/demo/node_modules/vite/bin/vite.js --config apps/demo/review-config.mjs --host 127.0.0.1 --port 5182 --strictPort &
             pid=$!
             sleep 4
             node /tmp/review.cjs || echo "Capture $STAGE failed"
             kill $pid || true
+            git restore apps/demo/src/styles.css
           done
         env:
-          REFS: "2:577e73390d60881d0432bacc7b4468cf8a65b312 3:c77070f11b507988a8b01771652a8120845ed970 4:c367ebf6511e737a79d9e7288fdd22ea906f4dbf 5:d33883832ae437e0cacd13f1d3faa1d5ae41732d 6:04d2c1efa04a516a5e5b91d27180de08c776bc58"
+          REFS: "2:577e73390d60881d0432bacc7b4468cf8a65b312 3:c77070f11b507988a8b01771652a8120845ed970 4:c367ebf6511e737a79d9e7288fdd22ea906f4dbf 5:d33883832ae437e0cacd13f1d3faa1d5ae41732d 6:04d2c1efa04a516a5e5b91d27180de08c776bc58 7:2476e3bfe8ae1059c7ae7896718e09425b280d97"
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
