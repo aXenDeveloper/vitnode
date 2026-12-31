@@ -1,6 +1,6 @@
-import { discoverContent } from "@vitnode/api/content/discovery";
 import { ArrowLeftIcon } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
+import { discoverContent } from "@vitnode/api/content/discovery";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
 import { useContentViewCounts } from "@vitnode/core/tanstack/content";
 import { HrefLink } from "@vitnode/core/tanstack/link";
@@ -266,13 +266,23 @@ export const BlogIndex = ({
   const hasTop = !selected && page === 1 && edges.length >= TOP_STORIES;
   const list = hasTop ? edges.slice(TOP_STORIES) : edges;
   const [popular, setPopular] = React.useState(false);
-  const ranked = popular && viewCounts ?
-    discoverContent(list.map(post=>({
-      key: String(post.id), post,
-      publishedAt: post.publishedAt ? new Date(post.publishedAt).getTime() : 0,
-      views: viewCounts.get(String(post.id)) ?? 0,
-    })),{mode:"popular",now:Date.now(),limit:100}).map(row=>row.post) : [];
-  const sorted = ranked.length ? [...ranked,...list.filter(post=>!ranked.includes(post))] : list;
+  const ranked =
+    popular && viewCounts
+      ? discoverContent(
+          list.map(post => ({
+            key: String(post.id),
+            post,
+            publishedAt: post.publishedAt
+              ? new Date(post.publishedAt).getTime()
+              : 0,
+            views: viewCounts.get(String(post.id)) ?? 0,
+          })),
+          { mode: "popular", now: Date.now(), limit: 100 },
+        ).map(row => row.post)
+      : [];
+  const sorted = ranked.length
+    ? [...ranked, ...list.filter(post => !ranked.includes(post))]
+    : list;
   const nav =
     categories.items.length > 0
       ? {
@@ -339,9 +349,16 @@ export const BlogIndex = ({
                 ? t("articles")
                 : t("all_articles")}
           </h2>
-          {list.length>1 && viewCounts?.size ? (
-            <button type="button" className="text-muted-foreground w-fit rounded-full border px-3 py-1.5 text-sm aria-pressed:bg-secondary aria-pressed:text-foreground" aria-pressed={popular} onClick={()=>setPopular(value=>!value)}>{t("popular_page")}</button>
-          ):null}
+          {list.length > 1 && viewCounts?.size ? (
+            <button
+              type="button"
+              className="text-muted-foreground aria-pressed:bg-secondary aria-pressed:text-foreground w-fit rounded-full border px-3 py-1.5 text-sm"
+              aria-pressed={popular}
+              onClick={() => setPopular(value => !value)}
+            >
+              {t("popular_page")}
+            </button>
+          ) : null}
           {body}
         </section>
         <BlogIndexSidebar bottom={sidebarBottom} nav={nav} top={sidebarTop} />

@@ -764,5 +764,5 @@ export type {
   ContentVisibilityTransition,
 } from "./visibility";
 
-export {discoverContent} from "./discovery";
-export type {DiscoveryItem,DiscoveryOptions} from "./discovery";
+export { discoverContent } from "./discovery";
+export type { DiscoveryItem, DiscoveryOptions } from "./discovery";
