@@ -96,6 +96,25 @@
   "@vitnode/core:legal:can_view_records": "See which members got the emails and accepted the Terms",
   "@vitnode/core:legal:can_retry_deliveries": "Retry failed announcement emails",
   "core": {
+    "communityWidgets": {
+      "online": "Who's online",
+      "recent-members": "Active in the last {hours} hours",
+      "staff-online": "Staff online",
+      "role-legend": "Role legend",
+      "community-stats": "Community statistics",
+      "recent-activity": "Recent activity",
+      "recently-viewed": "Recently viewed",
+      "members": "Members",
+      "posts": "Searchable contributions",
+      "empty": "Nothing to show yet.",
+      "clear": "Clear history",
+      "retry": "Try again",
+      "error": "Couldn’t load this widget.",
+      "loading": "Loading…",
+      "staffHint": "Choose the primary roles for your team in the widget settings.",
+      "untitled": "View contribution",
+      "history": "Open an article or topic to see it here."
+    },
     "search": {
       "title": "Search",
       "desc": "Search across everything in the community.",

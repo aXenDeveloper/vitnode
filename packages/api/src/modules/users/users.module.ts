@@ -26,6 +26,10 @@ import {
 } from "./routes/account-deletion.route";
 import { cancelDeletionSignInRoute } from "./routes/cancel-deletion-sign-in.route";
 import { changePasswordRoute } from "./routes/change-password.route";
+import {
+  communityPeopleRoute,
+  communityContentRoute,
+} from "./routes/community.route";
 import { listDevicesRoute } from "./routes/devices.route";
 import { mePolicyRoute } from "./routes/me-policy.route";
 import { mentionedUsersRoute } from "./routes/mentioned.route";
@@ -61,6 +65,8 @@ export const usersModule = buildModule({
   name: "users",
   routes: [
     sessionRoute,
+    communityPeopleRoute,
+    communityContentRoute,
     signInRoute,
     cancelDeletionSignInRoute,
     signInMfaRoute,
