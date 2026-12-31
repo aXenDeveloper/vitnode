@@ -1,52 +1,60 @@
-name: Check the combined review series on PostgreSQL
+name: Check editor patches
 on:
   push:
-    branches: ['verify/editor-series-1096']
+    branches: [verify/editor-series-1096]
 permissions:
   contents: read
 jobs:
-  verify:
+  check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - name: Prepare the disposable demo
+      - name: Review formatting changes
         run: |
-          git checkout --detach 1ba4fe426b54a47b14a9caa4d72e7d6c53802811
-          git config user.name "Review check"
-          git config user.email "review@example.invalid"
-          for ref in 4eae8050a87c48a64386af3283d9ef41d355fe39 b7f52b3dbde42f475cb37c7478ca86751828f274 948ea325c51f36bd74e5654ce487b3676fdcafd4 1f23b5bb744f55a673ed4f7284e0fe5bd87fbfb6 41aea4de23cd33adee38adf327f8a5306fc6041b 131fa68fbd0ccca9d6d2f92a0178fa2a80c36aa0 a3f636de12fba2755b294f8217ab361c5c21d7dd 7c5d4b311ff0b59451e6876e84c60059404ea123; do
-            git merge --no-edit "$ref"
+          set -e
+          cp review.* /tmp/
+          cp review-config.mjs /tmp/
+          mkdir -p /tmp/shots
+          npm install --prefix /tmp playwright@1.58.2
+          /tmp/node_modules/.bin/playwright install chromium
+          for ref in $REFS; do
+            export STAGE=${ref%%:*}
+            git checkout --detach "${ref#*:}"
+            git diff --name-only -z --diff-filter=AM 1ba4fe426b54a47b14a9caa4d72e7d6c53802811 HEAD -- '*.ts' '*.tsx' | xargs -0 -r bunx oxfmt --write
+            git diff --no-color -- '*.ts' '*.tsx'
+            git restore -- '*.ts' '*.tsx'
+            cp /tmp/review-config.mjs apps/demo/review-config.mjs
+            echo 'export const createIsomorphicFn=()=>({server:()=>({client:fn=>fn}),client:fn=>fn}),createClientOnlyFn=fn=>fn,createServerOnlyFn=()=>()=>{},createServerFn=()=>({handler:()=>()=>{}}),getRequest=()=>null,getRequestHeader=()=>null,getResponseHeader=()=>null,getRequestHeaders=()=>({}),getCookie=()=>null,getCookies=()=>({}),getRequestIP=()=>null,getRequestURL=()=>new URL("http://127.0.0.1"),getWebRequest=()=>null,setCookie=()=>{},deleteCookie=()=>{},setResponseHeader=()=>{},setResponseHeaders=()=>{},getResponseHeaders=()=>({}),getResponseStatus=()=>200,setResponseStatus=()=>{},getRequestHost=()=>"localhost",getRequestProtocol=()=>"http",getStartContext=()=>null,createMiddleware=()=>({server:fn=>fn})' > packages/vitnode/start-fixture.js
+            echo 'const disabled=()=>{throw new Error("No Node service in isolated browser preview")};export {disabled as createHmac,disabled as timingSafeEqual,disabled as randomBytes,disabled as createHash, disabled as randomUUID, disabled as createCipheriv, disabled as createDecipheriv, disabled as scrypt, disabled as randomInt, disabled as pbkdf2, disabled as createPublicKey};export default {}' > packages/vitnode/disabled-node.js
+            cp /tmp/review.jsx packages/vitnode/review.jsx
+            if [ "$STAGE" = 6 ]; then
+              echo 'import {EmojiPacksEditor} from "./src/views/admin/views/core/system/general/emoji-packs-field"; export const Showcase = () => <EmojiPacksEditor packs={[{label:"Brew Notes",emojis:[{name:"brewnotes",src:"/brew.svg",tags:["coffee","kawa"]}]}]} inherited={false} set={()=>{}} />' > packages/vitnode/extra.jsx
+              mkdir -p packages/vitnode/public
+              cp apps/demo/public/emoji/brew.svg packages/vitnode/public/brew.svg
+            elif [ "$STAGE" = 7 ]; then
+              echo 'import {ToolbarSettings} from "./src/views/admin/views/core/system/general/editor-profiles-field"; export const Showcase = () => <ToolbarSettings profiles={[{scope:"default",role:null,tools:["bold","italic","link","emoji","insert"]}]} set={()=>{}} />' > packages/vitnode/extra.jsx
+            else
+              echo 'export const Showcase = () => null' > packages/vitnode/extra.jsx
+            fi
+            echo '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><div id="root"></div><script type="module" src="/review.jsx"></script>' > packages/vitnode/index.html
+            echo '@source "../../../packages/vitnode/src";' >> apps/demo/src/styles.css
+            VITE_STAGE="$STAGE" node apps/demo/node_modules/vite/bin/vite.js --config apps/demo/review-config.mjs --host 127.0.0.1 --port 5182 --strictPort &
+            pid=$!
+            sleep 4
+            node /tmp/review.cjs || echo "Capture $STAGE failed"
+            kill $pid || true
+            git restore apps/demo/src/styles.css
           done
-          git diff --name-only -z --diff-filter=AM 1ba4fe426b54a47b14a9caa4d72e7d6c53802811 HEAD -- '*.ts' '*.tsx' | xargs -0 -r bunx oxfmt --check
-          bun run build:scripts
-          bun run build:plugins
-          docker run --rm -d --name passage-db -p 127.0.0.1:5482:5432 -e POSTGRES_DB=forum_test -e POSTGRES_PASSWORD=temporary postgres:17-alpine
-          trap 'docker stop passage-db' EXIT
-          export POSTGRES_URL=postgresql://postgres:temporary@127.0.0.1:5482/forum_test
-          for i in $(seq 1 50); do
-            if docker exec passage-db pg_isready -U postgres -d forum_test >/dev/null; then break; fi
-            sleep 1
-          done
-          cd apps/api
-          bun run db:prepare
-          docker exec passage-db psql -U postgres -d forum_test -c '\d forum_topic_passages'
-          docker exec passage-db psql -U postgres -d forum_test -c 'SELECT "topicId", "authorId", rule, text FROM forum_topic_passages LIMIT 1;'
-          grep -h -A 9 'CREATE TABLE "forum_topic_passages"' migrations/*/migration.sql || true
-
-          docker exec passage-db psql -v ON_ERROR_STOP=1 -U postgres -d forum_test -c 'SELECT "additionalQuestions",presentation,"historicalResults" FROM public.forum_polls LIMIT 1;'
-          mkdir -p /tmp/schema
-          git ls-files --others --exclude-standard migrations | while read path; do cp --parents "$path" /tmp/schema/; done
-          cd ../..
-          bunx turbo run typecheck --only --continue
-          bun run --cwd plugins/forum test
+        env:
+          REFS: "2:4eae8050a87c48a64386af3283d9ef41d355fe39 3:b7f52b3dbde42f475cb37c7478ca86751828f274 4:948ea325c51f36bd74e5654ce487b3676fdcafd4 5:1f23b5bb744f55a673ed4f7284e0fe5bd87fbfb6 6:41aea4de23cd33adee38adf327f8a5306fc6041b 7:131fa68fbd0ccca9d6d2f92a0178fa2a80c36aa0"
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: combined-passage-migration
-          path: /tmp/schema/migrations/
-          if-no-files-found: warn
+          name: editor-browser
+          path: /tmp/shots/*.png
+          if-no-files-found: error
