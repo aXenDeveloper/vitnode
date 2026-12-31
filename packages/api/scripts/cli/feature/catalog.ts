@@ -101,8 +101,7 @@ const support: Recipe = {
   capabilities: ["routes", "permissions"],
   example: "vitnode g module tickets --dry-run",
   feature: "support",
-  pluginOwns:
-    "Keep tickets private and verify staff access.",
+  pluginOwns: "Keep tickets private and verify staff access.",
 };
 
 const recipes: Recipe[] = [
@@ -119,8 +118,7 @@ const recipes: Recipe[] = [
     capabilities: ["routes", "availability", "permissions", "payments"],
     example: "vitnode g module availability --dry-run",
     feature: "bookings",
-    pluginOwns:
-      "Verify staff access and reserve capacity atomically.",
+    pluginOwns: "Verify staff access and reserve capacity atomically.",
   },
   {
     aliases: ["course", "courses", "lesson", "lessons", "lms", "e learning"],
@@ -128,8 +126,7 @@ const recipes: Recipe[] = [
     example:
       "vitnode g resource articles --kind content --fields title:text,body:richText --dry-run",
     feature: "courses",
-    pluginOwns:
-      "Verify enrollment before returning lesson material.",
+    pluginOwns: "Verify enrollment before returning lesson material.",
   },
   {
     aliases: [
