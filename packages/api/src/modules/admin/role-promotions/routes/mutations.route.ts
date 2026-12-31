@@ -213,6 +213,8 @@ export const reorderPromotionRulesAdminRoute = buildRoute({
       );
     });
     for (const ruleId of ids) {
+      // Events go out one at a time, in order.
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
       await c.get("events").emit(rolePromotionRuleUpdatedEvent, { ruleId });
     }
 

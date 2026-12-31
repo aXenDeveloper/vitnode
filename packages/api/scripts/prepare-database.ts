@@ -73,6 +73,8 @@ export const generateDatabaseMigrations = async ({
   root = process.cwd(),
 }: { root?: string } = {}) => {
   for (const command of ["up", "generate"]) {
+    // `generate` compares with the migrations `up` has upgraded.
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
     const { code } = await runDrizzleKit([command], { root });
 
     if (code !== 0) {
@@ -948,6 +950,8 @@ export const databaseBootstrap = async ({
       for (const [index, step] of steps.entries()) {
         log(`[${index + 1}/${steps.length}] ${step.label}`);
 
+        // Each step builds on the one before.
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop
         await step.action();
       }
     },

@@ -319,6 +319,8 @@ export const writeContentAuditEntries = async (
   tx: ContentDatabase,
   entries: readonly AuditPendingEntry[],
 ): Promise<void> => {
+  // One transaction: its connection runs one statement at a time.
+  // react-doctor-disable-next-line react-doctor/async-await-in-loop
   for (const entry of entries) await writeAuditLog(c, entry, tx);
 };
 
@@ -413,12 +415,11 @@ export const withContentSaveAudit = async <TResult>(
       }),
       tx,
     );
+    const written = new Set([created, ...folded]);
     await writeContentAuditEntries(
       c,
       tx,
-      held
-        .filter(entry => entry !== created && !folded.includes(entry))
-        .map(labelled),
+      held.filter(entry => !written.has(entry)).map(labelled),
     );
 
     return result;

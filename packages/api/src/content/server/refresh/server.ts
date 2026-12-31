@@ -218,6 +218,8 @@ export const createContentRefreshServer = ({
       return;
     }
 
+    // Awaited before the check on purpose: the socket can close meanwhile.
+    // react-doctor-disable-next-line react-doctor/async-defer-await
     const result = await authorize(c, message.scope);
     // Closing or closed while authorizing: its close cleanup already ran.
     if (ws.readyState >= 2) return;

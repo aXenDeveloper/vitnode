@@ -316,7 +316,7 @@ export const validateContentTypes = (
   );
 };
 
-const reservedFilterKeys: readonly string[] = RESERVED_FILTER_KEYS;
+const reservedFilterKeys: ReadonlySet<string> = new Set(RESERVED_FILTER_KEYS);
 
 /**
  * A field named `search`, `cursor`, `first`, ... would shadow a pagination
@@ -324,9 +324,7 @@ const reservedFilterKeys: readonly string[] = RESERVED_FILTER_KEYS;
  */
 const assertFilterKeys = (definition: AnyContentTypeDefinition): void => {
   const fields = definition.fields;
-  const clash = Object.keys(fields).find(name =>
-    reservedFilterKeys.includes(name),
-  );
+  const clash = Object.keys(fields).find(name => reservedFilterKeys.has(name));
 
   if (clash !== undefined) {
     throw new ContentEngineError(

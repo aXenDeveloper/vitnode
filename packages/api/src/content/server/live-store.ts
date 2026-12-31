@@ -362,6 +362,8 @@ const staleTranslationVersions = async (
   for (const locale of new Set(
     locales.map(code => code.trim().toLowerCase()),
   )) {
+    // One list, read once per request: only the first locale waits.
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
     const language = await findContentLanguage(c, locale);
     if (language) languageIds.set(language.id, locale);
   }

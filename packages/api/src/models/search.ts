@@ -760,6 +760,8 @@ export class SearchModel {
 
     let changed = 0;
     for (const [itemType, keys] of byType) {
+      // One type at a time: each writes its documents back in bulk.
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
       const rows = await db
         .select()
         .from(core_search_index)
@@ -826,6 +828,8 @@ export class SearchModel {
     const rows = [...byKey.values()];
 
     for (let start = 0; start < rows.length; start += BULK_UPSERT_CHUNK) {
+      // Chunk by chunk, so a rebuild uses one connection.
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
       await this.c
         .get("db")
         .insert(core_search_index)
@@ -1159,7 +1163,14 @@ export class SearchModel {
       const provider = this.provider();
       if (provider.deleteMany) await provider.deleteMany(this.c, itemType, ids);
       else {
-        for (const id of ids) await provider.delete(this.c, itemType, id);
+        await runWithConcurrency(
+          ids,
+          4,
+          async id => {
+            await provider.delete(this.c, itemType, id);
+          },
+          "stop-on-error",
+        );
       }
       // Delete all languages and popularity together after the provider.
       // A failure leaves this page discoverable for the retry.

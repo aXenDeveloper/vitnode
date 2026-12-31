@@ -98,6 +98,7 @@ export const resolveLocaleDomains = ({
   const byHost = new Map<string, number>();
   const byLocale = new Map<string, string>();
   const resolved: ResolvedLocaleDomain[] = [];
+  const enabledLocales = new Set(locales);
 
   for (const [index, domain] of domains.entries()) {
     const url = parseOrigin(domain.origin, index);
@@ -134,7 +135,7 @@ export const resolveLocaleDomains = ({
     }
 
     for (const locale of domainLocales) {
-      if (!locales.includes(locale)) {
+      if (!enabledLocales.has(locale)) {
         throw new LocaleRoutingConfigError(
           `i18n.domains[${index}] ("${url.origin}") serves "${locale}", which is not an enabled locale.`,
           { code: "unknown-domain-locale", locale, origin: url.origin },
