@@ -666,9 +666,13 @@ export const toPollProposal = (
     ...parsed.data,
     additionalQuestions: parsed.data.additionalQuestions?.map(extra => ({
       ...extra,
-      options: extra.options.map(option => option.label),
+      options: extra.options.map(option =>
+        option.image ? `${option.label} (${option.image})` : option.label,
+      ),
     })),
-    options: parsed.data.options.map(option => option.label),
+    options: parsed.data.options.map(option =>
+      option.image ? `${option.label} (${option.image})` : option.label,
+    ),
     proposedAt: poll.proposedAt.toISOString(),
   };
 };
@@ -729,16 +733,14 @@ export const writeBallot = async (
       .insert(forum_poll_ballots)
       .values({ pollId, userId, publicConsent });
   }
-  await tx
-    .insert(forum_poll_selections)
-    .values(
-      optionIds.map((optionId, index) => ({
-        optionId,
-        pollId,
-        userId,
-        rankPoints: ranked ? optionIds.length - index : null,
-      })),
-    );
+  await tx.insert(forum_poll_selections).values(
+    optionIds.map((optionId, index) => ({
+      optionId,
+      pollId,
+      userId,
+      rankPoints: ranked ? optionIds.length - index : null,
+    })),
+  );
 
   return previous ? previous.revision + 1 : 1;
 };
