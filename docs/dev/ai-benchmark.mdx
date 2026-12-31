@@ -10,16 +10,18 @@ Use the [AI app benchmark](https://github.com/aXenDeveloper/vitnode/actions/work
 
 Open **Actions → AI app benchmark → Run workflow** on a trusted branch. The monthly schedule runs at 04:37 UTC on the first day of the month on the default branch. The only automatic PR runs are for the benchmark's own development branch in the source repository.
 
-Each of five Ubuntu jobs builds a disposable browser and database image, downloads a local [Qwen2.5-Coder 1.5B model](https://ollama.com/library/qwen2.5-coder:1.5b) and tests the three stacks in rotated order. No hosted model credentials are required. The job limit is 30 minutes per task. The workflow retains its inputs and outputs for 14 days. Keep prompts and data public and synthetic.
+Each of five Ubuntu jobs builds a disposable browser and database image, downloads a local [Qwen2.5-Coder model](https://ollama.com/library/qwen2.5-coder:7b) and tests the three stacks in rotated order. No hosted model credentials are required. The job limit is 30 minutes per task. The workflow retains its inputs and outputs for 14 days. Keep prompts and data public and synthetic.
 
 ## What the model receives
 
 The task description and test are shared. The platform line identifies the stack and available helpers. The model generates the persistence and access operations for a working React screen. It can select available [member services](/docs/dev/plugins/api/member-workflows) by name. Starter code, test assertions and reference solutions stay outside the prompt.
 
-Each job makes six independent model requests across two rounds. Report them separately.
+Choose a round in the manual dispatch dialog. Each job makes three initial requests. A structured plan that fails may receive one correction request per stack and task. The total limit is six requests per job. Compare results only within a round.
 
-- **Generated** uses the original PostgreSQL statement contract with optional native bookings, courses and support bindings. This preserves the first experiment's prompt.
-- **Structured** uses one shared product brief and one capability list per platform. The model chooses a service from all five VitNode workflows or assigns the SQL access rules and mutations offered by the Next.js and TanStack starters. The starter compiler supplies SQL syntax, columns, projections and parameter binding. The same browser test checks the result. This round measures configuration effort with these specific helpers.
+- **Generated** (optional, 1.5B) uses the original PostgreSQL statement contract with optional native bookings, courses and support bindings. This preserves the first experiment's prompt.
+- **Structured** (default, 7B) uses one shared product brief and one capability list per platform. The model chooses a service from all five VitNode workflows or assigns the SQL access rules and mutations offered by the Next.js and TanStack starters. The starter compiler supplies SQL syntax, columns, projections and parameter binding. The same browser test checks the result. This round measures configuration effort with these specific helpers.
+
+The correction prompt includes the original request, previous response and the browser checkpoint that failed. It supplies no reference answer. Each attempt starts with a fresh database. Compare both first-pass and final results. Usage and duration include every attempt.
 
 The schema constrains JSON decoding in Ollama. The prompt includes the available choices. It does not contain a selected plan. Artifacts include the compiled operations for inspection.
 
@@ -45,3 +47,17 @@ A 50% reduction requires all scenarios in the same round to pass and twice VitNo
 - [Member workflows](/docs/dev/plugins/api/member-workflows)
 - [VitNode CLI in CI](/docs/dev/cli/ci)
 - [Measure the client bundle](/docs/dev/performance)
+
+## Measure CLI previews independently
+
+The [CLI preview workflow](https://github.com/aXenDeveloper/vitnode/actions/workflows/cli-preview.yml) runs the generator twice on each of five disposable plugins. The checks verify that both previews leave the project untouched. The tokenizer counts three strings per preview using `o200k_base` — the same preset YAML, the command and its terminal output. The combined short previews must save at least half the tokens.
+
+To reproduce this after installing workspace dependencies and building scripts, install `tiktoken==0.12.0` in a Python environment and run:
+
+```bash
+export VITNODE_PREVIEW_BENCH_DIR=$(mktemp -d)
+(cd packages/api && bun run vitest run --project unit --project isolated --project integration scripts/cli/commands/generate.test.ts -t "preview size")
+python3 benchmarks/cli/preview.py
+```
+
+The temporary directory contains the full transcripts. This isolates what an agent reads when choosing files to inspect. Review the full patch before applying changes. A full review, application generation and model output are outside this metric. Keep these numbers separate from the model usage above.

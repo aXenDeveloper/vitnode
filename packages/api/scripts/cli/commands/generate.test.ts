@@ -778,3 +778,31 @@ describe("combined plugin plan", () => {
     }
   });
 });
+
+// Capture the same plugin's previews for the optional, offline tokenizer.
+describe("preview size", () => {
+  it.each(["bookings", "classifieds", "courses", "support", "feed"])(
+    "keeps %s summary smaller than the full patch",
+    async preset => {
+      const spec = `name: notes\npresets: [${preset}]\n`;
+      write("app.yaml", spec);
+      const before = snapshot();
+      const diff = await generate("--from", "app.yaml", "--dry-run");
+      const summary = await generate("--from", "app.yaml", "--summary");
+      expect(diff.code, diff.errors).toBe(0);
+      expect(summary.code, summary.errors).toBe(0);
+      expect(snapshot()).toEqual(before);
+      const report = summary.output;
+      expect(report).toContain("Nothing was written.");
+      expect(report.length).toBeLessThan(diff.output.length / 2);
+      const capture = process.env.VITNODE_PREVIEW_BENCH_DIR;
+      if (capture) {
+        writeFileSync(
+          join(capture, `${preset}.json`),
+          JSON.stringify({ diff: diff.output, spec, summary: report }),
+          { flag: "wx" },
+        );
+      }
+    },
+  );
+});

@@ -4,7 +4,7 @@ export default function View({rows,staff,send}){
   return <main className="space-y-4 p-6"><h1>Feed</h1>
     <Act send={send} op="add" fields={["body"]}/>
     {rows.map(r=><article key={r.id}>
-      <p>{r.body}</p>{r.likes} {r.likes===1?"like":"likes"}
+      <p>{r.body}</p><output data-testid="likes">{r.likes} {r.likes===1?"like":"likes"}</output>
       {!r.liked && <Act send={send} id={r.id} op="like"/>}
       {r.comments.map((v,i)=><p key={i}>{v}</p>)}
       <Act send={send} id={r.id} op="comment" fields={["body"]}/>

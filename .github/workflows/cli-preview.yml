@@ -1,0 +1,33 @@
+name: CLI preview tokens
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/cli-preview.yml"
+      - "benchmarks/cli/**"
+      - "packages/api/scripts/cli/commands/generate.test.ts"
+      - "packages/api/scripts/cli/commands/generate.ts"
+      - "packages/api/scripts/cli/generate/**"
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: bun run build:scripts
+      - run: python3 -m pip install tiktoken==0.12.0
+      - name: Measure five plugin previews
+        run: |
+          VITNODE_PREVIEW_BENCH_DIR=$(mktemp -d)
+          export VITNODE_PREVIEW_BENCH_DIR
+          trap 'rm -rf "$VITNODE_PREVIEW_BENCH_DIR"' EXIT
+          (cd packages/api && bun run vitest run --project unit --project isolated --project integration scripts/cli/commands/generate.test.ts -t "preview size")
+          python3 benchmarks/cli/preview.py
