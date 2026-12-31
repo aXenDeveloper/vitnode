@@ -17,7 +17,9 @@ import type { PassageRule } from "@/protected/contract";
 import { manifest } from "@/manifest.gen";
 import { PASSAGE_KINDS, PASSAGE_MAX } from "@/protected/contract";
 
-type EditorCallback = NonNullable<React.ComponentProps<typeof AutoFormEditor>["onEditor"]>;
+type EditorCallback = NonNullable<
+  React.ComponentProps<typeof AutoFormEditor>["onEditor"]
+>;
 export type PassageEditor = Parameters<EditorCallback>[0];
 
 export interface PassageDraft {
@@ -53,7 +55,11 @@ const RolePicker = ({
 
   if (roles.isError) {
     return (
-      <Button type="button" variant="outline" onClick={() => void roles.refetch()}>
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => void roles.refetch()}
+      >
         {t("retry")}
       </Button>
     );
@@ -66,13 +72,18 @@ const RolePicker = ({
         <label className="flex items-center gap-2 text-sm" key={id}>
           <input
             checked={ids.includes(id)}
-            onChange={event => onChange(event.target.checked
-              ? [...ids, id]
-              : ids.filter(value => value !== id))}
+            onChange={event =>
+              onChange(
+                event.target.checked
+                  ? [...ids, id]
+                  : ids.filter(value => value !== id),
+              )
+            }
             type="checkbox"
           />
           {names.find(name => name.languageCode === locale)?.name ??
-            names[0]?.name ?? String(id)}
+            names[0]?.name ??
+            String(id)}
         </label>
       ))}
     </fieldset>
@@ -81,18 +92,25 @@ const RolePicker = ({
 
 const ruleFor = (kind: PassageRule["kind"]): PassageRule => {
   switch (kind) {
-    case "roles": return { kind, ids: [] };
-    case "posts": return { kind, minimum: 5 };
-    case "date": return { kind, at: "" };
-    default: return { kind };
+    case "roles":
+      return { kind, ids: [] };
+    case "posts":
+      return { kind, minimum: 5 };
+    case "date":
+      return { kind, at: "" };
+    default:
+      return { kind };
   }
 };
 
 const localDate = (at: string) => {
   const date = new Date(at);
 
-  return at ? new Date(date.getTime() - date.getTimezoneOffset() * 60000)
-    .toISOString().slice(0, 16) : "";
+  return at
+    ? new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+        .toISOString()
+        .slice(0, 16)
+    : "";
 };
 
 export const PassageComposer = ({
@@ -118,10 +136,16 @@ export const PassageComposer = ({
       // Refuse media, hidden attributes and links. Only plain text moves.
       let plain = true;
       doc.nodesBetween(from, to, node => {
-        if ((node.isLeaf && !node.isText) || node.marks.length > 0) plain = false;
+        if ((node.isLeaf && !node.isText) || node.marks.length > 0)
+          plain = false;
       });
       text = doc.textBetween(from, to, "\n").trim();
-      if (!plain || !text || text.length > PASSAGE_MAX || !editor.commands.deleteSelection()) {
+      if (
+        !plain ||
+        !text ||
+        text.length > PASSAGE_MAX ||
+        !editor.commands.deleteSelection()
+      ) {
         setInvalid(true);
 
         return;
@@ -161,7 +185,9 @@ export const PassageComposer = ({
       <label className="flex flex-col gap-1 text-sm">
         {t("condition")}
         <NativeSelect
-          onChange={event => setRule(ruleFor(event.target.value as PassageRule["kind"]))}
+          onChange={event =>
+            setRule(ruleFor(event.target.value as PassageRule["kind"]))
+          }
           value={rule.kind}
         >
           {PASSAGE_KINDS.map(kind => (
@@ -172,15 +198,24 @@ export const PassageComposer = ({
         </NativeSelect>
       </label>
       {rule.kind === "roles" ? (
-        <RolePicker ids={rule.ids} onChange={ids => setRule({ ...rule, ids })} userId={userId} />
+        <RolePicker
+          ids={rule.ids}
+          onChange={ids => setRule({ ...rule, ids })}
+          userId={userId}
+        />
       ) : null}
       {rule.kind === "posts" ? (
         <label className="flex flex-col gap-1 text-sm">
           {t("minimum")}
           <Input
-            type="number" min={1} max={10000} step={1}
+            type="number"
+            min={1}
+            max={10000}
+            step={1}
             value={rule.minimum || ""}
-            onChange={event => setRule({ ...rule, minimum: Number(event.target.value) })}
+            onChange={event =>
+              setRule({ ...rule, minimum: Number(event.target.value) })
+            }
           />
         </label>
       ) : null}
@@ -192,12 +227,20 @@ export const PassageComposer = ({
             value={localDate(rule.at)}
             onChange={event => {
               const next = new Date(event.target.value);
-              setRule({ ...rule, at: Number.isFinite(next.getTime()) ? next.toISOString() : "" });
+              setRule({
+                ...rule,
+                at: Number.isFinite(next.getTime()) ? next.toISOString() : "",
+              });
             }}
           />
         </label>
       ) : null}
-      <Button className="self-start" type="button" variant="outline" onClick={() => onChange(null)}>
+      <Button
+        className="self-start"
+        type="button"
+        variant="outline"
+        onClick={() => onChange(null)}
+      >
         {t("remove")}
       </Button>
     </fieldset>

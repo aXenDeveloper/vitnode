@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import type { PassageRule } from "@/protected/contract";
 
-import { duplicatesPublicText, passageHint, zodPassage } from "@/protected/contract";
+import {
+  duplicatesPublicText,
+  passageHint,
+  zodPassage,
+} from "@/protected/contract";
 
 import { mayRevealPassage } from "./passage-access";
 
@@ -11,10 +15,10 @@ const reader = {
   author: false,
   member: true,
   now,
-  reacted: () => Promise.resolve(false),
-  replied: () => Promise.resolve(false),
-  roles: () => Promise.resolve([2, 9]),
-  wroteAtLeast: (minimum: number) => Promise.resolve(minimum <= 10),
+  reacted: async () => await Promise.resolve(false),
+  replied: async () => await Promise.resolve(false),
+  roles: async () => await Promise.resolve([2, 9]),
+  wroteAtLeast: async (min: number) => await Promise.resolve(min <= 10),
 };
 
 describe("protected passages", () => {
@@ -32,14 +36,18 @@ describe("protected passages", () => {
 
   it.each(cases)("checks %o on each reveal", async (rule, expected) => {
     expect(await mayRevealPassage(rule, reader)).toBe(expected);
-    expect(await mayRevealPassage(rule, { ...reader, member: false }))
-      .toBe(rule.kind === "date" && expected);
-    expect(await mayRevealPassage(rule, { ...reader, author: true })).toBe(true);
+    expect(await mayRevealPassage(rule, { ...reader, member: false })).toBe(
+      rule.kind === "date" && expected,
+    );
+    expect(await mayRevealPassage(rule, { ...reader, author: true })).toBe(
+      true,
+    );
   });
 
   it("requires the requested action, including after a reaction disappears", async () => {
-    const reacted = { ...reader, reacted: () => Promise.resolve(true) };
-    const replied = { ...reader, replied: () => Promise.resolve(true) };
+    const yes = async () => await Promise.resolve(true);
+    const reacted = { ...reader, reacted: yes };
+    const replied = { ...reader, replied: yes };
 
     expect(await mayRevealPassage({ kind: "reply" }, reacted)).toBe(false);
     expect(await mayRevealPassage({ kind: "reply" }, replied)).toBe(true);
@@ -49,7 +57,9 @@ describe("protected passages", () => {
 
   it("leaves the selected role IDs out of hints", () => {
     expect(passageHint({ kind: "roles", ids: [2, 17] })).toEqual({
-      kind: "roles", minimum: null, at: null,
+      kind: "roles",
+      minimum: null,
+      at: null,
     });
   });
 
@@ -65,7 +75,9 @@ describe("protected passages", () => {
   });
 
   it("catches Undo restoring a passage in the public title or body", () => {
-    expect(duplicatesPublicText("a secret", "No title", "a\nsecret")).toBe(true);
+    expect(duplicatesPublicText("a secret", "No title", "a\nsecret")).toBe(
+      true,
+    );
     expect(duplicatesPublicText("a secret", "a secret", "hello")).toBe(true);
     expect(duplicatesPublicText("a secret", "No title", "hello")).toBe(false);
   });

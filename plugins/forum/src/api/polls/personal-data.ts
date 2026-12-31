@@ -14,7 +14,8 @@ import { exportMemberBallots } from "./service";
 export const forumPollPersonalData = definePersonalData({
   export: async ({ c, userId }) => ({
     pollBallots: await exportMemberBallots(c.get("db"), userId),
-    protectedPassages: await c.get("db")
+    protectedPassages: await c
+      .get("db")
       .select({
         topicId: forum_topic_passages.topicId,
         rule: forum_topic_passages.rule,

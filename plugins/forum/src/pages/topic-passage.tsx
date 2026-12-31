@@ -8,7 +8,10 @@ import type { PassageView } from "@/protected/contract";
 
 import { manifest } from "@/manifest.gen";
 
-const readPassage = async (id: number, reveal: "0" | "1"): Promise<PassageView> => {
+const readPassage = async (
+  id: number,
+  reveal: "0" | "1",
+): Promise<PassageView> => {
   const response = await fetcher({
     plugin: manifest.id,
     method: "get",
@@ -26,16 +29,24 @@ const Reader = ({ id }: { id: number }) => {
   const t = useTranslations("@vitnode/forum.topics.passage");
   const locale = useLocale();
   const [view, setView] = React.useState<PassageView | null>(null);
-  const [status, setStatus] = React.useState<"idle" | "pending" | "locked" | "error">("idle");
+  const [status, setStatus] = React.useState<
+    "idle" | "pending" | "locked" | "error"
+  >("idle");
 
   React.useEffect(() => {
     let current = true;
     void readPassage(id, "0").then(
-      result => { if (current) setView(result); },
-      () => { if (current) setStatus("error"); },
+      result => {
+        if (current) setView(result);
+      },
+      () => {
+        if (current) setStatus("error");
+      },
     );
 
-    return () => { current = false; };
+    return () => {
+      current = false;
+    };
   }, [id]);
 
   const reveal = async () => {
@@ -57,8 +68,14 @@ const Reader = ({ id }: { id: number }) => {
       <strong>{t("title")}</strong>
       {view?.text ? (
         <>
-          <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{view.text}</p>
-          <Button type="button" variant="outline" onClick={() => setView({ ...view, text: null })}>
+          <p className="[overflow-wrap:anywhere] whitespace-pre-wrap">
+            {view.text}
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setView({ ...view, text: null })}
+          >
             {t("hide")}
           </Button>
         </>
@@ -68,7 +85,9 @@ const Reader = ({ id }: { id: number }) => {
             <p className="text-muted-foreground">
               {t(`kind.${hint.kind}`)}
               {hint.minimum !== null ? ` · ${hint.minimum}` : null}
-              {hint.at ? ` · ${new Date(hint.at).toLocaleString(locale)}` : null}
+              {hint.at
+                ? ` · ${new Date(hint.at).toLocaleString(locale)}`
+                : null}
             </p>
           ) : null}
           {status === "locked" ? <p role="status">{t("locked")}</p> : null}

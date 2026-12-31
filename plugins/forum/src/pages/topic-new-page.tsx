@@ -66,15 +66,15 @@ import {
 } from "./forum-queries";
 import { BackLink, forumPageCrumbs } from "./forum-ui";
 import {
-  pollErrorsOfRejection,
-  pollInputOf,
-  validatePollDraft,
-} from "./poll/poll-draft";
-import {
   PassageComposer,
   type PassageDraft,
   type PassageEditor,
 } from "./passage-composer";
+import {
+  pollErrorsOfRejection,
+  pollInputOf,
+  validatePollDraft,
+} from "./poll/poll-draft";
 import { pollGrantsQueryOptions } from "./poll/poll-queries";
 import {
   BodyField,
@@ -287,14 +287,22 @@ const TopicNewPage = ({
     };
     if (passage) {
       if (
-        poll || !zodPassage.safeParse(passage).success ||
-        (passage.rule.kind === "date" && Date.parse(passage.rule.at) <= Date.now())
+        poll ||
+        !zodPassage.safeParse(passage).success ||
+        (passage.rule.kind === "date" &&
+          Date.parse(passage.rule.at) <= Date.now())
       ) {
         toast.error(t("passage.invalid"));
 
         return;
       }
-      if (duplicatesPublicText(passage.text, values.title, richTextToPlainText(values.body))) {
+      if (
+        duplicatesPublicText(
+          passage.text,
+          values.title,
+          richTextToPlainText(values.body),
+        )
+      ) {
         toast.error(t("passage.duplicate"));
 
         return;
@@ -449,7 +457,9 @@ const TopicNewPage = ({
               component: props => (
                 <BodyField
                   {...props}
-                  onEditor={editor => { passageEditor.current = editor; }}
+                  onEditor={editor => {
+                    passageEditor.current = editor;
+                  }}
                 />
               ),
             },
