@@ -331,7 +331,9 @@ const BlogPostArticle = ({
       top={
         <>
           <PageWidgetsZone id={BLOG_ARTICLE_ZONE_IDS.header} />
-          {!metadata.hidden ? <PostReading id={item.id} categories={categories} /> : null}
+          {!metadata.hidden ? (
+            <PostReading id={item.id} categories={categories} />
+          ) : null}
         </>
       }
       viewCount={metadata.hidden ? undefined : (viewCount ?? null)}

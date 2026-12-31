@@ -15,16 +15,16 @@ export const createContentReading = (prefix: string, id: () => PgColumn) => {
   const members = camelCase.table.withRLS(
     `${prefix}_reading`,
     t => ({
-      userId: t.integer().notNull().references(() => core_users.id, { onDelete: "cascade" }),
+      userId: t
+        .integer()
+        .notNull()
+        .references(() => core_users.id, { onDelete: "cascade" }),
       itemId: t.integer().notNull().references(id, { onDelete: "cascade" }),
       progress: t.integer().notNull().default(0),
       muted: t.boolean().notNull().default(false),
       readAt: t.timestamp(),
     }),
-    t => [
-      primaryKey({ columns: [t.userId, t.itemId] }),
-      index().on(t.itemId),
-    ],
+    t => [primaryKey({ columns: [t.userId, t.itemId] }), index().on(t.itemId)],
   );
   const placements = camelCase.table.withRLS(
     `${prefix}_placements`,
@@ -34,7 +34,9 @@ export const createContentReading = (prefix: string, id: () => PgColumn) => {
       scope: t.integer().notNull().default(0),
       expiresAt: t.timestamp(),
       placedAt: t.timestamp().notNull().defaultNow(),
-      actorId: t.integer().references(() => core_users.id, { onDelete: "set null" }),
+      actorId: t
+        .integer()
+        .references(() => core_users.id, { onDelete: "set null" }),
     }),
     t => [
       primaryKey({ columns: [t.itemId, t.kind, t.scope] }),
@@ -47,8 +49,17 @@ export const createContentReading = (prefix: string, id: () => PgColumn) => {
     placements,
     /** Supply only IDs cleared by the public service. */
     read: async (db: ContentDatabase, userId: number, ids: readonly number[]) =>
-      ids.length === 0 ? [] : await db.select().from(members)
-        .where(and(eq(members.userId, userId), inArray(members.itemId, [...ids]))),
+      ids.length === 0
+        ? []
+        : await db
+            .select()
+            .from(members)
+            .where(
+              and(
+                eq(members.userId, userId),
+                inArray(members.itemId, [...ids]),
+              ),
+            ),
     /** Partial updates preserve a concurrent mute or progress change. */
     save: async (
       db: ContentDatabase,
@@ -57,16 +68,25 @@ export const createContentReading = (prefix: string, id: () => PgColumn) => {
       change: { muted: boolean } | { progress: number },
     ) => {
       const set = readingPatch(change, new Date());
-      await db.insert(members).values({ itemId, userId, ...set })
+      await db
+        .insert(members)
+        .values({ itemId, userId, ...set })
         .onConflictDoUpdate({ target: [members.userId, members.itemId], set });
     },
     /** Scope zero is global. Apply public visibility to the resulting candidates. */
     active: async (db: ContentDatabase, scope: number) =>
-      await db.select().from(placements)
-        .where(and(
-          eq(placements.scope, scope),
-          or(isNull(placements.expiresAt), gt(placements.expiresAt, new Date())),
-        ))
+      await db
+        .select()
+        .from(placements)
+        .where(
+          and(
+            eq(placements.scope, scope),
+            or(
+              isNull(placements.expiresAt),
+              gt(placements.expiresAt, new Date()),
+            ),
+          ),
+        )
         .orderBy(desc(placements.placedAt), placements.itemId, placements.kind)
         .limit(100),
     /** Check the editor's moderation grant and category membership before calling. */
@@ -74,20 +94,34 @@ export const createContentReading = (prefix: string, id: () => PgColumn) => {
       db: ContentDatabase,
       actorId: number,
       itemId: number,
-      change: { kind: "pin" | "feature"; scope: number; enabled: boolean; expiresAt: Date | null },
+      change: {
+        kind: "pin" | "feature";
+        scope: number;
+        enabled: boolean;
+        expiresAt: Date | null;
+      },
     ) => {
       const { enabled, kind, scope, expiresAt } = change;
       if (!enabled) {
-        await db.delete(placements).where(and(
-          eq(placements.itemId, itemId),
-          eq(placements.kind, kind),
-          eq(placements.scope, scope),
-        ));
+        await db
+          .delete(placements)
+          .where(
+            and(
+              eq(placements.itemId, itemId),
+              eq(placements.kind, kind),
+              eq(placements.scope, scope),
+            ),
+          );
         return;
       }
       const set = { actorId, expiresAt, placedAt: new Date() };
-      await db.insert(placements).values({ itemId, kind, scope, ...set })
-        .onConflictDoUpdate({ target: [placements.itemId, placements.kind, placements.scope], set });
+      await db
+        .insert(placements)
+        .values({ itemId, kind, scope, ...set })
+        .onConflictDoUpdate({
+          target: [placements.itemId, placements.kind, placements.scope],
+          set,
+        });
     },
   };
 };
