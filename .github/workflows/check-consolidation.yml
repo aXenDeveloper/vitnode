@@ -115,7 +115,6 @@ jobs:
           bun run build > "$RUNNER_TEMP/build.log" 2>&1 || { tail -30 "$RUNNER_TEMP/build.log"; exit 1; }
       - name: Inspect both tools
         run: |
-            done
           (cd apps/api && PORT=8000 bun src/index.ts) > "$RUNNER_TEMP/api.log" 2>&1 &
           PORT=3000 bun apps/demo/.output/server/index.mjs > "$RUNNER_TEMP/demo.log" 2>&1 &
           for round in {1..45}; do
