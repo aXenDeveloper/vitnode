@@ -11,6 +11,7 @@ export const forumPlugin = () =>
     manifest,
     localeFiles: {
       en: "@vitnode/forum/locales/en.json",
+      pl: "@vitnode/forum/locales/pl.json",
     },
     messages,
     navigation: { items: [forumsNavItem] },

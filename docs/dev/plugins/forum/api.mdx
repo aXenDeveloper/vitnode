@@ -36,6 +36,26 @@ const feed = await res.json()
 
 Each topic has its first public comment in `replies.first` and its two latest in `replies.latest`. Fetch a single topic for the full body.
 
+## Read a leaderboard
+
+Fetch a [ranking](/docs/guides/forum/leaderboards) with the viewer's session. Set `metric` to `solutions`, `points` or `topics` and `period` to `day`, `week`, `month`, `year` or `all`.
+
+```ts
+import { fetcher } from '@vitnode/core/tanstack/fetcher'
+
+const res = await fetcher({
+  plugin: '@vitnode/forum',
+  method: 'get',
+  module: 'forum',
+  path: '/leaderboards',
+  args: { query: { metric: 'solutions', period: 'week' } },
+})
+if (res.status !== 200) throw new Error(`Ranking request failed (${res.status})`)
+const members = await res.json()
+```
+
+Each row has `id`, `name`, `nameCode`, `score` and `rank`. Display the returned rank to preserve ties. The server checks forum access before counting contributions. Keep these results out of shared caches.
+
 ## Pin a topic
 
 Call this from a moderator action with the selected topic ID. The moderator needs **Edit topics** in that forum.

@@ -6,6 +6,7 @@ import {
   ChatsIcon,
   NotePencilIcon,
   TreeStructureIcon,
+  TrophyIcon,
 } from "@phosphor-icons/react/ssr";
 import { useLocation, useRouter } from "@tanstack/react-router";
 import { EmptyList } from "@vitnode/core/components/empty-list";
@@ -15,11 +16,7 @@ import { contentContainerTree } from "@vitnode/core/content";
 import { AutoTranslateScope } from "@vitnode/core/tanstack/auto-translate";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
-import {
-  loadPageWidgets,
-  PageWidgets,
-  PageWidgetsZone,
-} from "@vitnode/core/tanstack/widgets";
+import { loadPageWidgets, PageWidgets } from "@vitnode/core/tanstack/widgets";
 import { cn } from "cn";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
@@ -42,6 +39,7 @@ import {
 } from "./forum-queries";
 import { ForumDirectory } from "./forum-tree";
 import { ForumShell } from "./forum-ui";
+import { ForumWidgetsZone } from "./forum-widgets-zone";
 import { canStartTopic } from "./topic-destinations";
 import {
   FeedSortNav,
@@ -158,7 +156,14 @@ const ForumsPage = ({
               <h1 className="text-foreground text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
                 {t("title")}
               </h1>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <HrefLink
+                  className={buttonVariants({ variant: "outline" })}
+                  href="/leaderboards"
+                >
+                  <TrophyIcon aria-hidden weight="duotone" />
+                  {t("leaderboards")}
+                </HrefLink>
                 <MarkAllReadButton reads={feed.reads} />
                 {canCreate ? (
                   <HrefLink className={buttonVariants()} href={topicNewHref()}>
@@ -169,7 +174,7 @@ const ForumsPage = ({
               </div>
             </header>
 
-            <PageWidgetsZone id={FORUM_HOME_ZONE_IDS.header} />
+            <ForumWidgetsZone id={FORUM_HOME_ZONE_IDS.header} />
 
             <Tabs
               className="bg-background text-foreground sticky top-14 z-10 -my-1 py-1 sm:top-16 lg:hidden"
@@ -224,17 +229,17 @@ const ForumsPage = ({
               browse ? "flex" : "hidden lg:flex",
             )}
           >
-            <PageWidgetsZone
+            <ForumWidgetsZone
               className="flex flex-col gap-4"
               id={FORUM_HOME_ZONE_IDS.sidebarTop}
             />
             <ForumDirectory nodes={tree} stats={stats} title={t("tree")} />
-            <PageWidgetsZone
+            <ForumWidgetsZone
               className="flex flex-col gap-4"
               id={FORUM_HOME_ZONE_IDS.sidebarBottom}
             />
           </aside>
-          <PageWidgetsZone
+          <ForumWidgetsZone
             className="col-span-full flex min-w-0 flex-col gap-4"
             id={FORUM_HOME_ZONE_IDS.footer}
           />

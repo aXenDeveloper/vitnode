@@ -1,0 +1,35 @@
+{
+  "@vitnode/forum": {
+    "leaderboards": {
+      "title": "Rankingi",
+      "description": "Poznaj 25 najlepszych użytkowników działów, do których masz dostęp.",
+      "back": "Wróć do forum",
+      "metric": "Kryterium rankingu",
+      "period": "Zakres czasu",
+      "metrics": {
+        "solutions": "Najlepsze odpowiedzi",
+        "points": "Punkty za tematy",
+        "topics": "Utworzone tematy"
+      },
+      "periods": {
+        "day": "24 godziny",
+        "week": "7 dni",
+        "month": "1 miesiąc",
+        "year": "1 rok",
+        "all": "Od początku"
+      },
+      "about": {
+        "solutions": "Każda odpowiedź nadal oznaczona jako rozwiązanie liczy się raz, według daty wyboru.",
+        "points": "Punkty z aktualnych reakcji na tematy według daty reakcji. Liczą się wyłącznie dodatnie wyniki.",
+        "topics": "Publiczne tematy liczą się od dnia publikacji."
+      },
+      "error": "Nie udało się wczytać rankingu.",
+      "retry": "Spróbuj ponownie",
+      "empty": "Nikt jeszcze nie zdobył punktów w tym okresie.",
+      "full": "Zobacz ranking"
+    },
+    "forums": {
+      "leaderboards": "Rankingi"
+    }
+  }
+}

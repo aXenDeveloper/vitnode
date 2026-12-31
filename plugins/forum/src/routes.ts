@@ -5,6 +5,7 @@ import {
   RoutePendingSkeleton,
 } from "@vitnode/core/tanstack/pending";
 
+import { leaderboardSearch } from "./leaderboards";
 import {
   forumSearch,
   pendingSearch,
@@ -27,6 +28,12 @@ const PUBLIC_CACHE = { maxAge: 60, staleWhileRevalidate: 30 };
 // (`create`, `me`), so a forum called "Pending" or a topic called "New" keeps
 // its own address.
 export const routes = definePluginRoutes([
+  page("/leaderboards", {
+    component: lazy(() => import("./pages/leaderboards")),
+    messages: ["@vitnode/forum.leaderboards"],
+    pendingComponent: RoutePendingSkeleton,
+    search: leaderboardSearch,
+  }),
   page("/forum", {
     cache: PUBLIC_CACHE,
     component: lazy(() => import("./pages/forums-page")),
