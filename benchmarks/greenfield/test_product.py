@@ -1,0 +1,48 @@
+import unittest
+from unittest.mock import patch
+
+from product_generate import files, request, SPEC
+from product_replay import project, SEEDS
+from product_report import scores, summary, TASKS, STACKS
+from trial import MODEL, REV
+
+
+class ProductBenchmark(unittest.TestCase):
+    def test_same_brief_and_settings(self):
+        self.assertEqual(set(TASKS), {"shop","forum","membership","salon"})
+        self.assertEqual(set(TASKS),set(SEEDS))
+        reference = request("shop","next")
+        for task in TASKS:
+            for stack in STACKS:
+                req = request(task,stack)
+                self.assertEqual(req["prompt"].rsplit("\n",1)[0], SPEC["tasks"][task]+"\n"+SPEC["common"])
+                self.assertEqual(req["options"],reference["options"])
+                self.assertEqual(req["model"],reference["model"])
+                self.assertFalse(req["think"])
+                self.assertEqual(set(req["format"]["required"]),set(files(stack)))
+                source = dict.fromkeys(files(stack),"example")
+                app = project(stack,task,source)
+                self.assertIn("generate_series(1,1000000)",app["benchmark-seed.sql"])
+                for key in ["host.js","benchmark-seed.sql","../inject.js"]:
+                    with self.assertRaises(ValueError):
+                        project(stack,task,{**source,key:"x"})
+                self.assertNotIn("<article",app["host.js"])
+                self.assertNotIn(SEEDS[task][0],app["host.js"])
+
+    def test_no_ranking_for_broken_or_partial_trials(self):
+        rows = [dict(stack=s,task=t,mode="metered",verified_rows=1000000,passed=True,sha256="test",
+                     http={"requests":12},usage=dict(model=MODEL,digest=REV,input=1,output=n,total=1+n,
+                     cached=0,model_ms=1000,stack=s,task=t,sha256="test"))
+                for t in TASKS for s,n in zip(STACKS,[10,9,7,2])]
+        self.assertIn("70.00%",summary(rows,"metered"))
+        rows[0]["verified_rows"]=0
+        with self.assertRaises(ValueError):
+            scores(rows,"metered")
+        rows[0]["passed"]=False
+        self.assertIn("unranked",summary(rows,"metered").split("All |")[1])
+        for batch in [rows[:-1],rows+[rows[0]]]:
+            with self.assertRaises(ValueError):
+                scores(batch,"metered")
+        for key,value in [("cached",1),("sha256","different"),("total",0),("model_ms",0)]:
+            with patch.dict(rows[0]["usage"],{key:value}),self.assertRaises(ValueError):
+                scores(rows,"metered")

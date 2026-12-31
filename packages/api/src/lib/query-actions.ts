@@ -78,12 +78,12 @@ export function actionOperations<User>({
     read: async ({ db, user }: RecordScope<User>) => {
       const result = rowsOf(await db.execute(select(user)));
       const allowed = root
-        .filter(([, entry]) => entry[1](user) === true)
+        .filter(([, entry]) => Object.is(entry[1](user), true))
         .map(([name]) => name);
       const rows = result.map(row => {
         const target = { ...row, id: id.parse(row.id) };
         const enabled = items
-          .filter(([, entry]) => entry[1](user, target) === true)
+          .filter(([, entry]) => Object.is(entry[1](user, target), true))
           .map(([name]) => name);
 
         return { ...target, allowed: enabled };

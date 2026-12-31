@@ -1,83 +1,24 @@
-name: Product application checks
+name: Action query checks
 on:
   pull_request:
     types: [synchronize]
-  workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
-  replay:
+  check:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        stack: [fast, vit, tan, next]
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/checkout@v6
-        with:
-          ref: ec9893f3f37a0f62705f1d8afe59a88bd185ac47
-          path: experiments
-          sparse-checkout: outputs
-          persist-credentials: false
-      - name: Build runtime
-        run: |
-          bash benchmarks/greenfield/build-records.sh
-          python3 -m pip install tiktoken==0.12.0
-      - name: Run four isolated projects
-        run: python3 benchmarks/greenfield/product_replay.py ${{ matrix.stack }} independent experiments/outputs
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: independent-${{ matrix.stack }}
-          path: greenfield-results/
-          retention-days: 30
-
-  evaluate:
-    permissions:
-      contents: read
-      actions: read
-    runs-on: ubuntu-latest
-    timeout-minutes: 80
-    strategy:
-      fail-fast: false
-      matrix:
-        stack: [fast, vit, tan, next]
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - name: Wait for the four immutable submissions
-        env:
-          GH_TOKEN: ${{ github.token }}
-          STACK: ${{ matrix.stack }}
-        run: |
-          for attempt in {1..120}; do
-            n=$(gh api repos/aXenDeveloper/vitnode/actions/runs/53032957177/artifacts --jq "[.artifacts[].name | select(endswith(\"-$STACK\"))] | length")
-            if [[ "$n" == 4 ]]; then exit 0; fi
-            sleep 25
-          done
-          exit 1
-      - uses: actions/download-artifact@v7
-        with:
-          run-id: 53032957177
-          github-token: ${{ github.token }}
-          pattern: raw-*-${{ matrix.stack }}
-          path: experiments
-      - name: Build runtime
-        run: |
-          bash benchmarks/greenfield/build-records.sh
-          python3 -m pip install tiktoken==0.12.0
-      - name: Run four isolated projects
-        run: python3 benchmarks/greenfield/product_replay.py ${{ matrix.stack }} metered experiments
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: metered-${{ matrix.stack }}
-          path: greenfield-results/
-          retention-days: 30
+      - uses: ./.github/actions/setup
+      - run: |
+          bunx oxfmt packages/api/src/lib/{query-actions,member-actions,query-actions.test,member-queries.test}.ts packages/vitnode/src/hooks/use-records.ts
+          python3 - <<'PY'
+          import json,subprocess,pathlib
+          for name in subprocess.check_output(['git','diff','--name-only'], text=True).splitlines():
+              if name.endswith('.ts'): print(json.dumps(dict(path=name,content=pathlib.Path(name).read_text())))
+          PY
+          cd packages/api
+          bunx vitest run --project unit src/lib/query-actions.test.ts src/lib/member-queries.test.ts
+          bunx tsc --noEmit
