@@ -21,6 +21,7 @@ import { assertPluginManifest } from "@vitnode/api/lib/plugin-manifest";
 
 import type { ItemAutoFormComponentProps } from "../components/form/auto-form";
 import type { PluginRoutes } from "../routing/tree";
+import type { ContentExtension } from "../tanstack/content/extension-registry";
 import type { AdminNavItem as ResolvedAdminNavItem } from "../views/admin/layouts/sidebar/nav/nav-model";
 import type { ContentFormSkeletonControl } from "../views/admin/views/content/form/skeleton";
 import type { PluginNavigation } from "./nav-items";
@@ -418,7 +419,7 @@ export interface BuildPluginReturn<P extends string = string> {
    */
   navigation?: PluginNavigation;
   /** The plugin's npm package name, taken from `manifest.id`. */
-  contentExtensions?: readonly import("../tanstack/content/extension-registry").ContentExtension[];
+  contentExtensions?: readonly ContentExtension[];
   pluginId: P;
   /**
    * What the plugin adds to member profiles: items in the "…" menu

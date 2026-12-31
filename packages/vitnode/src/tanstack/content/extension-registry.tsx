@@ -47,10 +47,10 @@ export const defineContentExtension = <const T extends ContentExtension>(
   return extension;
 };
 
-type Source = {
+interface Source {
   contentExtensions?: readonly ContentExtension[];
   pluginId: string;
-};
+}
 
 export const buildContentExtensions = (sources: readonly Source[]) => {
   const keys = new Set<string>();

@@ -12,6 +12,7 @@ import type { VitNodeLogo } from "./components/logo-context";
 import type { ThemeProviderProps } from "./components/theme-provider";
 import type { NavigationConfig } from "./lib/navigation";
 import type { BuildPluginReturn } from "./lib/plugin";
+import type { ContentExtension } from "./tanstack/content/extension-registry";
 import type { RedirectRule } from "./tanstack/redirects/types";
 import type { VitNodeSeoConfig } from "./tanstack/seo/types";
 import type { VitNodeWebAppConfig } from "./tanstack/site-settings/web-app";
@@ -38,9 +39,9 @@ export interface VitNodeConfig<
 > {
   /** Document headers and optional strict script CSP. Also pass to vitnode() for prerendering. */
   documentSecurity?: DocumentSecurity;
-  /** Editor settings shared by every `Editor` in the app. */
-  contentExtensions?: readonly import("./tanstack/content/extension-registry").ContentExtension[];
+  contentExtensions?: readonly ContentExtension[];
   readonly contentExtensionRegistry?: ReturnType<typeof buildContentExtensions>;
+  /** Editor settings shared by every `Editor` in the app. */
   editor?: VitNodeEditorConfig;
   /** Languages and locale routing. */
   i18n: VitNodeI18nConfig<AppLocales>;
