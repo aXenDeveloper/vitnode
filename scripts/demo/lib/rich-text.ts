@@ -170,6 +170,20 @@ const block = (text: string, mention: MentionResolver): Node => {
       type: "blockquote",
     };
   }
+  if (text === "https://github.com/aXenDeveloper/vitnode") {
+    return {
+      content: [
+        {
+          type: "text",
+          text,
+          marks: [
+            { type: "link", attrs: { href: text, presentation: "card" } },
+          ],
+        },
+      ],
+      type: "paragraph",
+    };
+  }
   if (text === "---") return { type: "horizontalRule" };
   if (every(/^\|.*\|$/)) {
     const cells = (line: string) =>

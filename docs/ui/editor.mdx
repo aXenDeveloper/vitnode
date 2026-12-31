@@ -355,6 +355,8 @@ Save it with `saveLanguageWords`. See
 
 ## YouTube videos
 
+For other sites, [choose a standalone card or an opt-in embed](/docs/ui/editor-4).
+
 Paste a YouTube link into the editor, or into **+ Insert → YouTube video**. It accepts `youtube.com` (`watch`, `shorts`, `live`, `embed`) and `youtu.be` links, and keeps a start time such as `t=45`.
 
 The document stores a `youtube` node with the link as `src`. `RichTextContent` reads the video id from it and builds a lazy-loaded, sandboxed `youtube-nocookie.com` embed. A `src` that is not a YouTube video link renders nothing, so a document cannot frame any other page.

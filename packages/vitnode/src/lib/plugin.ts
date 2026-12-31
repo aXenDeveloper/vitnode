@@ -19,6 +19,8 @@ import type { AdminStaffPermissionRef } from "@vitnode/api/lib/staff-permissions
 
 import { assertPluginManifest } from "@vitnode/api/lib/plugin-manifest";
 
+import type { EditorLinkProvider } from "@/lib/editor-previews";
+
 import type { ItemAutoFormComponentProps } from "../components/form/auto-form";
 import type { PluginRoutes } from "../routing/tree";
 import type { AdminNavItem as ResolvedAdminNavItem } from "../views/admin/layouts/sidebar/nav/nav-model";
@@ -379,6 +381,7 @@ export interface BuildPluginReturn<P extends string = string> {
      */
     nav?: AdminNavDeclaration[];
   };
+  linkProviders?: readonly EditorLinkProvider[];
   /** Content containers listed in the plugin's sidebar group. */
   containers?: ContentContainerFrontendRegistration[];
   /**

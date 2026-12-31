@@ -17,6 +17,8 @@ export interface EditorEmojiSection {
   label: string;
 }
 
+import type { EditorLinkProvider } from "@/lib/editor-previews";
+
 /** Where editor images may come from. */
 export interface EditorImagesConfig {
   /**
@@ -47,6 +49,9 @@ export interface VitNodeEditorConfig {
   emojis?: EditorEmojiSection[];
   /** Search GIPHY and insert GIFs. Off until it has an `apiKey`. */
   giphy?: EditorGiphyConfig;
+  /** Synchronous, trusted render-time resolvers. */
+  linkProviders?: readonly EditorLinkProvider[];
+  allowFrame?: (address: URL) => boolean;
   /** Where images inserted into an editor may come from. */
   images?: EditorImagesConfig;
 }
