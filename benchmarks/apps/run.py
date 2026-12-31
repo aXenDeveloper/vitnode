@@ -70,8 +70,6 @@ def structured_request(stack, task):
         "type": "object", "required": list(choices), "additionalProperties": False,
         "properties": {k: {"type": "string", "enum": v} for k, v in choices.items()},
     }
-    if len(choices) == 1:
-        request["format"] = next(iter(request["format"]["properties"].values()))
     # Each choice appears once. Group fields that share the same operator set.
     groups = {}
     for key, values in choices.items():
@@ -79,24 +77,9 @@ def structured_request(stack, task):
     fields = []
     for values, names in groups.items():
         qualifier = " (distinct)" if len(names) > 1 else ""
-        fields.append(",".join(names) + qualifier + ":" + "|".join(values))
-    request["prompt"] = "\n".join([BRIEFS[task], platform, *fields])
+        fields.append(",".join(names) + qualifier + ": " + " | ".join(values))
+    request["prompt"] = "\n".join([BRIEFS[task], platform + " — choose per field", *fields])
     return request
-
-
-def decode(stack, task, source):
-    selected = json.loads(source)
-    keys = options(stack, task, TASKS[task][0])
-    if len(keys) == 1:
-        selected = {next(iter(keys)): selected}
-    return compile_plan(stack, task, TASKS[task][0], selected)
-
-
-def frame(request):
-    """Use Qwen's user/assistant framing without a generic system message."""
-    return {**request, "raw": True,
-            "prompt": "<|im_start|>user\n" + request["prompt"] +
-                      "<|im_end|>\n<|im_start|>assistant\n"}
 
 
 def api(path, body=None):
@@ -152,16 +135,15 @@ def measure(task, stack, mode, digest):
     attempts = 3 if mode == "structured" else 1
     for attempt in range(1, attempts + 1):
         started = time.monotonic()
-        payload = frame(request) if mode == "structured" else request
-        result = api("generate", payload)
+        result = api("generate", request)
         elapsed = round(1000 * (time.monotonic() - started))
         source = result["response"]
-        archive = {"request": payload, "response": source, "counters": counts(result)}
+        archive = {"request": request, "response": source, "counters": counts(result)}
         filename = OUT / f"{task}-{stack}-{mode}-{attempt}.json"
         filename.write_text(json.dumps(archive, indent=2))
         try:
             if mode == "structured":
-                plan = decode(stack, task, source)
+                plan = compile_plan(stack, task, TASKS[task][0], json.loads(source))
                 print(json.dumps({"stack": stack, "choices": source}), flush=True)
                 archive["compiled"] = plan
                 filename.write_text(json.dumps(archive, indent=2))

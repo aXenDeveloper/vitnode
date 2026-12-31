@@ -23,8 +23,6 @@ Choose a round in the manual dispatch dialog. Each job makes three initial reque
 
 The correction prompt includes the original request, most recent response and the browser checkpoint that failed. It supplies no reference answer. Each attempt starts with a fresh database. Compare both first-pass and final results. Usage and duration include every attempt.
 
-For structured requests, the harness sets Ollama's `raw` option and supplies Qwen's user and assistant markers directly. This removes the generic system message from all three platforms. Inspect the exact transmitted prompt in the per-attempt artifact. A single operator list covers fields sharing the same choices. When a contract has exactly one field, the model returns the selected string and the harness restores the field name. This applies to VitNode's workflow selection here. Multi-field plans keep their action names.
-
 The schema constrains JSON decoding in Ollama. The prompt includes the available choices. It does not contain a selected plan. Artifacts include the compiled operations for inspection.
 
 | Stack | Executed in the trial |

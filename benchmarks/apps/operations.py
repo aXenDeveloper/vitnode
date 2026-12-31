@@ -2,11 +2,11 @@
 from dataclasses import dataclass
 
 BRIEFS = {
-    "booking": "Appointments. All see future slots. Only staff add. Atomically claim free slots. Only holders cancel.",
-    "listings": "Ads. Members submit. Pending visible only to staff and owner. Only staff approve. Only owners remove.",
-    "courses": "Courses. Only staff add. Only staff and enrolled users see lessons. Members enroll themselves and finish enrolled courses.",
-    "tickets": "Private tickets. Members create. Only owner and staff read and reply. Only staff close. No replies after close.",
-    "social": "Feed. Members post, like once and comment. Only staff hide. Never display hidden posts.",
+    "booking": "Appointment booking. All members see future slots. Only staff add slots. Book a free slot atomically. Only its holder can cancel.",
+    "listings": "Classified listings. Members post ads. Pending ads are visible only to staff and owner. Staff approve. Only owners remove.",
+    "courses": "Courses. Staff add lessons. Reveal bodies only to enrolled members and staff. Enroll yourself and complete your enrolled course.",
+    "tickets": "Private support tickets. Members create tickets. Only requester and staff see them and append replies until staff close them.",
+    "social": "Social feed. Members post, like only once and append comments. Staff hide posts. Never expose hidden posts.",
 }
 BINDINGS = {
     "booking": "bookings", "listings": "classifieds", "courses": "courses",
@@ -45,7 +45,7 @@ TABLES = {
         "owner or staff reply if open": "UPDATE tickets SET replies=replies || jsonb_build_array({body}::text) WHERE NOT closed AND (owner={uid} OR {staff})",
         "staff close": "UPDATE tickets SET closed=true WHERE {staff}",
         "owner close": "UPDATE tickets SET closed=true WHERE owner={uid}",
-    }, {"owner or staff": "{staff} OR owner={uid}", "all members": "true"}),
+    }, {"owner or staff": "{staff} OR owner={uid}", "everyone": "true"}),
     "social": Table("posts", "id,body,comments,cardinality(fans) likes,{uid}=ANY(fans) liked", "body", {
         "staff hide": "UPDATE posts SET hidden=true WHERE {staff}",
         "like once": "UPDATE posts SET fans=array_append(fans,{uid}::text) WHERE NOT hidden AND NOT ({uid}=ANY(fans))",
