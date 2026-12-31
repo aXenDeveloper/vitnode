@@ -183,6 +183,56 @@ Use `useQueryActions(url)` from the same module to supply your own translated co
 
 Check the result with two accounts. Create an item in the first, then try submitting its ID from the second. The server should reject the request and preserve the original title.
 
+### Use a single parent table
+
+Use `tableActions` for one ordered list with related rows. The plugin chooses the public columns, application rules and layout. The following example counts related rows visible to the current member and records a note on a private item.
+
+```ts
+import { memberActions } from "@vitnode/api/lib/member-actions";
+import { tableActions } from "@vitnode/api/lib/query-actions";
+import { sql } from "drizzle-orm";
+
+type Viewer = { id: number };
+
+export const routes = memberActions({
+  pluginId: "@acme/items",
+  path: "/mine",
+  actor: ({ user }): Viewer => ({ id: user.id }),
+  ...tableActions<Viewer>("items", ({ link, patch }) => {
+    const notes = link("notes", "item_id");
+
+    return {
+      where: u => sql`p.owner_id = ${u.id}`,
+      select: u => sql`p.title, p.closed,
+        ${notes.count(sql`author_id = ${u.id}`)} as mine`,
+      create: {
+        Add: [{ title: "text" }, () => true, u => ({ owner_id: u.id })],
+      },
+      change: {
+        Note: notes.append(
+          { body: "text" },
+          (_, row) => row.closed === false,
+          u => ({ author_id: u.id }),
+        ),
+        Close: patch(
+          (_, row) => row.closed === false,
+          () => sql`closed = true`,
+          () => sql`not closed`,
+        ),
+      },
+    };
+  }),
+});
+```
+
+With a standalone Hono host, call `bindTableActions(resolve)` once. The result accepts the same table name and definition callback. Use the same `actionView` or `useQueryActions` as above.
+
+- The query selects `p.id` and your explicit projection. Never repeat or alias another column to `id`. An optional `join` should return at most one row per parent. Use `where` to enforce visibility. The default limit is 20 and the maximum is 100, ordered by descending parent ID.
+- `link(table, foreignKey)` scopes queries to the parent. Call `count(filter)`, `exists(filter)` or `latest(column, limit, filter)`. Filters are optional SQL fragments over the child alias `c`. Index the foreign key and order columns. Use a numeric child ID for `latest`.
+- `patch(guard, set, when)` updates the visible parent. A child `append(fields, guard, extra)` locks the parent and supplies its foreign key. Pass a fourth argument `[set, when]` to update the parent conditionally and insert the child from the returned ID in one statement. If the condition fails, neither write persists.
+- `remove(guard, when)` must match exactly one child. `updateFirst(guard, orderColumn, set, when)` locks one qualifying child in ascending order. Choose a unique order per parent. Both operations require an explicit predicate over the child. Use PostgreSQL tables for these operations.
+- Keep SQL fragments in trusted server code. Use Drizzle placeholders for values. Perform actor and row checks in the guard, and supply time-sensitive predicates again in the SQL statement. The server rechecks changes inside the transaction. Test concurrent updates with two sessions.
+
 ## Check the result
 
 Set `limit` to 1 and create two items with the same title for one member and a third for another member. The first member should see two different IDs on successive pages. The second member should see only their own item. Try renaming an item from the other account and confirm that the response is 409 and the title stays unchanged.

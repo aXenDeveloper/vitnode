@@ -43,7 +43,8 @@ export default actionView('/api/bench', View)
 
 
 def project(stack, task, source):
-    if not isinstance(source, dict) or set(source) != set(files(stack)):
+    expected = files("lean" if stack == "compact" else stack)
+    if not isinstance(source, dict) or set(source) != set(expected):
         raise ValueError("Invalid file map")
     if any(not isinstance(s,str) or not s.strip() or len(s)>65536 for s in source.values()):
         raise ValueError("Invalid source")
