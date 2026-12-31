@@ -1,0 +1,90 @@
+---
+title: App spec
+description: Generate the content models, API and AdminCP screens of a plugin together from YAML or JSON.
+icon: FileCode
+---
+
+Use `vitnode generate --from app.yaml` to build several features in a [registered plugin](/docs/dev/plugins/create). The command uses the same content generator as [Generate a content type](/docs/content-engine/generate). You get one diff to review before any file changes.
+
+## Write the spec
+
+In a plugin named `classifieds` or `@acme/classifieds`, create `app.yaml`:
+
+```yaml
+version: 1
+name: classifieds
+entities:
+  listings:
+    singular: Listing
+    fields:
+      title: text
+      price: number
+      description: richText
+  sponsors:
+    singular: Sponsor
+    fields:
+      name: text
+      "website?": text
+      active: boolean
+```
+
+Each key under `entities` is the resource name. Use lower-case words separated with hyphens. The first required text field names the record. A trailing `?` makes a field optional. Use a single YAML document or an equivalent JSON object. The parser rejects aliases, duplicate keys and unknown settings.
+
+## Preview and apply
+
+Run both commands from the plugin folder. Review the first diff before running the second command:
+
+```bash
+vitnode generate --from app.yaml --dry-run
+vitnode generate --from app.yaml
+```
+
+The file path is relative to the working directory. To target a different plugin use `--project <package-name|path>`. The spec's `name` must match that plugin without its npm scope. It cannot redirect writes to a directory. Keep the spec under 256 KiB.
+
+Check that both resources appear under `src/content/` and `src/database/`. They share the admin module and navigation. If one file already exists, the whole plan stops. To add more resources later, use a spec containing just the new ones. Edit existing resources in their source files.
+
+## Enable member features
+
+The example above is private to AdminCP. With [public content generation](/docs/dev/cli/generate) available, replace the `listings` entry **before** generating the plugin to let members submit listings for staff review:
+
+```yaml
+name: classifieds
+entities:
+  listings:
+    fields:
+      title: text
+      price: number
+      description: richText
+    features:
+      publicApi: true
+      ownership: true
+      approval: true
+      comments: true
+      reactions: true
+      search: true
+      tests: true
+    pages: [list, details, create, edit]
+```
+
+| Key | Effect |
+| --- | --- |
+| `features.publication`, `features.publicApi` | Enable the publication workflow and public reads. Review the generated public field list before deploying. |
+| `features.ownership`, `features.publicWrite`, `features.approval` | Set the owner, enable member writes or require moderation. The create and edit pages also request the corresponding writes. |
+| `features.search`, `features.sort` | Use `search: true` for the title or a list of field names. Sorting takes a list, such as `sort: [title]`. |
+| `features.comments`, `features.reactions` | Add discussion or reactions. |
+| `features.tests` | Generate resource tests. |
+| `pages` | Choose from `list`, `details`, `create` and `edit`. |
+
+Use `images: file[]` for an optional staff-managed file list. Member forms cannot write files. A CLI that only supports administrative resources rejects unsupported options before writing.
+
+## Check the result
+
+Run `vitnode build` in the plugin. Run `vitnode db generate` in the app that owns the database, review the migration and apply it with `vitnode db migrate`. Generating the spec never changes your database.
+
+Open AdminCP and create a sponsor and a listing. For moderated listings, create a section and configure member access first. Submit a listing as a member and verify with a second account that it stays private until a moderator approves it.
+
+## Related
+
+- [Generator options](/docs/dev/cli/generate)
+- [Database commands](/docs/dev/cli/database)
+- [Approval rules](/docs/content-engine/approvals)

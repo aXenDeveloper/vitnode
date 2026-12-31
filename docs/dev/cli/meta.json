@@ -9,6 +9,7 @@
     "bundle-size",
     "plugins",
     "generate",
+    "app-spec",
     "doctor",
     "database",
     "ci",

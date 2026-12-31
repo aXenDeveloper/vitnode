@@ -557,3 +557,51 @@ describe("vitnode generate - staff permission diagnostics", () => {
     );
   });
 });
+
+describe("vitnode generate --from", () => {
+  const spec = `name: notes
+entities:
+  articles:
+    fields: { title: text, body: richText }
+  places:
+    fields: { name: text }
+`;
+
+  it("previews the complete plan, applies it once and refuses collisions", async () => {
+    write("app.yaml", spec);
+    const before = snapshot();
+    const dry = await generate("--from", "app.yaml", "--dry-run");
+    expect(dry.code).toBe(0);
+    expect(snapshot()).toEqual(before);
+
+    const result = await generate("--from", "app.yaml");
+    expect(result.code, result.errors).toBe(0);
+    const after = snapshot();
+    for (const entity of ["articles", "places"]) {
+      for (const dir of ["content", "database"]) {
+        const path = `src/${dir}/${entity}.ts`;
+        expect(after[path]).toBeDefined();
+        expect(dry.output).toContain(path);
+      }
+    }
+
+    expect((await generate("--from", "app.yaml")).code).toBe(2);
+    expect(snapshot()).toEqual(after);
+  });
+
+  it("does not commit the first entity when the last one collides", async () => {
+    write("app.yaml", spec);
+    write("src/database/places.ts", "export const keep = 1;\n");
+    const before = snapshot();
+    expect((await generate("--from", "app.yaml")).code).toBe(2);
+    expect(snapshot()).toEqual(before);
+  });
+
+  it("refuses a wrong plugin and ambiguous dry-run flags", async () => {
+    write("app.yaml", spec.replace("name: notes", "name: wrong"));
+    const before = snapshot();
+    expect((await generate("--from", "app.yaml")).code).toBe(2);
+    expect((await generate("--dry-run", "module", "oops")).code).toBe(2);
+    expect(snapshot()).toEqual(before);
+  });
+});
