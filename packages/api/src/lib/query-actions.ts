@@ -170,6 +170,7 @@ function mutation<User>(
   table: string,
   fields: ActionMap[string],
   extra?: Extra<User>,
+  parentKey?: string,
 ) {
   const target = identifier(table);
   const keys = Object.keys(fields);
@@ -183,13 +184,13 @@ function mutation<User>(
     const more = Object.keys(fixed);
     if (
       more.some(
-        key => key === "id" || key === "op" || Object.hasOwn(fields, key),
+        key => key === "id" || key === "op" || key === parentKey || Object.hasOwn(fields, key),
       )
     ) {
       throw new TypeError("Conflicting server column");
     }
     const columns = [...names, ...more.map(identifier)];
-    if (!columns.length) throw new TypeError("Expected at least one column");
+    if (!columns.length && !parentKey) throw new TypeError("Expected at least one column");
     const values = [
       ...keys.map(key => input[key]),
       ...more.map(key => fixed[key]),
@@ -254,4 +255,155 @@ export function update<User>(
       return sql`update ${entry.target} set ${csv(assignments)} where id = ${input.id} returning id`;
     },
   ];
+}
+
+type Guard<User> = (user: User, row: Row) => boolean;
+type Fragment<User> = (user: User) => SQL;
+type Change<User> = Command<User, [Row]>;
+type Assignment<User> = readonly [Fragment<User>, Fragment<User>];
+
+function bound(value: number) {
+  if (!Number.isInteger(value) || value < 1 || value > 100)
+    throw new RangeError("Expected a limit between 1 and 100");
+
+  return value;
+}
+
+function tableTools<User>(name: string) {
+  const parent = identifier(name);
+  const modify = (
+    user: User,
+    id: number,
+    set: Fragment<User>,
+    when?: Fragment<User>,
+  ) => sql`update ${parent} set ${statement(set(user))}
+    where id = ${id} ${when ? sql`and (${statement(when(user))})` : sql.empty()}
+    returning id`;
+
+  return {
+    patch(allow: Guard<User>, set: Fragment<User>, when?: Fragment<User>): Change<User> {
+      return [
+        {},
+        allow,
+        (user, input) => input.id ? modify(user, input.id, set, when) : false,
+      ];
+    },
+    link(table: string, key: string) {
+      const child = identifier(table);
+      const fk = identifier(key);
+      if (key === "id" || key === "op") throw new TypeError("Invalid relation key");
+      const source = (filter?: SQL) => sql`from ${child} as c where c.${fk} = p.id
+        ${filter === undefined ? sql.empty() : sql`and (${statement(filter)})`}`;
+
+      return {
+        count: (filter?: SQL) => sql`(select count(*)::int ${source(filter)})`,
+        exists: (filter?: SQL) => sql`exists(select 1 ${source(filter)})`,
+        latest: (column: string, limit: number, filter?: SQL) =>
+          sql`array(select c.${identifier(column)} ${source(filter)} order by c.id desc limit ${bound(limit)})`,
+        append(
+          fields: ActionMap[string],
+          allow: Guard<User>,
+          extra?: Extra<User>,
+          updateParent?: Assignment<User>,
+        ): Change<User> {
+          if (Object.hasOwn(fields, key))
+            throw new TypeError("Parent key is server-owned");
+          const build = mutation<User>(table, fields, extra, key);
+
+          return [
+            fields,
+            allow,
+            (user, input) => {
+              if (!input.id) return false;
+              const data = build(user, input);
+              if (!data) return false;
+              const scope = updateParent
+                ? modify(user, input.id, updateParent[0], updateParent[1])
+                : sql`select id from ${parent} where id = ${input.id} for update`;
+              const columns = sql.join([fk, ...data.columns], sql`, `);
+              const values = csv([sql`id`, ...data.values]);
+
+              return sql`with target_parent as (${scope})
+                insert into ${child} (${columns}) select ${values} from target_parent returning ${fk}`;
+            },
+          ];
+        },
+        remove(allow: Guard<User>, when: Fragment<User>): Change<User> {
+          return [
+            {},
+            allow,
+            (user, input) => input.id
+              ? sql`delete from ${child} where ${fk} = ${input.id} and (${statement(when(user))}) returning ${fk}`
+              : false,
+          ];
+        },
+        updateFirst(
+          allow: Guard<User>,
+          orderBy: string,
+          set: Fragment<User>,
+          when: Fragment<User>,
+        ): Change<User> {
+          const order = identifier(orderBy);
+
+          return [
+            {},
+            allow,
+            (user, input) => input.id
+              ? sql`update ${child} set ${statement(set(user))}
+                  where (tableoid, ctid) in (
+                    select tableoid, ctid from ${child}
+                    where ${fk} = ${input.id} and (${statement(when(user))})
+                    order by ${order} limit 1 for update
+                  ) returning ${fk}`
+              : false,
+          ];
+        },
+      };
+    },
+  };
+}
+
+interface TableOptions<User> {
+  select: Fragment<User>;
+  join?: Fragment<User>;
+  where?: Fragment<User>;
+  limit?: number;
+  create?: Record<string, readonly [
+    fields: ActionMap[string],
+    allow: (user: User) => boolean,
+    extra?: Extra<User>,
+  ]>;
+  change?: QueryActions<User>["change"];
+}
+
+type DefineTable<User> = (tools: ReturnType<typeof tableTools<User>>) => TableOptions<User>;
+
+/** Project public columns and bind commands to the same parent table. */
+export function tableActions<User>(
+  name: string,
+  define: DefineTable<User>,
+): QueryActions<User> {
+  const table = identifier(name);
+  const { select, join, where, limit = 20, create = {}, change } = define(tableTools<User>(name));
+  const size = bound(limit);
+
+  return {
+    list: user => sql`select p.id, ${statement(select(user))} from ${table} as p
+      ${join ? statement(join(user)) : sql.empty()}
+      ${where ? sql`where (${statement(where(user))})` : sql.empty()}
+      order by p.id desc limit ${size}`,
+    create: Object.fromEntries(
+      Object.entries(create).map(([key, args]) => [key, insert<User>(name, ...args)]),
+    ),
+    change,
+  };
+}
+
+export function bindTableActions<User>(
+  resolve: Parameters<typeof bindActions<User>>[0],
+) {
+  const actions = bindActions(resolve);
+
+  return (name: string, define: DefineTable<User>) =>
+    actions(tableActions(name, define));
 }

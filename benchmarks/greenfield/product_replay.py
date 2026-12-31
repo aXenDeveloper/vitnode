@@ -33,6 +33,9 @@ FAST = SCOPE + """import {bindActions} from '@vitnode/api/lib/query-actions'
 export {insert, update} from '@vitnode/api/lib/query-actions'
 export const actions = bindActions(actor)
 """
+COMPACT = SCOPE + """import {bindTableActions} from '@vitnode/api/lib/query-actions'
+export const table = bindTableActions(actor)
+"""
 BINDING = """import {actionView} from '@vitnode/core/hooks/use-records'
 import View from './view.jsx'
 export default actionView('/api/bench', View)
@@ -45,8 +48,9 @@ def project(stack, task, source):
     if any(not isinstance(s,str) or not s.strip() or len(s)>65536 for s in source.values()):
         raise ValueError("Invalid source")
     shell = (NEXT if stack=="next" else START).copy()
-    shell["host.js"] = FAST if stack in ("fast","lean") else VIT if stack=="vit" else HOST[stack]
-    if stack in ("fast","lean"):
+    hosts = {**HOST, "compact": COMPACT, "lean": FAST, "fast": FAST, "vit": VIT}
+    shell["host.js"] = hosts[stack]
+    if stack in ("fast","lean","compact"):
         shell["page.jsx"] = BINDING
     table, columns, values = SEEDS[task]
     shell["benchmark-seed.sql"] = (
@@ -75,7 +79,10 @@ def check_usage(row, usage):
 def run(task, stack, folder, mode):
     import tiktoken
 
-    if task not in SPEC["tasks"] or stack not in SPEC["stacks"] or mode not in ("metered","independent"):
+    available = set(SPEC["stacks"])
+    if mode=="independent":
+        available.add("compact")
+    if task not in SPEC["tasks"] or stack not in available or mode not in ("metered","independent"):
         raise ValueError("Unknown variant")
     raw = (folder/"app.json").read_bytes()
     row = dict(task=task,stack=stack,mode=mode,passed=False,verified_rows=0,
@@ -101,7 +108,7 @@ def run(task, stack, folder, mode):
         enc = tiktoken.get_encoding("o200k_base")
         row["source_tokens"] = {k:len(enc.encode_ordinary(v)) for k,v in submitted.items()}
         started = time.monotonic()
-        passed,error = exercise(task,"vit" if stack in ("fast","lean") else stack,app,
+        passed,error = exercise(task,"vit" if stack in ("fast","lean","compact") else stack,app,
                                 browser_spec=ROOT/"product.spec.mjs.in",verify=verify,browser_timeout=140)
         row["test_ms"] = round((time.monotonic()-started)*1000)
         row["passed"] = passed and row["verified_rows"]==1000000
@@ -131,6 +138,10 @@ if __name__=="__main__":
     stack,mode,folder=sys.argv[1:]
     root=Path(folder)
     results=[]
+    if mode=="independent" and (root/stack/"brief.txt").is_file():
+        import tiktoken
+        brief = (root/stack/"brief.txt").read_text()
+        print("BRIEF_TOKENS="+str(len(tiktoken.get_encoding("o200k_base").encode_ordinary(brief))),flush=True)
     for task in SPEC["tasks"]:
         path = root/f"raw-{task}-{stack}" if mode=="metered" else root/stack/task
         results.append(run(task,stack,path,mode))

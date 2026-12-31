@@ -1,0 +1,54 @@
+name: Table action benchmark
+on:
+  pull_request:
+    types: [synchronize]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: |
+          npx --yes oxfmt@0.83.0 packages/api/src/lib/query-actions{,.test}.ts
+          python - <<'PY'
+          from pathlib import Path
+          import json
+          for p in Path("packages/api/src/lib").glob("query-actions*.ts"):
+              print("FORMATTED="+json.dumps([str(p),p.read_text()]))
+          PY
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        batch: [initial, repeat]
+        stack: [compact, lean, tan, next]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ matrix.batch == 'initial' && '55fbfae6de4b44ea3081d07eecaa422f0fe9e765' || '3242fbcb3318574b95aa57ce4a79635baa4e01f2' }}
+          path: experiments
+          sparse-checkout: outputs
+          persist-credentials: false
+      - name: Build runtime
+        run: |
+          bash benchmarks/greenfield/build-records.sh
+          python3 -m pip install tiktoken==0.12.0
+      - name: Run four isolated projects
+        run: python3 benchmarks/greenfield/product_replay.py ${{ matrix.stack }} independent experiments/outputs
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ matrix.batch }}-${{ matrix.stack }}
+          path: greenfield-results/
+          retention-days: 30
