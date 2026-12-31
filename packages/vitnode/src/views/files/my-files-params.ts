@@ -1,6 +1,8 @@
 import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/table/url-state";
 import { readFirstValue, readPageSize } from "@/lib/table-params";
 
+export const MY_FILES_IDENTITY_ROOT = ["files", "user"] as const;
+
 /** The columns the list route will sort by. Anything else is ignored. */
 export const MY_FILES_ORDER_BY = ["createdAt", "name", "size"] as const;
 export type MyFilesOrderBy = (typeof MY_FILES_ORDER_BY)[number];
