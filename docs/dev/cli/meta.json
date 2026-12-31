@@ -8,6 +8,7 @@
     "build",
     "bundle-size",
     "plugins",
+    "feature-context",
     "generate",
     "doctor",
     "database",

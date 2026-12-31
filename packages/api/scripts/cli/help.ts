@@ -40,6 +40,7 @@ export const describeCommand = (name: PublicCommandName): string =>
 
 const EXAMPLES = [
   "vitnode dev",
+  'vitnode context --feature "classified ads"',
   "vitnode build --analyze",
   "vitnode g route notes/list --dry-run",
   "vitnode doctor",

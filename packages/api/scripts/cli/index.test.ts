@@ -48,6 +48,7 @@ describe("vitnode", () => {
 
       Examples
         vitnode dev
+        vitnode context --feature "classified ads"
         vitnode build --analyze
         vitnode g route notes/list --dry-run
         vitnode doctor

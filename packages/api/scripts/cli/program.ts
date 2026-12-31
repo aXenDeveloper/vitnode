@@ -101,6 +101,8 @@ export const createProgram = (hooks: ProgramHooks): Command => {
       run(async () => (await import("./commands/start")).runStartCommand),
     );
 
+  registerFeatureContext(program, run);
+
   const plugin = program
     .command("plugin")
     .description("List and validate plugins")
@@ -305,6 +307,29 @@ const registerI18nCommands = (program: Command, run: Run) => {
         ),
       ),
   );
+};
+
+/** Keep ordinary project context intact when the CLI provides it. */
+const registerFeatureContext = (program: Command, run: Run) => {
+  const project = program.commands.find(command => command.name() === "context");
+  const action = run(
+    async () => (await import("./commands/context-feature")).runFeatureCommand,
+  );
+  const context =
+    project ??
+    outputOptions(program.command("context"))
+      .description("Find VitNode capabilities for a feature")
+      .option("--json", "print one JSON object on stdout")
+      .action(action);
+
+  context.option(
+    "--feature [description]",
+    "suggest APIs, UI and plugins to reuse",
+  );
+  // Commander emits the option before dispatching this invocation's action.
+  project?.on("option:feature", () => {
+    project.action(action);
+  });
 };
 
 const registerLegacyCommands = (program: Command, run: Run) => {
