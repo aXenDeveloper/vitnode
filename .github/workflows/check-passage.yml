@@ -6,17 +6,13 @@ permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - name: Review formatting
-        run: |
-          bunx oxfmt --write plugins/forum/src/protected/contract.ts plugins/forum/src/database/passages.ts plugins/forum/src/api/modules/forum/lib/passage-access.ts plugins/forum/src/api/modules/forum/routes/passage.route.ts plugins/forum/src/pages/passage-composer.tsx plugins/forum/src/pages/topic-passage.tsx plugins/forum/src/api/modules/forum/forum.module.ts plugins/forum/src/pages/topic-composer.tsx plugins/forum/src/pages/topic-new-page.tsx plugins/forum/src/pages/topic-page.tsx scripts/demo/forum/conversations.ts scripts/demo/forum/index.ts plugins/forum/src/api/polls/personal-data.ts plugins/forum/src/api/modules/forum/lib/passage-access.test.ts plugins/forum/src/api/modules/forum/routes/passage.route.test.ts
-          git diff -U1
       - name: Render components on local synthetic inputs
         run: |
           cd apps/demo
@@ -24,7 +20,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/browser" playwright@1.58.2 --ignore-scripts --no-audit --no-fund
           "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install chromium --only-shell
           cp capture.mjs "$RUNNER_TEMP/browser/"
-          node node_modules/vite/bin/vite.js --config checks.ts --host 127.0.0.1 --port 4919 &
+          bunx vite --config checks.ts --host 127.0.0.1 --port 4919 &
           server=$!
           trap 'kill "$server" || true' EXIT
           for i in $(seq 1 50); do
