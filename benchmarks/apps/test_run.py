@@ -1,7 +1,6 @@
-import json
 import unittest
 
-from run import STACKS, TASKS, counts, request_for, structured_request, summarize, correction_request, frame, decode
+from run import STACKS, TASKS, counts, request_for, structured_request, summarize, correction_request
 from operations import BRIEFS, compile_plan
 
 
@@ -26,16 +25,11 @@ class TrialTest(unittest.TestCase):
             for stack in STACKS:
                 request = structured_request(stack, task)
                 self.assertEqual(request["prompt"].splitlines()[0], brief)
-                schema = request["format"]
-                fields = schema["properties"] if schema["type"] == "object" else {"workflow": schema}
+                fields = request["format"]["properties"]
                 options = {k: v["enum"][0] for k, v in fields.items()}
                 plan = compile_plan(stack, task, TASKS[task][0], options)
                 expected = {"workflow"} if stack == "vit" else {"list", *TASKS[task][0]}
                 self.assertEqual(set(plan), expected)
-                encoded = next(iter(options.values())) if len(options) == 1 else options
-                self.assertEqual(decode(stack, task, json.dumps(encoded)), plan)
-                with self.assertRaises(ValueError):
-                    decode(stack, task, '"unknown"')
                 with self.assertRaises(ValueError):
                     compile_plan(stack, task, TASKS[task][0], {})
                 with self.assertRaises(ValueError):
@@ -54,13 +48,3 @@ class TrialTest(unittest.TestCase):
         self.assertEqual(row["total"], 210)
         self.assertEqual(row["generation_ms"] + row["ms"], 20)
         self.assertFalse(row["attempts"][0]["pass"])
-
-    def test_archive_contains_all_user_text_and_role_markers(self):
-        for stack in STACKS:
-            request = structured_request(stack, "tickets")
-            for candidate in (request, correction_request(request, "a prior plan", "read")):
-                payload = frame(candidate)
-                self.assertTrue(payload["raw"])
-                self.assertIn(candidate["prompt"], payload["prompt"])
-                self.assertEqual(payload["prompt"].count("<|im_start|>"), 2)
-                self.assertTrue(payload["prompt"].endswith("<|im_start|>assistant\n"))
