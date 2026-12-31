@@ -43,7 +43,7 @@ const Visibility = ({ improved }: Scenario) => {
         <>
           <Label htmlFor={id}>Forum visibility</Label>
           <select
-            className="bg-background text-foreground min-h-11 rounded-md border border-border px-3 text-base"
+            className="bg-background text-foreground border-border min-h-11 rounded-md border px-3 text-base"
             id={id}
             value={value}
             onChange={event => setValue(event.target.value)}

@@ -16,7 +16,7 @@ const Settings = ({ improved }: Scenario) => {
     <div className="flex flex-wrap items-center justify-between gap-2">
       <Label htmlFor={id}>Days without a reply</Label>
       <select
-        className="bg-background text-foreground min-h-11 rounded-md border border-border px-3 text-base"
+        className="bg-background text-foreground border-border min-h-11 rounded-md border px-3 text-base"
         id={id}
         value={days}
         onChange={event => setDays(event.target.value)}
@@ -47,7 +47,9 @@ const Settings = ({ improved }: Scenario) => {
           onCheckedChange={setApproval}
         />
       </Label>
-      {improved && <strong className="border-t border-border pt-4">Member profiles</strong>}
+      {improved && (
+        <strong className="border-border border-t pt-4">Member profiles</strong>
+      )}
       <Label className="min-h-11 justify-between" htmlFor={id + "count"}>
         Count posts on profiles
         <Switch id={id + "count"} checked={count} onCheckedChange={setCount} />

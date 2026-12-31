@@ -16,14 +16,18 @@ const Plans = ({ improved }: Scenario) => {
   const [choice, setChoice] = useState("");
   return (
     <>
-      <div className={improved ? "divide-y divide-border" : "grid gap-3 sm:grid-cols-3"}>
+      <div
+        className={
+          improved ? "divide-border divide-y" : "grid gap-3 sm:grid-cols-3"
+        }
+      >
         {plans.map(({ name, seats, price }) => (
           <div
             key={name}
             className={
               improved
                 ? "flex flex-wrap items-center gap-2 py-3"
-                : "flex flex-col items-start gap-3 rounded-lg border border-border p-3"
+                : "border-border flex flex-col items-start gap-3 rounded-lg border p-3"
             }
           >
             <strong className="min-w-16 flex-1">{name}</strong>

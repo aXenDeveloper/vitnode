@@ -20,7 +20,7 @@ const Queue = ({ improved }: Scenario) => {
       {!improved && (
         <div className="grid grid-cols-3 gap-2">
           {["147 members", "38 topics", "904 replies"].map(stat => (
-            <span key={stat} className="rounded-lg border border-border p-3">
+            <span key={stat} className="border-border rounded-lg border p-3">
               {stat}
             </span>
           ))}
@@ -48,7 +48,7 @@ const Queue = ({ improved }: Scenario) => {
             </Button>
           </div>
           {expanded && (
-            <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border p-3">
+            <div className="border-border flex flex-wrap items-center gap-3 rounded-lg border p-3">
               <span>Member since May · 12 replies</span>
               {!improved && approve}
             </div>
