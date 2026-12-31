@@ -70,7 +70,7 @@ export const FeedbackControls = ({
         >
           {[1, 2, 3, 4, 5].map(value => (
             <button
-              aria-label={t.ratingTitle + " " + value + "/5"}
+              aria-label={`${t.ratingTitle} ${value}/5`}
               aria-pressed={rating === value}
               className={choice}
               disabled={!canRespond || busy}
