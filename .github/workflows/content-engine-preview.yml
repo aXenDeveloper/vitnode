@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{"stage":6,"sha":"15cafcae5ce715434450967da0f3aa71bc8277d4","example":"extensions"}]
+        include: [{"stage":1,"sha":"9f3d676946bdf60c4c93b16ab67f3d561c45ba52","example":"reading"},{"stage":2,"sha":"d819aa94371f3577902a5b3c7b9b268b03ad195c","example":"content-references"},{"stage":5,"sha":"e3df0c60540935e6ee30d621e5726114f7912b55","example":"workflow"}]
     name: Stage ${{ matrix.stage }}
     steps:
       - uses: actions/checkout@v7
