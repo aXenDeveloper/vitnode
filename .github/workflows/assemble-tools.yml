@@ -22,9 +22,11 @@ jobs:
       - name: Verify the upstream hook change
         run: |
           cd packages/vitnode
+          sed -i 's/FormEvent/SyntheticEvent/g' src/hooks/use-json-resource.ts
           ./node_modules/.bin/oxlint --type-aware --fix src/hooks/use-json-resource.ts src/hooks/use-json-resource.test.tsx
           ../../node_modules/.bin/oxfmt --write src/hooks/use-json-resource.ts src/hooks/use-json-resource.test.tsx
           bunx vitest run src/hooks/use-json-resource.test.tsx
+          bun run typecheck
           cd ../..
           git diff --stat
           node --input-type=module <<'JS'
