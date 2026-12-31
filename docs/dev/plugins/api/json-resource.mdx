@@ -98,3 +98,96 @@ Pass `routes` to your plugin's [module](/docs/dev/plugins/api/modules). The GET 
 ### Check the client
 
 Call `useJsonResource(url, contract)` with the mounted endpoint URL. TypeScript infers `data` from `contract.output` and the payload of `write` from `contract.input`. The client checks input before sending it. The server validates the original payload independently. Check the URL with two member accounts. Each account should see only its rows. A write to another member's row should return 409 and leave that row unchanged.
+
+## Small collections with private state
+
+Use `recordContract` and `memberRecords` when each command creates, updates or deletes one small JSON document. The plugin decides which fields are public, who may act and what a command changes. No screens, workflow names or business decisions come with these helpers.
+
+### Write the three source modules
+
+Keep the public declaration in `fields.js`. The first object describes the public part of a row. The second maps command labels to form inputs.
+
+```js
+export default [{ label: "text" }, { Rename: { label: "text" } }]
+```
+
+Fields support nonempty `text`, positive `int`, nonnegative `count`, boolean `flag` and UTC `instant`. A public field may also be a `strings` array. Use a trailing `?` for an optional public field. Omit a missing value instead of returning null. The transport owns `id`, `op` and `allowed`.
+
+Keep the projection and commands in `rules.js` on the server. In this example the table already contains records with a private owner and a public label.
+
+```js
+const owns = (user, row) => user.id === row.owner
+
+export default {
+  view: (user, row) => owns(user, row) && { label: row.label },
+  change: {
+    Rename: [owns, (_, row, fields) => ({ label: fields.label })],
+  },
+}
+```
+
+- `view(user, state)` returns a public object or `false` to hide the row. The output schema strips fields outside the public declaration. Explicitly omit any conditional fields the caller cannot see.
+- Each command has exactly one handler. In `create` supply a guard receiving the user and a function receiving the user and validated fields. Return a new private state object or reject with `false`.
+- In `change` the guard receives the user and the latest stored state. The second function also receives the validated fields. Return a shallow patch, `null` to delete, or `false` to reject. The optional `key(state)` returns an immutable unique string. Use synchronous, side-effect-free callbacks. A concurrent write can still reject the patch.
+- The API rechecks visibility and authorization independently of the controls. Conflicts return 409. Reload and review the current row before retrying.
+
+Supply all markup in `view.jsx`. The framework waits for validated data before mounting your component. The component decides where to place controls and how to display the data.
+
+```jsx
+export default function Items({ rows, error, action }) {
+  return (
+    <section>
+      {error}
+      {rows.map(row => (
+        <div key={row.id}>
+          <span>{row.label}</span>
+          {action("Rename", row)}
+        </div>
+      ))}
+    </section>
+  )
+}
+```
+
+`controls()` returns all permitted create forms. `controls(row)` returns the permitted row forms. Use `action(name, row)` for a single control. For custom labels, translated errors or a different design, use `useRecords(url, contract)` directly and submit with `write`.
+
+### Connect the host
+
+Run the following in a build script in a new module directory containing the three files. It writes four files and refuses to overwrite an existing one. Review the SQL before including it in your migrations.
+
+```js
+import { recordBindings } from "@vitnode/api/lib/record-bindings"
+import { writeFileSync } from "node:fs"
+
+const files = recordBindings("example_items", "/api/items")
+for (const [path, content] of Object.entries(files)) {
+  writeFileSync(path, content, { flag: "wx" })
+}
+```
+
+- `schema.sql` creates a PostgreSQL table with a serial id, JSONB value, unique optional key and version number.
+- `contract.js` derives strict command inputs and a public result schema with Zod.
+- `api.js` imports the private rules, contract and the host's `records` function.
+- `page.jsx` connects the public contract and the supplied React component. It does not import server rules or database code.
+
+In a VitNode plugin, export the following function from the server-only `host.js`. Register the default export of `api.js` as routes in your module and mount the page in your router. Adjust the plugin id, mount path and client URL for your host.
+
+```js
+import { memberRecords } from "@vitnode/api/lib/member-records"
+
+export const records = (contract, rules) => memberRecords({
+  ...rules,
+  contract,
+  pluginId: "@example/items",
+  path: "/items",
+  actor: ({ user }) => ({ id: user.id }),
+})
+```
+
+For scoped moderator grants, resolve permissions in `actor` using the request's `can` function. A standalone Hono host can instead export `bindRecords(resolve)` from `@vitnode/api/lib/record-store`. Resolve a trusted `{ user, db }` or `null` for every request. That host owns authentication, CSRF defenses and rate limits.
+
+### Storage limits
+
+Use a dedicated table for each small collection. Reads load up to 500 records before applying the projection. Inserts take a short table lock in a PostgreSQL transaction at the default read committed isolation level. When 500 records exist, another insert returns 409. External imports must respect that limit. Updates and deletes check the stored version. A losing writer cannot silently overwrite a newer value.
+
+Keep the size of each document bounded. For large collections, unbounded history, indexed search or operations that span multiple rows, use explicit relational tables and queries. The record helper provides neither multi-row transactions for plugin callbacks nor pagination.

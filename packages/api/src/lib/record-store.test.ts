@@ -71,7 +71,9 @@ describe("record commands", () => {
     execute.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
     expect((await post({ op: "insert", label: "a" })).status).toBe(409);
     const dialect = new PgDialect();
-    const [lock, insert] = execute.mock.calls.map(([q]) => dialect.sqlToQuery(q));
+    const [lock, insert] = execute.mock.calls.map(([q]) =>
+      dialect.sqlToQuery(q),
+    );
     expect(lock?.sql).toContain('lock table "test_items"');
     expect(insert?.sql).toContain("< 500");
     expect(insert?.sql).toContain("::text::jsonb");

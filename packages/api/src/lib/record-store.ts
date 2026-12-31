@@ -139,7 +139,9 @@ export function recordOperations<
         // A separate statement after the lock takes a fresh READ COMMITTED
         // snapshot. Concurrent creates cannot both claim the last free slot.
         return db.transaction(async tx => {
-          await tx.execute(sql`lock table ${table} in share row exclusive mode`);
+          await tx.execute(
+            sql`lock table ${table} in share row exclusive mode`,
+          );
           const inserted = await execute(
             tx,
             sql`

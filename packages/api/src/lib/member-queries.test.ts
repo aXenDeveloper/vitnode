@@ -8,6 +8,7 @@ import { z } from "zod";
 import { createTestCache } from "@/tests/cache";
 import { grantStaffPermissions } from "@/tests/staff-permissions";
 
+import { emptyLegalSnapshot, rememberLegalSnapshot } from "./legal.server";
 import { memberQueries } from "./member-queries";
 import { memberRecords } from "./member-records";
 import { recordContract } from "./record-contract";
@@ -29,9 +30,8 @@ it("resolves the signed-in member, grants and database on each request", async (
       execute,
       select: () => ({
         from: () => ({
-          where: () => ({
-            limit: vi.fn().mockResolvedValue([]),
-          }),
+          where: () =>
+            Object.assign([], { limit: vi.fn().mockResolvedValue([]) }),
         }),
       }),
     };
@@ -73,10 +73,25 @@ it("resolves the signed-in member, grants and database on each request", async (
 
 it("keeps the native record projection and commands scoped to the current member", async () => {
   const app = new OpenAPIHono();
-  const execute = vi.fn().mockResolvedValue([{ id: 4, version: 1, value: { owner: 1, label: "a" } }]);
+  const execute = vi
+    .fn()
+    .mockResolvedValue([
+      { id: 4, version: 1, value: { owner: 1, label: "a" } },
+    ]);
   app.use("*", async (c, next) => {
     const id = Number(c.req.header("x-test-member"));
-    c.set("db", { execute } as unknown as Context["var"]["db"]);
+    c.set("cache", createTestCache());
+    rememberLegalSnapshot(c, emptyLegalSnapshot());
+    const db = {
+      execute,
+      select: () => ({
+        from: () => ({
+          where: () =>
+            Object.assign([], { limit: vi.fn().mockResolvedValue([]) }),
+        }),
+      }),
+    };
+    c.set("db", db as unknown as Context["var"]["db"]);
     c.set("user", id ? ({ id, roleId: 1 } as Context["var"]["user"]) : null);
     await next();
   });
@@ -92,14 +107,18 @@ it("keeps the native record projection and commands scoped to the current member
   for (const route of routes) app.openapi(route.route, route.handler);
   expect((await app.request("/records")).status).toBe(401);
   expect(execute).not.toHaveBeenCalled();
-  const authorized = await app.request("/records", { headers: { "x-test-member": "1" } });
+  const authorized = await app.request("/records", {
+    headers: { "x-test-member": "1" },
+  });
   expect(authorized.headers.get("cache-control")).toContain("no-store");
   expect(await authorized.json()).toEqual({
     allowed: [],
     rows: [{ id: 4, label: "a", allowed: ["Drop"] }],
   });
   const other = { "x-test-member": "2", "content-type": "application/json" };
-  expect(await (await app.request("/records", { headers: other })).json()).toEqual({ allowed: [], rows: [] });
+  expect(
+    await (await app.request("/records", { headers: other })).json(),
+  ).toEqual({ allowed: [], rows: [] });
   const res = await app.request("/records", {
     method: "POST",
     headers: other,

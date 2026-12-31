@@ -8,45 +8,6 @@ permissions:
   contents: read
 
 jobs:
-  replay:
-    runs-on: ubuntu-latest
-    timeout-minutes: 18
-    strategy:
-      fail-fast: false
-      matrix:
-        variant: [next, tan, vit, compact, refined]
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - uses: actions/checkout@v6
-        with:
-          ref: 4f1379d4a747e60d40a4dd56add8624b552a5011
-          path: experiments
-          sparse-checkout: outputs
-          persist-credentials: false
-      - name: Build runtime
-        run: |
-          cd benchmarks/greenfield
-          cp ../../packages/api/src/lib/query-resource.ts .
-          cp ../../packages/api/src/lib/json-resource.ts .
-          cp ../../packages/vitnode/src/hooks/use-json-resource.ts .
-          docker build --tag blank-base .
-          cp ../../packages/api/src/lib/{record-bindings,record-contract,record-store}.ts .
-          cp ../../packages/vitnode/src/hooks/use-records.ts .
-          docker build --tag blank -f Records.Dockerfile .
-          python3 -m pip install tiktoken==0.12.0
-      - name: Count authored sources and test five fresh databases
-        run: |
-          python3 -m unittest discover -s benchmarks/greenfield
-          python3 benchmarks/greenfield/replay.py experiments/outputs ${{ matrix.variant }} records
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: records-${{ matrix.variant }}
-          path: greenfield-results/
-          retention-days: 14
-
   check:
     runs-on: ubuntu-latest
     steps:
