@@ -134,6 +134,16 @@ The history of these tables is in `core_audit_logs`. Warned users' rows cascade 
 | `core_moderation_role_sanctions` | Sanctions on a role, with the same keys. Deleted with the role; the activity log keeps the trace |
 
 
+## Choose a review tool
+
+Start with **Related accounts** to check for a shared browser or registration network. Use **Check IPs** when the network details matter. A shared connection may be a school or a household. Record the explanation in the account review without copying full addresses into notes.
+
+| Task | Required warning permissions |
+| --- | --- |
+| Review account pairs | `can_view`, `can_review_accounts` |
+| Inspect masked addresses | `can_view`, `can_inspect_ips` |
+| Reveal full addresses | `can_view`, `can_inspect_ips`, `can_reveal_ips` |
+
 ## Review a member's IP addresses
 
 Open Warnings in ModCP, select a member and choose **Check IPs**.
