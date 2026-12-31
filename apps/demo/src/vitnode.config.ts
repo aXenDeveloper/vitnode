@@ -8,7 +8,7 @@ import { LogoVitNodeBrand } from '@vitnode/core/components/logo-vitnode'
 import { buildConfig } from '@vitnode/core/vitnode.config'
 import { forumPlugin } from '@vitnode/forum/config'
 
-import { articleTools } from './examples/article-tools'
+import { articleTools } from './article-tools'
 
 export const vitNodeConfig = buildConfig({
   contentExtensions: [articleTools],

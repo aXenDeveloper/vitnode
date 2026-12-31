@@ -1,9 +1,7 @@
 import React from 'react'
-import {
-  buildContentExtensions,
-  ContentExtensionOutlet,
-} from '../../../../packages/vitnode/src/tanstack/content/extension-registry'
-import { articleTools } from './article-tools'
+import { ContentExtensionOutlet } from '../../../../packages/vitnode/src/tanstack/content/extension-outlet'
+import { buildContentExtensions } from '../../../../packages/vitnode/src/tanstack/content/extension-registry'
+import { articleTools } from '../article-tools'
 
 const registry = buildContentExtensions([
   { pluginId: 'demo', contentExtensions: [articleTools] },

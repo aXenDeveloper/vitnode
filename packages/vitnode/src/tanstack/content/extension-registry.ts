@@ -1,6 +1,5 @@
 import type { ContentId } from "@vitnode/api/content/ids";
-
-import React from "react";
+import type React from "react";
 
 export type ContentSlotName =
   | "beforeContent"
@@ -85,26 +84,3 @@ export const buildContentExtensions = (sources: readonly Source[]) => {
 export type ContentExtensionRegistry = ReturnType<
   typeof buildContentExtensions
 >;
-
-export const ContentExtensionOutlet = ({
-  registry,
-  ...context
-}: ContentSlotContext & {
-  registry: ContentExtensionRegistry;
-}) => (
-  <>
-    {registry(context.contentTypeId, context.slot).map(({ Component, key }) => (
-      <React.Suspense
-        fallback={null}
-        key={JSON.stringify([
-          key,
-          context.contentTypeId,
-          context.itemId,
-          context.slot,
-        ])}
-      >
-        <Component {...context} />
-      </React.Suspense>
-    ))}
-  </>
-);

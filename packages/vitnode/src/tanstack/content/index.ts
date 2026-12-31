@@ -63,8 +63,8 @@ export {
 export {
   buildContentExtensions,
   defineContentExtension,
-  ContentExtensionOutlet,
 } from "./extension-registry";
+export { ContentExtensionOutlet } from "./extension-outlet";
 export type {
   ContentExtension,
   ContentExtensionRegistry,
