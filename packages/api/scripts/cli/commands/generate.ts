@@ -6,7 +6,7 @@ import type { GeneratorProject } from "../generate/project";
 import type { HttpMethod, ParamType } from "../generate/templates";
 import type { Ui } from "../ui/ui";
 
-import {contentPresets,isContentPreset} from "../../../src/content/presets";
+import { contentPresets, isContentPreset } from "../../../src/content/presets";
 import { isAdminApiPath } from "../../../src/lib/route-metadata";
 import { errorMessage, EXIT_CODE, RuntimeError, UserError } from "../errors";
 import { lookupModule, UnsupportedStructureError } from "../generate/api-tree";
@@ -716,14 +716,28 @@ export const runGenerateResourceCommand = async (
       "Name the resource, e.g. vitnode g resource notes --kind api.",
     );
   }
-  if (options.preset!==undefined){
-    if(options.kind!==undefined&&options.kind!=="content") throw new UserError("Presets require --kind content.");
-    if(!isContentPreset(options.preset))throw new UserError("Unknown content preset. Choose "+Object.keys(contentPresets).join(", ")+".");
-    if(options.public&&options.preset==="ticket")throw new UserError("Tickets must remain private.");
-    const spec=contentPresets[options.preset];
-    return runContentResource(context,{...options,kind:"content",fields:options.fields?spec.fields+","+options.fields:spec.fields});
+  if (options.preset !== undefined) {
+    if (options.kind !== undefined && options.kind !== "content")
+      throw new UserError("Presets require --kind content.");
+    if (!isContentPreset(options.preset))
+      throw new UserError(
+        "Unknown content preset. Choose " +
+          Object.keys(contentPresets).join(", ") +
+          ".",
+      );
+    if (options.public && options.preset === "ticket")
+      throw new UserError("Tickets must remain private.");
+    const spec = contentPresets[options.preset];
+    return runContentResource(context, {
+      ...options,
+      kind: "content",
+      fields: options.fields ? spec.fields + "," + options.fields : spec.fields,
+    });
   }
-  if(options.public||options.withUi||options.withTests||options.withDemo)throw new UserError("Choose --preset before requesting a public API, UI, tests or demo.");
+  if (options.public || options.withUi || options.withTests || options.withDemo)
+    throw new UserError(
+      "Choose --preset before requesting a public API, UI, tests or demo.",
+    );
   if (options.kind === "content") return runContentResource(context, options);
   if (options.kind !== "api") {
     throw new UserError(
@@ -889,11 +903,14 @@ const runContentResource = async (
       planContentResource(ctx, name, {
         fields,
         id: options.contentId,
-        preset: options.preset && isContentPreset(options.preset)?options.preset:undefined,
-        public:options.public,
-        withUi:options.withUi,
-        withTests:options.withTests,
-        withDemo:options.withDemo,
+        preset:
+          options.preset && isContentPreset(options.preset)
+            ? options.preset
+            : undefined,
+        public: options.public,
+        withUi: options.withUi,
+        withTests: options.withTests,
+        withDemo: options.withDemo,
         idStrategy,
         singular: options.singular,
         tableName: options.table,
@@ -906,8 +923,14 @@ const runContentResource = async (
 
   return finish(context, ctx, options, ui => {
     ui.note(
-      options.preset ? result.contentTypeId+" is managed at /admin/"+result.adminPath+(options.public?". Review its public field allowlist before publishing.":". It has no public API.") :
-      `${result.contentTypeId} is administrative only: staff manage it at /admin/${result.adminPath}. It has no public API, member writes or publication workflow.`,
+      options.preset
+        ? result.contentTypeId +
+            " is managed at /admin/" +
+            result.adminPath +
+            (options.public
+              ? ". Review its public field allowlist before publishing."
+              : ". It has no public API.")
+        : `${result.contentTypeId} is administrative only: staff manage it at /admin/${result.adminPath}. It has no public API, member writes or publication workflow.`,
     );
     ui.note(
       `The Content Engine serves its staff routes at ${mountPath(ctx.project, "/admin/content/...")} and guards them with ${result.permissionModule}.can_view, can_create, can_edit and can_delete.`,
