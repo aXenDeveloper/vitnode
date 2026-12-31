@@ -17,7 +17,10 @@ type Value<K> = K extends Kind
     : never;
 
 export type FieldMap = Record<string, Kind | `${Kind}?`>;
-export type ActionMap = Record<string, Record<string, Exclude<Kind, "strings">>>;
+export type ActionMap = Record<
+  string,
+  Record<string, Exclude<Kind, "strings">>
+>;
 export type Fields<F extends FieldMap> = { [K in keyof F]: Value<F[K]> };
 export type PublicRecord<F extends FieldMap> = Fields<F> & {
   allowed: string[];
@@ -41,28 +44,36 @@ export interface RecordContract<F extends FieldMap, A extends ActionMap> {
 }
 
 const shape = (fields: FieldMap) =>
-  Object.fromEntries(Object.entries(fields).map(([name, kind]) => {
-    if (!/^[a-zA-Z][a-zA-Z0-9_]*$/.test(name) ||
-        ["id", "op", "allowed", "constructor", "prototype"].includes(name)) {
-      throw new TypeError("Reserved or invalid field name");
-    }
-    const key = kind.replace(/\?$/, "") as Kind;
-    if (!Object.hasOwn(kinds, key)) throw new TypeError("Unknown field kind");
+  Object.fromEntries(
+    Object.entries(fields).map(([name, kind]) => {
+      if (
+        !/^[a-zA-Z][a-zA-Z0-9_]*$/.test(name) ||
+        ["id", "op", "allowed", "constructor", "prototype"].includes(name)
+      ) {
+        throw new TypeError("Reserved or invalid field name");
+      }
+      const key = kind.replace(/\?$/, "") as Kind;
+      if (!Object.hasOwn(kinds, key)) throw new TypeError("Unknown field kind");
 
-    return [name, kind.endsWith("?") ? kinds[key].optional() : kinds[key]];
-  }));
+      return [name, kind.endsWith("?") ? kinds[key].optional() : kinds[key]];
+    }),
+  );
 
 /** Share the public projection and command payloads. Private state stays server-side. */
-export function recordContract<const F extends FieldMap, const A extends ActionMap>(
-  fields: F,
-  actions: A,
-): RecordContract<F, A> {
+export function recordContract<
+  const F extends FieldMap,
+  const A extends ActionMap,
+>(fields: F, actions: A): RecordContract<F, A> {
   const names = Object.keys(actions);
   const seen = new Set<string>();
   const id = z.int().positive();
   const inputs = names.map(name => {
     const op = name.toLowerCase();
-    if (!/^[a-z][a-z0-9_-]*$/.test(op) || seen.has(op) || op === "constructor") {
+    if (
+      !/^[a-z][a-z0-9_-]*$/.test(op) ||
+      seen.has(op) ||
+      op === "constructor"
+    ) {
       throw new TypeError("Invalid or duplicate action");
     }
     seen.add(op);

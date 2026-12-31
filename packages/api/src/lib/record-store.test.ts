@@ -15,13 +15,18 @@ type State = { label: string; owner: number };
 
 const setup = (id: number) => {
   const execute = vi.fn<(query: SQL) => Promise<unknown>>();
-  const records = bindRecords(() => id ? { user: { id }, db: { execute } } : null);
+  const records = bindRecords(() =>
+    id ? { user: { id }, db: { execute } } : null,
+  );
   const own = (u: { id: number }, r: State) => u.id === r.owner;
-  const app = records(contract, {
+  const app = records<State, { label: "text" }, typeof contract.actions>(contract, {
     table: "test_items",
     view: (user, row: State) => own(user, row) && row,
     create: {
-      Insert: [user => user.id === 1, (user, fields) => ({ owner: user.id, label: fields.label })],
+      Insert: [
+        user => user.id === 1,
+        (user, fields) => ({ owner: user.id, label: fields.label }),
+      ],
     },
     change: {
       Rename: [own, (user, row, fields) => ({ label: fields.label })],
@@ -45,7 +50,9 @@ describe("record commands", () => {
     expect((await setup(0).app.request("/")).status).toBe(401);
     const { post, execute } = setup(2);
     expect((await post({ op: "insert", label: "a" })).status).toBe(409);
-    expect((await post({ op: "insert", label: "a", owner: 1 })).status).toBe(400);
+    expect((await post({ op: "insert", label: "a", owner: 1 })).status).toBe(
+      400,
+    );
     expect((await post({ op: "drop" })).status).toBe(409);
     expect((await post({ op: "constructor" })).status).toBe(400);
     expect(execute).not.toHaveBeenCalled();
@@ -53,7 +60,10 @@ describe("record commands", () => {
 
   it("exposes only the public fields of visible rows", async () => {
     const { app, execute } = setup(1);
-    execute.mockResolvedValue([row, { ...row, value: { owner: 2, label: "secret" } }]);
+    execute.mockResolvedValue([
+      row,
+      { ...row, value: { owner: 2, label: "secret" } },
+    ]);
     expect(await (await app.request("/")).json()).toEqual({
       allowed: ["Insert"],
       rows: [{ id: 8, label: "Private", allowed: ["Rename", "Drop"] }],

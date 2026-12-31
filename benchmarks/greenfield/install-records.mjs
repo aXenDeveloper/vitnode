@@ -1,0 +1,21 @@
+import fs from "node:fs";
+import { stripTypeScriptTypes } from "node:module";
+
+// Install the exact modules under review without importing app code on the runner.
+for (const [pkg, path] of [
+  ["api", "lib/record-contract"],
+  ["api", "lib/record-store"],
+  ["core", "hooks/use-records"],
+]) {
+  const root = `node_modules/@vitnode/${pkg}/`;
+  const name = path.split("/").pop();
+  const source = fs.readFileSync(`/tmp/${name}.ts`, "utf8");
+  const code = stripTypeScriptTypes(source).replace(
+    /from "(\.\/[a-z-]+)"/g,
+    'from "$1.js"',
+  );
+  fs.writeFileSync(root + path + ".js", code);
+  const manifest = JSON.parse(fs.readFileSync(root + "package.json", "utf8"));
+  manifest.exports["./" + path] = "./" + path + ".js";
+  fs.writeFileSync(root + "package.json", JSON.stringify(manifest));
+}

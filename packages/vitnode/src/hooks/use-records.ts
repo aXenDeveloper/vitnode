@@ -42,29 +42,38 @@ export function useRecords<F extends FieldMap, A extends ActionMap>(
         if (kind === "instant") {
           const time = new Date(value);
 
-          return [field, Number.isNaN(time.getTime()) ? value : time.toISOString()];
+          return [
+            field,
+            Number.isNaN(time.getTime()) ? value : time.toISOString(),
+          ];
         }
 
         return [field, value];
       });
 
-      return { ...Object.fromEntries(pairs), id: row?.id, op: name.toLowerCase() };
+      return {
+        ...Object.fromEntries(pairs),
+        id: row?.id,
+        op: name.toLowerCase(),
+      };
     });
 
     return createElement(
       "form",
       { method: "post", onSubmit },
-      ...entries.map(([field, kind]) => createElement(
-        "label",
-        { key: field },
-        field,
-        createElement("input", {
-          name: field,
-          required: kind !== "flag",
-          type: fieldType[kind],
-          min: kind === "int" ? 1 : kind === "count" ? 0 : undefined,
-        }),
-      )),
+      ...entries.map(([field, kind]) =>
+        createElement(
+          "label",
+          { key: field },
+          field,
+          createElement("input", {
+            name: field,
+            required: kind !== "flag",
+            type: fieldType[kind],
+            min: kind === "int" ? 1 : kind === "count" ? 0 : undefined,
+          }),
+        ),
+      ),
       createElement("button", { type: "submit" }, name),
     );
   };

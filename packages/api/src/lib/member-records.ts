@@ -1,5 +1,11 @@
 import type { MemberScope } from "./member-queries";
-import type { ActionMap, FieldMap, RecordContract, RecordData, RecordInput } from "./record-contract";
+import type {
+  ActionMap,
+  FieldMap,
+  RecordContract,
+  RecordData,
+  RecordInput,
+} from "./record-contract";
 import type { RecordOptions } from "./record-store";
 
 import { memberOperations } from "./member-queries";
@@ -27,8 +33,12 @@ export function memberRecords<
     user: await options.actor(member),
   });
 
-  return memberOperations<Plugin, Path, RecordInput, RecordData<F>, unknown>(options, {
-    read: async member => operations.read(await scope(member)),
-    write: async (member, input) => operations.write(await scope(member), input),
-  });
+  return memberOperations<Plugin, Path, RecordInput, RecordData<F>, unknown>(
+    options,
+    {
+      read: async member => operations.read(await scope(member)),
+      write: async (member, input) =>
+        operations.write(await scope(member), input),
+    },
+  );
 }

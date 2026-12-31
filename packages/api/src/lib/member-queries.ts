@@ -53,7 +53,13 @@ export function memberQueries<
   return memberOperations(options, queryOperations(options));
 }
 
-export function memberOperations<Plugin extends string, Path extends string, Input, Data, Payload>(
+export function memberOperations<
+  Plugin extends string,
+  Path extends string,
+  Input,
+  Data,
+  Payload,
+>(
   options: {
     contract: ResourceContract<Input, Data, Payload>;
     path: Path;
