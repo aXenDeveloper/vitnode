@@ -433,10 +433,14 @@ const repeatableSchema = (fieldValue: ContentFieldDescriptor): z.ZodType =>
     .min(contentRepeatableMin(fieldValue))
     .max(contentRepeatableMax(fieldValue))
     .superRefine((rows, ctx) => {
-      if (fieldValue.kind !== "repeatable" || !fieldValue.contentReference) return;
+      if (fieldValue.kind !== "repeatable" || !fieldValue.contentReference)
+        return;
       const seen = new Set<string>();
       rows.forEach((value, i) => {
-        const { targetKey, targetType } = value as { targetKey: string; targetType: string };
+        const { targetKey, targetType } = value as {
+          targetKey: string;
+          targetType: string;
+        };
         const key = JSON.stringify([targetType, targetKey]);
         if (
           seen.has(key) ||
@@ -445,7 +449,8 @@ const repeatableSchema = (fieldValue: ContentFieldDescriptor): z.ZodType =>
         ) {
           ctx.addIssue({
             code: "custom",
-            message: "Use a unique reference with a positive decimal id or lowercase UUID.",
+            message:
+              "Use a unique reference with a positive decimal id or lowercase UUID.",
             path: [i, "targetKey"],
           });
         }
@@ -516,7 +521,12 @@ const inputShape = (
       if (fieldValue.kind === "repeatable") {
         // Defaulted: a create that says nothing about `faq` means no entries.
         const rows = repeatableSchema(fieldValue);
-        return [name, fieldValue.contentReference && fieldValue.min ? rows : rows.default([])];
+        return [
+          name,
+          fieldValue.contentReference && fieldValue.min
+            ? rows
+            : rows.default([]),
+        ];
       }
       if (isContentReferenceCollection(fieldValue)) {
         return [name, relationSetSchema(fieldValue, owner).default([])];

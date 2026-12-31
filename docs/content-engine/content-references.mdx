@@ -19,7 +19,8 @@ related: field.contentReference({
 Export the generated table alongside your model and [apply the migration](/docs/content-engine/database).
 
 ```ts title="plugins/newsroom/src/database/stories.ts"
-export const newsroom_story_links = storyContent.advancedTables.repeatables.related;
+export const newsroom_story_links =
+  storyContent.advancedTables.repeatables.related;
 ```
 
 A write can now send `related: [{ targetType: "forum.topic", targetKey: "86" }]`. Keys must be unique within each type. Set `multiple: false` for one row at most. The value is always an array. A plugin that is offline during an import can resolve links later.
@@ -36,16 +37,25 @@ import { queryContentReferences } from "@vitnode/api/content";
 import { storyContent } from "../database/stories";
 
 export const storyLinks = async (
-  c: Context, key: string, locale: string, installed: readonly AnyContentModel[],
+  c: Context,
+  key: string,
+  locale: string,
+  installed: readonly AnyContentModel[],
 ) => {
-  const links = createContentReferences(c, [
-    { model: storyContent, select: ["title"] },
-    ...installed.flatMap(model => {
-      if (model.definition.id === "forum.topic") return [{ model, select: ["title", "slug"] }];
-      if (model.definition.id === "blog.post") return [{ model, select: ["title", "friendlyUrl"] }];
-      return [];
-    }),
-  ], locale);
+  const links = createContentReferences(
+    c,
+    [
+      { model: storyContent, select: ["title"] },
+      ...installed.flatMap(model => {
+        if (model.definition.id === "forum.topic")
+          return [{ model, select: ["title", "slug"] }];
+        if (model.definition.id === "blog.post")
+          return [{ model, select: ["title", "friendlyUrl"] }];
+        return [];
+      }),
+    ],
+    locale,
+  );
   const source = { targetType: storyContent.definition.id, targetKey: key };
   const rows = await links.outgoing(source, "related");
   return queryContentReferences(rows, ["targetType"], { first: 5 });
@@ -60,10 +70,12 @@ Keep these responses private to the visitor. The source and every linked record 
 
 ```ts
 const page = queryContentReferences(cards, ["targetType", "replyCount"], {
-  where: { and: [
-    { field: "targetType", in: ["forum.topic"] },
-    { field: "replyCount", between: [1, 100] },
-  ] },
+  where: {
+    and: [
+      { field: "targetType", in: ["forum.topic"] },
+      { field: "replyCount", between: [1, 100] },
+    ],
+  },
   order: { by: "replyCount", direction: "desc" },
   average: "replyCount",
   first: 10,

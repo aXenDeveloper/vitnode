@@ -18,26 +18,34 @@ const compile = <T extends ContentReference>(
   budget: { left: number },
   depth = 1,
 ): ((row: T) => boolean) => {
-  if (depth > 4 || --budget.left < 0) throw new RangeError("Query too complex.");
+  if (depth > 4 || --budget.left < 0)
+    throw new RangeError("Query too complex.");
   if ("and" in filter || "or" in filter) {
     const all = "and" in filter;
     const nodes = all ? filter.and : filter.or;
-    if (!nodes.length || nodes.length > 16) throw new RangeError("Expected 1–16 clauses.");
-    const tests = nodes.map(node => compile<T>(node, fields, budget, depth + 1));
-    return row => all ? tests.every(test => test(row)) : tests.some(test => test(row));
+    if (!nodes.length || nodes.length > 16)
+      throw new RangeError("Expected 1–16 clauses.");
+    const tests = nodes.map(node =>
+      compile<T>(node, fields, budget, depth + 1),
+    );
+    return row =>
+      all ? tests.every(test => test(row)) : tests.some(test => test(row));
   }
   const { field } = filter;
   if (!fields.has(field)) throw new TypeError("Field unavailable.");
   if ("in" in filter) {
     if (filter.in.length > 100) throw new RangeError("Too many operands.");
     const choices = new Set<unknown>(filter.in);
-    return row => Object.hasOwn(row, field) && choices.has(Reflect.get(row, field));
+    return row =>
+      Object.hasOwn(row, field) && choices.has(Reflect.get(row, field));
   }
   const [min, max] = filter.between;
   if (!Number.isFinite(min) || !Number.isFinite(max) || max < min)
     throw new RangeError("Invalid range.");
   return row => {
-    const value: unknown = Object.hasOwn(row, field) ? Reflect.get(row, field) : null;
+    const value: unknown = Object.hasOwn(row, field)
+      ? Reflect.get(row, field)
+      : null;
     return typeof value === "number" && value >= min && value <= max;
   };
 };
@@ -69,32 +77,41 @@ export const queryContentReferences = <T extends ContentReference>(
     ? visible.filter(compile<T>(where, allowed, { left: 32 }))
     : [...visible];
   const cursor = (row: T) => JSON.stringify([row.targetType, row.targetKey]);
-  if (new Set(rows.map(cursor)).size !== rows.length) throw new TypeError("Duplicate reference.");
+  if (new Set(rows.map(cursor)).size !== rows.length)
+    throw new TypeError("Duplicate reference.");
   if (order) {
     const { by, direction } = order;
     rows.sort((a, b) => {
       const x = a[by];
       const y = b[by];
-      const diff = typeof x === "number" && typeof y === "number"
-        ? x - y
-        : String(x).localeCompare(String(y), "en");
-      return (direction === "asc" ? diff : -diff) || cursor(a).localeCompare(cursor(b), "en");
+      const diff =
+        typeof x === "number" && typeof y === "number"
+          ? x - y
+          : String(x).localeCompare(String(y), "en");
+      return (
+        (direction === "asc" ? diff : -diff) ||
+        cursor(a).localeCompare(cursor(b), "en")
+      );
     });
   }
-  const start = after === undefined ? 0 : rows.findIndex(row => cursor(row) === after) + 1;
+  const start =
+    after === undefined ? 0 : rows.findIndex(row => cursor(row) === after) + 1;
   if (after !== undefined && !start) throw new RangeError("Cursor expired.");
   const edges = rows.slice(start, start + size);
   const values: number[] = [];
   if (average) {
     for (const row of rows) {
       const value = row[average];
-      if (typeof value === "number" && Number.isFinite(value)) values.push(value);
+      if (typeof value === "number" && Number.isFinite(value))
+        values.push(value);
     }
   }
   return {
     edges,
     total: rows.length,
-    average: values.length ? values.reduce<number>((sum, value) => sum + value, 0) / values.length : null,
+    average: values.length
+      ? values.reduce<number>((sum, value) => sum + value, 0) / values.length
+      : null,
     next: start + size < rows.length ? cursor(edges[edges.length - 1]) : null,
   };
 };

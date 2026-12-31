@@ -285,7 +285,10 @@ export type {
 } from "./localized-service";
 export { createContentModel, findContentModel } from "./model";
 export { createContentReferences } from "./content-references";
-export type { ContentReferenceTarget, ExpandedContentReference } from "./content-references";
+export type {
+  ContentReferenceTarget,
+  ExpandedContentReference,
+} from "./content-references";
 export type {
   AnyContentModel,
   ContentModel,

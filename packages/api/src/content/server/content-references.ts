@@ -41,22 +41,34 @@ export const createContentReferences = (
   const sources = new Map<string, ContentReferenceTarget>();
   for (const target of targets) {
     const definition = contentDefinitionOf(target.model);
-    if (sources.has(definition.id)) throw new TypeError("Duplicate reference target.");
-    if (!target.model.publicService || !definition.publicApi.fields.includes("id"))
+    if (sources.has(definition.id))
+      throw new TypeError("Duplicate reference target.");
+    if (
+      !target.model.publicService ||
+      !definition.publicApi.fields.includes("id")
+    )
       throw new TypeError("A reference target must expose a public id.");
-    if (target.select.some(name =>
-      name.includes(".") || !definition.publicApi.fields.includes(name)))
+    if (
+      target.select.some(
+        name =>
+          name.includes(".") || !definition.publicApi.fields.includes(name),
+      )
+    )
       throw new TypeError("Select public top-level fields only.");
     sources.set(definition.id, target);
   }
 
   const expand = async (links: readonly ContentReference[]) => {
-    if (links.length > maxReferences) throw new RangeError("Too many references.");
+    if (links.length > maxReferences)
+      throw new RangeError("Too many references.");
     const batches = new Map<string, Set<ContentId>>();
     for (const { targetType, targetKey } of links) {
       const target = sources.get(targetType);
       if (!target) continue;
-      const id = parseContentId(contentDefinitionOf(target.model).idStrategy, targetKey);
+      const id = parseContentId(
+        contentDefinitionOf(target.model).idStrategy,
+        targetKey,
+      );
       if (id === null || String(id) !== targetKey) continue;
       const batch = batches.get(targetType) ?? new Set<ContentId>();
       batch.add(id);
@@ -84,7 +96,9 @@ export const createContentReferences = (
             targetType,
             targetKey,
             fields: Object.fromEntries(
-              source.select.filter(name => Object.hasOwn(row, name)).map(name => [name, row[name]]),
+              source.select
+                .filter(name => Object.hasOwn(row, name))
+                .map(name => [name, row[name]]),
             ),
           });
         }
@@ -115,23 +129,40 @@ export const createContentReferences = (
     const { type, table, columns } = binding;
     const id = parseContentId(type.idStrategy, source.targetKey);
     if (id === null) return [];
-    const links = await c.get("db")
+    const links = await c
+      .get("db")
       .select({ targetKey: columns.targetKey, targetType: columns.targetType })
-      .from(table).where(eq(columns.itemId, id)).orderBy(columns.position)
+      .from(table)
+      .where(eq(columns.itemId, id))
+      .orderBy(columns.position)
       .limit(maxReferences);
     return await expand(links as ContentReference[]);
   };
 
   /** Preview incoming public references from a configured type and field. */
-  const backlinks = async (target: ContentReference, sourceType: string, field: string) => {
+  const backlinks = async (
+    target: ContentReference,
+    sourceType: string,
+    field: string,
+  ) => {
     const binding = tableFor(sourceType, field);
     if (!binding || !(await expand([target])).length) return [];
     const { table, columns } = binding;
-    const links = await c.get("db")
-      .select({ id: columns.itemId }).from(table)
-      .where(and(eq(columns.targetType, target.targetType), eq(columns.targetKey, target.targetKey)))
-      .orderBy(columns.itemId).limit(maxReferences);
-    return await expand(links.map(row => ({ targetType: sourceType, targetKey: String(row.id) })));
+    const links = await c
+      .get("db")
+      .select({ id: columns.itemId })
+      .from(table)
+      .where(
+        and(
+          eq(columns.targetType, target.targetType),
+          eq(columns.targetKey, target.targetKey),
+        ),
+      )
+      .orderBy(columns.itemId)
+      .limit(maxReferences);
+    return await expand(
+      links.map(row => ({ targetType: sourceType, targetKey: String(row.id) })),
+    );
   };
 
   return { expand, outgoing, backlinks };

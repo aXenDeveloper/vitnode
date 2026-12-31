@@ -629,17 +629,24 @@ export const field = {
     multiple?: boolean;
   }) => {
     if (
-      (args.max ?? 10) > 500 || !args.types.length ||
+      (args.max ?? 10) > 500 ||
+      !args.types.length ||
       new Set(args.types).size !== args.types.length ||
       args.types.some(type => !type.trim() || type.length > 128)
     ) {
-      throw new TypeError("Provide unique content type ids of 1–128 characters.");
+      throw new TypeError(
+        "Provide unique content type ids of 1–128 characters.",
+      );
     }
 
     return {
       ...repeatable({
         fields: {
-          targetType: enumField({ values: args.types, length: 128, required: true }),
+          targetType: enumField({
+            values: args.types,
+            length: 128,
+            required: true,
+          }),
           targetKey: text({ required: true, minLength: 1, maxLength: 36 }),
         },
         max: args.multiple === false ? 1 : (args.max ?? 10),
