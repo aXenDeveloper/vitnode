@@ -3,6 +3,9 @@ title: Link content across plugins
 description: Store ordered article and topic references and resolve them for one reader.
 ---
 
+import { ImgDocs } from "@/components/fumadocs/img";
+import demoPreview from "./content-references-demo.webp";
+
 Use a [relation](/docs/content-engine/relations) for a required dependency with a foreign key. Use a reference when a target plugin can be absent, or one list mixes content types.
 
 ## Store the picks
@@ -91,6 +94,11 @@ Here `cards` are already expanded with a numeric `replyCount` from your plugin. 
 ## Check the result
 
 Open `/?example=content-references` in the demo. Search the example records and select two items. The preview keeps the selected order when you change the filter. This picker uses fixtures and stores no changes. In your plugin, hide one of the linked records, then repeat the read as a guest. The card should disappear.
+
+<ImgDocs
+  src={demoPreview}
+  alt="Two selected records in the demo search appear in the article preview in the order chosen"
+/>
 
 ## Schema checks
 
