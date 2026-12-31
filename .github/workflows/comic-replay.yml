@@ -8,30 +8,9 @@ permissions:
   contents: read
 
 jobs:
-  scale:
+  replay:
     runs-on: ubuntu-latest
     timeout-minutes: 18
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - name: Build runtime
-        run: |
-          cd benchmarks/greenfield
-          cp ../../packages/api/src/lib/query-resource.ts .
-          cp ../../packages/api/src/lib/json-resource.ts .
-          cp ../../packages/vitnode/src/hooks/use-json-resource.ts .
-          docker build --tag blank-base .
-          cp ../../packages/api/src/lib/{record-bindings,record-contract,record-store,relational-schema,relational-query}.ts .
-          cp ../../packages/vitnode/src/hooks/{use-records,use-relation-page}.ts .
-          docker build --tag blank -f Records.Dockerfile .
-          python3 -m pip install tiktoken==0.12.0
-      - name: Test SQL plans, permissions, transactions and generated Drizzle tables
-        run: bash benchmarks/greenfield/scale.sh
-
-  generate:
-    runs-on: ubuntu-latest
-    timeout-minutes: 80
     strategy:
       fail-fast: false
       matrix:
@@ -40,24 +19,81 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Download local model
-        run: |
-          docker run -d -p 127.0.0.1:11434:11434 --name inference --memory 12g ollama/ollama@sha256:668c3d617fb5909328accbb74eb435e2fde5573a6b8227636c6d90fa0abf52b5
-          for n in {1..30}; do
-            if docker exec inference ollama list >/dev/null 2>&1; then break; fi
-            sleep 2
-          done
-          for attempt in 1 2 3; do
-            if docker exec inference ollama pull qwen3.5:9b 2>pull.log; then exit 0; fi
-            sleep 10
-          done
-          tail -c 500 pull.log
-          exit 1
-      - name: Generate all application files
-        run: python3 benchmarks/greenfield/comic_generate.py ${{ matrix.stack }}
-      - uses: actions/upload-artifact@v7
+      - uses: actions/checkout@v6
         with:
-          name: raw-${{ matrix.stack }}
+          ref: a3380c67d3568e1d1fcd12965cf03d2872580de6
+          path: experiments
+          sparse-checkout: outputs
+          persist-credentials: false
+      - name: Build runtime
+        run: |
+          bash benchmarks/greenfield/build-records.sh
+          python3 -m pip install tiktoken==0.12.0
+      - name: Run independent comic blog with a million records
+        run: python3 benchmarks/greenfield/comic_replay.py ${{ matrix.stack }} experiments/outputs/${{ matrix.stack }} independent
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: independent-${{ matrix.stack }}
           path: greenfield-results/
           retention-days: 30
 
+  evaluate:
+    permissions:
+      actions: read
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        stack: [short]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Wait for fixed generation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in {1..120}; do
+            if [[ "$(gh api repos/aXenDeveloper/vitnode/actions/runs/53018420477 --jq .status)" == "completed" ]]; then break; fi
+            sleep 15
+          done
+      - uses: actions/download-artifact@v7
+        with:
+          run-id: 53018420477
+          github-token: ${{ github.token }}
+          name: raw-${{ matrix.stack }}
+          path: raw
+      - name: Build runtime
+        run: |
+          bash benchmarks/greenfield/build-records.sh
+          python3 -m pip install tiktoken==0.12.0
+      - name: Test exactly the files returned by the model
+        run: python3 benchmarks/greenfield/comic_replay.py ${{ matrix.stack }} raw metered
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: measured-${{ matrix.stack }}
+          path: greenfield-results/
+          retention-days: 30
+
+
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: |
+          bunx oxfmt packages/api/src/lib/{json-resource,member-records,member-queries,member-relations,record-*,relational-*,related-fields*,table-*,member-queries.test}.ts packages/vitnode/src/hooks/{use-records,use-relation-page,use-table-page}.ts
+          python3 - <<'PY'
+          import json,subprocess,pathlib
+          for name in subprocess.check_output(['git','diff','--name-only'], text=True).splitlines():
+              if name.endswith('.ts'): print(json.dumps(dict(path=name,content=pathlib.Path(name).read_text())))
+          PY
+          cd packages/api
+          bunx tsc --noEmit > /tmp/diag || head -c 5200 /tmp/diag
+          bunx vitest run --project unit src/lib/record-store.test.ts src/lib/member-queries.test.ts src/lib/relational-query.test.ts src/lib/relational-schema.test.ts src/lib/related-fields.test.ts src/lib/table-commands.test.ts

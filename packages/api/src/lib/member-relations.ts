@@ -28,6 +28,7 @@ export function memberRelations<
   const output = z.object({
     rows: z.array(z.record(z.string(), z.unknown())),
     next: z.string().nullable(),
+    meta:z.record(z.string(),z.unknown()).optional(),
   });
 
   return memberOperations(

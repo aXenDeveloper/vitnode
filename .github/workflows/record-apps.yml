@@ -40,14 +40,7 @@ jobs:
           persist-credentials: false
       - name: Build runtime
         run: |
-          cd benchmarks/greenfield
-          cp ../../packages/api/src/lib/query-resource.ts .
-          cp ../../packages/api/src/lib/json-resource.ts .
-          cp ../../packages/vitnode/src/hooks/use-json-resource.ts .
-          docker build --tag blank-base .
-          cp ../../packages/api/src/lib/{record-bindings,record-contract,record-store,relational-schema,relational-query}.ts .
-          cp ../../packages/vitnode/src/hooks/{use-records,use-relation-page}.ts .
-          docker build --tag blank -f Records.Dockerfile .
+          bash benchmarks/greenfield/build-records.sh
           python3 -m pip install tiktoken==0.12.0
       - name: Count authored sources and test five fresh databases
         run: |

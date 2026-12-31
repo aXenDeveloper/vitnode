@@ -27,18 +27,26 @@ def sources(stack, raw):
     return files
 
 
-def make_schema(raw):
+def make_schema(raw, short=False):
     # The untrusted JSON goes over stdin, never into shell or program text.
     code = """import fs from 'node:fs'
 import {relationalSchema} from '@vitnode/api/lib/relational-schema'
-console.log(JSON.stringify(relationalSchema(JSON.parse(fs.readFileSync(0,'utf8')))))"""
+import {tableBindings} from '@vitnode/api/lib/record-bindings'
+const spec=JSON.parse(fs.readFileSync(0,'utf8'))
+const get=()=>{const {source,sql}=relationalSchema(spec);return {'schema.sql':sql,'schema.ts':source}}
+console.log(JSON.stringify(process.argv[1]==='short'?tableBindings(spec,'/api/bench'):get()))"""
     proc = sp.run(["docker","run","-i","--rm","--network=none","--read-only","--cap-drop=ALL",
-                   "--memory=512m","--entrypoint","node","blank","--input-type=module","-e",code],
+                   "--memory=512m","--entrypoint","node","blank","--input-type=module","-e",code,"short" if short else "vit"],
                   input=raw,text=True,capture_output=True,timeout=20)
     if proc.returncode:
         raise ValueError(proc.stderr[:500])
     data = json.loads(proc.stdout)
-    return {"schema.sql":data["sql"],"schema.ts":data["source"]}
+    allowed = {"schema.sql", "schema.ts"}
+    if short:
+        allowed.update({"api.js", "page.jsx"})
+    if set(data) != allowed:
+        raise ValueError("Invalid generator output")
+    return data
 
 
 def project(stack, files):
@@ -48,9 +56,9 @@ def project(stack, files):
         # Mount Hono at / without discarding the cursor query string.
         shell[route] = shell[route].replace("new URL('/',request.url)",
                                            "new URL('/'+new URL(request.url).search,request.url)")
-    if stack == "vit":
-        shell.update(make_schema(files["schema.json"]))
-    shell["host.js"] = VIT if stack == "vit" else HOST[stack]
+    if stack in ("vit","short"):
+        shell.update(make_schema(files["schema.json"], stack=="short"))
+    shell["host.js"] = VIT if stack in ("vit","short") else HOST[stack]
     shell["benchmark-seed.sql"] = Path(__file__).with_name("comic-seed.sql").read_text()
     return {**shell, **files}
 
@@ -95,7 +103,7 @@ def main(stack, folder, mode):
             dest.parent.mkdir(parents=True,exist_ok=True)
             dest.write_text(source)
         started = time.monotonic()
-        passed,error = exercise("comics",stack,app,verify=verify,browser_timeout=135,
+        passed,error = exercise("comics","vit" if stack == "short" else stack,app,verify=verify,browser_timeout=135,
                                 browser_spec=Path(__file__).with_name("comic.spec.mjs.in"))
         row["test_ms"] = round(1000*(time.monotonic()-started))
         row["passed"] = passed and row["verified_posts"] == 1000000
