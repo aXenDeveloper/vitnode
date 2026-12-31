@@ -70,16 +70,18 @@ jobs:
             for(const good of [false,true]){
              await click(good?"Good UX":"Bad UX")
              if(await panel.evaluate(el=>el.scrollWidth>el.clientWidth+1||[...el.querySelectorAll("button,input,select")].some(b=>b.getBoundingClientRect().right>el.getBoundingClientRect().right+1))) throw Error("Overflow "+name)
-             if (width===1366||name==="settings-patterns"||name==="form-patterns") {
+             const capture=async()=>{   if (width===1366||name==="settings-patterns"||name==="form-patterns") {
                const jpg=await panel.screenshot({type:'jpeg', quality:82,animations:'disabled'})
                for(const line of jpg.toString('base64').match(/.{1,6000}/g)) console.log('IMAGE:'+name+'-'+width+'-'+Number(good)+':'+line)
              }
+             }
+             if(name!=="form-patterns") await capture()
              if(name==="ux-principles"){if(!good)await click("More");await click("Approve reply");assert.match(await body(),/Queue empty/)}
-             if(name==="settings-patterns"){await panel.getByRole("switch").first().click();await panel.locator("select").selectOption("90");assert.match(await body(),/after 90 days/);await panel.getByRole("switch").first().click();assert.equal(await panel.locator("select").count(),Number(!good))}
+             if(name==="settings-patterns"){await panel.getByRole("switch").first().click();await panel.locator("select").selectOption("90");assert.match(await body(),/after 90 days/);await panel.getByRole("switch").first().click();assert.equal(await panel.locator("select").count(),Number(!good));await panel.getByRole("switch").first().click();assert.equal(await panel.locator("select").inputValue(),"90")}
              if(name==="component-selection"){if(good)await panel.getByRole("radio").last().click();else await panel.locator("select").selectOption("Private");assert.match(await body(),/Selected audience · Only invited/)}
              if(name==="layout-patterns"){await click("Pick Team");assert.match(await body(),/Team fits/)}
-             if(name==="interaction-patterns"){const field=panel.getByRole("searchbox");await field.fill("refund");await click("Refund for a renewal");await click("Back to tickets");if(good)assert.equal(await page.evaluate(()=>document.activeElement.textContent.trim()),"Refund for a renewal");assert.equal(await field.inputValue(),good?"refund":"")}
-             if(name==="form-patterns"){await click("Publish topic");await panel.getByRole("alert").waitFor();if(good)assert.equal(await page.evaluate(()=>document.activeElement.labels[0].textContent),"Topic title");assert.equal(Boolean(await panel.getByLabel("Message").inputValue()),good);await panel.getByLabel("Topic title").fill("Updated topic");await panel.getByLabel("Message").fill("Test");await click("Publish topic");assert.match(await body(),/Published/)}
+             if(name==="interaction-patterns"){const field=panel.getByRole("searchbox");await field.fill("refund");await panel.getByRole("button",{name:"Refund for a renewal"}).focus();await page.keyboard.press("Enter");await panel.getByRole("button",{name:"Back to tickets"}).waitFor();await page.keyboard.press("Enter");await field.waitFor();if(good)assert.equal(await page.evaluate(()=>document.activeElement.textContent.trim()),"Refund for a renewal");assert.equal(await field.inputValue(),good?"refund":"")}
+             if(name==="form-patterns"){await click("Publish topic");await panel.getByRole("alert").waitFor();await capture();if(good)assert.equal(await page.evaluate(()=>document.activeElement.labels[0].textContent),"Topic title");assert.equal(Boolean(await panel.getByLabel("Message").inputValue()),good);await panel.getByLabel("Topic title").fill("Updated topic");await panel.getByLabel("Message").fill("Test");await click("Publish topic");assert.match(await body(),/Published/)}
              if(name==="ux-review"){if(good)await click("Clear search");else await panel.getByRole("searchbox").fill("");await click("Simulate failed refresh");assert.equal((await body()).includes("Getting started"),good);if(good){await click("Retry");assert.equal(await page.evaluate(()=>document.activeElement.type),"search")}}
              await click("Reset")
              if (name==="interaction-patterns") assert.equal(await panel.getByRole("searchbox").inputValue(),"")

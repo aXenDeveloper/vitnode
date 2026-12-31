@@ -1,5 +1,8 @@
 import { Label } from "@vitnode/core/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@vitnode/core/components/ui/radio-group";
+import {
+  RadioGroup,
+  RadioGroupItem,
+} from "@vitnode/core/components/ui/radio-group";
 import { useId, useState } from "react";
 
 import type { Scenario } from "./comparison";
@@ -19,19 +22,35 @@ const Visibility = ({ improved }: Scenario) => {
   return (
     <>
       {improved ? (
-        <RadioGroup aria-label="Forum visibility" value={value} onValueChange={next => setValue(String(next))}>
+        <RadioGroup
+          aria-label="Forum visibility"
+          value={value}
+          onValueChange={next => setValue(String(next))}
+        >
           {audiences.map(([name, description]) => (
             <Label key={name} htmlFor={id + name} className="min-h-11 gap-3">
               <RadioGroupItem value={name} id={id + name} />
-              <span>{name}<span className="block font-normal text-muted-foreground">{description}</span></span>
+              <span>
+                {name}
+                <span className="text-muted-foreground block font-normal">
+                  {description}
+                </span>
+              </span>
             </Label>
           ))}
         </RadioGroup>
       ) : (
         <>
           <Label htmlFor={id}>Forum visibility</Label>
-          <select className="min-h-11 rounded-md border bg-background px-3 text-base text-foreground" id={id} value={value} onChange={event => setValue(event.target.value)}>
-            {audiences.map(([name]) => <option key={name}>{name}</option>)}
+          <select
+            className="bg-background text-foreground min-h-11 rounded-md border border-border px-3 text-base"
+            id={id}
+            value={value}
+            onChange={event => setValue(event.target.value)}
+          >
+            {audiences.map(([name]) => (
+              <option key={name}>{name}</option>
+            ))}
           </select>
         </>
       )}
@@ -41,5 +60,12 @@ const Visibility = ({ improved }: Scenario) => {
 };
 
 export default function PatternPreview() {
-  return <Comparison example={Visibility} task="Give access to invited members only." before="You must select each audience to learn who gets access." after="Compare the consequences before choosing an audience." />;
+  return (
+    <Comparison
+      example={Visibility}
+      task="Give access to invited members only."
+      before="You must select each audience to learn who gets access."
+      after="Compare the consequences before choosing an audience."
+    />
+  );
 }
