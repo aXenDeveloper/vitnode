@@ -65,17 +65,16 @@ const TextPreview = ({ text }: { text: string }) => {
   );
 };
 
-const Value = ({
-  kind,
-  labels,
-  options,
-  value,
-}: {
+interface ValueProps {
   kind: string;
   labels: Record<string, string>;
   options?: Record<string, string>;
   value: ContentSnapshotValue | undefined;
-}) => {
+}
+
+const Value = (props: ValueProps) => {
+  const { labels, value } = props;
+
   if (isRichTextDocument(value)) {
     return <TextPreview text={richTextToPlainText(value)} />;
   }
@@ -105,6 +104,17 @@ const Value = ({
     );
   }
 
+  return <SingleValue {...props} value={value} />;
+};
+
+const SingleValue = ({
+  kind,
+  labels,
+  options,
+  value,
+}: Omit<ValueProps, "value"> & {
+  value: boolean | number | string | undefined;
+}) => {
   switch (kind) {
     case "boolean":
       return <span>{value === true ? "✓" : "—"}</span>;

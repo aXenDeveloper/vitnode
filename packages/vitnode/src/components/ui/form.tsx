@@ -292,6 +292,8 @@ function Form({
 
   return (
     <FormContext value={context}>
+      {/* Validation and submit run in JavaScript; `method="post"` covers a submit before hydration. */}
+      {/* react-doctor-disable-next-line react-doctor/no-prevent-default */}
       <form
         // Before hydration, native submission must keep credentials out of the URL.
         method="post"
@@ -343,6 +345,8 @@ const FormField = ({
         const fieldState = toFormFieldState(field, mode, submissionAttempts);
 
         return (
+          // `fieldState` is new on each field render, so a memo would never hit.
+          // react-doctor-disable-next-line react-doctor/jsx-no-constructed-context-values
           <FormFieldContext value={{ name, ...fieldState }}>
             {render({ field: toFormFieldApi(field), fieldState })}
           </FormFieldContext>

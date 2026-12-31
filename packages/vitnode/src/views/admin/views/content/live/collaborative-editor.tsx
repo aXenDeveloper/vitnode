@@ -144,6 +144,8 @@ export const ContentLiveRichTextEditor = ({
     userRef.current = user;
   }, [user]);
 
+  // Fills an empty shared document once; after that the document is the value.
+  // react-doctor-disable-next-line react-doctor/no-derived-useState
   const [seedValue] = React.useState(value);
 
   const [binding, setBinding] = React.useState<Binding | null>(null);
@@ -200,6 +202,9 @@ export const ContentLiveRichTextEditor = ({
   React.useEffect(() => {
     if (!editor || !binding) return;
 
+    // The shared document lives outside React, and may differ from the value
+    // the form opened with.
+    // react-doctor-disable-next-line react-doctor/no-pass-live-state-to-parent, react-doctor/no-prop-callback-in-effect
     emit(editor);
 
     const stopSeed = binding.provider.onSeed(() => {

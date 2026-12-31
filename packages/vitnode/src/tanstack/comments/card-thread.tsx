@@ -834,6 +834,76 @@ const HiddenGate = ({
   );
 };
 
+/** Names the comment a reply answers, when that isn't the card's first one. */
+const InReplyTo = ({ record }: { record: unknown }) => {
+  const t = useTranslations("core.comments");
+  if (!record) return null;
+  const author = contentCommentAuthor(record);
+
+  return (
+    <p className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-1 text-xs">
+      {t.rich("in_reply_to", {
+        name: () =>
+          author ? (
+            <UserFormat
+              className="min-w-0 truncate font-medium"
+              format
+              link
+              user={author}
+            />
+          ) : (
+            <AuthorAttribution
+              attribution={contentCommentAttribution(record)}
+            />
+          ),
+      })}
+    </p>
+  );
+};
+
+/** **Reply**, opening or closing the form below the reply. */
+const ReplyButton = ({
+  entry,
+  onCancel,
+}: {
+  entry: Entry;
+  /** The open form was closed. */
+  onCancel: () => void;
+}) => {
+  const t = useTranslations("core.comments");
+  if (!entry.item.canReply) return null;
+
+  return (
+    <TooltipGroupTrigger
+      content={t("reply")}
+      render={
+        <Button
+          aria-describedby={entry.authorId}
+          aria-expanded={entry.item.isReplying}
+          aria-label={t("reply")}
+          className="text-muted-foreground"
+          onClick={() => {
+            if (entry.item.isReplying) {
+              entry.item.setIsReplying(false);
+              onCancel();
+            } else {
+              void openContentCommentComposer(() => {
+                entry.item.setIsReplying(true);
+              });
+            }
+          }}
+          onFocus={preloadContentCommentComposer}
+          onPointerEnter={preloadContentCommentComposer}
+          size="icon-sm"
+          variant="ghost"
+        />
+      }
+    >
+      <ArrowBendUpLeftIcon aria-hidden="true" />
+    </TooltipGroupTrigger>
+  );
+};
+
 const ReplyRow = ({
   isFirst,
   isLast,
@@ -845,13 +915,9 @@ const ReplyRow = ({
   node: CommentTreeNode;
   replyingTo: CommentTreeNode | null;
 }) => {
-  const t = useTranslations("core.comments");
   const entry = useEntry(node);
   const { clearQuote, quote, startQuote } = useQuoteReply(entry);
   const postedReplyRef = usePostedReplyRef(entry);
-  const replyingToAuthor = replyingTo?.record
-    ? contentCommentAuthor(replyingTo.record)
-    : null;
 
   return (
     <li
@@ -897,27 +963,7 @@ const ReplyRow = ({
                   <>
                     <div className="flex flex-col">
                       <CommentHeader entry={entry} />
-                      {replyingTo?.record ? (
-                        <p className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-1 text-xs">
-                          {t.rich("in_reply_to", {
-                            name: () =>
-                              replyingToAuthor ? (
-                                <UserFormat
-                                  className="min-w-0 truncate font-medium"
-                                  format
-                                  link
-                                  user={replyingToAuthor}
-                                />
-                              ) : (
-                                <AuthorAttribution
-                                  attribution={contentCommentAttribution(
-                                    replyingTo.record,
-                                  )}
-                                />
-                              ),
-                          })}
-                        </p>
-                      ) : null}
+                      <InReplyTo record={replyingTo?.record} />
                     </div>
                     <CommentBody entry={entry} />
                     <div className="-ms-2 flex min-h-8 items-center justify-between gap-2">
@@ -926,35 +972,7 @@ const ReplyRow = ({
                         <ExtraActions entry={entry} />
                         <TooltipGroup>
                           <QuoteButton entry={entry} onQuote={startQuote} />
-                          {entry.item.canReply ? (
-                            <TooltipGroupTrigger
-                              content={t("reply")}
-                              render={
-                                <Button
-                                  aria-describedby={entry.authorId}
-                                  aria-expanded={entry.item.isReplying}
-                                  aria-label={t("reply")}
-                                  className="text-muted-foreground"
-                                  onClick={() => {
-                                    if (entry.item.isReplying) {
-                                      entry.item.setIsReplying(false);
-                                      clearQuote();
-                                    } else {
-                                      void openContentCommentComposer(() => {
-                                        entry.item.setIsReplying(true);
-                                      });
-                                    }
-                                  }}
-                                  onFocus={preloadContentCommentComposer}
-                                  onPointerEnter={preloadContentCommentComposer}
-                                  size="icon-sm"
-                                  variant="ghost"
-                                />
-                              }
-                            >
-                              <ArrowBendUpLeftIcon aria-hidden="true" />
-                            </TooltipGroupTrigger>
-                          ) : null}
+                          <ReplyButton entry={entry} onCancel={clearQuote} />
                           <ShareButton entry={entry} />
                         </TooltipGroup>
                       </div>

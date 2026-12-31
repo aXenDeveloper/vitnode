@@ -108,6 +108,8 @@ const readVideoSize = async (
   file: File,
 ): Promise<null | { height: number; width: number }> =>
   new Promise(resolve => {
+    // Every path ends in `finish`, which revokes it.
+    // react-doctor-disable-next-line react-doctor/no-create-object-url-without-revoke
     const url = URL.createObjectURL(file);
     const video = document.createElement("video");
     const finish = (size: null | { height: number; width: number }) => {

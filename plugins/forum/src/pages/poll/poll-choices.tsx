@@ -115,6 +115,9 @@ const ChoiceRow = ({
       style={{ transform: CSS.Translate.toString(transform), transition }}
     >
       <m.div
+        // One short row opens and closes its own space; a transform would
+        // overlap the choices below.
+        // react-doctor-disable-next-line react-doctor/no-layout-property-animation
         animate={{ height: "auto", opacity: 1 }}
         className="overflow-clip"
         exit={

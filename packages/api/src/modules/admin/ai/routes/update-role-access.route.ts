@@ -77,6 +77,8 @@ export const updateAiRoleAccessAdminRoute = buildRoute({
       }
       const rows = [...assignments.values()];
       for (let offset = 0; offset < rows.length; offset += 500) {
+        // One connection: a transaction runs its queries in order anyway.
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop
         await tx
           .insert(core_ai_role_permissions)
           .values(rows.slice(offset, offset + 500))

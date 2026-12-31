@@ -58,6 +58,8 @@ const SESSION_KINDS: {
 ];
 
 const matchesKinds = (device: AdminUserDevice, kinds: SessionKind[]) =>
+  // There are only two session kinds, so a Set per device would cost more.
+  // react-doctor-disable-next-line react-doctor/js-set-map-lookups
   kinds.length === 0 || kinds.some(kind => device.sessionKinds.includes(kind));
 
 export const UserDevicesSheetContent = ({

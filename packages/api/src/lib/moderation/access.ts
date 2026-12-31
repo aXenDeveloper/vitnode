@@ -214,6 +214,8 @@ export const syncReportTargetScope = async (
   const nextVersion = sql`${version} + 1`;
   const assigned = new Map<number, ReportVersion[]>();
   for (let i = 0; i < stale.length; i += REPORT_BATCH) {
+    // Batch by batch, so a target with many reports uses one connection.
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
     const moved = await db
       .update(table)
       .set({
@@ -249,6 +251,8 @@ export const syncReportTargetScope = async (
 
     await db.transaction(async tx => {
       for (let i = 0; i < reports.length; i += REPORT_BATCH) {
+        // One connection: a transaction runs its queries in order anyway.
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop
         const updated = await tx
           .update(table)
           .set({ assigneeId: null, status: "new", version: nextVersion })

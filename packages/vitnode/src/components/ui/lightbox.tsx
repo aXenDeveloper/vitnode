@@ -303,6 +303,8 @@ const LightboxTrigger = ({
     const naturalHeight = numberOf(height);
     const largest = zoomSrc ?? src;
 
+    // The gallery collects its pictures on mount; the cleanup takes them out.
+    // react-doctor-disable-next-line react-doctor/no-pass-data-to-parent
     return register({
       alt,
       aspectRatio:

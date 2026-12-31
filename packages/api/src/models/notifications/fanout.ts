@@ -89,6 +89,8 @@ export const applyUnreadDeltas = async (
 
   const updates: StateUpdate[] = [];
   for (const [delta, userIds] of byDelta) {
+    // One connection: a transaction runs its queries in order anyway.
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
     const rows = await tx
       .update(core_notification_user_state)
       .set({

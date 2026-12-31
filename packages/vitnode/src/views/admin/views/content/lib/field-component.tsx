@@ -205,6 +205,68 @@ const ContentRelationField = ({
   );
 };
 
+const ContentMemberField = (
+  props: ContentKindFieldProps & Pick<ContentFieldProps, "loadOptions">,
+) =>
+  props.spec.multiple ? (
+    <ContentUserSetField {...props} />
+  ) : (
+    <ContentUserField {...props} />
+  );
+
+const ContentRichTextField = ({ spec, ...props }: ContentKindFieldProps) => (
+  <React.Suspense fallback={<ContentFormFieldSkeleton control="editor" />}>
+    <AutoFormEditor
+      format="json"
+      label={spec.label}
+      multiLang={spec.localized === true}
+      uploads={
+        spec.uploads
+          ? {
+              contentType: spec.uploadsFor,
+              files: spec.uploads.files,
+              session: "admin",
+              videos: spec.uploads.videos,
+            }
+          : undefined
+      }
+      {...props}
+    />
+  </React.Suspense>
+);
+
+const ContentTextField = ({
+  multiline = false,
+  spec,
+  ...props
+}: ContentKindFieldProps & { multiline?: boolean }) => {
+  const multiLang = spec.localized === true;
+  const aiAssist = spec.ai ? (
+    <AiFieldAssist ai={spec.ai} fieldName={spec.name} multiLang={multiLang} />
+  ) : undefined;
+
+  if (multiline) {
+    return (
+      <AutoFormTextarea
+        label={spec.label}
+        labelRight={aiAssist}
+        multiLang={multiLang}
+        rows={5}
+        {...props}
+      />
+    );
+  }
+
+  return (
+    <AutoFormInput
+      label={spec.label}
+      labelRight={aiAssist}
+      multiLang={multiLang}
+      {...props}
+    />
+  );
+};
+
 /** Renders `children` only while the form's `field` equals `equals`. */
 const VisibleWhen = ({
   children,
@@ -244,15 +306,11 @@ const ContentFieldControl = ({
   uploadFile,
   ...rest
 }: ContentFieldProps) => {
-  const multiLang = spec.localized === true;
   const isOptional = !spec.required && (spec.minItems ?? 0) === 0;
   const props = {
     ...rest,
     otherProps: { ...rest.otherProps, isOptional },
   };
-  const aiAssist = spec.ai ? (
-    <AiFieldAssist ai={spec.ai} fieldName={spec.name} multiLang={multiLang} />
-  ) : undefined;
 
   switch (spec.kind) {
     case "boolean":
@@ -310,55 +368,17 @@ const ContentFieldControl = ({
       );
 
     case "richText":
-      return (
-        <React.Suspense
-          fallback={<ContentFormFieldSkeleton control="editor" />}
-        >
-          <AutoFormEditor
-            format="json"
-            label={spec.label}
-            multiLang={multiLang}
-            uploads={
-              spec.uploads
-                ? {
-                    contentType: spec.uploadsFor,
-                    files: spec.uploads.files,
-                    session: "admin",
-                    videos: spec.uploads.videos,
-                  }
-                : undefined
-            }
-            {...props}
-          />
-        </React.Suspense>
-      );
+      return <ContentRichTextField spec={spec} {...props} />;
 
     case "textarea":
-      return (
-        <AutoFormTextarea
-          label={spec.label}
-          labelRight={aiAssist}
-          multiLang={multiLang}
-          rows={5}
-          {...props}
-        />
-      );
+      return <ContentTextField multiline spec={spec} {...props} />;
 
     case "user":
-      return spec.multiple ? (
-        <ContentUserSetField loadOptions={loadOptions} spec={spec} {...props} />
-      ) : (
-        <ContentUserField loadOptions={loadOptions} spec={spec} {...props} />
+      return (
+        <ContentMemberField loadOptions={loadOptions} spec={spec} {...props} />
       );
 
     default:
-      return (
-        <AutoFormInput
-          label={spec.label}
-          labelRight={aiAssist}
-          multiLang={multiLang}
-          {...props}
-        />
-      );
+      return <ContentTextField spec={spec} {...props} />;
   }
 };

@@ -120,37 +120,65 @@ const CopiedCheck = ({
   </svg>
 );
 
-/**
- * A button styled like {@link Button} that copies `content` to the clipboard,
- * swaps its icon for a check and morphs its "Copy" label into "Copied" while
- * tinting itself. `variant` defaults to `"outline"`. Icon sizes show only the
- * icon, labelled "Copy" / "Copied" for screen readers. `animation="icon"` keeps
- * the plain icon swap. A failed copy shows an error toast.
- *
- * @example
- * <CopyButton content={inviteLink} />
- * <CopyButton aria-label="Copy install command" content={command} size="icon-sm" variant="ghost" />
- */
-function CopyButton({
-  animation = "morph",
-  "aria-label": ariaLabel,
+/** The copy icon, swapped for a drawn check while copied. */
+const CopyStateIcon = ({
+  hasLabel,
+  isCopied,
+}: {
+  hasLabel: boolean;
+  isCopied: boolean;
+}) => {
+  const iconMotion = useIconMotion();
+
+  return (
+    <AnimatePresence initial={false} mode="popLayout">
+      <m.span
+        animate={iconMotion.visible}
+        className="flex items-center justify-center"
+        data-icon={hasLabel ? "inline-start" : undefined}
+        data-slot="copy-button-icon"
+        exit={iconMotion.hidden}
+        initial={iconMotion.hidden}
+        key={isCopied ? "check" : "copy"}
+        transition={iconMotion.transition}
+      >
+        {isCopied ? (
+          <CopiedCheck {...iconMotion.check} />
+        ) : (
+          <CopyIcon aria-hidden="true" weight="duotone" />
+        )}
+      </m.span>
+    </AnimatePresence>
+  );
+};
+
+/** Morphs letter by letter, keeping the ones "Copy" and "Copied" share. */
+const CopyLabel = ({
   children,
-  className,
+  isCopied,
+}: {
+  children: React.ReactNode;
+  isCopied: boolean;
+}) => (
+  <ActionSwapText animation="morph" value={isCopied ? "copied" : "copy"}>
+    {children}
+  </ActionSwapText>
+);
+
+/** Writes to the clipboard and keeps the copied state on for `delay`. */
+const useCopy = ({
   content,
   copied,
-  delay = 2000,
-  onClick,
+  delay,
   onCopiedChange,
-  size,
-  variant = "outline",
-  ...props
-}: CopyButtonProps) {
+}: Pick<CopyButtonProps, "content" | "copied" | "onCopiedChange"> & {
+  delay: number;
+}) => {
   const t = useTranslations("core.global");
   const [uncontrolledCopied, setUncontrolledCopied] = React.useState(false);
   const [copyCount, setCopyCount] = React.useState(0);
   const [isLoading, setIsLoading] = React.useState(false);
   const isCopied = copied ?? uncontrolledCopied;
-  const iconMotion = useIconMotion();
 
   const setCopied = (next: boolean) => {
     setUncontrolledCopied(next);
@@ -186,6 +214,41 @@ function CopyButton({
     }
   };
 
+  return { copyToClipboard, isCopied, isLoading };
+};
+
+/**
+ * A button styled like {@link Button} that copies `content` to the clipboard,
+ * swaps its icon for a check and morphs its "Copy" label into "Copied" while
+ * tinting itself. `variant` defaults to `"outline"`. Icon sizes show only the
+ * icon, labelled "Copy" / "Copied" for screen readers. `animation="icon"` keeps
+ * the plain icon swap. A failed copy shows an error toast.
+ *
+ * @example
+ * <CopyButton content={inviteLink} />
+ * <CopyButton aria-label="Copy install command" content={command} size="icon-sm" variant="ghost" />
+ */
+function CopyButton({
+  animation = "morph",
+  "aria-label": ariaLabel,
+  children,
+  className,
+  content,
+  copied,
+  delay = 2000,
+  onClick,
+  onCopiedChange,
+  size,
+  variant = "outline",
+  ...props
+}: CopyButtonProps) {
+  const t = useTranslations("core.global");
+  const { copyToClipboard, isCopied, isLoading } = useCopy({
+    content,
+    copied,
+    delay,
+    onCopiedChange,
+  });
   const isMorph = animation === "morph";
   const showsMorphLabel = isMorph && !size?.startsWith("icon");
   const hasLabel =
@@ -218,31 +281,9 @@ function CopyButton({
         type="button"
         {...props}
       >
-        <AnimatePresence initial={false} mode="popLayout">
-          <m.span
-            animate={iconMotion.visible}
-            className="flex items-center justify-center"
-            data-icon={hasLabel ? "inline-start" : undefined}
-            data-slot="copy-button-icon"
-            exit={iconMotion.hidden}
-            initial={iconMotion.hidden}
-            key={isCopied ? "check" : "copy"}
-            transition={iconMotion.transition}
-          >
-            {isCopied ? (
-              <CopiedCheck {...iconMotion.check} />
-            ) : (
-              <CopyIcon aria-hidden="true" weight="duotone" />
-            )}
-          </m.span>
-        </AnimatePresence>
+        <CopyStateIcon hasLabel={hasLabel} isCopied={isCopied} />
         {showsMorphLabel ? (
-          <ActionSwapText
-            animation="morph"
-            value={isCopied ? "copied" : "copy"}
-          >
-            {children ?? stateLabel}
-          </ActionSwapText>
+          <CopyLabel isCopied={isCopied}>{children ?? stateLabel}</CopyLabel>
         ) : (
           children
         )}

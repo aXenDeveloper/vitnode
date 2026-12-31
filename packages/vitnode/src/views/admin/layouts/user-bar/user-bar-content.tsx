@@ -64,6 +64,8 @@ const UtilityLink = ({
     <SidebarMenuItem>
       <SidebarMenuButton
         className="gap-2.5 transition-[background-color,color,scale] pointer-coarse:h-11"
+        // `render` puts the button's children inside the link.
+        // react-doctor-disable-next-line react-doctor/anchor-has-content
         render={<a href={href} rel="noopener noreferrer" target="_blank" />}
         tooltip={title}
       >
@@ -170,6 +172,8 @@ export const UserBarAdminContent = ({
             <DropdownMenuGroup>
               <DropdownMenuItem
                 render={
+                  // `render` puts the item's label inside the link.
+                  // react-doctor-disable-next-line react-doctor/anchor-has-content
                   <a
                     href={VITNODE_RELEASES_URL}
                     rel="noopener noreferrer"
@@ -183,6 +187,8 @@ export const UserBarAdminContent = ({
               </DropdownMenuItem>
               <DropdownMenuItem
                 render={
+                  // `render` puts the item's label inside the link.
+                  // react-doctor-disable-next-line react-doctor/anchor-has-content
                   <a
                     href={VITNODE_WEBSITE_URL}
                     rel="noopener noreferrer"

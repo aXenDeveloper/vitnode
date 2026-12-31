@@ -34,6 +34,8 @@ const getResFromReCaptcha = async ({
   }
 
   if (captchaConfig.type === "cloudflare_turnstile") {
+    // An error answer has `success: false` or no JSON: both fail the check.
+    // react-doctor-disable-next-line react-doctor/no-fetch-response-used-without-status-check
     const res = await fetch(
       "https://challenges.cloudflare.com/turnstile/v0/siteverify",
       {
@@ -60,6 +62,8 @@ const getResFromReCaptcha = async ({
   if (captchaConfig.type === "recaptcha_v3") {
     // A form body, not a query string: the client-supplied token cannot add
     // parameters of its own, and the secret key stays out of logged URLs.
+    // An error answer has `success: false` or no JSON: both fail the check.
+    // react-doctor-disable-next-line react-doctor/no-fetch-response-used-without-status-check
     const res = await fetch("https://www.google.com/recaptcha/api/siteverify", {
       method: "POST",
       headers: {

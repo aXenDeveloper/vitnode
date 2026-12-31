@@ -44,8 +44,12 @@ export const TranslationSettings = ({
           disabled={isSaving}
           onCheckedChange={async next => {
             setIsSaving(true);
-            const saved = await onUpdate(next);
-            setIsSaving(false);
+            let saved: boolean;
+            try {
+              saved = await onUpdate(next);
+            } finally {
+              setIsSaving(false);
+            }
 
             if (!saved) {
               toast.error(tErrors("title"), {

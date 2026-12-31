@@ -147,6 +147,8 @@ const keepsSignInMethod = ({
 }): boolean =>
   (passwordEnabled && facts.hasPassword) ||
   (passkeysEnabled && facts.passkeys > 0) ||
+  // A site has a handful of providers.
+  // react-doctor-disable-next-line react-doctor/js-set-map-lookups
   facts.otherSsoProviderIds.some(id => configuredProviderIds.includes(id));
 
 const randomState = (intent: SsoConnectionIntent): string =>
@@ -254,6 +256,8 @@ export class SsoConnectionModel {
         results[field] = "not_allowed";
       } else if (account[field] === value) {
         results[field] = "unchanged";
+        // At most two names, and only the changed ones are checked.
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop
       } else if (await this.isRefusedName(account, field, value)) {
         results[field] = "not_allowed";
       } else {
@@ -375,6 +379,8 @@ export class SsoConnectionModel {
         .filter(
           source =>
             source.providerId === providerId &&
+            // At most three profile fields.
+            // react-doctor-disable-next-line react-doctor/js-set-map-lookups
             supported.includes(source.field),
         )
         .map(source => source.field),
@@ -458,6 +464,8 @@ export class SsoConnectionModel {
     await assertCanAuthenticate(this.c, userId);
     if (
       selected.length === 0 ||
+      // At most three profile fields.
+      // react-doctor-disable-next-line react-doctor/js-set-map-lookups
       selected.some(field => !preview.fields.includes(field))
     ) {
       throw new SsoConnectionError("invalid_fields", 400);
@@ -527,6 +535,8 @@ export class SsoConnectionModel {
       bound = uniqueFields(fields);
       if (
         bound.length === 0 ||
+        // At most three profile fields.
+        // react-doctor-disable-next-line react-doctor/js-set-map-lookups
         bound.some(field => !supported.includes(field))
       ) {
         throw new SsoConnectionError("invalid_fields", 400);
@@ -681,6 +691,8 @@ export class SsoConnectionModel {
         userId: user.id,
       });
       const fields = operation.fields.filter(field =>
+        // At most three profile fields.
+        // react-doctor-disable-next-line react-doctor/js-set-map-lookups
         stillSourced.includes(field),
       );
       const results =
@@ -869,18 +881,18 @@ export class SsoConnectionModel {
     providerId: string;
     userId: number;
   }) {
-    const operation = await this.store.findPreview({
-      now: new Date(),
-      providerId,
-      userId,
-    });
-    const account = await this.store.readAccount(userId);
+    const [operation, account] = await Promise.all([
+      this.store.findPreview({ now: new Date(), providerId, userId }),
+      this.store.readAccount(userId),
+    ]);
     if (!(operation?.preview && account)) {
       throw new SsoConnectionError("preview_not_found", 404);
     }
 
-    const policy = await this.profilePolicy(account);
-    const sources = await this.store.listSources(userId);
+    const [policy, sources] = await Promise.all([
+      this.profilePolicy(account),
+      this.store.listSources(userId),
+    ]);
     const { preview } = operation;
 
     return {

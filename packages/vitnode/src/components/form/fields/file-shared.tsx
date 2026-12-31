@@ -288,6 +288,93 @@ const FileSection = ({ children }: { children: React.ReactNode }) => {
   );
 };
 
+type FileControlState = "done" | "error" | "idle" | "uploading";
+
+/** The dashed area that opens the picker; while `active` it says to release. */
+const DropzoneButton = ({
+  active,
+  compact,
+  constraints,
+  disabled,
+  onBrowse,
+  prompt,
+  state,
+}: {
+  /** Files are being dragged over it. */
+  active: boolean;
+  compact: boolean;
+  constraints?: FileConstraintsProps;
+  disabled?: boolean;
+  onBrowse: () => void;
+  prompt: React.ReactNode;
+  state: FileControlState;
+}) => {
+  const t = useTranslations("core.global.file");
+  const hintId = React.useId();
+  const promptId = React.useId();
+  const formats = constraints ? fileFormatLabels(constraints) : [];
+
+  return (
+    <button
+      aria-describedby={constraints ? hintId : undefined}
+      aria-disabled={disabled}
+      aria-labelledby={promptId}
+      className={cn(
+        "bg-muted/30 text-foreground ease-fluid border-input focus-visible:outline-ring flex w-full min-w-0 items-center rounded-md border border-dashed transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none [&>*]:pointer-events-none",
+        compact
+          ? "gap-2 px-2 py-2.5 text-start"
+          : "min-h-38 flex-col justify-center gap-2 px-3 py-5 text-center",
+        disabled
+          ? "text-muted-foreground cursor-not-allowed"
+          : "group/dropzone hover:border-muted-foreground/60 hover:bg-muted/60 cursor-pointer",
+        state === "error" && !active && "border-destructive/50",
+        active &&
+          "border-primary bg-primary/5 hover:border-primary hover:bg-primary/5",
+      )}
+      data-dragging={active ? "" : undefined}
+      data-slot="file-dropzone"
+      data-state={state}
+      onClick={onBrowse}
+      type="button"
+    >
+      <UploadSheets compact={compact} formats={formats} />
+      <span className="flex max-w-full min-w-0 flex-col gap-1">
+        <span
+          className="grid items-center text-sm font-medium text-balance *:col-start-1 *:row-start-1"
+          id={promptId}
+        >
+          <span
+            aria-hidden={active}
+            className={cn(
+              "ease-fluid transition-opacity duration-150",
+              active && "opacity-0",
+            )}
+          >
+            {prompt}
+          </span>
+          <span
+            aria-hidden={!active}
+            className={cn(
+              "text-primary ease-fluid transition-opacity duration-150",
+              !active && "opacity-0",
+            )}
+          >
+            {t("release")}
+          </span>
+        </span>
+        {constraints && (
+          <span
+            className="text-muted-foreground text-xs leading-relaxed text-pretty wrap-anywhere"
+            id={hintId}
+          >
+            <FileConstraintsHint {...constraints} />
+          </span>
+        )}
+      </span>
+    </button>
+  );
+};
+
 /**
  * A file picker with a framed drop target. The optional children are upload
  * rows, with a summary in the footer. While pending it only accepts cancellation.
@@ -326,16 +413,13 @@ export const FileDropzone = ({
   pendingFile?: File;
   progress?: null | number;
   promptLabel: React.ReactNode;
-  state: "done" | "error" | "idle" | "uploading";
+  state: FileControlState;
 }) => {
   const t = useTranslations("core.global.file");
   const inputRef = React.useRef<HTMLInputElement>(null);
-  const hintId = React.useId();
-  const promptId = React.useId();
   const [dragging, setDragging] = React.useState(false);
   const interactive = !disabled && !pending;
   const active = interactive && dragging;
-  const formats = constraints ? fileFormatLabels(constraints) : [];
 
   const pick = (list: FileList | null) => {
     if (interactive && list?.length) onPick([...list]);
@@ -399,65 +483,17 @@ export const FileDropzone = ({
                 />
               </div>
             ) : (
-              <button
-                aria-describedby={constraints ? hintId : undefined}
-                aria-disabled={disabled}
-                aria-labelledby={promptId}
-                className={cn(
-                  "bg-muted/30 text-foreground ease-fluid border-input focus-visible:outline-ring flex w-full min-w-0 items-center rounded-md border border-dashed transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none [&>*]:pointer-events-none",
-                  compact
-                    ? "gap-2 px-2 py-2.5 text-start"
-                    : "min-h-38 flex-col justify-center gap-2 px-3 py-5 text-center",
-                  disabled
-                    ? "text-muted-foreground cursor-not-allowed"
-                    : "group/dropzone hover:border-muted-foreground/60 hover:bg-muted/60 cursor-pointer",
-                  state === "error" && !active && "border-destructive/50",
-                  active &&
-                    "border-primary bg-primary/5 hover:border-primary hover:bg-primary/5",
-                )}
-                data-dragging={active ? "" : undefined}
-                data-slot="file-dropzone"
-                data-state={state}
-                onClick={() => {
+              <DropzoneButton
+                active={active}
+                compact={compact}
+                constraints={constraints}
+                disabled={disabled}
+                onBrowse={() => {
                   if (interactive) inputRef.current?.click();
                 }}
-                type="button"
-              >
-                <UploadSheets compact={compact} formats={formats} />
-                <span className="flex max-w-full min-w-0 flex-col gap-1">
-                  <span
-                    className="grid items-center text-sm font-medium text-balance *:col-start-1 *:row-start-1"
-                    id={promptId}
-                  >
-                    <span
-                      aria-hidden={active}
-                      className={cn(
-                        "ease-fluid transition-opacity duration-150",
-                        active && "opacity-0",
-                      )}
-                    >
-                      {disabled && disabledLabel ? disabledLabel : promptLabel}
-                    </span>
-                    <span
-                      aria-hidden={!active}
-                      className={cn(
-                        "text-primary ease-fluid transition-opacity duration-150",
-                        !active && "opacity-0",
-                      )}
-                    >
-                      {t("release")}
-                    </span>
-                  </span>
-                  {constraints && (
-                    <span
-                      className="text-muted-foreground text-xs leading-relaxed text-pretty wrap-anywhere"
-                      id={hintId}
-                    >
-                      <FileConstraintsHint {...constraints} />
-                    </span>
-                  )}
-                </span>
-              </button>
+                prompt={disabled && disabledLabel ? disabledLabel : promptLabel}
+                state={state}
+              />
             )}
             <AnimatePresence initial={false}>
               {children && <FileSection key="rows">{children}</FileSection>}
