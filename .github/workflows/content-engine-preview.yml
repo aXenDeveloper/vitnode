@@ -8,13 +8,61 @@ jobs:
   preview:
     runs-on: ubuntu-latest
     timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [{"stage":6,"sha":"15cafcae5ce715434450967da0f3aa71bc8277d4","example":"extensions"}]
+    name: Stage ${{ matrix.stage }}
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ matrix.sha }}
           persist-credentials: false
+          fetch-depth: 2
       - uses: ./.github/actions/setup
-      - name: Check browser and build tooling
+      - name: Review formatting
         run: |
-          google-chrome --version
-          bunx oxfmt --version
-          bun run build:scripts
+          git diff --name-only --diff-filter=AM HEAD^ HEAD -- '*.ts' '*.tsx' '*.json' '*.mdx' | xargs -r bunx oxfmt --write
+          git diff --no-color -U1 | base64 -w 4000 | sed 's/^/format:/'
+      - name: Render isolated demo at two widths
+        working-directory: apps/demo
+        run: |
+          npm install --prefix /tmp/review --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
+          ln -s /tmp/review/node_modules/playwright-core node_modules/playwright-core
+          cat > capture.mjs <<'CAPTURE'
+          import {build} from "vite";
+          import tailwind from "@tailwindcss/vite";
+          import fs from "node:fs";
+          import { chromium } from "playwright-core";
+          const name=process.argv[2];
+          fs.writeFileSync("index.html",'<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><body><div id="root"></div><script type="module" src="/review.tsx"></script></body></html>');
+          fs.writeFileSync("review.tsx",`import React from "react";
+          import { createRoot } from "react-dom/client";
+          import Demo from "./src/examples/${name}";
+          import "./src/styles.css";
+          createRoot(document.getElementById("root")).render(<section style={{maxWidth:960,margin:"0 auto",padding:"clamp(12px,3vw,36px)"}}><Demo /></section>);`);
+          await build({configFile:false,plugins:[tailwind()],base:"./",resolve:{dedupe:["react","react-dom"]},build:{outDir:".review", reportCompressedSize:false}});
+          const browser=await chromium.launch({executablePath:"/usr/bin/google-chrome",args:["--allow-file-access-from-files"]});
+          try{
+           for (const width of [1100,390]){
+           const page=await browser.newPage({viewport:{width,height:width>400?620:670}});
+           page.on("pageerror",e=>console.log(e.message));
+           await page.route(/^https?:/,route=>route.abort());
+           await page.goto("file://"+process.cwd()+"/.review/index.html");
+           await page.waitForSelector("#root > section > *",{timeout:5000});
+           await page.evaluate(()=>document.fonts.ready);
+           console.log("Viewport",width,await page.evaluate(()=>document.body.innerText.slice(0,200)));
+           if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)) console.warn("Horizontal overflow");
+           const buf=await page.screenshot({path:"/tmp/"+name+"-"+width+".jpg",fullPage:true,type:"jpeg",quality:84});
+           for (const data of buf.toString("base64").match(/.{1,4096}/g)) console.log("preview"+width+":"+data);
+           await page.close();
+           }
+          }finally{await browser.close()}
+          CAPTURE
+          node capture.mjs ${{ matrix.example }}
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ${{ matrix.example }}
+          path: /tmp/${{ matrix.example }}-*.jpg
+          if-no-files-found: error
+          retention-days: 7
