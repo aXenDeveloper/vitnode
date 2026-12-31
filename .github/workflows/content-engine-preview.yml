@@ -13,15 +13,15 @@ jobs:
         with:
           ref: 59279bf217d5586f28e82878fdc580dbc28487cb
           persist-credentials: false
+      - uses: ./.github/actions/setup
       - name: Combine the ten candidate heads in this runner only
         run: |
           git config user.name "Local merge check"
           git config user.email "ci@localhost"
-          git fetch --no-tags --depth=20 origin fa4c26c3c37216ac9870d691de8000df100bfd37 51210282d1fa4ec0621f98cfb14f661a6f28cfda 065b5ecd827f2659b4257377d4975dc5a89ad623 f8dd61bd0d72d95d2050dae0e63a6769f8501216 4f116f824097613fa0fdc32b3521f5bbe865e2de 2aad7c691935d31c7bee5a201c9aa9a9b83c4669 7edfce4861c7ea5e970391ac62f7c6e3dade0aed 9af410817636c1546f9369ff139e406d02c38ab7 1f038100f4351f0f9d05e3b8ff4288a27959f9cc b57c34ae097a6187531b83555075b0a8126cf78b
-          for head in fa4c26c3c37216ac9870d691de8000df100bfd37 51210282d1fa4ec0621f98cfb14f661a6f28cfda 065b5ecd827f2659b4257377d4975dc5a89ad623 f8dd61bd0d72d95d2050dae0e63a6769f8501216 4f116f824097613fa0fdc32b3521f5bbe865e2de 2aad7c691935d31c7bee5a201c9aa9a9b83c4669 7edfce4861c7ea5e970391ac62f7c6e3dade0aed 9af410817636c1546f9369ff139e406d02c38ab7 1f038100f4351f0f9d05e3b8ff4288a27959f9cc b57c34ae097a6187531b83555075b0a8126cf78b; do
-            git merge --no-ff --no-edit "$head" || { git diff --name-only --diff-filter=U; exit 1; }
+          git fetch --no-tags --depth=20 origin fa4c26c3c37216ac9870d691de8000df100bfd37 51210282d1fa4ec0621f98cfb14f661a6f28cfda 065b5ecd827f2659b4257377d4975dc5a89ad623 f8dd61bd0d72d95d2050dae0e63a6769f8501216 4f116f824097613fa0fdc32b3521f5bbe865e2de f78989318b0045073d6c13ad0b48e636c0af1c6e 7edfce4861c7ea5e970391ac62f7c6e3dade0aed 9af410817636c1546f9369ff139e406d02c38ab7 1f038100f4351f0f9d05e3b8ff4288a27959f9cc b57c34ae097a6187531b83555075b0a8126cf78b
+          for head in fa4c26c3c37216ac9870d691de8000df100bfd37 51210282d1fa4ec0621f98cfb14f661a6f28cfda 065b5ecd827f2659b4257377d4975dc5a89ad623 f8dd61bd0d72d95d2050dae0e63a6769f8501216 4f116f824097613fa0fdc32b3521f5bbe865e2de f78989318b0045073d6c13ad0b48e636c0af1c6e 7edfce4861c7ea5e970391ac62f7c6e3dade0aed 9af410817636c1546f9369ff139e406d02c38ab7 1f038100f4351f0f9d05e3b8ff4288a27959f9cc b57c34ae097a6187531b83555075b0a8126cf78b; do
+            git merge --no-ff --no-edit "$head" || { git diff --name-only --diff-filter=U; git diff --cc | head -150; exit 1; }
           done
-      - uses: ./.github/actions/setup
       - name: Check formatting on changed code
         run: |
           git diff --name-only --diff-filter=AM 59279bf217d5586f28e82878fdc580dbc28487cb HEAD -- '*.ts' '*.tsx' '*.json' '*.mdx' | xargs -r bunx oxfmt --write
