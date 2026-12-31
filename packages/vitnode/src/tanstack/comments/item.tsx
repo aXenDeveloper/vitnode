@@ -216,6 +216,142 @@ interface MenuOrigin {
 const HIDE_PROMPT_MORPH_CLASS =
   "[clip-path:inset(-2rem_round_var(--radius-lg))] transition-[opacity,scale,translate,clip-path] data-starting-style:translate-none data-starting-style:scale-100 data-starting-style:[clip-path:inset(0_calc(100%-var(--menu-width,100%))_calc(100%-var(--menu-height,100%))_0_round_var(--radius-lg))] data-[side=top]:data-starting-style:[clip-path:inset(calc(100%-var(--menu-height,100%))_calc(100%-var(--menu-width,100%))_0_0_round_var(--radius-lg))]";
 
+/** The shared items of a comment's menu, under the plugin's own. */
+const CommentMenuItems = ({
+  hasOwnItems,
+  item,
+  node,
+  onVisibility,
+}: {
+  /** The plugin put items of its own above these. */
+  hasOwnItems: boolean;
+  item: ContentCommentItemState;
+  node: ContentCommentNode<unknown>;
+  /** **Hide** or **Unhide** was chosen. */
+  onVisibility: () => void;
+}) => {
+  const t = useTranslations("core.comments");
+  const { requestDelete, requestReport, requestWarn } =
+    useContentCommentsContext();
+  const { canDelete, canEdit, canHide, canReport, canWarn } = item.permissions;
+
+  return (
+    <>
+      {canEdit ? (
+        <DropdownMenuItem
+          onClick={() => {
+            void item.startEditing();
+          }}
+        >
+          <PencilIcon aria-hidden="true" weight="duotone" />
+          {t("edit")}
+        </DropdownMenuItem>
+      ) : null}
+      {canReport ? (
+        <DropdownMenuItem
+          onClick={() => {
+            requestReport(node);
+          }}
+        >
+          <FlagIcon aria-hidden="true" weight="duotone" />
+          {t("report")}
+        </DropdownMenuItem>
+      ) : null}
+      {canWarn ? (
+        <DropdownMenuItem
+          onClick={() => {
+            requestWarn(node);
+          }}
+        >
+          <WarningIcon aria-hidden="true" weight="duotone" />
+          {t("warn")}
+        </DropdownMenuItem>
+      ) : null}
+      {(canHide || canDelete) &&
+      (canEdit || canReport || canWarn || hasOwnItems) ? (
+        <DropdownMenuSeparator />
+      ) : null}
+      {canHide ? (
+        <DropdownMenuItem onClick={onVisibility}>
+          {node.hidden ? (
+            <EyeIcon aria-hidden="true" weight="duotone" />
+          ) : (
+            <EyeSlashIcon aria-hidden="true" weight="duotone" />
+          )}
+          {node.hidden
+            ? t("visibility.unhide.action")
+            : t("visibility.hide.action")}
+        </DropdownMenuItem>
+      ) : null}
+      {canDelete ? (
+        <DropdownMenuItem
+          onClick={() => {
+            requestDelete(node);
+          }}
+          variant="destructive"
+        >
+          <TrashIcon aria-hidden="true" weight="duotone" />
+          {t("delete.action")}
+        </DropdownMenuItem>
+      ) : null}
+    </>
+  );
+};
+
+/** Asks for an optional reason before hiding, growing out of the closed menu. */
+const HidePrompt = ({
+  anchor,
+  onHide,
+  onOpenChange,
+  open,
+  origin,
+}: {
+  anchor: React.RefObject<HTMLButtonElement | null>;
+  /** Hides the comment; resolves to `false` when that failed. */
+  onHide: (reason: null | string) => Promise<boolean>;
+  onOpenChange: (open: boolean) => void;
+  open: boolean;
+  origin: MenuOrigin | null;
+}) => {
+  const t = useTranslations("core.comments");
+
+  return (
+    <Popover onOpenChange={onOpenChange} open={open}>
+      <PopoverContent
+        align="start"
+        anchor={anchor}
+        className={cn(
+          "w-80 max-w-[calc(100vw-2rem)] gap-3 p-3",
+          HIDE_PROMPT_MORPH_CLASS,
+        )}
+        style={
+          origin
+            ? ({
+                "--menu-height": `${origin.height}px`,
+                "--menu-width": `${origin.width}px`,
+              } as React.CSSProperties)
+            : undefined
+        }
+      >
+        <PopoverTitle className="px-1">
+          {t("visibility.hide.prompt_title")}
+        </PopoverTitle>
+        <LazyHideForm
+          description={t("visibility.hide.prompt_desc")}
+          onCancel={() => {
+            onOpenChange(false);
+          }}
+          onHide={async reason => {
+            if (await onHide(reason)) {
+              onOpenChange(false);
+            }
+          }}
+        />
+      </PopoverContent>
+    </Popover>
+  );
+};
+
 /**
  * The **More actions** menu of one comment: Edit, Report, Warn author, Hide or Unhide and
  * Delete, each shown only when the plugin wired it up and the server allows
@@ -237,8 +373,7 @@ export const ContentCommentActions = ({
   node: ContentCommentNode<unknown>;
 }) => {
   const t = useTranslations("core.comments");
-  const { comments, requestDelete, requestReport, requestWarn } =
-    useContentCommentsContext();
+  const { comments } = useContentCommentsContext();
   const showError = useContentCommentErrorToast();
   const menuRef = React.useRef<HTMLDivElement>(null);
   const triggerRef = React.useRef<HTMLButtonElement>(null);
@@ -253,10 +388,11 @@ export const ContentCommentActions = ({
     attributionName(contentCommentAttribution(node.record)) ??
     t("deleted_user");
 
-  if (
-    !node.record ||
-    (!canEdit && !canReport && !canWarn && !canHide && !canDelete)
-  ) {
+  const hasSharedItems = [canEdit, canReport, canWarn, canHide, canDelete].some(
+    Boolean,
+  );
+
+  if (!node.record || !hasSharedItems) {
     return children ? (
       <DropdownMenuShell
         className={className}
@@ -312,112 +448,33 @@ export const ContentCommentActions = ({
         </DropdownMenuTrigger>
         <DropdownMenuContent className="min-w-44" ref={menuRef}>
           {children}
-          {canEdit ? (
-            <DropdownMenuItem
-              onClick={() => {
-                void item.startEditing();
-              }}
-            >
-              <PencilIcon aria-hidden="true" weight="duotone" />
-              {t("edit")}
-            </DropdownMenuItem>
-          ) : null}
-          {canReport ? (
-            <DropdownMenuItem
-              onClick={() => {
-                requestReport(node);
-              }}
-            >
-              <FlagIcon aria-hidden="true" weight="duotone" />
-              {t("report")}
-            </DropdownMenuItem>
-          ) : null}
-          {canWarn ? (
-            <DropdownMenuItem
-              onClick={() => {
-                requestWarn(node);
-              }}
-            >
-              <WarningIcon aria-hidden="true" weight="duotone" />
-              {t("warn")}
-            </DropdownMenuItem>
-          ) : null}
-          {(canHide || canDelete) &&
-          (canEdit || canReport || canWarn || children) ? (
-            <DropdownMenuSeparator />
-          ) : null}
-          {canHide ? (
-            <DropdownMenuItem
-              onClick={() => {
-                if (isHidden) {
-                  void changeVisibility();
+          <CommentMenuItems
+            hasOwnItems={Boolean(children)}
+            item={item}
+            node={node}
+            onVisibility={() => {
+              if (isHidden) {
+                void changeVisibility();
 
-                  return;
-                }
-                const rect = menuRef.current?.getBoundingClientRect();
-                setHidePromptOrigin(
-                  rect ? { height: rect.height, width: rect.width } : null,
-                );
-                setIsHidePromptOpen(true);
-              }}
-            >
-              {isHidden ? (
-                <EyeIcon aria-hidden="true" weight="duotone" />
-              ) : (
-                <EyeSlashIcon aria-hidden="true" weight="duotone" />
-              )}
-              {isHidden
-                ? t("visibility.unhide.action")
-                : t("visibility.hide.action")}
-            </DropdownMenuItem>
-          ) : null}
-          {canDelete ? (
-            <DropdownMenuItem
-              onClick={() => {
-                requestDelete(node);
-              }}
-              variant="destructive"
-            >
-              <TrashIcon aria-hidden="true" weight="duotone" />
-              {t("delete.action")}
-            </DropdownMenuItem>
-          ) : null}
+                return;
+              }
+              const rect = menuRef.current?.getBoundingClientRect();
+              setHidePromptOrigin(
+                rect ? { height: rect.height, width: rect.width } : null,
+              );
+              setIsHidePromptOpen(true);
+            }}
+          />
         </DropdownMenuContent>
       </DropdownMenu>
       {canHide && !isHidden ? (
-        <Popover onOpenChange={setIsHidePromptOpen} open={isHidePromptOpen}>
-          <PopoverContent
-            align="start"
-            anchor={triggerRef}
-            className={cn(
-              "w-80 max-w-[calc(100vw-2rem)] gap-3 p-3",
-              HIDE_PROMPT_MORPH_CLASS,
-            )}
-            style={
-              hidePromptOrigin
-                ? ({
-                    "--menu-height": `${hidePromptOrigin.height}px`,
-                    "--menu-width": `${hidePromptOrigin.width}px`,
-                  } as React.CSSProperties)
-                : undefined
-            }
-          >
-            <PopoverTitle className="px-1">
-              {t("visibility.hide.prompt_title")}
-            </PopoverTitle>
-            <LazyHideForm
-              description={t("visibility.hide.prompt_desc")}
-              onCancel={() => {
-                setIsHidePromptOpen(false);
-              }}
-              onHide={async reason => {
-                if (await changeVisibility(reason)) {
-                  setIsHidePromptOpen(false);
-                }
-              }}
-            />
-          </PopoverContent>
-        </Popover>
+        <HidePrompt
+          anchor={triggerRef}
+          onHide={changeVisibility}
+          onOpenChange={setIsHidePromptOpen}
+          open={isHidePromptOpen}
+          origin={hidePromptOrigin}
+        />
       ) : null}
     </>
   );

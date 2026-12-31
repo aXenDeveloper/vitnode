@@ -82,6 +82,8 @@ export const CreateStaffFormContent = ({
     const result = await onCreate({ type, ...payload });
 
     if ("error" in result) {
+      // Stays on after a success, until the new entry opens; `onCreate` never rejects.
+      // react-doctor-disable-next-line react-doctor/no-loading-flag-reset-outside-finally
       setIsLoading(false);
       if (isAdminConfirmationCancelled(result.error)) return;
 

@@ -105,6 +105,112 @@ const LastPostCard = ({ post }: { post: LastPost }) => {
   );
 };
 
+/** The branch's counts and its newest post. */
+const ForumCardActivity = ({
+  canStart,
+  summary,
+}: {
+  /** The viewer may start the forum's first topic. */
+  canStart: boolean;
+  summary: ReturnType<typeof forumBranchSummary>;
+}) => {
+  const t = useTranslations("@vitnode/forum.forums");
+  const number = (chunks: React.ReactNode) => (
+    <span className="text-foreground font-medium">{chunks}</span>
+  );
+
+  return (
+    <>
+      <div className="text-muted-foreground flex flex-wrap gap-1.5 text-xs tabular-nums">
+        <span className="bg-muted rounded-full px-2.5 py-1">
+          {t.rich("card.topics", {
+            count: summary.topics,
+            n: number,
+          })}
+        </span>
+        <span className="bg-muted rounded-full px-2.5 py-1">
+          {t.rich("card.comments", {
+            count: summary.comments,
+            n: number,
+          })}
+        </span>
+      </div>
+
+      <div className="-mx-2 flex flex-col gap-1">
+        <span className="text-muted-foreground px-2 text-xs font-medium">
+          {t("card.last_post")}
+        </span>
+        {summary.lastPost ? (
+          <LastPostCard post={summary.lastPost} />
+        ) : (
+          <p className="text-muted-foreground px-2 text-sm leading-relaxed">
+            {t(canStart ? "no_topics_yet" : "no_topics")}
+          </p>
+        )}
+      </div>
+    </>
+  );
+};
+
+/** The forum's direct subforums, each with its topic count or a lock. */
+const ForumCardSubforums = ({
+  forums,
+  stats,
+}: {
+  forums: ForumTreeNode[];
+  stats: Stats;
+}) => {
+  const t = useTranslations("@vitnode/forum.forums");
+  const format = useFormatter();
+  const locale = useLocale();
+
+  return (
+    <div className="-mx-1.5 flex flex-col gap-1 border-t pt-2">
+      <span className="text-muted-foreground px-1.5 text-xs font-medium">
+        {t("subforums")}
+      </span>
+      <ul className="flex flex-col">
+        {forums.map(child => (
+          <li key={child.id}>
+            <HrefLink
+              className="hover:bg-muted/60 focus-visible:ring-ring flex items-center gap-2.5 rounded-lg p-1.5 text-sm transition-colors duration-150 ease-out focus-visible:ring-2 focus-visible:outline-none"
+              href={forumRedirect(child, locale) ?? forumHref(child.slug)}
+            >
+              <ForumIcon
+                className="size-6 rounded-md"
+                color={child.metadata.color}
+                icon={child.metadata.icon}
+                {...sharedItemPart(forumHref(child.slug), "avatar")}
+              />
+              <span
+                className="text-foreground me-auto min-w-0 truncate font-medium"
+                {...sharedItemPart(forumHref(child.slug), "title")}
+              >
+                {child.name}
+              </span>
+              {child.access.canRead ? (
+                stats && (
+                  <span className="text-muted-foreground text-xs tabular-nums">
+                    <span className="sr-only">{t("stats.topics")}: </span>
+                    {format.number(stats.get(child.id)?.topicCount ?? 0)}
+                  </span>
+                )
+              ) : (
+                <LockIcon
+                  aria-label={t("members_only")}
+                  className="text-muted-foreground size-3.5"
+                  role="img"
+                  weight="duotone"
+                />
+              )}
+            </HrefLink>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+};
+
 /**
  * The hover card of a forum in the sidebar tree: a cover (the newest topic's
  * picture, or the forum's color), the forum, its counts, the last post,
@@ -121,15 +227,11 @@ export const ForumTreeCard = ({
   stats: Stats;
 }) => {
   const t = useTranslations("@vitnode/forum.forums");
-  const format = useFormatter();
   const locale = useLocale();
   const summary = stats && forumBranchSummary(node, stats);
   const destination = forumRedirect(node, locale);
   if (destination)
     return <ForumLinkCard name={node.name} destination={destination} />;
-  const number = (chunks: React.ReactNode) => (
-    <span className="text-foreground font-medium">{chunks}</span>
-  );
 
   return (
     <div className="animate-in fade-in flex flex-col duration-150 motion-reduce:animate-none">
@@ -162,87 +264,14 @@ export const ForumTreeCard = ({
         {node.access.canRead ? (
           <>
             {summary ? (
-              <>
-                <div className="text-muted-foreground flex flex-wrap gap-1.5 text-xs tabular-nums">
-                  <span className="bg-muted rounded-full px-2.5 py-1">
-                    {t.rich("card.topics", {
-                      count: summary.topics,
-                      n: number,
-                    })}
-                  </span>
-                  <span className="bg-muted rounded-full px-2.5 py-1">
-                    {t.rich("card.comments", {
-                      count: summary.comments,
-                      n: number,
-                    })}
-                  </span>
-                </div>
-
-                <div className="-mx-2 flex flex-col gap-1">
-                  <span className="text-muted-foreground px-2 text-xs font-medium">
-                    {t("card.last_post")}
-                  </span>
-                  {summary.lastPost ? (
-                    <LastPostCard post={summary.lastPost} />
-                  ) : (
-                    <p className="text-muted-foreground px-2 text-sm leading-relaxed">
-                      {t(canStartTopic(node) ? "no_topics_yet" : "no_topics")}
-                    </p>
-                  )}
-                </div>
-              </>
+              <ForumCardActivity
+                canStart={canStartTopic(node)}
+                summary={summary}
+              />
             ) : null}
 
             {node.children.length > 0 ? (
-              <div className="-mx-1.5 flex flex-col gap-1 border-t pt-2">
-                <span className="text-muted-foreground px-1.5 text-xs font-medium">
-                  {t("subforums")}
-                </span>
-                <ul className="flex flex-col">
-                  {node.children.map(child => (
-                    <li key={child.id}>
-                      <HrefLink
-                        className="hover:bg-muted/60 focus-visible:ring-ring flex items-center gap-2.5 rounded-lg p-1.5 text-sm transition-colors duration-150 ease-out focus-visible:ring-2 focus-visible:outline-none"
-                        href={
-                          forumRedirect(child, locale) ?? forumHref(child.slug)
-                        }
-                      >
-                        <ForumIcon
-                          className="size-6 rounded-md"
-                          color={child.metadata.color}
-                          icon={child.metadata.icon}
-                          {...sharedItemPart(forumHref(child.slug), "avatar")}
-                        />
-                        <span
-                          className="text-foreground me-auto min-w-0 truncate font-medium"
-                          {...sharedItemPart(forumHref(child.slug), "title")}
-                        >
-                          {child.name}
-                        </span>
-                        {child.access.canRead ? (
-                          stats && (
-                            <span className="text-muted-foreground text-xs tabular-nums">
-                              <span className="sr-only">
-                                {t("stats.topics")}:{" "}
-                              </span>
-                              {format.number(
-                                stats.get(child.id)?.topicCount ?? 0,
-                              )}
-                            </span>
-                          )
-                        ) : (
-                          <LockIcon
-                            aria-label={t("members_only")}
-                            className="text-muted-foreground size-3.5"
-                            role="img"
-                            weight="duotone"
-                          />
-                        )}
-                      </HrefLink>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              <ForumCardSubforums forums={node.children} stats={stats} />
             ) : null}
 
             {canStartTopic(node) ? (

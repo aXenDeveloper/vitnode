@@ -125,6 +125,8 @@ export const findCascadedContentSubmissions = async (
   ];
   for (const level of levels) {
     for (const relation of relations.get(level.contentTypeId) ?? []) {
+      // One transaction, and each level is found through the one before.
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
       const rows = (await tx
         .select({ id: (relation.model.columns as Record<string, PgColumn>).id })
         .from(relation.model.table)
@@ -173,5 +175,7 @@ export const cancelCascadedContentSubmissions = async (
       id: core_content_submissions.id,
       itemId: core_content_submissions.itemId,
     });
+  // One transaction: its connection runs one statement at a time.
+  // react-doctor-disable-next-line react-doctor/async-await-in-loop
   for (const row of cancelled) await recordContentApprovalResolved(c, tx, row);
 };

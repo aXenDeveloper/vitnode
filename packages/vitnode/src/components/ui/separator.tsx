@@ -10,6 +10,14 @@ interface SeparatorProps extends ComponentProps<typeof SeparatorPrimitive> {
   label?: ReactNode;
 }
 
+const isShown = (content: ReactNode) =>
+  content != null && typeof content !== "boolean" && content !== "";
+
+const textOf = (content: ReactNode) =>
+  typeof content === "string" || typeof content === "number"
+    ? String(content)
+    : undefined;
+
 /** A horizontal divider with an optional label, or an 18px vertical line. */
 export const Separator = ({
   children,
@@ -21,18 +29,11 @@ export const Separator = ({
 }: SeparatorProps) => {
   const horizontal = orientation === "horizontal";
   const content = horizontal ? (label ?? children) : null;
-  const labeled =
-    content != null && typeof content !== "boolean" && content !== "";
+  const labeled = isShown(content);
 
   return (
     <SeparatorPrimitive
-      aria-label={
-        !decorative &&
-        labeled &&
-        (typeof content === "string" || typeof content === "number")
-          ? String(content)
-          : undefined
-      }
+      aria-label={!decorative && labeled ? textOf(content) : undefined}
       aria-orientation={decorative ? undefined : orientation}
       className={cn(
         "shrink-0",

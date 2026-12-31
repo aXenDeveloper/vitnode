@@ -80,10 +80,10 @@ export const readSearchPreviews = async (
     requested.map(async ({ model, pluginId }) => {
       const definition = contentDefinitionOf(model);
       if (!definition.search.enabled || !definition.publicApi.enabled) return;
+      const published = new Set<string>(definition.publicApi.fields);
       const fields = definition.search.contentFields.filter(
         name =>
-          definition.fields[name]?.kind === "richText" &&
-          definition.publicApi.fields.includes(name),
+          definition.fields[name]?.kind === "richText" && published.has(name),
       );
       if (!fields.length) return;
 

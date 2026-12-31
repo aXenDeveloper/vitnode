@@ -117,6 +117,45 @@ export const nextFilterSelection = (
     : [...selected, value];
 };
 
+/** The selection on the filter's button: up to two labels, or a count. */
+function FilterSelectionBadges({
+  count,
+  options,
+}: {
+  count: number;
+  /** The selected options, or `null` when their labels aren't known. */
+  options: FilterOption[] | null;
+}) {
+  const t = useTranslations("core.global");
+
+  return (
+    <span className="flex min-w-0 items-center gap-2 ps-2">
+      <Separator
+        className="data-[orientation=vertical]:h-4"
+        orientation="vertical"
+      />
+      {options === null || options.length > 2 ? (
+        <Badge variant="secondary">
+          {t.rich("selected_count", {
+            count,
+            number: () => <SlidingNumber value={count} />,
+          })}
+        </Badge>
+      ) : (
+        options.map(option => (
+          <Badge
+            className="min-w-0 shrink"
+            key={option.value}
+            variant="secondary"
+          >
+            <span className="truncate">{option.label}</span>
+          </Badge>
+        ))
+      )}
+    </span>
+  );
+}
+
 function FilterItem({ filter }: { filter: FilterDataTable }) {
   const t = useTranslations("core.global");
   const { isPending, navigate, searchParams } = useDataTableUrl();
@@ -143,7 +182,7 @@ function FilterItem({ filter }: { filter: FilterDataTable }) {
   };
 
   const selectedStaticOptions = isAsync
-    ? []
+    ? null
     : (filter.options ?? []).filter(option => selectedSet.has(option.value));
 
   return (
@@ -161,30 +200,10 @@ function FilterItem({ filter }: { filter: FilterDataTable }) {
         {filter.label}
         <ValueSwap className="-ms-1.5 min-w-0" swapKey={selected.join(",")}>
           {selected.length > 0 && (
-            <span className="flex min-w-0 items-center gap-2 ps-2">
-              <Separator
-                className="data-[orientation=vertical]:h-4"
-                orientation="vertical"
-              />
-              {isAsync || selectedStaticOptions.length > 2 ? (
-                <Badge variant="secondary">
-                  {t.rich("selected_count", {
-                    count: selected.length,
-                    number: () => <SlidingNumber value={selected.length} />,
-                  })}
-                </Badge>
-              ) : (
-                selectedStaticOptions.map(option => (
-                  <Badge
-                    className="min-w-0 shrink"
-                    key={option.value}
-                    variant="secondary"
-                  >
-                    <span className="truncate">{option.label}</span>
-                  </Badge>
-                ))
-              )}
-            </span>
+            <FilterSelectionBadges
+              count={selected.length}
+              options={selectedStaticOptions}
+            />
           )}
         </ValueSwap>
       </PopoverTrigger>

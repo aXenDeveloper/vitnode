@@ -6,6 +6,8 @@ import { fetcher } from "@/tanstack/fetcher";
 
 import type { MyFilesParams } from "./my-files-params";
 
+import { MY_FILES_IDENTITY_ROOT } from "./my-files-params";
+
 export * from "./my-files-params";
 
 /** One row of the table, as JSON delivers it. */
@@ -96,8 +98,6 @@ export const fetchMyFilesPage: MyFilesPageFetcher = async (
 
   return await response.json();
 };
-
-export const MY_FILES_IDENTITY_ROOT = ["files", "user"] as const;
 
 export const myFilesQueryRoot = (userId: number) =>
   [...MY_FILES_IDENTITY_ROOT, userId] as const;

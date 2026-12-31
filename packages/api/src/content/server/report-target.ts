@@ -303,8 +303,9 @@ const captureContent = async (
           : base[name];
       };
 
+      const snapshotFields = new Set(definition.reports.snapshotFields);
       const advanced = model.advanced.fields.filter((name: string) =>
-        definition.reports.snapshotFields.includes(name),
+        snapshotFields.has(name),
       );
       const advancedValues = advanced.length
         ? await model.advanced.load(itemId, tx, advanced)
@@ -321,6 +322,8 @@ const captureContent = async (
         fields.push({
           label: labels.field(name),
           name,
+          // One transaction: its connection runs one statement at a time.
+          // react-doctor-disable-next-line react-doctor/async-await-in-loop
           ...(await snapshotValue(tx, descriptor.kind, value)),
         } as ModerationSnapshotField);
       }

@@ -66,6 +66,8 @@ export const isEligibleForProfileField = (
   memberRoleIds: readonly number[],
 ): boolean =>
   definition.roleIds.length === 0 ||
+  // A member has a handful of roles, so building a Set per field costs more.
+  // react-doctor-disable-next-line react-doctor/js-set-map-lookups
   definition.roleIds.some(id => memberRoleIds.includes(id));
 
 /**

@@ -53,6 +53,7 @@ export const LocalEventsAdapter = (): EventsApiPlugin => ({
 
     for (const listener of listeners) {
       try {
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop
         await listener.handler(
           c as Context<EnvVitNode>,
           envelope.payload,

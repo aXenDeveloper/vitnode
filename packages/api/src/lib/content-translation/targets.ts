@@ -21,6 +21,7 @@ import {
   findContentModel,
 } from "../../content/server/model";
 import { core_content_language_detections } from "../../database/content-translations";
+import { runWithConcurrency } from "../run-with-concurrency";
 import { LANGUAGE_DETECTOR_VERSION } from "./language";
 
 /** One field of a readable record, ready to look up or translate. */
@@ -291,22 +292,27 @@ export const autoTranslateTargetsForViewer = async (
 
   const kept = new Map(targets);
   const byType = Map.groupBy(targets, ([, target]) => target.contentTypeId);
-  for (const [contentTypeId, entries] of byType) {
-    const model = autoTranslateModel(c, contentTypeId);
-    if (!model || (await isContentAccessOpen(c, model))) continue;
+  await runWithConcurrency(
+    [...byType],
+    4,
+    async ([contentTypeId, entries]) => {
+      const model = autoTranslateModel(c, contentTypeId);
+      if (!model || (await isContentAccessOpen(c, model))) return;
 
-    const definition = contentDefinitionOf(model);
-    const flags = await contentRecordAccessFlags(
-      c,
-      model,
-      entries
-        .map(([, target]) => parseContentIdOf(definition, target.recordId))
-        .filter(id => id !== null),
-    );
-    for (const [key, target] of entries) {
-      if (!flags.get(target.recordId)?.canRead) kept.delete(key);
-    }
-  }
+      const definition = contentDefinitionOf(model);
+      const flags = await contentRecordAccessFlags(
+        c,
+        model,
+        entries
+          .map(([, target]) => parseContentIdOf(definition, target.recordId))
+          .filter(id => id !== null),
+      );
+      for (const [key, target] of entries) {
+        if (!flags.get(target.recordId)?.canRead) kept.delete(key);
+      }
+    },
+    "stop-on-error",
+  );
 
   return kept;
 };

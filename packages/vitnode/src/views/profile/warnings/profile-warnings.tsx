@@ -32,7 +32,9 @@ import type {
   ProfileStanding,
   StandingConfirm,
   StandingEntry,
+  StandingSuspension,
   StandingTarget,
+  StandingWarning,
 } from "./standing";
 
 import {
@@ -128,6 +130,113 @@ const RowAction = ({
   return null;
 };
 
+/** Who issued it, or its points, and when. */
+const WarningMeta = ({
+  at,
+  warning,
+}: {
+  at: Date;
+  warning: StandingWarning;
+}) => {
+  const tWarn = useTranslations("core.moderation.warn");
+  const format = useFormatter();
+  const now = useNow({ updateInterval: 60_000 });
+
+  return (
+    <>
+      <span className="flex min-w-0">
+        {warning.issuedBy ? (
+          <PersonName person={warning.issuedBy} />
+        ) : (
+          tWarn("points", { count: warning.points })
+        )}
+      </span>
+      <span aria-hidden="true">·</span>
+      <span className="shrink-0">{format.relativeTime(at, now)}</span>
+    </>
+  );
+};
+
+/** How long it lasts, and when it ends or when it started. */
+const SuspensionMeta = ({
+  at,
+  suspension,
+}: {
+  at: Date;
+  suspension: StandingSuspension;
+}) => {
+  const t = useTranslations("core.moderation.profile_card");
+  const format = useFormatter();
+  const now = useNow({ updateInterval: 60_000 });
+  const { active, endsAt } = suspension;
+
+  return (
+    <>
+      <span className="flex min-w-0">
+        <SuspensionLength suspension={suspension} />
+      </span>
+      {endsAt === null ? null : <span aria-hidden="true">·</span>}
+      <span className="shrink-0">
+        {active
+          ? endsAt
+            ? t("ends", { relative: format.relativeTime(endsAt, now) })
+            : null
+          : format.relativeTime(at, now)}
+      </span>
+    </>
+  );
+};
+
+const WarningSummary = ({
+  at,
+  warning,
+}: {
+  at: Date;
+  warning: StandingWarning;
+}) => {
+  const tWarn = useTranslations("core.moderation.warn");
+  const tStatus = useTranslations("core.moderation.warn.statuses");
+  const locale = useLocale();
+
+  return (
+    <>
+      <span
+        className={cn(
+          "line-clamp-2 text-base font-semibold text-pretty",
+          warning.status === "revoked"
+            ? "text-muted-foreground line-through"
+            : "text-foreground",
+        )}
+      >
+        {reasonTextOf(warning, locale, tWarn("custom_reason"))}
+      </span>
+      <span className="sr-only">
+        {`${tWarn("points", { count: warning.points })}, ${tStatus(warning.status)}`}
+      </span>
+      <span className="text-muted-foreground flex min-w-0 gap-1 text-sm">
+        <WarningMeta at={at} warning={warning} />
+      </span>
+    </>
+  );
+};
+
+const SuspensionSummary = ({
+  at,
+  suspension,
+}: {
+  at: Date;
+  suspension: StandingSuspension;
+}) => (
+  <>
+    <span className="text-foreground line-clamp-2 text-base font-semibold text-pretty">
+      <SuspensionTitle suspension={suspension} />
+    </span>
+    <span className="text-muted-foreground flex min-w-0 gap-1 text-sm">
+      <SuspensionMeta at={at} suspension={suspension} />
+    </span>
+  </>
+);
+
 const EntryRow = ({
   entry,
   last,
@@ -140,98 +249,44 @@ const EntryRow = ({
   onConfirm: (confirm: StandingConfirm) => void;
   onOpen: (target: StandingTarget) => void;
   standing: ProfileStanding;
-}) => {
-  const t = useTranslations("core.moderation.profile_card");
-  const tWarn = useTranslations("core.moderation.warn");
-  const tStatus = useTranslations("core.moderation.warn.statuses");
-  const format = useFormatter();
-  const now = useNow({ updateInterval: 60_000 });
-  const locale = useLocale();
-  const revoked =
-    entry.kind === "warning" && entry.warning.status === "revoked";
-
-  return (
-    <li className="flex gap-4">
-      <span aria-hidden="true" className="flex flex-col items-center gap-1">
-        {entry.kind === "warning" ? (
-          <WarningNode warning={entry.warning} />
-        ) : (
-          <SuspensionNode active={entry.suspension.active} />
-        )}
-        {last ? null : <span className="bg-border min-h-3 w-px flex-1" />}
-      </span>
-      <div
-        className={cn(
-          "flex min-w-0 flex-1 items-start gap-2",
-          last ? null : "pb-5",
-        )}
+}) => (
+  <li className="flex gap-4">
+    <span aria-hidden="true" className="flex flex-col items-center gap-1">
+      {entry.kind === "warning" ? (
+        <WarningNode warning={entry.warning} />
+      ) : (
+        <SuspensionNode active={entry.suspension.active} />
+      )}
+      {last ? null : <span className="bg-border min-h-3 w-px flex-1" />}
+    </span>
+    <div
+      className={cn(
+        "flex min-w-0 flex-1 items-start gap-2",
+        last ? null : "pb-5",
+      )}
+    >
+      <button
+        aria-haspopup="dialog"
+        className="hover:bg-muted/60 active:bg-muted focus-visible:ring-ring/50 -mx-2 -my-1 flex min-w-0 flex-1 cursor-pointer flex-col gap-0.5 rounded-lg px-2 py-1 text-start transition-colors duration-150 outline-none focus-visible:ring-3"
+        onClick={() => {
+          onOpen(
+            entry.kind === "warning"
+              ? { id: entry.warning.id, kind: "warning" }
+              : { id: entry.suspension.id, kind: "suspension" },
+          );
+        }}
+        type="button"
       >
-        <button
-          aria-haspopup="dialog"
-          className="hover:bg-muted/60 active:bg-muted focus-visible:ring-ring/50 -mx-2 -my-1 flex min-w-0 flex-1 cursor-pointer flex-col gap-0.5 rounded-lg px-2 py-1 text-start transition-colors duration-150 outline-none focus-visible:ring-3"
-          onClick={() => {
-            onOpen(
-              entry.kind === "warning"
-                ? { id: entry.warning.id, kind: "warning" }
-                : { id: entry.suspension.id, kind: "suspension" },
-            );
-          }}
-          type="button"
-        >
-          <span
-            className={cn(
-              "line-clamp-2 text-base font-semibold text-pretty",
-              revoked
-                ? "text-muted-foreground line-through"
-                : "text-foreground",
-            )}
-          >
-            {entry.kind === "warning" ? (
-              reasonTextOf(entry.warning, locale, tWarn("custom_reason"))
-            ) : (
-              <SuspensionTitle suspension={entry.suspension} />
-            )}
-          </span>
-          {entry.kind === "warning" ? (
-            <span className="sr-only">
-              {`${tWarn("points", { count: entry.warning.points })}, ${tStatus(entry.warning.status)}`}
-            </span>
-          ) : null}
-          <span className="text-muted-foreground flex min-w-0 gap-1 text-sm">
-            <span className="flex min-w-0">
-              {entry.kind === "warning" ? (
-                entry.warning.issuedBy ? (
-                  <PersonName person={entry.warning.issuedBy} />
-                ) : (
-                  tWarn("points", { count: entry.warning.points })
-                )
-              ) : (
-                <SuspensionLength suspension={entry.suspension} />
-              )}
-            </span>
-            {entry.kind === "suspension" &&
-            entry.suspension.endsAt === null ? null : (
-              <span aria-hidden="true">·</span>
-            )}
-            <span className="shrink-0">
-              {entry.kind === "suspension" && entry.suspension.active
-                ? entry.suspension.endsAt
-                  ? t("ends", {
-                      relative: format.relativeTime(
-                        entry.suspension.endsAt,
-                        now,
-                      ),
-                    })
-                  : null
-                : format.relativeTime(entry.at, now)}
-            </span>
-          </span>
-        </button>
-        <RowAction entry={entry} onConfirm={onConfirm} standing={standing} />
-      </div>
-    </li>
-  );
-};
+        {entry.kind === "warning" ? (
+          <WarningSummary at={entry.at} warning={entry.warning} />
+        ) : (
+          <SuspensionSummary at={entry.at} suspension={entry.suspension} />
+        )}
+      </button>
+      <RowAction entry={entry} onConfirm={onConfirm} standing={standing} />
+    </div>
+  </li>
+);
 
 const StatusLine = ({ standing }: { standing: ProfileStanding }) => {
   const t = useTranslations("core.moderation.profile_card");
@@ -263,6 +318,217 @@ const StatusLine = ({ standing }: { standing: ProfileStanding }) => {
   );
 };
 
+/** The points badge, which with `StatusLine` beside it reads as one heading. */
+const StandingPoints = ({
+  standing: { activePoints, restrictions },
+  titleId,
+}: {
+  standing: ProfileStanding;
+  titleId: string;
+}) => {
+  const t = useTranslations("core.moderation.profile_card");
+
+  return (
+    <h2
+      className="text-foreground contents text-sm leading-5 font-semibold text-balance tabular-nums"
+      id={titleId}
+    >
+      {t.rich("points_animated", {
+        count: activePoints,
+        n: () => (
+          <span
+            className={cn(
+              "row-span-2 flex h-10 min-w-10 items-center justify-center rounded-lg px-2 text-lg",
+              restrictions.length > 0
+                ? ["bg-destructive/15", FEEDBACK_TONE_TEXT.destructive]
+                : activePoints > 0
+                  ? ["bg-warn/15", FEEDBACK_TONE_TEXT.warning]
+                  : "bg-muted text-muted-foreground",
+            )}
+          >
+            <SlidingNumber value={activePoints} />
+          </span>
+        ),
+      })}
+    </h2>
+  );
+};
+
+const StandingActions = ({
+  onConfirm,
+  onWarn,
+  standing,
+}: {
+  onConfirm: (confirm: StandingConfirm) => void;
+  onWarn: () => void;
+  standing: ProfileStanding;
+}) => {
+  const t = useTranslations("core.moderation.profile_card");
+  const suspension = standing.can.lift ? activeSanctionOf(standing) : undefined;
+
+  if (!suspension && !standing.can.warn) return null;
+
+  return (
+    <div className="flex flex-wrap gap-2">
+      {suspension ? (
+        <Button
+          className="flex-1"
+          onClick={() => {
+            onConfirm({ kind: "lift", suspension });
+          }}
+          variant="outline"
+        >
+          <ShieldSlashIcon aria-hidden="true" weight="duotone" />
+          <LiftLabel type={suspension.type} />
+        </Button>
+      ) : null}
+      {standing.can.warn ? (
+        <Button className="flex-1" onClick={onWarn} variant="secondary">
+          <WarningIcon aria-hidden="true" weight="duotone" />
+          {t("warn")}
+        </Button>
+      ) : null}
+    </div>
+  );
+};
+
+/** The newest warnings and sanctions, and how many this viewer can't see. */
+const StandingHistory = ({
+  entries,
+  onConfirm,
+  onOpen,
+  standing,
+}: {
+  entries: StandingEntry[];
+  onConfirm: (confirm: StandingConfirm) => void;
+  onOpen: (target: StandingTarget) => void;
+  standing: ProfileStanding;
+}) => {
+  const t = useTranslations("core.moderation.profile_card");
+  const visible = entries.slice(0, VISIBLE_ENTRIES);
+
+  if (visible.length === 0 && standing.hiddenWarnings === 0) return null;
+
+  return (
+    <div className="border-t p-4">
+      {visible.length > 0 ? (
+        <ol aria-label={t("history")} className="flex flex-col">
+          {visible.map((entry, index) => (
+            <EntryRow
+              entry={entry}
+              key={
+                entry.kind === "warning"
+                  ? `w-${entry.warning.id}`
+                  : `s-${entry.suspension.id}`
+              }
+              last={index === visible.length - 1}
+              onConfirm={onConfirm}
+              onOpen={onOpen}
+              standing={standing}
+            />
+          ))}
+        </ol>
+      ) : null}
+      {standing.hiddenWarnings > 0 ? (
+        <p className="text-muted-foreground pt-4 text-xs leading-relaxed text-pretty">
+          {t("hidden", { count: standing.hiddenWarnings })}
+        </p>
+      ) : null}
+    </div>
+  );
+};
+
+const StandingSheet = ({
+  onConfirm,
+  onTargetChange,
+  standing,
+  target,
+}: {
+  onConfirm: (confirm: StandingConfirm) => void;
+  onTargetChange: (target: StandingTarget) => void;
+  standing: ProfileStanding;
+  target: StandingTarget;
+}) => {
+  const shownTarget = useLastPresent(target);
+
+  return (
+    <Sheet
+      onOpenChange={open => {
+        if (!open) onTargetChange(null);
+      }}
+      open={target !== null}
+    >
+      <SheetContent
+        className="gap-0 data-[side=left]:w-full data-[side=left]:sm:max-w-md"
+        side="left"
+      >
+        {shownTarget ? (
+          <React.Suspense
+            fallback={
+              <div aria-busy="true" className="flex flex-col gap-4 p-6">
+                <Skeleton className="size-12 rounded-full" />
+                <Skeleton className="h-6 w-3/4" />
+                <Skeleton className="h-24 w-full" />
+                <Skeleton className="h-16 w-full" />
+              </div>
+            }
+          >
+            <StandingSheetContent
+              onConfirm={onConfirm}
+              onSelect={onTargetChange}
+              standing={standing}
+              target={shownTarget}
+            />
+          </React.Suspense>
+        ) : null}
+      </SheetContent>
+    </Sheet>
+  );
+};
+
+const StandingConfirmDialog = ({
+  confirm,
+  onClose,
+}: {
+  confirm: StandingConfirm;
+  onClose: () => void;
+}) => {
+  const shownConfirm = useLastPresent(confirm);
+
+  return (
+    <Dialog
+      onOpenChange={open => {
+        if (!open) onClose();
+      }}
+      open={confirm !== null}
+    >
+      <DialogContent className="sm:max-w-md">
+        {shownConfirm ? (
+          <React.Suspense
+            fallback={
+              <div aria-busy="true" className="flex flex-col gap-4">
+                <Skeleton className="h-6 w-1/2" />
+                <Skeleton className="h-16 w-full" />
+                <Skeleton className="h-20 w-full" />
+              </div>
+            }
+          >
+            <StandingConfirmContent
+              confirm={shownConfirm}
+              key={
+                shownConfirm.kind === "revoke"
+                  ? `w-${shownConfirm.warning.id}`
+                  : `s-${shownConfirm.suspension.id}`
+              }
+              onClose={onClose}
+            />
+          </React.Suspense>
+        ) : null}
+      </DialogContent>
+    </Dialog>
+  );
+};
+
 const StandingCard = ({
   standing,
   userId,
@@ -273,16 +539,9 @@ const StandingCard = ({
   const t = useTranslations("core.moderation.profile_card");
   const titleId = React.useId();
   const [target, setTarget] = React.useState<StandingTarget>(null);
-  const shownTarget = useLastPresent(target);
   const [confirm, setConfirm] = React.useState<StandingConfirm>(null);
-  const shownConfirm = useLastPresent(confirm);
   const [warning, setWarning] = React.useState(false);
-
-  const suspension = activeSanctionOf(standing);
   const entries = standingEntries(standing);
-  const visible = entries.slice(0, VISIBLE_ENTRIES);
-  const showLift = standing.can.lift && suspension;
-  const showHistory = visible.length > 0 || standing.hiddenWarnings > 0;
 
   return (
     <section
@@ -291,87 +550,24 @@ const StandingCard = ({
     >
       <div className="flex flex-col gap-3 p-3.5">
         <div className="grid grid-cols-[auto_1fr] items-center gap-x-3">
-          <h2
-            className="text-foreground contents text-sm leading-5 font-semibold text-balance tabular-nums"
-            id={titleId}
-          >
-            {t.rich("points_animated", {
-              count: standing.activePoints,
-              n: () => (
-                <span
-                  className={cn(
-                    "row-span-2 flex h-10 min-w-10 items-center justify-center rounded-lg px-2 text-lg",
-                    standing.restrictions.length > 0
-                      ? ["bg-destructive/15", FEEDBACK_TONE_TEXT.destructive]
-                      : standing.activePoints > 0
-                        ? ["bg-warn/15", FEEDBACK_TONE_TEXT.warning]
-                        : "bg-muted text-muted-foreground",
-                  )}
-                >
-                  <SlidingNumber value={standing.activePoints} />
-                </span>
-              ),
-            })}
-          </h2>
+          <StandingPoints standing={standing} titleId={titleId} />
           <StatusLine standing={standing} />
         </div>
-        {showLift || standing.can.warn ? (
-          <div className="flex flex-wrap gap-2">
-            {showLift ? (
-              <Button
-                className="flex-1"
-                onClick={() => {
-                  setConfirm({ kind: "lift", suspension });
-                }}
-                variant="outline"
-              >
-                <ShieldSlashIcon aria-hidden="true" weight="duotone" />
-                <LiftLabel type={suspension.type} />
-              </Button>
-            ) : null}
-            {standing.can.warn ? (
-              <Button
-                className="flex-1"
-                onClick={() => {
-                  setWarning(true);
-                }}
-                variant="secondary"
-              >
-                <WarningIcon aria-hidden="true" weight="duotone" />
-                {t("warn")}
-              </Button>
-            ) : null}
-          </div>
-        ) : null}
+        <StandingActions
+          onConfirm={setConfirm}
+          onWarn={() => {
+            setWarning(true);
+          }}
+          standing={standing}
+        />
       </div>
 
-      {showHistory ? (
-        <div className="border-t p-4">
-          {visible.length > 0 ? (
-            <ol aria-label={t("history")} className="flex flex-col">
-              {visible.map((entry, index) => (
-                <EntryRow
-                  entry={entry}
-                  key={
-                    entry.kind === "warning"
-                      ? `w-${entry.warning.id}`
-                      : `s-${entry.suspension.id}`
-                  }
-                  last={index === visible.length - 1}
-                  onConfirm={setConfirm}
-                  onOpen={setTarget}
-                  standing={standing}
-                />
-              ))}
-            </ol>
-          ) : null}
-          {standing.hiddenWarnings > 0 ? (
-            <p className="text-muted-foreground pt-4 text-xs leading-relaxed text-pretty">
-              {t("hidden", { count: standing.hiddenWarnings })}
-            </p>
-          ) : null}
-        </div>
-      ) : null}
+      <StandingHistory
+        entries={entries}
+        onConfirm={setConfirm}
+        onOpen={setTarget}
+        standing={standing}
+      />
 
       {entries.length > 0 ? (
         <div className="flex justify-end border-t px-2 py-1.5">
@@ -392,70 +588,19 @@ const StandingCard = ({
         </div>
       ) : null}
 
-      <Sheet
-        onOpenChange={open => {
-          if (!open) setTarget(null);
-        }}
-        open={target !== null}
-      >
-        <SheetContent
-          className="gap-0 data-[side=left]:w-full data-[side=left]:sm:max-w-md"
-          side="left"
-        >
-          {shownTarget ? (
-            <React.Suspense
-              fallback={
-                <div aria-busy="true" className="flex flex-col gap-4 p-6">
-                  <Skeleton className="size-12 rounded-full" />
-                  <Skeleton className="h-6 w-3/4" />
-                  <Skeleton className="h-24 w-full" />
-                  <Skeleton className="h-16 w-full" />
-                </div>
-              }
-            >
-              <StandingSheetContent
-                onConfirm={setConfirm}
-                onSelect={setTarget}
-                standing={standing}
-                target={shownTarget}
-              />
-            </React.Suspense>
-          ) : null}
-        </SheetContent>
-      </Sheet>
+      <StandingSheet
+        onConfirm={setConfirm}
+        onTargetChange={setTarget}
+        standing={standing}
+        target={target}
+      />
 
-      <Dialog
-        onOpenChange={open => {
-          if (!open) setConfirm(null);
+      <StandingConfirmDialog
+        confirm={confirm}
+        onClose={() => {
+          setConfirm(null);
         }}
-        open={confirm !== null}
-      >
-        <DialogContent className="sm:max-w-md">
-          {shownConfirm ? (
-            <React.Suspense
-              fallback={
-                <div aria-busy="true" className="flex flex-col gap-4">
-                  <Skeleton className="h-6 w-1/2" />
-                  <Skeleton className="h-16 w-full" />
-                  <Skeleton className="h-20 w-full" />
-                </div>
-              }
-            >
-              <StandingConfirmContent
-                confirm={shownConfirm}
-                key={
-                  shownConfirm.kind === "revoke"
-                    ? `w-${shownConfirm.warning.id}`
-                    : `s-${shownConfirm.suspension.id}`
-                }
-                onClose={() => {
-                  setConfirm(null);
-                }}
-              />
-            </React.Suspense>
-          ) : null}
-        </DialogContent>
-      </Dialog>
+      />
 
       {standing.can.warn ? (
         <WarnDialog onOpenChange={setWarning} open={warning} userId={userId} />
