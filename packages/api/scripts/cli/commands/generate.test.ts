@@ -297,6 +297,60 @@ describe("vitnode generate - registrations", () => {
     );
   });
 
+  it("generates a public preset without exposing extra fields", async () => {
+    const { code, errors } = await generate(
+      "resource",
+      "questions",
+      "--preset",
+      "question",
+      "--public",
+      "--with-tests",
+      "--with-ui",
+      "--with-demo",
+      "--fields",
+      "internalNote?:text",
+    );
+    expect(code, errors).toBe(0);
+    const definition = read("src/content/questions.ts");
+    expect(definition).toContain("internalNote");
+    expect(definition.split("publicApi:")[1]).not.toContain("internalNote");
+    expect(read("src/config.api.ts")).toContain("buildContentPublicModule");
+    expect(read("src/config.api.ts")).toContain("questionsContent");
+    expect(read("src/content/questions.test.ts")).toContain("publicFields");
+    expect(read("src/content/questions.demo.ts")).toContain("Sample title");
+    expect(read("src/pages/questions-views.tsx")).toContain("QuestionsList");
+  });
+
+  it("reserves the editorial version on resource presets", async () => {
+    const before = snapshot();
+    const result = await generate(
+      "resource",
+      "files",
+      "--preset",
+      "resource",
+      "--fields",
+      "version:text",
+    );
+    expect(result.code).not.toBe(0);
+    expect(snapshot()).toEqual(before);
+    const valid = await generate("resource", "files", "--preset", "resource");
+    expect(valid.code, valid.errors).toBe(0);
+    expect(read("src/content/files.ts")).toContain("releaseVersion");
+  });
+
+  it("refuses a public ticket before planning writes", async () => {
+    const before = snapshot();
+    const result = await generate(
+      "resource",
+      "tickets",
+      "--preset",
+      "ticket",
+      "--public",
+    );
+    expect(result.code).not.toBe(0);
+    expect(snapshot()).toEqual(before);
+  });
+
   it("mounts a Content Engine resource in the admin module", async () => {
     const { code } = await generate(
       "resource",
