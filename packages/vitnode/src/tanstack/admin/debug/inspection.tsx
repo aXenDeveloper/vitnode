@@ -47,7 +47,7 @@ export const Inspection = () => {
   });
   const details = useQuery({
     queryKey: [...adminQueryRoot("content-inspection"), selected],
-    queryFn: () => inspect(selected),
+    queryFn: async () => await inspect(selected),
     enabled: enabled && Boolean(selected) && Boolean(summary.data),
     retry: false,
     gcTime: 0,
