@@ -17,6 +17,11 @@ export const vitNodeConfig = buildConfig({
       {
         emojis: [
           {
+            name: 'brewnotes',
+            src: '/emoji/brew.svg',
+            tags: ['coffee', 'kawa'],
+          },
+          {
             name: 'vitnode',
             src: '/logo_vitnode_icon.svg',
             tags: ['logo', 'brand'],

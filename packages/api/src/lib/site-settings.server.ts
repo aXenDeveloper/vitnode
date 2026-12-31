@@ -302,6 +302,7 @@ export const projectPublicSiteSettings = async (
 
   return {
     version: String(stored.revision),
+    ...(overrides.emojiPacks ? { emojiPacks: overrides.emojiPacks } : {}),
     ...(overrides.siteName === undefined
       ? {}
       : { siteName: overrides.siteName }),
@@ -454,6 +455,7 @@ const canonical = (overrides: SiteSettingsSavedOverrides): string =>
 
 /** The overrides as the audit log records them: one entry per setting. */
 const auditView = (overrides: SiteSettingsSavedOverrides) => ({
+  emojiPacks: overrides.emojiPacks ?? null,
   appIcon: overrides.appIcon ?? null,
   backgroundColor: overrides.backgroundColor ?? null,
   description: overrides.description ?? null,
