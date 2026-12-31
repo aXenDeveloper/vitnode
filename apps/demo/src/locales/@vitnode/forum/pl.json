@@ -3,7 +3,11 @@
     "containers": {
       "forums": {
         "fields": {
-          "redirectUrl": "Adres przekierowania (https://… lub /ścieżka)"
+          "redirectUrl": "Adres przekierowania (https://… lub /ścieżka)",
+          "pollQuestionsMax": "Maksymalna liczba pytań w ankiecie",
+          "pollOptionsMax": "Maksymalna liczba odpowiedzi na pytanie",
+          "pollMinimumDays": "Minimalny wiek konta w dniach do głosowania",
+          "pollMinimumPosts": "Minimalna liczba postów do głosowania"
         }
       }
     },
@@ -21,6 +25,65 @@
         "staff_badge": "Zespół",
         "staff_failed": "Nie udało się sprawdzić, kto należy do zespołu, więc może brakować niektórych oznaczeń.",
         "staff_retry": "Spróbuj ponownie"
+      }
+    },
+    "polls": {
+      "questions": "{count, plural, one {# pytanie} few {# pytania} other {# pytań}}",
+      "vote": {
+        "complete": "Odpowiedz na wszystkie wymagane pytania",
+        "skip": "Wyczyść odpowiedź",
+        "consent": "Zgadzam się na pokazanie mojej nazwy przy odpowiedziach osobom zalogowanym, które widzą wyniki."
+      },
+      "editor": {
+        "add_question": "Dodaj pytanie",
+        "question_number": "Pytanie {index}",
+        "remove_question": "Usuń pytanie {index}",
+        "remove": "Usuń pytanie",
+        "heading": "Tytuł ankiety (opcjonalnie)",
+        "description": "Opis (opcjonalnie)",
+        "start": "Początek głosowania (puste pole oznacza teraz)",
+        "shuffle": "Losuj kolejność odpowiedzi dla każdego głosującego",
+        "optional": "Pozwól pominąć to pytanie",
+        "public_votes": "Pokaż głosy z nazwami użytkowników",
+        "choice_images": "Obrazy odpowiedzi (opcjonalne)",
+        "ranked": "Ranking wszystkich odpowiedzi"
+      },
+      "rules": {
+        "optional": "(opcjonalne)",
+        "opens": "Start {date}",
+        "shuffled": "Losowa kolejność odpowiedzi",
+        "public_votes": "Jawne głosy",
+        "ranked": "Przeciągnij odpowiedzi lub użyj strzałek. Najlepszą umieść na górze."
+      },
+      "state": {
+        "scheduled": "Głosowanie jeszcze się nie rozpoczęło.",
+        "ineligible": "Twoje konto nie spełnia wymagań dotyczących stażu lub liczby postów."
+      },
+      "errors": {
+        "scheduled": "Głosowanie jeszcze się nie rozpoczęło.",
+        "invalid_start": "Podaj poprawny czas rozpoczęcia.",
+        "deadline_before_start": "Głosowanie musi się zakończyć po rozpoczęciu.",
+        "first_required": "Pierwsze pytanie jest wymagane.",
+        "forum_limit": "Przekroczono limit pytań lub odpowiedzi w tym dziale.",
+        "ineligible": "Twoje konto nie spełnia wymagań dotyczących stażu lub liczby postów.",
+        "public_consent": "Potwierdź zgodę na jawne głosowanie.",
+        "invalid_image": "Podaj ścieżkę pod /poll-images/ z plikiem jpg, png, webp lub avif.",
+        "invalid_ranking": "Ranking wymaga jednego anonimowego pytania."
+      },
+      "results": {
+        "export_csv": "Pobierz wyniki (CSV)",
+        "public_votes": "Jawne głosy (do 100 odpowiedzi)",
+        "points": "{count} pkt"
+      },
+      "manage": {
+        "reopen": {
+          "action": "Otwórz ponownie",
+          "title": "Otworzyć ankietę ponownie?",
+          "desc": "Dotychczasowe głosy pozostaną. Miniony termin zostanie usunięty.",
+          "confirm": "Otwórz ponownie",
+          "done": "Ankieta otwarta",
+          "done_desc": "Zachowano wszystkie głosy."
+        }
       }
     }
   }

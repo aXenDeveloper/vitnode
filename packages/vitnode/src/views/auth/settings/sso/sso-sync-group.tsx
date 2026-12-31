@@ -45,6 +45,8 @@ const SyncNowButton = ({
         });
 
         if (!result.ok) {
+          // `onStart` reports failures instead of rejecting; on success the page leaves.
+          // react-doctor-disable-next-line react-doctor/no-loading-flag-reset-outside-finally
           setIsPending(false);
           showFailure(result);
         }

@@ -24,13 +24,31 @@ export const FORUM_POLL_RESULTS = [
 export type ForumPollResults = (typeof FORUM_POLL_RESULTS)[number];
 
 /** A poll's public descriptor: the same for every reader, never any count. */
-export const zodForumPollDescriptor = z.object({
-  id: z.number(),
-  topicId: z.number(),
+const zodQuestionDescriptor = z.object({
+  optional: z.boolean().optional(),
   question: z.string(),
-  options: z.array(z.object({ id: z.number(), label: z.string() })),
+  options: z.array(
+    z.object({
+      id: z.number(),
+      label: z.string(),
+      image: z.string().optional(),
+    }),
+  ),
   mode: z.enum(FORUM_POLL_MODES),
   maxChoices: z.number(),
+});
+
+export type ForumPollQuestion = z.infer<typeof zodQuestionDescriptor>;
+export const zodForumPollDescriptor = zodQuestionDescriptor.extend({
+  title: z.string().optional(),
+  description: z.string().optional(),
+  opensAt: z.string().optional(),
+  shuffle: z.boolean().optional(),
+  publicVotes: z.boolean().optional(),
+  ranked: z.boolean().optional(),
+  id: z.number(),
+  topicId: z.number(),
+  additionalQuestions: z.array(zodQuestionDescriptor).optional(),
   allowVoteChange: z.boolean(),
   results: z.enum(FORUM_POLL_RESULTS),
   closesAt: z.string().nullable(),
@@ -48,6 +66,8 @@ export type ForumPollDescriptor = z.infer<typeof zodForumPollDescriptor>;
  */
 export const FORUM_POLL_VOTE_BLOCKS = [
   "sign_in",
+  "scheduled",
+  "ineligible",
   "no_permission",
   "closed",
   "topic_closed",
@@ -62,7 +82,13 @@ export const zodForumPollResults = z.object({
   voters: z.number(),
   /** Every chosen option over every ballot. */
   selections: z.number(),
-  options: z.array(z.object({ id: z.number(), votes: z.number() })),
+  options: z.array(
+    z.object({
+      id: z.number(),
+      votes: z.number(),
+      points: z.number().optional(),
+    }),
+  ),
 });
 
 export type ForumPollResultsData = z.infer<typeof zodForumPollResults>;
@@ -83,6 +109,9 @@ export const zodForumPollViewer = z.object({
   canModerate: z.boolean(),
   /** Totals, or `null` while the poll's rules hide them from this viewer. */
   results: zodForumPollResults.nullable(),
+  publicChoices: z
+    .array(z.object({ optionId: z.number(), name: z.string() }))
+    .optional(),
   /** When totals become visible, if hidden: after voting or after close. */
   resultsHiddenUntil: z.enum(["vote", "close"]).nullable(),
   /**
@@ -99,6 +128,15 @@ export const zodForumPollViewer = z.object({
   proposal: z
     .object({
       proposedAt: z.string(),
+      title: z.string().optional(),
+      description: z.string().optional(),
+      opensAt: z.string().optional(),
+      shuffle: z.boolean().optional(),
+      publicVotes: z.boolean().optional(),
+      ranked: z.boolean().optional(),
+      additionalQuestions: z
+        .array(zodQuestionDescriptor.extend({ options: z.array(z.string()) }))
+        .optional(),
       question: z.string(),
       options: z.array(z.string()),
       mode: z.enum(FORUM_POLL_MODES),

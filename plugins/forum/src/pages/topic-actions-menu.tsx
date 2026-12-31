@@ -1,17 +1,8 @@
 import type { ContentPermissions } from "@vitnode/core/tanstack/content";
-import type { CSSProperties } from "react";
 
 import {
   DotsThreeOutlineIcon,
-  EyeIcon,
-  EyeSlashIcon,
-  FlagIcon,
-  FolderOpenIcon,
-  LockIcon,
-  LockOpenIcon,
   PencilIcon,
-  PushPinIcon,
-  PushPinSlashIcon,
   TrashIcon,
 } from "@phosphor-icons/react/ssr";
 import { useAuthorAttributionName } from "@vitnode/core/components/author-attribution";
@@ -20,22 +11,11 @@ import { Button, buttonVariants } from "@vitnode/core/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@vitnode/core/components/ui/dropdown-menu";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTitle,
-} from "@vitnode/core/components/ui/popover";
-import {
-  ContentCommentHideForm,
-  preloadContentCommentHideForm,
-} from "@vitnode/core/tanstack/comments";
+import { preloadContentCommentHideForm } from "@vitnode/core/tanstack/comments";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { ReportDialog } from "@vitnode/core/tanstack/moderation";
-import { cn } from "cn";
 import { lazy, Suspense, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 
@@ -44,6 +24,8 @@ import type { ForumAttribution, ForumPerson } from "./forum-data";
 import { FORUM_HREF, forumHref, topicEditHref } from "./forum-links";
 import { useTopicPermissions } from "./forum-permissions";
 import { topicTarget } from "./topic-data";
+import { TopicHidePrompt, useTopicHidePrompt } from "./topic-hide-prompt";
+import { hasTopicMenuItems, TopicMenuItems } from "./topic-menu-items";
 import { useTopicActions } from "./use-topic-actions";
 
 const TopicMoveDialog = lazy(async () => ({
@@ -63,15 +45,6 @@ interface MenuProps {
   title: string;
   topicId: number;
 }
-
-/**
- * The hide prompt grows out of the menu it replaces: it starts clipped to the
- * menu's size at the trigger's corner (top-right, or bottom-right when it
- * opens upwards) and opens to its own. The menu is end-aligned, so the clip
- * keeps the right edge.
- */
-const HIDE_PROMPT_MORPH_CLASS =
-  "[clip-path:inset(-2rem_round_var(--radius-xl))] transition-[opacity,scale,translate,clip-path] data-starting-style:translate-none data-starting-style:scale-100 data-starting-style:[clip-path:inset(0_0_calc(100%-var(--menu-height,100%))_calc(100%-var(--menu-width,100%))_round_var(--radius-lg))] data-[side=top]:data-starting-style:[clip-path:inset(calc(100%-var(--menu-height,100%))_0_0_calc(100%-var(--menu-width,100%))_round_var(--radius-lg))]";
 
 // Standalone menus have no page-level permission subscription to reuse.
 const StandaloneMenu = (props: MenuProps) => {
@@ -97,19 +70,66 @@ export const TopicActionsMenu = ({
     <StandaloneMenu {...props} />
   );
 
-const Menu = ({
+const Menu = (props: MenuProps & { permissions: ContentPermissions }) => {
+  const t = useTranslations("@vitnode/forum.topics.detail");
+
+  return (
+    <>
+      {props.permissions.canEdit ? (
+        <HrefLink
+          className={buttonVariants({ size: "sm", variant: "ghost" })}
+          href={topicEditHref(props.topicId)}
+        >
+          <PencilIcon aria-hidden="true" weight="duotone" />
+          {t("edit")}
+        </HrefLink>
+      ) : null}
+      <MoreActions {...props} />
+    </>
+  );
+};
+
+const ReportTopicDialog = ({
+  author,
+  authorAttribution,
+  onOpenChange,
+  open,
+  title,
+  topicId,
+}: Pick<MenuProps, "author" | "authorAttribution" | "title" | "topicId"> & {
+  onOpenChange: (open: boolean) => void;
+  open: boolean;
+}) => {
+  const t = useTranslations("@vitnode/forum.topics.detail");
+  const attributionName = useAuthorAttributionName();
+
+  return (
+    <ReportDialog
+      onOpenChange={onOpenChange}
+      open={open}
+      preview={{
+        meta: author?.name ?? attributionName(authorAttribution),
+        title,
+      }}
+      target={topicTarget(topicId)}
+      typeLabel={t("report_type")}
+    />
+  );
+};
+
+/** The **More actions** menu with the dialogs its actions open. */
+const MoreActions = ({
   author,
   authorAttribution,
   closed,
   forumId,
   forumSlug,
   hidden,
-  permissions: { canClose, canDelete, canEdit, canHide, canMove, canReport },
+  permissions,
   title,
   topicId,
 }: MenuProps & { permissions: ContentPermissions }) => {
   const t = useTranslations("@vitnode/forum.topics.detail");
-  const attributionName = useAuthorAttributionName();
   const {
     canPin,
     closeMutation,
@@ -122,153 +142,69 @@ const Menu = ({
   });
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const [menuSize, setMenuSize] = useState<null | {
-    height: number;
-    width: number;
-  }>(null);
   const [reportOpen, setReportOpen] = useState(false);
   const [moveOpen, setMoveOpen] = useState(false);
-  const [hideOpen, setHideOpen] = useState(false);
+  const { openFromMenu, ...hidePrompt } = useTopicHidePrompt(menuRef);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const canManage = canPin || canClose || canMove;
-  const hasMenu = canManage || canReport || canHide || canDelete;
-  if (!canEdit && !hasMenu) return null;
+  const can = { ...permissions, canPin };
+  if (!hasTopicMenuItems(can)) return null;
+
+  const asksToHide = can.canHide && !hidden;
+  const preloadHideForm = asksToHide
+    ? preloadContentCommentHideForm
+    : undefined;
 
   return (
     <>
-      {canEdit ? (
-        <HrefLink
-          className={buttonVariants({ size: "sm", variant: "ghost" })}
-          href={topicEditHref(topicId)}
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          onFocus={preloadHideForm}
+          onPointerEnter={preloadHideForm}
+          ref={triggerRef}
+          render={
+            <Button
+              aria-label={t("more_actions")}
+              isLoading={
+                pinMutation.isPending ||
+                closeMutation.isPending ||
+                hideMutation.isPending
+              }
+              size="icon"
+              variant="ghost"
+            />
+          }
         >
-          <PencilIcon aria-hidden="true" weight="duotone" />
-          {t("edit")}
-        </HrefLink>
-      ) : null}
-      {hasMenu ? (
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            onFocus={
-              canHide && !hidden ? preloadContentCommentHideForm : undefined
-            }
-            onPointerEnter={
-              canHide && !hidden ? preloadContentCommentHideForm : undefined
-            }
-            ref={triggerRef}
-            render={
-              <Button
-                aria-label={t("more_actions")}
-                isLoading={
-                  pinMutation.isPending ||
-                  closeMutation.isPending ||
-                  hideMutation.isPending
-                }
-                size="icon"
-                variant="ghost"
-              />
-            }
-          >
-            <DotsThreeOutlineIcon aria-hidden="true" weight="duotone" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="min-w-44" ref={menuRef}>
-            {canPin ? (
-              <DropdownMenuItem
-                onClick={() => {
-                  pinMutation.mutate(!pinned);
-                }}
-              >
-                {pinned ? (
-                  <PushPinSlashIcon aria-hidden="true" weight="duotone" />
-                ) : (
-                  <PushPinIcon aria-hidden="true" weight="duotone" />
-                )}
-                {pinned ? t("pin.unpin") : t("pin.pin")}
-              </DropdownMenuItem>
-            ) : null}
-            {canClose ? (
-              <DropdownMenuItem
-                onClick={() => {
-                  closeMutation.mutate(!closed);
-                }}
-              >
-                {closed ? (
-                  <LockOpenIcon aria-hidden="true" weight="duotone" />
-                ) : (
-                  <LockIcon aria-hidden="true" weight="duotone" />
-                )}
-                {closed ? t("reopen") : t("close")}
-              </DropdownMenuItem>
-            ) : null}
-            {canMove ? (
-              <DropdownMenuItem
-                onClick={() => {
-                  setMoveOpen(true);
-                }}
-              >
-                <FolderOpenIcon aria-hidden="true" weight="duotone" />
-                {t("move")}
-              </DropdownMenuItem>
-            ) : null}
-            {canReport ? (
-              <>
-                {canManage ? <DropdownMenuSeparator /> : null}
-                <DropdownMenuItem
-                  onClick={() => {
-                    setReportOpen(true);
-                  }}
-                >
-                  <FlagIcon aria-hidden="true" weight="duotone" />
-                  {t("report")}
-                </DropdownMenuItem>
-              </>
-            ) : null}
-            {(canHide || canDelete) && (canManage || canReport) ? (
-              <DropdownMenuSeparator />
-            ) : null}
-            {canHide ? (
-              <DropdownMenuItem
-                onClick={() => {
-                  if (hidden) {
-                    hideMutation.mutate(false);
-
-                    return;
-                  }
-                  const rect = menuRef.current?.getBoundingClientRect();
-                  setMenuSize(
-                    rect ? { height: rect.height, width: rect.width } : null,
-                  );
-                  // Opens once the form is there (preloaded on hover or focus),
-                  // so it grows from the menu at its real size, not from a
-                  // skeleton. A failed load opens it too, to show the error.
-                  const open = () => {
-                    setHideOpen(true);
-                  };
-                  void preloadContentCommentHideForm().then(open, open);
-                }}
-              >
-                {hidden ? (
-                  <EyeIcon aria-hidden="true" weight="duotone" />
-                ) : (
-                  <EyeSlashIcon aria-hidden="true" weight="duotone" />
-                )}
-                {hidden ? t("unhide") : t("hide")}
-              </DropdownMenuItem>
-            ) : null}
-            {canDelete ? (
-              <DropdownMenuItem
-                onClick={() => {
-                  setDeleteOpen(true);
-                }}
-                variant="destructive"
-              >
-                <TrashIcon aria-hidden="true" weight="duotone" />
-                {t("delete.action")}
-              </DropdownMenuItem>
-            ) : null}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      ) : null}
-      {canMove ? (
+          <DotsThreeOutlineIcon aria-hidden="true" weight="duotone" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="min-w-44" ref={menuRef}>
+          <TopicMenuItems
+            can={can}
+            is={{ closed, hidden, pinned }}
+            on={{
+              close: () => {
+                closeMutation.mutate(!closed);
+              },
+              delete: () => {
+                setDeleteOpen(true);
+              },
+              hide: () => {
+                if (hidden) hideMutation.mutate(false);
+                else openFromMenu();
+              },
+              move: () => {
+                setMoveOpen(true);
+              },
+              pin: () => {
+                pinMutation.mutate(!pinned);
+              },
+              report: () => {
+                setReportOpen(true);
+              },
+            }}
+          />
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {can.canMove ? (
         <Suspense fallback={null}>
           <TopicMoveDialog
             currentForumId={forumId}
@@ -279,58 +215,24 @@ const Menu = ({
           />
         </Suspense>
       ) : null}
-      {canReport ? (
-        <ReportDialog
+      {can.canReport ? (
+        <ReportTopicDialog
+          author={author}
+          authorAttribution={authorAttribution}
           onOpenChange={setReportOpen}
           open={reportOpen}
-          preview={{
-            meta: author?.name ?? attributionName(authorAttribution),
-            title,
-          }}
-          target={topicTarget(topicId)}
-          typeLabel={t("report_type")}
+          title={title}
+          topicId={topicId}
         />
       ) : null}
-      {canHide && !hidden ? (
-        <Popover onOpenChange={setHideOpen} open={hideOpen}>
-          <PopoverContent
-            align="end"
-            anchor={triggerRef}
-            className={cn(
-              "w-80 max-w-[calc(100vw-2rem)] gap-3 p-3",
-              HIDE_PROMPT_MORPH_CLASS,
-            )}
-            style={
-              menuSize
-                ? ({
-                    "--menu-height": `${menuSize.height}px`,
-                    "--menu-width": `${menuSize.width}px`,
-                  } as CSSProperties)
-                : undefined
-            }
-          >
-            <PopoverTitle className="px-1">
-              {t("hide_prompt.title")}
-            </PopoverTitle>
-            <ContentCommentHideForm
-              description={t("hide_prompt.desc")}
-              onCancel={() => {
-                setHideOpen(false);
-              }}
-              onHide={async reason => {
-                // A failure keeps the popover open; its toast says why.
-                await hideMutation.mutateAsync({ reason }).then(
-                  () => {
-                    setHideOpen(false);
-                  },
-                  () => undefined,
-                );
-              }}
-            />
-          </PopoverContent>
-        </Popover>
+      {asksToHide ? (
+        <TopicHidePrompt
+          anchor={triggerRef}
+          onHide={async reason => await hideMutation.mutateAsync({ reason })}
+          {...hidePrompt}
+        />
       ) : null}
-      {canDelete ? (
+      {can.canDelete ? (
         <ConfirmActionAlertDialog
           description={t("delete.desc")}
           icon={<TrashIcon aria-hidden weight="duotone" />}

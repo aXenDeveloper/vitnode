@@ -24,6 +24,7 @@ export const PollRules = ({
   closesAt,
   maxChoices,
   mode,
+  multiQuestion,
   results,
 }: {
   allowVoteChange: boolean;
@@ -31,6 +32,7 @@ export const PollRules = ({
   closesAt: null | string;
   maxChoices: number;
   mode: ForumPollMode;
+  multiQuestion?: boolean;
   results: ForumPollResults;
 }) => {
   const t = useTranslations("@vitnode/forum.polls.rules");
@@ -73,7 +75,7 @@ export const PollRules = ({
 
   return (
     <ul className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1.5 text-sm leading-relaxed">
-      {items.map(({ icon: Icon, id, text }) => (
+      {items.slice(multiQuestion ? 1 : 0).map(({ icon: Icon, id, text }) => (
         <li className="flex items-center gap-1.5" key={id}>
           <Icon aria-hidden className="size-4 shrink-0" weight="duotone" />
           {text}

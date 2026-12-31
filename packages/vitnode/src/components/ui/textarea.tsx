@@ -34,6 +34,82 @@ const rowCount = (value: number | undefined, fallback: number) =>
     ? Math.max(1, Math.floor(value))
     : fallback;
 
+/** Row limits, and whether any prop asks for them instead of CSS height. */
+const rowLimits = ({
+  expandable,
+  expanded,
+  expandedRows,
+  maxRows,
+  minRows,
+  rows,
+}: Pick<
+  TextareaProps,
+  "expandable" | "expanded" | "expandedRows" | "maxRows" | "minRows" | "rows"
+>) => {
+  const min = rowCount(minRows, rowCount(rows, 3));
+
+  return {
+    large: Math.max(min, rowCount(expandedRows, 16)),
+    max: Math.max(min, rowCount(maxRows, 10)),
+    min,
+    sized:
+      expandable === true ||
+      expanded !== undefined ||
+      minRows !== undefined ||
+      maxRows !== undefined,
+  };
+};
+
+/** Heights in lines, within which the field grows; `style` still wins. */
+const sizedStyle = ({
+  grouped,
+  isExpanded,
+  limits,
+  style,
+}: {
+  grouped: boolean;
+  isExpanded: boolean;
+  limits: ReturnType<typeof rowLimits>;
+  style: React.CSSProperties | undefined;
+}): React.CSSProperties => {
+  // The line-height unit follows font size, wrapping and touch text metrics.
+  // Include py-2 and the standalone control's two border edges in the border box.
+  const height = (count: number) =>
+    `calc(${count}lh + var(--spacing) * 4 + ${grouped ? 0 : 2}px)`;
+
+  return {
+    minHeight: height(isExpanded ? limits.large : limits.min),
+    maxHeight: height(isExpanded ? limits.large : limits.max),
+    ...style,
+  };
+};
+
+const controlClassName = ({
+  className,
+  expandable,
+  grouped,
+  sized,
+}: Pick<TextareaProps, "className" | "expandable"> & {
+  grouped: boolean;
+  sized: boolean;
+}) =>
+  cn(
+    grouped
+      ? "flex-1 resize-none border-0 bg-transparent outline-none"
+      : [
+          textFieldControlClassName,
+          "[&[readonly]]:bg-muted [&[readonly]]:shadow-none",
+        ],
+    textareaTextClassName,
+    sized && "resize-none",
+    expandable &&
+      "pe-12 has-[+span_button:focus-visible]:transition-none! motion-safe:transition-[min-height,max-height,background-color,border-color,box-shadow] motion-safe:duration-200 motion-safe:ease-in-out",
+    expandable &&
+      grouped &&
+      "group-has-[[data-align^=block]]/input-group:order-1",
+    className,
+  );
+
 const ResizeButton = ({
   controls,
   disabled,
@@ -97,50 +173,31 @@ export const TextareaControl = ({
   const generatedId = React.useId();
   const [open, setOpen] = React.useState(false);
   const isExpanded = expanded ?? (!!expandable && open);
-  const sized =
-    expandable === true ||
-    expanded !== undefined ||
-    minRows !== undefined ||
-    maxRows !== undefined;
-  const min = rowCount(minRows, rowCount(rows, 3));
-  const max = Math.max(min, rowCount(maxRows, 10));
-  const large = Math.max(min, rowCount(expandedRows, 16));
+  const limits = rowLimits({
+    expandable,
+    expanded,
+    expandedRows,
+    maxRows,
+    minRows,
+    rows,
+  });
   const fieldId = id ?? (expandable ? generatedId : undefined);
-
-  // The line-height unit follows font size, wrapping and touch text metrics.
-  // Include py-2 and the standalone control's two border edges in the border box.
-  const height = (count: number) =>
-    `calc(${count}lh + var(--spacing) * 4 + ${grouped ? 0 : 2}px)`;
 
   const input = (
     <textarea
       {...props}
-      className={cn(
-        grouped
-          ? "flex-1 resize-none border-0 bg-transparent outline-none"
-          : [
-              textFieldControlClassName,
-              "[&[readonly]]:bg-muted [&[readonly]]:shadow-none",
-            ],
-        textareaTextClassName,
-        sized && "resize-none",
-        expandable &&
-          "pe-12 has-[+span_button:focus-visible]:transition-none! motion-safe:transition-[min-height,max-height,background-color,border-color,box-shadow] motion-safe:duration-200 motion-safe:ease-in-out",
-        expandable &&
-          grouped &&
-          "group-has-[[data-align^=block]]/input-group:order-1",
+      className={controlClassName({
         className,
-      )}
+        expandable,
+        grouped,
+        sized: limits.sized,
+      })}
       data-slot={grouped ? "input-group-control" : "textarea"}
       id={fieldId}
-      rows={sized ? min : rows}
+      rows={limits.sized ? limits.min : rows}
       style={
-        sized
-          ? {
-              minHeight: height(isExpanded ? large : min),
-              maxHeight: height(isExpanded ? large : max),
-              ...style,
-            }
+        limits.sized
+          ? sizedStyle({ grouped, isExpanded, limits, style })
           : style
       }
     />

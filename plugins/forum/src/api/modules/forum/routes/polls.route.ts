@@ -56,6 +56,7 @@ import {
 import {
   buildPollViewer,
   canSeePoll,
+  eligibleVoter,
   hasBallots,
   insertPoll,
   insertPollOptions,
@@ -77,11 +78,15 @@ import {
   zodForumPollDescriptor,
   zodForumPollEditResult,
   zodForumPollError,
+  pollOptions,
   zodForumPollInput,
   zodForumPollState,
   zodForumPollVoteInput,
 } from "@/polls/contract";
-import { effectivePollResults } from "@/polls/forum-settings";
+import {
+  effectivePollResults,
+  exceedsPollLimits,
+} from "@/polls/forum-settings";
 
 import { json } from "../lib/json-response";
 
@@ -111,12 +116,19 @@ const errorResponse = (description: string) =>
 
 /** The plain text of a poll the word filter checks, keyed by its field path. */
 const pollTexts = (poll: ForumPollInput): Record<string, string> => ({
-  "poll.question": poll.question,
+  ...(poll.title && { "poll.title": poll.title }),
+  ...(poll.description && { "poll.description": poll.description }),
   ...Object.fromEntries(
-    poll.options.map((option, index) => [
-      `poll.options.${index}.label`,
-      option.label,
-    ]),
+    [poll, ...(poll.additionalQuestions ?? [])].flatMap((group, i) => {
+      const path = i === 0 ? "poll" : `poll.additionalQuestions.${i - 1}`;
+      return [
+        [`${path}.question`, group.question],
+        ...group.options.map((option, index) => [
+          `${path}.options.${index}.label`,
+          option.label,
+        ]),
+      ];
+    }),
   ),
 });
 
@@ -125,13 +137,25 @@ const applyPollTexts = (
   poll: ForumPollInput,
   texts: Record<string, unknown>,
 ): ForumPollInput => {
+  const replace = (
+    group: Pick<ForumPollInput, "question" | "options">,
+    path: string,
+  ) => ({
+    options: group.options.map((option, index) => ({
+      ...option,
+      label: texts[`${path}.options.${index}.label`] ?? option.label,
+    })),
+    question: texts[`${path}.question`] ?? group.question,
+  });
   const filtered = zodForumPollInput.safeParse({
     ...poll,
-    options: poll.options.map((option, index) => ({
-      ...option,
-      label: texts[`poll.options.${index}.label`] ?? option.label,
+    ...replace(poll, "poll"),
+    title: texts["poll.title"] ?? poll.title,
+    description: texts["poll.description"] ?? poll.description,
+    additionalQuestions: poll.additionalQuestions?.map((extra, i) => ({
+      ...extra,
+      ...replace(extra, `poll.additionalQuestions.${i}`),
     })),
-    question: texts["poll.question"] ?? poll.question,
   });
   if (!filtered.success) {
     // A replacement emptied a label or made two the same.
@@ -188,7 +212,7 @@ const describePollState = async (c: Context, { access, poll }: VisiblePoll) => {
   const db = c.get("db");
   const [options, locked] = await Promise.all([
     loadPollOptions(db, poll.id),
-    hasBallots(db, poll.id),
+    poll.historicalResults ? true : hasBallots(db, poll.id),
   ]);
   const now = new Date();
 
@@ -320,6 +344,13 @@ export const createTopicWithPollRoute = buildRoute({
         message: "This forum does not take polls.",
       });
     }
+    if (exceedsPollLimits(poll, forumSettings)) {
+      throw rejection(400, "CONTENT_INVALID_INPUT", {
+        code: "forum_limit",
+        field: "poll",
+        message: "Too many questions or choices for this forum.",
+      });
+    }
     if (poll.results === "always" && !forumSettings.resultsBeforeVote) {
       throw rejection(400, "CONTENT_INVALID_INPUT", {
         code: "results_not_allowed",
@@ -414,7 +445,7 @@ export const topicPollRoute = buildRoute({
     }
     const [options, locked, settings] = await Promise.all([
       loadPollOptions(db, poll.id),
-      hasBallots(db, poll.id),
+      poll.historicalResults ? true : hasBallots(db, poll.id),
       loadForumPollSettings(c, topic.forum),
     ]);
     const shown = {
@@ -504,18 +535,30 @@ export const voteTopicPollRoute = buildRoute({
   handler: async c => {
     const user = requireUser(c);
     const { id } = c.req.valid("param");
-    const { expectedRevision, optionIds, pollVersion } = c.req.valid("json");
+    const { expectedRevision, optionIds, pollVersion, publicVoteConsent } =
+      c.req.valid("json");
     const db = c.get("db");
 
-    const { access } = await loadVisiblePoll(c, id);
-    const grants = await resolvePollGrants(c);
+    const [{ access }, grants] = await Promise.all([
+      loadVisiblePoll(c, id),
+      resolvePollGrants(c),
+    ]);
+    if (
+      grants.canVote &&
+      !(await eligibleVoter(c, access.topic.forum, new Date()))
+    ) {
+      throw pollError(403, "ineligible");
+    }
 
     const outcome = await db.transaction(async tx => {
       // Lock order: topic (share), then poll (update), then the ballot.
       const topic = await loadPollTopic(tx, id, "share");
+      // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
       const poll = await loadPoll(tx, id, true);
       if (!topic || !poll) throw pollError(404, "not_found");
 
+      if (topic.forum !== access.topic.forum)
+        throw pollError(409, "version_conflict");
       const now = new Date();
       const ballot = await loadBallot(tx, poll.id, user.id, true);
       const block = voteBlockOf({
@@ -535,6 +578,8 @@ export const voteTopicPollRoute = buildRoute({
       if (poll.version !== pollVersion)
         throw pollError(409, "version_conflict");
 
+      if (poll.presentation?.publicVotes && !publicVoteConsent)
+        throw pollError(400, "public_consent");
       const options = await loadPollOptions(tx, poll.id);
       const problem = ballotProblem(
         poll,
@@ -543,7 +588,17 @@ export const voteTopicPollRoute = buildRoute({
       );
       if (problem) throw pollError(400, problem, "optionIds");
 
-      if (ballot && sameBallot(ballot.optionIds, optionIds)) {
+      const ranked = poll.presentation?.ranked === true;
+      if (ranked && optionIds.length !== options.length)
+        throw pollError(400, "ballot_size", "optionIds");
+      if (
+        ballot &&
+        sameBallot(ballot.optionIds, optionIds) &&
+        (!ranked ||
+          ballot.optionIds.every(
+            (choice, index) => choice === optionIds[index],
+          ))
+      ) {
         return { changed: false, forumId: topic.forum, pollId: poll.id };
       }
       if (ballot && !poll.allowVoteChange) {
@@ -557,6 +612,9 @@ export const voteTopicPollRoute = buildRoute({
         optionIds,
         pollId: poll.id,
         previous: ballot,
+        ranked,
+        publicConsent:
+          !!poll.presentation?.publicVotes && publicVoteConsent === true,
         userId: user.id,
       });
 
@@ -582,7 +640,11 @@ export const voteTopicPollRoute = buildRoute({
  * their roles' edit window, or a moderator with `can_edit` in its forum - and
  * the forum's edit policy for the author's change of a published topic.
  */
-const authorizePollEdit = async (c: Context, topicId: number) => {
+const authorizePollEdit = async (
+  c: Context,
+  topicId: number,
+  adding = false,
+) => {
   const user = requireUser(c);
   const db = c.get("db");
   const topic = await loadPollTopic(db, topicId);
@@ -591,7 +653,14 @@ const authorizePollEdit = async (c: Context, topicId: number) => {
     resolvePollAccess(c, topic),
     loadPoll(db, topicId),
   ]);
-  if (!poll || !canSeePoll(access, poll)) throw pollError(404, "not_found");
+  if (adding) {
+    if (!access.canRead || !access.topic.isPublic)
+      throw pollError(404, "not_found");
+    if (poll) throw pollError(409, "version_conflict");
+    if (!(await resolvePollGrants(c)).canCreate)
+      throw pollError(403, "not_allowed");
+  } else if (!poll || !canSeePoll(access, poll))
+    throw pollError(404, "not_found");
 
   const container = await resolveContentRowContainer(
     c,
@@ -654,7 +723,7 @@ export const updateTopicPollRoute = buildRoute({
           "application/json": {
             schema: z.object({
               poll: zodForumPollInput,
-              expectedVersion: z.number().int().positive(),
+              expectedVersion: z.number().int().nonnegative(),
             }),
           },
         },
@@ -674,11 +743,17 @@ export const updateTopicPollRoute = buildRoute({
   handler: async c => {
     const { id } = c.req.valid("param");
     const { expectedVersion, poll: input } = c.req.valid("json");
-    const { access, review, topic, user } = await authorizePollEdit(c, id);
-    if (
-      input.results === "always" &&
-      !(await loadForumPollSettings(c, topic.forum)).resultsBeforeVote
-    ) {
+    const adding = expectedVersion === 0;
+    const { access, review, topic, user } = await authorizePollEdit(
+      c,
+      id,
+      adding,
+    );
+    const limits = await loadForumPollSettings(c, topic.forum);
+    if (adding && !limits.polls) throw pollError(403, "polls_disabled");
+    if (exceedsPollLimits(input, limits))
+      throw pollError(400, "forum_limit", "poll");
+    if (input.results === "always" && !limits.resultsBeforeVote) {
       throw pollError(400, "results_not_allowed", "poll.results");
     }
     const [timing] = checkPollTiming(input, new Date());
@@ -706,14 +781,33 @@ export const updateTopicPollRoute = buildRoute({
       if (standing === "refused") throw pollError(403, "posting_restricted");
       const forced = standing === "approval" && topic.status === "published";
       const proposed = review || forced || outcome.action === "moderate";
+      if (adding) {
+        if (proposed) throw pollError(403, "posting_restricted");
+        const currentTopic = await loadPollTopic(tx, id, "update");
+        if (
+          !currentTopic ||
+          !isContentBaseRowPublic(currentTopic) ||
+          currentTopic.forum !== topic.forum ||
+          currentTopic.author !== topic.author ||
+          currentTopic.closedAt !== null ||
+          (await loadPoll(tx, id, true))
+        ) {
+          throw pollError(409, "version_conflict");
+        }
+        if (pollOptions(poll).some(option => option.id !== undefined)) {
+          throw pollError(400, "unknown_option", "poll.options");
+        }
+        return { pollId: await insertPoll(tx, id, poll), proposed: false };
+      }
       const current = await loadPoll(tx, id, true);
       if (!current) throw pollError(404, "not_found");
       if (current.version !== expectedVersion) {
         throw pollError(409, "version_conflict");
       }
-      if (await hasBallots(tx, current.id)) throw pollError(409, "locked");
+      if (current.historicalResults || (await hasBallots(tx, current.id)))
+        throw pollError(409, "locked");
       const options = await loadPollOptions(tx, current.id);
-      const plan = planOptionEdit(options, poll.options);
+      const plan = planOptionEdit(options, pollOptions(poll));
       if (plan.error) throw pollError(400, plan.error, "poll.options");
 
       if (proposed) {
@@ -738,7 +832,15 @@ export const updateTopicPollRoute = buildRoute({
       return { pollId: current.id, proposed };
     });
 
-    if (!proposed) {
+    if (adding) {
+      await c.get("events").emit(forumPollCreatedEvent, {
+        actorId: user.id,
+        forumId: topic.forum,
+        pollId,
+        topicId: id,
+      });
+      await afterPollChange(c, { descriptor: true, topicId: id });
+    } else if (!proposed) {
       await c.get("audit").record({
         action: "poll.updated",
         area: access.isAuthor ? undefined : "moderator",
@@ -792,6 +894,8 @@ const applyPollEdit = async (
       );
   }
   for (const option of plan.update) {
+    // One connection: a transaction can't run these in parallel.
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
     await tx
       .update(forum_poll_options)
       .set({ label: option.label, position: option.position })
@@ -848,6 +952,7 @@ export const decideTopicPollProposalRoute = buildRoute({
     const { apply, proposedAt } = c.req.valid("json");
     const { access, topic } = await loadVisiblePoll(c, id);
     if (!access.canApprove) throw pollError(403, "not_allowed");
+    const limits = await loadForumPollSettings(c, topic.forum);
 
     const pollId = await c.get("db").transaction(async tx => {
       const standing =
@@ -873,10 +978,13 @@ export const decideTopicPollProposalRoute = buildRoute({
         throw pollError(403, "not_allowed");
       }
       if (apply) {
-        if (await hasBallots(tx, current.id)) throw pollError(409, "locked");
+        if (exceedsPollLimits(proposal.data, limits))
+          throw pollError(409, "forum_limit", "poll");
+        if (current.historicalResults || (await hasBallots(tx, current.id)))
+          throw pollError(409, "locked");
         const plan = planOptionEdit(
           await loadPollOptions(tx, current.id),
-          proposal.data.options,
+          pollOptions(proposal.data),
         );
         if (plan.error) throw pollError(409, "unknown_option");
         await applyPollEdit(tx, current, proposal.data, plan);
@@ -939,7 +1047,8 @@ export const deleteTopicPollRoute = buildRoute({
     const removed = await c.get("db").transaction(async tx => {
       const current = await loadPoll(tx, id, true);
       if (!current) throw pollError(404, "not_found");
-      if (await hasBallots(tx, current.id)) throw pollError(409, "locked");
+      if (current.historicalResults || (await hasBallots(tx, current.id)))
+        throw pollError(409, "locked");
       await tx.delete(forum_polls).where(eq(forum_polls.id, current.id));
       await setContentSubmissionReview(tx, topicContent.definition, id, {
         poll: null,
@@ -966,7 +1075,7 @@ export const deleteTopicPollRoute = buildRoute({
 });
 
 /**
- * Closes a poll for good: a poll moderator (`polls` → `can_manage`) in the
+ * Closes a poll: a poll moderator (`polls` → `can_manage`) in the
  * topic's forum, or the author when their roles allow closing their own
  * content. The totals become visible to every reader. Closing a closed poll
  * changes nothing.
@@ -975,7 +1084,7 @@ export const closeTopicPollRoute = buildRoute({
   route: {
     method: "post",
     path: "/topics/{id}/poll/close",
-    description: "Close a topic's poll for good",
+    description: "Close a topic's poll",
     request: { params: zodParams },
     responses: {
       200: json(zodForumPollState, "The closed poll"),
@@ -1028,6 +1137,82 @@ export const closeTopicPollRoute = buildRoute({
       await afterPollChange(c, { descriptor: true, topicId: id });
     }
 
+    return c.json(await pollStateOf(c, id), 200, PRIVATE);
+  },
+});
+
+/** Only a poll moderator can reopen a poll. Preserve all ballots and a future deadline. */
+export const reopenTopicPollRoute = buildRoute({
+  rateLimit: "contentWrite",
+  route: {
+    method: "post",
+    path: "/topics/{id}/poll/reopen",
+    description: "Reopen a closed poll in a forum you moderate",
+    request: {
+      params: zodParams,
+      body: {
+        content: {
+          "application/json": {
+            schema: z.object({ expectedVersion: z.number().int().positive() }),
+          },
+        },
+        required: true,
+      },
+    },
+    responses: {
+      200: json(zodForumPollState, "The reopened poll"),
+      401: errorResponse("Not signed in"),
+      403: errorResponse("Not a poll moderator in this forum"),
+      404: errorResponse("No poll the viewer may see"),
+      409: errorResponse("The poll has changed or is on hold"),
+    },
+  },
+  handler: async c => {
+    const user = requireUser(c);
+    const { id } = c.req.valid("param");
+    const { expectedVersion } = c.req.valid("json");
+    const { access, topic } = await loadVisiblePoll(c, id);
+    if (!access.canModerate) throw pollError(403, "not_allowed");
+
+    const reopened = await c.get("db").transaction(async tx => {
+      const currentTopic = await loadPollTopic(tx, id, "share");
+      if (currentTopic?.forum !== topic.forum)
+        throw pollError(409, "version_conflict");
+      const current = await loadPoll(tx, id, true);
+      if (!current) throw pollError(404, "not_found");
+      if (current.heldAt || current.version !== expectedVersion)
+        throw pollError(409, "version_conflict");
+      const now = new Date();
+      if (!isPollClosed(current, now)) return null;
+      await tx
+        .update(forum_polls)
+        .set({
+          closesAt:
+            current.closesAt && current.closesAt > now
+              ? current.closesAt
+              : null,
+          closedAt: null,
+          closedById: null,
+          updatedAt: now,
+          version: current.version + 1,
+        })
+        .where(eq(forum_polls.id, current.id));
+      return current;
+    });
+    if (reopened) {
+      await c.get("audit").record({
+        action: "poll.reopened",
+        area: "moderator",
+        target: { id: reopened.id, label: reopened.question, type: "poll" },
+      });
+      await c.get("events").emit(forumPollUpdatedEvent, {
+        actorId: user.id,
+        forumId: topic.forum,
+        pollId: reopened.id,
+        topicId: id,
+      });
+      await afterPollChange(c, { descriptor: true, topicId: id });
+    }
     return c.json(await pollStateOf(c, id), 200, PRIVATE);
   },
 });
@@ -1129,5 +1314,6 @@ export const pollRoutes = [
   decideTopicPollProposalRoute,
   deleteTopicPollRoute,
   closeTopicPollRoute,
+  reopenTopicPollRoute,
   suppressTopicPollRoute,
 ] as const;

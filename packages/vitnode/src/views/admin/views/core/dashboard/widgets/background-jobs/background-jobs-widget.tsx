@@ -25,6 +25,7 @@ import {
   backgroundJobsVerdictOf,
   elapsedPartsOf,
   schedulerProblemOf,
+  type SchedulerProblem,
   type SchedulerStatus,
   schedulerStatusOf,
 } from "./background-jobs-status";
@@ -117,54 +118,80 @@ const MoreLink = ({ count }: { count: number }) => {
   );
 };
 
+const VerdictTitle = ({
+  queue,
+  verdict,
+}: {
+  queue: AdminCronSummary["queue"];
+  verdict: BackgroundJobsVerdict;
+}) => {
+  const t = useTranslations("admin.dashboard.widgets.background-jobs.verdict");
+  const pending = queue?.pending ?? 0;
+
+  switch (verdict) {
+    case "down":
+      return pending > 0
+        ? t("down.title_stuck", { count: pending })
+        : t("down.title");
+    case "failed":
+      return t("failed.title", { count: queue?.failed ?? 0 });
+    case "first_run":
+      return t("first_run.title");
+    case "idle":
+      return t("idle.title");
+    case "running":
+      return t("running.title", { count: queue?.processing ?? 0 });
+  }
+};
+
+/** Why the scheduler doesn't run the tasks. */
+const ProblemText = ({
+  lastRun,
+  problem,
+}: {
+  lastRun: AdminCronSummary["scheduler"]["lastRun"];
+  problem: SchedulerProblem;
+}) => {
+  const t = useTranslations("admin.dashboard.widgets.background-jobs.problem");
+  if (problem !== "stale") return t(problem);
+  if (lastRun === null) return t("stale_never");
+
+  return <>{t.rich("stale", { date: () => <DateFormat date={lastRun} /> })}</>;
+};
+
+/** How the queue is doing while the scheduler has no problem. */
+const QueueSummary = ({
+  queue,
+  verdict,
+}: {
+  queue: AdminCronSummary["queue"];
+  verdict: BackgroundJobsVerdict;
+}) => {
+  const t = useTranslations("admin.dashboard.widgets.background-jobs.verdict");
+  if (verdict === "first_run") return t("first_run.desc");
+  if (queue === null) return t("idle.desc_no_queue");
+  if (verdict === "failed") {
+    return queue.processing > 0
+      ? t("failed.desc_busy", {
+          running: queue.processing,
+          waiting: queue.pending,
+        })
+      : t("failed.desc", { count: queue.failed });
+  }
+  if (verdict === "running") {
+    return t("running.desc", {
+      done: queue.completedLastDay,
+      waiting: queue.pending,
+    });
+  }
+
+  return t("idle.desc", { count: queue.completedLastDay });
+};
+
 const Verdict = ({ summary }: { summary: AdminCronSummary }) => {
-  const t = useTranslations("admin.dashboard.widgets.background-jobs");
   const verdict = backgroundJobsVerdictOf(summary);
   const problem = schedulerProblemOf(summary);
-  const { queue } = summary;
   const Icon = VERDICT_ICON[verdict];
-  const pending = queue?.pending ?? 0;
-  const lastRun = summary.scheduler.lastRun;
-
-  const title =
-    verdict === "down"
-      ? pending > 0
-        ? t("verdict.down.title_stuck", { count: pending })
-        : t("verdict.down.title")
-      : verdict === "failed"
-        ? t("verdict.failed.title", { count: queue?.failed ?? 0 })
-        : verdict === "running"
-          ? t("verdict.running.title", { count: queue?.processing ?? 0 })
-          : verdict === "first_run"
-            ? t("verdict.first_run.title")
-            : t("verdict.idle.title");
-
-  const desc =
-    problem === "stale"
-      ? lastRun === null
-        ? t("problem.stale_never")
-        : t.rich("problem.stale", {
-            date: () => <DateFormat date={lastRun} />,
-          })
-      : problem !== null
-        ? t(`problem.${problem}`)
-        : verdict === "failed" && queue !== null
-          ? queue.processing > 0
-            ? t("verdict.failed.desc_busy", {
-                running: queue.processing,
-                waiting: queue.pending,
-              })
-            : t("verdict.failed.desc", { count: queue.failed })
-          : verdict === "running" && queue !== null
-            ? t("verdict.running.desc", {
-                done: queue.completedLastDay,
-                waiting: queue.pending,
-              })
-            : verdict === "first_run"
-              ? t("verdict.first_run.desc")
-              : queue === null
-                ? t("verdict.idle.desc_no_queue")
-                : t("verdict.idle.desc", { count: queue.completedLastDay });
 
   return (
     <div className="flex items-start gap-2.5">
@@ -184,9 +211,18 @@ const Verdict = ({ summary }: { summary: AdminCronSummary }) => {
         />
       </span>
       <div aria-live="polite" className="flex min-w-0 flex-col gap-1">
-        <p className="font-semibold text-balance">{title}</p>
+        <p className="font-semibold text-balance">
+          <VerdictTitle queue={summary.queue} verdict={verdict} />
+        </p>
         <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
-          {desc}
+          {problem === null ? (
+            <QueueSummary queue={summary.queue} verdict={verdict} />
+          ) : (
+            <ProblemText
+              lastRun={summary.scheduler.lastRun}
+              problem={problem}
+            />
+          )}
         </p>
       </div>
     </div>

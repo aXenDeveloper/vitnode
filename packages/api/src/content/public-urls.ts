@@ -156,10 +156,13 @@ export const assertContentModuleCovers = ({
     );
   }
 
-  const declared = contentTypesFromContentModule(loaded, pluginId, specifier);
+  const declared = Map.groupBy(
+    contentTypesFromContentModule(loaded, pluginId, specifier),
+    candidate => candidate.id,
+  );
 
   for (const definition of publishing) {
-    const match = declared.find(candidate => candidate.id === definition.id);
+    const match = declared.get(definition.id)?.[0];
     if (match && sameUrls(match, definition)) continue;
 
     throw new ContentUrlError(

@@ -13,6 +13,7 @@ export * from "./read-contract";
 
 /** The limits a poll is checked against, on the client and the server. */
 export const FORUM_POLL_LIMITS = {
+  questionsMax: 5,
   questionMax: 200,
   optionMax: 100,
   optionsMin: 2,
@@ -56,6 +57,14 @@ const zodOptionLabel = z
 export const zodForumPollOptionInput = z.object({
   id: z.number().int().positive().optional(),
   label: zodOptionLabel,
+  image: z
+    .string()
+    .max(220)
+    .regex(
+      /^\/poll-images\/[a-zA-Z0-9_-]+\.(?:jpg|jpeg|webp|png|avif)$/u,
+      "invalid_image",
+    )
+    .optional(),
 });
 
 /**
@@ -64,18 +73,16 @@ export const zodForumPollOptionInput = z.object({
  * `closesAt` is an absolute ISO instant, or `null` for no deadline; whether
  * it is in the future is checked by the server against its own clock.
  */
-export const zodForumPollInput = z
+const questionFields = z
   .object({
     question: zodQuestion,
+    optional: z.boolean().optional(),
     options: z
       .array(zodForumPollOptionInput)
       .min(FORUM_POLL_LIMITS.optionsMin, FORUM_POLL_ERRORS.optionsMin)
       .max(FORUM_POLL_LIMITS.optionsMax, FORUM_POLL_ERRORS.optionsMax),
     mode: z.enum(FORUM_POLL_MODES),
     maxChoices: z.number().int().min(1).max(FORUM_POLL_LIMITS.optionsMax),
-    allowVoteChange: z.boolean().default(false),
-    results: z.enum(FORUM_POLL_RESULTS).default("after_vote"),
-    closesAt: z.iso.datetime({ offset: true }).nullable().default(null),
   })
   .superRefine((poll, ctx) => {
     const seen = new Map<string, number>();
@@ -91,17 +98,6 @@ export const zodForumPollInput = z
       seen.set(key, index);
     });
 
-    const ids = poll.options.flatMap(option =>
-      option.id === undefined ? [] : [option.id],
-    );
-    if (new Set(ids).size !== ids.length) {
-      ctx.addIssue({
-        code: "custom",
-        message: FORUM_POLL_ERRORS.duplicateOption,
-        path: ["options"],
-      });
-    }
-
     const valid =
       poll.mode === "single"
         ? poll.maxChoices === 1
@@ -115,6 +111,78 @@ export const zodForumPollInput = z
     }
   });
 
+/** The first question keeps the original wire format. Each subsequent
+ * question can have a different selection rule. IDs are unique poll-wide. */
+export const zodForumPollInput = questionFields
+  .safeExtend({
+    title: z.string().trim().min(1).max(160).optional(),
+    description: z.string().trim().min(1).max(500).optional(),
+    opensAt: z.iso.datetime({ offset: true }).optional(),
+    shuffle: z.boolean().optional(),
+    publicVotes: z.boolean().optional(),
+    ranked: z.boolean().optional(),
+    additionalQuestions: z
+      .array(questionFields)
+      .max(FORUM_POLL_LIMITS.questionsMax - 1)
+      .optional(),
+    allowVoteChange: z.boolean().default(false),
+    results: z.enum(FORUM_POLL_RESULTS).default("after_vote"),
+    closesAt: z.iso.datetime({ offset: true }).nullable().default(null),
+  })
+  .superRefine((poll, ctx) => {
+    if (
+      poll.ranked &&
+      (poll.additionalQuestions?.length ||
+        poll.mode !== "multiple" ||
+        poll.maxChoices !== poll.options.length ||
+        poll.publicVotes)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["ranked"],
+        message: "invalid_ranking",
+      });
+    }
+    if (poll.optional) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["optional"],
+        message: "first_required",
+      });
+    }
+    if (
+      poll.opensAt &&
+      poll.closesAt &&
+      Date.parse(poll.opensAt) >= Date.parse(poll.closesAt)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["closesAt"],
+        message: "deadline_before_start",
+      });
+    }
+    const ids = pollOptions(poll).flatMap(option =>
+      option.id === undefined ? [] : [option.id],
+    );
+    if (new Set(ids).size !== ids.length) {
+      ctx.addIssue({
+        code: "custom",
+        message: FORUM_POLL_ERRORS.duplicateOption,
+        path: ["options"],
+      });
+    }
+  });
+
+type QuestionInput = z.output<typeof questionFields>;
+
+/** Poll-wide positions keep option IDs stable and ballots flat. */
+export const pollOptions = (
+  poll: QuestionInput & { additionalQuestions?: QuestionInput[] },
+) =>
+  [poll, ...(poll.additionalQuestions ?? [])].flatMap(
+    question => question.options,
+  );
+
 export type ForumPollInput = z.output<typeof zodForumPollInput>;
 export type ForumPollInputDraft = z.input<typeof zodForumPollInput>;
 
@@ -127,8 +195,9 @@ export const zodForumPollVoteInput = z.object({
   optionIds: z
     .array(z.number().int().positive())
     .min(1)
-    .max(FORUM_POLL_LIMITS.optionsMax),
+    .max(FORUM_POLL_LIMITS.optionsMax * FORUM_POLL_LIMITS.questionsMax),
   expectedRevision: z.number().int().min(0),
+  publicVoteConsent: z.boolean().optional(),
 });
 
 /**
@@ -169,6 +238,8 @@ export const FORUM_POLL_ERROR_CODES = [
   "proposal_pending",
   "no_proposal",
   "polls_disabled",
+  "forum_limit",
+  "public_consent",
   "results_not_allowed",
   "posting_restricted",
   ...FORUM_POLL_VOTE_BLOCKS,

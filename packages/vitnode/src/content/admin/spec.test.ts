@@ -71,6 +71,8 @@ describe("contentTitleFromValues", () => {
 
 describe("buildContentFormSpec", () => {
   it("is plain JSON, so it can cross the server/client boundary", () => {
+    // The JSON round trip is what this checks.
+    // react-doctor-disable-next-line react-doctor/no-json-parse-stringify-clone
     expect(JSON.parse(JSON.stringify(formSpec))).toEqual(formSpec);
   });
 
@@ -181,6 +183,8 @@ describe("buildContentFormSpec", () => {
     it("stays plain JSON", () => {
       const spec = sectioned();
 
+      // The JSON round trip is what this checks.
+      // react-doctor-disable-next-line react-doctor/no-json-parse-stringify-clone
       expect(JSON.parse(JSON.stringify(spec))).toEqual(spec);
     });
 

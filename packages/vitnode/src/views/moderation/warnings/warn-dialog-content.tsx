@@ -11,12 +11,10 @@ import {
   isRichTextDocument,
   isRichTextEmpty,
 } from "@vitnode/api/content/rich-text/document";
-import { richTextToPlainText } from "@vitnode/api/content/rich-text/plain-text";
 import { WARNING_LIMITS } from "@vitnode/api/lib/moderation/warnings";
 import React from "react";
 import { toast } from "sonner";
 import { useFormatter, useTranslations } from "use-intl";
-import { z } from "zod";
 
 import type { AutoFormOnSubmit } from "@/components/form/auto-form";
 
@@ -33,7 +31,7 @@ import { DialogClose } from "@/components/ui/dialog";
 import { useFormApi } from "@/components/ui/form";
 import { modalActionsClassName } from "@/components/ui/modal-scrim";
 
-import type { DocumentDraft, MessageDraft } from "./warn-dialog-parts";
+import type { WarnFormValues } from "./warn-form-schema";
 import type {
   IssuedWarning,
   ModcpWarningReason,
@@ -55,6 +53,7 @@ import {
   ReasonPicker,
   Reveal,
 } from "./warn-dialog-parts";
+import { EXPIRATION_MODES, useWarnFormSchema } from "./warn-form-schema";
 import {
   issueWarning,
   previewWarning,
@@ -71,31 +70,10 @@ interface WarnDialogContentProps {
   userId: number;
 }
 
-const EXPIRATION_MODES = ["default", "never", "hours", "at"] as const;
-
-interface FormValues {
-  expirationAt?: null | string;
-  expirationHours?: number;
-  expirationMode?: (typeof EXPIRATION_MODES)[number];
-  message?: MessageDraft;
-  overrideNote?: string;
-  points?: number;
-  reasonId?: string;
-  resolveReport?: boolean;
-  staffNote?: DocumentDraft | null;
-}
-
 type WarnBase = Pick<WarningDraft, "content" | "reportId" | "userId">;
 
-const documentSchema = z
-  .looseObject({
-    content: z.array(z.unknown()).optional(),
-    type: z.literal("doc"),
-  })
-  .nullable();
-
 const draftOf = (
-  values: FormValues,
+  values: WarnFormValues,
   base: WarnBase,
   canOverridePoints: boolean,
 ): WarningDraft => {
@@ -154,7 +132,10 @@ const LiveOutcome = ({
   initial: WarningPreview;
 }) => {
   const { form } = useFormApi();
-  const values = useSelector(form.store, state => state.values as FormValues);
+  const values = useSelector(
+    form.store,
+    state => state.values as WarnFormValues,
+  );
   const draft = React.useDeferredValue(
     draftOf(values, base, canOverridePoints),
   );
@@ -202,119 +183,20 @@ const WarnForm = ({
   reasons: ModcpWarningReason[];
 }) => {
   const t = useTranslations("core.moderation.warn");
-  const tConfirm = useTranslations("core.moderation.profile_card.confirm");
   const format = useFormatter();
   const queryClient = useQueryClient();
   const failure = useFailureMessage();
   const [idempotencyKey] = React.useState(() => crypto.randomUUID());
   const [messageRevision, setMessageRevision] = React.useState(0);
   const { permissions } = initial;
-  const reasonOf = (id: string | undefined) =>
-    reasons.find(reason => String(reason.id) === id);
+  const { formSchema, isOverridden } = useWarnFormSchema({
+    permissions,
+    reasons,
+  });
   const first = reasons[0];
   const templates = new Set(
     reasons.map(reason => messageText(reasonMessage(reason))),
   );
-  const isOverridden = (values: FormValues) =>
-    (permissions.overridePoints &&
-      values.points !== (reasonOf(values.reasonId)?.points ?? 0)) ||
-    (values.expirationMode ?? "default") !== "default";
-
-  const formSchema = z
-    .object({
-      reasonId: z
-        .enum([NO_REASON, ...reasons.map(reason => String(reason.id))])
-        .default(first ? String(first.id) : NO_REASON),
-      points: z
-        .number({ error: t("errors.invalid_points") })
-        .int({ error: t("errors.invalid_points") })
-        .min(0, { error: t("errors.invalid_points") })
-        .max(WARNING_LIMITS.maxPoints, { error: t("errors.invalid_points") })
-        .default(first?.points ?? 0),
-      expirationMode: z.enum(EXPIRATION_MODES).default("default"),
-      expirationHours: z
-        .number({ error: t("errors.invalid_expiration") })
-        .int({ error: t("errors.invalid_expiration") })
-        .min(1, { error: t("errors.invalid_expiration") })
-        .max(WARNING_LIMITS.maxDurationHours, {
-          error: t("errors.invalid_expiration"),
-        })
-        .default(24),
-      expirationAt: z.string().nullable().default(null),
-      overrideNote: z
-        .string()
-        .trim()
-        .max(WARNING_LIMITS.noteMaxLength, {
-          error: tConfirm("reason_max", {
-            count: WARNING_LIMITS.noteMaxLength,
-          }),
-        })
-        .default(""),
-      message: z
-        .array(z.object({ languageCode: z.string(), value: documentSchema }))
-        .default(reasonMessage(first))
-        .superRefine((message, ctx) => {
-          const filled = filledMessage(message);
-          if (filled.length === 0) {
-            ctx.addIssue({
-              code: "custom",
-              message: t("form.message_required"),
-            });
-
-            return;
-          }
-          const outOfRange = filled.some(item => {
-            const length = richTextToPlainText(item.value).length;
-
-            return (
-              length < WARNING_LIMITS.messageMinLength ||
-              length > WARNING_LIMITS.messageMaxLength
-            );
-          });
-          if (outOfRange) {
-            ctx.addIssue({
-              code: "custom",
-              message: t("form.message_length", {
-                max: WARNING_LIMITS.messageMaxLength,
-                min: WARNING_LIMITS.messageMinLength,
-              }),
-            });
-          }
-        }),
-      staffNote: documentSchema
-        .default(null)
-        .refine(
-          note =>
-            !isRichTextDocument(note) ||
-            richTextToPlainText(note).length <= WARNING_LIMITS.noteMaxLength,
-          {
-            message: t("form.staff_note_length", {
-              max: WARNING_LIMITS.noteMaxLength,
-            }),
-          },
-        ),
-      resolveReport: z.boolean().default(false),
-    })
-    .superRefine((values, ctx) => {
-      if (
-        isOverridden(values) &&
-        values.overrideNote.length < WARNING_LIMITS.explanationMinLength
-      ) {
-        ctx.addIssue({
-          code: "custom",
-          message: t("form.override_note_required"),
-          path: ["overrideNote"],
-        });
-      }
-      if (values.expirationMode === "at" && !values.expirationAt) {
-        ctx.addIssue({
-          code: "custom",
-          message: t("form.expiration_at_required"),
-          path: ["expirationAt"],
-        });
-      }
-    });
-
   const onSubmit: AutoFormOnSubmit<typeof formSchema> = async values => {
     const draft = draftOf(values, base, permissions.overridePoints);
     const result = await issueWarning({
@@ -550,11 +432,11 @@ const RevealWhen = ({
   when,
 }: {
   children: React.ReactNode;
-  when: (values: FormValues) => boolean;
+  when: (values: WarnFormValues) => boolean;
 }) => {
   const { form } = useFormApi();
   const open = useSelector(form.store, state =>
-    when(state.values as FormValues),
+    when(state.values as WarnFormValues),
   );
 
   return <Reveal open={open}>{children}</Reveal>;
@@ -574,7 +456,7 @@ const ReasonPickerField = ({
     <ReasonPicker
       {...props}
       onReason={reason => {
-        const { message } = form.state.values as FormValues;
+        const { message } = form.state.values as WarnFormValues;
         const current = messageText(message);
         form.setFieldValue("points", reason?.points ?? 0);
         if (current === "" || templates.has(current)) {

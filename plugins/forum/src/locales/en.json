@@ -13,7 +13,11 @@
           "solutions": "Best answers",
           "polls": "Polls",
           "pollResultsBeforeVote": "Show results before voting",
-          "redirectUrl": "Redirect URL (https://… or /path)"
+          "redirectUrl": "Redirect URL (https://… or /path)",
+          "pollQuestionsMax": "Maximum questions per poll",
+          "pollOptionsMax": "Maximum choices per question",
+          "pollMinimumDays": "Minimum account age in days to vote",
+          "pollMinimumPosts": "Minimum published posts to vote"
         },
         "enums": {
           "solutions": {
@@ -338,7 +342,7 @@
           "body": "Message written",
           "done": "done",
           "todo": "to do",
-          "poll": "Poll with a question and 2 or more choices"
+          "poll": "Poll with 1 to 5 questions and at least 2 choices each"
         },
         "similar": {
           "label": "Similar topics",
@@ -622,6 +626,7 @@
     },
     "polls": {
       "title": "Poll",
+      "questions": "{count} questions",
       "refresh_error": "Poll updates paused. Try again to see the latest votes.",
       "rules": {
         "single": "Choose one",
@@ -636,10 +641,16 @@
         "change_final": "Votes are final",
         "closes": "Closes {date}",
         "closed": "Closed {date}",
-        "open": "No deadline"
+        "open": "No deadline",
+        "optional": "(optional)",
+        "opens": "Opens {date}",
+        "shuffled": "Choices are shuffled",
+        "public_votes": "Public votes",
+        "ranked": "Drag or use the arrows to rank your favorites first."
       },
       "vote": {
         "legend": "Your answer",
+        "complete": "Answer all required questions",
         "hint_single": "Pick one choice.",
         "selected": "<n></n> of {count} selected",
         "limit": "Clear a choice to pick another.",
@@ -650,7 +661,9 @@
         "saved": "Vote saved",
         "saved_desc": "The results below include your vote.",
         "saved_hidden": "The results stay hidden until the poll allows them.",
-        "failed": "Your vote wasn’t saved"
+        "failed": "Your vote wasn’t saved",
+        "skip": "Clear answer",
+        "consent": "I agree to show my name beside my choices to signed-in readers who can see results."
       },
       "results": {
         "label": "Results",
@@ -663,7 +676,10 @@
         "empty": "No votes yet.",
         "multiple_note": "Each percentage is the share of voters who picked that choice. Voters can pick more than one, so the percentages can add up to more than 100%.",
         "hidden_until_vote": "Results appear after you vote.",
-        "hidden_until_close": "Results appear when the poll closes."
+        "hidden_until_close": "Results appear when the poll closes.",
+        "export_csv": "Download results (CSV)",
+        "public_votes": "Public votes (up to 100 selections)",
+        "points": "{count, plural, one {# point} other {# points}}"
       },
       "state": {
         "sign_in": "Sign in to vote.",
@@ -672,7 +688,9 @@
         "closed": "This poll is closed.",
         "topic_closed": "Voting is paused while the topic is closed.",
         "not_published": "Voting opens when the topic is published.",
-        "already_voted": "You voted. Votes in this poll are final."
+        "already_voted": "You voted. Votes in this poll are final.",
+        "scheduled": "Voting hasn’t started yet.",
+        "ineligible": "Your account does not meet the age or post requirements for this forum."
       },
       "load_error": {
         "title": "Couldn’t load the poll",
@@ -711,7 +729,16 @@
         "filtered_word": "Remove the words this site doesn’t allow.",
         "polls_disabled": "This forum doesn’t take polls.",
         "results_not_allowed": "This forum shows results only after voting.",
-        "posting_restricted": "Staff stopped you from posting and editing for now."
+        "posting_restricted": "Staff stopped you from posting and editing for now.",
+        "scheduled": "Voting hasn’t started yet.",
+        "invalid_start": "Choose a valid start time.",
+        "deadline_before_start": "Choose a deadline after voting starts.",
+        "first_required": "The first question is required.",
+        "forum_limit": "This poll exceeds the forum’s question or choice limit.",
+        "ineligible": "Your account does not meet the age or post requirements for this forum.",
+        "public_consent": "Confirm that your choices may be shown with your name.",
+        "invalid_image": "Use a local JPG, PNG, WebP or AVIF under /poll-images/.",
+        "invalid_ranking": "Use a single anonymous question for a ranking."
       },
       "composer": {
         "add": "Add poll",
@@ -721,6 +748,10 @@
         "forum_off": "This forum doesn’t take polls. Choose another forum, or remove the poll."
       },
       "editor": {
+        "add_question": "Add question",
+        "question_number": "Question {index}",
+        "remove_question": "Remove question {index}",
+        "remove": "Remove question",
         "question": {
           "label": "Question",
           "placeholder": "What would you like to ask?"
@@ -783,7 +814,15 @@
           "always": "Results always visible",
           "after_vote": "Results after voting",
           "after_close": "Results after closing"
-        }
+        },
+        "heading": "Poll title (optional)",
+        "description": "Description (optional)",
+        "start": "Voting opens (leave blank for now)",
+        "shuffle": "Shuffle choices for each voter",
+        "optional": "Allow skipping this question",
+        "public_votes": "Show members’ names beside their votes",
+        "choice_images": "Choice images (optional)",
+        "ranked": "Rank all options instead"
       },
       "manage": {
         "cancel": "Cancel",
@@ -804,7 +843,7 @@
         "close": {
           "action": "Close poll",
           "title": "Close this poll?",
-          "desc": "Nobody can vote after this, and everyone who can read the topic sees the results. You can’t undo this.",
+          "desc": "Voting stops and everyone who can read the topic sees the results. Only a poll moderator can reopen it.",
           "confirm": "Close poll",
           "done": "Poll closed",
           "done_desc": "The final results are visible to readers."
@@ -839,6 +878,14 @@
           "applied_desc": "Readers see the new poll.",
           "discarded": "Change discarded",
           "discarded_desc": "The poll stays as it was."
+        },
+        "reopen": {
+          "action": "Reopen poll",
+          "title": "Reopen this poll?",
+          "desc": "The votes stay. An expired deadline will be removed. Readers may already have seen the results.",
+          "confirm": "Reopen poll",
+          "done": "Poll reopened",
+          "done_desc": "All ballots are preserved."
         }
       },
       "edit_form": {

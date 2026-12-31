@@ -23,6 +23,8 @@ import { SlidingNumber } from "@/components/ui/sliding-number";
 import { useSignOutAction } from "@/tanstack/auth/actions";
 import { invalidateSession } from "@/tanstack/auth/session-query";
 
+import type { AccountStatus } from "./warnings-api";
+
 import { resolveReasonText } from "../report-reasons-query";
 import { WarningMessageContent } from "./warning-message";
 import { accountStatusQueryOptions } from "./warnings-api";
@@ -192,37 +194,102 @@ const DetailsSkeleton = () => (
   </div>
 );
 
+/** The account's own suspension with the warning behind it, and when it all ends. */
+const suspensionDetails = (
+  account: AccountStatus | null | undefined,
+  sessionEndsAt: Date | null,
+) => {
+  // Its account's own suspension, for the reason and the start. One that comes
+  // from a role has neither to show.
+  const sanction = account?.sanctions.find(
+    item => item.active && item.type === "suspension",
+  );
+  // The latest end of them all, which is when the account works again.
+  const suspension = account?.suspension;
+
+  return {
+    endsAt: suspension
+      ? suspension.endsAt
+        ? new Date(suspension.endsAt)
+        : null
+      : sessionEndsAt,
+    startsAt: sanction ? new Date(sanction.startsAt) : null,
+    warning: sanction
+      ? account?.warnings.find(item => item.id === sanction.warningId)
+      : undefined,
+  };
+};
+
+const SuspensionReason = ({
+  activePoints,
+  warning,
+}: {
+  activePoints: number;
+  warning: AccountStatus["warnings"][number];
+}) => {
+  const t = useTranslations("core.moderation.account_status.dialog");
+  const locale = useLocale();
+  const reason = warning.reason
+    ? resolveReasonText(warning.reason, locale)
+    : null;
+
+  return (
+    <section aria-labelledby="suspension-why" className="flex flex-col gap-2">
+      <h3
+        className="text-muted-foreground text-xs font-medium"
+        id="suspension-why"
+      >
+        {t("why")}
+      </h3>
+      <div className="border-destructive/30 flex flex-col gap-1 border-s-2 ps-3">
+        <p className="text-foreground text-sm font-medium text-pretty">
+          {reason ?? t("because_unknown")}
+          <span className="text-muted-foreground font-normal">
+            {" · "}
+            {t("points", { count: activePoints })}
+          </span>
+        </p>
+        <WarningMessageContent
+          className="text-muted-foreground"
+          message={warning.message}
+        />
+      </div>
+    </section>
+  );
+};
+
+const SuspensionDates = ({
+  endsAt,
+  startsAt,
+}: {
+  endsAt: Date | null;
+  startsAt: Date | null;
+}) => {
+  const t = useTranslations("core.moderation.account_status.dialog");
+  const format = useFormatter();
+  const when = (date: Date) =>
+    format.dateTime(date, { dateStyle: "medium", timeStyle: "short" });
+
+  return (
+    <dl className="grid grid-cols-2 gap-4 text-start">
+      <Fact label={t("started")} value={startsAt ? when(startsAt) : "-"} />
+      <Fact label={t("ends")} value={endsAt ? when(endsAt) : t("never")} />
+    </dl>
+  );
+};
+
 export const SuspensionDialogContent = ({
   endsAt: sessionEndsAt,
 }: {
   endsAt: Date | null;
 }) => {
   const t = useTranslations("core.moderation.account_status.dialog");
-  const format = useFormatter();
-  const locale = useLocale();
   const now = useNow({ updateInterval: 60 * SECOND });
   const status = useQuery(accountStatusQueryOptions());
-  // Its account's own suspension, for the reason and the start. One that comes
-  // from a role has neither to show.
-  const sanction =
-    status.data?.sanctions.find(
-      item => item.active && item.type === "suspension",
-    ) ?? null;
-  const warning =
-    status.data?.warnings.find(item => item.id === sanction?.warningId) ?? null;
-  const startsAt = sanction ? new Date(sanction.startsAt) : null;
-  // The latest end of them all, which is when the account works again.
-  const suspension = status.data?.suspension;
-  const endsAt = suspension
-    ? suspension.endsAt
-      ? new Date(suspension.endsAt)
-      : null
-    : sessionEndsAt;
-  const reason = warning?.reason
-    ? resolveReasonText(warning.reason, locale)
-    : null;
-  const when = (date: Date) =>
-    format.dateTime(date, { dateStyle: "medium", timeStyle: "short" });
+  const { endsAt, startsAt, warning } = suspensionDetails(
+    status.data,
+    sessionEndsAt,
+  );
 
   return (
     <Card variant="secondary">
@@ -245,33 +312,11 @@ export const SuspensionDialogContent = ({
               <span className="sr-only">{t("loading")}</span>
               <DetailsSkeleton />
             </div>
-          ) : warning ? (
-            <section
-              aria-labelledby="suspension-why"
-              className="flex flex-col gap-2"
-            >
-              <h3
-                className="text-muted-foreground text-xs font-medium"
-                id="suspension-why"
-              >
-                {t("why")}
-              </h3>
-              <div className="border-destructive/30 flex flex-col gap-1 border-s-2 ps-3">
-                <p className="text-foreground text-sm font-medium text-pretty">
-                  {reason ?? t("because_unknown")}
-                  {status.data ? (
-                    <span className="text-muted-foreground font-normal">
-                      {" · "}
-                      {t("points", { count: status.data.activePoints })}
-                    </span>
-                  ) : null}
-                </p>
-                <WarningMessageContent
-                  className="text-muted-foreground"
-                  message={warning.message}
-                />
-              </div>
-            </section>
+          ) : status.data && warning ? (
+            <SuspensionReason
+              activePoints={status.data.activePoints}
+              warning={warning}
+            />
           ) : null}
         </div>
       </CardPanel>
@@ -279,16 +324,7 @@ export const SuspensionDialogContent = ({
         {status.isPending ? (
           <Skeleton className="h-12 w-full" />
         ) : (
-          <dl className="grid grid-cols-2 gap-4 text-start">
-            <Fact
-              label={t("started")}
-              value={startsAt ? when(startsAt) : "-"}
-            />
-            <Fact
-              label={t("ends")}
-              value={endsAt ? when(endsAt) : t("never")}
-            />
-          </dl>
+          <SuspensionDates endsAt={endsAt} startsAt={startsAt} />
         )}
         {import.meta.env.DEV ? <DevSignOut /> : null}
       </CardFooter>

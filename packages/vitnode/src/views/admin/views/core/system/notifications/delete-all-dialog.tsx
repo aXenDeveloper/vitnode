@@ -112,8 +112,9 @@ export const DeleteAllDialog = ({
           )}
           onSubmit={async () => {
             setIsDeleting(true);
-            const mutation = await onDelete();
-            setIsDeleting(false);
+            const mutation = await onDelete().finally(() => {
+              setIsDeleting(false);
+            });
 
             if (mutation.error !== undefined) {
               toast.error(tError("title"), {

@@ -258,6 +258,8 @@ export const CodeBlock = ({
                     highlighted && highlightClassName,
                   )}
                   data-highlighted={highlighted || undefined}
+                  // Lines have no ID and keep no state; the number is what they are.
+                  // react-doctor-disable-next-line react-doctor/no-array-index-as-key
                   key={number}
                 >
                   {showLineNumbers && (

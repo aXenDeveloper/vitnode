@@ -375,6 +375,8 @@ export const createContentModel = <
                     // publishing into it is refused, and that must not make
                     // the whole record unpublishable. On the way down it
                     // moves like any other.
+                    // One transaction: its connection runs one statement at a time.
+                    // react-doctor-disable-next-line react-doctor/async-await-in-loop
                     const language = await translations.resolveLanguage(
                       row.locale,
                       { requireEnabled: false, tx },

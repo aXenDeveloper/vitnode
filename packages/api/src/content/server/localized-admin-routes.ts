@@ -315,6 +315,8 @@ export const buildContentLocalizedAdminRoutes = <
                   const written: ContentTranslationEditorialOutcome<TDefinition>[] =
                     [];
                   for (const entry of ordered) {
+                    // One transaction: its connection runs one statement at a time.
+                    // react-doctor-disable-next-line react-doctor/async-await-in-loop
                     const translated = await writeTranslation(
                       c,
                       requireContentId(
@@ -339,6 +341,8 @@ export const buildContentLocalizedAdminRoutes = <
       // back.
       await announceShared(c, result.outcome, result.row, "create", []);
       for (const written of result.written) {
+        // One language after another, so listeners hear them in order.
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop
         await contentTranslationEffects(c, definition, written, {
           model,
           pluginId,
@@ -428,6 +432,8 @@ export const buildContentLocalizedAdminRoutes = <
                   const written: ContentTranslationEditorialOutcome<TDefinition>[] =
                     [];
                   for (const entry of entries) {
+                    // One transaction: its connection runs one statement at a time.
+                    // react-doctor-disable-next-line react-doctor/async-await-in-loop
                     const translated = await writeTranslation(c, id, entry, tx);
                     if (translated) written.push(translated);
                   }
@@ -466,6 +472,8 @@ export const buildContentLocalizedAdminRoutes = <
         );
       }
       for (const written of result.written) {
+        // One language after another, so listeners hear them in order.
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop
         await contentTranslationEffects(c, definition, written, {
           model,
           pluginId,

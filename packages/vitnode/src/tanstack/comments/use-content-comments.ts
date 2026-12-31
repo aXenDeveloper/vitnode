@@ -831,6 +831,166 @@ const useLiveThread = <R extends ContentCommentsApiResponse, TRecord>({
 };
 
 /**
+ * Loads the saved translations of comments about to render, inside an
+ * `AutoTranslateScope` and with `autoTranslate` given.
+ */
+const usePrepareRecords = <TRecord>(
+  autoTranslate:
+    | ((record: TRecord) => AutoTranslateItemRequest | null)
+    | undefined,
+): PrepareRecords<TRecord> | undefined => {
+  const translations = useAutoTranslateContext();
+  if (!autoTranslate || !translations) return undefined;
+
+  return async records => {
+    await translations.prime(
+      records.flatMap(entry => autoTranslate(entry) ?? []),
+    );
+  };
+};
+
+/**
+ * The comments as a tree. Hands back the previous tree's nodes for unchanged
+ * branches, so one live update re-renders only the branch it touched.
+ */
+const useSharedTree = <TRecord, TId extends ContentId>(
+  items: ContentCommentNode<TRecord, TId>[],
+): ContentCommentTreeNode<TRecord, TId>[] => {
+  const [shareTree] = React.useState(() => {
+    let previous: ContentCommentTreeNode<TRecord, TId>[] = [];
+
+    return (next: ContentCommentTreeNode<TRecord, TId>[]) => {
+      previous = shareContentCommentTree(previous, next);
+
+      return previous;
+    };
+  });
+
+  return React.useMemo(
+    () => shareTree(buildContentCommentTree(items)),
+    [items, shareTree],
+  );
+};
+
+const useLiveSnapshot = <TRecord, TId extends ContentId>(
+  live: ContentCommentsLive<TRecord, TId> | null,
+) =>
+  React.useSyncExternalStore(
+    live?.subscribe ?? noopSubscribe,
+    live?.getSnapshot ?? emptySnapshot,
+    live?.getSnapshot ?? emptySnapshot,
+  );
+
+/** The arrived comments still loaded that somebody else wrote. */
+const useNewCommentIds = <TRecord, TId extends ContentId>({
+  arrived,
+  items,
+  viewerId,
+}: {
+  arrived: ContentCommentsLiveSnapshot["arrived"];
+  items: ContentCommentNode<TRecord, TId>[];
+  viewerId: null | number;
+}): TId[] =>
+  React.useMemo(() => {
+    if (arrived.length === 0) return [];
+    const byKey = new Map(items.map(item => [String(item.id), item]));
+
+    return arrived.flatMap(key => {
+      const node = byKey.get(key);
+      if (!node?.record) return [];
+      const author = contentCommentAuthor(node.record);
+
+      return viewerId !== null && author?.id === viewerId ? [] : [node.id];
+    });
+  }, [arrived, items, viewerId]);
+
+/** Feeds the live controller from the thread's room; `off` without `live`. */
+const useThreadSubscription = <TRecord, TId extends ContentId>({
+  live,
+  revision: loadedRevision,
+  scope,
+}: {
+  live: ContentCommentsLive<TRecord, TId> | null;
+  /** The revision of the only page loaded, when there is just one. */
+  revision: ContentCommentsThreadPage<TRecord, TId>["revision"];
+  scope: ContentCommentsConfig<never>["live"];
+}): ContentLiveRefreshStatus => {
+  const contentTypeId = scope?.contentTypeId;
+  const rootId = scope?.rootId;
+  const liveScope = React.useMemo(
+    () =>
+      live && contentTypeId !== undefined && rootId !== undefined
+        ? { contentTypeId, kind: "thread" as const, rootId }
+        : null,
+    [live, contentTypeId, rootId],
+  );
+
+  return useContentLiveRefresh(liveScope, {
+    onDenied: () => {
+      live?.reconcile();
+    },
+    onSignal: signal => {
+      live?.signal(signal);
+    },
+    onSubscribed: ({ reconnect, revision }) => {
+      // Only a matching first page can skip the initial catch-up. Older
+      // servers, reconnects and paged reads keep full reconciliation.
+      if (!reconnect && revision && loadedRevision === revision) return;
+      live?.reconcile({ jitter: reconnect });
+    },
+  });
+};
+
+/** Whether this visitor may comment, by session, access rules and `closed`. */
+const writeAccessOf = ({
+  allowed,
+  canCommentClosed,
+  closed,
+  hasCreate,
+  signedIn,
+}: {
+  allowed: boolean;
+  canCommentClosed: boolean | null;
+  closed: boolean;
+  hasCreate: boolean;
+  signedIn: boolean;
+}) => ({
+  canComment:
+    hasCreate && signedIn && allowed && (!closed || canCommentClosed === true),
+  closed,
+  closedPending: closed && canCommentClosed === null,
+  closedToViewer: closed && canCommentClosed === false,
+  commentLocked: signedIn && !allowed,
+});
+
+/** What the loaded pages say about the whole thread. */
+const threadTotalsOf = (
+  pages:
+    | readonly Pick<
+        ContentCommentsThreadPage<unknown>,
+        "replyCount" | "truncated"
+      >[]
+    | undefined,
+) => ({
+  replyCount: pages?.at(-1)?.replyCount ?? 0,
+  truncated: pages?.some(page => page.truncated) ?? false,
+});
+
+const featuresOf = <R extends ContentCommentsApiResponse, TRecord>(
+  config: ContentCommentsConfig<R, TRecord>,
+): ContentCommentsController["features"] => ({
+  create: Boolean(config.create),
+  delete: Boolean(config.delete),
+  edit: Boolean(config.edit),
+  hide: Boolean(config.visibility),
+  history: Boolean(config.history),
+  reactions: Boolean(config.reactions),
+  replies: config.maxDepth !== undefined,
+  report: Boolean(config.report),
+  warn: Boolean(config.report),
+});
+
+/**
  * The state and actions of one comment thread under a Content Engine record:
  * paginated loading, the reply tree, batched permissions for the comments on
  * screen, and create, edit, delete, hide and restore through the plugin's own
@@ -910,16 +1070,9 @@ export const useContentComments = <
     visibility,
   } = config;
   const field = config.field ?? "body";
-  const signedIn = Boolean(session.data?.user);
-  const translations = useAutoTranslateContext();
-  const prepare: PrepareRecords<TRecord> | undefined =
-    autoTranslate && translations
-      ? async records => {
-          await translations.prime(
-            records.flatMap(entry => autoTranslate(entry) ?? []),
-          );
-        }
-      : undefined;
+  const user = session.data?.user;
+  const viewerId = user?.id ?? null;
+  const prepare = usePrepareRecords(autoTranslate);
 
   const comments = useInfiniteQuery(
     contentCommentsQueryOptions({
@@ -942,21 +1095,7 @@ export const useContentComments = <
     () => pages?.flatMap(page => page.items) ?? [],
     [pages],
   );
-  // Hands back the previous tree's nodes for unchanged branches, so one live
-  // update re-renders only the branch it touched.
-  const [shareTree] = React.useState(() => {
-    let previous: ContentCommentTreeNode<TRecord, TId>[] = [];
-
-    return (next: ContentCommentTreeNode<TRecord, TId>[]) => {
-      previous = shareContentCommentTree(previous, next);
-
-      return previous;
-    };
-  });
-  const tree = React.useMemo(
-    () => shareTree(buildContentCommentTree(items)),
-    [items, shareTree],
-  );
+  const tree = useSharedTree(items);
 
   const captureScrollAnchor = useScrollAnchor(pages);
   const live = useLiveThread<R, TRecord>({
@@ -969,25 +1108,13 @@ export const useContentComments = <
     record,
     thread,
   });
-  const liveSnapshot = React.useSyncExternalStore(
-    live?.subscribe ?? noopSubscribe,
-    live?.getSnapshot ?? emptySnapshot,
-    live?.getSnapshot ?? emptySnapshot,
-  );
+  const liveSnapshot = useLiveSnapshot(live);
 
-  const viewerId = session.data?.user?.id ?? null;
-  const newCommentIds = React.useMemo(() => {
-    if (liveSnapshot.arrived.length === 0) return [];
-    const byKey = new Map(items.map(item => [String(item.id), item]));
-
-    return liveSnapshot.arrived.flatMap(key => {
-      const node = byKey.get(key);
-      if (!node?.record) return [];
-      const author = contentCommentAuthor(node.record);
-
-      return viewerId !== null && author?.id === viewerId ? [] : [node.id];
-    });
-  }, [items, liveSnapshot.arrived, viewerId]);
+  const newCommentIds = useNewCommentIds({
+    arrived: liveSnapshot.arrived,
+    items,
+    viewerId,
+  });
   const unreadCommentIds = React.useMemo(
     () =>
       contentCommentUnreadIds(items, {
@@ -998,38 +1125,11 @@ export const useContentComments = <
     [items, lastReadAt, newCommentIds, viewerId],
   );
 
-  const liveContentTypeId = liveConfig?.contentTypeId;
-  const liveRootId = liveConfig?.rootId;
-  const liveScope = React.useMemo(
-    () =>
-      live && liveContentTypeId !== undefined && liveRootId !== undefined
-        ? {
-            contentTypeId: liveContentTypeId,
-            kind: "thread" as const,
-            rootId: liveRootId,
-          }
-        : null,
-    [live, liveContentTypeId, liveRootId],
-  );
-  const liveStatus = useContentLiveRefresh(liveScope, {
-    onDenied: () => {
-      live?.reconcile();
-    },
-    onSignal: signal => {
-      live?.signal(signal);
-    },
-    onSubscribed: ({ reconnect, revision }) => {
-      // Only a matching first page can skip the initial catch-up. Older
-      // servers, reconnects and paged reads keep full reconciliation.
-      if (
-        !reconnect &&
-        revision &&
-        pages?.length === 1 &&
-        pages[0].revision === revision
-      )
-        return;
-      live?.reconcile({ jitter: reconnect });
-    },
+  const liveStatus = useThreadSubscription({
+    live,
+    // Only a page read alone says which revision the whole thread is at.
+    revision: pages?.length === 1 ? pages[0].revision : undefined,
+    scope: liveConfig,
   });
   // One entry per open form, so a comment being edited and answered at once
   // stays until both close.
@@ -1184,39 +1284,26 @@ export const useContentComments = <
 
   const missing = { ok: false as const, status: 404 };
 
-  const closedToViewer = closed && canCommentClosed === false;
-  const closedPending = closed && canCommentClosed === null;
-  const mayWriteHere = !closed || canCommentClosed === true;
+  const access = writeAccessOf({
+    allowed,
+    canCommentClosed,
+    closed,
+    hasCreate: Boolean(create),
+    signedIn: Boolean(user),
+  });
 
   return {
     activity: activity.data ?? NO_ACTIVITY,
     bulk,
     busy,
-    canComment: Boolean(create) && signedIn && allowed && mayWriteHere,
-    closed,
-    closedPending,
-    closedToViewer,
-    commentLocked: signedIn && !allowed,
+    ...access,
     canReply: node =>
-      Boolean(create) &&
-      signedIn &&
-      allowed &&
-      mayWriteHere &&
+      access.canComment &&
       maxDepth !== undefined &&
       !node.hidden &&
       !node.removed &&
       node.depth < maxDepth,
-    features: {
-      create: Boolean(create),
-      delete: Boolean(remove),
-      edit: Boolean(edit),
-      hide: Boolean(visibility),
-      history: Boolean(history),
-      reactions: Boolean(reactions),
-      replies: maxDepth !== undefined,
-      report: Boolean(report),
-      warn: Boolean(report),
-    },
+    features: featuresOf(config),
     draftIds,
     field,
     hasMore: comments.hasNextPage,
@@ -1259,7 +1346,7 @@ export const useContentComments = <
     remove: async id =>
       remove ? await run(id, "delete", async () => await remove(id)) : missing,
     queryKey,
-    replyCount: pages?.at(-1)?.replyCount ?? 0,
+    ...threadTotalsOf(pages),
     reactionTarget: id => reactions?.(id) ?? null,
     reportTarget: id => report?.(id) ?? null,
     requestCreate: async input => {
@@ -1308,7 +1395,6 @@ export const useContentComments = <
     uploadContentType: config.uploadContentType,
     trackDraft,
     tree,
-    truncated: pages?.some(page => page.truncated) ?? false,
     unhide: async id =>
       visibility
         ? await run(id, "unhide", async () => await visibility.unhide(id))

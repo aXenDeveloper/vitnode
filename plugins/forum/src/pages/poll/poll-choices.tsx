@@ -46,7 +46,7 @@ import {
 import { FieldProblem } from "./poll-field-problem";
 
 type Choices = PollDraft["options"];
-const { optionsMin, optionsMax, optionMax } = FORUM_POLL_LIMITS;
+const { optionsMin, optionMax } = FORUM_POLL_LIMITS;
 
 const ChoiceRow = ({
   option,
@@ -115,6 +115,9 @@ const ChoiceRow = ({
       style={{ transform: CSS.Translate.toString(transform), transition }}
     >
       <m.div
+        // One short row opens and closes its own space; a transform would
+        // overlap the choices below.
+        // react-doctor-disable-next-line react-doctor/no-layout-property-animation
         animate={{ height: "auto", opacity: 1 }}
         className="overflow-clip"
         exit={
@@ -246,6 +249,7 @@ const ChoiceRow = ({
 
 /** Keep choice identity, text and focus together across drops, button moves and edits. */
 export const PollChoices = ({
+  optionsMax = FORUM_POLL_LIMITS.optionsMax,
   options,
   errors,
   onChange,
@@ -253,6 +257,7 @@ export const PollChoices = ({
   errors: PollDraftErrors;
   onChange: (options: Choices) => void;
   options: Choices;
+  optionsMax?: number;
 }) => {
   const t = useTranslations("@vitnode/forum.polls.editor.options");
   const id = React.useId();

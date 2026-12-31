@@ -89,6 +89,9 @@ export const NewTopicPollSection = ({
           </Button>
         ) : (
           <m.div
+            // Opens from the button's height and pushes the form below down; a
+            // transform would overlap it.
+            // react-doctor-disable-next-line react-doctor/no-layout-property-animation
             animate={{ height: "auto", opacity: 1 }}
             className="scroll-mt-24 overflow-clip p-px"
             exit={
@@ -137,6 +140,8 @@ export const NewTopicPollSection = ({
               >
                 <PollEditor
                   allowResultsBeforeVote={settings.resultsBeforeVote}
+                  questionsMax={settings.questionsMax}
+                  optionsMax={settings.optionsMax}
                   errors={errors}
                   onChange={onChange}
                   questionRef={swapFocus.ref}

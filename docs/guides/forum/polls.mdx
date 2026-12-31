@@ -9,7 +9,7 @@ import roleSettings from '../../dev/working-with-users/role-settings-forum.webp'
 import composer from './poll-composer.webp'
 import results from './poll-results.webp'
 
-A forum poll asks readers one question inside a topic. A member adds it while starting the topic, and readers vote without leaving the page. Each topic has at most one poll, and it follows the topic: it is published, held for approval, hidden and deleted together with it.
+A forum poll asks readers up to five questions inside a topic. A member adds it while starting the topic, and readers vote without leaving the page. Each topic has at most one poll, and it follows the topic: it is published, held for approval, hidden and deleted together with it.
 
 ## Allow roles to use polls
 
@@ -34,24 +34,44 @@ Every forum takes polls, and shows results only to readers who voted, until you 
 
 While **Show results before voting** is off, polls already set to **Always** show their results only after a member votes, or once the poll closes.
 
+A forum can set **Maximum questions per poll** (1–5) and **Maximum choices per question** (2–10). Changing a limit leaves published polls intact. A new or edited poll must fit the current limits.
+
+Set **Minimum account age in days to vote** and **Minimum published posts to vote** to limit voting. Both default to zero. Posts include the member’s published, visible topics and replies across all forum sections. Replies to hidden or unpublished topics do not count.
+
 ## Add a poll to a new topic
 
 1. Open `/forum`, choose **New topic** and write the title and message as usual.
 2. Choose **Add poll**. Enter a **Question** of up to 200 characters.
 3. Enter two to ten **Choices** of up to 100 characters each. Select **Add choice** or press Enter in the last choice to add another. Choices must differ by more than case or spacing.
 4. Drag a choice by its handle, or tap the handle and choose **Up** or **Down**. With the handle focused, press Space, move with the arrow keys and press Space again to drop. Escape cancels the move.
-5. Open **Voting settings** to change the defaults. **Single** allows one answer. For **Multiple**, set the **Choice limit**.
-6. Under **Show results**, choose **After voting** or **After closing**. **Always** appears only where the forum allows results before voting.
+5. Choose **Single** for one answer or **Multiple** and a **Choice limit**. Choose **Add question** to ask about another detail, such as a date after a venue. Set the choices and limit for each question.
+6. Open **Voting settings**. Under **Show results**, choose **After voting** or **After closing**. **Always** appears only where the forum allows results before voting.
 7. Optionally turn on **Allow vote changes** or **Set a deadline**. Enter **Closes at** in your time zone.
-8. Choose **Preview**, pick your answers and select **Test vote**. This only tests the draft. Close the preview and choose **Post topic** to publish.
+8. Choose **Preview**, answer each required question and select **Test vote**. This only tests the draft. Close the preview and choose **Post topic** to publish.
 
 <ImgDocs withoutBackground className="*:max-w-full" src={composer} alt="Poll with three draggable choices and Voting settings open. Each voter can pick up to two activities for a meetup." />
 
-In the preview, you’re the only voter. If you pick two activities, each shows 100%. Choose **Try again** to test a different ballot.
+The deadline, result visibility and vote changes apply to the entire ballot. The first answer is required. Later questions can allow skipping. Select **Clear answer** to skip one even after choosing a radio button. In the preview, you’re the only voter. If you pick two activities, each shows 100%. Choose **Try again** to test a different ballot.
 
 <ImgDocs withoutBackground className="*:max-w-full" src={results} alt="Test vote in the poll preview. Board games and City walk each have one vote, and Cooking class has none." />
 
 The topic and its poll are saved together. If the poll cannot be saved, the topic is not posted either, and everything you typed stays in the form so you can fix it.
+
+### Schedule and describe the ballot
+
+Expand **Voting settings** to add a heading and a description. Leave **Voting opens** blank to start when the topic is published, or choose a local date and time. Readers see the questions while they wait. A closing time must follow the opening time.
+
+**Shuffle choices for each voter** gives each signed-in reader a stable order within each question. Editing the poll always shows the original order. To try two questions in the demo, open the coffee tasting meetup. The first question accepts up to two coffees. The day is optional.
+
+### Add images and rank choices
+
+Open **Choice images** under a question to supply a local image for each choice. Put the files in the website’s `public/poll-images` directory and use a path such as `/poll-images/ethiopia.webp`. Use a filename made of letters, digits, hyphens or underscores with a lowercase JPG, JPEG, PNG, WebP or AVIF extension. Each option still needs a text label.
+
+For one question with private ballots, choose **Rank all options instead**. Drag options or use their arrow buttons. First place earns one point per option, second earns one fewer and last place gets one point. With three options the scores are 3, 2 and 1. The highest total wins. The CSV for a ranking reports points.
+
+### Add a poll after publishing
+
+Edit an open topic without a poll, choose **Add poll**, fill it in and save. This requires permission to start polls and edit the topic directly. If an edit needs moderation, ask a moderator to add the poll instead.
 
 ## Vote and read the results
 
@@ -76,9 +96,11 @@ The poll shows **4 voters** and **6 choices selected**. A check marks each of yo
 
 While results are hidden, nobody sees a count, not even moderators. A closed poll shows its results to everyone who can read the topic.
 
+Once results are visible, choose **Download results (CSV)**. Each row has a question, choice, count and total ballots. No member identifiers are included. A skipped question still counts toward the total ballots, so its percentages can add up to less than 100%.
+
 ## Deadlines and closing
 
-A poll with a deadline stops taking votes at that moment, checked by the server's clock. An open page switches to the results when it passes. The author can choose **Manage poll → Close poll** when their roles allow closing their own content; a closed poll stays closed for good. Closing the topic pauses voting, and reopening it does not reopen a closed poll.
+A poll with a deadline stops taking votes at that moment, checked by the server's clock. An open page switches to the results when it passes. The author can choose **Manage poll → Close poll** when their roles allow closing their own content; a poll moderator can choose **Reopen poll**. All ballots remain. A deadline still in the future stays, an expired deadline is removed. Closing the topic pauses voting, and reopening it does not reopen a closed poll.
 
 ## Approval and editing
 
@@ -97,11 +119,13 @@ In **AdminCP → Staff → Moderators**, give **Polls** to a moderator and limit
 
 The moderator must also be able to read the forum. If its access is restricted, tick one of their roles in the forum's [**Edit access** dialog](/docs/content-engine/access-behavior).
 
-The permission does not let a moderator vote for anyone or see who voted. Hiding or deleting the topic hides or deletes its poll; showing the topic again brings the poll back.
+The permission does not let a moderator vote on someone else’s behalf or inspect private ballots. Hiding or deleting the topic hides or deletes its poll; showing the topic again brings the poll back.
 
 ## Privacy and data
 
-Results are totals only. The site stores who voted, privately, so each member votes once, but no page, API answer or live update shows another member's choices. Polls are not anonymous: administrators with database access can see the ballots.
+By default the site only publishes totals. It keeps member IDs internally to enforce one ballot per member. Administrators with database access can see the ballots.
+
+When **Show members’ names beside their votes** is enabled, voters must explicitly agree before voting. Signed-in readers who can see results can expand **Public votes** to see names and choices, up to 100 selections. Names are excluded from CSV downloads, live updates and archived imports. This setting cannot change once anyone has voted.
 
 A member's ballots are part of their [data download](/docs/guides/account/privacy#download-your-data). When an account is erased, its ballots are deleted and the totals drop that vote.
 
