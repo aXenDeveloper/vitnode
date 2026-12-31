@@ -8,7 +8,7 @@ import type { RecordScope } from "./record-store";
 
 import { jsonResource } from "./json-resource";
 import { recordContract } from "./record-contract";
-import { rowsOf } from "./relational-helpers";
+import { identifier, rowsOf } from "./relational-helpers";
 
 type Row = Record<string, unknown> & { id: number };
 type Command<User, Target extends unknown[]> = readonly [
@@ -160,4 +160,60 @@ export function bindActions<User>(
 
     return jsonResource({ actor: resolve, input: contract.input, read, write });
   };
+}
+
+type Values = Record<string,string|number|boolean|null>;
+type Extra<User> = (user:User, input:RecordInput)=>Values|false;
+
+/** Bind only declared inputs and distinct server-owned columns. */
+function mutation<User>(table:string,fields:ActionMap[string],extra?:Extra<User>) {
+  const target=identifier(table);
+  const keys=Object.keys(fields);
+  const names=keys.map(identifier);
+
+  return (user:User, input:RecordInput)=>{
+    const fixed=extra ? extra(user,input) : {};
+    if (fixed===false) return false;
+    if (!fixed || typeof fixed!=="object" || Array.isArray(fixed)) throw new TypeError("Expected server values");
+    const more=Object.keys(fixed);
+    if(more.some(key=>key==="id" || key==="op" || Object.hasOwn(fields,key))) {
+      throw new TypeError("Conflicting server column");
+    }
+    const columns=[...names,...more.map(identifier)];
+    if(!columns.length) throw new TypeError("Expected at least one column");
+    const values=[...keys.map(key=>input[key]),...more.map(key=>fixed[key])].map(value=>{
+      if(value!==null && typeof value!=="string" && typeof value!=="number" && typeof value!=="boolean") throw new TypeError("Expected a scalar value");
+
+      return sql`${sql.param(value)}`;
+    });
+
+    return {target,columns,values};
+  };
+}
+
+const csv=(values:SQL[])=>sql.join(values,sql`, `);
+
+/** Insert all validated fields. Optional extra columns are computed on the server. */
+export function insert<User>(table:string,fields:ActionMap[string],allow:(user:User)=>boolean,extra?:Extra<User>):Command<User,[]> {
+  const build=mutation(table,fields,extra);
+
+  return [fields,allow,(user,input)=>{
+    const entry=build(user,input);
+    if (!entry || input.id!==undefined) return false;
+
+    return sql`insert into ${entry.target} (${csv(entry.columns)}) values (${csv(entry.values)}) returning id`;
+  }];
+}
+
+/** Update only a visible, authorized row in the same table as the list IDs. */
+export function update<User>(table:string,fields:ActionMap[string],allow:(user:User,row:Row)=>boolean,extra?:Extra<User>):Command<User,[Row]> {
+  const build=mutation(table,fields,extra);
+
+  return [fields,allow,(user,input)=>{
+    const entry=build(user,input);
+    if (!entry || !input.id) return false;
+    const assignments=entry.columns.map((column,i)=>sql`${column} = ${entry.values[i]}`);
+
+    return sql`update ${entry.target} set ${csv(assignments)} where id = ${input.id} returning id`;
+  }];
 }

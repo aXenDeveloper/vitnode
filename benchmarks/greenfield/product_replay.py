@@ -30,6 +30,7 @@ VIT = SCOPE + """import {jsonResource} from '@vitnode/api/lib/json-resource'
 export const resource = options => jsonResource({...options, actor})
 """
 FAST = SCOPE + """import {bindActions} from '@vitnode/api/lib/query-actions'
+export {insert, update} from '@vitnode/api/lib/query-actions'
 export const actions = bindActions(actor)
 """
 BINDING = """import {actionView} from '@vitnode/core/hooks/use-records'
@@ -44,8 +45,8 @@ def project(stack, task, source):
     if any(not isinstance(s,str) or not s.strip() or len(s)>65536 for s in source.values()):
         raise ValueError("Invalid source")
     shell = (NEXT if stack=="next" else START).copy()
-    shell["host.js"] = FAST if stack=="fast" else VIT if stack=="vit" else HOST[stack]
-    if stack=="fast":
+    shell["host.js"] = FAST if stack in ("fast","lean") else VIT if stack=="vit" else HOST[stack]
+    if stack in ("fast","lean"):
         shell["page.jsx"] = BINDING
     table, columns, values = SEEDS[task]
     shell["benchmark-seed.sql"] = (
@@ -100,7 +101,7 @@ def run(task, stack, folder, mode):
         enc = tiktoken.get_encoding("o200k_base")
         row["source_tokens"] = {k:len(enc.encode_ordinary(v)) for k,v in submitted.items()}
         started = time.monotonic()
-        passed,error = exercise(task,"vit" if stack=="fast" else stack,app,
+        passed,error = exercise(task,"vit" if stack in ("fast","lean") else stack,app,
                                 browser_spec=ROOT/"product.spec.mjs.in",verify=verify,browser_timeout=140)
         row["test_ms"] = round((time.monotonic()-started)*1000)
         row["passed"] = passed and row["verified_rows"]==1000000

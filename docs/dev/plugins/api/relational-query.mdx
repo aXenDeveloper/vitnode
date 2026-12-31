@@ -110,6 +110,79 @@ Pass `tableRelations<Actor>(rules)` from `@vitnode/api/lib/table-relations` to y
 - Each related field needs its own visibility predicate. A `list` returns the newest values by child ID, with a default of 10 and a maximum of 100. Use `count: ["state", "open"]` instead to count matching visible rows. The helper loads all fields in one extra SQL query for the visible parents. Index child foreign keys and frequently filtered columns.
 - Use `memberRelations` directly for updates that require additional row permissions, custom validation or multiple statements. A generated control only describes an input. Every permission decision belongs on the server.
 
+## Generate less code for a short list
+
+Use `memberActions` for one bounded list with named commands. You supply one public SQL query, a guard per command, the writes and the React markup. VitNode uses each command's input declaration for server validation and individual form controls.
+
+This example uses the `items` table from the first example. Register these routes in a member module. Replace the sample plugin ID and route, and use your actual mounted URL in the client.
+
+```ts title="routes.ts"
+import { memberActions } from "@vitnode/api/lib/member-actions";
+import { insert, update } from "@vitnode/api/lib/query-actions";
+import { sql } from "drizzle-orm";
+
+type Actor = { id: number };
+
+export const routes = memberActions({
+  pluginId: "@acme/items",
+  path: "/mine",
+  actor: ({ user }): Actor => ({ id: user.id }),
+  list: user => sql`
+    select id, title from items where owner_id = ${user.id}
+    order by id desc limit 20
+  `,
+  create: {
+    Add: insert<Actor>(
+      "items", { title: "text" }, () => true,
+      (user, fields) => String(fields.title).length <= 120
+        ? { owner_id: user.id }
+        : false,
+    ),
+  },
+  change: {
+    Rename: update<Actor>(
+      "items", { title: "text" }, () => true,
+      (_, fields) => String(fields.title).length <= 120 ? {} : false,
+    ),
+  },
+});
+```
+
+Here the list contains only the actor's own items. Every authenticated member may create items. Rename is available only for rows returned by the actor's list. Use `update` only when the target table owns the list's IDs. For other cases supply a parameterized SQL mutation with explicit constraints.
+
+```jsx title="page.jsx"
+import { actionView } from "@vitnode/core/hooks/use-records";
+
+function Items({ rows, controls, error }) {
+  return (
+    <section>
+      {error}
+      {controls()}
+      {rows.map(row => (
+        <article key={row.id}>
+          <h2>{row.title}</h2>
+          {controls(row)}
+        </article>
+      ))}
+    </section>
+  );
+}
+
+export default actionView("/api/items/mine", Items);
+```
+
+Use `useQueryActions(url)` from the same module to supply your own translated controls. It exposes `rows`, `failed`, `write`, `action` and `controls`. Wait for `rows` before rendering. For example, `write({ op: "rename", id: 8, title: "Revised" })` submits a command and refreshes the list on success.
+
+### Write custom commands
+
+- `create` and `change` accept named tuples of input fields, a synchronous guard and a statement builder. A create guard receives the actor. A change guard also receives the current row. The builder receives the actor and validated input, including the row ID for a change.
+- Input kinds are `text`, `int` (positive), `count` (nonnegative), `flag` and `instant` (ISO). Keep required field names distinct from `id`, `op` and `allowed`. The two write helpers save all declared inputs. Their optional final callback returns additional server-controlled columns or `false` to reject. It cannot replace a declared field.
+- Select only public values. Every column in the list can reach the client. Expose a positive 32-bit integer `id` and use a deterministic order. The server limits results to 100 and only current list rows can be changed. Use `memberRelations` for cursor paging and access to older rows.
+- A change re-reads the visible row in a serializable PostgreSQL transaction and rechecks the guard. Use a single statement with `RETURNING` and require exactly one result. A denied command, an empty or multi-row result, a unique constraint conflict or a serialization failure rolls back the transaction and returns 409. Refresh before retrying. Other database errors propagate.
+- For a standalone Hono route, `bindActions(resolve)` from `@vitnode/api/lib/query-actions` accepts a trusted resolver returning `{ db, user }` or `null`. The host supplies session checks, CSRF defenses and rate limits.
+
+Check the result with two accounts. Create an item in the first, then try submitting its ID from the second. The server should reject the request and preserve the original title.
+
 ## Check the result
 
 Set `limit` to 1 and create two items with the same title for one member and a third for another member. The first member should see two different IDs on successive pages. The second member should see only their own item. Try renaming an item from the other account and confirm that the response is 409 and the title stays unchanged.

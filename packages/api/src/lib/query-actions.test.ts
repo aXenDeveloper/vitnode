@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { QueryContext } from "./query-resource";
 
-import { bindActions } from "./query-actions";
+import { bindActions, insert, update } from "./query-actions";
 
 function setup() {
   const execute = vi.fn<(query: SQL) => Promise<unknown>>();
@@ -150,5 +150,34 @@ describe("query actions", () => {
         change: { Save: [{}, () => true, () => false] },
       }),
     ).toThrow();
+  });
+});
+
+describe("SQL action helpers",()=>{
+  it("binds columns from the declaration and never writes a client-supplied identity",()=>{
+    const command=insert<string>("items",{label:"text"},()=>true,owner=>({owner}));
+    const statement=command[2]("alice",{op:"insert",label:"a'--",owner:"bob"});
+    if(!statement)throw new Error("Missing statement");
+    const query=new PgDialect().sqlToQuery(statement);
+    expect(query.sql).toBe('insert into "items" ("label", "owner") values ($1, $2) returning id');
+    expect(query.params).toEqual(["a'--","alice"]);
+  });
+  it("binds nullable values and scopes edits to a single ID",()=>{
+    const command=update("items",{},()=>true,()=>({value:null}));
+    expect(command[2](1,{op:"clear"})).toBe(false);
+    const statement=command[2](1,{op:"clear",id:12});
+    if(!statement)throw new Error("Missing statement");
+    const query=new PgDialect().sqlToQuery(statement);
+    expect(query.sql).toBe('update "items" set "value" = $1 where id = $2 returning id');
+    expect(query.params).toEqual([null,12]);
+  });
+  it("rejects unsafe identifiers, conflicting columns and rejected state",()=>{
+    expect(()=>insert("items;--",{},()=>true)).toThrow();
+    const denied=insert("items",{label:"text"},()=>true,()=>false);
+    expect(denied[2](1,{op:"insert",label:"x"})).toBe(false);
+    const bad=insert("items",{label:"text"},()=>true,()=>({label:"hidden"}));
+    expect(()=>bad[2](1,{op:"insert",label:"x"})).toThrow();
+    const invalid=update("items",{},()=>true,()=>({id:42}));
+    expect(()=>invalid[2](1,{op:"set",id:1})).toThrow();
   });
 });
