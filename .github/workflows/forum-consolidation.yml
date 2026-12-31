@@ -149,9 +149,10 @@ jobs:
             git diff --cached --name-only | grep /migration.sql
           fi
           git diff --cached --name-only -- '*.ts' '*.tsx' | xargs -r bunx oxfmt
-          git diff --cached --name-only -- '*.ts' '*.tsx' | xargs -r bunx oxlint --type-aware --fix
+          bun run lint:fix > /tmp/lint.log 2>&1 || { tail -100 /tmp/lint.log; exit 1; }
           git diff --cached --name-only -z | xargs -0 git add
           git diff --cached --check
+          git diff --cached -- apps/api/migrations/*/migration.sql | head -60
           (cd plugins/forum && bun run typecheck)
           (cd plugins/forum && bun run test)
       - name: Publish new feature branch only
