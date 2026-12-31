@@ -238,6 +238,65 @@ const assertContentPermissions = (
 const navEntry = (definition: string) =>
   `{ definition: ${definition}, icon: <FileTextIcon aria-hidden weight="duotone" /> }`;
 
+/** Search URLs are checked at API startup against the plugin's browser-safe ./content export. */
+const planPublicContent = (
+  { plan, project }: GenerateContext,
+  definition: string,
+  definitionFile: string,
+): void => {
+  const file = "src/content.ts";
+  const specifier = specifierFor(project, file, definitionFile, false);
+  const reason = `register ${definition} for public URL checks`;
+  if (plan.exists("src/content.tsx")) {
+    throw new ConfigError(
+      "Cannot safely generate src/content.ts alongside src/content.tsx.",
+    );
+  }
+  const source = plan.read(file);
+  if (source === null) {
+    plan.create(
+      file,
+      `import { ${definition} } from ${JSON.stringify(specifier)};
+
+export const contentTypes = [${definition}];
+`,
+      reason,
+    );
+    return;
+  }
+
+  const parsed = parseSource(file, source);
+  // Only extend the exported binding itself, not a local namesake of a re-export.
+  const init = parsed.program.body
+    .flatMap(statement =>
+      statement.type === "ExportNamedDeclaration" &&
+      statement.declaration?.type === "VariableDeclaration" &&
+      statement.declaration.kind === "const"
+        ? statement.declaration.declarations
+        : [],
+    )
+    .find(
+      ({ id }) => id.type === "Identifier" && id.name === "contentTypes",
+    )?.init;
+  const list = init && unwrap(init);
+  if (list?.type !== "ArrayExpression") {
+    throw new ConfigError(`Cannot safely extend contentTypes in ${file}.`, {
+      hint: "Use `export const contentTypes = [...]` and run the command again.",
+    });
+  }
+  if (topLevelNames(parsed.program).has(definition)) {
+    throw new UserError(`${file} already declares ${definition}.`);
+  }
+  plan.update(
+    file,
+    applyEdits(source, [
+      ...addNamedImport(parsed, specifier, definition),
+      ...appendToArray(source, list, definition),
+    ]),
+    reason,
+  );
+};
+
 const planAdminNav = (
   ctx: GenerateContext,
   definition: string,
@@ -705,6 +764,10 @@ ${contentSettings(name, title, options, features)}  admin: {
 `,
     `content type ${contentTypeId}`,
   );
+
+  if (features.searchable.length > 0) {
+    planPublicContent(ctx, definition, definitionFile);
+  }
 
   const junctions = fields
     .filter(field => field.type === "file[]")

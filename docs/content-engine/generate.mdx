@@ -141,6 +141,8 @@ pnpm vitnode g resource listings --kind content \
 
 Read the diff for `src/content/listings.ts`. The public API serves published records and searches titles. The list skips the rich text body. A public resource gets a server-generated `slug` unless you already declared `slug:slug`. Numeric IDs prefix a title slug, while UUID records get a generated token. Site search links to `/listings/{slug}`. Supply that page yourself if you omit `details`.
 
+With `--search`, the generator also adds the definition to `contentTypes` in `src/content.ts`. The API reads this export at startup to check public URLs. Keep it browser-safe: import the definition from `./content/listings`, not the database model. If the file already exists, use a direct `export const contentTypes = [...]` array so the generator can extend it.
+
 | Page | URL | Who can use it |
 | --- | --- | --- |
 | `list` | `/listings` | Readers can search and sort published listings |

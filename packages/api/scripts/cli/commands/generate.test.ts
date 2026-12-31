@@ -326,6 +326,29 @@ describe("vitnode generate - registrations", () => {
     expect(snapshot()).toEqual(before);
   });
 
+  it.each([
+    "export const contentTypes = loadTypes();",
+    'const contentTypes = []; export { contentTypes } from "./custom";',
+    "export const listingsContentType = {}; export const contentTypes = [];",
+  ])("leaves custom public content modules untouched: %s", async source => {
+    write("src/content.ts", source);
+    const before = snapshot();
+    const result = await generate(
+      "resource",
+      "listings",
+      "--kind",
+      "content",
+      "--fields",
+      "title:text",
+      "--public-api",
+      "--search",
+      "title",
+    );
+    expect(result.code).not.toBe(0);
+    expect(result.errors).toContain("src/content.ts");
+    expect(snapshot()).toEqual(before);
+  });
+
   it("keeps the whole plan private when the comments model collides", async () => {
     write("src/database/articles-comments.ts", "// existing model\n");
     const before = snapshot();
@@ -355,6 +378,7 @@ describe("vitnode generate - registrations", () => {
     );
 
     expect(code).toBe(0);
+    expect(existsSync(join(root, "src/content.ts"))).toBe(false);
     expect(read("src/api/modules/admin/admin.module.ts")).toContain(
       "articlesContent",
     );

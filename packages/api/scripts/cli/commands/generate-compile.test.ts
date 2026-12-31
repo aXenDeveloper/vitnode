@@ -1,7 +1,9 @@
+import { OpenAPIHono } from "@hono/zod-openapi";
 import { createJiti } from "jiti";
 import { spawnSync } from "node:child_process";
 import {
   cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   realpathSync,
@@ -14,14 +16,18 @@ import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import type { AnyContentTypeDefinition } from "../../../src/content/types";
+import type { BuildPluginApiReturn } from "../../../src/lib/plugin";
 
+import { VitNodeAPI } from "../../../src/config";
 import { contentModeratorPermissionEntries } from "../../../src/content/registry";
+import { createMemoryDb } from "../../../src/tests/memory-db";
 import {
   API_ROOT,
   CREATOR_ROOT,
   linkWorkspaceModules,
   missingBuildOutput,
 } from "../../../src/tests/workspace-modules";
+import { buildApiConfig } from "../../../src/vitnode.config";
 import { writePluginApiRegistry } from "../../write-plugin-api-registry";
 import { writePluginManifest } from "../../write-plugin-manifest";
 import { runCli } from "../index";
@@ -38,6 +44,7 @@ interface TasksModule {
 
 let root: string;
 let tasksModule: TasksModule;
+let jiti: ReturnType<typeof createJiti>;
 let listings: AnyContentTypeDefinition;
 let comments: AnyContentTypeDefinition;
 
@@ -242,11 +249,13 @@ beforeAll(async () => {
     "--id-type",
     "uuid",
     "--public-api",
+    "--search",
+    "subject",
   );
   write("src/fetcher-calls.ts", FETCHER_CALLS);
   write("src/permission-refs.ts", PERMISSION_REFS);
 
-  const jiti = createJiti(import.meta.url, {
+  jiti = createJiti(import.meta.url, {
     alias: { "@/": `${join(root, "src")}/` },
     interopDefault: false,
     moduleCache: false,
@@ -267,6 +276,31 @@ afterAll(() => {
 });
 
 describe("a plugin grown by vitnode generate", () => {
+  it("starts the API with the generated plugin and its public URL definitions", async () => {
+    const { notesApiPlugin } = await jiti.import<{
+      notesApiPlugin: () => BuildPluginApiReturn;
+    }>(join(root, "src/config.api.ts"));
+    const plugin = notesApiPlugin();
+    const file = join(root, "src/content.ts");
+    const contentModules = existsSync(file)
+      ? { [plugin.pluginId]: await jiti.import(file) }
+      : {};
+    const app = new OpenAPIHono().basePath("/api");
+    VitNodeAPI({
+      app,
+      vitNodeApiConfig: buildApiConfig({
+        contentModules,
+        dbProvider: createMemoryDb().db as never,
+        metadata: { title: "Generated plugin" },
+        plugins: [plugin],
+      }),
+    });
+    const paths = app.routes.map(route => route.path);
+    for (const resource of ["listings", "reviews"]) {
+      expect(paths).toContain(`/api/@acme/notes/content/${resource}`);
+    }
+  }, 30_000);
+
   it("scopes review to the same sections for listings and their comments", () => {
     for (const definition of [listings, comments]) {
       expect(contentModeratorPermissionEntries(definition)).toContainEqual({
