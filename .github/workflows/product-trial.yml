@@ -39,7 +39,6 @@ jobs:
           path: greenfield-results/
           retention-days: 30
 
-
   evaluate:
     needs: generate
     runs-on: ubuntu-latest

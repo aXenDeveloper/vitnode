@@ -8,7 +8,7 @@ from product_generate import SPEC, files, request
 from product_replay import check_usage
 
 TASKS = tuple(SPEC["tasks"])
-STACKS = tuple(SPEC["stacks"])
+STACKS = ("next", "tan", "vit", "fast", "lean")
 
 
 def scores(rows, mode):

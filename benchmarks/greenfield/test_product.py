@@ -11,6 +11,7 @@ class ProductBenchmark(unittest.TestCase):
     def test_same_brief_and_settings(self):
         self.assertEqual(set(TASKS), {"shop","forum","membership","salon"})
         self.assertEqual(set(TASKS),set(SEEDS))
+        self.assertEqual(set(STACKS),set(SPEC["stacks"]))
         reference = request("shop","next")
         for task in TASKS:
             for stack in STACKS:
