@@ -140,7 +140,18 @@ const alignStyle = (
 ): Record<string, string> | undefined => {
   const align = sanitizeRichTextAlign(attrs?.textAlign);
 
-  return align === null ? undefined : { textAlign: align };
+  const style: Record<string, string> = {};
+  if (align !== null) style.textAlign = align;
+  const indent = attrs?.indent;
+  if (typeof indent === "number" && [1, 2, 3, 4].includes(indent)) {
+    style.marginInlineStart = `${indent * 2}em`;
+  }
+  const spacing = attrs?.lineHeight;
+  if (typeof spacing === "string" && ["1.25", "1.5", "2"].includes(spacing)) {
+    style.lineHeight = spacing;
+  }
+
+  return Object.keys(style).length ? style : undefined;
 };
 
 const withStyle = (
@@ -812,6 +823,17 @@ export const richTextMarkElement = (
           : { href },
       children: [RICH_TEXT_SLOT],
       tag: "a",
+    };
+  }
+
+  if (mark.type === "abbreviation") {
+    const title = mark.attrs?.title;
+    if (typeof title !== "string" || !title.trim()) return null;
+
+    return {
+      attrs: { title: title.trim().slice(0, 240) },
+      children: [RICH_TEXT_SLOT],
+      tag: "abbr",
     };
   }
 

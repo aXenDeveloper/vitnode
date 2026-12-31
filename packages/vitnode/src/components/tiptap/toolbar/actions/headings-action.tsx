@@ -29,6 +29,8 @@ const ICONS = {
   heading_2: <TextHTwoIcon aria-hidden />,
   heading_3: <TextHThreeIcon aria-hidden />,
   heading_4: <TextHFourIcon aria-hidden />,
+  heading_5: null,
+  heading_6: null,
 };
 
 export const HeadingsAction = () => {
@@ -90,7 +92,9 @@ export const HeadingsAction = () => {
                     | 1
                     | 2
                     | 3
-                    | 4;
+                    | 4
+                    | 5
+                    | 6;
                   editor.chain().focus().toggleHeading({ level }).run();
                 }
               }}
