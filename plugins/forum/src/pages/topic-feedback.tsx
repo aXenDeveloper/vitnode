@@ -11,12 +11,22 @@ import { useLocale, useTranslations } from "use-intl";
 
 import { manifest } from "@/manifest.gen";
 
-export const TopicFeedback = ({ id, canComment }: { id: number; canComment: boolean }) => {
+export const TopicFeedback = ({
+  id,
+  canComment,
+}: {
+  id: number;
+  canComment: boolean;
+}) => {
   const session = useSessionQuery();
   const client = useQueryClient();
   const locale = useLocale();
   const t = useTranslations("@vitnode/forum.topics");
-  const queryKey = ["forum-feedback", id, session.data?.user?.id ?? null] as const;
+  const queryKey = [
+    "forum-feedback",
+    id,
+    session.data?.user?.id ?? null,
+  ] as const;
   const query = useQuery({
     queryKey,
     enabled: typeof window !== "undefined" && !session.isPending,
@@ -56,11 +66,19 @@ export const TopicFeedback = ({ id, canComment }: { id: number; canComment: bool
       await client.invalidateQueries({ queryKey });
     },
   });
-  if (query.isPending) return <div className="min-h-36 w-full animate-pulse rounded-xl bg-muted" />;
+  if (query.isPending)
+    return (
+      <div className="bg-muted min-h-36 w-full animate-pulse rounded-xl" />
+    );
   if (query.isError) {
     return (
-      <Button variant="outline" isLoading={query.isFetching} onClick={() => void query.refetch()}>
-        <ArrowsClockwiseIcon aria-hidden />{t("retryFeedback")}
+      <Button
+        variant="outline"
+        isLoading={query.isFetching}
+        onClick={() => void query.refetch()}
+      >
+        <ArrowsClockwiseIcon aria-hidden />
+        {t("retryFeedback")}
       </Button>
     );
   }
@@ -88,7 +106,12 @@ export const TopicFeedback = ({ id, canComment }: { id: number; canComment: bool
       />
       {save.isError ? <p role="alert">{t("errorFeedback")}</p> : null}
       {canComment && query.data.rating !== null ? (
-        <a href="#comments" className="text-sm underline-offset-4 hover:underline">{t("writeReview")}</a>
+        <a
+          href="#comments"
+          className="text-sm underline-offset-4 hover:underline"
+        >
+          {t("writeReview")}
+        </a>
       ) : null}
     </div>
   );

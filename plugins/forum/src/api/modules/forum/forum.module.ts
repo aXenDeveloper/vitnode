@@ -6,9 +6,12 @@ import {
 } from "@/api/lib/events";
 import { forumPollEventListeners } from "@/api/polls/listeners";
 
-import { saveTopicFeedbackRoute, topicFeedbackRoute } from "./routes/feedback.route";
 import { feedLiveRoute } from "./routes/feed-live.route";
 import { feedModerationRoute } from "./routes/feed-moderation.route";
+import {
+  saveTopicFeedbackRoute,
+  topicFeedbackRoute,
+} from "./routes/feedback.route";
 import { forumFeedRoute } from "./routes/list-feed.route";
 import { forumStatsRoute } from "./routes/list-forum-stats.route";
 import { topicStatsRoute } from "./routes/list-topic-stats.route";

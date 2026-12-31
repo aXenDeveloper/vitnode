@@ -305,7 +305,10 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
                 >
                   <ReactionBar target={topicTarget(topic.id)} />
                   {!loaderData.hidden ? (
-                    <TopicFeedback id={topic.id} canComment={canComment && !closed} />
+                    <TopicFeedback
+                      id={topic.id}
+                      canComment={canComment && !closed}
+                    />
                   ) : null}
                 </footer>
               </IgnoredContent>

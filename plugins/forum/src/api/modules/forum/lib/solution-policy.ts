@@ -1,4 +1,7 @@
-import { bestAnswerRole, decideBestAnswer } from "@vitnode/api/content/feedback";
+import {
+  bestAnswerRole,
+  decideBestAnswer,
+} from "@vitnode/api/content/feedback";
 
 import {
   FORUM_SOLUTIONS_ALLOW_SELF_ANSWER,

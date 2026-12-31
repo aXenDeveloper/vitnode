@@ -24,17 +24,26 @@ const params = z.object({
   id: z.coerce.number().int().positive().max(CONTENT_SERIAL_MAX),
 });
 const schema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("rating"), value: z.number().int().min(1).max(5).nullable() }),
-  z.object({ kind: z.literal("vote"), value: z.union([z.literal(-1), z.literal(1)]).nullable() }),
+  z.object({
+    kind: z.literal("rating"),
+    value: z.number().int().min(1).max(5).nullable(),
+  }),
+  z.object({
+    kind: z.literal("vote"),
+    value: z.union([z.literal(-1), z.literal(1)]).nullable(),
+  }),
 ]);
-const response = json(z.object({
-  canRespond: z.boolean(),
-  average: z.number().nullable(),
-  ratings: z.number(),
-  score: z.number(),
-  vote: z.number().nullable(),
-  rating: z.number().nullable(),
-}), "Topic totals and the reader’s own feedback");
+const response = json(
+  z.object({
+    canRespond: z.boolean(),
+    average: z.number().nullable(),
+    ratings: z.number(),
+    score: z.number(),
+    vote: z.number().nullable(),
+    rating: z.number().nullable(),
+  }),
+  "Topic totals and the reader’s own feedback",
+);
 
 const requireRead = async (c: Context, id: number) => {
   if (!(await createContentAccess(c).canRecord(topicContent, id, "read"))) {
@@ -48,7 +57,9 @@ const readFeedback = async (c: Context, id: number) => {
   const db = c.get("db");
   const topic = await loadPollTopic(db, id);
   if (!topic || !isContentBaseRowPublic(topic)) throw new HTTPException(404);
-  const restricted = user ? (await contentAuthorStanding(c, user.id)) !== "allowed" : true;
+  const restricted = user
+    ? (await contentAuthorStanding(c, user.id)) !== "allowed"
+    : true;
   return {
     canRespond: canGiveFeedback({
       authorId: topic.author,
@@ -56,7 +67,7 @@ const readFeedback = async (c: Context, id: number) => {
       userId: user?.id ?? null,
       restricted,
     }),
-    ...await topicFeedback.read(db, id, user?.id ?? null),
+    ...(await topicFeedback.read(db, id, user?.id ?? null)),
   };
 };
 
@@ -72,7 +83,8 @@ export const topicFeedbackRoute = buildRoute({
       404: { description: "Topic unavailable" },
     },
   },
-  handler: async c => c.json(await readFeedback(c, c.req.valid("param").id), 200, PRIVATE),
+  handler: async c =>
+    c.json(await readFeedback(c, c.req.valid("param").id), 200, PRIVATE),
 });
 
 export const saveTopicFeedbackRoute = buildRoute({
@@ -100,14 +112,19 @@ export const saveTopicFeedbackRoute = buildRoute({
     await requireRead(c, id);
     const changed = await c.get("db").transaction(async tx => {
       const topic = await loadPollTopic(tx, id, "share");
-      if (!topic || !isContentBaseRowPublic(topic)) throw new HTTPException(404);
-      const restricted = (await lockContentAuthorStanding(tx, user.id)) !== "allowed";
-      if (!canGiveFeedback({
-        authorId: topic.author,
-        closed: topic.closedAt !== null,
-        userId: user.id,
-        restricted,
-      })) throw new HTTPException(403);
+      if (!topic || !isContentBaseRowPublic(topic))
+        throw new HTTPException(404);
+      const restricted =
+        (await lockContentAuthorStanding(tx, user.id)) !== "allowed";
+      if (
+        !canGiveFeedback({
+          authorId: topic.author,
+          closed: topic.closedAt !== null,
+          userId: user.id,
+          restricted,
+        })
+      )
+        throw new HTTPException(403);
       return await topicFeedback.save(tx, id, user.id, input);
     });
     if (changed) {

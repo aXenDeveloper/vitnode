@@ -4,8 +4,8 @@ description: Events the first-party blog and forum plugins emit on top of their 
 icon: PuzzlePiece
 ---
 
-import { ImgDocs } from '@/components/fumadocs/img'
-import actions from '../../../guides/forum/forum-actions.webp'
+import { ImgDocs } from "@/components/fumadocs/img";
+import actions from "../../../guides/forum/forum-actions.webp";
 
 The blog and forum plugins emit the [Content Engine events](/docs/dev/events/built-in-events/content-engine#content-engine-events) for their content types, plus the plugin events below.
 
@@ -25,7 +25,7 @@ import {
   blogPostCreatedEvent,
   blogPostDeletedEvent,
   blogPostUpdatedEvent,
-} from '@vitnode/blog/api/event-definitions'
+} from "@vitnode/blog/api/event-definitions";
 ```
 
 | Event                   | Payload                   | Re-emitted from                 |
@@ -68,7 +68,7 @@ Topics and comments emit `content.forum.topic.*` and `content.forum.comment.*`. 
 import {
   forumTopicPinnedEvent,
   forumTopicUnpinnedEvent,
-} from '@vitnode/forum/api/event-definitions'
+} from "@vitnode/forum/api/event-definitions";
 ```
 
 | Event                  | Payload                         | Fires when                                                        |
@@ -86,11 +86,11 @@ A topic's [solution](/docs/guides/forum/solutions) is kept beside it the same wa
 import {
   forumTopicSolutionClearedEvent,
   forumTopicSolutionSelectedEvent,
-} from '@vitnode/forum/api/event-definitions'
+} from "@vitnode/forum/api/event-definitions";
 ```
 
-| Event                           | Fires when                                                                                     |
-| ------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Event                           | Fires when                                                                                      |
+| ------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `forum.topic.solution_selected` | The starter or a moderator marks a reply as the answer, or replaces the answer, after the write |
 | `forum.topic.solution_cleared`  | The answer is removed by hand, or by the forum when the reply is hidden, unpublished or deleted |
 
@@ -113,18 +113,18 @@ import {
   forumPollSuppressedEvent,
   forumPollUpdatedEvent,
   forumPollVotedEvent,
-} from '@vitnode/forum/api/event-definitions'
+} from "@vitnode/forum/api/event-definitions";
 ```
 
-| Event                   | Payload                                               | Fires when                                                                         |
-| ----------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `forum.poll.created`    | `{ pollId, topicId, forumId, actorId }`               | A topic was created with a poll, live or waiting for review                        |
-| `forum.poll.updated`    | `{ pollId, topicId, forumId, actorId }`               | The author or a moderator changed the poll, or a moderator applied a waiting change |
-| `forum.poll.removed`    | `{ pollId, topicId, forumId, actorId }`               | The poll was removed before its first ballot                                       |
-| `forum.topic.feedback_changed` | `{ topicId, kind, removed }` | A rating or vote changed. No member, value or retry is sent. |
-| `forum.poll.voted`      | `{ pollId, topicId, forumId }`                        | A ballot was cast or replaced. An identical retry emits nothing                    |
-| `forum.poll.closed`     | `{ pollId, topicId, forumId, actorId }`               | The author or a moderator closed the poll. A deadline passing emits nothing        |
-| `forum.poll.suppressed` | `{ pollId, topicId, forumId, actorId, suppressed }`   | A moderator hid the poll (`suppressed: true`) or showed it again                   |
+| Event                          | Payload                                             | Fires when                                                                          |
+| ------------------------------ | --------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `forum.poll.created`           | `{ pollId, topicId, forumId, actorId }`             | A topic was created with a poll, live or waiting for review                         |
+| `forum.poll.updated`           | `{ pollId, topicId, forumId, actorId }`             | The author or a moderator changed the poll, or a moderator applied a waiting change |
+| `forum.poll.removed`           | `{ pollId, topicId, forumId, actorId }`             | The poll was removed before its first ballot                                        |
+| `forum.topic.feedback_changed` | `{ topicId, kind, removed }`                        | A rating or vote changed. No member, value or retry is sent.                        |
+| `forum.poll.voted`             | `{ pollId, topicId, forumId }`                      | A ballot was cast or replaced. An identical retry emits nothing                     |
+| `forum.poll.closed`            | `{ pollId, topicId, forumId, actorId }`             | The author or a moderator closed the poll. A deadline passing emits nothing         |
+| `forum.poll.suppressed`        | `{ pollId, topicId, forumId, actorId, suppressed }` | A moderator hid the poll (`suppressed: true`) or showed it again                    |
 
 [Importing](/docs/dev/plugins/forum/history) older pins, answers, polls and votes emits none of the forum events.
 
