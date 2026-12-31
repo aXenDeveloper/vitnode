@@ -44,7 +44,8 @@ export const ParagraphRhythm = Extension.create({
               : null;
           },
           renderHTML: attrs =>
-            typeof attrs.indent === "number" && [1, 2, 3, 4].includes(attrs.indent)
+            typeof attrs.indent === "number" &&
+            [1, 2, 3, 4].includes(attrs.indent)
               ? { style: `margin-inline-start: ${attrs.indent * 2}em` }
               : {},
         },
