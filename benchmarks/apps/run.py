@@ -14,7 +14,7 @@ from operations import BRIEFS, options, compile_plan
 MODES = (os.environ.get("BENCH_MODE", "structured"),)
 MODEL, REVISION = {
     "generated": ("qwen2.5-coder:1.5b", "d7372fd828518a4d38b1eb196c673c31a85f2ed302b3d1e406c4c2d1b64a0668"),
-    "structured": ("qwen2.5-coder:7b", "dae161e27b0e"),
+    "structured": ("qwen2.5-coder:7b", "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364"),
 }[MODES[0]]
 OUT = pathlib.Path("benchmark-results")
 STACKS = ["next", "tan", "vit"]
@@ -70,6 +70,8 @@ def structured_request(stack, task):
         "type": "object", "required": list(choices), "additionalProperties": False,
         "properties": {k: {"type": "string", "enum": v} for k, v in choices.items()},
     }
+    if len(choices) == 1:
+        request["format"] = next(iter(request["format"]["properties"].values()))
     # Each choice appears once. Group fields that share the same operator set.
     groups = {}
     for key, values in choices.items():
@@ -77,9 +79,24 @@ def structured_request(stack, task):
     fields = []
     for values, names in groups.items():
         qualifier = " (distinct)" if len(names) > 1 else ""
-        fields.append(",".join(names) + qualifier + ": " + " | ".join(values))
-    request["prompt"] = "\n".join([BRIEFS[task], platform + " — choose per field", *fields])
+        fields.append(",".join(names) + qualifier + ":" + "|".join(values))
+    request["prompt"] = "\n".join([BRIEFS[task], platform, *fields])
     return request
+
+
+def decode(stack, task, source):
+    selected = json.loads(source)
+    keys = options(stack, task, TASKS[task][0])
+    if len(keys) == 1:
+        selected = {next(iter(keys)): selected}
+    return compile_plan(stack, task, TASKS[task][0], selected)
+
+
+def frame(request):
+    """Use Qwen's user/assistant framing without a generic system message."""
+    return {**request, "raw": True,
+            "prompt": "<|im_start|>user\n" + request["prompt"] +
+                      "<|im_end|>\n<|im_start|>assistant\n"}
 
 
 def api(path, body=None):
@@ -132,18 +149,19 @@ def measure(task, stack, mode, digest):
     factory = request_for if mode == "generated" else structured_request
     request = factory(stack, task)
     trials = []
-    attempts = 2 if mode == "structured" else 1
+    attempts = 3 if mode == "structured" else 1
     for attempt in range(1, attempts + 1):
         started = time.monotonic()
-        result = api("generate", request)
+        payload = frame(request) if mode == "structured" else request
+        result = api("generate", payload)
         elapsed = round(1000 * (time.monotonic() - started))
         source = result["response"]
-        archive = {"request": request, "response": source, "counters": counts(result)}
+        archive = {"request": payload, "response": source, "counters": counts(result)}
         filename = OUT / f"{task}-{stack}-{mode}-{attempt}.json"
         filename.write_text(json.dumps(archive, indent=2))
         try:
             if mode == "structured":
-                plan = compile_plan(stack, task, TASKS[task][0], json.loads(source))
+                plan = decode(stack, task, source)
                 print(json.dumps({"stack": stack, "choices": source}), flush=True)
                 archive["compiled"] = plan
                 filename.write_text(json.dumps(archive, indent=2))
@@ -156,7 +174,8 @@ def measure(task, stack, mode, digest):
                        "reason": result.get("done_reason"), **counts(result), **test})
         if test["pass"] or attempt == attempts:
             break
-        request = correction_request(request, result["response"], test.get("failed_step") or "startup")
+        request = correction_request(factory(stack, task), result["response"],
+                                     test.get("failed_step") or "startup")
     return summarize(task, stack, mode, digest, trials)
 
 
@@ -185,7 +204,7 @@ def run(task):
         save({"task": task, "stack": stack, "mode": "control",
               **exercise(task, stack, "control")})
     digest = next(m["digest"] for m in api("tags")["models"] if m["name"] == MODEL)
-    if not digest.removeprefix("sha256:").startswith(REVISION):
+    if digest.removeprefix("sha256:") != REVISION:
         raise ValueError("Model tag changed. Review the revision before rerunning.")
     for mode in MODES:
         for stack in stacks:

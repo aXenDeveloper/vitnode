@@ -28,7 +28,7 @@ concurrency:
 
 jobs:
   compare:
-    if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/reproducible-ai-benchmark')
+    if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'feat/reproducible-ai-benchmark' || github.head_ref == 'feat/ai-plugin-toolkit'))
     strategy:
       fail-fast: false
       matrix:
