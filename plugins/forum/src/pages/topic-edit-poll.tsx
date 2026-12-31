@@ -31,6 +31,7 @@ import type { PollDraft, PollDraftErrors } from "./poll/poll-draft";
 
 import {
   draftFromPoll,
+  emptyPollDraft,
   pollErrorKeyOf,
   pollErrorsOfRejection,
   pollInputOf,
@@ -64,8 +65,7 @@ const sameInput = (a: PollDraft, b: PollDraft) =>
  * The topic's poll in its edit form. Before the first vote the author or a
  * moderator edits or removes it with the rest of the topic, and **Save
  * changes** saves both; once someone voted it is the live poll, which can
- * still be closed. A topic without a poll shows nothing: polls are added
- * when a topic is started.
+ * still be closed. A draft at version zero attaches a poll to an existing topic.
  */
 export const useTopicEditPoll = ({
   settings,
@@ -95,13 +95,15 @@ export const useTopicEditPoll = ({
   const [errors, setErrors] = useState<PollDraftErrors>({});
 
   const base = poll ? draftFromPoll(poll) : null;
-  const draft = poll && edited?.version === poll.version ? edited.draft : base;
+  const mayAdd = settings.polls && !!userId && state?.poll === null;
+  const adding = mayAdd && edited?.version === 0;
+  const draft = adding || (poll && edited?.version === poll.version) ? edited?.draft : base;
   const changed =
-    !!poll && (removed || (!!draft && !!base && !sameInput(draft, base)));
+    adding || (!!poll && (removed || (!!draft && !!base && !sameInput(draft, base))));
 
   /** Checks the draft before anything is saved; marks the fields and scrolls to them. */
   const validate = (): boolean => {
-    if (!poll || removed || !draft || !changed) return true;
+    if (removed || !draft || !changed) return true;
     const problems = validatePollDraft(draft);
     setErrors(problems);
     if (Object.keys(problems).length === 0) return true;
@@ -122,9 +124,9 @@ export const useTopicEditPoll = ({
   };
 
   const saveChange = async (): Promise<TopicEditPollOutcome> => {
-    if (!poll || !changed) return "none";
+    if ((!poll && !adding) || !changed) return "none";
 
-    if (removed) {
+    if (removed && poll) {
       const res = await fetcher({
         plugin: manifest.id,
         module: "forum",
@@ -154,7 +156,7 @@ export const useTopicEditPoll = ({
       args: {
         params: { id: topicId },
         body: {
-          expectedVersion: poll.version,
+          expectedVersion: poll?.version ?? 0,
           poll: pollInputOf({
             ...draft,
             results: effectivePollResults(draft.results, settings),
@@ -200,7 +202,18 @@ export const useTopicEditPoll = ({
     }
   };
 
-  const section = !poll ? (
+  const section = mayAdd && !adding ? (
+    <Button
+      type="button"
+      variant="outline"
+      onClick={() => {
+        setEdited({ draft: emptyPollDraft(), version: 0 });
+        setRemoved(false);
+      }}
+    >
+      {t("composer.add")}
+    </Button>
+  ) : !poll && !adding ? (
     <React.Suspense fallback={null}>
       <TopicPoll
         allowResultsBeforeVote={settings.resultsBeforeVote}
@@ -242,7 +255,8 @@ export const useTopicEditPoll = ({
           <Button
             onClick={() => {
               swapFocus.request();
-              setRemoved(true);
+              if (adding) setEdited(null);
+              else setRemoved(true);
               setErrors({});
             }}
             ref={swapFocus.ref}
@@ -264,9 +278,11 @@ export const useTopicEditPoll = ({
         >
           <PollEditor
             allowResultsBeforeVote={settings.resultsBeforeVote}
+            questionsMax={settings.questionsMax}
+            optionsMax={settings.optionsMax}
             errors={errors}
             onChange={next => {
-              setEdited({ draft: next, version: poll.version });
+              setEdited({ draft: next, version: poll?.version ?? 0 });
               if (Object.keys(errors).length) setErrors({});
             }}
             value={{

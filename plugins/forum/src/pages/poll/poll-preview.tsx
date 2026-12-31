@@ -26,7 +26,10 @@ export const PollPreview = ({ draft }: { draft: PollDraft }) => {
   const hidden = draft.results === "after_close";
   const maxChoices = draft.mode === "single" ? 1 : draft.maxChoices;
   const questionOf = (
-    item: Pick<PollDraft, "question" | "mode" | "maxChoices" | "options" | "optional">,
+    item: Pick<
+      PollDraft,
+      "question" | "mode" | "maxChoices" | "options" | "optional"
+    >,
     group: number,
   ) => ({
     optional: item.optional,
@@ -66,8 +69,14 @@ export const PollPreview = ({ draft }: { draft: PollDraft }) => {
       aria-label={t("title")}
       className="bg-card text-card-foreground ring-foreground/10 @container flex min-w-0 flex-col gap-4 rounded-xl p-4 ring-1"
     >
-      {draft.title?.trim() ? <p className="font-semibold wrap-anywhere">{draft.title}</p> : null}
-      {draft.description?.trim() ? <p className="text-sm whitespace-pre-line wrap-anywhere">{draft.description}</p> : null}
+      {draft.title?.trim() ? (
+        <p className="font-semibold wrap-anywhere">{draft.title}</p>
+      ) : null}
+      {draft.description?.trim() ? (
+        <p className="text-sm wrap-anywhere whitespace-pre-line">
+          {draft.description}
+        </p>
+      ) : null}
       <h3 className="text-foreground text-lg font-semibold text-balance wrap-anywhere">
         {poll.additionalQuestions?.length
           ? t("questions", { count: 1 + poll.additionalQuestions.length })

@@ -190,6 +190,8 @@ For a poll with more than one question, add `additionalQuestions` to `poll` in t
 
 Each additional question accepts `optional: true`. The first always needs an answer. The poll accepts `title` (160 characters), `description` (500), `opensAt` (ISO timestamp with offset) and `shuffle` (boolean). A scheduled poll returns `voteBlock: "scheduled"` until the server clock reaches the opening time. The `pollQuestionsMax` and `pollOptionsMax` metadata on a forum constrain writes. Exceeding either returns `forum_limit`.
 
+To attach a poll to an existing, published topic, send `PATCH /topics/{id}/poll` with `{ poll, expectedVersion: 0 }`. The API serializes creation with a topic lock and checks poll grants, edit permission and content filters. A change that needs approval cannot create a poll on a live topic.
+
 Read the poll with the viewer's state, then send all chosen option IDs in a single request. The example picks the first option of every question. Missing a required answer or exceeding one question's limit rejects the entire ballot.
 
 ```ts

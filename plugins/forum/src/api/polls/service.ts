@@ -21,13 +21,13 @@ import type {
   ForumPollViewer,
 } from "@/polls/contract";
 
+import { forum_comments } from "@/database/comments";
 import {
   forum_poll_ballots,
   forum_poll_options,
   forum_poll_selections,
   forum_polls,
 } from "@/database/polls";
-import { forum_comments } from "@/database/comments";
 import { topicContent } from "@/database/topics";
 import { manifest } from "@/manifest.gen";
 import { pollOptions, zodForumPollInput } from "@/polls/contract";
@@ -176,7 +176,8 @@ export const loadPollResults = async (
       id: option.id,
       votes: (byOption.get(option.id) ?? 0) + (historical?.votes[index] ?? 0),
     })),
-    selections: counts.reduce((sum, row) => sum + row.votes, 0) +
+    selections:
+      counts.reduce((sum, row) => sum + row.votes, 0) +
       (historical?.votes.reduce((sum, value) => sum + value, 0) ?? 0),
     voters: (voters?.value ?? 0) + (historical?.voters ?? 0),
   };
@@ -235,7 +236,13 @@ const additionalSettings = (poll: ForumPollInput) => {
   let offset = poll.options.length;
   return poll.additionalQuestions.map(
     ({ mode, question, maxChoices, options, optional }) => {
-      const group = { mode, question, maxChoices, offset, ...(optional && { optional }) };
+      const group = {
+        mode,
+        question,
+        maxChoices,
+        offset,
+        ...(optional && { optional }),
+      };
       offset += options.length;
       return group;
     },
@@ -245,14 +252,15 @@ const additionalSettings = (poll: ForumPollInput) => {
 /** The poll's settings as the database stores them. */
 export const pollSettingsValues = (poll: ForumPollInput) => ({
   additionalQuestions: additionalSettings(poll),
-  presentation: poll.title || poll.description || poll.opensAt || poll.shuffle
-    ? {
-        title: poll.title,
-        description: poll.description,
-        opensAt: poll.opensAt,
-        shuffle: poll.shuffle,
-      }
-    : null,
+  presentation:
+    poll.title || poll.description || poll.opensAt || poll.shuffle
+      ? {
+          title: poll.title,
+          description: poll.description,
+          opensAt: poll.opensAt,
+          shuffle: poll.shuffle,
+        }
+      : null,
   allowVoteChange: poll.allowVoteChange,
   closesAt: poll.closesAt === null ? null : new Date(poll.closesAt),
   maxChoices: poll.mode === "single" ? 1 : poll.maxChoices,
@@ -268,7 +276,14 @@ export const insertPoll = async (
   poll: ForumPollInput,
   /** What an older poll brings along. */
   history: Partial<
-    Pick<PollRow, "closedAt" | "closedById" | "createdAt" | "updatedAt" | "historicalResults">
+    Pick<
+      PollRow,
+      | "closedAt"
+      | "closedById"
+      | "createdAt"
+      | "updatedAt"
+      | "historicalResults"
+    >
   > = {},
 ): Promise<number> => {
   const [created] = await tx
@@ -416,30 +431,55 @@ export const canSeePoll = (
 };
 
 /** Only sites with an explicit threshold pay for these reads. */
-export const eligibleVoter = async (c: Context, forumId: number, now: Date): Promise<boolean> => {
+export const eligibleVoter = async (
+  c: Context,
+  forumId: number,
+  now: Date,
+): Promise<boolean> => {
   const user = c.get("user");
   if (!user) return false;
   const { minimumDays, minimumPosts } = await loadForumPollSettings(c, forumId);
   const db = c.get("db");
   if (minimumDays) {
-    const [account] = await db.select({ createdAt: core_users.createdAt })
-      .from(core_users).where(eq(core_users.id, user.id)).limit(1);
-    if (!account || now.getTime() - account.createdAt.getTime() < minimumDays * 86400000) return false;
+    const [account] = await db
+      .select({ createdAt: core_users.createdAt })
+      .from(core_users)
+      .where(eq(core_users.id, user.id))
+      .limit(1);
+    if (
+      !account ||
+      now.getTime() - account.createdAt.getTime() < minimumDays * 86400000
+    )
+      return false;
   }
   if (!minimumPosts) return true;
   const topics = topicContent.table;
-  const own = await db.select({ id: topics.id }).from(topics)
-    .where(and(eq(topics.author, user.id), eq(topics.status, "published"), isNull(topics.hiddenAt)))
+  const own = await db
+    .select({ id: topics.id })
+    .from(topics)
+    .where(
+      and(
+        eq(topics.author, user.id),
+        eq(topics.status, "published"),
+        isNull(topics.hiddenAt),
+      ),
+    )
     .limit(minimumPosts);
   if (own.length >= minimumPosts) return true;
 
-  const replies = await db.select({ id: forum_comments.id }).from(forum_comments)
+  const replies = await db
+    .select({ id: forum_comments.id })
+    .from(forum_comments)
     .innerJoin(topics, eq(topics.id, forum_comments.topic))
-    .where(and(
-      eq(forum_comments.author, user.id),
-      eq(forum_comments.status, "published"), isNull(forum_comments.hiddenAt),
-      eq(topics.status, "published"), isNull(topics.hiddenAt),
-    ))
+    .where(
+      and(
+        eq(forum_comments.author, user.id),
+        eq(forum_comments.status, "published"),
+        isNull(forum_comments.hiddenAt),
+        eq(topics.status, "published"),
+        isNull(topics.hiddenAt),
+      ),
+    )
     .limit(minimumPosts - own.length);
 
   return replies.length + own.length >= minimumPosts;
@@ -482,7 +522,9 @@ export const buildPollViewer = async (
       isPublic: access.topic.isPublic && access.canRead,
     },
   });
-  const voteBlock = block ?? ((await eligibleVoter(c, access.topic.forum, now)) ? null : "ineligible");
+  const voteBlock =
+    block ??
+    ((await eligibleVoter(c, access.topic.forum, now)) ? null : "ineligible");
   const visibility = resultsVisibility({
     hasBallot: ballot !== null,
     now,
@@ -519,7 +561,9 @@ export const buildPollViewer = async (
     canEdit: !locked && (access.isAuthor || access.isTopicModerator),
     canModerate: access.canModerate,
     canVote: voteBlock === null,
-    results: showResults ? await loadPollResults(db, poll.id, options, poll.historicalResults) : null,
+    results: showResults
+      ? await loadPollResults(db, poll.id, options, poll.historicalResults)
+      : null,
     resultsHiddenUntil: showResults ? null : visibility.hiddenUntil,
     voteBlock,
   };

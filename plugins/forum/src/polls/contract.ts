@@ -121,10 +121,22 @@ export const zodForumPollInput = questionFields
   })
   .superRefine((poll, ctx) => {
     if (poll.optional) {
-      ctx.addIssue({ code: "custom", path: ["optional"], message: "first_required" });
+      ctx.addIssue({
+        code: "custom",
+        path: ["optional"],
+        message: "first_required",
+      });
     }
-    if (poll.opensAt && poll.closesAt && Date.parse(poll.opensAt) >= Date.parse(poll.closesAt)) {
-      ctx.addIssue({ code: "custom", path: ["closesAt"], message: "deadline_before_start" });
+    if (
+      poll.opensAt &&
+      poll.closesAt &&
+      Date.parse(poll.opensAt) >= Date.parse(poll.closesAt)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["closesAt"],
+        message: "deadline_before_start",
+      });
     }
     const ids = pollOptions(poll).flatMap(option =>
       option.id === undefined ? [] : [option.id],

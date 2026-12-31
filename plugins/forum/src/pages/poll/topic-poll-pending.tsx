@@ -39,7 +39,11 @@ export const TopicPollFrame = ({
           <span className="sr-only">{t("title")} </span>
           {title ?? question}
         </h2>
-        {description ? <p className="text-sm whitespace-pre-line wrap-anywhere">{description}</p> : null}
+        {description ? (
+          <p className="text-sm wrap-anywhere whitespace-pre-line">
+            {description}
+          </p>
+        ) : null}
         {title ? <p className="font-medium wrap-anywhere">{question}</p> : null}
         {summary}
       </header>

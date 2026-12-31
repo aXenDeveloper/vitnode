@@ -268,9 +268,17 @@ const ProposedPoll = ({
 
   return (
     <div className="flex flex-col gap-2 text-sm leading-relaxed">
-      {proposal.title ? <p className="font-semibold wrap-anywhere">{proposal.title}</p> : null}
-      {proposal.description ? <p className="whitespace-pre-line wrap-anywhere">{proposal.description}</p> : null}
-      {proposal.opensAt ? <time dateTime={proposal.opensAt}>{proposal.opensAt}</time> : null}
+      {proposal.title ? (
+        <p className="font-semibold wrap-anywhere">{proposal.title}</p>
+      ) : null}
+      {proposal.description ? (
+        <p className="wrap-anywhere whitespace-pre-line">
+          {proposal.description}
+        </p>
+      ) : null}
+      {proposal.opensAt ? (
+        <time dateTime={proposal.opensAt}>{proposal.opensAt}</time>
+      ) : null}
       {proposal.shuffle ? <p>{rules("shuffled")}</p> : null}
       <p className="font-medium" id={labelId}>
         {t("choices")}
@@ -285,7 +293,9 @@ const ProposedPoll = ({
       </ol>
       {questions.map(({ extra, key }) => (
         <div key={key}>
-          <p className="font-medium wrap-anywhere">{extra.question} {extra.optional ? rules("optional") : null}</p>
+          <p className="font-medium wrap-anywhere">
+            {extra.question} {extra.optional ? rules("optional") : null}
+          </p>
           <p className="text-muted-foreground">
             {extra.mode === "single"
               ? rules("single")
@@ -487,7 +497,10 @@ const PollManage = ({
                         module: "forum",
                         method: "post",
                         path: "/topics/{id}/poll/reopen",
-                        args: { params: { id: topicId }, body: { expectedVersion: poll.version } },
+                        args: {
+                          params: { id: topicId },
+                          body: { expectedVersion: poll.version },
+                        },
                       }),
                     { desc: t("reopen.done_desc"), title: t("reopen.done") },
                   );

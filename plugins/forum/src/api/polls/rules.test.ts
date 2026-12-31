@@ -218,13 +218,26 @@ describe("multi-question ballots", () => {
 
 it("allows skipping an optional follow-up but enforces the first question and the opening instant", () => {
   const descriptor = {
-    ...poll({ closesAt: null, presentation: { opensAt: DEADLINE.toISOString() } }),
-    additionalQuestions: [{ offset: 2, maxChoices: 1, mode: "single", optional: true }],
+    ...poll({
+      closesAt: null,
+      presentation: { opensAt: DEADLINE.toISOString() },
+    }),
+    additionalQuestions: [
+      { offset: 2, maxChoices: 1, mode: "single", optional: true },
+    ],
   };
   expect(ballotProblem(descriptor, [2], [1, 2, 3, 4])).toBeNull();
   expect(ballotProblem(descriptor, [3], [1, 2, 3, 4])).toBe("ballot_size");
-  expect(ballotProblem(descriptor, [1, 3, 4], [1, 2, 3, 4])).toBe("ballot_size");
-  const args = { canVote: true, hasBallot: false, signedIn: true, poll: descriptor, topic: open };
+  expect(ballotProblem(descriptor, [1, 3, 4], [1, 2, 3, 4])).toBe(
+    "ballot_size",
+  );
+  const args = {
+    canVote: true,
+    hasBallot: false,
+    signedIn: true,
+    poll: descriptor,
+    topic: open,
+  };
   expect(voteBlockOf({ ...args, now: before })).toBe("scheduled");
   expect(voteBlockOf({ ...args, now: DEADLINE })).toBeNull();
 });

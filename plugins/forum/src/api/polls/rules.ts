@@ -78,7 +78,12 @@ export const ballotProblem = (
   poll: Pick<PollRuleRow, "maxChoices" | "mode"> & {
     additionalQuestions?:
       | null
-      | { mode: string; maxChoices: number; offset: number; optional?: boolean }[];
+      | {
+          mode: string;
+          maxChoices: number;
+          offset: number;
+          optional?: boolean;
+        }[];
   },
   optionIds: readonly number[],
   pollOptionIds: readonly number[],
@@ -87,7 +92,12 @@ export const ballotProblem = (
   const known = new Set(pollOptionIds);
   if (optionIds.some(id => !known.has(id))) return "ballot_unknown_option";
   const groups = [
-    { mode: poll.mode, maxChoices: poll.maxChoices, offset: 0, optional: false },
+    {
+      mode: poll.mode,
+      maxChoices: poll.maxChoices,
+      offset: 0,
+      optional: false,
+    },
     ...(poll.additionalQuestions ?? []),
   ];
   const selected = new Set(optionIds);
@@ -97,7 +107,10 @@ export const ballotProblem = (
       groups[index + 1]?.offset,
     );
     const count = choices.filter(id => selected.has(id)).length;
-    if ((!count && !group.optional) || count > (group.mode === "single" ? 1 : group.maxChoices))
+    if (
+      (!count && !group.optional) ||
+      count > (group.mode === "single" ? 1 : group.maxChoices)
+    )
       return "ballot_size";
   }
 
@@ -141,7 +154,10 @@ export const voteBlockOf = ({
   }
   if (isPollClosed(poll, now)) return "closed";
   if (topic.closedAt !== null) return "topic_closed";
-  if (poll.presentation?.opensAt && Date.parse(poll.presentation.opensAt) > now.getTime()) {
+  if (
+    poll.presentation?.opensAt &&
+    Date.parse(poll.presentation.opensAt) > now.getTime()
+  ) {
     return "scheduled";
   }
   if (!canVote) return "no_permission";

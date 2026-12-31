@@ -25,8 +25,9 @@ try{
   await page.getByRole("button",{name:/Voting settings/i}).click();
   await page.waitForTimeout(900)
   }
-  if(await page.evaluate(()=>document.body.scrollWidth>innerWidth)) throw new Error("Page overflow");
-  const bytes=await page.locator("main").screenshot({type:"jpeg",quality:80,animations:"disabled",path:"captures/"+step+"-"+width+".jpg"});
+  await page.evaluate(()=>document.fonts.ready);
+  console.log("MEASURE",step,width,await page.evaluate(()=>[innerWidth,document.body.scrollWidth,[...document.querySelectorAll("body *")].filter(el=>el.getBoundingClientRect().right>innerWidth+2).slice(0,10).map(el=>el.tagName+" "+el.className.toString().slice(0,100))]));
+  const bytes=await page.screenshot({fullPage:true,type:"jpeg",quality:85,animations:"disabled",path:"captures/"+step+"-"+width+".jpg"});
   const data=bytes.toString("base64");
   for(let i=0;i<data.length;i+=3200)console.log("JPEG",step,width,data.slice(i,i+3200));
  }

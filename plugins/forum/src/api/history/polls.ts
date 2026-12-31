@@ -123,11 +123,14 @@ const zodText = z
   );
 
 const inputSchema = z.strictObject({
-  historicalResults: z.strictObject({
-    voters: z.number().int().positive().max(2147483647),
-    votes: z.array(z.number().int().nonnegative().max(2147483647))
-      .max(FORUM_POLL_LIMITS.questionsMax * FORUM_POLL_LIMITS.optionsMax),
-  }).optional(),
+  historicalResults: z
+    .strictObject({
+      voters: z.number().int().positive().max(2147483647),
+      votes: z
+        .array(z.number().int().nonnegative().max(2147483647))
+        .max(FORUM_POLL_LIMITS.questionsMax * FORUM_POLL_LIMITS.optionsMax),
+    })
+    .optional(),
   additionalQuestions: z
     .array(
       z.strictObject({
@@ -163,10 +166,14 @@ type ParsedPoll = Pick<
 };
 
 const parsePoll = (input: HistoricalPoll): ParsedPoll => {
-  const { closed, closesAt, createdAt, historicalResults, topicId, ...settings } = parseHistory(
-    inputSchema,
-    input,
-  );
+  const {
+    closed,
+    closesAt,
+    createdAt,
+    historicalResults,
+    topicId,
+    ...settings
+  } = parseHistory(inputSchema, input);
   // The rules of the poll editor.
   const poll = parseHistory(zodForumPollInput, {
     ...settings,
@@ -194,17 +201,29 @@ const parsePoll = (input: HistoricalPoll): ParsedPoll => {
     for (const group of [poll, ...(poll.additionalQuestions ?? [])]) {
       const row = votes.slice(offset, offset + group.options.length);
       const sum = row.reduce((total, value) => total + value, 0);
-      if (row.some(value => value > voters) || sum < voters || sum > voters * group.maxChoices) {
-        throw new ForumHistoryError("invalid", "Historic counts disagree with the ballot rules.", {
-          field: "historicalResults.votes",
-        });
+      if (
+        row.some(value => value > voters) ||
+        sum < voters ||
+        sum > voters * group.maxChoices
+      ) {
+        throw new ForumHistoryError(
+          "invalid",
+          "Historic counts disagree with the ballot rules.",
+          {
+            field: "historicalResults.votes",
+          },
+        );
       }
       offset += group.options.length;
     }
     if (votes.length !== offset) {
-      throw new ForumHistoryError("invalid", "Expected a count for every option.", {
-        field: "historicalResults.votes",
-      });
+      throw new ForumHistoryError(
+        "invalid",
+        "Expected a count for every option.",
+        {
+          field: "historicalResults.votes",
+        },
+      );
     }
   }
 
@@ -225,8 +244,12 @@ const isSamePoll = (
     stored.createdAt.getTime() === createdAt.getTime() &&
     !stored.presentation &&
     stored.historicalResults?.voters === historicalResults?.voters &&
-    stored.historicalResults?.votes.length === historicalResults?.votes.length &&
-    (stored.historicalResults?.votes.every((v, i) => v === historicalResults?.votes[i]) ?? true) &&
+    stored.historicalResults?.votes.length ===
+      historicalResults?.votes.length &&
+    (stored.historicalResults?.votes.every(
+      (v, i) => v === historicalResults?.votes[i],
+    ) ??
+      true) &&
     stored.question === wanted.question &&
     stored.mode === wanted.mode &&
     stored.maxChoices === wanted.maxChoices &&
