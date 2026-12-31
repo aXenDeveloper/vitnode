@@ -239,6 +239,8 @@ export class PaymentsModel {
       if (!locked) return { after: row, moved: null };
 
       const moved = await this.writeCheckoutState(tx, locked, state);
+      // Reads the row as the write above left it.
+      // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
       const [after] = await tx
         .select()
         .from(core_payments)
@@ -954,6 +956,8 @@ export class PaymentsModel {
       try {
         if (!row.checkoutId) {
           if (row.createdAt.getTime() < now - ORPHAN_ATTEMPT_MS) {
+            // One payment at a time, so a backlog stays within the provider's rate limit.
+            // react-doctor-disable-next-line react-doctor/async-await-in-loop
             await this.endUnstarted(row, "expired", "checkout_not_created");
           }
           continue;

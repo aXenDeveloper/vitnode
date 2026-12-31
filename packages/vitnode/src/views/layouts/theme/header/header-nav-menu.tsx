@@ -188,16 +188,14 @@ const DropdownList = ({
   </ul>
 );
 
-const HeaderDropdown = ({ items }: { items: HeaderNavChildItem[] }) => {
-  if (!items.some(child => child.presentation)) {
-    return (
-      <div className="w-64 max-w-[calc(100vw-3rem)]">
-        <DropdownList items={items} />
-      </div>
-    );
-  }
+interface DropdownGroup {
+  heading?: string;
+  items: HeaderNavChildItem[];
+}
 
-  const groups: { heading?: string; items: HeaderNavChildItem[] }[] = [];
+/** The first featured item, and the rest split at every item that starts a group. */
+const groupDropdownItems = (items: HeaderNavChildItem[]) => {
+  const groups: DropdownGroup[] = [];
   let feature: HeaderNavChildItem | undefined;
   for (const child of items) {
     const layout = child.presentation;
@@ -216,6 +214,35 @@ const HeaderDropdown = ({ items }: { items: HeaderNavChildItem[] }) => {
     }
   }
 
+  return { feature, groups };
+};
+
+const DropdownGroupPanel = ({ group }: { group: DropdownGroup }) => (
+  <div
+    className={cn(
+      "@container/group flex min-w-0 flex-col gap-2 rounded-lg border p-2",
+      group.items.length > 3 ? "flex-[2_1_32rem]" : "flex-[1_1_16rem]",
+    )}
+  >
+    {group.heading ? (
+      <div className="text-muted-foreground mx-2 border-b py-2 text-sm font-medium wrap-anywhere">
+        {group.heading}
+      </div>
+    ) : null}
+    <DropdownList grouped heading={group.heading} items={group.items} />
+  </div>
+);
+
+const HeaderDropdown = ({ items }: { items: HeaderNavChildItem[] }) => {
+  if (!items.some(child => child.presentation)) {
+    return (
+      <div className="w-64 max-w-[calc(100vw-3rem)]">
+        <DropdownList items={items} />
+      </div>
+    );
+  }
+
+  const { feature, groups } = groupDropdownItems(items);
   // Allow long groups a second column. Cap the popup at four columns and
   // wrap the groups first so the card stays alongside them on smaller screens.
   const columns = groups.reduce(
@@ -237,26 +264,7 @@ const HeaderDropdown = ({ items }: { items: HeaderNavChildItem[] }) => {
         {groups.length > 0 ? (
           <div className="flex min-w-0 flex-1 flex-wrap gap-2">
             {groups.map(group => (
-              <div
-                className={cn(
-                  "@container/group flex min-w-0 flex-col gap-2 rounded-lg border p-2",
-                  group.items.length > 3
-                    ? "flex-[2_1_32rem]"
-                    : "flex-[1_1_16rem]",
-                )}
-                key={group.items[0].id}
-              >
-                {group.heading ? (
-                  <div className="text-muted-foreground mx-2 border-b py-2 text-sm font-medium wrap-anywhere">
-                    {group.heading}
-                  </div>
-                ) : null}
-                <DropdownList
-                  grouped
-                  heading={group.heading}
-                  items={group.items}
-                />
-              </div>
+              <DropdownGroupPanel group={group} key={group.items[0].id} />
             ))}
           </div>
         ) : null}

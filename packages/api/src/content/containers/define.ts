@@ -54,7 +54,9 @@ import { resolveContentContainerPolicies } from "./policies";
 import { containerRedirectUrl } from "./redirect";
 
 const fieldKinds: ReadonlySet<string> = new Set(CONTENT_CONTAINER_FIELD_KINDS);
-const reservedFields: readonly string[] = CONTENT_CONTAINER_RESERVED_FIELDS;
+const reservedFields: ReadonlySet<string> = new Set(
+  CONTENT_CONTAINER_RESERVED_FIELDS,
+);
 const orderingModes: readonly string[] = CONTENT_CONTAINER_ORDERING_MODES;
 const reservedPublicPaths: readonly string[] = CONTENT_PUBLIC_RESERVED_PATHS;
 const localizedKinds: readonly string[] =
@@ -75,9 +77,8 @@ const assertKnownKeys = (
     fail(id, `${label} is an object.`);
   }
 
-  const unknown = Object.keys(value as object).find(
-    key => !known.includes(key),
-  );
+  const accepted = new Set(known);
+  const unknown = Object.keys(value as object).find(key => !accepted.has(key));
   if (unknown !== undefined) {
     fail(
       id,
@@ -99,10 +100,10 @@ const assertContainerField = (
     );
   }
 
-  if (reservedFields.includes(name)) {
+  if (reservedFields.has(name)) {
     fail(
       id,
-      `Field "${name}" is reserved. Every container already has ${reservedFields.join(", ")} - declare only what your containers add on top.`,
+      `Field "${name}" is reserved. Every container already has ${[...reservedFields].join(", ")} - declare only what your containers add on top.`,
     );
   }
 
@@ -279,7 +280,7 @@ const resolvePublicApi = (
     if (fields[name] === undefined) {
       fail(
         id,
-        reservedFields.includes(name)
+        reservedFields.has(name)
           ? `publicApi.fields lists "${name}", which every public container already returns. List only the definition's own fields.`
           : `publicApi.fields references unknown field "${name}".`,
       );

@@ -552,7 +552,9 @@ export const ColorPickerPanel = ({
   const [format, setFormat] = React.useState<ColorFormat>("hex");
   // The value the panel last read, and the one it last wrote: an outside
   // change (a preset, a form reset) moves the thumbs, its own echo does not.
+  // Render compares both, and a ref can't be read there.
   const [seenValue, setSeenValue] = React.useState(value);
+  // react-doctor-disable-next-line react-doctor/rerender-state-only-in-handlers
   const [emittedValue, setEmittedValue] = React.useState<string>();
 
   if (value !== seenValue) {

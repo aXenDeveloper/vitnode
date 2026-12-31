@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { FormControl, useFormPendingUpload } from "@/components/ui/form";
 
 import type { ItemAutoFormComponentProps } from "../auto-form";
-import type { AutoFormFileValue } from "./file-shared";
+import type { AutoFormFileValue, ResolvedFormFile } from "./file-shared";
 import type { FileUploadOptions } from "./file-upload-queue";
 
 import { AutoFormFieldFrame } from "../common/field-frame";
@@ -153,23 +153,13 @@ export const AutoFormFile = ({
               </AttachmentAction>
             </FileCover>
           ) : resolved && !upload.isPending ? (
-            <FileCard
-              file={
-                file ?? { id: resolved.id, name: t("stored"), size: 0, url: "" }
-              }
+            <StoredFileCard
+              accept={accept}
+              onPick={pick}
+              onRemove={remove}
               state={state}
-            >
-              <ReplaceAction accept={accept} onPick={pick} />
-              <AttachmentAction
-                aria-label={t("remove_named", {
-                  name: file?.name ?? t("stored"),
-                })}
-                onClick={remove}
-                type="button"
-              >
-                <XIcon aria-hidden />
-              </AttachmentAction>
-            </FileCard>
+              stored={resolved}
+            />
           ) : (
             <FileDropzone
               accept={accept}
@@ -209,6 +199,42 @@ export const AutoFormFile = ({
         </div>
       </FormControl>
     </AutoFormFieldFrame>
+  );
+};
+
+/** The stored file's row. A file only known by its id shows a generic name. */
+const StoredFileCard = ({
+  accept,
+  onPick,
+  onRemove,
+  state,
+  stored,
+}: {
+  accept?: string;
+  onPick: (file: File | undefined) => void;
+  onRemove: () => void;
+  state: ReturnType<typeof fileFieldState>;
+  stored: ResolvedFormFile;
+}) => {
+  const t = useTranslations("core.global.file");
+  const file = stored.file ?? {
+    id: stored.id,
+    name: t("stored"),
+    size: 0,
+    url: "",
+  };
+
+  return (
+    <FileCard file={file} state={state}>
+      <ReplaceAction accept={accept} onPick={onPick} />
+      <AttachmentAction
+        aria-label={t("remove_named", { name: file.name })}
+        onClick={onRemove}
+        type="button"
+      >
+        <XIcon aria-hidden />
+      </AttachmentAction>
+    </FileCard>
   );
 };
 

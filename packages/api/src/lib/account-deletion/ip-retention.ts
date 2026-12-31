@@ -35,6 +35,8 @@ export const pruneIpAddresses = async (
 
   const cutoff = new Date(now.getTime() - retentionDays * 86_400_000);
 
+  // One table after another, so the cleanup never holds more than one connection.
+  // react-doctor-disable-next-line react-doctor/async-parallel
   const logs = await inBatches(async () => {
     const rows = await db
       .delete(core_logs)
@@ -53,6 +55,7 @@ export const pruneIpAddresses = async (
     return rows.length;
   });
 
+  // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
   const activityLogs = await inBatches(async () => {
     const rows = await db
       .update(core_audit_logs)

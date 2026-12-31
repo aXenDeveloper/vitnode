@@ -1,3 +1,5 @@
+// `DocumentScripts` renders `<Scripts />`.
+// react-doctor-disable-next-line react-doctor/tanstack-start-missing-scripts
 import type { QueryClient } from '@tanstack/react-query'
 
 import geistLatinExt from '@fontsource-variable/geist/files/geist-latin-ext-wght-normal.woff2?url'

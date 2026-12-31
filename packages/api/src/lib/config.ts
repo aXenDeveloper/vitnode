@@ -40,6 +40,7 @@ export const CONFIG = {
     // `??` rather than `||`, deliberately: an empty `VITNODE_API_URL` is a
     // deployment that got it wrong, and `contentPreviewConfigProblems` reads the
     // throw to say so. Only an absent one falls through.
+    // react-doctor-disable-next-line react-doctor/no-unguarded-throwing-parse-call
     return new URL(
       process.env.VITNODE_API_URL ?? browserOrigin() ?? CONFIG.web.origin,
     );
@@ -68,6 +69,8 @@ export const CONFIG = {
    * default passkey origin.
    */
   get web(): URL {
+    // Throws on purpose: a malformed `VITNODE_WEB_URL` has no safe fallback.
+    // react-doctor-disable-next-line react-doctor/no-unguarded-throwing-parse-call
     return new URL(process.env.VITNODE_WEB_URL ?? "http://localhost:3000");
   },
 };

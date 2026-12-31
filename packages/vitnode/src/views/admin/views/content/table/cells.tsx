@@ -205,54 +205,120 @@ interface ContentCellProps {
   statusLabels: ContentStatusLabels;
 }
 
-const ContentCellValue = ({
+const ContentPublicationCellValue = ({
+  labels,
+  value,
+}: {
+  labels: ContentStatusLabels;
+  value: unknown;
+}) => {
+  const published = isContentPublished(value);
+
+  return (
+    // `Badge` lists the properties it animates.
+    // react-doctor-disable-next-line react-doctor/no-transition-all
+    <Badge
+      className="duration-200 motion-reduce:transition-none"
+      variant={published ? "default" : "secondary"}
+    >
+      <ValueSwap swapKey={published ? "published" : "draft"}>
+        <span className="flex items-center gap-1">
+          {published ? (
+            <CheckCircleIcon aria-hidden className="size-3" weight="duotone" />
+          ) : (
+            <NotePencilIcon aria-hidden className="size-3" weight="duotone" />
+          )}
+          {published ? labels.published : labels.draft}
+        </span>
+      </ValueSwap>
+    </Badge>
+  );
+};
+
+const ContentFileCellValue = ({
   emptyLabel,
-  href,
+  file,
+}: {
+  emptyLabel: string;
+  file: ContentFileDescriptor | null;
+}) => {
+  if (!file) return <Empty label={emptyLabel} />;
+
+  return (
+    <span className="flex min-w-0 items-center gap-2">
+      <ContentFileThumbnail file={file} />
+      <span className="truncate">{file.name}</span>
+    </span>
+  );
+};
+
+/** What the record points at: another record or a member, one or several. */
+const ContentReferenceCellValue = ({
+  emptyLabel,
+  kind,
   row,
   spec,
-  statusLabels,
-}: ContentCellProps) => {
-  const value = contentCellValue(row, spec);
-
-  if (spec.kind === "file") {
-    const file = singleFileOf(row, spec.name);
-    if (!file) return <Empty label={emptyLabel} />;
-
-    return (
-      <span className="flex min-w-0 items-center gap-2">
-        <ContentFileThumbnail file={file} />
-        <span className="truncate">{file.name}</span>
-      </span>
-    );
-  }
-
-  if (
-    spec.multiple === true &&
-    (spec.kind === "relation" || spec.kind === "user")
-  ) {
+}: Pick<ContentCellProps, "emptyLabel" | "row" | "spec"> & {
+  kind: "relation" | "user";
+}) => {
+  if (spec.multiple === true) {
     return (
       <ContentReferenceList
         emptyLabel={emptyLabel}
         items={row.references?.[spec.name] ?? []}
-        kind={spec.kind}
+        kind={kind}
+      />
+    );
+  }
+
+  const label = row.labels[spec.name];
+
+  return label === null || label === undefined ? (
+    <Empty label={emptyLabel} />
+  ) : (
+    <span className="truncate">{label}</span>
+  );
+};
+
+const ContentCellValue = (props: ContentCellProps) => {
+  const { emptyLabel, row, spec } = props;
+
+  if (spec.kind === "file") {
+    return (
+      <ContentFileCellValue
+        emptyLabel={emptyLabel}
+        file={singleFileOf(row, spec.name)}
       />
     );
   }
 
   if (spec.kind === "relation" || spec.kind === "user") {
-    const label = row.labels[spec.name];
-
-    return label === null || label === undefined ? (
-      <Empty label={emptyLabel} />
-    ) : (
-      <span className="truncate">{label}</span>
+    return (
+      <ContentReferenceCellValue
+        emptyLabel={emptyLabel}
+        kind={spec.kind}
+        row={row}
+        spec={spec}
+      />
     );
   }
 
+  const value = contentCellValue(row, spec);
   if (value === null || value === undefined || value === "") {
     return <Empty label={emptyLabel} />;
   }
 
+  return <ContentStoredCellValue {...props} value={value} />;
+};
+
+/** A value kept on the record itself, by the kind of its field. */
+const ContentStoredCellValue = ({
+  emptyLabel,
+  href,
+  spec,
+  statusLabels,
+  value,
+}: ContentCellProps & { value: unknown }) => {
   switch (spec.kind) {
     case "boolean":
       return <ContentBooleanCellValue value={value === true} />;
@@ -279,35 +345,10 @@ const ContentCellValue = ({
     case "number":
       return <span className="tabular-nums">{asText(value)}</span>;
 
-    case "publication": {
-      const published = isContentPublished(value);
-
+    case "publication":
       return (
-        <Badge
-          className="duration-200 motion-reduce:transition-none"
-          variant={published ? "default" : "secondary"}
-        >
-          <ValueSwap swapKey={published ? "published" : "draft"}>
-            <span className="flex items-center gap-1">
-              {published ? (
-                <CheckCircleIcon
-                  aria-hidden
-                  className="size-3"
-                  weight="duotone"
-                />
-              ) : (
-                <NotePencilIcon
-                  aria-hidden
-                  className="size-3"
-                  weight="duotone"
-                />
-              )}
-              {published ? statusLabels.published : statusLabels.draft}
-            </span>
-          </ValueSwap>
-        </Badge>
+        <ContentPublicationCellValue labels={statusLabels} value={value} />
       );
-    }
 
     case "richText":
       return (

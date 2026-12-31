@@ -54,27 +54,29 @@ export const followContentSubmissionContainer = async (
     .where(pending(definition.id, [itemId]));
 
   // Records filed through this one (`field.relation({ container: true })`).
-  for (const dependent of models) {
-    const source = contentContainerSourceOf(contentDefinitionOf(dependent));
-    if (source?.kind !== "relation" || source.target?.id !== definition.id) {
-      continue;
-    }
-    const dependentColumns = dependent.columns as Record<string, PgColumn>;
-    const column = dependentColumns[source.name];
-    if (!column) continue;
-    const rows = await db
-      .select({ id: dependentColumns.id })
-      .from(dependent.table)
-      .where(eq(column, itemId));
-    if (rows.length === 0) continue;
-    await db
-      .update(core_content_submissions)
-      .set({ containerId })
-      .where(
-        pending(
-          contentDefinitionOf(dependent).id,
-          rows.map(entry => entry.id as ContentId),
-        ),
-      );
-  }
+  await Promise.all(
+    models.map(async dependent => {
+      const source = contentContainerSourceOf(contentDefinitionOf(dependent));
+      if (source?.kind !== "relation" || source.target?.id !== definition.id) {
+        return;
+      }
+      const dependentColumns = dependent.columns as Record<string, PgColumn>;
+      const column = dependentColumns[source.name];
+      if (!column) return;
+      const rows = await db
+        .select({ id: dependentColumns.id })
+        .from(dependent.table)
+        .where(eq(column, itemId));
+      if (rows.length === 0) return;
+      await db
+        .update(core_content_submissions)
+        .set({ containerId })
+        .where(
+          pending(
+            contentDefinitionOf(dependent).id,
+            rows.map(entry => entry.id as ContentId),
+          ),
+        );
+    }),
+  );
 };

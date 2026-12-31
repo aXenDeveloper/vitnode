@@ -460,8 +460,10 @@ export const buildContentPublicRoutes = <
       const resolved = await localeFor(c);
       if (!resolved) throw notFound();
 
-      const hidden = await contentListHiddenAccess(c, { model, pluginId });
-      const shareable = await isContentAccessShareable(c, accessModel);
+      const [hidden, shareable] = await Promise.all([
+        contentListHiddenAccess(c, { model, pluginId }),
+        isContentAccessShareable(c, accessModel),
+      ]);
       const readPage = async () =>
         await service(c).findMany({
           filters,
@@ -549,9 +551,10 @@ export const buildContentPublicRoutes = <
       },
     },
     handler: async c => {
-      const secret = await contentPreviewSecret(c);
-
-      const resolved = await localeFor(c);
+      const [secret, resolved] = await Promise.all([
+        contentPreviewSecret(c),
+        localeFor(c),
+      ]);
       if (!resolved) throw notFound();
 
       const payload = verifyContentPreviewToken({

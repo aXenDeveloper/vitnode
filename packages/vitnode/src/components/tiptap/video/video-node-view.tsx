@@ -10,10 +10,30 @@ import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 
+import {
+  numberAttributeOf,
+  stringAttributeOf,
+} from "../uploads/attribute-values";
 import { DeletedUploadNodeView } from "../uploads/deleted-upload-node-view";
 import { editorUploadPreview, finishedEditorUpload } from "../uploads/flow";
+import { UploadingOverlay } from "../uploads/uploading-overlay";
+
+const videoAttributesOf = (attrs: Record<string, unknown>) => {
+  const height = numberAttributeOf(attrs.naturalHeight);
+  const width = numberAttributeOf(attrs.naturalWidth);
+
+  return {
+    align: sanitizeRichTextAlign(attrs.textAlign) ?? undefined,
+    name: stringAttributeOf(attrs.name) ?? "",
+    /** `null` unless both sides are known. */
+    naturalSize: height !== null && width !== null ? { height, width } : null,
+    size: numberAttributeOf(attrs.size),
+    src: sanitizeRichTextSrc(attrs.src),
+    uploadId: stringAttributeOf(attrs.uploadId),
+    width: normalizeEditorImageWidth(attrs.width),
+  };
+};
 
 export const EditorVideoNodeView = ({
   deleteNode,
@@ -22,24 +42,11 @@ export const EditorVideoNodeView = ({
   selected,
 }: ReactNodeViewProps) => {
   const t = useTranslations("core.global.editor.video");
-  const uploadId =
-    typeof node.attrs.uploadId === "string" ? node.attrs.uploadId : null;
-  const name = typeof node.attrs.name === "string" ? node.attrs.name : "";
-  const size = typeof node.attrs.size === "number" ? node.attrs.size : null;
+  const attributes = videoAttributesOf(node.attrs);
+  const { name, naturalSize, size, uploadId, width } = attributes;
   const isUploading =
     uploadId !== null && finishedEditorUpload(uploadId) === null;
-  const src =
-    editorUploadPreview(uploadId) ?? sanitizeRichTextSrc(node.attrs.src);
-  const width = normalizeEditorImageWidth(node.attrs.width);
-  const naturalWidth =
-    typeof node.attrs.naturalWidth === "number"
-      ? node.attrs.naturalWidth
-      : null;
-  const naturalHeight =
-    typeof node.attrs.naturalHeight === "number"
-      ? node.attrs.naturalHeight
-      : null;
-  const hasNaturalSize = naturalWidth !== null && naturalHeight !== null;
+  const src = editorUploadPreview(uploadId) ?? attributes.src;
 
   if (node.attrs.deleted === true) {
     return <DeletedUploadNodeView node={node} selected={selected} />;
@@ -49,7 +56,7 @@ export const EditorVideoNodeView = ({
     <NodeViewWrapper
       as="figure"
       className="tiptap-video group/video"
-      data-align={sanitizeRichTextAlign(node.attrs.textAlign) ?? undefined}
+      data-align={attributes.align}
       data-drag-image=""
       data-selected={selected ? "" : undefined}
       style={width === null ? undefined : { width: `${width}%` }}
@@ -63,24 +70,16 @@ export const EditorVideoNodeView = ({
             className={cn(isUploading && "opacity-60")}
             controls={!isUploading}
             draggable={false}
-            height={hasNaturalSize ? naturalHeight : undefined}
+            height={naturalSize?.height}
             muted={isUploading}
             playsInline
             preload="metadata"
             src={src}
-            width={hasNaturalSize ? naturalWidth : undefined}
+            width={naturalSize?.width}
           />
         )}
 
-        {isUploading && (
-          <span
-            className="bg-background/40 absolute inset-0 flex items-center justify-center rounded-md"
-            role="status"
-          >
-            <Spinner />
-            <span className="sr-only">{t("uploading")}</span>
-          </span>
-        )}
+        {isUploading && <UploadingOverlay label={t("uploading")} />}
       </span>
 
       {editor.isEditable && (

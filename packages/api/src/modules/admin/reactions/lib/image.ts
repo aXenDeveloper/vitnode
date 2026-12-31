@@ -151,12 +151,12 @@ const reactionFileSources = async (
         eq(core_files.visibility, "public"),
       ),
     );
-  const known: unknown[] = Object.values(SOURCES);
+  const known = new Set<unknown>(Object.values(SOURCES));
 
   return new Map(
     rows
       .map(row => [row.id, row.metadata.source] as const)
-      .filter(([, source]) => known.includes(source)),
+      .filter(([, source]) => known.has(source)),
   );
 };
 

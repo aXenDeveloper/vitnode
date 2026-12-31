@@ -79,6 +79,8 @@ export const AutoFormRoles = ({
       ? [field.value]
       : [];
 
+  const excludedIds = new Set(excludeIds);
+
   const nameOf = (id: number): string => {
     const role = known[id];
 
@@ -111,7 +113,7 @@ export const AutoFormRoles = ({
         }}
         renderOption={option => <RoleLabel id={option.id} role={option} />}
         search={async value =>
-          (await search(value)).filter(role => !excludeIds.includes(role.id))
+          (await search(value)).filter(role => !excludedIds.has(role.id))
         }
         searchPlaceholder={searchPlaceholder}
         selectedIds={ids}

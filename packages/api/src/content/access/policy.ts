@@ -305,7 +305,9 @@ export const contentAccessAudienceMatches = (
     case "roles":
       // A member is only ever matched by role, never by the guest grant.
       return actor.kind === "member"
-        ? actor.roleIds.some(roleId => audience.roleIds.includes(roleId))
+        ? // Both lists hold a few roles; a Set per check would cost more.
+          // react-doctor-disable-next-line react-doctor/js-set-map-lookups
+          actor.roleIds.some(roleId => audience.roleIds.includes(roleId))
         : audience.includeGuests === true;
   }
 };

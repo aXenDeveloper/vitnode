@@ -59,6 +59,89 @@ const HoverBlob = React.lazy<React.ComponentType<HoverBlobProps>>(async () => {
   return { default: blob?.default ?? NoHighlight };
 });
 
+/** The hovered option rises, its neighbours follow a little. */
+const liftOf = (active: null | number, index: number) => {
+  if (active === index) return LIFTED;
+
+  return active !== null && Math.abs(active - index) === 1 ? NEIGHBOUR : REST;
+};
+
+/** The option's icon, rising out of the button when the tray opens. */
+const OptionIcon = ({
+  hidden,
+  index,
+  item,
+  lift,
+  reduceMotion,
+  unavailable,
+}: {
+  /** Took off to its pill. */
+  hidden: boolean;
+  index: number;
+  item: ReactionCatalogItem;
+  lift: typeof REST;
+  reduceMotion: boolean;
+  unavailable: boolean;
+}) => {
+  const delay = Math.min(index * STAGGER, MAX_STAGGER);
+
+  return (
+    <m.span
+      animate={{ opacity: 1, y: 0 }}
+      className="inline-flex"
+      initial={reduceMotion ? false : { opacity: 0, y: RISE }}
+      transition={
+        reduceMotion
+          ? { duration: 0 }
+          : {
+              opacity: { ...FADE, delay },
+              y: { ...SPRING_RISE, delay },
+            }
+      }
+    >
+      <m.span
+        animate={lift}
+        className={cn(
+          "inline-flex",
+          unavailable && "opacity-40 grayscale",
+          hidden && "invisible",
+        )}
+        data-reaction-icon={item.code}
+        initial={false}
+        transition={reduceMotion ? { duration: 0 } : SPRING_HOVER}
+      >
+        <ReactionIcon className="size-6 text-2xl" reaction={item} />
+      </m.span>
+    </m.span>
+  );
+};
+
+/** The name above the lifted option. */
+const OptionLabel = ({
+  children,
+  reduceMotion,
+  shown,
+}: {
+  children: string;
+  reduceMotion: boolean;
+  shown: boolean;
+}) => (
+  <AnimatePresence>
+    {shown ? (
+      <m.span
+        animate={{ opacity: 1, y: 0 }}
+        aria-hidden="true"
+        className="border-border bg-popover text-popover-foreground pointer-events-none absolute bottom-full left-1/2 mb-2.5 -translate-x-1/2 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap shadow-sm"
+        exit={{ opacity: 0, transition: OUT, y: reduceMotion ? 0 : 4 }}
+        initial={reduceMotion ? false : { opacity: 0, y: 4 }}
+        transition={reduceMotion ? { duration: 0 } : SPRING_HOVER}
+      >
+        {children}
+      </m.span>
+    ) : null}
+  </AnimatePresence>
+);
+
 const ReactionOption = ({
   active,
   hint,
@@ -92,17 +175,6 @@ const ReactionOption = ({
 }) => {
   const locale = useLocale();
   const title = reactionTitle(item, locale);
-  const lifted = active === index;
-  const neighbour =
-    active !== null && !lifted && Math.abs(active - index) === 1;
-  const lift = reduceMotion
-    ? REST
-    : lifted
-      ? LIFTED
-      : neighbour
-        ? NEIGHBOUR
-        : REST;
-  const delay = Math.min(index * STAGGER, MAX_STAGGER);
 
   return (
     <button
@@ -142,47 +214,17 @@ const ReactionOption = ({
       type="button"
     >
       {/* Keep the button and focus ring in place while the icon rises. */}
-      <m.span
-        animate={{ opacity: 1, y: 0 }}
-        className="inline-flex"
-        initial={reduceMotion ? false : { opacity: 0, y: RISE }}
-        transition={
-          reduceMotion
-            ? { duration: 0 }
-            : {
-                opacity: { ...FADE, delay },
-                y: { ...SPRING_RISE, delay },
-              }
-        }
-      >
-        <m.span
-          animate={lift}
-          className={cn(
-            "inline-flex",
-            unavailable && "opacity-40 grayscale",
-            picked && "invisible",
-          )}
-          data-reaction-icon={item.code}
-          initial={false}
-          transition={reduceMotion ? { duration: 0 } : SPRING_HOVER}
-        >
-          <ReactionIcon className="size-6 text-2xl" reaction={item} />
-        </m.span>
-      </m.span>
-      <AnimatePresence>
-        {lifted ? (
-          <m.span
-            animate={{ opacity: 1, y: 0 }}
-            aria-hidden="true"
-            className="border-border bg-popover text-popover-foreground pointer-events-none absolute bottom-full left-1/2 mb-2.5 -translate-x-1/2 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap shadow-sm"
-            exit={{ opacity: 0, transition: OUT, y: reduceMotion ? 0 : 4 }}
-            initial={reduceMotion ? false : { opacity: 0, y: 4 }}
-            transition={reduceMotion ? { duration: 0 } : SPRING_HOVER}
-          >
-            {hint ? `${title} · ${hint}` : title}
-          </m.span>
-        ) : null}
-      </AnimatePresence>
+      <OptionIcon
+        hidden={picked}
+        index={index}
+        item={item}
+        lift={reduceMotion ? REST : liftOf(active, index)}
+        reduceMotion={reduceMotion}
+        unavailable={unavailable}
+      />
+      <OptionLabel reduceMotion={reduceMotion} shown={active === index}>
+        {hint ? `${title} · ${hint}` : title}
+      </OptionLabel>
     </button>
   );
 };

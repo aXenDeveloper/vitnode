@@ -90,6 +90,8 @@ const effectsPayload = ({
     // *does* move it should not need this file to change.
     previousSlug: outcome.previousSlug ?? slugOf(definition, row),
     revisionId: outcome.revisionId,
+    // The payload is stored as JSON, so dates become strings here too.
+    // react-doctor-disable-next-line react-doctor/no-json-parse-stringify-clone
     row: JSON.parse(
       JSON.stringify(row),
     ) as ContentScheduleEffectsPayload["row"],

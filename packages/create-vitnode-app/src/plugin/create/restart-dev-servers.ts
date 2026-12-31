@@ -119,22 +119,22 @@ export const restartDevServers = async ({
       viteConfigIn,
     }),
   );
-  const restarted: DevServerTarget[] = [];
+  const restarted = await Promise.all(
+    targets.map(async target => {
+      const results = await Promise.allSettled(
+        target.files.map(async file => {
+          await utimes(file, now, now);
+        }),
+      );
 
-  for (const target of targets) {
-    const touched: string[] = [];
+      return {
+        ...target,
+        files: target.files.filter(
+          (_, index) => results[index].status === "fulfilled",
+        ),
+      };
+    }),
+  );
 
-    for (const file of target.files) {
-      try {
-        await utimes(file, now, now);
-        touched.push(file);
-      } catch {
-        continue;
-      }
-    }
-
-    if (touched.length > 0) restarted.push({ ...target, files: touched });
-  }
-
-  return restarted;
+  return restarted.filter(({ files }) => files.length > 0);
 };

@@ -46,6 +46,7 @@ export const UserProfileFieldsForm = ({
   // `data` can be read again while the form is open. The form starts from these
   // answers and changes are measured from them, so an answer the member gave
   // meanwhile isn't sent back as it was.
+  // react-doctor-disable-next-line react-doctor/no-derived-useState
   const [openedFields] = React.useState(data.fields);
   const openedById = new Map(openedFields.map(item => [item.id, item]));
   const fields = data.fields.map(field => ({

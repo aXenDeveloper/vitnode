@@ -285,33 +285,14 @@ const ProfileFields = ({ children }: { children: React.ReactNode }) => {
   );
 };
 
-const ProfileFormInner = ({
-  avatar,
-  canEdit,
-  custom,
-  draft,
-  fields,
-  onDone,
-  onStale,
-  onTimeZoneUpdate,
-  onUpdate,
-  user,
-}: ProfileFormProps & {
-  custom: MyProfileFields;
-  draft: Record<string, unknown>;
-  onDone: () => void;
-  onStale: (values: Record<string, unknown>) => Promise<void>;
-}) => {
+/** The zones to pick from, with the member's own even if this browser lacks it. */
+const useTimeZoneChoices = (current: SettingsOverviewUser["timeZone"]) => {
   const t = useTranslations("core.auth.settings.overview");
-  const tFields = useTranslations("core.profile_fields");
-  const tError = useTranslations("core.global.errors");
-  const headingId = React.useId();
   const zones = React.useMemo(() => {
     const options = supportedTimeZones();
-    if (user.timeZone && !options.includes(user.timeZone))
-      options.push(user.timeZone);
+    if (current && !options.includes(current)) options.push(current);
     return ["auto", ...options];
-  }, [user.timeZone]);
+  }, [current]);
   const zoneLabels = React.useMemo(
     () =>
       zones.map(zone => ({
@@ -325,33 +306,25 @@ const ProfileFormInner = ({
     () => (hydrated ? deviceTimeZone() : null),
     [hydrated],
   );
-  const initialTimeZone = user.timeZone ?? "auto";
-  const textFields = canEdit
-    ? PERSONAL_INFORMATION_TEXT_FIELDS.filter(field => fields[field])
-    : [];
-  const hasRealName = canEdit && fields.showRealName;
-  const textFieldSet = new Set(textFields);
-  const customFields = custom.fields;
-  const names = custom.builtIn.filter(field => textFieldSet.has(field.key));
-  const nameKeySet = new Set<string>(names.map(field => field.key));
-  const personalFields = textFields.filter(key => !nameKeySet.has(key));
-  // Name controls share the visual order, but never enter the custom answer payload.
-  const orderedFields = [...customFields, ...names].sort(
-    (a, b) => a.position - b.position || a.id - b.id,
-  );
-  const editableCustom = customFields.filter(
-    field => field.access === "editable",
-  );
-  const canAnswerNo = editableCustom.some(
-    field => field.missing && field.type === "checkbox",
-  );
-  const missingCount = customFields.filter(field => field.missing).length;
-  const maxLengthOf = (fieldId: number) => {
-    const field = customFields.find(item => item.id === fieldId);
 
-    return field ? profileFieldMaxLength(field) : 0;
-  };
-  const formSchema = z.object({
+  return { device, zoneLabels, zones };
+};
+
+const useProfileFormSchema = ({
+  customFields,
+  initialTimeZone,
+  user,
+  zones,
+}: {
+  customFields: MyProfileFields["fields"];
+  initialTimeZone: string;
+  user: SettingsOverviewUser;
+  zones: string[];
+}) => {
+  const tFields = useTranslations("core.profile_fields");
+  const tError = useTranslations("core.global.errors");
+
+  return z.object({
     firstName: z
       .string()
       .max(USER_FIRST_NAME_MAX_LENGTH)
@@ -380,6 +353,86 @@ const ProfileFormInner = ({
       message: (code, max) => tFields(`errors.${code}`, { max }),
     }),
     ...profileFieldConfirmShape(customFields),
+  });
+};
+
+/** The built-in details, for a member who may not change them. */
+const ReadonlyPersonalFacts = ({
+  fields,
+  user,
+}: Pick<ProfileFormProps, "fields" | "user">) => {
+  const t = useTranslations("core.auth.settings.overview");
+
+  return (
+    <ul className="divide-y">
+      {PERSONAL_INFORMATION_TEXT_FIELDS.filter(field => fields[field]).map(
+        field => (
+          <OverviewFact key={field} label={t(field)} value={user[field]} />
+        ),
+      )}
+      {fields.showRealName && (
+        <OverviewFact
+          label={t("realName")}
+          value={user.showRealName ? t("realNameShown") : t("realNameHidden")}
+        />
+      )}
+    </ul>
+  );
+};
+
+const ProfileFormInner = ({
+  avatar,
+  canEdit,
+  custom,
+  draft,
+  fields,
+  onDone,
+  onStale,
+  onTimeZoneUpdate,
+  onUpdate,
+  user,
+}: ProfileFormProps & {
+  custom: MyProfileFields;
+  draft: Record<string, unknown>;
+  onDone: () => void;
+  onStale: (values: Record<string, unknown>) => Promise<void>;
+}) => {
+  const t = useTranslations("core.auth.settings.overview");
+  const tFields = useTranslations("core.profile_fields");
+  const tError = useTranslations("core.global.errors");
+  const headingId = React.useId();
+  const { device, zoneLabels, zones } = useTimeZoneChoices(user.timeZone);
+  const initialTimeZone = user.timeZone ?? "auto";
+  const textFields = canEdit
+    ? PERSONAL_INFORMATION_TEXT_FIELDS.filter(field => fields[field])
+    : [];
+  const hasRealName = canEdit && fields.showRealName;
+  const textFieldSet = new Set(textFields);
+  const customFields = custom.fields;
+  const names = custom.builtIn.filter(field => textFieldSet.has(field.key));
+  const nameKeySet = new Set<string>(names.map(field => field.key));
+  const personalFields = textFields.filter(key => !nameKeySet.has(key));
+  // Name controls share the visual order, but never enter the custom answer payload.
+  const orderedFields = [...customFields, ...names].sort(
+    (a, b) => a.position - b.position || a.id - b.id,
+  );
+  const editableCustom = customFields.filter(
+    field => field.access === "editable",
+  );
+  const canAnswerNo = editableCustom.some(
+    field => field.missing && field.type === "checkbox",
+  );
+  const missingCount = customFields.filter(field => field.missing).length;
+  const maxLengthOf = (fieldId: number) => {
+    const field = customFields.find(item => item.id === fieldId);
+
+    return field ? profileFieldMaxLength(field) : 0;
+  };
+  const formSchema = useProfileFormSchema({
+    customFields,
+    initialTimeZone,
+    user,
+    zones,
   });
 
   const onSubmit: AutoFormOnSubmit<typeof formSchema> = async (
@@ -549,27 +602,7 @@ const ProfileFormInner = ({
               ))}
               {rendered.showRealName}
               {!canEdit && (
-                <ul className="divide-y">
-                  {PERSONAL_INFORMATION_TEXT_FIELDS.filter(
-                    field => fields[field],
-                  ).map(field => (
-                    <OverviewFact
-                      key={field}
-                      label={t(field)}
-                      value={user[field]}
-                    />
-                  ))}
-                  {fields.showRealName && (
-                    <OverviewFact
-                      label={t("realName")}
-                      value={
-                        user.showRealName
-                          ? t("realNameShown")
-                          : t("realNameHidden")
-                      }
-                    />
-                  )}
-                </ul>
+                <ReadonlyPersonalFacts fields={fields} user={user} />
               )}
             </SettingsGroup>
             <SettingsGroup

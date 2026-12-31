@@ -200,8 +200,9 @@ const resolveContentAudit = (
   }
 
   const excludeFields = [...(audit?.excludeFields ?? [])];
+  const known = new Set(fieldNames);
   for (const field of excludeFields) {
-    if (!fieldNames.includes(field)) {
+    if (!known.has(field)) {
       throw new ContentEngineError(
         `audit.excludeFields references unknown field "${field}".`,
         { contentTypeId: id },
