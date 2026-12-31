@@ -57,3 +57,33 @@ export const newsroom_stories = storyContent.table;
 Use a stable action key. The server checks the current action registry and the optional condition when a timer fires. A missing action or false condition consumes the occurrence. Throwing rolls the transaction back for another attempt. Keep remote calls in a separate idempotent task. Do not send private content to someone who has lost access.
 
 **Last evaluation** tells you that the worker evaluated a timer. It includes skipped actions. Inspect the queue for failed attempts and schedule history for completed automatic withdrawals.
+
+## Trigger a task on a revision
+
+Use `revisionTriggers` for plugin work that must be queued in the same transaction as the change. It only requires `editorial`. Unlike a timer, this binding applies to every shared record of the type and needs no AdminCP rule.
+
+```ts title="plugins/newsroom/src/database/stories.ts"
+import {
+  createContentModel,
+  onContentRevision,
+} from "@vitnode/api/content/server"
+import { storyContentType } from "@/content/story"
+import { remindEditorTask } from "@/api/tasks/remind-editor.task"
+
+export const storyContent = createContentModel(storyContentType, {
+  revisionTriggers: [
+    onContentRevision({
+      on: ["publish", "update"],
+      task: remindEditorTask,
+      when: event =>
+        event.operation === "publish" || event.changedFields.includes("title"),
+      payload: event => ({ storyId: Number(event.itemId) }),
+    }),
+  ],
+})
+export const newsroom_stories = storyContent.table
+```
+
+This example assumes serial IDs. Keep string IDs intact for UUID and bigint types. Register the task in the owning plugin's top-level module. A missing task, incorrect plugin or rejected payload rolls the write back. Recheck visibility and recipient permissions in the worker. Use `revisionId` for idempotent delivery if your task sends external messages.
+
+Test it by publishing a story, then editing its shared title. Both writes should enqueue a task. A body-only edit, translation-only update and historical import should enqueue none. Avoid a task that rewrites the same field on each invocation.

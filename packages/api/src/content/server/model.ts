@@ -13,6 +13,7 @@ import type { ContentDeliveryService } from "./delivery-service";
 import type { ContentEditorialService } from "./editorial-service";
 import type { ContentLocalizedService } from "./localized-service";
 import type { ContentPublicService } from "./public-service";
+import type { RevisionTrigger } from "./revision-trigger";
 import type { ContentService } from "./service";
 import type { ContentTranslationEditorialService } from "./translation-editorial-service";
 import type { ContentTranslationModel } from "./translation-model";
@@ -203,10 +204,15 @@ export const createContentModel = <
   options: {
     /** Registered server-side actions, available only with editorial.automations. */
     automationActions?: Record<string, ContentAutomationAction>;
+    /** Queue work transactionally on shared revisions of an editorial type. */
+    revisionTriggers?: readonly RevisionTrigger[];
     moderationScope?: ContentModerationScope<ContentColumnName<TDefinition>>;
     references?: ContentReferences<TDefinition["fields"]>;
   } = {},
 ): ContentModel<TDefinition> => {
+  if (options.revisionTriggers?.length && !definition.editorial.enabled) {
+    throw new Error("Revision triggers require editorial content.");
+  }
   for (const action of Object.keys(options.automationActions ?? {})) {
     if (
       !definition.editorial.automations ||
@@ -364,6 +370,7 @@ export const createContentModel = <
       ? (c: Context, { pluginId }: { pluginId: string }) =>
           createContentEditorialService({
             ...writesFor(c),
+            revisionTriggers: options.revisionTriggers,
             c,
             // Publishes the record's languages in its own transaction, through
             // the editorial layer that gives each a revision and an address.
