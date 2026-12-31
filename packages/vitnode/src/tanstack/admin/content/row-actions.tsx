@@ -571,24 +571,37 @@ const DeleteRowPanel = ({
   Pick<ContentRowActionsProps, "entry" | "row" | "singular">) => {
   const { definition, pluginId } = entry;
   const tDelete = useTranslations("core.content.delete");
+  const [linked, setLinked] = React.useState(false);
   const queryClient = useQueryClient();
   const showError = useMutationToast();
   const target = contentApiTarget(definition, pluginId);
 
   return (
     <ConfirmActionAlertDialog
-      description={tDelete("desc", contentNounArgs(singular))}
+      description={
+        linked ? (
+          <span role="alert">{tDelete("linked")}</span>
+        ) : (
+          tDelete("desc", contentNounArgs(singular))
+        )
+      }
       finalFocus={finalFocus}
       icon={<TrashIcon aria-hidden weight="duotone" />}
       onOpenChange={onOpenChange}
       onSubmit={async ({ onClose }) => {
         const result = await deleteContentRow(queryClient, {
+          warnIfLinked: !linked,
           contentTypeId: definition.id,
           editorial: definition.editorial.enabled,
           id: row.id,
           target,
           version: definition.editorial.enabled ? versionOf(row) : undefined,
         });
+
+        if (result.status === 412) {
+          setLinked(true);
+          return;
+        }
 
         if (result.error !== undefined) {
           if (result.conflict?.code === "CONTENT_VERSION_CONFLICT") {
@@ -610,7 +623,11 @@ const DeleteRowPanel = ({
         onClose();
       }}
       open={open}
-      textSubmit={tDelete("confirm", contentNounArgs(singular))}
+      textSubmit={
+        linked
+          ? tDelete("anyway")
+          : tDelete("confirm", contentNounArgs(singular))
+      }
       title={tDelete("title", { title })}
     />
   );

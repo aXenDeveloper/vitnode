@@ -64,6 +64,10 @@ export const storyLinks = async (
 
 Keep these responses private to the visitor. The source and every linked record must pass the public service. The engine rejects raw reference leaves in `publicApi.fields`. A hidden topic or missing plugin leaves no placeholder. To show a reverse preview, use `links.backlinks(topic, storyContent.definition.id, "related")`. It considers up to 500 incoming rows, then omits inaccessible ones. Do not treat this as an exhaustive deletion check.
 
+## Check before deleting
+
+When you delete one row in the AdminCP, the first confirmation checks incoming references from content types you can view. If it finds one, the item stays in place. Cancel to review the links or choose **Delete anyway** to remove the item. Missing targets disappear from public previews. Bulk deletes and clients that omit the optional `warnIfLinked=1` query parameter skip this advisory check.
+
 ## Filter and page a small set
 
 `links.expand(references)` accepts up to 500 keys across 16 types and returns visible cards in the input order. For an existing relation, map each id to its type and string key first. Queries support nested `and`, `or`, `in` and inclusive numeric `between` conditions, with at most four levels and 32 clauses. Only include fields already authorized for this reader.

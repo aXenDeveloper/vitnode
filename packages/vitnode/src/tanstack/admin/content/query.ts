@@ -317,9 +317,11 @@ export const deleteContentRow = async (
     id,
     target,
     version,
+    warnIfLinked,
   }: ContentRowWriteArgs & {
     editorial: boolean;
     version?: number;
+    warnIfLinked?: boolean;
   },
 ): Promise<ContentRowMutationResult> => {
   const result = await deleteContentInBrowser({
@@ -327,6 +329,7 @@ export const deleteContentRow = async (
     id,
     target,
     version,
+    warnIfLinked,
   });
 
   if (result.error === undefined) {
