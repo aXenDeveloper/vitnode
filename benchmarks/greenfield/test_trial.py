@@ -58,3 +58,21 @@ class Contract(unittest.TestCase):
             parse_sources(block + block, True)
         with self.assertRaises(ValueError):
             parse_sources(block[:-5], True)
+
+
+class ReplayInputs(unittest.TestCase):
+    def test_public_and_private_modules_cannot_replace_the_host(self):
+        import json
+        from replay import unpack
+        compact = dict.fromkeys(["fields.js", "rules.js", "view.jsx"], "source")
+        self.assertEqual(unpack(json.dumps(compact), "vit", True, True), compact)
+        for key in ["schema.sql", "../host.js", "api.js", "host.js"]:
+            with self.assertRaises(ValueError):
+                unpack(json.dumps({**compact, key: "code"}), "vit", True, True)
+        with self.assertRaises(ValueError):
+            unpack(json.dumps(compact), "next", True, True)
+        for stack in STACKS:
+            regular = dict.fromkeys(paths(stack) + ["contract.js"], "source")
+            self.assertEqual(unpack(json.dumps(regular), stack, True), regular)
+            with self.assertRaises(ValueError):
+                unpack(json.dumps(regular), stack)

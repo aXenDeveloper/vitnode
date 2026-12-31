@@ -127,14 +127,14 @@ export function recordOperations<
       if (!name) return false;
       const insert = Object.hasOwn(create, name) ? create[name] : undefined;
       if (insert) {
-        if (id !== undefined || insert[0](user) !== true) return false;
+        if (id !== undefined || !Object.is(insert[0](user), true)) return false;
         const state = insert[1](user, fields as Fields<A[string]>);
         if (!state) return false;
 
         const inserted = await execute(
           db,
           sql`
-          insert into ${table} (value, token) values (${JSON.stringify(state)}::jsonb, ${key(state)})
+          insert into ${table} (value, token) values (${JSON.stringify(state)}::text::jsonb, ${key(state)})
           on conflict (token) do nothing returning id`,
         );
 
@@ -149,8 +149,9 @@ export function recordOperations<
       if (!row) return false;
       const { value, version } = stored.parse(row);
       const state = value as State;
-      if (!options.view(user, state) || action[0](user, state) !== true)
+      if (!options.view(user, state) || !Object.is(action[0](user, state), true))
         return false;
+      const originalKey = key(state);
       const patch = action[1](user, state, fields as Fields<A[string]>);
       if (patch === false) return false;
       const where = sql`where id = ${id} and version = ${version} returning id`;
@@ -160,11 +161,11 @@ export function recordOperations<
         );
       }
       const next = { ...state, ...patch };
-      if (options.key && key(next) !== key(state)) return false;
+      if (options.key && key(next) !== originalKey) return false;
       const updated = await execute(
         db,
         sql`
-        update ${table} set value = ${JSON.stringify(next)}::jsonb, version = version + 1
+        update ${table} set value = ${JSON.stringify(next)}::text::jsonb, version = version + 1
         ${where}`,
       );
 

@@ -3,8 +3,11 @@
 import type {
   ActionMap,
   FieldMap,
+  PublicRecord,
   RecordContract,
 } from "@vitnode/api/lib/record-contract";
+
+import type { ComponentType, ReactNode } from "react";
 
 import { createElement } from "react";
 
@@ -36,7 +39,8 @@ export function useRecords<F extends FieldMap, A extends ActionMap>(
     const entries = Object.entries(contract.actions[name] ?? {});
     const onSubmit = submit(fields => {
       const pairs = entries.map(([field, kind]) => {
-        const value = String(fields.get(field) ?? "");
+        const raw = fields.get(field);
+        const value = typeof raw === "string" ? raw : "";
         if (kind === "flag") return [field, fields.has(field)];
         if (kind === "int" || kind === "count") return [field, Number(value)];
         if (kind === "instant") {
@@ -60,7 +64,7 @@ export function useRecords<F extends FieldMap, A extends ActionMap>(
 
     return createElement(
       "form",
-      { method: "post", onSubmit },
+      { key: name, method: "post", onSubmit },
       ...entries.map(([field, kind]) =>
         createElement(
           "label",
@@ -78,5 +82,34 @@ export function useRecords<F extends FieldMap, A extends ActionMap>(
     );
   };
 
-  return { action, failed, rows: data?.rows, write };
+  const controls = (row?: Target) =>
+    (row ? row.allowed : data?.allowed)?.map(name => action(name, row));
+
+  return { action, controls, failed, rows: data?.rows, write };
+}
+
+type ViewProps<F extends FieldMap, A extends ActionMap> = Omit<
+  ReturnType<typeof useRecords<F, A>>,
+  "rows"
+> & {
+  error: ReactNode;
+  rows: PublicRecord<F>[];
+};
+
+/** Mount a developer-provided component only once its initial data is ready. */
+export function recordView<F extends FieldMap, A extends ActionMap>(
+  url: string,
+  contract: RecordContract<F, A>,
+  View: ComponentType<ViewProps<F, A>>,
+) {
+  return function RecordView() {
+    const resource = useRecords(url, contract);
+    const error = resource.failed
+      ? createElement("p", { role: "alert" }, "Request failed")
+      : null;
+
+    return resource.rows
+      ? createElement(View, { ...resource, error, rows: resource.rows })
+      : error;
+  };
 }

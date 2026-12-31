@@ -4,6 +4,7 @@ import { stripTypeScriptTypes } from "node:module";
 // Install the exact modules under review without importing app code on the runner.
 for (const [pkg, path] of [
   ["api", "lib/record-contract"],
+  ["api", "lib/record-bindings"],
   ["api", "lib/record-store"],
   ["core", "hooks/use-records"],
 ]) {

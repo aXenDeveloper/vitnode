@@ -3,6 +3,7 @@ import type { SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it, vi } from "vitest";
 
+import { recordBindings } from "./record-bindings";
 import { recordContract } from "./record-contract";
 import { bindRecords } from "./record-store";
 
@@ -11,7 +12,7 @@ const contract = recordContract(
   { Insert: { label: "text" }, Rename: { label: "text" }, Drop: {} },
 );
 
-type State = { label: string; owner: number };
+type State = Record<string, unknown> & { label: string; owner: number };
 
 const setup = (id: number) => {
   const execute = vi.fn<(query: SQL) => Promise<unknown>>();
@@ -19,20 +20,23 @@ const setup = (id: number) => {
     id ? { user: { id }, db: { execute } } : null,
   );
   const own = (u: { id: number }, r: State) => u.id === r.owner;
-  const app = records<State, { label: "text" }, typeof contract.actions>(contract, {
-    table: "test_items",
-    view: (user, row: State) => own(user, row) && row,
-    create: {
-      Insert: [
-        user => user.id === 1,
-        (user, fields) => ({ owner: user.id, label: fields.label }),
-      ],
+  const app = records<State, { label: "text" }, typeof contract.actions>(
+    contract,
+    {
+      table: "test_items",
+      view: (user, row: State) => own(user, row) && row,
+      create: {
+        Insert: [
+          user => user.id === 1,
+          (user, fields) => ({ owner: user.id, label: fields.label }),
+        ],
+      },
+      change: {
+        Rename: [own, (user, row, fields) => ({ label: fields.label })],
+        Drop: [own, () => null],
+      },
     },
-    change: {
-      Rename: [own, (user, row, fields) => ({ label: fields.label })],
-      Drop: [own, () => null],
-    },
-  });
+  );
   const post = async (value: unknown) =>
     app.request("/", {
       body: JSON.stringify(value),
@@ -89,5 +93,24 @@ describe("record commands", () => {
     expect(() => recordContract({}, { X: {}, x: {} })).toThrow();
     expect(() => recordContract({ id: "text" }, { A: {} })).toThrow();
     expect(() => recordContract({}, {})).toThrow();
+  });
+});
+
+describe("record bindings", () => {
+  it("keeps the plugin server code out of the public modules", () => {
+    const files = recordBindings("example_items", "/api/items");
+    expect(files["schema.sql"]).toContain('"example_items"');
+    expect(files["api.js"]).toContain("./rules.js");
+    expect(files["page.jsx"]).toContain("./view.jsx");
+    expect(files["page.jsx"]).toContain('"/api/items"');
+    const client = files["contract.js"] + files["page.jsx"];
+    expect(client).not.toMatch(/rules|host|<main|<article|example_items/);
+  });
+
+  it("rejects unsafe names, absolute URLs and path traversal", () => {
+    expect(() => recordBindings('items";', "/api/items")).toThrow();
+    for (const url of ["https://host", "//host", "/../admin", "/a?b", '/"']) {
+      expect(() => recordBindings("items", url)).toThrow();
+    }
   });
 });
