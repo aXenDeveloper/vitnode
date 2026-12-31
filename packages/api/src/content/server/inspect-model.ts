@@ -52,7 +52,11 @@ export const inspectReferences = async (
   entry: RegisteredContentModel,
 ) => {
   const schema = inspectModel(entry);
-  const checked = [];
+  type CheckedLink = (typeof schema.links)[number] & {
+    missing: number;
+    scanned: number;
+  };
+  const checked: CheckedLink[] = [];
   for (const link of schema.links.slice(0, 24)) {
     const source = sql.identifier(link.source);
     const target = sql.identifier(link.target);
