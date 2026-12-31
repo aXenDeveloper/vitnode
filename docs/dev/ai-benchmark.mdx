@@ -15,6 +15,29 @@ The product benchmark starts with four Polish user requests. Each prompt appends
 | Stwórz mi klub z płatnym członkostwem i treściami dla subskrybentów. | Staff manually confirms a payment. Content stays private until activation and becomes inaccessible on cancellation. No money changes hands. |
 | Stwórz mi system rezerwacji terminów u fryzjerów. | Two customers compete for a slot. Only the holder can cancel. Another stylist can work at the same time. |
 
+### Same-model agent test of table actions
+
+Eight fresh agents inherited the same chat model and wrote 32 independent projects. Each agent fetched one brief and committed four applications. Two agents per variant worked without seeing previous submissions. All 32 passed their first Playwright replay with one million root rows each. The first series used the existing stack guides. The repeat added the same formatting and indexing instruction to all four briefs. No local model or paid API was used for this experiment.
+
+| Series | Variant | Four apps (s) | Brief | API file | All authored code | Brief + code | E2E |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Initial | Next.js | 78.20 | 903 | 1,319 | 3,942 | 4,845 | 4/4 |
+| Initial | TanStack | 74.72 | 887 | 2,132 | 4,269 | 5,156 | 4/4 |
+| Initial | VitNode write helpers | 41.10 | 1,020 | 816 | 1,349 | 2,369 | 4/4 |
+| Initial | VitNode table actions | 36.05 | 1,189 | 665 | 1,258 | 2,447 | 4/4 |
+| Repeat | Next.js | 71.80 | 930 | 1,243 | 3,487 | 4,417 | 4/4 |
+| Repeat | TanStack | 61.23 | 914 | 1,781 | 3,505 | 4,419 | 4/4 |
+| Repeat | VitNode write helpers | 34.96 | 1,047 | 812 | 1,306 | 2,353 | 4/4 |
+| Repeat | VitNode table actions | 33.02 | 1,216 | 632 | 1,167 | 2,383 | 4/4 |
+
+Across both series, the new API reduced mean VitNode writing time from 38.03 to 34.53 seconds (9.2%). API files shrank by 20.3%. Total source shrank by 8.7% within VitNode, 67.4% against Next.js and 68.8% against TanStack. The longer reference added 169 tokens, so the combined brief and source increased by 54 tokens per batch on average. Next.js also uses SQL functions in the schema file. Compare all files when comparing stacks.
+
+The clock runs from fetching the brief until the commit completes. It includes tool latency and excludes scheduling, database setup and Playwright. The numbers are two observations per variant. Both input briefs and submitted code were counted with `o200k_base`. Agent instructions, reasoning, tool messages and retries inside the agent session are unavailable. These counts cannot establish a 70% reduction in total model usage.
+
+A ninth independent agent used a [shorter reference](https://github.com/aXenDeveloper/vitnode/tree/ed05d1aa992ebc36d242f7aad6e2e29362d6fce8/outputs/compact) with the repeat instructions. Its four projects took 32.14 seconds, used 1,100 brief tokens and 1,113 code tokens, including 639 for the API, and passed all four journeys. That is 2,213 combined tokens versus 2,383 with the longer guide. The additional trial is excluded from the averages above.
+
+Replay the [initial](https://github.com/aXenDeveloper/vitnode/tree/55fbfae6de4b44ea3081d07eecaa422f0fe9e765/outputs), [repeat](https://github.com/aXenDeveloper/vitnode/tree/3242fbcb3318574b95aa57ce4a79635baa4e01f2/outputs) and short submissions with the manual `Table action benchmark` workflow. It runs the pinned code in isolation without invoking a model. Each folder includes its exact brief. The archive at `benchmarks/greenfield/table-results.json` includes the clocks, job IDs, hashes, per-file counts and database checks. See [table actions](/docs/dev/plugins/api/relational-query) for the plugin API.
+
 ### Reproduce a run
 
 1. Run [Product application checks](https://github.com/aXenDeveloper/vitnode/actions/workflows/product-checks.yml) with the `first` or `timed` collection. Each project was independently written from scratch. The checkout of those submissions is separate from the SDK and the prompts. The replay counts raw authored code with `o200k_base` and runs fresh E2E tests. It cannot reproduce the original agent's writing time.

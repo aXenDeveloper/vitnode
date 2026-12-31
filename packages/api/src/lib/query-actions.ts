@@ -184,13 +184,18 @@ function mutation<User>(
     const more = Object.keys(fixed);
     if (
       more.some(
-        key => key === "id" || key === "op" || key === parentKey || Object.hasOwn(fields, key),
+        key =>
+          key === "id" ||
+          key === "op" ||
+          key === parentKey ||
+          Object.hasOwn(fields, key),
       )
     ) {
       throw new TypeError("Conflicting server column");
     }
     const columns = [...names, ...more.map(identifier)];
-    if (!columns.length && !parentKey) throw new TypeError("Expected at least one column");
+    if (!columns.length && !parentKey)
+      throw new TypeError("Expected at least one column");
     const values = [
       ...keys.map(key => input[key]),
       ...more.map(key => fixed[key]),
@@ -281,18 +286,25 @@ function tableTools<User>(name: string) {
     returning id`;
 
   return {
-    patch(allow: Guard<User>, set: Fragment<User>, when?: Fragment<User>): Change<User> {
+    patch(
+      allow: Guard<User>,
+      set: Fragment<User>,
+      when?: Fragment<User>,
+    ): Change<User> {
       return [
         {},
         allow,
-        (user, input) => input.id ? modify(user, input.id, set, when) : false,
+        (user, input) => (input.id ? modify(user, input.id, set, when) : false),
       ];
     },
     link(table: string, key: string) {
       const child = identifier(table);
       const fk = identifier(key);
-      if (key === "id" || key === "op") throw new TypeError("Invalid relation key");
-      const source = (filter?: SQL) => sql`from ${child} as c where c.${fk} = p.id
+      if (key === "id" || key === "op")
+        throw new TypeError("Invalid relation key");
+      const source = (
+        filter?: SQL,
+      ) => sql`from ${child} as c where c.${fk} = p.id
         ${filter === undefined ? sql.empty() : sql`and (${statement(filter)})`}`;
 
       return {
@@ -332,9 +344,10 @@ function tableTools<User>(name: string) {
           return [
             {},
             allow,
-            (user, input) => input.id
-              ? sql`delete from ${child} where ${fk} = ${input.id} and (${statement(when(user))}) returning ${fk}`
-              : false,
+            (user, input) =>
+              input.id
+                ? sql`delete from ${child} where ${fk} = ${input.id} and (${statement(when(user))}) returning ${fk}`
+                : false,
           ];
         },
         updateFirst(
@@ -348,14 +361,15 @@ function tableTools<User>(name: string) {
           return [
             {},
             allow,
-            (user, input) => input.id
-              ? sql`update ${child} set ${statement(set(user))}
+            (user, input) =>
+              input.id
+                ? sql`update ${child} set ${statement(set(user))}
                   where (tableoid, ctid) in (
                     select tableoid, ctid from ${child}
                     where ${fk} = ${input.id} and (${statement(when(user))})
                     order by ${order} limit 1 for update
                   ) returning ${fk}`
-              : false,
+                : false,
           ];
         },
       };
@@ -368,15 +382,20 @@ interface TableOptions<User> {
   join?: Fragment<User>;
   where?: Fragment<User>;
   limit?: number;
-  create?: Record<string, readonly [
-    fields: ActionMap[string],
-    allow: (user: User) => boolean,
-    extra?: Extra<User>,
-  ]>;
+  create?: Record<
+    string,
+    readonly [
+      fields: ActionMap[string],
+      allow: (user: User) => boolean,
+      extra?: Extra<User>,
+    ]
+  >;
   change?: QueryActions<User>["change"];
 }
 
-type DefineTable<User> = (tools: ReturnType<typeof tableTools<User>>) => TableOptions<User>;
+type DefineTable<User> = (
+  tools: ReturnType<typeof tableTools<User>>,
+) => TableOptions<User>;
 
 /** Project public columns and bind commands to the same parent table. */
 export function tableActions<User>(
@@ -384,7 +403,14 @@ export function tableActions<User>(
   define: DefineTable<User>,
 ): QueryActions<User> {
   const table = identifier(name);
-  const { select, join, where, limit = 20, create = {}, change } = define(tableTools<User>(name));
+  const {
+    select,
+    join,
+    where,
+    limit = 20,
+    create = {},
+    change,
+  } = define(tableTools<User>(name));
   const size = bound(limit);
 
   return {
@@ -393,7 +419,10 @@ export function tableActions<User>(
       ${where ? sql`where (${statement(where(user))})` : sql.empty()}
       order by p.id desc limit ${size}`,
     create: Object.fromEntries(
-      Object.entries(create).map(([key, args]) => [key, insert<User>(name, ...args)]),
+      Object.entries(create).map(([key, args]) => [
+        key,
+        insert<User>(name, ...args),
+      ]),
     ),
     change,
   };

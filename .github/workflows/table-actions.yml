@@ -1,46 +1,29 @@
 name: Table action benchmark
 on:
-  pull_request:
-    types: [synchronize]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  format:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      - run: |
-          bunx oxfmt packages/api/src/lib/query-actions{,.test}.ts
-          python - <<'PY'
-          from pathlib import Path
-          import json
-          for p in Path("packages/api/src/lib").glob("query-actions*.ts"):
-              print("FORMATTED="+json.dumps([str(p),p.read_text()]))
-          PY
-      - run: |
-          cd packages/api
-          bunx vitest run --project unit src/lib/query-actions.test.ts
   replay:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        batch: [short]
-        stack: [compact]
+        batch: [initial, repeat]
+        stack: [compact, lean, tan, next]
+        include:
+          - batch: short
+            stack: compact
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - uses: actions/checkout@v6
         with:
-          ref: ed05d1aa992ebc36d242f7aad6e2e29362d6fce8
+          ref: ${{ matrix.batch == 'short' && 'ed05d1aa992ebc36d242f7aad6e2e29362d6fce8' || matrix.batch == 'initial' && '55fbfae6de4b44ea3081d07eecaa422f0fe9e765' || '3242fbcb3318574b95aa57ce4a79635baa4e01f2' }}
           path: experiments
           sparse-checkout: outputs
           persist-credentials: false

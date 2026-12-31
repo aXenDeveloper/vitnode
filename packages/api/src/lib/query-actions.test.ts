@@ -215,9 +215,12 @@ describe("SQL action helpers", () => {
   });
 });
 
-type Actor = { id: string; staff: boolean };
+interface Actor {
+  id: string;
+  staff: boolean;
+}
 const actor = { id: "7", staff: false };
-const compile = (query: SQL | false) => {
+const compile = (query: SQL | false | undefined) => {
   if (!query) throw new Error("Missing statement");
 
   return new PgDialect().sqlToQuery(query);
@@ -233,18 +236,37 @@ describe("table actions", () => {
       where: user => sql`owner = ${user.id}`,
       create: { Add: [{ title: "text" }, u => u.staff] },
       change: {
-        Note: notes.append({ label: "text" }, () => true, u => ({ owner:u.id })),
-        Link: notes.append({}, () => true, undefined, [() => sql`n=n-1`, () => sql`n>0`]),
-        Hide: patch(u => u.staff, () => sql`hidden=true`, () => sql`not hidden`),
-        Clear: notes.remove(() => true, u => sql`owner=${u.id} or shared`),
-        Pin: notes.updateFirst(u => u.staff, "id", () => sql`pinned=true`, () => sql`not pinned`),
+        Note: notes.append(
+          { label: "text" },
+          () => true,
+          u => ({ owner: u.id }),
+        ),
+        Link: notes.append({}, () => true, undefined, [
+          () => sql`n=n-1`,
+          () => sql`n>0`,
+        ]),
+        Hide: patch(
+          u => u.staff,
+          () => sql`hidden=true`,
+          () => sql`not hidden`,
+        ),
+        Clear: notes.remove(
+          () => true,
+          u => sql`owner=${u.id} or shared`,
+        ),
+        Pin: notes.updateFirst(
+          u => u.staff,
+          "id",
+          () => sql`pinned=true`,
+          () => sql`not pinned`,
+        ),
       },
     };
   });
 
   it("binds correlated aggregates, owner visibility and list bounds", () => {
     const query = compile(options.list(actor));
-    expect(query.params).toEqual(["7",5,"7",20]);
+    expect(query.params).toEqual(["7", 5, "7", 20]);
     expect(query.sql).toContain('c."item_id" = p.id');
     expect(query.sql).toContain("order by c.id desc");
     expect(query.sql).toContain("exists(select 1");
@@ -252,44 +274,65 @@ describe("table actions", () => {
   });
 
   it("locks the parent or conditionally updates it before inserting the child", () => {
-    const note = compile(options.change!.Note[2](actor, {op:"note",id:12,label:"text"}));
-    expect(note.params).toEqual([12,"text","7"]);
+    const note = compile(
+      options.change?.Note[2](actor, { op: "note", id: 12, label: "text" }),
+    );
+    expect(note.params).toEqual([12, "text", "7"]);
     expect(note.sql).toContain("for update");
-    expect(note.sql).toContain('insert into "notes" ("item_id", "label", "owner")');
-    const link = compile(options.change!.Link[2](actor,{op:"link",id:9}));
+    expect(note.sql).toContain(
+      'insert into "notes" ("item_id", "label", "owner")',
+    );
+    const link = compile(options.change?.Link[2](actor, { op: "link", id: 9 }));
     expect(link.sql).toContain('update "items" set n=n-1');
     expect(link.sql).toContain("and (n>0)");
-    expect(link.sql).toContain('insert into "notes" ("item_id") select id from target_parent');
+    expect(link.sql).toContain(
+      'insert into "notes" ("item_id") select id from target_parent',
+    );
   });
 
   it("scopes writes to the selected parent and locks a single child", () => {
-    const data = {op:"clear",id:3};
-    const clear = compile(options.change!.Clear[2](actor,data));
-    expect(clear.sql).toContain('where "item_id" = $1 and (owner=$2 or shared)');
-    expect(clear.params).toEqual([3,"7"]);
-    const pin = compile(options.change!.Pin[2](actor,data));
+    const data = { op: "clear", id: 3 };
+    const clear = compile(options.change?.Clear[2](actor, data));
+    expect(clear.sql).toContain(
+      'where "item_id" = $1 and (owner=$2 or shared)',
+    );
+    expect(clear.params).toEqual([3, "7"]);
+    const pin = compile(options.change?.Pin[2](actor, data));
     expect(pin.sql).toContain('order by "id" limit 1 for update');
-    const hide = compile(options.change!.Hide[2](actor,data));
+    const hide = compile(options.change?.Hide[2](actor, data));
     expect(hide.sql).toContain("where id = $1 and (not hidden)");
-    expect(options.change!.Hide[2](actor,{op:"hide"})).toBe(false);
+    expect(options.change?.Hide[2](actor, { op: "hide" })).toBe(false);
   });
 
   it("rejects forged parent keys, unsafe names and unbounded limits", () => {
     const select = () => sql`title`;
-    expect(() => tableActions("items", () => ({select,limit:101}))).toThrow();
-    expect(() => tableActions("items", ({link}) => {
-      link("notes","item_id").append({item_id:"int"},()=>true);
+    expect(() =>
+      tableActions("items", () => ({ select, limit: 101 })),
+    ).toThrow();
+    expect(() =>
+      tableActions("items", ({ link }) => {
+        link("notes", "item_id").append({ item_id: "int" }, () => true);
 
-      return {select};
-    })).toThrow();
-    expect(() => tableActions("items", ({link}) => {
-      link("notes","item_id").latest("foo;drop",1);
+        return { select };
+      }),
+    ).toThrow();
+    expect(() =>
+      tableActions("items", ({ link }) => {
+        link("notes", "item_id").latest("foo;drop", 1);
 
-      return {select};
-    })).toThrow();
-    const forged = tableActions("items", ({link}) => ({
-      select, change: { Add: link("notes","item_id").append({},()=>true,()=>({item_id:8})) },
+        return { select };
+      }),
+    ).toThrow();
+    const forged = tableActions("items", ({ link }) => ({
+      select,
+      change: {
+        Add: link("notes", "item_id").append(
+          {},
+          () => true,
+          () => ({ item_id: 8 }),
+        ),
+      },
     }));
-    expect(() => forged.change!.Add[2]({}, {op:"add",id:3})).toThrow();
+    expect(() => forged.change?.Add[2]({}, { op: "add", id: 3 })).toThrow();
   });
 });

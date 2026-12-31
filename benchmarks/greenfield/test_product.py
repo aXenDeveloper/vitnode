@@ -73,3 +73,38 @@ class ProductBenchmark(unittest.TestCase):
             for field in ("input","output","total","model_ms"):
                 self.assertEqual(sum(r["usage"][field] for r in runs),report["totals"][stack][field])
 
+    def test_table_action_replays(self):
+        import json
+        from pathlib import Path
+        report = json.loads(Path(__file__).with_name("table-results.json").read_text())
+        self.assertEqual(set(report["batches"]), {"initial","repeat","short"})
+        seen = set()
+        for batch, stacks in report["batches"].items():
+            expected = {"compact"} if batch=="short" else {"next","tan","lean","compact"}
+            self.assertEqual(set(stacks), expected)
+            for key, group in stacks.items():
+                self.assertEqual(group["elapsed_ms"], group["finish"] - group["start"])
+                self.assertGreater(group["elapsed_ms"], 0)
+                self.assertGreater(group["brief"], 0)
+                self.assertEqual(len(group["rows"]), len(TASKS))
+                self.assertEqual({row["task"] for row in group["rows"]}, set(TASKS))
+                total = backend = 0
+                for row in group["rows"]:
+                    self.assertEqual(row["stack"], key)
+                    self.assertEqual(row["mode"],"independent")
+                    self.assertNotIn("usage",row)
+                    self.assertRegex(row["sha256"],r"^[a-f0-9]{64}$")
+                    seen.add(row["job"])
+                    if row["passed"]:
+                        self.assertEqual(row["verified_rows"],1000000)
+                        self.assertEqual(row["http"]["requests"],12)
+                    else:
+                        self.assertTrue(row["checkpoint"])
+                    counts = row["source_tokens"]
+                    self.assertEqual(set(counts), set(files("lean" if key=="compact" else key)))
+                    self.assertGreater(min(counts.values()),0)
+                    total += sum(counts.values())
+                    backend += counts["app/api/bench/route.js" if key=="next" else "api.js"]
+                self.assertEqual(total,group["total"])
+                self.assertEqual(backend,group["api"])
+        self.assertEqual(len(seen),9)
