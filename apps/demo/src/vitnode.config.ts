@@ -26,14 +26,22 @@ export const vitNodeConfig = buildConfig({
         label: 'VitNode',
       },
     ],
-    contributions: [{
-      id: 'coffee.ratio',
-      action: ({ editor }) => createElement('button', {
-        type: 'button',
-        className: 'rounded px-2 py-1 text-sm hover:text-foreground',
-        onClick: () => editor.chain().focus().insertContent('18 g / 300 ml').run(),
-      }, '18 g / 300 ml'),
-    }],
+    contributions: [
+      {
+        id: 'coffee.ratio',
+        action: ({ editor }) =>
+          createElement(
+            'button',
+            {
+              type: 'button',
+              className: 'rounded px-2 py-1 text-sm hover:text-foreground',
+              onClick: () =>
+                editor.chain().focus().insertContent('18 g / 300 ml').run(),
+            },
+            '18 g / 300 ml',
+          ),
+      },
+    ],
     // Off until the key is set. The browser calls GIPHY itself, so it's public.
     giphy: { apiKey: import.meta.env?.VITE_GIPHY_API_KEY },
   },

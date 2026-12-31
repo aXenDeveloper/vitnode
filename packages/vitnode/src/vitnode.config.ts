@@ -7,7 +7,6 @@ import type {
 import type { VitNodeMetadata } from "@vitnode/api/lib/metadata";
 import type { PageCacheConfig } from "@vitnode/api/page-cache/config";
 
-import { collectEditorContributions } from "./lib/editor-contributions";
 import type { VitNodeEditorConfig } from "./components/editor-provider";
 import type { VitNodeLogo } from "./components/logo-context";
 import type { ThemeProviderProps } from "./components/theme-provider";
@@ -18,6 +17,7 @@ import type { VitNodeSeoConfig } from "./tanstack/seo/types";
 import type { VitNodeWebAppConfig } from "./tanstack/site-settings/web-app";
 import type { DocumentSecurity } from "./tanstack/start/document-headers";
 
+import { collectEditorContributions } from "./lib/editor-contributions";
 import { assertNavigationConfig } from "./lib/navigation";
 
 export type {
@@ -163,10 +163,15 @@ export function buildConfig<const AppLocales extends LocaleConfig[]>(
 ): VitNodeConfig<AppLocales> {
   assertNavigationConfig(args.navigation);
 
-  const contributions = collectEditorContributions(args.plugins, args.editor?.contributions);
+  const contributions = collectEditorContributions(
+    args.plugins,
+    args.editor?.contributions,
+  );
   const config = {
     ...args,
-    ...(contributions.length ? { editor: { ...args.editor, contributions } } : {}),
+    ...(contributions.length
+      ? { editor: { ...args.editor, contributions } }
+      : {}),
     i18n: {
       ...args.i18n,
       localePrefix: args.i18n.localePrefix ?? "as-needed",

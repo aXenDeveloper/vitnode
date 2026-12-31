@@ -361,10 +361,24 @@ export const RichTextContent = ({
         0,
         {
           marks: contributions?.length
-            ? { ...Object.fromEntries(contributions.flatMap(item => Object.entries(item.marks ?? {}))), ...marks }
+            ? {
+                ...Object.fromEntries(
+                  contributions.flatMap(item =>
+                    Object.entries(item.marks ?? {}),
+                  ),
+                ),
+                ...marks,
+              }
             : marks,
           nodes: contributions?.length
-            ? { ...Object.fromEntries(contributions.flatMap(item => Object.entries(item.nodes ?? {}))), ...nodes }
+            ? {
+                ...Object.fromEntries(
+                  contributions.flatMap(item =>
+                    Object.entries(item.nodes ?? {}),
+                  ),
+                ),
+                ...nodes,
+              }
             : nodes,
           plainCode: isCodeTooLongToStyle(codesOf(content)),
           zoomImages,
