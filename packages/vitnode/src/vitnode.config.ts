@@ -17,8 +17,8 @@ import type { VitNodeSeoConfig } from "./tanstack/seo/types";
 import type { VitNodeWebAppConfig } from "./tanstack/site-settings/web-app";
 import type { DocumentSecurity } from "./tanstack/start/document-headers";
 
-import { buildContentExtensions } from "./tanstack/content/extension-registry";
 import { assertNavigationConfig } from "./lib/navigation";
+import { buildContentExtensions } from "./tanstack/content/extension-registry";
 
 export type {
   LocaleConfig,

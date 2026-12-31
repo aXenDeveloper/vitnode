@@ -12,7 +12,11 @@ export const articleTools = defineContentExtension({
   id: "print",
   targets: ["blog.post"],
   slots: {
-    afterContent: () => <button type="button" onClick={() => window.print()}>Print</button>,
+    afterContent: () => (
+      <button type="button" onClick={() => window.print()}>
+        Print
+      </button>
+    ),
   },
 });
 ```

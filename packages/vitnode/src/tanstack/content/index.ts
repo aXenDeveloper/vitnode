@@ -60,6 +60,15 @@ export {
   useContentViewCounts,
 } from "./views";
 
-export { buildContentExtensions, defineContentExtension, ContentExtensionOutlet } from "./extension-registry";
-export type { ContentExtension, ContentExtensionRegistry, ContentSlotContext, ContentSlotName } from "./extension-registry";
+export {
+  buildContentExtensions,
+  defineContentExtension,
+  ContentExtensionOutlet,
+} from "./extension-registry";
+export type {
+  ContentExtension,
+  ContentExtensionRegistry,
+  ContentSlotContext,
+  ContentSlotName,
+} from "./extension-registry";
 export { ContentSlot, hasContentSlot } from "./extension-slot";

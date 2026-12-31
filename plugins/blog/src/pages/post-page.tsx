@@ -251,8 +251,15 @@ const BlogPostArticle = ({
   });
 
   const slot = (name: React.ComponentProps<typeof ContentSlot>["slot"]) =>
-    !metadata.hidden && metadata.itemId !== null && hasContentSlot(blogPostRef.id, name) ? (
-      <ContentSlot contentTypeId={blogPostRef.id} itemId={item.id} slot={name} title={item.title} />
+    !metadata.hidden &&
+    metadata.itemId !== null &&
+    hasContentSlot(blogPostRef.id, name) ? (
+      <ContentSlot
+        contentTypeId={blogPostRef.id}
+        itemId={item.id}
+        slot={name}
+        title={item.title}
+      />
     ) : null;
   const sidebar = slot("sidebar");
 
@@ -319,7 +326,12 @@ const BlogPostArticle = ({
       hidden={metadata.hidden}
       item={{ ...item, content: translation.values.content }}
       locale={metadata.locale}
-      note={<>{slot("beforeContent")}<AutoTranslateNote translation={translation} /></>}
+      note={
+        <>
+          {slot("beforeContent")}
+          <AutoTranslateNote translation={translation} />
+        </>
+      }
       sidebarBottom={
         sidebarBottom ? (
           <PageWidgetsZone
@@ -329,14 +341,22 @@ const BlogPostArticle = ({
         ) : undefined
       }
       sidebarTop={
-        sidebarTop || sidebar ? (<>{sidebar}
-          <PageWidgetsZone
-            className="flex flex-col gap-4"
-            id={BLOG_ARTICLE_ZONE_IDS.sidebarTop}
-          /></>
+        sidebarTop || sidebar ? (
+          <>
+            {sidebar}
+            <PageWidgetsZone
+              className="flex flex-col gap-4"
+              id={BLOG_ARTICLE_ZONE_IDS.sidebarTop}
+            />
+          </>
         ) : undefined
       }
-      top={<><PageWidgetsZone id={BLOG_ARTICLE_ZONE_IDS.header} />{slot("contentHeader")}</>}
+      top={
+        <>
+          <PageWidgetsZone id={BLOG_ARTICLE_ZONE_IDS.header} />
+          {slot("contentHeader")}
+        </>
+      }
       viewCount={metadata.hidden ? undefined : (viewCount ?? null)}
     >
       <div className="flex flex-col gap-5">
