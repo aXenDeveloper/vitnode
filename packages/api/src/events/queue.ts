@@ -21,5 +21,15 @@ export const queueCleanedEvent = defineEvent({
   }),
 });
 
+export const queueManagedEvent = defineEvent({
+  pluginId,
+  name: "queue.managed",
+  payload: z.object({
+    id: z.number().int().positive(),
+    action: z.enum(["retry", "cancel"]),
+    adminId: z.number().int().nullable(),
+  }),
+});
+
 /** Every `queue.*` event core defines. */
-export const queueEventDefinitions = [queueCleanedEvent];
+export const queueEventDefinitions = [queueCleanedEvent, queueManagedEvent];

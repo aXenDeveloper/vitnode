@@ -2,10 +2,12 @@ import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
 import { ContentDataTable } from "@/components/table/content";
+import { PriorityIcon } from "@/components/ui/priority-icon";
 
 import type { QueuePage, QueueTaskRow } from "./queue-query";
 
 import { QueueStatusBadge } from "./badges/status-badge";
+import { JobDetails } from "./job-details";
 import { QUEUE_DEFAULT_STATUSES, QUEUE_STATUSES } from "./queue-query";
 
 export const QueueTableContent = ({ data }: { data: QueuePage }) => {
@@ -19,18 +21,46 @@ export const QueueTableContent = ({ data }: { data: QueuePage }) => {
           header: t("list.name"),
           cell: ({ row }) => (
             <div className="flex max-w-sm flex-col">
-              <span className="truncate">{row.name}</span>
+              <span className="flex items-center gap-1.5">
+                <PriorityIcon
+                  label={`${t("list.priority")} ${row.priority}`}
+                  priority={row.priority}
+                />
+                <span className="truncate">
+                  #{row.id} · {row.name}
+                </span>
+              </span>
               <p className="text-muted-foreground truncate text-sm">
                 {row.pluginId}
               </p>
             </div>
           ),
         },
-        { accessorKey: "queue", header: t("list.queue") },
+        {
+          accessorKey: "queue",
+          header: t("list.queue"),
+          cell: ({ row }) => (
+            <span className="block max-w-48 min-w-20 wrap-anywhere">
+              {row.queue}
+            </span>
+          ),
+        },
         {
           accessorKey: "status",
           header: t("list.status"),
-          cell: ({ row }) => <QueueStatusBadge status={row.status} />,
+          cell: ({ row }) => (
+            <div className="flex flex-col items-start gap-1">
+              <QueueStatusBadge status={row.status} />
+              {row.progress != null && (
+                <progress
+                  aria-label={t("list.progress")}
+                  className="accent-primary w-24"
+                  max={100}
+                  value={row.progress}
+                />
+              )}
+            </div>
+          ),
         },
         {
           accessorKey: "attempts",
@@ -52,10 +82,7 @@ export const QueueTableContent = ({ data }: { data: QueuePage }) => {
           header: t("list.lastError"),
           cell: ({ row }) =>
             row.lastError ? (
-              <span
-                className="text-destructive line-clamp-2 max-w-xs text-sm whitespace-normal"
-                title={row.lastError}
-              >
+              <span className="text-destructive line-clamp-2 max-w-xs text-sm whitespace-normal">
                 {row.lastError}
               </span>
             ) : (
@@ -64,6 +91,7 @@ export const QueueTableContent = ({ data }: { data: QueuePage }) => {
         },
       ]}
       edges={data.edges}
+      expandable={{ render: row => <JobDetails row={row} /> }}
       filters={[
         {
           defaultValues: QUEUE_DEFAULT_STATUSES,
@@ -84,6 +112,7 @@ export const QueueTableContent = ({ data }: { data: QueuePage }) => {
         },
       }}
       pageInfo={data.pageInfo}
+      search
     />
   );
 };

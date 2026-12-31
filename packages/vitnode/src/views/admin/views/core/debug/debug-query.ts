@@ -98,6 +98,7 @@ export interface DebugQueueTask {
 export interface DebugQueueSnapshot {
   active: DebugQueueTask[];
   counts: {
+    cancelled?: number;
     completed: number;
     failed: number;
     pending: number;

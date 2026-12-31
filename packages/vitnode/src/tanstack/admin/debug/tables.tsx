@@ -16,6 +16,7 @@ import {
 } from "@/components/staff-permission/provider";
 import { DataTableNavigationProvider } from "@/components/table/navigation";
 import { Card, CardPanel } from "@/components/ui/card";
+import { SlidingNumber } from "@/components/ui/sliding-number";
 import { cronHealthQueryOptions } from "@/views/admin/views/core/advanced/cron/cron-query";
 import { CronSchedulerStatus } from "@/views/admin/views/core/advanced/cron/cron-scheduler-status";
 import { CronTableContent } from "@/views/admin/views/core/advanced/cron/cron-table-content";
@@ -124,10 +125,10 @@ const SCHEDULER_CARD_CHECKS = new Set(["cron-overdue", "cron-stopped"]);
 const useQueueSnapshot = (
   queue: ReturnType<typeof debugSourceQueries>["queue"],
 ) => {
-  return useQuery({
-    ...queue.options,
-    enabled: useAdminStaffPermission(queue.permission),
-  }).data;
+  const enabled = useAdminStaffPermission(queue.permission);
+  const { data } = useQuery({ ...queue.options, enabled });
+
+  return enabled ? data : undefined;
 };
 
 const DiagnosticHeader = ({
@@ -162,14 +163,15 @@ export const DebugCronTab = ({
   const onRun = useCronRunCallback();
   // Cron checks also depend on service configuration and failed tasks.
   const { integrations, queue } = debugSourceQueries();
+  const canViewServices = useAdminStaffPermission(integrations.permission);
   const { data: services } = useQuery({
     ...integrations.options,
-    enabled: useAdminStaffPermission(integrations.permission),
+    enabled: canViewServices,
   });
   const snapshot = useQueueSnapshot(queue);
   const report = debugHealth({
     cronHealth: health,
-    integrations: services,
+    integrations: canViewServices ? services : undefined,
     queue: snapshot,
   });
   const issues = report.issues.filter(
@@ -276,16 +278,22 @@ export const DebugQueueTab = ({
   navigate: AdminTableNavigate<QueueRouteSearch>;
   search: QueueRouteSearch;
 }) => {
-  const { data } = useSuspenseQuery(
-    queueQuery({ params: queueRouteParams(search) }),
-  );
+  const t = useTranslations("admin.advanced.queue");
+  const { data } = useSuspenseQuery({
+    ...queueQuery({ params: queueRouteParams(search) }),
+    refetchInterval: 15_000,
+  });
   const navigation = useTableNavigation(
     search,
     navigate,
     queueSearchParams,
     queueSearchFrom,
   );
-  const queueCounts = useQueueSnapshot(debugSourceQueries().queue)?.counts;
+  const queue = debugSourceQueries().queue;
+  const queueCounts = useQueueSnapshot({
+    ...queue,
+    options: { ...queue.options, refetchInterval: 30_000 },
+  })?.counts;
   const onClean = useCleanQueue();
 
   return (
@@ -298,6 +306,31 @@ export const DebugQueueTab = ({
         }
         tab="queue"
       />
+      {queueCounts && (
+        <dl className="grid grid-cols-2 gap-3 md:grid-cols-5">
+          {(
+            [
+              "pending",
+              "processing",
+              "failed",
+              "completed",
+              "cancelled",
+            ] as const
+          ).map(status => (
+            <div
+              className="bg-muted/40 min-w-0 rounded-xl border p-3"
+              key={status}
+            >
+              <dt className="text-muted-foreground text-sm wrap-anywhere">
+                {t(`status.${status}`)}
+              </dt>
+              <dd className="text-xl font-semibold">
+                <SlidingNumber value={queueCounts[status] ?? 0} />
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
       <DataTableNavigationProvider value={navigation}>
         <QueueTableContent data={data} />
       </DataTableNavigationProvider>
