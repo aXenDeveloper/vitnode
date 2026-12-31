@@ -321,7 +321,9 @@ export const projectPublicSiteSettings = async (
     ...(logoDark ? { logoDark } : {}),
     ...(favicon ? { favicon } : {}),
     ...(socialImage ? { socialImage } : {}),
-    ...(overrides.editorProfiles ? { editorProfiles: overrides.editorProfiles } : {}),
+    ...(overrides.editorProfiles
+      ? { editorProfiles: overrides.editorProfiles }
+      : {}),
     ...(overrides.themeColor ? { themeColor: overrides.themeColor } : {}),
     ...(overrides.backgroundColor
       ? { backgroundColor: overrides.backgroundColor }

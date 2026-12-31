@@ -15,8 +15,8 @@ import { phosphorIconCollectorOf } from "../icons/ssr";
 import { NavigationProgress } from "../pending/navigation-progress";
 import { RealtimeListeners } from "../realtime/realtime-listeners";
 import { useSiteLogoComponent } from "../site-settings/hooks";
-import { EditorProfileHost } from "./editor-profile-host";
 import { PageTransitions } from "../view-transitions/page-transitions";
+import { EditorProfileHost } from "./editor-profile-host";
 
 /**
  * Everything VitNode's UI needs above the app: `core.global` messages, theme,

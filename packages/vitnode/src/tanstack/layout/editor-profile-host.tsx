@@ -7,5 +7,9 @@ import { useSiteSettings } from "../site-settings/hooks";
 export const EditorProfileHost = ({ children }: { children: ReactNode }) => {
   const settings = useSiteSettings();
 
-  return <EditorProfilesContext value={settings?.editorProfiles ?? []}>{children}</EditorProfilesContext>;
+  return (
+    <EditorProfilesContext value={settings?.editorProfiles ?? []}>
+      {children}
+    </EditorProfilesContext>
+  );
 };

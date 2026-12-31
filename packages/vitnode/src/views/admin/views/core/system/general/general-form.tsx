@@ -29,11 +29,13 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-import { zodEditorProfiles } from "@vitnode/api/lib/site-settings";
-import { EditorProfilesField } from "./editor-profiles-field";
 import { useFormApi } from "@/components/ui/form";
 import { PageTitle } from "@/components/ui/page-title";
 import { adminErrorBodyOf } from "@/views/admin/views/core/shared/admin-mutation";
+import {
+  editorProfileDefaults,
+  EditorProfilesField,
+} from "@/views/admin/views/core/system/general/editor-profiles-field";
 import { getVitNodeConfig } from "@/vitnode.config";
 
 import type { GeneralFormIssue, GeneralFormValues } from "./general-model";
@@ -326,7 +328,7 @@ export const GeneralSettingsForm = ({
         })
         .default(initial.socialImage),
       twitterSite: inheritable.default(initial.twitterSite),
-      editorProfiles: zodEditorProfiles.default(base.overrides.editorProfiles ?? []),
+      editorProfiles: editorProfileDefaults(base.overrides.editorProfiles),
       themeColor: inheritable.default(initial.themeColor),
       backgroundColor: inheritable.default(initial.backgroundColor),
       appIcon: z
@@ -352,7 +354,6 @@ export const GeneralSettingsForm = ({
     formApi,
   ) => {
     const overrides = overridesOfFormValues(values);
-    if (values.editorProfiles.length) overrides.editorProfiles = values.editorProfiles;
     const result = await saveAdminSiteSettings({
       overrides,
       revision: base.revision,

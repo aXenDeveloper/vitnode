@@ -12,5 +12,7 @@ it("resolves per-scope exceptions before defaults", () => {
   expect(toolsForEditor(profiles, "reply", 5)).toEqual(["link", "bold"]);
   expect(toolsForEditor(profiles, "reply", 6)).toEqual(["bold"]);
   expect(toolsForEditor(profiles, "topic", 5)).toEqual(["bold", "link"]);
-  expect(zodEditorProfiles.safeParse([...profiles, profiles[0]]).success).toBe(false);
+  expect(zodEditorProfiles.safeParse([...profiles, profiles[0]]).success).toBe(
+    false,
+  );
 });
