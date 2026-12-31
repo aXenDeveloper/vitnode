@@ -1,5 +1,7 @@
 import React from "react";
 
+import type { EditorContribution } from "@/lib/editor-contributions";
+
 export interface EditorCustomEmoji {
   /** Shortcode used to insert it, so `vitnode` is typed as `:vitnode:`. */
   name: string;
@@ -40,6 +42,7 @@ export interface EditorGiphyConfig {
 
 /** Editor settings, from the `editor` option of the app's `buildConfig`. */
 export interface VitNodeEditorConfig {
+  contributions?: readonly EditorContribution[];
   /** Custom emoji sections in the picker. Empty sections are dropped. */
   emojis?: EditorEmojiSection[];
   /** Search GIPHY and insert GIFs. Off until it has an `apiKey`. */
@@ -60,11 +63,10 @@ export const EditorConfigProvider = ({
 }) => {
   const value = React.useMemo(
     () => ({
+      ...config,
       emojis: config.emojis?.filter(section => section.emojis.length),
-      giphy: config.giphy,
-      images: config.images,
     }),
-    [config.emojis, config.giphy, config.images],
+    [config],
   );
 
   return <EditorConfigContext value={value}>{children}</EditorConfigContext>;

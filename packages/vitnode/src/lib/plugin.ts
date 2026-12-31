@@ -23,6 +23,7 @@ import type { ItemAutoFormComponentProps } from "../components/form/auto-form";
 import type { PluginRoutes } from "../routing/tree";
 import type { AdminNavItem as ResolvedAdminNavItem } from "../views/admin/layouts/sidebar/nav/nav-model";
 import type { ContentFormSkeletonControl } from "../views/admin/views/content/form/skeleton";
+import type { EditorContribution } from "./editor-contributions";
 import type { PluginNavigation } from "./nav-items";
 import type { PluginProfile } from "./profile-menu";
 
@@ -360,6 +361,8 @@ export function contentTypeAdmin<TDefinition extends AnyContentTypeDefinition>(
  * `buildConfig({ plugins })` receives it.
  */
 export interface BuildPluginReturn<P extends string = string> {
+  /** Registered once by the web host, in plugin order. */
+  editorContributions?: readonly EditorContribution[];
   /** What the plugin adds to the AdminCP. */
   admin?: {
     dashboard?: {
