@@ -12,12 +12,14 @@ import type { VitNodeLogo } from "./components/logo-context";
 import type { ThemeProviderProps } from "./components/theme-provider";
 import type { NavigationConfig } from "./lib/navigation";
 import type { BuildPluginReturn } from "./lib/plugin";
+import type { ContentExtension } from "./tanstack/content/extension-registry";
 import type { RedirectRule } from "./tanstack/redirects/types";
 import type { VitNodeSeoConfig } from "./tanstack/seo/types";
 import type { VitNodeWebAppConfig } from "./tanstack/site-settings/web-app";
 import type { DocumentSecurity } from "./tanstack/start/document-headers";
 
 import { assertNavigationConfig } from "./lib/navigation";
+import { buildContentExtensions } from "./tanstack/content/extension-registry";
 
 export type {
   LocaleConfig,
@@ -37,6 +39,8 @@ export interface VitNodeConfig<
 > {
   /** Document headers and optional strict script CSP. Also pass to vitnode() for prerendering. */
   documentSecurity?: DocumentSecurity;
+  contentExtensions?: readonly ContentExtension[];
+  readonly contentExtensionRegistry?: ReturnType<typeof buildContentExtensions>;
   /** Editor settings shared by every `Editor` in the app. */
   editor?: VitNodeEditorConfig;
   /** Languages and locale routing. */
@@ -164,6 +168,10 @@ export function buildConfig<const AppLocales extends LocaleConfig[]>(
 
   const config = {
     ...args,
+    contentExtensionRegistry: buildContentExtensions([
+      ...args.plugins,
+      { pluginId: "$app", contentExtensions: args.contentExtensions ?? [] },
+    ]),
     i18n: {
       ...args.i18n,
       localePrefix: args.i18n.localePrefix ?? "as-needed",

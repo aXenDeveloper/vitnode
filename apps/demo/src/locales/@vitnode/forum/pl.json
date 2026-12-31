@@ -21,7 +21,19 @@
       "redirect": "Przejdź do {destination}"
     },
     "topics": {
+      "ratingTitle": "Oceń temat",
+      "voteTitle": "Czy temat był pomocny?",
+      "upvote": "Zagłosuj za",
+      "downvote": "Zagłosuj przeciw",
+      "ratingsCount": "Oceny",
+      "noRatings": "Brak ocen",
+      "retryFeedback": "Wczytaj oceny ponownie",
+      "errorFeedback": "Nie udało się zapisać oceny. Spróbuj ponownie.",
+      "removeRating": "Usuń ocenę",
+      "removeVote": "Usuń głos",
+      "writeReview": "Dodaj komentarz",
       "detail": {
+        "first_unread": "Przejdź do pierwszej nieprzeczytanej odpowiedzi",
         "staff_badge": "Zespół",
         "staff_failed": "Nie udało się sprawdzić, kto należy do zespołu, więc może brakować niektórych oznaczeń.",
         "staff_retry": "Spróbuj ponownie"

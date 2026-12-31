@@ -39,13 +39,13 @@ import {
 const SUMMARY_TITLE_ID = "topic-solution-title";
 
 /**
- * Follows **View full answer** and **Answered by …** without the browser's
+ * Follows a link to a reply or the chosen answer without the browser's
  * own jump to the anchor: a new hash goes through the router without
  * scrolling, and the comments section glides the answer into view (loading
  * more replies when needed) and focuses it. The same hash again would change
  * nothing, so then the answer glides into view here.
  */
-const useFollowAnswer = () => {
+export const useFollowComment = () => {
   const navigate = useNavigate();
 
   return (event: React.MouseEvent<HTMLAnchorElement>) => {
@@ -101,7 +101,7 @@ const useShownSolution = (topicId: number) => {
  */
 export const TopicSolutionSummary = ({ topicId }: { topicId: number }) => {
   const t = useTranslations("@vitnode/forum.topics.solution");
-  const followAnswer = useFollowAnswer();
+  const followAnswer = useFollowComment();
   const { open, shown: solution } = useShownSolution(topicId);
 
   return (
@@ -167,7 +167,7 @@ export const TopicSolutionSummary = ({ topicId }: { topicId: number }) => {
  */
 export const TopicSolutionBadge = ({ topicId }: { topicId: number }) => {
   const t = useTranslations("@vitnode/forum.topics.solution");
-  const followAnswer = useFollowAnswer();
+  const followAnswer = useFollowComment();
   const { open, shown: solution } = useShownSolution(topicId);
 
   // A little room around the pill inside the folding part, so its focus ring

@@ -1,0 +1,47 @@
+---
+title: Reading and placement
+description: Save reading progress, mute articles and highlight content on the blog or in one category.
+---
+
+Open a published article in the demo as a signed-in member. **Save position** records how much of the article fits above the bottom of the viewport. A pause of 1.2 seconds while scrolling through the body also saves advances of at least five percentage points. **Continue reading** returns to the saved percentage on another device.
+
+**Mark as read** records completion. **Mark as unread** clears it. **Mute in the blog feed** moves the card to **Muted articles** on the same results page. Open that link to show the article again. Following and notifications are independent.
+
+## Jump to a new forum reply
+
+Open a topic while signed in. Have another member publish a reply, then return to the topic. **Jump to first unread reply** above the comments opens the earliest public reply from someone else since your previous visit or later **Mark all read**. Hidden and deleted replies are skipped. The link uses the pre-visit snapshot, so opening the topic can still update the existing read count.
+
+The usual comment link loads up to ten additional pages automatically. In longer discussions, use **Load more comments** to continue. A first visit has no previous marker and shows no jump.
+
+## Highlight an article
+
+With moderator permission to edit blog posts, choose the blog home or one of the article’s categories. Choose an expiry and press **Pin** or **Feature**. Open the first page of that list. A link appears above the regular results. Remove a placement with **Unpin** or **Remove highlight** in the same scope.
+
+Expiry applies to the placement only. The article remains published. The shelf checks expiry on every request and refreshes within a minute while open in the foreground. It draws from the 100 most recent active placements in the selected scope and checks article visibility and category membership before rendering links.
+
+## Add storage to a plugin
+
+For an existing serial-ID model, export the two tables alongside its other database tables. Use a unique prefix for each type.
+
+```ts title="plugins/blog/src/database/reading.ts"
+import { createContentReading } from "@vitnode/api/content/server/reading";
+
+import { blog_posts } from "./posts";
+
+export const articleReading = createContentReading(
+  "blog_posts",
+  () => blog_posts.id,
+);
+export const blog_posts_reading = articleReading.members;
+export const blog_posts_placements = articleReading.placements;
+```
+
+Build the plugin and generate and apply a [database migration](/docs/content-engine/database). The tables reference the article and cascade on deletion.
+
+Use the Blog routes in `plugins/blog/src/api/modules/posts/routes/reading.route.ts` as a working example. Resolve the member from the session and filter IDs with the public service before calling `read` or `save`. Check staff permission before `place`. Never send the raw result of `active` to a browser. Keep member state out of shared caches.
+
+The React control is available as `ReadingControls` from `@vitnode/core/tanstack/content/reading`. The plugin supplies labels, scopes, progress and save and resume handlers.
+
+## Combining article features
+
+Apply the Blog reading and placement tables and the Forum feedback table before using these features. Pass visible records and the reader’s [reading state](/docs/content-engine/reading) into [discovery](/docs/content-engine/discovery). Keep [feedback](/docs/content-engine/feedback) writes on the authenticated endpoint and mount [extension slots](/docs/content-engine/extensions) only after checking access to the record.

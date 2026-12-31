@@ -1,5 +1,6 @@
 import { ArrowLeftIcon } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
+import { discoverContent } from "@vitnode/api/content/discovery";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
 import { useContentViewCounts } from "@vitnode/core/tanstack/content";
 import { HrefLink } from "@vitnode/core/tanstack/link";
@@ -21,10 +22,12 @@ import { BlogCategorySwatch, BlogPostTile } from "./blog-card";
 import { BlogCategoryChips, BlogCategorySidebar } from "./blog-categories";
 import { BlogIndexList } from "./blog-index-list";
 import { BLOG_HREF, blogCategoryHref } from "./blog-list";
+import { blogPostHref } from "./blog-post-href";
 import {
   blogViewerCategoriesQueryOptions,
   blogViewerPostsQueryOptions,
 } from "./blog-queries";
+import { ReadingShelf, useArticleReading } from "./post-reading";
 
 const TOP_STORIES = 6;
 
@@ -256,7 +259,14 @@ export const BlogIndex = ({
     search,
     selected: renderedSelected,
   });
-  const edges = posts?.edges ?? [];
+  const original = posts?.edges ?? [];
+  const reading = useArticleReading(
+    original.map(post => post.id),
+    selected?.id ?? 0,
+  );
+  const items = reading.query.data?.items ?? [];
+  const muted = new Set(items.filter(item => item.muted).map(item => item.id));
+  const edges = original.filter(post => !muted.has(post.id));
   // After hydration: the list itself renders once, shared by every reader.
   const viewCounts = useContentViewCounts({
     contentTypeId: blogPostRef.id,
@@ -264,6 +274,24 @@ export const BlogIndex = ({
   });
   const hasTop = !selected && page === 1 && edges.length >= TOP_STORIES;
   const list = hasTop ? edges.slice(TOP_STORIES) : edges;
+  const [popular, setPopular] = React.useState(0);
+  const ranked =
+    popular && viewCounts
+      ? discoverContent(
+          list.map(post => ({
+            key: String(post.id),
+            post,
+            publishedAt: post.publishedAt
+              ? new Date(post.publishedAt).getTime()
+              : 0,
+            views: viewCounts.get(String(post.id)) ?? 0,
+          })),
+          { mode: "popular", now: popular, limit: 100 },
+        ).map(row => row.post)
+      : [];
+  const sorted = ranked.length
+    ? [...ranked, ...list.filter(post => !ranked.includes(post))]
+    : list;
   const nav =
     categories.items.length > 0
       ? {
@@ -276,7 +304,7 @@ export const BlogIndex = ({
       : undefined;
   const body = (
     <BlogIndexList
-      articles={list}
+      articles={sorted}
       categories={categoryById}
       hrefFor={hrefFor}
       posts={posts}
@@ -298,6 +326,46 @@ export const BlogIndex = ({
       <BlogIndexHeader selected={selected} />
 
       {header}
+
+      {page === 1 ? <ReadingShelf reading={reading} /> : null}
+      {muted.size > 0 ? (
+        <details className="rounded-lg border p-3 text-sm">
+          <summary className="cursor-pointer">{t("muted")}</summary>
+          {original
+            .filter(post => muted.has(post.id))
+            .map(post => (
+              <HrefLink
+                key={post.id}
+                className="block py-2 underline-offset-4 hover:underline"
+                href={blogPostHref(post.friendlyUrl)}
+              >
+                {post.title}
+              </HrefLink>
+            ))}
+        </details>
+      ) : null}
+      {items.some(
+        item => item.progress > 0 && item.progress < 100 && !item.muted,
+      ) ? (
+        <div className="flex flex-wrap gap-3 text-sm">
+          <strong>{t("continueReading")}</strong>
+          {items.map(item => {
+            const post = original.find(article => article.id === item.id);
+            return post &&
+              !item.muted &&
+              item.progress > 0 &&
+              item.progress < 100 ? (
+              <HrefLink
+                key={post.id}
+                className="underline-offset-4 hover:underline"
+                href={blogPostHref(post.friendlyUrl)}
+              >
+                {post.title} · {item.progress}%
+              </HrefLink>
+            ) : null;
+          })}
+        </div>
+      ) : null}
 
       {nav ? (
         <div className="lg:hidden">
@@ -330,6 +398,16 @@ export const BlogIndex = ({
                 ? t("articles")
                 : t("all_articles")}
           </h2>
+          {list.length > 1 && viewCounts?.size ? (
+            <button
+              type="button"
+              className="text-muted-foreground aria-pressed:bg-secondary aria-pressed:text-foreground w-fit rounded-full border px-3 py-1.5 text-sm"
+              aria-pressed={popular > 0}
+              onClick={() => setPopular(popular ? 0 : Date.now())}
+            >
+              {t("popular_page")}
+            </button>
+          ) : null}
           {body}
         </section>
         <BlogIndexSidebar bottom={sidebarBottom} nav={nav} top={sidebarTop} />

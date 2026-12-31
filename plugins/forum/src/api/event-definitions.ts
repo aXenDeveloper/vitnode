@@ -2,6 +2,16 @@ import { z } from "zod";
 
 import { defineEvent } from "@/api/builders";
 
+/** A rating or vote changed. Keep the member and their choice private. */
+export const forumTopicFeedbackEvent = defineEvent({
+  name: "forum.topic.feedback_changed",
+  payload: z.object({
+    topicId: z.number().int().positive(),
+    kind: z.enum(["rating", "vote"]),
+    removed: z.boolean(),
+  }),
+});
+
 const zodTopicPinPayload = z.object({
   /** The moderator who pinned or unpinned it. */
   actorId: z.number().int().positive(),

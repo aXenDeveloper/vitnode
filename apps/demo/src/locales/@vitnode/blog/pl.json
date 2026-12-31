@@ -201,6 +201,25 @@
     },
     "title": "Blog",
     "post": {
+      "position": "Pozycja w artykule",
+      "savePosition": "Zapisz pozycję",
+      "resume": "Czytaj dalej",
+      "markRead": "Oznacz jako przeczytany",
+      "markUnread": "Oznacz jako nieprzeczytany",
+      "mute": "Wycisz na liście artykułów",
+      "unmute": "Pokaż na liście artykułów",
+      "pin": "Przypnij",
+      "feature": "Wyróżnij",
+      "removePin": "Odepnij",
+      "removeFeature": "Usuń wyróżnienie",
+      "allBlog": "Strona główna bloga",
+      "expires": "Wygasa",
+      "noExpiry": "Bezterminowo",
+      "oneDay": "Po jednym dniu",
+      "oneWeek": "Po tygodniu",
+      "place": "Pozycja artykułu",
+      "saveFailed": "Nie udało się zapisać zmian. Spróbuj ponownie.",
+      "loadFailed": "Wczytaj ponownie ustawienia czytania",
       "published": "Opublikowano",
       "hidden": {
         "label": "Artykuł ukryty",
@@ -217,9 +236,17 @@
         "title": "Podgląd: {title}"
       },
       "report_type": "artykuł",
-      "access_required": "Tylko dla użytkowników"
+      "access_required": "Tylko dla użytkowników",
+      "related": "Powiązane artykuły",
+      "loading_related": "Wyszukiwanie artykułów…",
+      "retry_related": "Spróbuj ponownie",
+      "no_related": "W tej kategorii nie ma innych artykułów."
     },
     "list": {
+      "muted": "Wyciszone artykuły",
+      "pinned": "Przypięte",
+      "featured": "Wyróżnione",
+      "continueReading": "Czytaj dalej",
       "title": "Blog",
       "title_page": "Blog - strona {page}",
       "desc": "Artykuły, poradniki i nowości od zespołu, od najnowszych.",
@@ -252,7 +279,8 @@
         "title": "Nie udało się wczytać artykułów",
         "desc": "Spróbuj ponownie za chwilę.",
         "retry": "Spróbuj ponownie"
-      }
+      },
+      "popular_page": "Najczęściej czytane na tej stronie"
     },
     "notifications": {
       "comment_reply": {

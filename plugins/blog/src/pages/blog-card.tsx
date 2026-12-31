@@ -10,7 +10,7 @@ import {
 } from "@vitnode/core/components/ui/card";
 import { UserFormat } from "@vitnode/core/components/user-format";
 import { resolveImageAlt } from "@vitnode/core/lib/files/resolve-alt";
-import { ContentViewCount } from "@vitnode/core/tanstack/content";
+import { ContentSlot, ContentViewCount } from "@vitnode/core/tanstack/content";
 import { getIntlRuntime } from "@vitnode/core/tanstack/i18n";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { sharedItemPart } from "@vitnode/core/tanstack/view-transitions";
@@ -450,6 +450,14 @@ export const BlogPostCard = ({
             <PostHiddenIcon className="size-5" post={post} />
             <PostTitleLink className="decoration-foreground/30" post={post} />
           </h3>
+          {!post.hidden ? (
+            <ContentSlot
+              contentTypeId="blog.post"
+              itemId={post.id}
+              slot="listItem"
+              title={post.title}
+            />
+          ) : null}
           <BlogPostByline
             className="mt-auto flex-none pt-1"
             post={post}
