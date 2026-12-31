@@ -524,6 +524,8 @@ export const updateUserAdminRoute = buildRoute({
     if (changesRoles) await disconnectSuspendedMembers(c, [user.id]);
 
     for (const { id, roleId } of endedGrants) {
+      // Events go out one at a time, in order.
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
       await c.get("events").emit(roleGrantEndedEvent, {
         grantId: id,
         reason: "revoked",

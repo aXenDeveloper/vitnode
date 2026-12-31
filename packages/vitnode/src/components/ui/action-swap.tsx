@@ -124,6 +124,16 @@ const toMorphDelays = (previous: null | string, text: string) => {
   });
 };
 
+/** The letters of `text` with their arrival delays; `null` when it doesn't morph. */
+const useMorphLetters = (text: null | string) => {
+  const [morph, setMorph] = React.useState({ previous: text, text });
+  if (morph.text !== text) {
+    setMorph({ previous: morph.text, text });
+  }
+
+  return text === null ? null : toMorphDelays(morph.previous, text);
+};
+
 interface ActionSwapIconProps {
   /** How the icons swap. `cascade` and `morph` play as `roll`. Defaults to `"blur"`. */
   animation?: ActionSwapAnimation;
@@ -199,18 +209,10 @@ interface ActionSwapTextProps {
 }
 
 /**
- * Swaps a text label when `value` changes, and glides its width to the new
- * label so the surrounding button resizes smoothly instead of jumping. Screen
- * readers get the current label only, never both during the swap. Reduced
- * motion crossfades and snaps the width.
+ * The label's natural width, measured on the hidden sizer. `glide` says that a
+ * new `value` changed it, not a font or a reflow.
  */
-function ActionSwapText({
-  animation = "blur",
-  children,
-  className,
-  value,
-}: ActionSwapTextProps) {
-  const shouldReduceMotion = useReducedMotion();
+const useLabelSize = (value: string) => {
   const sizerRef = React.useRef<HTMLSpanElement>(null);
   const valueRef = React.useRef(value);
   const measuredValueRef = React.useRef(value);
@@ -246,26 +248,30 @@ function ActionSwapText({
     };
   }, []);
 
-  const morphText =
-    animation === "morph" && typeof children === "string" && !shouldReduceMotion
-      ? children
-      : null;
-  const [morph, setMorph] = React.useState({
-    previous: morphText,
-    text: morphText,
-  });
-  if (morph.text !== morphText) {
-    setMorph({ previous: morph.text, text: morphText });
-  }
-  const morphLetters =
-    morphText === null ? null : toMorphDelays(morph.previous, morphText);
+  return { size, sizerRef };
+};
 
+/**
+ * Swaps a text label when `value` changes, and glides its width to the new
+ * label so the surrounding button resizes smoothly instead of jumping. Screen
+ * readers get the current label only, never both during the swap. Reduced
+ * motion crossfades and snaps the width.
+ */
+function ActionSwapText({
+  animation = "blur",
+  children,
+  className,
+  value,
+}: ActionSwapTextProps) {
+  const shouldReduceMotion = useReducedMotion();
+  const { size, sizerRef } = useLabelSize(value);
+
+  // Only a plain string splits into letters.
+  const text =
+    typeof children === "string" && !shouldReduceMotion ? children : null;
+  const morphLetters = useMorphLetters(animation === "morph" ? text : null);
   const letters =
-    animation === "cascade" &&
-    typeof children === "string" &&
-    !shouldReduceMotion
-      ? toGraphemes(children)
-      : null;
+    animation === "cascade" && text !== null ? toGraphemes(text) : null;
   const cascadeStep = textStagger(letters?.length ?? 0, CASCADE_STAGGER);
   const variants = shouldReduceMotion
     ? FADE_VARIANTS
@@ -300,6 +306,9 @@ function ActionSwapText({
             aria-hidden="true"
             className="absolute start-0 top-0.5 inline-block whitespace-pre"
           >
+            {/* The condition picks the `animation` mode, not the label: letters
+                leave inside the boundary. */}
+            {/* react-doctor-disable-next-line react-doctor/motion-animate-presence-must-outlive-child */}
             <AnimatePresence initial={false} mode="popLayout">
               {morphLetters.map(({ delay, key, letter }) => (
                 <m.span
@@ -319,6 +328,9 @@ function ActionSwapText({
             </AnimatePresence>
           </span>
         ) : (
+          // The condition picks the `animation` mode, not the label: old labels
+          // leave inside the boundary.
+          // react-doctor-disable-next-line react-doctor/motion-animate-presence-must-outlive-child
           <AnimatePresence initial={false}>
             {letters ? (
               <m.span

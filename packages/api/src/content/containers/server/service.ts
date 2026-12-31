@@ -726,6 +726,8 @@ export const createContentContainerService = <
     const moved: MovedContainerContent[] = [];
 
     for (const entry of referencing) {
+      // One transaction: its connection runs one statement at a time.
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
       const rows = (await tx
         .update(entry.table)
         .set({ [entry.field]: targetId })
@@ -787,6 +789,8 @@ export const createContentContainerService = <
         // Each delete removes its row or finds it already gone, so every
         // round reads fewer rows; one that cannot go throws.
         for (const { id: itemId } of page) {
+          // Each delete is its own transaction, and one that fails stops the rest.
+          // react-doctor-disable-next-line react-doctor/async-await-in-loop
           await deleteContentRecord(c, entry, itemId);
         }
       }
@@ -1087,13 +1091,16 @@ export const createContentContainerService = <
       });
 
       await expire("hard");
-      for (const { entry, ids } of removed.moved) {
-        await expireContentReads(c, contentDefinitionOf(entry.model), {
-          ids,
-          mode: "hard",
-          reason: "moved",
-        });
-      }
+      await Promise.all(
+        removed.moved.map(
+          async ({ entry, ids }) =>
+            await expireContentReads(c, contentDefinitionOf(entry.model), {
+              ids,
+              mode: "hard",
+              reason: "moved",
+            }),
+        ),
+      );
       if (removed.targetRow && removed.moved.length > 0) {
         // The moved records carry the old container's name and URL in their
         // search documents.
@@ -1134,6 +1141,8 @@ export const createContentContainerService = <
     findBySlug: async slug => {
       const rows = await readAll(c.get("db"));
       const row = rows.find(candidate =>
+        // Each container has only its own slugs, one per language.
+        // react-doctor-disable-next-line react-doctor/js-set-map-lookups
         contentContainerSlugs(candidate).includes(slug),
       );
 

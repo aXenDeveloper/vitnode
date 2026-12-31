@@ -41,6 +41,8 @@ export const updateAiActionAdminRoute = buildRoute({
     const models = c.get("core").ai?.models ?? [];
     for (const modelId of [values.modelId, values.fallbackModelId]) {
       if (modelId === null) continue;
+      // Two lookups at most.
+      // react-doctor-disable-next-line react-doctor/js-index-maps
       const entry = models.find(model => model.id === modelId);
       const missing = entry
         ? missingCapabilities(

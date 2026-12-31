@@ -244,6 +244,8 @@ export const checkForUpdates = async ({
           .values({ url, ...source })
           .onConflictDoUpdate({ set: source, target: core_update_sources.url });
         for (let start = 0; start < rows.length; start += RESULT_BATCH_SIZE) {
+          // One connection: a transaction runs its queries in order anyway.
+          // react-doctor-disable-next-line react-doctor/async-await-in-loop
           await tx
             .insert(core_update_results)
             .values(rows.slice(start, start + RESULT_BATCH_SIZE))

@@ -195,12 +195,13 @@ export const buildContentDeliveryRoutes = <
       // a Polish URL is never answered with English.
       if (!resolved) return c.json({ type: "not_found" as const }, 200);
 
-      const resolution = await service(c).resolveSlug(c.req.param("slug"), {
-        locale: resolved.locale,
-      });
-
       // Under an access rule the resolution belongs to this viewer alone.
-      const shareable = await isContentAccessShareable(c, accessModel);
+      const [resolution, shareable] = await Promise.all([
+        service(c).resolveSlug(c.req.param("slug"), {
+          locale: resolved.locale,
+        }),
+        isContentAccessShareable(c, accessModel),
+      ]);
       if (!shareable) {
         return c.json(resolution, 200, {
           ...CONTENT_ACCESS_PRIVATE_HEADERS,

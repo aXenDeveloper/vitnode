@@ -1,5 +1,4 @@
 import { CheckIcon, WarningIcon, XIcon } from "@phosphor-icons/react/ssr";
-import { useMutation } from "@tanstack/react-query";
 import {
   fileAcceptAttribute,
   fileFormatLabels,
@@ -11,13 +10,13 @@ import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
-import { FormControl, useFormPendingUpload } from "@/components/ui/form";
+import { FormControl } from "@/components/ui/form";
 import { SlidingNumber } from "@/components/ui/sliding-number";
 
 import type { ItemAutoFormComponentProps } from "../auto-form";
 import type { FileGalleryRow } from "./file-gallery";
 import type { AutoFormFileValue } from "./file-shared";
-import type { FileUploadOptions, FileUploadQueue } from "./file-upload-queue";
+import type { FileUploadOptions } from "./file-upload-queue";
 
 import { AutoFormFieldFrame } from "../common/field-frame";
 import { FileGallery } from "./file-gallery";
@@ -29,10 +28,7 @@ import {
   resolveFormFiles,
   useUploadFailureMessage,
 } from "./file-shared";
-import {
-  createFileUploadQueue,
-  EMPTY_FILE_UPLOAD_QUEUE_STATE,
-} from "./file-upload-queue";
+import { useFileUploadQueue } from "./use-file-upload-queue";
 
 export interface AutoFormFilesProps extends ItemAutoFormComponentProps {
   allowedExtensions?: readonly string[];
@@ -53,6 +49,54 @@ export interface AutoFormFilesProps extends ItemAutoFormComponentProps {
   /** Lets the user reorder the files; the order is kept in the value. Defaults to `true`. */
   ordered?: boolean;
 }
+
+/** How many of the files are stored, and the button that clears them all. */
+const FilesSummary = ({
+  hasFailures,
+  isUploading,
+  onClear,
+  total,
+  uploaded,
+}: {
+  hasFailures: boolean;
+  isUploading: boolean;
+  /** Left out when the files can't be cleared together. */
+  onClear?: () => void;
+  total: number;
+  uploaded: number;
+}) => {
+  const t = useTranslations("core.global.file");
+
+  return (
+    <div className="flex min-h-8 flex-wrap items-center justify-between gap-1">
+      <span className="flex items-center gap-1.5 text-xs" role="status">
+        {hasFailures ? (
+          <WarningIcon
+            aria-hidden
+            className="text-warn size-4"
+            weight="duotone"
+          />
+        ) : (
+          !isUploading && <CheckIcon aria-hidden className="size-4" />
+        )}
+        <span>
+          {t.rich("uploaded_count", {
+            count: uploaded,
+            total,
+            done: () => <SlidingNumber value={uploaded} />,
+            all: () => <SlidingNumber value={total} />,
+          })}
+        </span>
+      </span>
+      {!isUploading && onClear && (
+        <Button onClick={onClear} size="sm" type="button" variant="ghost">
+          <XIcon aria-hidden />
+          {t("clear")}
+        </Button>
+      )}
+    </div>
+  );
+};
 
 /**
  * A multi-file upload for an `AutoForm` field that stores an array of file
@@ -76,7 +120,6 @@ export const AutoFormFiles = ({
 }: AutoFormFilesProps) => {
   const t = useTranslations("core.global.file");
   const failureMessage = useUploadFailureMessage();
-  const [queued, setQueued] = React.useState(EMPTY_FILE_UPLOAD_QUEUE_STATE);
   const [rejections, setRejections] = React.useState<
     { message: string; name: string }[]
   >([]);
@@ -92,61 +135,17 @@ export const AutoFormFiles = ({
   ]);
   const ids = resolved.map(entry => entry.id);
 
-  const idsRef = React.useRef<number[]>([]);
-  React.useEffect(() => {
-    idsRef.current = ids;
-  });
-
-  const commit = (next: readonly number[]) => {
-    idsRef.current = [...next];
-    field.onChange([...next]);
-  };
-
-  const upload = useMutation({
-    mutationFn: async ({
-      file,
-      options,
-    }: {
-      file: File;
-      options: FileUploadOptions;
-    }) => await onUpload(file, options),
-    retry: false,
-  });
-
-  const settle = ({ stored }: { stored?: AutoFormFileValue }) => {
-    if (stored) setUploaded(current => [...current, stored]);
-  };
-
-  const latestRef = React.useRef({ commit, settle, upload });
-  React.useEffect(() => {
-    latestRef.current = { commit, settle, upload };
-  });
-
-  const queueRef = React.useRef<FileUploadQueue | null>(null);
-  const getQueue = () =>
-    (queueRef.current ??= createFileUploadQueue({
-      ids: () => idsRef.current,
-      onChange: next => {
-        latestRef.current.commit(next);
-      },
-      onSettled: result => {
-        latestRef.current.settle(result);
-      },
-      onStateChange: setQueued,
-      upload: async (file, options) =>
-        await latestRef.current.upload.mutateAsync({ file, options }),
-    }));
-
-  React.useEffect(
-    () => () => {
-      const queue = queueRef.current;
-      for (const { order } of queue?.state.pending ?? []) queue?.cancel(order);
+  const { commit, currentIds, getQueue, queued } = useFileUploadQueue({
+    ids,
+    onChange: next => {
+      field.onChange(next);
     },
-    [],
-  );
-
+    onStored: stored => {
+      setUploaded(current => [...current, stored]);
+    },
+    onUpload,
+  });
   const pending = queued.pending;
-  useFormPendingUpload(pending.length > 0);
   const remaining = maxItems - ids.length - pending.length;
 
   const pick = (chosen: File[]) => {
@@ -195,7 +194,7 @@ export const AutoFormFiles = ({
   const descriptors = new Map(resolved.map(entry => [entry.id, entry.file]));
 
   const restore = (id: number, index: number) => {
-    const current = idsRef.current;
+    const current = currentIds();
     if (
       current.includes(id) ||
       current.length + getQueue().state.pending.length >= maxItems
@@ -276,7 +275,7 @@ export const AutoFormFiles = ({
       action: {
         label: t("undo"),
         onClick: () => {
-          const current = idsRef.current;
+          const current = currentIds();
           const restored = [...new Set([...ids, ...current])];
           if (restored.length + getQueue().state.pending.length <= maxItems)
             commit(restored);
@@ -314,43 +313,13 @@ export const AutoFormFiles = ({
             disabledLabel={t("limit_reached")}
             footer={
               total > 0 && (
-                <div className="flex min-h-8 flex-wrap items-center justify-between gap-1">
-                  <span
-                    className="flex items-center gap-1.5 text-xs"
-                    role="status"
-                  >
-                    {hasFailures ? (
-                      <WarningIcon
-                        aria-hidden
-                        className="text-warn size-4"
-                        weight="duotone"
-                      />
-                    ) : (
-                      pending.length === 0 && (
-                        <CheckIcon aria-hidden className="size-4" />
-                      )
-                    )}
-                    <span>
-                      {t.rich("uploaded_count", {
-                        count: ids.length,
-                        total,
-                        done: () => <SlidingNumber value={ids.length} />,
-                        all: () => <SlidingNumber value={total} />,
-                      })}
-                    </span>
-                  </span>
-                  {pending.length === 0 && minItems === 0 && total > 1 && (
-                    <Button
-                      onClick={clear}
-                      size="sm"
-                      type="button"
-                      variant="ghost"
-                    >
-                      <XIcon aria-hidden />
-                      {t("clear")}
-                    </Button>
-                  )}
-                </div>
+                <FilesSummary
+                  hasFailures={hasFailures}
+                  isUploading={pending.length > 0}
+                  onClear={minItems === 0 && total > 1 ? clear : undefined}
+                  total={total}
+                  uploaded={ids.length}
+                />
               )
             }
             multiple

@@ -209,6 +209,8 @@ export const detectMissingAlt = async (
       file.fingerprint,
     );
     if (missing.length === 0) continue;
+    // One by one: the batch size counts only the images that were really queued.
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
     if (await enqueueAltGeneration(c, file.id)) enqueued += 1;
   }
 

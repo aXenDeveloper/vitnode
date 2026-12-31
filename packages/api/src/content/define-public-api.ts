@@ -26,8 +26,9 @@ import { isContentReferenceCollection, splitContentFieldPath } from "./paths";
 const publicExposableKinds: ReadonlySet<string> = new Set(
   CONTENT_PUBLIC_EXPOSABLE_KINDS,
 );
-const publicExposableColumns: readonly string[] =
-  CONTENT_PUBLIC_EXPOSABLE_COLUMNS;
+const publicExposableColumns: ReadonlySet<string> = new Set(
+  CONTENT_PUBLIC_EXPOSABLE_COLUMNS,
+);
 const publicReservedPaths: readonly string[] = CONTENT_PUBLIC_RESERVED_PATHS;
 
 const assertPublicPath = (id: string, path: string): void => {
@@ -225,7 +226,7 @@ export const resolvePublicApi = <TField extends string>(
   }
 
   for (const name of exposed) {
-    if (publicExposableColumns.includes(name)) continue;
+    if (publicExposableColumns.has(name)) continue;
 
     const path = splitContentFieldPath(name);
     if (path) {
@@ -235,6 +236,8 @@ export const resolvePublicApi = <TField extends string>(
 
     const fieldValue = fields[name];
     if (!fieldValue) {
+      // Two names, read once on the way to an error.
+      // react-doctor-disable-next-line react-doctor/js-set-map-lookups
       if (publicationFields.includes(name)) {
         throw new ContentEngineError(
           `publicApi.fields includes "${name}", which cannot be exposed. Every row the public API returns is published, so it would be a constant.`,

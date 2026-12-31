@@ -1,19 +1,11 @@
 import {
   MagnifyingGlassMinusIcon,
-  ArrowUpRightIcon,
-  ListIcon,
   MagnifyingGlassIcon,
 } from "@phosphor-icons/react/ssr";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { coreStaffPermissions } from "@vitnode/api/lib/core-staff-permissions";
-import { cn } from "cn";
 import React from "react";
-import { useDebouncedCallback } from "use-debounce";
 import { useTranslations } from "use-intl";
 
-import { Avatar } from "@/components/avatar";
 import { OptionsError } from "@/components/options-error";
-import { useAdminStaffPermission } from "@/components/staff-permission/provider";
 import { AutoHeight } from "@/components/ui/auto-height";
 import { EmptyMessage } from "@/components/ui/empty";
 import { Kbd } from "@/components/ui/kbd";
@@ -22,195 +14,168 @@ import {
   searchHighlightPattern,
   searchHighlightWords,
 } from "@/views/search/search-highlight";
-import { SearchHighlightText } from "@/views/search/search-highlight-text";
 import { SearchKeyHints } from "@/views/search/search-key-hints";
 import { SearchResultGroup } from "@/views/search/search-result-group";
 
 import type { AdminSearchNavItem } from "./flatten-nav";
-import type { AdminSearchUser, AdminUserSearch } from "./search-users";
+import type { PaletteEntry, PaletteEntryGroups } from "./palette-entries";
+import type { AdminUserSearch } from "./search-users";
 
-import { isExternalHref, normalizeUrl } from "../normalize-url";
-import {
-  MAX_SEARCH_RESULTS,
-  MIN_USERS_QUERY_LENGTH,
-  USERS_DEBOUNCE_MS,
-} from "./constants";
-import { adminSearchMatchedAltTitle, rankAdminSearchItems } from "./rank";
-import { adminSearchUsersQueryKey } from "./search-users";
-import { splitResultBudget } from "./split-results";
+import { isExternalHref } from "../normalize-url";
+import { MIN_USERS_QUERY_LENGTH } from "./constants";
+import { paletteCompletion, paletteEntryGroups } from "./palette-entries";
+import { PageRow, UserRow } from "./palette-rows";
+import { readRecentPages, rememberRecentPage } from "./recent-pages";
+import { usePaletteUsers } from "./use-palette-users";
 
-const RECENT_PAGES_KEY = "vitnode-admin-search-recent";
-const MAX_RECENT_PAGES = 4;
 const SKELETON_ROWS = ["a", "b"];
-
-type PaletteEntry =
-  | { id: string; item: AdminSearchNavItem; kind: "page" }
-  | { id: string; kind: "user"; user: AdminSearchUser };
-
-const readRecentPages = (): string[] => {
-  try {
-    const raw = window.localStorage.getItem(RECENT_PAGES_KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : [];
-
-    return Array.isArray(parsed)
-      ? parsed
-          .filter(entry => typeof entry === "string")
-          .slice(0, MAX_RECENT_PAGES)
-      : [];
-  } catch {
-    return [];
-  }
-};
-
-const rememberRecentPage = (href: string) => {
-  try {
-    window.localStorage.setItem(
-      RECENT_PAGES_KEY,
-      JSON.stringify(
-        [href, ...readRecentPages().filter(entry => entry !== href)].slice(
-          0,
-          MAX_RECENT_PAGES,
-        ),
-      ),
-    );
-  } catch {
-    return;
-  }
-};
-
-const pageEntry = (item: AdminSearchNavItem): PaletteEntry => ({
-  id: `page-${normalizeUrl(item.href)}`,
-  item,
-  kind: "page",
-});
 
 const optionDomId = (listId: string, id: string) =>
   `${listId}-${id.replace(/[^\w-]/g, "_")}`;
 
-const IconTile = ({
-  active,
-  children,
-}: {
-  active: boolean;
-  children: React.ReactNode;
-}) => (
-  <span
-    aria-hidden
-    className={cn(
-      "flex size-9 shrink-0 items-center justify-center rounded-md transition-colors duration-150 motion-reduce:transition-none [&_svg]:size-4",
-      active
-        ? "bg-popover text-foreground ring-border ring-1"
-        : "bg-muted text-muted-foreground",
-    )}
-  >
-    {children}
-  </span>
-);
-
-const PageRow = ({
-  active,
-  item,
-  optionProps,
-  pattern,
+const PaletteInput = ({
+  activeDomId,
+  expanded,
+  ghost,
+  listId,
+  onKeyDown,
+  onQueryChange,
   query,
 }: {
-  active: boolean;
-  item: AdminSearchNavItem;
-  optionProps: React.HTMLAttributes<HTMLDivElement>;
-  pattern: null | RegExp;
+  activeDomId: string | undefined;
+  expanded: boolean;
+  /** The rest of the title that Tab completes, shown after the caret. */
+  ghost: string;
+  listId: string;
+  onKeyDown: React.KeyboardEventHandler<HTMLInputElement>;
+  onQueryChange: (query: string) => void;
   query: string;
 }) => {
-  const altTitle = adminSearchMatchedAltTitle(item, query);
-  const context = [item.groupTitle, item.parentTitle]
-    .filter(Boolean)
-    .join(" › ");
-  const external = item.isOpenInNewTab === true || isExternalHref(item.href);
+  const t = useTranslations("admin.global");
 
   return (
-    <div
-      className={cn(
-        "flex cursor-pointer items-start gap-3 rounded-lg px-2 py-2",
-        active && "bg-accent text-accent-foreground",
-      )}
-      {...optionProps}
-    >
-      <IconTile active={active}>
-        {item.icon ?? <ListIcon aria-hidden />}
-      </IconTile>
-      <span className="flex min-h-9 min-w-0 flex-1 flex-col justify-center">
-        <span className="flex min-w-0 items-baseline gap-2 text-sm">
-          <span className="text-foreground min-w-0 truncate font-medium">
-            <SearchHighlightText pattern={pattern} text={item.title} />
-          </span>
-          {altTitle && (
-            <span
-              className="text-muted-foreground flex min-w-0 shrink items-baseline gap-1 text-xs"
-              lang={altTitle.locale}
-            >
-              <span className="bg-muted rounded-sm px-1 font-medium uppercase">
-                {altTitle.locale}
-              </span>
-              <span className="truncate">
-                <SearchHighlightText pattern={pattern} text={altTitle.title} />
-              </span>
-            </span>
-          )}
-          <span className="text-muted-foreground ms-auto flex max-w-2/5 shrink-0 items-center gap-1 text-xs">
-            <span className="truncate">{context}</span>
-            {external && (
-              <ArrowUpRightIcon aria-hidden className="size-3.5 shrink-0" />
-            )}
-          </span>
+    <div className="flex h-14 items-center gap-3 px-4 sm:h-16 sm:px-5">
+      <MagnifyingGlassIcon
+        aria-hidden
+        className="text-muted-foreground size-5 shrink-0 sm:size-6"
+        weight="duotone"
+      />
+      <div className="relative min-w-0 flex-1">
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-0 flex items-center overflow-hidden text-lg whitespace-pre sm:text-xl"
+        >
+          <span className="invisible">{query}</span>
+          <span className="text-muted-foreground/50">{ghost}</span>
         </span>
-        {item.description && (
-          <span
-            aria-hidden={!active}
-            className={cn(
-              "grid transition-[grid-template-rows,opacity] duration-150 ease-out motion-reduce:transition-none",
-              active
-                ? "grid-rows-[1fr] opacity-100"
-                : "grid-rows-[0fr] opacity-0",
-            )}
-          >
-            <span className="min-h-0 overflow-hidden">
-              <span className="text-muted-foreground line-clamp-2 pt-0.5 text-sm leading-relaxed">
-                {item.description}
-              </span>
-            </span>
-          </span>
-        )}
-      </span>
+        <input
+          aria-activedescendant={activeDomId}
+          aria-autocomplete="both"
+          aria-controls={listId}
+          aria-expanded={expanded}
+          aria-label={t("search.label")}
+          autoComplete="off"
+          // Opened on demand, and typing here is all the palette is for.
+          // react-doctor-disable-next-line react-doctor/no-autofocus
+          autoFocus
+          className="placeholder:text-muted-foreground relative w-full bg-transparent text-lg outline-none sm:text-xl"
+          maxLength={100}
+          onChange={event => onQueryChange(event.target.value)}
+          onKeyDown={onKeyDown}
+          placeholder={t("search.placeholder")}
+          role="combobox"
+          spellCheck={false}
+          type="text"
+          value={query}
+        />
+      </div>
+      {ghost && (
+        <span className="text-muted-foreground flex shrink-0 items-center gap-1.5 text-xs max-sm:hidden">
+          <Kbd>Tab</Kbd>
+          {t("search.complete")}
+        </span>
+      )}
     </div>
   );
 };
 
-const UserRow = ({
-  active,
-  optionProps,
-  pattern,
-  user,
+const PaletteList = ({
+  groups: { pageEntries, recentEntries, userEntries },
+  listId,
+  query,
+  rowPropsOf,
 }: {
-  active: boolean;
-  optionProps: React.HTMLAttributes<HTMLDivElement>;
-  pattern: null | RegExp;
-  user: AdminSearchUser;
-}) => (
-  <div
-    className={cn(
-      "flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2",
-      active && "bg-accent text-accent-foreground",
-    )}
-    {...optionProps}
-  >
-    <Avatar size={36} user={user} />
-    <span className="flex min-w-0 flex-1 items-baseline gap-2 text-sm">
-      <span className="text-foreground min-w-0 truncate font-medium">
-        <SearchHighlightText pattern={pattern} text={user.name} />
-      </span>
-      <span className="text-muted-foreground ms-auto shrink-0 truncate text-xs">
-        @{user.nameCode}
-      </span>
-    </span>
+  groups: PaletteEntryGroups;
+  listId: string;
+  query: string;
+  rowPropsOf: (entry: PaletteEntry) => {
+    active: boolean;
+    optionProps: React.HTMLAttributes<HTMLDivElement>;
+    pattern: null | RegExp;
+  };
+}) => {
+  const t = useTranslations("admin.global");
+
+  const renderPages = (list: PaletteEntry[]) =>
+    list.map(
+      entry =>
+        entry.kind === "page" && (
+          <PageRow
+            item={entry.item}
+            key={entry.id}
+            query={query}
+            {...rowPropsOf(entry)}
+          />
+        ),
+    );
+
+  return (
+    <div
+      aria-label={t("search.label")}
+      className="flex flex-col gap-2"
+      id={listId}
+      role="listbox"
+    >
+      {recentEntries.length > 0 && (
+        <SearchResultGroup label={t("search.recent")}>
+          {renderPages(recentEntries)}
+        </SearchResultGroup>
+      )}
+
+      {pageEntries.length > 0 && (
+        <SearchResultGroup
+          label={query ? t("search.results") : t("search.jump_to")}
+        >
+          {renderPages(pageEntries)}
+        </SearchResultGroup>
+      )}
+
+      {userEntries.length > 0 && (
+        <SearchResultGroup label={t("nav.users.title")}>
+          {userEntries.map(
+            entry =>
+              entry.kind === "user" && (
+                <UserRow
+                  key={entry.id}
+                  user={entry.user}
+                  {...rowPropsOf(entry)}
+                />
+              ),
+          )}
+        </SearchResultGroup>
+      )}
+    </div>
+  );
+};
+
+const UsersSkeleton = () => (
+  <div aria-hidden className="flex flex-col gap-1 p-1">
+    {SKELETON_ROWS.map(id => (
+      <div className="flex items-center gap-3 p-1" key={id}>
+        <Skeleton className="size-9 shrink-0 rounded-full" />
+        <Skeleton className="h-4 w-full rounded-sm" />
+      </div>
+    ))}
   </div>
 );
 
@@ -240,87 +205,25 @@ export const SearchAdminDialogContent = ({
   const listId = React.useId();
 
   const [query, setQuery] = React.useState("");
-  const [usersQuery, setUsersQuery] = React.useState("");
   const [activeIndex, setActiveIndex] = React.useState(0);
   const [recentHrefs] = React.useState(readRecentPages);
 
-  const debounceUsersQuery = useDebouncedCallback(
-    setUsersQuery,
-    USERS_DEBOUNCE_MS,
-  );
-
-  const canViewUsers = useAdminStaffPermission(
-    coreStaffPermissions.admin.users.canView,
-  );
-
   const trimmedQuery = query.trim();
-  const hasUserSearch = canViewUsers && searchUsers !== undefined;
-  const trimmedUsersQuery = usersQuery.trim();
-  const canSearchUsers =
-    open &&
-    hasUserSearch &&
-    trimmedQuery.length >= MIN_USERS_QUERY_LENGTH &&
-    trimmedUsersQuery.length >= MIN_USERS_QUERY_LENGTH;
-
   const {
-    data: users,
-    isError: isUsersError,
-    isFetching: isFetchingUsers,
+    debounceUsersQuery,
+    hasFailed,
+    isWaiting,
     refetch: refetchUsers,
-  } = useQuery({
-    queryKey: adminSearchUsersQueryKey(trimmedUsersQuery),
-    queryFn: async () => (await searchUsers?.(trimmedUsersQuery)) ?? [],
-    enabled: canSearchUsers,
-    placeholderData: canSearchUsers ? keepPreviousData : undefined,
-    staleTime: 30_000,
-  });
+    showHint: showUsersHint,
+    users,
+  } = usePaletteUsers({ open, query: trimmedQuery, searchUsers });
 
-  const { pageEntries, recentEntries, userEntries } = React.useMemo<{
-    pageEntries: PaletteEntry[];
-    recentEntries: PaletteEntry[];
-    userEntries: PaletteEntry[];
-  }>(() => {
-    if (!trimmedQuery) {
-      const byHref = new Map(
-        items.map(item => [normalizeUrl(item.href), item]),
-      );
-      const recent = recentHrefs.flatMap(href => {
-        const item = byHref.get(normalizeUrl(href));
-
-        return item ? [pageEntry(item)] : [];
-      });
-      const recentIds = new Set(recent.map(entry => entry.id));
-
-      return {
-        pageEntries: items
-          .map(pageEntry)
-          .filter(entry => !recentIds.has(entry.id))
-          .slice(0, MAX_SEARCH_RESULTS - recent.length),
-        recentEntries: recent,
-        userEntries: [],
-      };
-    }
-
-    const ranked = rankAdminSearchItems(items, trimmedQuery);
-    const userResults = canSearchUsers ? (users ?? []) : [];
-    const share = splitResultBudget({
-      budget: MAX_SEARCH_RESULTS,
-      navCount: ranked.length,
-      usersCount: userResults.length,
-    });
-
-    return {
-      pageEntries: ranked.slice(0, share.nav).map(pageEntry),
-      recentEntries: [],
-      userEntries: userResults
-        .slice(0, share.users)
-        .map((user): PaletteEntry => ({
-          id: `user-${user.id}`,
-          kind: "user",
-          user,
-        })),
-    };
-  }, [canSearchUsers, items, recentHrefs, trimmedQuery, users]);
+  const groups = React.useMemo(
+    () =>
+      paletteEntryGroups({ items, query: trimmedQuery, recentHrefs, users }),
+    [items, recentHrefs, trimmedQuery, users],
+  );
+  const { pageEntries, recentEntries, userEntries } = groups;
 
   const entries = [...recentEntries, ...pageEntries, ...userEntries];
   const activePosition = Math.max(0, Math.min(activeIndex, entries.length - 1));
@@ -329,27 +232,12 @@ export const SearchAdminDialogContent = ({
     ? optionDomId(listId, activeEntry.id)
     : undefined;
 
-  const topPage = pageEntries[0];
-  const completion =
-    query.length > 0 &&
-    topPage?.kind === "page" &&
-    topPage.item.title.toLowerCase().startsWith(query.toLowerCase())
-      ? topPage.item.title
-      : undefined;
+  const completion = paletteCompletion(query, pageEntries[0]);
   const ghost = completion ? completion.slice(query.length) : "";
 
   const pattern = searchHighlightPattern(searchHighlightWords(trimmedQuery));
-  const showUsersHint =
-    hasUserSearch &&
-    trimmedQuery.length > 0 &&
-    trimmedQuery.length < MIN_USERS_QUERY_LENGTH;
-  const isLoadingUsers =
-    hasUserSearch &&
-    trimmedQuery.length >= MIN_USERS_QUERY_LENGTH &&
-    !userEntries.length &&
-    (isFetchingUsers || trimmedUsersQuery !== trimmedQuery);
-  const hasUsersFailed =
-    canSearchUsers && isUsersError && !users && !isLoadingUsers;
+  const isLoadingUsers = isWaiting && !userEntries.length;
+  const hasUsersFailed = hasFailed && !isLoadingUsers;
   const isEmpty = !entries.length && !isLoadingUsers && !hasUsersFailed;
 
   const changeQuery = (value: string) => {
@@ -417,30 +305,17 @@ export const SearchAdminDialogContent = ({
     }
   };
 
-  const optionProps = (
-    entry: PaletteEntry,
-  ): React.HTMLAttributes<HTMLDivElement> => ({
-    "aria-selected": activeEntry?.id === entry.id,
-    id: optionDomId(listId, entry.id),
-    onClick: () => select(entry),
-    onMouseMove: () => setActiveIndex(entries.indexOf(entry)),
-    role: "option",
+  const rowPropsOf = (entry: PaletteEntry) => ({
+    active: activeEntry?.id === entry.id,
+    optionProps: {
+      "aria-selected": activeEntry?.id === entry.id,
+      id: optionDomId(listId, entry.id),
+      onClick: () => select(entry),
+      onMouseMove: () => setActiveIndex(entries.indexOf(entry)),
+      role: "option",
+    },
+    pattern,
   });
-
-  const renderPages = (list: PaletteEntry[]) =>
-    list.map(
-      entry =>
-        entry.kind === "page" && (
-          <PageRow
-            active={activeEntry?.id === entry.id}
-            item={entry.item}
-            key={entry.id}
-            optionProps={optionProps(entry)}
-            pattern={pattern}
-            query={trimmedQuery}
-          />
-        ),
-    );
 
   return (
     <div
@@ -448,46 +323,15 @@ export const SearchAdminDialogContent = ({
       data-page-transition="fade"
     >
       <div className="bg-popover ring-border overflow-hidden rounded-lg shadow-xs ring-1">
-        <div className="flex h-14 items-center gap-3 px-4 sm:h-16 sm:px-5">
-          <MagnifyingGlassIcon
-            aria-hidden
-            className="text-muted-foreground size-5 shrink-0 sm:size-6"
-            weight="duotone"
-          />
-          <div className="relative min-w-0 flex-1">
-            <span
-              aria-hidden
-              className="pointer-events-none absolute inset-0 flex items-center overflow-hidden text-lg whitespace-pre sm:text-xl"
-            >
-              <span className="invisible">{query}</span>
-              <span className="text-muted-foreground/50">{ghost}</span>
-            </span>
-            <input
-              aria-activedescendant={activeDomId}
-              aria-autocomplete="both"
-              aria-controls={listId}
-              aria-expanded={entries.length > 0}
-              aria-label={t("search.label")}
-              autoComplete="off"
-              autoFocus
-              className="placeholder:text-muted-foreground relative w-full bg-transparent text-lg outline-none sm:text-xl"
-              maxLength={100}
-              onChange={event => changeQuery(event.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder={t("search.placeholder")}
-              role="combobox"
-              spellCheck={false}
-              type="text"
-              value={query}
-            />
-          </div>
-          {ghost && (
-            <span className="text-muted-foreground flex shrink-0 items-center gap-1.5 text-xs max-sm:hidden">
-              <Kbd>Tab</Kbd>
-              {t("search.complete")}
-            </span>
-          )}
-        </div>
+        <PaletteInput
+          activeDomId={activeDomId}
+          expanded={entries.length > 0}
+          ghost={ghost}
+          listId={listId}
+          onKeyDown={handleKeyDown}
+          onQueryChange={changeQuery}
+          query={query}
+        />
 
         <div aria-live="polite" className="sr-only">
           {isLoadingUsers
@@ -509,56 +353,14 @@ export const SearchAdminDialogContent = ({
               </EmptyMessage>
             )}
 
-            <div
-              aria-label={t("search.label")}
-              className="flex flex-col gap-2"
-              id={listId}
-              role="listbox"
-            >
-              {recentEntries.length > 0 && (
-                <SearchResultGroup label={t("search.recent")}>
-                  {renderPages(recentEntries)}
-                </SearchResultGroup>
-              )}
+            <PaletteList
+              groups={groups}
+              listId={listId}
+              query={trimmedQuery}
+              rowPropsOf={rowPropsOf}
+            />
 
-              {pageEntries.length > 0 && (
-                <SearchResultGroup
-                  label={
-                    trimmedQuery ? t("search.results") : t("search.jump_to")
-                  }
-                >
-                  {renderPages(pageEntries)}
-                </SearchResultGroup>
-              )}
-
-              {userEntries.length > 0 && (
-                <SearchResultGroup label={t("nav.users.title")}>
-                  {userEntries.map(
-                    entry =>
-                      entry.kind === "user" && (
-                        <UserRow
-                          active={activeEntry?.id === entry.id}
-                          key={entry.id}
-                          optionProps={optionProps(entry)}
-                          pattern={pattern}
-                          user={entry.user}
-                        />
-                      ),
-                  )}
-                </SearchResultGroup>
-              )}
-            </div>
-
-            {isLoadingUsers && (
-              <div aria-hidden className="flex flex-col gap-1 p-1">
-                {SKELETON_ROWS.map(id => (
-                  <div className="flex items-center gap-3 p-1" key={id}>
-                    <Skeleton className="size-9 shrink-0 rounded-full" />
-                    <Skeleton className="h-4 w-full rounded-sm" />
-                  </div>
-                ))}
-              </div>
-            )}
+            {isLoadingUsers && <UsersSkeleton />}
 
             {hasUsersFailed && (
               <OptionsError onRetry={() => void refetchUsers()} />

@@ -54,6 +54,7 @@ import type {
   CommentTreeNode,
   ContentCommentsDisplay,
 } from "./card-thread";
+import type { ContentCommentItemState } from "./item";
 import type { ContentCommentNode } from "./thread";
 import type { ContentCommentsController } from "./use-content-comments";
 
@@ -167,6 +168,170 @@ export const ContentCommentPlaceholder = ({
   );
 };
 
+/** Whether a comment changed long enough after it was published to say so. */
+const isEditedLater = (
+  publishedAt: ReturnType<typeof readDate>,
+  updatedAt: ReturnType<typeof readDate>,
+) =>
+  publishedAt !== null &&
+  updatedAt !== null &&
+  new Date(updatedAt).getTime() - new Date(publishedAt).getTime() >
+    EDITED_AFTER_MS;
+
+/** Who wrote the comment and when, whether it was edited, and the plugin's badges. */
+const CommentItemHeader = ({
+  anchorId,
+  authorId,
+  node,
+  options,
+  person,
+}: {
+  anchorId: string;
+  /** The id of the author's name, which labels the comment. */
+  authorId: string;
+  node: ContentCommentNode<unknown>;
+  options: AnyCommentsDisplay;
+  person: ReturnType<typeof contentCommentAuthor>;
+}) => {
+  const t = useTranslations("core.comments");
+  const { record } = node;
+  const publishedAt = readDate(record, "publishedAt");
+  const date = publishedAt ?? readDate(record, "createdAt");
+  const isEdited = isEditedLater(publishedAt, readDate(record, "updatedAt"));
+
+  return (
+    <header className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-sm leading-relaxed">
+      <span className="min-w-0 truncate" id={authorId}>
+        {options.render?.author ? (
+          options.render.author(record)
+        ) : person ? (
+          <UserFormat
+            className="text-foreground min-w-0 truncate"
+            format
+            link
+            user={person}
+          />
+        ) : (
+          <AuthorAttribution attribution={contentCommentAttribution(record)} />
+        )}
+      </span>
+      {options.render?.authorMeta?.(record)}
+      <span className="text-muted-foreground inline-flex shrink-0 items-center gap-1.5 text-xs whitespace-nowrap">
+        {date ? (
+          <>
+            <span aria-hidden="true">·</span>
+            <a
+              className="hover:text-foreground rounded-sm tabular-nums underline-offset-4 hover:underline"
+              href={permalinkOf(options, anchorId)}
+            >
+              <time dateTime={new Date(date).toISOString()}>
+                <DateFormat date={date} />
+              </time>
+              <span className="sr-only"> {t("permalink")}</span>
+            </a>
+          </>
+        ) : null}
+        {isEdited ? <span>· {t("edited_label")}</span> : null}
+        {node.hidden ? (
+          <span className="inline-flex items-center gap-1 font-medium">
+            ·{" "}
+            <EyeSlashIcon
+              aria-hidden="true"
+              className="size-3.5"
+              weight="duotone"
+            />
+            {t("visibility.hidden_label")}
+          </span>
+        ) : null}
+      </span>
+      {options.render?.meta?.(record, { hidden: node.hidden })}
+    </header>
+  );
+};
+
+/** The row under the comment: reactions, **Reply**, the plugin's buttons, the menu. */
+const CommentItemActions = ({
+  item,
+  node,
+  options,
+}: {
+  item: ContentCommentItemState;
+  node: ContentCommentNode<unknown>;
+  options: AnyCommentsDisplay;
+}) => {
+  const t = useTranslations("core.comments");
+  const { record } = node;
+
+  return (
+    <div className="flex flex-wrap items-center gap-1 ps-2">
+      {options.render?.leading?.(record, { hidden: node.hidden })}
+      {item.reactionTarget && !node.hidden ? (
+        <ReactionBar className="me-1" target={item.reactionTarget} />
+      ) : null}
+      {item.canReply ? (
+        <Button
+          aria-expanded={item.isReplying}
+          className="text-muted-foreground font-semibold"
+          onClick={() => {
+            if (item.isReplying) {
+              item.setIsReplying(false);
+            } else {
+              void openContentCommentComposer(() => {
+                item.setIsReplying(true);
+              });
+            }
+          }}
+          onFocus={preloadContentCommentComposer}
+          onPointerEnter={preloadContentCommentComposer}
+          size="sm"
+          variant="ghost"
+        >
+          <ArrowBendUpLeftIcon aria-hidden="true" />
+          {t("reply")}
+        </Button>
+      ) : null}
+      {options.render?.actions?.(record, { hidden: node.hidden })}
+      <ContentCommentActions item={item} node={node} />
+    </div>
+  );
+};
+
+/** The reply form, unfolding below the comment. */
+const CommentItemReply = ({
+  item,
+  name,
+  node,
+}: {
+  item: ContentCommentItemState;
+  name: ReturnType<typeof contentCommentAuthorName>;
+  node: ContentCommentNode<unknown>;
+}) => {
+  const t = useTranslations("core.comments");
+
+  return (
+    <CommentReveal className="-mt-2">
+      {item.isReplying ? (
+        <CommentRevealPanel className="pt-4" key="reply">
+          <ContentCommentComposer
+            autoFocus
+            hideLabel
+            label={t("form.answer_label", { name: name ?? t("someone") })}
+            mode="create"
+            onCancel={() => {
+              item.setIsReplying(false);
+            }}
+            onDone={() => {
+              item.setIsReplying(false);
+            }}
+            parentId={node.id}
+            unavailable={item.isRemoved ? t("live.reply_removed") : undefined}
+          />
+        </CommentRevealPanel>
+      ) : null}
+    </CommentReveal>
+  );
+};
+
 /**
  * One comment as the default section draws it: author, date, text and hidden
  * state, the **Reply** button, the actions menu, and the edit and reply forms
@@ -195,14 +360,6 @@ export const ContentCommentItem = <TRecord,>({
   const authorId = `${anchorId}-author`;
   const person = contentCommentAuthor(record);
   const name = contentCommentAuthorName(person);
-  const publishedAt = readDate(record, "publishedAt");
-  const updatedAt = readDate(record, "updatedAt");
-  const date = publishedAt ?? readDate(record, "createdAt");
-  const isEdited =
-    publishedAt !== null &&
-    updatedAt !== null &&
-    new Date(updatedAt).getTime() - new Date(publishedAt).getTime() >
-      EDITED_AFTER_MS;
 
   if (item.editing) {
     return (
@@ -237,54 +394,13 @@ export const ContentCommentItem = <TRecord,>({
               highlighted && "ring-primary/50 ring-2",
             )}
           >
-            <header className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-sm leading-relaxed">
-              <span className="min-w-0 truncate" id={authorId}>
-                {options.render?.author ? (
-                  options.render.author(record)
-                ) : person ? (
-                  <UserFormat
-                    className="text-foreground min-w-0 truncate"
-                    format
-                    link
-                    user={person}
-                  />
-                ) : (
-                  <AuthorAttribution
-                    attribution={contentCommentAttribution(record)}
-                  />
-                )}
-              </span>
-              {options.render?.authorMeta?.(record)}
-              <span className="text-muted-foreground inline-flex shrink-0 items-center gap-1.5 text-xs whitespace-nowrap">
-                {date ? (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <a
-                      className="hover:text-foreground rounded-sm tabular-nums underline-offset-4 hover:underline"
-                      href={permalinkOf(options, anchorId)}
-                    >
-                      <time dateTime={new Date(date).toISOString()}>
-                        <DateFormat date={date} />
-                      </time>
-                      <span className="sr-only"> {t("permalink")}</span>
-                    </a>
-                  </>
-                ) : null}
-                {isEdited ? <span>· {t("edited_label")}</span> : null}
-                {node.hidden ? (
-                  <span className="inline-flex items-center gap-1 font-medium">
-                    ·{" "}
-                    <EyeSlashIcon
-                      aria-hidden="true"
-                      className="size-3.5"
-                      weight="duotone"
-                    />
-                    {t("visibility.hidden_label")}
-                  </span>
-                ) : null}
-              </span>
-              {options.render?.meta?.(record, { hidden: node.hidden })}
-            </header>
+            <CommentItemHeader
+              anchorId={anchorId}
+              authorId={authorId}
+              node={node}
+              options={options}
+              person={person}
+            />
             <div className={cn(node.hidden && "opacity-70")}>
               {options.render?.body ? (
                 options.render.body(record)
@@ -299,59 +415,9 @@ export const ContentCommentItem = <TRecord,>({
             ) : null}
           </article>
 
-          <div className="flex flex-wrap items-center gap-1 ps-2">
-            {options.render?.leading?.(record, { hidden: node.hidden })}
-            {item.reactionTarget && !node.hidden ? (
-              <ReactionBar className="me-1" target={item.reactionTarget} />
-            ) : null}
-            {item.canReply ? (
-              <Button
-                aria-expanded={item.isReplying}
-                className="text-muted-foreground font-semibold"
-                onClick={() => {
-                  if (item.isReplying) {
-                    item.setIsReplying(false);
-                  } else {
-                    void openContentCommentComposer(() => {
-                      item.setIsReplying(true);
-                    });
-                  }
-                }}
-                onFocus={preloadContentCommentComposer}
-                onPointerEnter={preloadContentCommentComposer}
-                size="sm"
-                variant="ghost"
-              >
-                <ArrowBendUpLeftIcon aria-hidden="true" />
-                {t("reply")}
-              </Button>
-            ) : null}
-            {options.render?.actions?.(record, { hidden: node.hidden })}
-            <ContentCommentActions item={item} node={node} />
-          </div>
+          <CommentItemActions item={item} node={node} options={options} />
 
-          <CommentReveal className="-mt-2">
-            {item.isReplying ? (
-              <CommentRevealPanel className="pt-4" key="reply">
-                <ContentCommentComposer
-                  autoFocus
-                  hideLabel
-                  label={t("form.answer_label", { name: name ?? t("someone") })}
-                  mode="create"
-                  onCancel={() => {
-                    item.setIsReplying(false);
-                  }}
-                  onDone={() => {
-                    item.setIsReplying(false);
-                  }}
-                  parentId={node.id}
-                  unavailable={
-                    item.isRemoved ? t("live.reply_removed") : undefined
-                  }
-                />
-              </CommentRevealPanel>
-            ) : null}
-          </CommentReveal>
+          <CommentItemReply item={item} name={name} node={node} />
         </div>
       </div>
     </IgnoredContent>
@@ -1478,6 +1544,66 @@ const CommentsBody = (props: React.ComponentProps<typeof CommentList>) => {
   );
 };
 
+/**
+ * Newest first puts the composer above the list, where new comments land.
+ * Moving it remounts it and loses the text, so it waits until its form closes.
+ */
+const useComposerPlacement = (hideClosedNotice: boolean) => {
+  const { comments } = useContentCommentsContext();
+  const hasList = comments.status === "success" && comments.tree.length > 0;
+  // A composer that turns up after the page did stays below the list, where it
+  // moves no comment: with the notice hidden, nothing holds its place.
+  const [isLate, setIsLate] = React.useState(false);
+  if (!isLate && hideClosedNotice && comments.closedPending) setIsLate(true);
+  const belongsOnTop = useSavedCommentSort() === "newest" && hasList && !isLate;
+  const [isComposing, setIsComposing] = React.useState(false);
+  const [isPlacedOnTop, setIsPlacedOnTop] = React.useState(belongsOnTop);
+  if (!isComposing && isPlacedOnTop !== belongsOnTop) {
+    setIsPlacedOnTop(belongsOnTop);
+  }
+
+  return { composerOnTop: isPlacedOnTop && hasList, setIsComposing };
+};
+
+/** Keyed by content, so a new array with the same ids keeps the set. */
+const useOutlinedIds = (
+  ids: AnyCommentsDisplay["outlinedIds"],
+): ReadonlySet<string> => {
+  const key = (ids ?? []).map(String).join(",");
+
+  return React.useMemo<ReadonlySet<string>>(
+    () => new Set(key ? key.split(",") : []),
+    [key],
+  );
+};
+
+const CommentsHeading = ({
+  children,
+  hidden,
+  id,
+}: {
+  children: React.ReactNode;
+  /** Only read out, for a page that shows the count elsewhere. */
+  hidden?: boolean;
+  id: string;
+}) => (
+  <h2
+    className={cn(
+      "text-foreground flex items-center gap-2 text-2xl font-semibold tracking-tight text-balance",
+      // Still names the section and its place in the outline.
+      hidden && "sr-only",
+    )}
+    id={id}
+  >
+    <ChatIcon
+      aria-hidden="true"
+      className="text-muted-foreground size-5"
+      weight="duotone"
+    />
+    {children}
+  </h2>
+);
+
 const ContentCommentsSection = ({
   className,
   display,
@@ -1497,20 +1623,9 @@ const ContentCommentsSection = ({
   const { comments } = useContentCommentsContext();
   const headingId = React.useId();
   const animateEntries = useAnimateEntries();
-  // Newest first puts the composer above the list, where new comments land.
-  // Moving it remounts it and loses the text, so it waits until its form closes.
-  const hasList = comments.status === "success" && comments.tree.length > 0;
-  // A composer that turns up after the page did stays below the list, where it
-  // moves no comment: with the notice hidden, nothing holds its place.
-  const [isLate, setIsLate] = React.useState(false);
-  if (!isLate && hideClosedNotice && comments.closedPending) setIsLate(true);
-  const belongsOnTop = useSavedCommentSort() === "newest" && hasList && !isLate;
-  const [isComposing, setIsComposing] = React.useState(false);
-  const [isPlacedOnTop, setIsPlacedOnTop] = React.useState(belongsOnTop);
-  if (!isComposing && isPlacedOnTop !== belongsOnTop) {
-    setIsPlacedOnTop(belongsOnTop);
-  }
-  const composerOnTop = isPlacedOnTop && hasList;
+  const { composerOnTop, setIsComposing } = useComposerPlacement(
+    Boolean(hideClosedNotice),
+  );
   const composer = (
     // Above the list, the cards a new sort moves slide out from under it.
     <div
@@ -1535,12 +1650,7 @@ const ContentCommentsSection = ({
     () => new Set(display.authorIds ?? []),
     [display.authorIds],
   );
-  // Keyed by content, so a new array with the same ids keeps the set.
-  const outlinedKey = (display.outlinedIds ?? []).map(String).join(",");
-  const outlinedIds = React.useMemo<ReadonlySet<string>>(
-    () => new Set(outlinedKey ? outlinedKey.split(",") : []),
-    [outlinedKey],
-  );
+  const outlinedIds = useOutlinedIds(display.outlinedIds);
   const anchor = useRevealHashTarget({
     hasMore: comments.hasMore,
     isLoadingMore: comments.isLoadingMore,
@@ -1579,21 +1689,9 @@ const ContentCommentsSection = ({
       id={id ?? undefined}
     >
       <CardThreadContext value={thread}>
-        <h2
-          className={cn(
-            "text-foreground flex items-center gap-2 text-2xl font-semibold tracking-tight text-balance",
-            // Still names the section and its place in the outline.
-            hideTitle && "sr-only",
-          )}
-          id={headingId}
-        >
-          <ChatIcon
-            aria-hidden="true"
-            className="text-muted-foreground size-5"
-            weight="duotone"
-          />
+        <CommentsHeading hidden={hideTitle} id={headingId}>
           {title ?? t("title", { count: comments.replyCount })}
-        </h2>
+        </CommentsHeading>
 
         <CommentsBody
           composer={composerOnTop ? composer : null}

@@ -310,7 +310,9 @@ export const buildContentContainerPublicRoutes = <
       // existed - its slug and id answer the same.
       const container = NUMERIC_ID.test(idOrSlug)
         ? all.find(item => item.id === Number(idOrSlug))
-        : all.find(item => contentContainerSlugs(item).includes(idOrSlug));
+        : // Each container has only its own slugs, one per language.
+          // react-doctor-disable-next-line react-doctor/js-set-map-lookups
+          all.find(item => contentContainerSlugs(item).includes(idOrSlug));
       if (!container) {
         throw new HTTPException(404, { message: "Container not found." });
       }

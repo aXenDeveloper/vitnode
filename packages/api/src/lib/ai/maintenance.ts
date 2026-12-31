@@ -49,6 +49,8 @@ export const expireAiLeases = async (
 
   const ledger = new PostgresAiLedger(db);
   for (const run of expired) {
+    // Each settlement locks budget periods that the next run may share.
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
     await ledger.settle(run.id, {
       delivered: false,
       errorCode: "AI_TIMEOUT",
@@ -152,6 +154,8 @@ export const applyAiCostAdjustment = async (
       const change =
         hold.unit === "usd" ? delta : hold.unit === "points" ? pointsDelta : 0n;
       if (change === 0n) continue;
+      // One connection: a transaction runs its queries in order anyway.
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
       await tx
         .update(core_ai_budget_periods)
         .set({

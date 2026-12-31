@@ -52,9 +52,11 @@ export const BallotChoices = ({
   const full = multiple && selected.length >= poll.maxChoices;
   const label = t(onSelect ? "vote.legend" : "results.label");
   const Wrapper = onSelect ? Label : "div";
+  const selectedIds = new Set(selected);
+  const votedIds = new Set(ballotIds);
   const rows = poll.options.map(option => {
-    const checked = selected.includes(option.id);
-    const mine = ballotIds?.includes(option.id);
+    const checked = selectedIds.has(option.id);
+    const mine = votedIds.has(option.id);
     const votes = counts.get(option.id) ?? 0;
     const share = results ? pollOptionShare(votes, results.voters) : 0;
     const picked = onSelect ? checked : mine;

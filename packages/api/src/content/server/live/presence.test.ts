@@ -296,6 +296,8 @@ describe("members on another instance", () => {
       ) =>
       (snapshot: ContentLivePresenceSnapshot) => {
         target()?.server.onInstanceMessage({
+          // Instances exchange JSON.
+          // react-doctor-disable-next-line react-doctor/no-json-parse-stringify-clone
           data: JSON.parse(JSON.stringify(snapshot)),
           origin,
           topic: CONTENT_LIVE_PRESENCE_TOPIC,

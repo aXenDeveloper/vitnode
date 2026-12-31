@@ -98,8 +98,9 @@ export const OtherAccounts = ({
   }
 
   const items = query.data?.items ?? [];
+  const signInIds = new Set(signInProviderIds);
   const providers = [...new Set(items.map(item => item.provider))].filter(
-    id => !signInProviderIds.includes(id),
+    id => !signInIds.has(id),
   );
   if (providers.length === 0 && (signInProviderIds.length > 0 || !query.data)) {
     return null;

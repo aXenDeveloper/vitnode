@@ -71,6 +71,7 @@ const TypeGroup = ({
   types: string[];
 }) => {
   const t = useTranslations("core.search");
+  const selected = new Set(types);
 
   return (
     <FilterGroup
@@ -80,7 +81,7 @@ const TypeGroup = ({
       {searchTypeKeys.map(key => {
         const renderer = getSearchTypeRenderer(key);
         const Icon = renderer.icon;
-        const checked = types.includes(key);
+        const checked = selected.has(key);
 
         return (
           <label className={ROW} key={key}>
@@ -125,16 +126,16 @@ const useDayRangeLabel = (range: null | SearchDayRange) => {
 };
 
 const CustomRangeField = ({
-  autoOpen,
+  defaultOpen,
   onChange,
   range,
 }: {
-  autoOpen: boolean;
+  defaultOpen: boolean;
   onChange: (range: SearchDayRange) => void;
   range: SearchDayRange;
 }) => {
   const t = useTranslations("core.search.filters");
-  const [open, setOpen] = React.useState(autoOpen);
+  const [open, setOpen] = React.useState(defaultOpen);
   const label = useDayRangeLabel(range);
   const today = useNow();
 
@@ -256,7 +257,7 @@ const DateGroup = ({
       {range === "custom" && customRange && (
         <div className="px-2 pt-1">
           <CustomRangeField
-            autoOpen={openCalendar}
+            defaultOpen={openCalendar}
             onChange={next => onChange({ customRange: next, range: "custom" })}
             range={customRange}
           />

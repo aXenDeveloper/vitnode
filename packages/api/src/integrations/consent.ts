@@ -111,13 +111,18 @@ export const consentService = (c: Context, store = integrationStore(c)) => {
         if (!valid || !covers(valid.scopes, scopes)) return null;
         const approved = await tx.fingerprints();
         const missing = items.filter(item => !approved.has(item.fingerprint));
+        // One connection: a transaction runs its queries in order anyway.
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop
         for (const item of missing) await tx.allow(item);
 
         return missing;
       });
       if (added) {
-        for (const item of added)
+        for (const item of added) {
+          // Events go out one at a time, in order.
+          // react-doctor-disable-next-line react-doctor/async-await-in-loop
           await emitAccessChange(c, item, "granted", userId);
+        }
 
         return { url: null };
       }
@@ -179,8 +184,11 @@ export const consentService = (c: Context, store = integrationStore(c)) => {
           ? await approveAccess(tx, { items, linked, token })
           : null,
       );
-      for (const item of result?.added ?? [])
+      for (const item of result?.added ?? []) {
+        // Events go out one at a time, in order.
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop
         await emitAccessChange(c, item, "granted", userId);
+      }
 
       return { success: result?.complete ?? false };
     },
