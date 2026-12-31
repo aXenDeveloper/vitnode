@@ -211,7 +211,7 @@ export const TipTapEditor = (props: TipTapEditorProps) => {
     ...rest
   } = props;
   const t = useTranslations("core.global.editor");
-  const { emojis, images } = useEditorConfig();
+  const { contributions, emojis, images } = useEditorConfig();
   const emojiItems = React.useMemo(() => editorEmojiItems(emojis), [emojis]);
   const placeholderText = placeholder ?? t("placeholder");
   const invalid = rest["aria-invalid"];
@@ -281,9 +281,11 @@ export const TipTapEditor = (props: TipTapEditorProps) => {
         placeholder: placeholderText,
         undoRedo,
       }),
+      ...(contributions ?? []).flatMap(item => item.extensions?.() ?? []),
       ...(extensions ?? []),
     ],
     [
+      contributions,
       emojis,
       extensions,
       liveMentions,

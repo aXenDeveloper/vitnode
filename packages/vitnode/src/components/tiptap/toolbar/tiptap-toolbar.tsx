@@ -3,6 +3,7 @@ import type { Editor } from "@tiptap/react";
 import { useMemo } from "react";
 import { useTranslations } from "use-intl";
 
+import { useEditorConfig } from "@/components/editor-provider";
 import { Separator } from "@/components/ui/separator";
 import { TooltipGroup } from "@/components/ui/tooltip";
 
@@ -23,6 +24,7 @@ import { ToolbarEditorContext } from "./use-toolbar-editor";
 
 export const TipTapToolbar = ({ editor }: { editor: Editor }) => {
   const t = useTranslations("core.global.editor");
+  const { contributions } = useEditorConfig();
   const contextValue = useMemo(() => ({ editor }), [editor]);
   const { onFocus, onKeyDown, ref: toolbarRef } = useRovingToolbar();
 
@@ -53,6 +55,9 @@ export const TipTapToolbar = ({ editor }: { editor: Editor }) => {
           <CodeBlockAction />
           <Separator orientation="vertical" />
           <InsertAction />
+          {contributions?.map(({ action: Action, id }) =>
+            Action ? <Action editor={editor} key={id} /> : null,
+          )}
         </div>
       </TooltipGroup>
     </ToolbarEditorContext>

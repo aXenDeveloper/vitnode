@@ -40,6 +40,7 @@ export interface EditorGiphyConfig {
 
 /** Editor settings, from the `editor` option of the app's `buildConfig`. */
 export interface VitNodeEditorConfig {
+  contributions?: readonly import("@/lib/editor-contributions").EditorContribution[];
   /** Custom emoji sections in the picker. Empty sections are dropped. */
   emojis?: EditorEmojiSection[];
   /** Search GIPHY and insert GIFs. Off until it has an `apiKey`. */
@@ -61,10 +62,11 @@ export const EditorConfigProvider = ({
   const value = React.useMemo(
     () => ({
       emojis: config.emojis?.filter(section => section.emojis.length),
+      contributions: config.contributions,
       giphy: config.giphy,
       images: config.images,
     }),
-    [config.emojis, config.giphy, config.images],
+    [config.emojis, config.giphy, config.images, config.contributions],
   );
 
   return <EditorConfigContext value={value}>{children}</EditorConfigContext>;

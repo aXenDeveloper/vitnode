@@ -1,0 +1,21 @@
+---
+title: Extend the editor
+description: Register toolbar controls and rich text renderers in a plugin.
+---
+
+A frontend plugin can provide `editorContributions` to `buildPlugin`. An app can pass the same list in `editor.contributions` to `buildConfig`. Contributions load in plugin order, then app order. Give each a unique, stable id.
+
+```tsx
+editorContributions: [{
+  id: 'coffee.ratio',
+  action: ({ editor }) => (
+    <button type="button" onClick={() => editor.chain().focus().insertContent('18 g / 300 ml').run()}>
+      18 g / 300 ml
+    </button>
+  ),
+}]
+```
+
+Open a new topic in the demo and select **18 g / 300 ml** in the toolbar. Undo removes the ratio in one step.
+
+An optional `extensions()` factory supplies Tiptap extensions per editor. Use distinct names, keep their implementation out of shared routes, and provide `marks` or `nodes` for the reader. Each is a map keyed by the JSON type. Duplicate registrations fail at startup. The props passed directly to `RichTextContent` win. Keep plain text children as a fallback for other clients. Validate attributes before rendering. HTML exports and API checks still require their own server implementation.

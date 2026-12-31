@@ -360,6 +360,8 @@ export function contentTypeAdmin<TDefinition extends AnyContentTypeDefinition>(
  * `buildConfig({ plugins })` receives it.
  */
 export interface BuildPluginReturn<P extends string = string> {
+  /** Registered once by the web host, in plugin order. */
+  editorContributions?: readonly import("./editor-contributions").EditorContribution[];
   /** What the plugin adds to the AdminCP. */
   admin?: {
     dashboard?: {

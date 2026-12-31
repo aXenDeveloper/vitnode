@@ -7,6 +7,7 @@ import type {
 import type { VitNodeMetadata } from "@vitnode/api/lib/metadata";
 import type { PageCacheConfig } from "@vitnode/api/page-cache/config";
 
+import { collectEditorContributions } from "./lib/editor-contributions";
 import type { VitNodeEditorConfig } from "./components/editor-provider";
 import type { VitNodeLogo } from "./components/logo-context";
 import type { ThemeProviderProps } from "./components/theme-provider";
@@ -162,8 +163,10 @@ export function buildConfig<const AppLocales extends LocaleConfig[]>(
 ): VitNodeConfig<AppLocales> {
   assertNavigationConfig(args.navigation);
 
+  const contributions = collectEditorContributions(args.plugins, args.editor?.contributions);
   const config = {
     ...args,
+    ...(contributions.length ? { editor: { ...args.editor, contributions } } : {}),
     i18n: {
       ...args.i18n,
       localePrefix: args.i18n.localePrefix ?? "as-needed",

@@ -21,6 +21,7 @@ import { RICH_TEXT_SPOILER_NODE } from "@vitnode/api/content/rich-text/spoiler";
 import { cn } from "cn";
 import React from "react";
 
+import { useEditorConfig } from "@/components/editor-provider";
 import { CodeBlock } from "@/components/ui/code-block";
 import {
   isCodeTooLongToStyle,
@@ -350,6 +351,7 @@ export const RichTextContent = ({
   nodes,
   zoomImages = true,
 }: RichTextContentProps) => {
+  const { contributions } = useEditorConfig();
   if (!content || typeof content !== "object") return null;
 
   const rendered = (
@@ -358,8 +360,12 @@ export const RichTextContent = ({
         content,
         0,
         {
-          marks,
-          nodes,
+          marks: contributions?.length
+            ? { ...Object.fromEntries(contributions.flatMap(item => Object.entries(item.marks ?? {}))), ...marks }
+            : marks,
+          nodes: contributions?.length
+            ? { ...Object.fromEntries(contributions.flatMap(item => Object.entries(item.nodes ?? {}))), ...nodes }
+            : nodes,
           plainCode: isCodeTooLongToStyle(codesOf(content)),
           zoomImages,
         },
