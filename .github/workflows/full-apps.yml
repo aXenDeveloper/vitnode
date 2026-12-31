@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        task: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["booking","listings","courses","tickets","social"]' || '["probe"]') }}
+        task: [booking, listings, courses, tickets, social]
         stack: [next, tan, vit]
     steps:
       - uses: actions/checkout@v6
@@ -33,6 +33,7 @@ jobs:
         run: |
           cd benchmarks/greenfield
           cp ../../packages/api/src/lib/json-resource.ts .
+          cp ../../packages/vitnode/src/hooks/use-json-resource.ts .
           docker build --tag blank .
       - name: Check HTTP wiring
         run: |
@@ -58,7 +59,7 @@ jobs:
           retention-days: 14
   report:
     needs: generate
-    if: always() && github.event_name == 'workflow_dispatch' && needs.generate.result != 'skipped' && !cancelled()
+    if: always() && needs.generate.result != 'skipped' && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

@@ -17,8 +17,8 @@ export function jsonResource<Actor extends object, Input>(options: {
   const app = new Hono();
 
   app.use("*", async (c, next) => {
-    c.header("Cache-Control", "private, no-store");
     await next();
+    c.header("Cache-Control", "private, no-store");
   });
 
   app.get("/", async c => {

@@ -30,3 +30,12 @@ class Contract(unittest.TestCase):
                     self.assertEqual(archive.extractfile(path).read(), b"new source")
             self.assertFalse(any("article" in s or "<form" in s or "CREATE TABLE" in s
                                  for s in shell.values()))
+
+    def test_sql_repair_does_not_repeat_the_entire_application(self):
+        for stack in STACKS:
+            files = dict(zip(paths(stack), ["bad sql", "server source", "page source"]))
+            repair = ask("social", stack, files, "psql:schema.sql:2: ERROR")
+            self.assertEqual(repair["format"]["required"], ["schema.sql"])
+            self.assertIn("bad sql", repair["prompt"])
+            self.assertNotIn("server source", repair["prompt"])
+            self.assertNotIn("page source", repair["prompt"])

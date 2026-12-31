@@ -32,3 +32,13 @@ Check access in both callbacks. Scope every update to the authorized record insi
 - POST requires JSON. Other content types return 415. Malformed JSON or an invalid input returns 400.
 - Accepted writes return 204. Rejected changes return 409.
 - GET returns only what your read callback exposes. Responses use private, non-cacheable headers.
+
+## Refresh a client after a write
+
+Import `useJsonResource` from `@vitnode/core/hooks/use-json-resource`. Pass a trusted, same-origin endpoint that accepts session cookies. Supply your own rendering and validation.
+
+```ts
+const { data, failed, write } = useJsonResource<Item[], RenameInput>("/api/items");
+```
+
+The hook performs a GET when mounted. A successful JSON POST triggers another GET. The promise returned by `write(input)` resolves to a boolean. A failed POST keeps the previous data and sets `failed`. A failed read clears the displayed data. Remount the consumer when switching accounts. A failed refresh can follow a committed write, so check the server state before retrying.

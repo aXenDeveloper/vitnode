@@ -21,11 +21,11 @@ BRIEFS = {
     "tickets": "Support. Members Add title. Only creator and staff list each ticket and read all replies, and may Reply (input body). Only staff may Close. Show Closed and prohibit replies after closure.",
     "social": "Social feed. Members Add body, Like once per member and Comment (input body). Show post, comments and count in output data-testid=likes as '1 like' for one. Only staff may Hide. Never return hidden posts.",
 }
-COMMON = """Build this entire MVP from scratch. Write three complete files. No imports from other projects. PostgreSQL 16 empty, schema.sql creates tables with serial id starting at 1. Server must enforce roles. Test authentication is cookie session=alice|bob|staff (only staff is privileged, reject unknown). GET /api/bench returns JSON for the current member. POST /api/bench accepts JSON {op, id?, ...fields}, op is lowercase button verb, id integer. Return 2xx or 4xx on denial. Client React JSX default export a page. Render main when loaded, one article per visible record. Use named inputs as specified. Buttons exactly capitalized as in brief, inside article except Add. Hide unauthorized buttons. Refresh after mutations. Show role=alert on failure. No mocks. Return JSON of raw files without markdown."""
+COMMON = """Build this entire MVP from scratch. Write three complete files. No imports from other projects. PostgreSQL 16 empty, No existing tables. Use TEXT for user names from the HTTP-only session cookie, no foreign keys to external tables or inline ENUM. Return current role with the GET data. schema.sql creates tables with serial id starting at 1. Server must enforce roles. Test authentication is cookie session=alice|bob|staff (only staff is privileged, reject unknown). GET /api/bench returns JSON for the current member. POST /api/bench accepts JSON {op, id?, ...fields}, op is lowercase button verb, id integer. Return 2xx or 4xx on denial. Client React JSX default export a page. Render main when loaded, one article per visible record. Use named inputs as specified. Buttons exactly capitalized as in brief, inside article except Add. Hide unauthorized buttons. Refresh after mutations. Show role=alert on failure. No mocks. Include every import. Write concise readable implementations. Return JSON of raw files without markdown."""
 TECH = {
     "next": "Next.js App Router. Write app/page.jsx ('use client', local shadcn-style Button), app/api/bench/route.js exporting GET/POST(request). Use NextRequest.cookies and @supabase/postgrest-js PostgrestClient('http://127.0.0.1:3001') against local PostgREST, including rpc defined in schema.sql if needed.",
     "tan": "TanStack Start. Write page.jsx, and api.js exporting default Hono app with GET and POST '/' (mounted at /api/bench). Use getCookie from hono/cookie. Drizzle via drizzle(postgres(process.env.DATABASE_URL)) from drizzle-orm/postgres-js and postgres. db.execute with sql tagged template from drizzle-orm returns array.",
-    "vit": "VitNode on TanStack Start. Write page.jsx and api.js exporting default jsonResource({actor:c=>userOrNull,input:zodSchema,read:async user=>jsonValue,write:async(user,data)=>successBoolean}) named import from @vitnode/api/lib/json-resource. Hono context, getCookie from hono/cookie. Use drizzle(postgres(process.env.DATABASE_URL)) from drizzle-orm/postgres-js and postgres. db.execute with sql tagged template from drizzle-orm returns array.",
+    "vit": "VitNode on TanStack Start. Write page.jsx and api.js exporting default jsonResource({actor:c=>userOrNull,input:zodSchema,read:async user=>jsonValue,write:async(user,data)=>successBoolean}) named import from @vitnode/api/lib/json-resource. Hono getCookie from hono/cookie. Page uses {data,failed,write} = useJsonResource('/api/bench') from @vitnode/core/hooks/use-json-resource for auto GET and async write(json) with refresh. Use drizzle(postgres(process.env.DATABASE_URL)) from drizzle-orm/postgres-js and postgres. db.execute with sql tagged template from drizzle-orm returns array.",
 }
 
 # No HTML content, state, forms, actor lookup, queries or user actions in these
@@ -61,10 +61,15 @@ def paths(stack):
 def ask(task, stack, previous=None, failure=None):
     keys = paths(stack)
     prompt = "\n".join([BRIEFS[task], COMMON, TECH[stack], "File keys " + ", ".join(keys)])
+    if previous and "psql:schema.sql:" in failure:
+        keys = ["schema.sql"]
+        prompt = "Fix only PostgreSQL 16 syntax or missing relations in this empty database. Preserve column names. No existing tables. Return schema.sql."
+        previous = {"schema.sql":previous["schema.sql"]}
+        failure = failure[failure.index("psql:schema.sql:"):][:280]
     if previous:
         prompt += "\nReplace only broken files. Return full contents of changed files only.\n" + json.dumps(previous, separators=(",", ":")) + "\nFailure: " + failure
     schema = {"type":"object", "additionalProperties":False, "properties":{k:{"type":"string"} for k in keys}}
-    if not previous:
+    if not previous or len(keys) == 1:
         schema["required"] = keys
     return {"model":MODEL, "prompt":prompt, "format":schema, "stream":False,
             "keep_alive":0, "options":{"temperature":0, "seed":41, "num_ctx":8192, "num_predict":3600}}
@@ -116,7 +121,7 @@ def exercise(task, stack, project, smoke=False):
                                 "fetch('http://127.0.0.1:3100/api/bench',{headers:{cookie:'session=alice'}}).then(async r=>process.exit(r.ok && await r.text()==='[]'?0:1))"],
                                capture_output=True, timeout=50)
                 return check.returncode == 0, (OUT/"server.log").read_text(errors="replace")[-2600:]
-            test = sp.run(["docker","run","--rm","--network=container:"+name,*limits,
+            test = sp.run(["docker","run","-i","--rm","--network=container:"+name,*limits,
                            "-e","BENCH_APP="+task,"-e","BENCH_URL=http://127.0.0.1:3100",
                            "--entrypoint","bash","blank","-c",
                            "cd /tmp && ln -s /deps/node_modules . && cat >browser.spec.mjs && node_modules/.bin/playwright test browser.spec.mjs --reporter=line --workers=1"],
@@ -124,7 +129,7 @@ def exercise(task, stack, project, smoke=False):
                           stdout=sp.PIPE, stderr=sp.STDOUT, timeout=80)
             error = test.stdout.decode(errors="replace")
             (OUT/"e2e.log").write_text(error)
-            return test.returncode == 0, error[:850] + (OUT/"server.log").read_text(errors="replace")[-550:]
+            return test.returncode == 0, error[:1050] + (OUT/"server.log").read_text(errors="replace")[-550:]
     except (sp.TimeoutExpired, BrokenPipeError) as error:
         return False, str(error)
     finally:
