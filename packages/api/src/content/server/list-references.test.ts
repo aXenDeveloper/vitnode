@@ -20,10 +20,11 @@ const coauthoredContentType = defineContentType({
   fields: {
     title: field.text({ required: true }),
     authors: field.user({ multiple: true, ordered: true }),
+    reviewers: field.user({ multiple: true, ordered: true }),
   },
   admin: {
     titleField: "title",
-    list: { columns: ["title", "authors"] },
+    list: { columns: ["title", "authors", "reviewers"] },
   },
 });
 
@@ -101,8 +102,8 @@ const harness = async (model: typeof coauthored | typeof unlisted) => {
 
   const loadMany = vi.spyOn(model.advanced, "loadMany").mockResolvedValue(
     new Map<number, Record<string, unknown>>([
-      [1, { authors: [5, 3] }],
-      [2, { authors: [] }],
+      [1, { authors: [5, 3], reviewers: [3, 5, 3] }],
+      [2, { authors: [], reviewers: [5, 9] }],
       [3, { authors: [3, 9] }],
     ]),
   );
@@ -137,7 +138,7 @@ describe("admin list reference columns", () => {
     vi.restoreAllMocks();
   });
 
-  it("resolves every row's people in one junction read and one user read", async () => {
+  it("shares one user read and preserves each column’s order", async () => {
     const { app, db, loadMany, service, userQuery } = await harness(coauthored);
 
     const res = await app.request("/");
@@ -145,7 +146,10 @@ describe("admin list reference columns", () => {
 
     expect(res.status).toBe(200);
     expect(loadMany).toHaveBeenCalledTimes(1);
-    expect(loadMany).toHaveBeenCalledWith([1, 2, 3], db, ["authors"]);
+    expect(loadMany).toHaveBeenCalledWith([1, 2, 3], db, [
+      "authors",
+      "reviewers",
+    ]);
     expect(userQuery).toHaveBeenCalledTimes(1);
     expect(service.options).not.toHaveBeenCalled();
     expect(body.edges.map(edge => edge.references?.authors)).toEqual([
@@ -153,6 +157,23 @@ describe("admin list reference columns", () => {
       [],
       [ADA],
     ]);
+    expect(body.edges.map(edge => edge.references?.reviewers)).toEqual([
+      [ADA, BOB, ADA],
+      [BOB],
+      [],
+    ]);
+  });
+
+  it("bounds people lookups by the number of distinct IDs", async () => {
+    const { app, loadMany, userQuery } = await harness(coauthored);
+    const ids = Array.from({ length: 501 }, (_, index) => index + 1);
+    const values = { authors: ids, reviewers: ids };
+    loadMany.mockResolvedValue(new Map([[1, values]]));
+
+    const res = await app.request("/");
+
+    expect(res.status).toBe(200);
+    expect(userQuery).toHaveBeenCalledTimes(2);
   });
 
   it("reads nothing extra when no to-many field is a column", async () => {

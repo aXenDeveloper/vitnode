@@ -9,6 +9,7 @@ import type { AnyContentModel } from "./model";
 
 import { core_roles } from "../../database/roles";
 import { core_users } from "../../database/users";
+import { forEachSqlBatch } from "../../lib/sql-batches";
 import { contentIdKey, contentRelationStrategy } from "../ids";
 import { isContentReferenceCollection } from "../paths";
 import { contentDefinitionOf } from "./model";
@@ -71,32 +72,32 @@ const idsOf = (value: unknown): ContentId[] =>
 
 const userItems = async (
   c: Context,
-  ids: readonly ContentId[],
-): Promise<ContentReferenceListItem[]> => {
-  if (ids.length === 0) return [];
+  ids: number[],
+): Promise<Map<string, ContentReferenceListItem>> => {
+  const people = new Map<string, ContentReferenceListItem>();
+  await forEachSqlBatch(ids, 1, async batch => {
+    const rows = await c
+      .get("db")
+      .select({
+        color: core_roles.color,
+        label: core_users.name,
+        prefix: core_roles.prefix,
+        value: core_users.id,
+      })
+      .from(core_users)
+      .leftJoin(core_roles, eq(core_roles.id, core_users.roleId))
+      .where(inArray(core_users.id, batch));
 
-  const rows = await c
-    .get("db")
-    .select({
-      color: core_roles.color,
-      label: core_users.name,
-      prefix: core_roles.prefix,
-      value: core_users.id,
-    })
-    .from(core_users)
-    .leftJoin(core_roles, eq(core_roles.id, core_users.roleId))
-    .where(
-      inArray(
-        core_users.id,
-        ids.filter((id): id is number => typeof id === "number"),
-      ),
-    );
+    for (const { color, label, prefix, value } of rows) {
+      people.set(contentIdKey(value), {
+        label,
+        role: { color, prefix },
+        value,
+      });
+    }
+  });
 
-  return rows.map(({ color, label, prefix, value }) => ({
-    label,
-    role: { color, prefix },
-    value,
-  }));
+  return people;
 };
 
 const relationItems = async (
@@ -133,15 +134,27 @@ export const withContentReferenceLists = async <TRow extends { id: ContentId }>(
     fields,
   );
 
+  // User references all share the same projection. Keep relation options
+  // separate because each field may have a different target or access policy.
+  const userIds = new Set<number>();
+  const columns = fields.map(field => {
+    const ids = [
+      ...new Set(rows.flatMap(row => idsOf(values.get(row.id)?.[field]))),
+    ];
+    const isUser = definition.fields[field]?.kind === "user";
+    if (isUser) {
+      for (const id of ids) {
+        if (typeof id === "number") userIds.add(id);
+      }
+    }
+
+    return { field, ids, isUser };
+  });
+  const people = userItems(c, [...userIds]);
   const itemsByField = await Promise.all(
-    fields.map(async field => {
-      const ids = [
-        ...new Set(rows.flatMap(row => idsOf(values.get(row.id)?.[field]))),
-      ];
-      const items =
-        definition.fields[field]?.kind === "user"
-          ? await userItems(c, ids)
-          : await relationItems(c, model, field, ids);
+    columns.map(async ({ field, ids, isUser }) => {
+      if (isUser) return [field, await people] as const;
+      const items = await relationItems(c, model, field, ids);
 
       return [
         field,
@@ -156,6 +169,11 @@ export const withContentReferenceLists = async <TRow extends { id: ContentId }>(
       itemsByField.map(([field, items]) => [
         field,
         idsOf(values.get(row.id)?.[field]).flatMap(id => {
+          if (
+            definition.fields[field]?.kind === "user" &&
+            typeof id !== "number"
+          )
+            return [];
           const item = items.get(contentIdKey(id));
 
           return item ? [item] : [];

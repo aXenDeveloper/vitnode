@@ -1,16 +1,13 @@
 import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
-import { resolveStaffPermissions } from "@/lib/check-staff-permission";
-import {
-  canOnReport,
-  isReportedAuthor,
-  requireModerator,
-} from "@/lib/moderation/access";
-import { MODERATION_PERMISSIONS } from "@/lib/moderation/const";
+import { requireModerator } from "@/lib/moderation/access";
 import { json } from "@/modules/openapi";
 
-import { listModeratorCandidates } from "../lib/candidates";
+import {
+  eligibleReportAssignees,
+  listModeratorCandidates,
+} from "../lib/candidates";
 import { loadReportPeople } from "../lib/people";
 import { authorizeReport } from "../lib/reports";
 import { reportIdParams, reportPersonSchema } from "../moderation.schema";
@@ -37,29 +34,7 @@ export const reportAssigneesRoute = buildRoute({
     });
     const candidates = await listModeratorCandidates(c);
 
-    const resolved = await Promise.all(
-      candidates.map(async user => ({
-        user,
-        set: await resolveStaffPermissions(c, { type: "moderator", user }),
-      })),
-    );
-    const eligible = resolved
-      .filter(
-        ({ set, user }) =>
-          set.staff &&
-          !isReportedAuthor({ set, user }, report) &&
-          canOnReport(
-            c,
-            set,
-            {
-              pluginId: report.pluginId,
-              scopeId: report.scopeId,
-              targetType: report.targetType,
-            },
-            MODERATION_PERMISSIONS.manageReports,
-          ),
-      )
-      .map(({ user }) => user.id);
+    const eligible = await eligibleReportAssignees(c, report, candidates);
     const people = await loadReportPeople(c, eligible);
 
     return c.json(
