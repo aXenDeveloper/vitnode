@@ -16,6 +16,10 @@ import {
 } from "./routes/holds.route";
 import { deleteUserImageAdminRoute } from "./routes/image-delete.route";
 import { uploadUserImageAdminRoute } from "./routes/image-upload.route";
+import {
+  inspectPermissionsRoute,
+  inspectScopesRoute,
+} from "./routes/inspect.route";
 import { listUsersAdminRoute } from "./routes/list.route";
 import { resetUserMfaAdminRoute } from "./routes/mfa-reset.route";
 import { userMfaAdminRoute } from "./routes/mfa.route";
@@ -50,6 +54,8 @@ export const usersAdminModule = buildModule({
     retryAccountDeletionAdminRoute,
     cancelAccountDeletionAdminRoute,
     listUsersAdminRoute,
+    inspectPermissionsRoute,
+    inspectScopesRoute,
     createUserAdminRoute,
     showUserAdminRoute,
     presenceUserAdminRoute,

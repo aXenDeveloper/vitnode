@@ -466,3 +466,9 @@ Call it before the handler reads or changes anything, so a refused request has n
 A moderator permission can be limited to some resources, such as some forum sections, with `scope` on the entry. See [Scoped moderator permissions](/docs/dev/moderation/scoped-permissions). `moderatorStaffPermission` and a check without `resource` pass only for grants on all resources. To allow a moderator of one section, pass `resource` to `checkStaffPermission` or `assertStaffPermission`.
 
 Content types declare their own permissions (`can_view`, `can_create`, `can_edit`, ...). Declaring the same module in `defineStaffPermissions` replaces them, so use your own module names. To guard a route with a generated permission, see [Content Engine permissions](/docs/dev/working-with-users/staff-permission-refs#content-engine-permissions).
+
+## Check a grant in AdminCP
+
+Open the member’s **Permissions** tab. The inspector reads the running app’s permission catalog, so a plugin’s declared permissions appear with the labels used in the staff editor. Select an access-enabled container to include scoped grants for its family. A grant on a parent and its descendants applies to the selected child. A grant on the parent alone does not.
+
+Both read-only routes under `admin/users/{id}` require `users:can_view` and `users:can_inspect_permissions`. The `permission-scopes` route lists the collections the administrator can view, 50 containers at a time. Pass its `next` cursor as `after`. The `permissions` route accepts an optional `container` ID. It omits each staff type unless the administrator can edit that type of staff entry. Its content decisions cover access rules and their prerequisites. Keep checking individual record state and write policies in your routes.

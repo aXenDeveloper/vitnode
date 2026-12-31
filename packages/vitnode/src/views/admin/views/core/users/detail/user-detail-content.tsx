@@ -2,6 +2,7 @@ import {
   BellIcon,
   ClockCounterClockwiseIcon,
   LockIcon,
+  ShieldCheckIcon,
 } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
@@ -39,6 +40,7 @@ export interface UserDetailProps {
   deleteAccount?: React.ReactNode;
   deletionNotice?: React.ReactNode;
   devices: React.ReactNode;
+  inspector?: React.ReactNode;
   notifications: React.ReactNode;
   onRemoveImage: RemoveAdminUserImage;
   onUpdate: UpdateAdminUser;
@@ -67,6 +69,7 @@ export const UserDetailContent = ({
   deleteAccount,
   deletionNotice,
   devices,
+  inspector,
   notifications,
   onRemoveImage,
   onUpdate,
@@ -150,6 +153,12 @@ export const UserDetailContent = ({
                 <span className="sm:hidden">{t("securityShort")}</span>
                 <span className="hidden sm:inline">{t("security")}</span>
               </TabsTrigger>
+              {inspector ? (
+                <TabsTrigger value="permissions">
+                  <ShieldCheckIcon aria-hidden weight="duotone" />
+                  {t("permissions")}
+                </TabsTrigger>
+              ) : null}
             </TabsList>
           </div>
           <TabsPanels className="overflow-clip">
@@ -158,6 +167,9 @@ export const UserDetailContent = ({
             </TabsContent>
             <TabsContent value="notifications">{notifications}</TabsContent>
             <TabsContent value="security">{security}</TabsContent>
+            {inspector ? (
+              <TabsContent value="permissions">{inspector}</TabsContent>
+            ) : null}
           </TabsPanels>
         </Tabs>
       </div>
