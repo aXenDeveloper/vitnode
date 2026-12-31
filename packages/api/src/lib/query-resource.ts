@@ -34,9 +34,12 @@ const rowsOf = (result: unknown): unknown[] => {
 };
 
 /** Execute the same declarations for native VitNode routes and Hono hosts. */
-export function queryOperations<Scope extends QueryContext, Input, Data, Payload>(
-  options: Queries<Scope, Input, Data, Payload>,
-) {
+export function queryOperations<
+  Scope extends QueryContext,
+  Input,
+  Data,
+  Payload,
+>(options: Queries<Scope, Input, Data, Payload>) {
   return {
     read: async (scope: Scope) => {
       const statement = await options.select(scope);

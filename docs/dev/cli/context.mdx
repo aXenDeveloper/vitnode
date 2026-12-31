@@ -8,6 +8,10 @@ import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 
 `vitnode context` tells a script or a coding agent what kind of VitNode project it's in: the app layout, package manager, runtime, installed versions, plugins, scripts and CLI commands. It reads files only. It never runs your config, starts a process, opens a database connection, loads `.env` or uses the network.
 
+## Choose how much context to read
+
+Use `vitnode context --compact --json` to locate the web app, API and database owner. The result keeps the project mode, runtime, paths, ambiguous fields and each plugin's registration status. It omits package versions, scripts and the CLI command catalog. Use the full command below when you need those details. For a specific task, [feature context](/docs/dev/cli/feature-context) has a separate compact format.
+
 ## Print the project context
 
 Run the command in your app's folder, such as `apps/web`, or `apps/api` when the project has one:

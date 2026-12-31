@@ -23,7 +23,17 @@ it("resolves the signed-in member, grants and database on each request", async (
   app.use("*", async (c, next) => {
     const id = Number(c.req.header("x-test-member"));
     c.set("cache", cache);
-    c.set("db", { execute } as unknown as Context["var"]["db"]);
+    const db = {
+      execute,
+      select: () => ({
+        from: () => ({
+          where: () => ({
+            limit: vi.fn().mockResolvedValue([]),
+          }),
+        }),
+      }),
+    };
+    c.set("db", db as unknown as Context["var"]["db"]);
     c.set("user", id ? ({ id, roleId: 1 } as Context["var"]["user"]) : null);
     await next();
   });
@@ -45,9 +55,14 @@ it("resolves the signed-in member, grants and database on each request", async (
     await grantStaffPermissions(cache, {
       type: "moderator",
       userId: id,
-      permissions: id === 1 ? [{ module: "items", permission: "can_edit", plugin: pluginId }] : [],
+      permissions:
+        id === 1
+          ? [{ module: "items", permission: "can_edit", plugin: pluginId }]
+          : [],
     });
-    const res = await app.request("/items", { headers: { "x-test-member": String(id) } });
+    const res = await app.request("/items", {
+      headers: { "x-test-member": String(id) },
+    });
     expect(res.headers.get("cache-control")).toContain("no-store");
     expect(await res.json()).toEqual({ rows: [], meta: id === 1 });
   }

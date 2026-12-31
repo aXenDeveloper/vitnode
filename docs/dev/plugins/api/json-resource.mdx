@@ -44,3 +44,57 @@ const { data, failed, write } = useJsonResource<Item[], RenameInput>("/api/items
 The hook performs a GET when mounted. A successful JSON POST triggers another GET. The promise returned by `write(input)` resolves to a boolean. A failed POST keeps the previous data and sets `failed`. A failed read clears the displayed data. Remount the consumer when switching accounts. A failed refresh can follow a committed write, so check the server state before retrying.
 
 For a native form, use the hook's `submit` callback. For example, `onSubmit={submit(fields => ({ id, title: String(fields.get("title")) }))}` maps fields to the input you defined. The form resets only after the write and refresh both succeed. Validate input and permissions on the server.
+
+## Share a contract with a plugin route
+
+Use `memberQueries` for two private routes in a public member module. The plugin needs VitNode's session middleware, a PostgreSQL table and a registered module. The example assumes an existing `items` table with integer `id` and `owner_id` columns and a text `title`. Use the actual table and plugin ID from your project.
+
+### Define the wire format
+
+Keep schemas in a browser-safe file. Import the same object from your API and page. Use JSON values without transforms that change their type. Keep the contract outside the React component.
+
+```ts title="contract.ts"
+import { z } from "zod";
+
+export const contract = {
+  input: z.strictObject({
+    id: z.int().positive(),
+    title: z.string().trim().min(1).max(120),
+  }),
+  output: z.object({
+    rows: z.array(z.object({ id: z.number(), title: z.string() })),
+  }),
+};
+```
+
+### Declare the queries
+
+```ts title="routes.ts"
+import { memberQueries } from "@vitnode/api/lib/member-queries";
+import { sql } from "drizzle-orm";
+import { contract } from "./contract";
+
+export const routes = memberQueries({
+  pluginId: "@acme/items",
+  path: "/mine",
+  contract,
+  select: ({ user }) => sql`
+    select id, title from items where owner_id = ${user.id} order by id
+  `,
+  change: ({ user }, input) => sql`
+    update items set title = ${input.title}
+    where id = ${input.id} and owner_id = ${user.id}
+    returning id
+  `,
+});
+```
+
+Pass `routes` to your plugin's [module](/docs/dev/plugins/api/modules). The GET and POST handlers use the usual route guards. POST also applies the content write rate limit. Both resolve `user`, `db` and `can` for the current request. A guest receives no member data. For an optional moderator override, check `await can(ref, resource)` with a declared moderator permission and its scope. Keep row ownership checks inside the query. AdminCP routes still need their own session and permission checks.
+
+- `select` returns a Drizzle SQL expression. The output schema checks the returned rows and optional `meta` before serialization. Expose only fields the member can see.
+- `change` returns `false` to reject a write, or a single parameterized PostgreSQL mutation with `RETURNING` and no trailing semicolon. VitNode wraps it in a common table expression. An empty result gives 409. At least one row gives 204. Database failures propagate to the host.
+- `bindQueries` from `@vitnode/api/lib/query-resource` exposes the same declarations for a standalone Hono host. Supply a trusted resolver returning the request services or `null`. That host is responsible for its own route guards.
+
+### Check the client
+
+Call `useJsonResource(url, contract)` with the mounted endpoint URL. TypeScript infers `data` from `contract.output` and the payload of `write` from `contract.input`. The client checks input before sending it. The server validates the original payload independently. Check the URL with two member accounts. Each account should see only its rows. A write to another member's row should return 409 and leave that row unchanged.

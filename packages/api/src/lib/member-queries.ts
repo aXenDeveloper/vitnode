@@ -2,7 +2,10 @@ import type { Context } from "hono";
 
 import type { PermissionStaffResource } from "./permission-staff";
 import type { Queries } from "./query-resource";
-import type { ModeratorStaffPermissionRef, StaffPermissionRef } from "./staff-permissions";
+import type {
+  ModeratorStaffPermissionRef,
+  StaffPermissionRef,
+} from "./staff-permissions";
 
 import { checkStaffPermission } from "./check-staff-permission";
 import { queryOperations } from "./query-resource";
@@ -18,19 +21,29 @@ const memberScope = (c: Context) => {
   return {
     user,
     db: c.get("db"),
-    can: async (ref: ModeratorStaffPermissionRef, resource?: PermissionStaffResource) =>
-      isModerator(ref) && await checkStaffPermission(c, {
+    can: async (
+      ref: ModeratorStaffPermissionRef,
+      resource?: PermissionStaffResource,
+    ) =>
+      isModerator(ref) &&
+      (await checkStaffPermission(c, {
         ...staffPermissionArgs(ref),
         type: "moderator",
         resource,
-      }),
+      })),
   };
 };
 
 export type MemberScope = NonNullable<ReturnType<typeof memberScope>>;
 
 /** Public member routes only. AdminCP authentication is a separate boundary. */
-export function memberQueries<Plugin extends string, Path extends string, Input, Data, Payload>(
+export function memberQueries<
+  Plugin extends string,
+  Path extends string,
+  Input,
+  Data,
+  Payload,
+>(
   options: Queries<MemberScope, Input, Data, Payload> & {
     pluginId: Plugin;
     path: Path;
