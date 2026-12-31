@@ -126,6 +126,18 @@ export const createProgram = (hooks: ProgramHooks): Command => {
       ),
     );
 
+  outputOptions(program.command("diagnostics"))
+    .description(describeCommand("diagnostics"))
+    .argument("<file>", "TypeScript text log or Vitest JSON report")
+    .option("--limit <count>", "maximum distinct issues to print (1-100)")
+    .action(
+      run(
+        async () =>
+          (await import("./commands/diagnostics")).runDiagnosticsCommand,
+        ([file]) => ({ file: file as string }),
+      ),
+    );
+
   registerGenerateCommands(program, run);
 
   outputOptions(program.command("doctor"))

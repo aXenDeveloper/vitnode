@@ -1,0 +1,35 @@
+---
+title: Short error reports
+description: Reduce TypeScript and Vitest logs to a bounded list of failures for a coding agent.
+icon: FileWarning
+---
+
+Run `vitnode diagnostics <file>` in a project with the VitNode CLI. It reads a saved report locally. It does not execute the report or run your checks.
+
+## TypeScript
+
+Save plain compiler output and show the first five error groups.
+
+```bash
+bunx tsc --noEmit --pretty false > typecheck.log 2>&1
+bun run vitnode diagnostics typecheck.log --limit 5
+```
+
+The command keeps the first line containing each TypeScript error, including the location and error code. Repeated lines share one count. Check the original log for more context.
+
+## Vitest
+
+Write the JSON report separately from console output.
+
+```bash
+bunx vitest run --reporter=json --outputFile=vitest.json
+bun run vitnode diagnostics vitest.json
+```
+
+The summary includes the file, test name and first failure line. It reports failed suites even if a test never started. It skips passed tests, console logs and stack frames. Review the result for private data before sharing it with a model.
+
+## Check the result
+
+The CLI prints up to 10 groups by default. `--limit` accepts 1 through 100. Reports must be regular files up to 8 MiB. The last line counts errors before grouping and distinct groups left out. A displayed field is limited to 180 characters.
+
+A successful report or empty compiler log returns exit code 0. Found failures return 1. Unreadable, malformed or unsupported reports return 2. Keep the original check's exit code in CI because an interrupted check can leave an empty or stale file. See [output and exit codes](/docs/dev/cli/output).
