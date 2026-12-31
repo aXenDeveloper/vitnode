@@ -102,7 +102,7 @@ const support: Recipe = {
   example: "vitnode g module tickets --dry-run",
   feature: "support",
   pluginOwns:
-    "Check @vitnode/api/lib/member-workflows for createSupport. Keep tickets private and verify staff access.",
+    "Keep tickets private and verify staff access.",
 };
 
 const recipes: Recipe[] = [
@@ -117,19 +117,19 @@ const recipes: Recipe[] = [
       "appointments",
     ],
     capabilities: ["routes", "availability", "permissions", "payments"],
-    example: "vitnode g module bookings --dry-run",
+    example: "vitnode g module availability --dry-run",
     feature: "bookings",
     pluginOwns:
-      "Check @vitnode/api/lib/member-workflows for createBookings. Verify staff access and reserve capacity atomically.",
+      "Verify staff access and reserve capacity atomically.",
   },
   {
     aliases: ["course", "courses", "lesson", "lessons", "lms", "e learning"],
     capabilities: ["content", "relations", "access", "routes", "payments"],
     example:
-      "vitnode g resource courses --kind content --fields title:text,body:richText --dry-run",
+      "vitnode g resource articles --kind content --fields title:text,body:richText --dry-run",
     feature: "courses",
     pluginOwns:
-      "Check @vitnode/api/lib/member-workflows for createCourses. Verify enrollment before returning lesson material.",
+      "Verify enrollment before returning lesson material.",
   },
   {
     aliases: [
@@ -203,9 +203,6 @@ export const featureContext = (
   const terms = feature === "custom" ? [] : [...aliases, feature];
 
   let preview = example;
-  const service =
-    feature === "support" || feature === "bookings" || feature === "courses";
-  if (service) preview = "vitnode generate --from app.yaml --summary";
   if (feature === "listings" || feature === "social") {
     const required = ["--ownership", "--pages", "--tests"];
     if (feature === "listings") required.push("--approval", "--search");
@@ -214,7 +211,7 @@ export const featureContext = (
       preview =
         feature === "listings"
           ? "vitnode g resource listings --kind content --fields title:text,price:number,body:richText --ownership --approval --search title --pages crud --tests --dry-run"
-          : "vitnode g resource posts --kind content --fields title:text,body:richText --pages feed --tests --dry-run";
+          : "vitnode g resource posts --kind content --fields title:text,body:richText --comments --reactions --pages crud --tests --dry-run";
     }
   }
 
@@ -226,9 +223,7 @@ export const featureContext = (
     }),
     example: preview,
     feature,
-    pluginOwns: service
-      ? `app.yaml needs name and presets: [${feature}]. ${pluginOwns}`
-      : pluginOwns,
+    pluginOwns,
     plugins: {
       candidates: plugins.filter(id => {
         const base = normalize(id.split("/").at(-1) ?? "");

@@ -44,7 +44,6 @@ let tasksModule: TasksModule;
 let jiti: ReturnType<typeof createJiti>;
 let listings: AnyContentTypeDefinition;
 let comments: AnyContentTypeDefinition;
-let deskModule: TasksModule;
 
 const write = (path: string, content: string) => {
   mkdirSync(dirname(join(root, path)), { recursive: true });
@@ -214,11 +213,6 @@ beforeAll(async () => {
     "--fields",
     "title:text,body:richText,pinned?:boolean",
   );
-  write(
-    "workflows.yaml",
-    "name: notes\nworkflows: { visits: bookings, library: courses, desk: support }\n",
-  );
-  await generate("--from", "workflows.yaml");
   await generate(
     "resource",
     "listings",
@@ -250,16 +244,6 @@ beforeAll(async () => {
     "--search",
     "subject",
   );
-  await generate(
-    "resource",
-    "posts",
-    "--kind",
-    "content",
-    "--fields",
-    "title:text,body:richText",
-    "--pages",
-    "feed",
-  );
   write("src/fetcher-calls.ts", FETCHER_CALLS);
   write("src/permission-refs.ts", PERMISSION_REFS);
 
@@ -276,9 +260,6 @@ beforeAll(async () => {
   }>(join(root, "src/content/listings-comments.ts")));
   ({ tasksModule } = await jiti.import<{ tasksModule: TasksModule }>(
     join(root, "src/api/modules/tasks/tasks.module.ts"),
-  ));
-  ({ deskModule } = await jiti.import<{ deskModule: TasksModule }>(
-    join(root, "src/api/modules/desk/desk.module.ts"),
   ));
 }, 120_000);
 
@@ -306,30 +287,11 @@ describe("a plugin grown by vitnode generate", () => {
         plugins: [plugin],
       }),
     });
-    // Reportable types add hiding through the moderation registry.
-    expect(plugin.permissionStaff?.moderator?.posts).toContainEqual({
-      dependsOn: ["can_view_hidden"],
-      permission: "can_hide",
-    });
     const paths = app.routes.map(route => route.path);
-    for (const resource of ["listings", "reviews", "posts", "posts-comments"]) {
+    for (const resource of ["listings", "reviews"]) {
       expect(paths).toContain(`/api/@acme/notes/content/${resource}`);
     }
   }, 30_000);
-
-  it("creates a member feed with moderated posts and threaded replies", async () => {
-    const { postsContentType: posts } = await jiti.import<{
-      postsContentType: AnyContentTypeDefinition;
-    }>(join(root, "src/content/posts.ts"));
-
-    expect(posts.publicApi.listFields).toContain("body");
-    expect(posts.publicApi.people).toEqual(["author"]);
-    expect(posts.publicWrite.ownerField).toBe("author");
-    expect(posts.reactions.enabled).toBe(true);
-    expect(posts.reports.enabled).toBe(true);
-    expect(posts.publicWrite.create.fields).toEqual(["title", "body"]);
-    expect(posts.visibility.enabled).toBe(true);
-  });
 
   it("scopes review to the same sections for listings and their comments", () => {
     for (const definition of [listings, comments]) {
@@ -402,22 +364,6 @@ describe("a plugin grown by vitnode generate", () => {
         error: "not_implemented",
         message: expect.stringContaining("is not implemented yet") as string,
       });
-    },
-  );
-
-  it.each(["GET", "POST"])(
-    "rejects guest %s on a membership workflow",
-    async method => {
-      const response = await deskModule.hono.request("/", {
-        body:
-          method === "POST"
-            ? JSON.stringify({ op: "add", title: "Test" })
-            : undefined,
-        headers: { "content-type": "application/json" },
-        method,
-      });
-      expect(response.status).toBe(401);
-      expect(response.headers.get("cache-control")).toContain("no-store");
     },
   );
 });

@@ -1,14 +1,8 @@
-// The generated artifact contains either a native workflow binding or parameterized SQL.
 // No generated JavaScript is loaded and no database address is accepted from the model.
 import {readFileSync} from "node:fs"
 import {sql as template} from "drizzle-orm"
 import {db,sql} from "../adapter"
-import {createBookings,createCourses,createSupport,createClassifieds,createFeed} from "../workflows"
 const plan=JSON.parse(readFileSync("plan.json","utf8"))
-const factories={bookings:createBookings,courses:createCourses,support:createSupport,classifieds:createClassifieds,feed:createFeed}
-const workflow=plan.workflow && process.env.STACK==="vit" && Object.hasOwn(factories,plan.workflow)?factories[plan.workflow]("bench"):null
-if(plan.workflow && !workflow)throw Error("Unavailable binding")
-const service=u=>workflow.forUser(db,{id:u.id,manage:u.staff})
 async function run(u,op,body={}){
   const source=plan[op]?.trim().replace(/;$/,"")
   if(!source || !/^(?:SELECT|INSERT|UPDATE|DELETE|WITH)\s/i.test(source) || source.includes(";"))throw Error("Expected one DML statement")
@@ -27,9 +21,8 @@ async function run(u,op,body={}){
   }
   return db.execute(template.join(parts,template.raw("")))
 }
-export const read=u=>workflow?service(u).list():run(u,"list")
+export const read=u=>run(u,"list")
 export async function change(u,body){
-  if(workflow)return await service(u).apply(body)?[1]:[]
   if(!body || body.op==="list" || !Object.hasOwn(plan,body.op))return []
   const data={}
   for(const key of ["id","price","title","body","slot"]){

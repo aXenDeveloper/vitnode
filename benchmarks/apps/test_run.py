@@ -12,28 +12,32 @@ class TrialTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 counts({**data, "eval_count": bad})
 
-    def test_only_capability_card_and_platform_vary(self):
+    def test_only_platform_name_varies(self):
         for task in TASKS:
             requests = [request_for(stack, task) for stack in STACKS]
             self.assertEqual(len({r["prompt"].split("\n", 1)[1] for r in requests}), 1)
+            self.assertTrue(all(r["format"] == requests[0]["format"] for r in requests))
             self.assertEqual(len({r["model"] for r in requests}), 1)
             self.assertTrue(all(r["options"] == requests[0]["options"] for r in requests))
             self.assertTrue(all(r["keep_alive"] == 0 for r in requests))
 
     def test_structured_brief_and_capabilities(self):
         for task, brief in BRIEFS.items():
+            baseline = structured_request(STACKS[0], task)
             for stack in STACKS:
                 request = structured_request(stack, task)
                 self.assertEqual(request["prompt"].splitlines()[0], brief)
+                self.assertEqual(request["format"], baseline["format"])
+                self.assertEqual(request["prompt"].splitlines()[2:], baseline["prompt"].splitlines()[2:])
                 fields = request["format"]["properties"]
                 options = {k: v["enum"][0] for k, v in fields.items()}
-                plan = compile_plan(stack, task, TASKS[task][0], options)
-                expected = {"workflow"} if stack == "vit" else {"list", *TASKS[task][0]}
+                plan = compile_plan(task, TASKS[task][0], options)
+                expected = {"list", *TASKS[task][0]}
                 self.assertEqual(set(plan), expected)
                 with self.assertRaises(ValueError):
-                    compile_plan(stack, task, TASKS[task][0], {})
+                    compile_plan(task, TASKS[task][0], {})
                 with self.assertRaises(ValueError):
-                    compile_plan(stack, task, TASKS[task][0], dict.fromkeys(fields, "unspecified"))
+                    compile_plan(task, TASKS[task][0], dict.fromkeys(fields, "unspecified"))
 
     def test_usage_includes_failed_attempt_and_full_feedback(self):
         request = structured_request("tan", "booking")

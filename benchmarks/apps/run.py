@@ -37,21 +37,15 @@ def request_for(stack, task):
     platform = {
         "next": "Next.js with Supabase PostgreSQL via postgres.js.",
         "tan": "TanStack Start, Hono and Drizzle PostgreSQL.",
-        "vit": "VitNode. Native bindings bookings (single seat), courses (enrollment), support (private tickets) implement these exact workflows.",
+        "vit": "VitNode with Hono and Drizzle PostgreSQL.",
     }[stack]
     keys = ["list", *actions]
     schema = {"type": "object", "required": keys,
               "properties": {k: {"type": "string"} for k in keys},
               "additionalProperties": False}
-    if stack == "vit":
-        binding = {"type": "object", "required": ["workflow"],
-                   "properties": {"workflow": {"enum": ["bookings", "courses", "support"]}},
-                   "additionalProperties": False}
-        schema = {"oneOf": [binding, schema]}
     prompt = f"""Platform: {platform}
 Implement the backend for the supplied React screen. Return only JSON.
-If the platform has a matching native binding, return only the workflow key with that binding name.
-Otherwise supply one PostgreSQL statement per JSON key: {', '.join(keys)}.
+Supply one PostgreSQL statement per JSON key: {', '.join(keys)}.
 Use literal placeholders {{uid}} (text current user), {{staff}} (boolean), {{id}} (integer target record)
 and the named input placeholders in the requirements, without quotes. Tables already exist, id is serial.
 Use SELECT for list and single INSERT/UPDATE/DELETE RETURNING id for mutations. Check permissions
@@ -64,7 +58,7 @@ in SQL. Denial must affect zero rows. No functions, no comments, no markdown.
 
 def structured_request(stack, task):
     request = request_for(stack, task)
-    choices = options(stack, task, TASKS[task][0])
+    choices = options(task, TASKS[task][0])
     platform = {"next": "Next.js", "tan": "TanStack", "vit": "VitNode"}[stack]
     request["format"] = {
         "type": "object", "required": list(choices), "additionalProperties": False,
@@ -143,7 +137,7 @@ def measure(task, stack, mode, digest):
         filename.write_text(json.dumps(archive, indent=2))
         try:
             if mode == "structured":
-                plan = compile_plan(stack, task, TASKS[task][0], json.loads(source))
+                plan = compile_plan(task, TASKS[task][0], json.loads(source))
                 print(json.dumps({"stack": stack, "choices": source}), flush=True)
                 archive["compiled"] = plan
                 filename.write_text(json.dumps(archive, indent=2))
@@ -204,9 +198,11 @@ def report():
     if len({r["digest"] for r in records if r["mode"] != "control"}) != 1:
         raise ValueError("Mixed model revisions")
     controls = [r for r in records if r["mode"] == "control"]
-    lines = ["## AI app benchmark"]
+    lines = ["## Backend plan benchmark", "",
+             "All clients use the same SQL contract. The VitNode screen shares the "
+             "Hono and Drizzle backend with TanStack. This test does not measure "
+             "framework generation or establish a framework ranking."]
     for mode in MODES:
-        totals = {}
         generated = [r for r in records if r["mode"] == mode]
         lines.extend(["", "### " + mode, "",
                       "Stack | Controls | First pass | Final E2E | Input | Output | Total | Model ms | Test ms",
@@ -214,21 +210,14 @@ def report():
         for stack in STACKS:
             baseline = sum(r["pass"] for r in controls if r["stack"] == stack)
             rows = [r for r in generated if r["stack"] == stack]
-            totals[stack] = sum(r["total"] for r in rows)
             stats = [sum(r[key] for r in rows)
                      for key in ("input", "output", "total", "generation_ms", "ms")]
             first = sum(row["attempts"][0]["pass"] for row in rows)
             lines.append(f"{stack} | {baseline}/5 | {first}/5 | {sum(r['pass'] for r in rows)}/5 | "
                          + " | ".join(map(str, stats)))
         lines.append("")
-        if all(r["pass"] for r in controls + generated):
-            for other in ("next", "tan"):
-                savings = 1 - totals["vit"] / totals[other]
-                lines.append(f"VitNode token reduction vs {other}: {savings:.2%}.")
-            target = 2 * totals["vit"] <= min(totals["next"], totals["tan"])
-            lines.append("50% fewer tokens than both baselines: " + ("yes" if target else "no"))
-        else:
-            lines.append("No ranking. At least one browser scenario failed. All attempts counted.")
+        if not all(r["pass"] for r in controls + generated):
+            lines.append("Incomplete quality gate. At least one browser scenario failed. All attempts counted.")
     print("\n".join(lines))
     if os.getenv("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:

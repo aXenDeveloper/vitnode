@@ -6,10 +6,12 @@ cd /tmp/run
 ln -s /app/node_modules .
 cp -r /app/clients .
 cp -r "/app/fixtures/$BENCH_APP/$STACK" case
+# Both Hono screens use the same test-only Drizzle control.
+if [[ $STACK == vit ]]; then
+  cp "/app/fixtures/$BENCH_APP/tan/"{domain.ts.in,schema.ts.in,schema.sql} case/
+fi
 cp /app/*.in .
 find . -name '*.in' -type f | while read -r p; do mv "$p" "${p%.in}"; done
-# Reference core_users.id only sets FK metadata. The starter provides verified actors.
-sed -e 's|^import { core_users }.*|const core_users = { id: null };|' /app/member-workflows.ts > workflows.ts
 initdb -U bench_admin --auth=trust --encoding=UTF8 --locale=C -D /tmp/pg >/dev/null
 pg_ctl -D /tmp/pg -o "-k /tmp -h 127.0.0.1 -F" -l /tmp/pg.log -w start
 psql -X -v ON_ERROR_STOP=1 -h /tmp -U bench_admin postgres <<'EOF'
@@ -21,10 +23,8 @@ if [[ $MODE == generated ]]; then
   rm case/domain.*
   cp generated.ts case/domain.ts
   cat >/tmp/run/plan.json
-  if ! node -e "process.exit(require('./plan.json').workflow ? 0 : 1)"; then
-    cp "/app/fixtures/$BENCH_APP/tan/schema.sql" case/schema.sql
-    if [[ $BENCH_APP == booking ]]; then sed -i 's/owner/holder/g' case/schema.sql; fi
-  fi
+  cp "/app/fixtures/$BENCH_APP/tan/schema.sql" case/schema.sql
+  if [[ $BENCH_APP == booking ]]; then sed -i 's/owner/holder/g' case/schema.sql; fi
 fi
 psql -X -v ON_ERROR_STOP=1 -h /tmp -U member bench -f case/schema.sql
 node start.mjs &

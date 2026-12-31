@@ -706,85 +706,37 @@ entities:
   });
 });
 
-describe("workflow generation", () => {
-  it("previews three services before writing and refuses repeats", async () => {
-    write(
-      "work.json",
-      JSON.stringify({
-        name: "notes",
-        workflows: { visits: "bookings", library: "courses", desk: "support" },
-      }),
-    );
-    const before = snapshot();
-    const dry = await generate("--from", "work.json", "--summary");
-    expect(dry.code, dry.errors).toBe(0);
-    expect(snapshot()).toEqual(before);
-    const result = await generate("--from", "work.json");
-    expect(result.code, result.errors).toBe(0);
-    const after = snapshot();
-    for (const name of ["visits", "library", "desk"]) {
-      for (const path of [
-        `src/database/${name}.ts`,
-        `src/pages/${name}-workflow.tsx`,
-        `src/api/modules/${name}/routes/list.route.ts`,
-        `src/api/modules/${name}/routes/apply.route.ts`,
-      ]) {
-        expect(dry.output).toContain(path);
-        expect(after[path]).toBeDefined();
-      }
-    }
-    expect((await generate("--from", "work.json")).code).toBe(2);
-    expect(snapshot()).toEqual(after);
-  });
-  it("keeps the plugin intact on a late page conflict", async () => {
-    write(
-      "work.yaml",
-      "name: notes\nworkflows: { visits: bookings, desk: support }\n",
-    );
-    write(
-      "src/pages/desk-workflow.tsx",
-      "export default function Page(){return null}",
-    );
-    const before = snapshot();
-    const result = await generate("--from", "work.yaml");
-    expect(result.code).toBe(2);
-    expect(result.errors).toContain("desk-workflow.tsx");
-    expect(snapshot()).toEqual(before);
-  });
+describe("resource-only specs", () => {
+  it.each(["presets: [bookings]", "workflows: { desk: support }"])(
+    "rejects %s before writing any resource",
+    async key => {
+      const entity = "entities: { items: { fields: { title: text } } }";
+      write("app.yaml", `name: notes\n${entity}\n${key}\n`);
+      const before = snapshot();
+      const result = await generate("--from", "app.yaml");
+      expect(result.code).toBe(2);
+      expect(result.errors).toContain("Unknown or reserved key");
+      expect(snapshot()).toEqual(before);
+    },
+  );
 });
 
-describe("combined plugin plan", () => {
-  it("previews and writes both page presets and three workflows", async () => {
-    write(
-      "mix.yaml",
-      "name: notes\npresets: [bookings, classifieds, courses, support, feed]",
-    );
-    const before = snapshot();
-    const dry = await generate("--from", "mix.yaml", "--summary");
-    expect(dry.code, dry.errors).toBe(0);
-    expect(snapshot()).toEqual(before);
-    const result = await generate("--from", "mix.yaml");
-    expect(result.code, result.errors).toBe(0);
-    const after = snapshot();
-    for (const path of [
-      "src/pages/listings/mine-page.tsx",
-      "src/pages/posts/mine-page.tsx",
-      "src/pages/visits-workflow.tsx",
-      "src/pages/library-workflow.tsx",
-      "src/pages/desk-workflow.tsx",
-    ]) {
-      expect(dry.output).toContain(path);
-      expect(after[path]).toBeDefined();
-    }
-  });
-});
-
-// Capture the same plugin's previews for the optional, offline tokenizer.
 describe("preview size", () => {
-  it.each(["bookings", "classifieds", "courses", "support", "feed"])(
-    "keeps %s summary smaller than the full patch",
-    async preset => {
-      const spec = `name: notes\npresets: [${preset}]\n`;
+  it.each([
+    ["admin", ""],
+    ["list", "pages: [list]"],
+    ["details", "pages: [list, details]"],
+    ["crud", "pages: [crud]"],
+    ["moderated", "pages: [crud]\n    features: { approval: true }"],
+  ])(
+    "keeps the %s resource summary shorter than the full source patch",
+    async (scenario, settings) => {
+      const spec = `name: notes
+entities:
+  articles:
+    fields: { title: text, body: richText }
+    ${settings}
+`;
       write("app.yaml", spec);
       const before = snapshot();
       const diff = await generate("--from", "app.yaml", "--dry-run");
@@ -798,7 +750,7 @@ describe("preview size", () => {
       const capture = process.env.VITNODE_PREVIEW_BENCH_DIR;
       if (capture) {
         writeFileSync(
-          join(capture, `${preset}.json`),
+          join(capture, `${scenario}.json`),
           JSON.stringify({ diff: diff.output, spec, summary: report }),
           { flag: "wx" },
         );

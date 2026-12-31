@@ -5,7 +5,7 @@ const buttonVariants=()=>""
 const url="/api/bench"
 import View from "../../case/view"
 
-type Rows=Awaited<ReturnType<ReturnType<typeof service.forUser>["list"]>>
+type Rows=Awaited<ReturnType<typeof import("../../case/domain").read>>
 export type Data={rows:Rows,staff:boolean}
 export default function Home(){
   const [data,set]=useState<Data>()

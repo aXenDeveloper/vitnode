@@ -80,72 +80,16 @@ describe("app spec", () => {
   });
 });
 
-describe("app workflows", () => {
-  it("normalizes the same workflow in YAML and JSON", () => {
-    const yaml = parseAppSpec("name: notes\nworkflows: { help-desk: support }");
-    expect(yaml.workflows).toEqual([
-      {
-        name: "help-desk",
-        kind: "support",
-        prefix: "notes__help_desk",
-        path: "/notes/help-desk",
-      },
-    ]);
-    expect(yaml).toEqual(
-      parseAppSpec(
-        JSON.stringify({
-          name: "notes",
-          workflows: { "help-desk": "support" },
-        }),
-      ),
+describe("resource page options", () => {
+  it("accepts generic CRUD pages", () => {
+    const plan = parseAppSpec(
+      source.replace("list, details, create, edit, mine", "crud"),
     );
-  });
-  it.each([
-    "workflows: { admin: support }",
-    "workflows: { desk: 'my.module()' }",
-    "workflows: { desk: { kind: courses, manage: true } }",
-    "workflows: { ../../desk: courses }",
-    "workflows: { desk: support }\nentities: { desk: { fields: { title: text } } }",
-    "workflows: { limit-1234567890123456789: bookings }",
-    "entities: { posts: { fields: { title: text }, pages: [feed, list] } }",
-    "entities: { posts: { fields: { title: text }, pages: [crud], features: { ownership: false } } }",
-  ])("rejects invalid operation %s", value => {
-    expect(() => parseAppSpec("name: notes\n" + value)).toThrow();
-  });
-});
-
-describe("built-in app presets", () => {
-  it("uses the same plan as explicit declarations", () => {
-    const compact = parseAppSpec(
-      "name: notes\npresets: [bookings, classifieds, courses, support, feed]",
-    );
-    expect(compact).toEqual(
-      parseAppSpec(`name: notes
-entities:
-  listings:
-    fields: { title: text, price: number, body: richText }
-    features: { ownership: true, approval: true, search: true }
-    pages: [crud]
-  posts:
-    fields: { title: text, body: richText }
-    pages: [feed]
-workflows:
-  visits: bookings
-  library: courses
-  desk: support
-`),
-    );
+    expect(plan.entities[0]?.options.pages).toBe("crud");
   });
 
-  it.each([
-    "presets: []",
-    "presets: feed",
-    "presets: [custom]",
-    "presets: [feed, feed]",
-    "presets: [feed]\nentities: { posts: { fields: { title: text } } }",
-    "presets: [bookings]\nworkflows: { visits: courses }",
-    "presets: [support]\nentities: { desk: { fields: { title: text } } }",
-  ])("rejects a malformed or conflicting shortcut %s", value => {
-    expect(() => parseAppSpec("name: notes\n" + value)).toThrow();
+  it.each(["feed", "crud, list"])("rejects pages %s", pages => {
+    const spec = source.replace("list, details, create, edit, mine", pages);
+    expect(() => parseAppSpec(spec)).toThrow();
   });
 });

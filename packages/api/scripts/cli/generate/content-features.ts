@@ -20,12 +20,7 @@ export interface ContentFeatures {
 export const withPagePreset = (
   options: ContentResourceOptions,
 ): ContentResourceOptions => {
-  const preset = options.pages?.trim();
-  if (preset !== "crud" && preset !== "feed") return options;
-  const feed = preset === "feed";
-  if (feed && (options.comments === false || options.reactions === false)) {
-    throw new UserError("The feed preset needs comments and reactions.");
-  }
+  if (options.pages?.trim() !== "crud") return options;
   if (
     options.ownership === false ||
     options.publicWrite === false ||
@@ -33,18 +28,12 @@ export const withPagePreset = (
     options.publication === false
   ) {
     throw new UserError(
-      `The ${preset} preset needs publication, public reads and owner writes.`,
+      "The crud preset needs publication, public reads and owner writes.",
     );
   }
 
   return {
     ...options,
-    ...(feed && {
-      comments: true,
-      feed: true,
-      ownership: true,
-      reactions: true,
-    }),
     pages: "list,details,create,edit,mine",
     tests: options.tests ?? true,
   };
@@ -163,9 +152,6 @@ export const resolveContentFeatures = (
   const heavy = new Set(
     values.filter(field => field.type === "richText").map(field => field.name),
   );
-  const preview = options.feed
-    ? values.find(field => field.type === "richText")?.name
-    : undefined;
   const searchable = selection("search", options.search, [
     ...values
       .filter(field => ["text", "textarea", "richText"].includes(field.type))
@@ -181,9 +167,7 @@ export const resolveContentFeatures = (
   return {
     create,
     createFields: options.approval ? [...writable, "section"] : writable,
-    listFields: readable.filter(
-      field => !heavy.has(field) || field === preview,
-    ),
+    listFields: readable.filter(field => !heavy.has(field)),
     orderable,
     owner,
     pages,
@@ -219,7 +203,6 @@ export const contentSettings = (
   ];
   if (options.ownership) lines.push('    people: ["author"],');
   lines.push("  },");
-  if (options.feed) lines.push("  reports: true,");
   if (options.reactions) lines.push("  reactions: true,");
   if (features.write) {
     lines.push(

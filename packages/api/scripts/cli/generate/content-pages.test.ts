@@ -148,36 +148,3 @@ describe("CRUD preset", () => {
     ).toThrow("cannot include");
   });
 });
-
-describe("feed preset", () => {
-  const request = {
-    fields: parseContentFields("title:text,body:richText,notes?:richText"),
-    idStrategy: "serial" as const,
-    pages: "feed",
-  };
-
-  it("previews one rich field and keeps approval settings", () => {
-    const options = withPagePreset({ ...request, approval: true });
-    const features = resolveContentFeatures("posts", options);
-
-    expect(options).toMatchObject({
-      approval: true,
-      comments: true,
-      ownership: true,
-      reactions: true,
-    });
-    expect(features.listFields).toContain("body");
-    expect(features.listFields).not.toContain("notes");
-    expect(features.createFields).toContain("section");
-    expect(features.writable).not.toContain("author");
-  });
-
-  it("refuses to silently override disabled interactions", () => {
-    expect(() => withPagePreset({ ...request, reactions: false })).toThrow(
-      "comments and reactions",
-    );
-    expect(() => withPagePreset({ ...request, comments: false })).toThrow(
-      "comments and reactions",
-    );
-  });
-});

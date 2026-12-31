@@ -19,7 +19,7 @@ createServer(async(req,res)=>{
     if(req.url!=="/api/bench"){res.writeHead(404);return res.end()}
     const session=req.headers.cookie?.match(/(?:^|; )session=(alice|bob|staff)(?:;|$)/)?.[1]
     const no=["alice","bob","staff"].indexOf(session)+1
-    const id=process.env.MODE==="generated"||stack==="vit"?no:next?"00000000-0000-4000-8000-00000000000"+no:String(no)
+    const id=next && process.env.MODE!=="generated"?"00000000-0000-4000-8000-00000000000"+no:String(no)
     const actor=no?{id,staff:session==="staff"}:null
     let body=""
     for await(const part of req)body+=part

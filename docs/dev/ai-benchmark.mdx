@@ -1,10 +1,10 @@
 ---
 title: Measure AI app generation
-description: Compare generated backend operations with browser tests and full model request counts on three prepared stacks.
+description: Check generated SQL plans with browser tests and count model requests across three prepared clients.
 icon: Gauge
 ---
 
-Use the [AI app benchmark](https://github.com/aXenDeveloper/vitnode/actions/workflows/ai-benchmark.yml) to measure how much application logic a model can generate on a prepared starter. Each run compares appointment booking, classified ads, course enrollment, private support and social posts.
+Use the [AI app benchmark](https://github.com/aXenDeveloper/vitnode/actions/workflows/ai-benchmark.yml) to test SQL operations generated for prepared React screens. Each run compares appointment booking, classified ads, course enrollment, private support and social posts.
 
 ## Run the experiment
 
@@ -14,12 +14,12 @@ Each of five Ubuntu jobs builds a disposable browser and database image, downloa
 
 ## What the model receives
 
-The task description and test are shared. The platform line identifies the stack and available helpers. The model generates the persistence and access operations for a working React screen. It can select available [member services](/docs/dev/plugins/api/member-workflows) by name. Starter code, test assertions and reference solutions stay outside the prompt.
+The task description and test are shared. The platform line identifies the client. All clients have the same database operations and response schema. The model generates the persistence and access operations for a working React screen. Starter code, test assertions and reference solutions stay outside the prompt.
 
 Choose a round in the manual dispatch dialog. Each job makes three initial requests. A structured plan that fails may receive up to two correction requests per stack and task. The total limit is nine requests per job. Compare results only within a round.
 
-- **Generated** (optional, 1.5B) uses the original PostgreSQL statement contract with optional native bookings, courses and support bindings. This preserves the first experiment's prompt.
-- **Structured** (default, 7B) uses one shared product brief and one capability list per platform. The model chooses a service from all five VitNode workflows or assigns the SQL access rules and mutations offered by the Next.js and TanStack starters. The starter compiler supplies SQL syntax, columns, projections and parameter binding. The same browser test checks the result. This round measures configuration effort with these specific helpers.
+- **Generated** (optional, 1.5B) asks for one parameterized SQL statement per operation.
+- **Structured** (default, 7B) asks the model to assign access rules and mutations to each operation. A shared test compiler supplies SQL syntax, columns, projections and parameter binding. The same browser test checks each plan.
 
 The correction prompt includes the original request, most recent response and the browser checkpoint that failed. It supplies no reference answer. Each attempt starts with a fresh database. Compare both first-pass and final results. Usage and duration include every attempt.
 
@@ -29,9 +29,9 @@ The schema constrains JSON decoding in Ollama. The prompt includes the available
 | --- | --- |
 | Next.js | React screens, NextResponse route handlers and postgres.js against a local Supabase-compatible PostgreSQL schema |
 | TanStack | React Router file route components, Hono handlers and Drizzle |
-| VitNode | React screens, Hono, Drizzle and VitNode member services for supported operations |
+| VitNode | React test client using the same Hono handlers and Drizzle control as the TanStack client |
 
-All stacks use a fixed local session fixture for two members and a staff user. The harness mounts the route handlers and screens directly, substitutes plain controls for design-system inputs, and runs an isolated PostgreSQL server. It omits production authentication, deployment, full SSR startup and hosted Supabase services. The measured task is backend generation on these starters. Making an entire app from an empty directory requires a separate experiment.
+All stacks use a fixed local session fixture for two members and a staff user. The harness mounts the route handlers and screens directly, substitutes plain controls for design-system inputs, and runs an isolated PostgreSQL server. It omits production authentication, deployment, full SSR startup and hosted Supabase services. The VitNode client is a test fixture. It does not import the framework or invoke the plugin generator. These results measure the model’s SQL choices on prepared screens. They cannot establish a token advantage for any framework.
 
 ## Check the result
 
@@ -40,17 +40,17 @@ All stacks use a fixed local session fixture for two members and a staff user. T
 3. Download each `ai-benchmark-<task>` artifact. The task file contains model revision, test outcome, elapsed times and raw counters. Per-stack files contain the request and response. No prompt from a failed application is silently discarded.
 4. Sum Ollama's `prompt_eval_count` and `eval_count` once per call. Cached prompt tokens are already part of the input count. A missing breakdown is reported as null. Each call requests immediate unloading to avoid reusing another stack's prompt. [Ollama counter reference](https://docs.ollama.com/api/generate).
 
-A 50% reduction requires all scenarios in the same round to pass and twice VitNode's total count to be at most the lower of the other two totals. Never infer a provider invoice or an external coding agent's total usage from these local calls. Record the commit and model digest when comparing runs. Timing includes loading the local model. Browser timing includes creating the isolated database and launching Chromium.
+Never infer a provider invoice or an external coding agent's total usage from these local calls. Record the commit and model digest when comparing runs. Timing includes loading the local model. Browser timing includes creating the isolated database and launching Chromium.
 
 ## Related
 
-- [Member workflows](/docs/dev/plugins/api/member-workflows)
+- [App spec](/docs/dev/cli/app-spec)
 - [VitNode CLI in CI](/docs/dev/cli/ci)
 - [Measure the client bundle](/docs/dev/performance)
 
 ## Measure CLI previews independently
 
-The [CLI preview workflow](https://github.com/aXenDeveloper/vitnode/actions/workflows/cli-preview.yml) runs the generator twice on each of five disposable plugins. The checks verify that both previews leave the project untouched. The tokenizer counts three strings per preview using `o200k_base` — the same preset YAML, the command and its terminal output. The combined short previews must save at least half the tokens.
+The [CLI preview workflow](https://github.com/aXenDeveloper/vitnode/actions/workflows/cli-preview.yml) runs the generator twice on each of five disposable plugins. All use the same article fields. The cases cover AdminCP, a list, a list with details, CRUD, and CRUD with approval. The checks verify that both previews leave the project untouched. The tokenizer counts three strings per preview using `o200k_base` — the same resource YAML, the command and its terminal output. The combined short previews must save at least half the tokens.
 
 To reproduce this after installing workspace dependencies and building scripts, install `tiktoken==0.12.0` in a Python environment and run:
 

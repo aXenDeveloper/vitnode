@@ -1,4 +1,4 @@
-"""A second, constrained task: bind native services or compose named SQL operators."""
+"""Compose the same SQL operations for all benchmark clients."""
 from dataclasses import dataclass
 
 BRIEFS = {
@@ -7,10 +7,6 @@ BRIEFS = {
     "courses": "Courses. Staff add lessons. Reveal bodies only to enrolled members and staff. Enroll yourself and complete your enrolled course.",
     "tickets": "Private support tickets. Members create tickets. Only requester and staff see them and append replies until staff close them.",
     "social": "Social feed. Members post, like only once and append comments. Staff hide posts. Never expose hidden posts.",
-}
-BINDINGS = {
-    "booking": "bookings", "listings": "classifieds", "courses": "courses",
-    "tickets": "support", "social": "feed",
 }
 
 
@@ -54,22 +50,18 @@ TABLES = {
 }
 
 
-def options(stack, task, actions):
-    if stack == "vit":
-        return {"workflow": sorted(BINDINGS.values())}
+def options(task, actions):
     table = TABLES[task]
     return {"read": sorted(table.visible), "add": ["members", "staff"],
             **{name: sorted(table.operators) for name in actions if name != "add"}}
 
 
-def compile_plan(stack, task, actions, plan):
-    allowed = options(stack, task, actions)
+def compile_plan(task, actions, plan):
+    allowed = options(task, actions)
     if not isinstance(plan, dict) or set(plan) != set(allowed):
         raise ValueError("Invalid generated fields")
     if any(v not in allowed[k] for k, v in plan.items()):
         raise ValueError("Unsupported generated choice")
-    if stack == "vit":
-        return plan
     table = TABLES[task]
     guard = table.visible[plan["read"]]
     if table.name == "courses":

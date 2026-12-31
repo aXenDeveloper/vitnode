@@ -41,9 +41,7 @@ jobs:
           persist-credentials: false
       - run: python3 -m unittest discover -s benchmarks/apps
       - name: Build a disposable app and browser image
-        run: |
-          cp packages/api/src/lib/member-workflows.ts benchmarks/apps/
-          docker build --tag vitnode-app-trial benchmarks/apps
+        run: docker build --tag vitnode-app-trial benchmarks/apps
       - name: Pull the local model once
         run: |
           docker run -d -p 127.0.0.1:11434:11434 --name inference --memory 9g ollama/ollama:0.11.10

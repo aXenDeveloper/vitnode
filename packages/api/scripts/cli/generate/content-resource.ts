@@ -153,8 +153,6 @@ export const parseContentFields = (input: string): ContentField[] => {
 };
 
 export interface ContentResourceOptions extends ContentFeatures {
-  /** Set internally by the feed page preset. */
-  feed?: boolean;
   fields: readonly ContentField[];
   id?: string;
   idStrategy: "bigint" | "serial" | "uuid";
@@ -947,11 +945,6 @@ export const ${tableName}_comments = ${commentsModel}.table;
   if (options.approval) {
     ctx.notes.push(
       `After migration, create a section at /admin/${adminPath}-sections and grant moderators can_approve for the sections they review.`,
-    );
-  }
-  if (options.feed) {
-    ctx.notes.push(
-      "Feed cards publish author summaries. Review reporting and hiding permissions in AdminCP.",
     );
   }
   if (options.tests) {

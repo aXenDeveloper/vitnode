@@ -17,7 +17,6 @@ import {
   topLevelNames,
   unwrap,
 } from "./ast";
-import { contentFeedCard, feedItem, feedPermissions } from "./content-feed";
 import { contentFormPage } from "./content-form-page";
 import { planLabels } from "./content-labels";
 import { contentOwnerPage } from "./content-owner-page";
@@ -129,7 +128,6 @@ const listPage = (
   listName: string,
   search: boolean,
   sort: boolean,
-  feed = false,
 ) => {
   const { fields, manifest, module, namespace, pages, path, title } = page;
   const create = pages.has("create");
@@ -143,15 +141,6 @@ const listPage = (
       field.name !== title && ["text", "int", "number"].includes(field.type),
   );
 
-  const row = `<>
-            ${
-              pages.has("details")
-                ? `<HrefLink className="text-lg font-medium underline-offset-4 hover:underline" href={"${path}/" + encodeURIComponent(item.slug)}>{item.${title}}</HrefLink>`
-                : `<h2 className="text-lg font-medium text-balance">{item.${title}}</h2>`
-            }
-${extras.map(({ name }) => `            {item.${name} != null && <p className="text-muted-foreground text-sm leading-relaxed">{t("fields.${name}")} · {item.${name}}</p>}`).join("\n")}
-          </>`;
-
   return `import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
 ${refresh ? 'import { ArrowClockwiseIcon } from "@phosphor-icons/react/ssr";\nimport { Button } from "@vitnode/core/components/ui/button";\nimport { useState } from "react";\nimport { toast } from "sonner";' : ""}
@@ -159,7 +148,7 @@ ${create ? 'import { PlusIcon } from "@phosphor-icons/react/ssr";\nimport { butt
 ${search ? 'import { Input } from "@vitnode/core/components/ui/input";' : ""}
 ${sort ? 'import { NativeSelect, NativeSelectOption } from "@vitnode/core/components/ui/native-select";' : ""}
 import { PageTitle } from "@vitnode/core/components/ui/page-title";
-import { ContentListPagination, ContentListResults, contentListPageHead${feed ? ", useContentPermissions" : ""}${search ? ", useContentListSearchInput" : ""} } from "@vitnode/core/tanstack/content";
+import { ContentListPagination, ContentListResults, contentListPageHead${search ? ", useContentListSearchInput" : ""} } from "@vitnode/core/tanstack/content";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 ${create || mine || pages.has("details") ? 'import { HrefLink } from "@vitnode/core/tanstack/link";' : ""}
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
@@ -168,7 +157,6 @@ import { useTranslations } from "use-intl";
 
 import { manifest } from "${manifest}";
 import { ${listName} as list } from "./list";
-${feed ? 'import { FeedCard } from "./feed-card";' : ""}
 
 type Search = ReturnType<typeof list.parseSearch>;
 
@@ -186,7 +174,6 @@ const load = async (search: Search) => {
 };
 
 type Data = Awaited<ReturnType<typeof load>>;
-${feed ? 'export type FeedItem = Data["edges"][number];' : ""}
 
 export const route = defineRoute<Data, Search>({
   load: async ({ search }) => await load(search),
@@ -234,7 +221,6 @@ ${
     : ""
 }
 
-${feed ? feedPermissions(module) : ""}
   return (
     <div className="container mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8">
       <PageTitle h1={t("title")}>
@@ -295,7 +281,14 @@ ${
         loading={null}
         noResults={<p>{t("pages.no_results")}</p>}
         renderItem={item => (
-          ${feed ? feedItem : row}
+          <>
+            ${
+              pages.has("details")
+                ? `<HrefLink className="text-lg font-medium underline-offset-4 hover:underline" href={"${path}/" + encodeURIComponent(item.slug)}>{item.${title}}</HrefLink>`
+                : `<h2 className="text-lg font-medium text-balance">{item.${title}}</h2>`
+            }
+${extras.map(({ name }) => `            {item.${name} != null && <p className="text-muted-foreground text-sm leading-relaxed">{t("fields.${name}")} · {item.${name}}</p>}`).join("\n")}
+          </>
         )}
       />
       <ContentListPagination hrefFor={page => list.href("${path}", { ...search, page })} label={t("pages.pagination")} pageInfo={${refresh ? "page" : "loaderData"}.pageInfo} />
@@ -380,7 +373,7 @@ const thread = (root: Item["id"]) => ({
     }),
 });
 
-${options.feed ? "export " : ""}const Comments = ({ root }: { root: Item["id"] }) => {
+const Comments = ({ root }: { root: Item["id"] }) => {
   const comments = useContentComments({
     ...thread(root),
     create: async ({ body, parentId }) =>
@@ -518,10 +511,7 @@ export const planContentPages = (
     const file = `${directory}/${key}-page.tsx`;
     const url = path + suffix;
     const messages = [namespace];
-    const discussion = key === "details" || (options.feed && key === "list");
-    if (options.comments && discussion) {
-      messages.push("core.comments");
-    }
+    if (options.comments && key === "details") messages.push("core.comments");
     routes.set(
       url,
       `page("${url}", {
@@ -566,17 +556,7 @@ it("keeps the sort and page of a shared ${name} link", () => {
         "public list regression test",
       );
     }
-    if (options.feed) {
-      const file = `${directory}/feed-card.tsx`;
-      const source = contentFeedCard(page);
-      parseSource(file, source);
-      plan.create(file, source, "social feed card");
-    }
-    add(
-      "list",
-      "",
-      listPage(page, listName, !!options.search, !!sorts.length, options.feed),
-    );
+    add("list", "", listPage(page, listName, !!options.search, !!sorts.length));
   }
   if (pages.has("create"))
     add(
@@ -594,20 +574,7 @@ it("keeps the sort and page of a shared ${name} link", () => {
   const label = humanize(name).toLowerCase();
   const labels = {
     back: pages.has("list") ? `Back to ${label}` : "Back home",
-    create: options.feed ? "Write a post" : "Create",
-    ...(options.feed
-      ? {
-          comments: "Comments",
-          deleted_user: "Deleted member",
-          hidden: "Post hidden",
-          hide: "Hide",
-          hide_description: "The post will disappear from the public feed.",
-          hide_error: "Could not hide the post. Refresh and try again.",
-          hide_title: "Hide “{title}”?",
-          loading_comments: "Loading comments…",
-          post: "Post",
-        }
-      : {}),
+    create: "Create",
     ...(pages.has("mine")
       ? {
           delete: "Delete",

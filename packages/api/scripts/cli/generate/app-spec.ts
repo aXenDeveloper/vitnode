@@ -6,7 +6,6 @@ import type { GenerateContext } from "./generators";
 import { UserError } from "../errors";
 import { parseContentFields, planContentResource } from "./content-resource";
 import { assertSegment, camelCase } from "./names";
-import { parseWorkflow, planWorkflow } from "./workflow";
 
 const switches = [
   "approval",
@@ -122,16 +121,9 @@ function parseEntity(name: string, input: unknown) {
     "edit",
     "mine",
     "crud",
-    "feed",
   ]);
-  if (pages?.includes(",") && /crud|feed/.test(pages)) {
-    throw new UserError("Use crud or feed alone under pages.");
-  }
-  if (
-    pages === "feed" &&
-    (flags.comments === false || flags.reactions === false)
-  ) {
-    throw new UserError("A feed requires comments and reactions.");
+  if (pages?.includes(",") && pages.includes("crud")) {
+    throw new UserError("Use crud alone under pages.");
   }
   const writes = pages?.split(",").some(p => !["list", "details"].includes(p));
   if (
@@ -203,13 +195,7 @@ export function parseAppSpec(source: string) {
     });
   }
 
-  const root = mapping(value, "app", [
-    "name",
-    "entities",
-    "workflows",
-    "presets",
-    "version",
-  ]);
+  const root = mapping(value, "app", ["name", "entities", "version"]);
   if (root.version !== undefined && root.version !== 1) {
     throw new UserError("Only app spec version 1 is supported.");
   }
@@ -219,55 +205,8 @@ export function parseAppSpec(source: string) {
     );
   }
   const name = assertSegment(root.name, "plugin name");
-  const entries =
-    root.entities === undefined
-      ? []
-      : Object.entries(mapping(root.entities, "entities"));
-  const operations =
-    root.workflows === undefined
-      ? []
-      : Object.entries(mapping(root.workflows, "workflows"));
-  const presets = list(root.presets, "presets", [
-    "bookings",
-    "classifieds",
-    "courses",
-    "support",
-    "feed",
-  ]);
-  // Expand before checking for collisions. Explicit declarations never override
-  // a preset's permissions, nor does a preset replace an existing declaration.
-  for (const kind of presets?.split(",") ?? []) {
-    switch (kind) {
-      case "classifieds":
-        entries.push([
-          "listings",
-          {
-            fields: { title: "text", price: "number", body: "richText" },
-            features: { ownership: true, approval: true, search: true },
-            pages: ["crud"],
-          },
-        ]);
-        break;
-      case "feed":
-        entries.push([
-          "posts",
-          { fields: { title: "text", body: "richText" }, pages: ["feed"] },
-        ]);
-        break;
-      case "bookings":
-        operations.push(["visits", kind]);
-        break;
-      case "courses":
-        operations.push(["library", kind]);
-        break;
-      case "support":
-        operations.push(["desk", kind]);
-        break;
-    }
-  }
-
-  if (!entries.length && !operations.length)
-    throw new UserError("Declare at least one entity or workflow.");
+  const entries = Object.entries(mapping(root.entities, "entities"));
+  if (!entries.length) throw new UserError("Declare at least one entity.");
 
   const seen = new Set<string>();
   const entities = entries.map(([key, entity]) => {
@@ -280,14 +219,7 @@ export function parseAppSpec(source: string) {
     return parseEntity(key, entity);
   });
 
-  const workflows = operations.map(([key, value]) => {
-    const identifier = camelCase(key);
-    if (seen.has(identifier))
-      throw new UserError(`Duplicate generated identifier for ${key}.`);
-    seen.add(identifier);
-    return parseWorkflow(name, key, value);
-  });
-  return { entities, name, workflows };
+  return { entities, name };
 }
 
 export function planAppSpec(
@@ -300,7 +232,7 @@ export function planAppSpec(
     );
   }
 
-  const resources = spec.entities.map(({ name, options }) => {
+  return spec.entities.map(({ name, options }) => {
     const settings: ContentResourceOptions = options;
     const result = planContentResource(ctx, name, settings);
     // Never silently reduce a public app to AdminCP when the CLI only
@@ -319,7 +251,4 @@ export function planAppSpec(
 
     return result;
   });
-
-  for (const workflow of spec.workflows) planWorkflow(ctx, workflow);
-  return resources;
 }
