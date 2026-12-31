@@ -272,7 +272,7 @@ dose 18.0 g  ->  yield 35.8 g  in 34 s   a bit dry finish  -> coarser
 [ ] Taste side by side with a friend
 [ ] Write down the recipe on the bag
 
-> Taste is the only measurement that matters. Everything else just helps you get there faster.
+> [by:My first café manager] Taste is the only measurement that matters. Everything else just helps you get there faster.
 >
 > My first café manager, every single morning
 
@@ -341,7 +341,7 @@ dose 18.0 g  ->  yield 35.8 g  in 34 s   a bit dry finish  -> coarser
 [ ] Porównaj je obok siebie z kimś znajomym
 [ ] Zapisz przepis na paczce
 
-> Smak to jedyny pomiar, który się liczy. Cała reszta tylko pomaga szybciej do niego dojść.
+> [by:Szefowa mojej pierwszej kawiarni] Smak to jedyny pomiar, który się liczy. Cała reszta tylko pomaga szybciej do niego dojść.
 >
 > Szefowa mojej pierwszej kawiarni, każdego ranka
 
