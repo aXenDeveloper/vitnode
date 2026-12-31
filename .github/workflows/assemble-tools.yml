@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: ["jobs","diagnostics","upgrade"]
+        group: ["upgrade"]
     env:
       GROUP: ${{ matrix.group }}
     steps:
@@ -33,6 +33,15 @@ jobs:
               result=sp.run(['git','apply','-3','--whitespace=nowarn'],input=patch)
               if result.returncode:
                   paths=git('diff','--name-only','--diff-filter=U').splitlines()
+                  if n==1025 and paths==['packages/api/scripts/cli/index.test.ts']:
+                      p=pathlib.Path(paths[0])
+                      prefix,rest=p.read_text().split('<<<<<<< ours\n')
+                      ours,other=rest.split('=======\n')
+                      theirs,suffix=other.split('>>>>>>> theirs\n')
+                      assert 'diagnostics' in ours and 'upgrade <command>' in theirs
+                      p.write_text(prefix+theirs+'        diagnostics          Summarize TypeScript or Vitest errors\n'+suffix)
+                      run('git','add',str(p))
+                      continue
                   for path in paths:
                       print("CONFLICT",n,path,flush=True)
                       content=pathlib.Path(path).read_text()
