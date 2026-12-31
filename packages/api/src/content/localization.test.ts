@@ -15,11 +15,7 @@ import {
 } from "./localization";
 
 /** Builds a localized content type with one thing swapped out. */
-const localized = (
-  overrides: Parameters<typeof defineContentType>[0] extends never
-    ? never
-    : Record<string, unknown>,
-) =>
+const localized = (overrides: Record<string, unknown>) =>
   defineContentType({
     id: "test.subject",
     tableName: "test_subjects",
@@ -36,17 +32,9 @@ describe("partitionContentFields", () => {
       testLocalizedArticleContentType.fields,
     );
 
-    expect(Object.keys(localizedFields)).toEqual(["title", "slug", "body"]);
-    expect(Object.keys(sharedFields)).toEqual(["featured", "views"]);
-  });
-
-  it("preserves declaration order in both halves", () => {
-    const { localizedFields } = partitionContentFields(
-      testLocalizedArticleContentType.fields,
-    );
-
     // The column order, the schema key order and the migration follow this.
     expect(Object.keys(localizedFields)).toEqual(["title", "slug", "body"]);
+    expect(Object.keys(sharedFields)).toEqual(["featured", "views"]);
   });
 
   it("treats every field of a non-localized content type as shared", () => {
@@ -95,7 +83,7 @@ describe("resolved localization defaults", () => {
     });
   });
 
-  it("defaults `fallback` to none, the only safe answer in Stage 5A", () => {
+  it("defaults `fallback` to none", () => {
     expect(testLocalizedNoteContentType.localization.fallback).toBe("none");
   });
 
@@ -339,7 +327,7 @@ describe("capability combinations", () => {
       ...extra,
     } as never);
 
-  it("allows localization plus publication from Stage 5B", () => {
+  it("allows localization plus publication", () => {
     const definition = withCapability({ publication: true });
 
     expect(definition.publication.enabled).toBe(true);

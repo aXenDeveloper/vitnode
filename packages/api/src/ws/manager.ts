@@ -156,7 +156,6 @@ export const createWebSocketManager = ({
     }, HEARTBEAT_TIMEOUT);
   };
 
-  // --- Leader: owns the real socket ---------------------------------------
   const openSocket = () => {
     const ws = new WebSocket(url);
     socket = ws;
@@ -247,7 +246,6 @@ export const createWebSocketManager = ({
     openSocket();
   };
 
-  // --- Leadership election via Web Locks ----------------------------------
   const requestLeadership = () => {
     if (typeof navigator === "undefined" || !navigator.locks || !channel) {
       // No cross-tab primitives available: run a standalone connection.
@@ -271,7 +269,6 @@ export const createWebSocketManager = ({
       });
   };
 
-  // --- Cross-tab message handling (leader + followers) --------------------
   if (channel) {
     channel.onmessage = (event: MessageEvent<CrossTabMessage>) => {
       const message = event.data;
@@ -305,7 +302,6 @@ export const createWebSocketManager = ({
     if (isLeader || !channel) {
       sendOverSocket(message);
     } else {
-      // Ask the leader tab to send on our behalf.
       post({ payload: message, type: "send" });
     }
   };
@@ -314,7 +310,6 @@ export const createWebSocketManager = ({
     if (isLeader || !channel) {
       reconnectLeader();
     } else {
-      // Ask the leader tab (which owns the socket) to reconnect.
       post({ type: "reconnect" });
     }
   };

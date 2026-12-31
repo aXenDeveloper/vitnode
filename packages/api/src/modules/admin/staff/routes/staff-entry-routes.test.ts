@@ -282,6 +282,10 @@ describe("updating a staff entry", () => {
     });
 
     expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      permissions: [VIEW_ADMINS, CREATE_ADMINS],
+      unrestricted: false,
+    });
   });
 
   it("refuses to demote an unrestricted entry from a non-root administrator", async () => {

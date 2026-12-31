@@ -24,6 +24,7 @@ import {
   core_tags,
 } from "../../../database/tags";
 import { containsLikePattern } from "../../../lib/api/like-pattern";
+import { isUniqueViolation } from "../../../lib/db-errors";
 import {
   CONTENT_TAG_LIMITS,
   contentTagKey,
@@ -329,6 +330,12 @@ export const suggestContentTag = async (
     );
   };
 
+  // One suggestion per member at a time, so parallel requests cannot pass the
+  // limit together.
+  await tx.execute(
+    sql`select pg_advisory_xact_lock(hashtext(${`tag-suggestions:${userId}`}))`,
+  );
+
   const found = await tagByKey(tx, key);
   if (found) return await settle(found);
 
@@ -441,7 +448,7 @@ export const renameContentTag = async (
         and(eq(core_tag_aliases.slug, slug), eq(core_tag_aliases.tagId, id)),
       );
     // A suggestion's slug was never public: nothing links to it.
-    if (current.status !== "pending") {
+    if (current.status !== "pending" && slug !== current.slug) {
       await tx
         .insert(core_tag_aliases)
         .values({ slug: current.slug, tagId: id })
@@ -449,13 +456,23 @@ export const renameContentTag = async (
     }
   }
 
-  const [row] = await tx
-    .update(core_tags)
-    .set({ key, label: clean, slug })
-    .where(eq(core_tags.id, id))
-    .returning(tagSummaryColumns);
+  try {
+    const [row] = await tx
+      .update(core_tags)
+      .set({ key, label: clean, slug })
+      .where(eq(core_tags.id, id))
+      .returning(tagSummaryColumns);
 
-  return { before, changed: true, tag: row };
+    return { before, changed: true, tag: row };
+  } catch (error) {
+    // Another request took the label or its slug after the checks above.
+    if (!isUniqueViolation(error)) throw error;
+
+    throw new ContentTagError(
+      CONTENT_TAG_ERROR_CODES.duplicate,
+      "Another tag already has this label.",
+    );
+  }
 };
 
 /**
@@ -664,7 +681,11 @@ export const moveMergedContentTags = async (
   tx: ContentDatabase,
   { limit, sourceId }: { limit: number; sourceId: number },
 ): Promise<{ hasMore: boolean; items: ContentTaggedItem[] }> => {
-  const targetId = (await canonicalContentTagIds(tx, [sourceId])).get(sourceId);
+  // An archived target keeps its associations, so it still takes these: nothing
+  // queues the move again when staff restore it.
+  const targetId = (
+    await canonicalContentTagIds(tx, [sourceId], { includeArchived: true })
+  ).get(sourceId);
   const [source] = await tx
     .select({ status: core_tags.status })
     .from(core_tags)
@@ -708,6 +729,8 @@ export const moveMergedContentTags = async (
       ],
     });
   for (const [contentTypeId, keys] of groupByType(batch)) {
+    // One connection: a transaction runs its queries in order anyway.
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
     await tx
       .delete(core_content_tags)
       .where(

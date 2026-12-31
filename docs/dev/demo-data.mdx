@@ -32,7 +32,7 @@ From the repository root:
 bun run demo:seed
 ```
 
-Every run creates the twelve members and their roles first, then each module's content. Run only some modules with `--only`, for example `--only forum,roles`:
+Every run first creates the twelve members, their roles, custom profile fields, warning reasons and word filters, then each module's content. Run only some modules with `--only`, for example `--only forum,roles`:
 
 | Module  | What it fills                                                              |
 | :------ | :------------------------------------------------------------------------- |
@@ -89,7 +89,7 @@ The members and roles are defined in `scripts/demo/people.ts`.
 
 ### Avatars and covers
 
-A member's `avatar` and `cover` name photos from `DEMO_IMAGES` in `scripts/demo/lib/images.ts`. Each member uploads them through the profile settings route, so the storage adapter, image re-encoding and the role's size limits apply. Hana, Priya and Leo leave out one or both, to show the default initial avatar and a profile without a cover.
+A member's `avatar` and `cover` name photos from `DEMO_IMAGES` in `scripts/demo/lib/images.ts`. Each member uploads them through the profile settings route, so the storage adapter, image re-encoding and the role's size limits apply. Hana, Priya, Leo and the spam account leave out one or both, to show the default initial avatar and a profile without a cover.
 
 <Callout type="warn">
   Avatars and covers need a working storage adapter. Post photos fall back to
@@ -197,14 +197,17 @@ Each run records what it created in `scripts/demo/runs/<runId>.json`, and the cl
 bun run demo:seed --cleanup last
 ```
 
+For a run made with `--base`, pass the same `--base` to the cleanup. `last` picks the latest run on that install.
+
 Cleanup:
 
 - Deletes the forums with their topics and replies, and removes the promotion rules.
 - Ends the temporary roles and puts back the default role's editor uploads.
 - Erases the accounts the run created.
-- Last, deletes the roles it created. A member who still holds one, such as an account from an earlier run, moves to the default role first.
+- Then deletes the roles it created. A member who still holds one, such as an account from an earlier run, moves to the default role first.
+- Deletes the profile fields and word filters the run added, and turns off the warning reasons it created or turned on.
 
-Accounts and roles the run reused are left alone. The run file is renamed to `<runId>.cleaned.json.bak`.
+Accounts and roles the run reused are left alone. The run file is renamed to `<runId>.cleaned.json.bak`. If the server refuses a removal, the script lists it, exits with `1` and keeps the run file, so you can run the same cleanup again.
 
 Clean up before seeding again. A second run reuses the members and roles, but creates the forums and topics again.
 

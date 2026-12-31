@@ -745,7 +745,7 @@ export const blogDemo = defineDemoModule<BlogState>({
     );
   },
 
-  cleanup: async (admin, state, log) => {
+  cleanup: async (admin, state, log, refuse) => {
     // Articles first - a category that still has articles cannot be deleted.
     // Each delete takes the article's comments with it.
     let deleted = 0;
@@ -760,7 +760,7 @@ export const blogDemo = defineDemoModule<BlogState>({
       });
       if (result.ok) deleted++;
       else if (result.status !== 404) {
-        log(`article ${String(id)}: ${answerOf(result)}`);
+        refuse(`article ${String(id)}: ${answerOf(result)}`);
       }
     }
     log(`articles deleted: ${String(deleted)}`);
@@ -770,7 +770,7 @@ export const blogDemo = defineDemoModule<BlogState>({
         method: "DELETE",
       });
       if (!result.ok && result.status !== 404) {
-        log(`category ${String(id)}: ${answerOf(result)}`);
+        refuse(`category ${String(id)}: ${answerOf(result)}`);
       }
     }
     log(`categories deleted: ${String(state.categories.length)}`);

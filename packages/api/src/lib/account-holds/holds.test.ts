@@ -249,6 +249,7 @@ describe("the life of a hold", () => {
     await world.place({ note: NOTE });
 
     expect(JSON.stringify(world.rows(core_audit_logs))).not.toContain(NOTE);
+    expect(world.emit).toHaveBeenCalled();
     expect(JSON.stringify(world.emit.mock.calls)).not.toContain(NOTE);
   });
 });
@@ -351,12 +352,14 @@ describe("what a hold does to the account", () => {
     const world = await setup();
     await world.place();
     await world.place({ reason: "administrative" });
+    const read = vi.spyOn(world.db, "selectDistinct");
 
     const held = await world.inRequest(async c =>
       findHeldUserIds(c, [TARGET, BYSTANDER, STAFF]),
     );
 
     expect(held).toEqual(new Set([TARGET]));
+    expect(read).toHaveBeenCalledOnce();
   });
 });
 

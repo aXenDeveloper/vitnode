@@ -285,16 +285,10 @@ export const contentListHiddenAccess = async <
   c: Context,
   { model, pluginId }: { model: ContentModel<TDefinition>; pluginId: string },
 ): Promise<ContentPublicHiddenAccess | undefined> => {
-  const user = c.get("user");
-  const { definition } = model;
-  if (!user || !definition.visibility.enabled) return undefined;
+  const access = await contentThreadHiddenAccess(c, { model, pluginId });
+  if (!access) return undefined;
 
-  const access: ContentPublicHiddenAccess = {
-    all:
-      (await canEditContentType(c, { definition, pluginId })) ||
-      (await canModeratorViewAllHidden(c, { model, pluginId })),
-    authorId: user.id,
-  };
+  const { definition } = model;
   const columns = model.columns as Record<string, PgColumn>;
   const viewable = contentViewableHiddenCondition(
     { advanced: model.advanced, columns, definition },

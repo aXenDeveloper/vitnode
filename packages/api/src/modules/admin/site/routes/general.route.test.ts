@@ -1,7 +1,7 @@
 import type { Context } from "hono";
 
 import { OpenAPIHono } from "@hono/zod-openapi";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PermissionsStaffArgs } from "@/lib/permission-staff";
 
@@ -241,6 +241,10 @@ describe("General settings admin routes", () => {
 });
 
 describe("GET /settings (public)", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("answers guests with public URLs and no staff identity or file ids", async () => {
     const world = await createWorld();
     await world.put({
@@ -278,8 +282,8 @@ describe("GET /settings (public)", () => {
     world.core.storage.adapter.getUrl = () => {
       throw new Error("Missing storage configuration");
     };
-    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {
-      // Expected: the failure is logged once.
+    vi.spyOn(console, "error").mockImplementation(() => {
+      // Expected: the failure is logged.
     });
     const response = await world.app.request("/settings");
 
@@ -288,7 +292,6 @@ describe("GET /settings (public)", () => {
       siteName: "Public name",
       version: "1",
     });
-    consoleError.mockRestore();
   });
 
   it("answers the empty state while nothing is saved", async () => {

@@ -59,7 +59,10 @@ export const contentFileCollectionFields = (
     ),
   );
 
-/** The columns a descriptor is built from. Never `key`, and never `metadata`. */
+/**
+ * The columns a descriptor is built from. `key` and `metadata` only give it its
+ * URL and dimensions, and are never part of it.
+ */
 const fileSelection = {
   alts: sql<null | Record<string, string>>`(
     SELECT jsonb_object_agg(${core_files_alt.languageCode}, ${core_files_alt.text})

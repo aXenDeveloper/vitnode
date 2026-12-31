@@ -29,6 +29,8 @@ export const contentEditorialCleanupCron = buildCron({
       ),
     });
 
+    // One cleanup after another, so the job uses one connection.
+    // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
     const revisions = await pruneContentRevisions({
       db: c.get("db"),
       knownContentTypeIds: known,
@@ -36,6 +38,8 @@ export const contentEditorialCleanupCron = buildCron({
 
     const { cleanupStaleContentDocuments } =
       await import("@/content/server/live/document-store");
+    // One cleanup after another, so the job uses one connection.
+    // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
     const live = await cleanupStaleContentDrafts(c);
     const documents = await cleanupStaleContentDocuments(c);
 

@@ -1,6 +1,6 @@
 import type { Context } from "hono";
 
-import { and, eq, gte, inArray, max, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, max, sql } from "drizzle-orm";
 
 import type { ContentDatabase } from "@/content/server/service";
 
@@ -327,8 +327,10 @@ const addReputation = async (
   deltas: Map<number, number>,
 ): Promise<{ delta: number; total: number; userId: number }[]> => {
   const changed: { delta: number; total: number; userId: number }[] = [];
-  for (const [userId, delta] of deltas) {
+  // In id order, so two writes can't wait for each other's members.
+  for (const [userId, delta] of [...deltas].sort(([a], [b]) => a - b)) {
     if (delta === 0) continue;
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
     const [row] = await tx
       .update(core_users)
       .set({ reputation: sql`${core_users.reputation} + ${delta}` })
@@ -386,6 +388,8 @@ const runEffects = async (
     });
   } else {
     for (const removed of outcome.removed) {
+      // Events go out one at a time, in order.
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
       await events.emit(reactionRemovedEvent, {
         ...base,
         points: removed.points,
@@ -404,6 +408,8 @@ const runEffects = async (
   }
 
   for (const change of outcome.reputation) {
+    // Events go out one at a time, in order.
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
     await events.emit(reputationChangedEvent, {
       ...change,
       reason: "reaction",
@@ -504,11 +510,19 @@ export const addReaction = async (
 
   const outcome = await c.get("db").transaction(async (tx: ContentDatabase) => {
     await lockTarget(tx, target, id);
+    // The author too, in id order: two members who react to each other at once
+    // would otherwise each hold the row the other one needs.
     await tx
       .select({ id: core_users.id })
       .from(core_users)
-      .where(eq(core_users.id, user.id))
-      .for("update");
+      .where(
+        inArray(
+          core_users.id,
+          targetAuthorId === null ? [user.id] : [user.id, targetAuthorId],
+        ),
+      )
+      .orderBy(asc(core_users.id))
+      .for("no key update");
 
     const mine = await tx
       .select({
@@ -582,6 +596,8 @@ export const addReaction = async (
         ),
       );
       for (const row of replaced) {
+        // One connection: a transaction runs its queries in order anyway.
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop
         await bumpCount(tx, target, id, row.reactionId, -1);
         addTo(
           deltas,
@@ -603,6 +619,8 @@ export const addReaction = async (
     addTo(deltas, targetAuthorId, reaction.points);
 
     const reputation = await addReputation(tx, deltas);
+    // Reads what the writes above left in this transaction.
+    // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
     const counts = await readReactionCounts(tx, catalog, target, [id]);
 
     return {
@@ -695,6 +713,8 @@ export const removeReaction = async (
 
     const deltas = new Map<number, number>();
     for (const row of removed) {
+      // One connection: a transaction runs its queries in order anyway.
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
       await bumpCount(tx, target, id, row.reactionId, -1);
       addTo(
         deltas,
@@ -703,6 +723,8 @@ export const removeReaction = async (
       );
     }
     const reputation = await addReputation(tx, deltas);
+    // Reads what the writes above left in this transaction.
+    // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
     const counts = await readReactionCounts(tx, catalog, target, [id]);
 
     return {
@@ -758,6 +780,7 @@ export const deleteReactions = async (
   const reputation = await c
     .get("db")
     .transaction(async (tx: ContentDatabase) => {
+      await lockReactionTargets(tx, target, ids);
       const removed = await tx
         .delete(core_reactions_entries)
         .where(reactionEntriesWhere(target, ids))
@@ -777,6 +800,8 @@ export const deleteReactions = async (
 
   const events = c.get("events");
   for (const change of reputation) {
+    // Events go out one at a time, in order.
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
     await events.emit(reputationChangedEvent, {
       ...change,
       reason: "reaction",

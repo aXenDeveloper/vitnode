@@ -26,10 +26,6 @@ import type { AdminNavPluginSource } from '${TYPES_SPECIFIER}'
 import { adminNavBundle } from '${RUNTIME_SPECIFIER}'
 `;
 
-/**
- * Written into the generated file, which is what somebody opens when the
- * AdminCP sidebar is missing a plugin.
- */
 const BODY_DOC = `
 
 export const pluginAdminNav`;

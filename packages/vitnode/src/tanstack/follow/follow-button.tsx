@@ -278,6 +278,8 @@ const FollowPanel = ({
   const id = React.useId();
   const saved = state.delivery ?? FIRST_DELIVERY;
   const [delivery, setDelivery] = React.useState(saved);
+  // The form's starting value: the panel mounts anew with each open.
+  // react-doctor-disable-next-line react-doctor/no-derived-useState
   const [anonymous, setAnonymous] = React.useState(state.anonymous);
   const emailModes = EMAIL_OPTIONS.filter(
     option =>
@@ -294,13 +296,20 @@ const FollowPanel = ({
   const iconClassName = "mt-1 size-4 shrink-0 text-muted-foreground";
 
   return (
+    // Saves with the plugin's own `fetcher`, in a popover that needs JavaScript.
+    // react-doctor-disable-next-line react-doctor/no-prevent-default
     <form
       className="flex flex-col"
-      onSubmit={event => {
+      onSubmit={async event => {
         event.preventDefault();
         if (isSaving) return;
-        // A failed save keeps the panel open; the hook shows the error.
-        onSubmit({ anonymous, delivery }).then(onSaved, () => undefined);
+        try {
+          await onSubmit({ anonymous, delivery });
+        } catch {
+          // A failed save keeps the panel open; the hook shows the error.
+          return;
+        }
+        onSaved();
       }}
     >
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b p-4">
@@ -506,6 +515,92 @@ const FollowLoadError = ({
   );
 };
 
+/** The chevron at the end of the group and the panel it opens. */
+const FollowOptions = ({
+  busy,
+  children,
+  label,
+  onOpenChange,
+  open,
+  size,
+  variant,
+}: {
+  busy: boolean;
+  /** The panel, mounted with each open. */
+  children: React.ReactNode;
+  label: string;
+  onOpenChange: (open: boolean) => void;
+  open: boolean;
+  size: "default" | "sm";
+  variant: "default" | "outline";
+}) => (
+  <Popover onOpenChange={onOpenChange} open={open}>
+    <PopoverTrigger
+      render={
+        <Button
+          aria-label={label}
+          disabled={busy && !open}
+          size={size === "default" ? "icon" : "icon-sm"}
+          variant={variant}
+        />
+      }
+    >
+      <CaretDownIcon aria-hidden="true" />
+    </PopoverTrigger>
+    <PopoverContent
+      align="end"
+      className="max-h-(--available-height) w-[min(26rem,calc(100vw-2rem))] gap-0 overflow-y-auto overscroll-contain p-0"
+    >
+      {children}
+    </PopoverContent>
+  </Popover>
+);
+
+/** The follower count segment; opens the followers list. */
+const FollowerCount = ({
+  count,
+  messages,
+  onOpen,
+  size,
+  variant,
+}: {
+  count: number;
+  messages: FollowMessages;
+  onOpen: () => void;
+  size: "default" | "sm";
+  variant: "default" | "outline";
+}) => {
+  const t = useTranslations(messages);
+  const locale = useLocale();
+  const label = t("followers_label", { count });
+
+  return (
+    <>
+      <TooltipWithContent text={label}>
+        <Button
+          aria-label={label}
+          className="min-w-9 px-2 tabular-nums"
+          onClick={onOpen}
+          size={size}
+          variant={variant}
+        >
+          <SlidingNumber
+            formatter={countFormatter(locale, count >= 1000)}
+            value={count}
+          />
+        </Button>
+      </TooltipWithContent>
+      {variant === "default" ? <PrimarySeparator /> : null}
+    </>
+  );
+};
+
+/** The toggle's own request in flight, or `null` while saving or idle. */
+const pendingToggle = (
+  action: FollowAction | undefined,
+): "follow" | "unfollow" | null =>
+  action?.kind === "follow" || action?.kind === "unfollow" ? action.kind : null;
+
 const SignedInFollowButton = ({
   className,
   hideCount,
@@ -525,7 +620,6 @@ const SignedInFollowButton = ({
   userId: number;
 }) => {
   const t = useTranslations(messages);
-  const locale = useLocale();
   const { mutation, query } = useContentFollow({
     ...config,
     messages,
@@ -571,8 +665,6 @@ const SignedInFollowButton = ({
   // Follow is the call to action; Following settles into an outline once the
   // beat has played, so the whole group changes color together.
   const variant = following && beat === "idle" ? "outline" : "default";
-  const countLabel = t("followers_label", { count });
-  const iconSize = size === "default" ? "icon" : "icon-sm";
 
   const toggle = (
     <FollowToggle
@@ -586,11 +678,7 @@ const SignedInFollowButton = ({
         if (following) mutation.mutate({ kind: "unfollow" });
         else play(mutation.mutateAsync({ kind: "follow" }));
       }}
-      pending={
-        pendingAction?.kind === "follow" || pendingAction?.kind === "unfollow"
-          ? pendingAction.kind
-          : null
-      }
+      pending={pendingToggle(pendingAction)}
       size={size}
       variant={variant}
     />
@@ -619,55 +707,35 @@ const SignedInFollowButton = ({
         {toggle}
         {variant === "default" ? <PrimarySeparator /> : null}
         {hideCount ? null : (
-          <>
-            <TooltipWithContent text={countLabel}>
-              <Button
-                aria-label={countLabel}
-                className="min-w-9 px-2 tabular-nums"
-                onClick={openFollowers}
-                size={size}
-                variant={variant}
-              >
-                <SlidingNumber
-                  formatter={countFormatter(locale, count >= 1000)}
-                  value={count}
-                />
-              </Button>
-            </TooltipWithContent>
-            {variant === "default" ? <PrimarySeparator /> : null}
-          </>
+          <FollowerCount
+            count={count}
+            messages={messages}
+            onOpen={openFollowers}
+            size={size}
+            variant={variant}
+          />
         )}
-        <Popover onOpenChange={setPanelOpen} open={panelOpen}>
-          <PopoverTrigger
-            render={
-              <Button
-                aria-label={t("menu_label")}
-                disabled={busy && !panelOpen}
-                size={iconSize}
-                variant={variant}
-              />
+        <FollowOptions
+          busy={busy}
+          label={t("menu_label")}
+          onOpenChange={setPanelOpen}
+          open={panelOpen}
+          size={size}
+          variant={variant}
+        >
+          <FollowPanel
+            isSaving={pendingAction?.kind === "save"}
+            messages={messages}
+            onOpenFollowers={openFollowers}
+            onSaved={() => {
+              setPanelOpen(false);
+            }}
+            onSubmit={async choice =>
+              await mutation.mutateAsync({ kind: "save", ...choice })
             }
-          >
-            <CaretDownIcon aria-hidden="true" />
-          </PopoverTrigger>
-          <PopoverContent
-            align="end"
-            className="max-h-(--available-height) w-[min(26rem,calc(100vw-2rem))] gap-0 overflow-y-auto overscroll-contain p-0"
-          >
-            <FollowPanel
-              isSaving={pendingAction?.kind === "save"}
-              messages={messages}
-              onOpenFollowers={openFollowers}
-              onSaved={() => {
-                setPanelOpen(false);
-              }}
-              onSubmit={async choice =>
-                await mutation.mutateAsync({ kind: "save", ...choice })
-              }
-              state={state}
-            />
-          </PopoverContent>
-        </Popover>
+            state={state}
+          />
+        </FollowOptions>
       </ButtonGroup>
       {followersMounted ? (
         <React.Suspense fallback={null}>
@@ -698,7 +766,7 @@ const PrimarySeparator = () => (
  * notifications, an email mode (only when the site sends email) and whether
  * to follow anonymously; it saves on **Follow** or **Save**. Guests get a
  * sign-in link and never query follow state. Universal; renders on the
- * server as a skeleton.
+ * server as a skeleton unless the loader warmed it with `queryContentFollow`.
  *
  * The plugin passes typed handlers that call `fetcher` inline.
  *
@@ -766,7 +834,7 @@ export const ContentFollowButton = ({
    */
   hideCount?: boolean;
   /**
-   * Only the bell, as a 36px icon button: a member toggles following, a guest
+   * Only the toggle, as a 36px icon button: a member toggles following, a guest
    * signs in; the label is spoken, not shown. The follower count and the
    * delivery panel stay out, so render the full control somewhere too.
    */

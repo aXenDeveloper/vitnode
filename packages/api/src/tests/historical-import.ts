@@ -448,7 +448,7 @@ const openWorld = (
         model.definition,
         outcome as ContentEditorialOutcome<AnyContentTypeDefinition>,
         {
-          model: model,
+          model,
           pluginId: IMPORT_PLUGIN_ID,
         },
       );

@@ -272,7 +272,7 @@ describe("a content type without revisions", () => {
       });
 
       vi.setSystemTime(LATER);
-      await notes.publish?.(draft.row.id);
+      await notes.publish(draft.row.id);
       expect(rowOf(world, importNotes.table, draft.row.id)).toMatchObject({
         createdAt: CREATED,
         publishedAt: LATER,

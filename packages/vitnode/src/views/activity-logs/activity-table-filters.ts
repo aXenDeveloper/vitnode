@@ -26,8 +26,7 @@ const ADMIN_LOG_AREAS = AUDIT_AREAS.filter(area => area !== "moderator");
 
 /**
  * The toolbar filters of a staff log, one value each, kept in the URL under
- * the API's own names: plugin, area (admins' log only), action, actor and a
- * date range.
+ * the API's own names: plugin, area (admins' log only), action and actor.
  */
 export const useActivityTableFilters = ({
   options,

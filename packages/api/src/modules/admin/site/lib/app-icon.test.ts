@@ -16,7 +16,11 @@ describe("assertAppIconBytes", () => {
     ["a non-square image", pngHeader(512, 511), 512],
     ["another format", new TextEncoder().encode("GIF89aÀ\u0000À\u0000"), 192],
     ["an empty file", new Uint8Array(), 512],
-    ["a file over the byte limit", new Uint8Array(512 * 1024 + 1), 192],
+    [
+      "a file over the byte limit",
+      new Uint8Array([...pngHeader(192, 192), ...new Uint8Array(512 * 1024)]),
+      192,
+    ],
   ] as const)("refuses %s", (_, bytes, size) => {
     expect(() => {
       assertAppIconBytes(bytes, size);

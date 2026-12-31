@@ -6,11 +6,6 @@ import type { AdminScreenContext } from "../screen";
 import { requireAdminPermission } from "../screen";
 import { adminFilesQuery } from "./query";
 
-/**
- * `/admin/core/system/files`, as everything a TanStack Start route needs and
- * nothing a route owns.
- */
-
 export { ADMIN_FILES_NAMESPACES } from "../namespaces";
 
 /** What {@link loadAdminFilesRoute} returns, and therefore what `head` receives. */

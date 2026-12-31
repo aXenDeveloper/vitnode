@@ -24,7 +24,7 @@ interface ContentContainerDeleteFormProps {
   /** The container's display name, which the destructive path asks to retype. */
   name: string;
   onSubmit: (content: ContentContainerContentDisposal) => Promise<void>;
-  /** Every other container of the collection, in tree order. */
+  /** Every other container that can hold content, in tree order. */
   targets: readonly ContainerSelectOption[];
 }
 

@@ -211,6 +211,7 @@ describe("AiRunner.run", () => {
     ).toBe("AI_PROVIDER_FAILED");
     expect(ledger.spentPoints(7)).toBe(0n);
     expect(ledger.runs[0]).toMatchObject({ settled: true, status: "failed" });
+    expect(ledger.calls.map(call => call.finish?.status)).toEqual(["failed"]);
   });
 
   it.each([

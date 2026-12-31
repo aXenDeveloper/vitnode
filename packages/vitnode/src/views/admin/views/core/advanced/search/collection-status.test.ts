@@ -69,8 +69,8 @@ describe("getCollectionStatus", () => {
     });
 
     it("decides on indexer availability before comparing counts", () => {
-      // The trap this exists for: the old `total = indexed` fallback made
-      // `indexed === total` true, so an unrebuildable collection read as healthy.
+      // Equal counts alone would report a collection that cannot be rebuilt as
+      // healthy.
       expect(
         getCollectionStatus({ hasIndexer: false, indexed: 11, total: 11 }),
       ).toBe("unmanaged");

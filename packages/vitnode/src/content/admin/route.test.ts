@@ -157,7 +157,7 @@ describe("resolveContentAdminRoute", () => {
   });
 
   // The whole point of `admin.path`: the URL is the content type's own name for
-  // itself, and nothing about it can be derived from the id any more.
+  // itself, and nothing about it can be derived from the id.
   describe("admin.path", () => {
     const renamed = define("blog.post", {
       create: { mode: "page" },

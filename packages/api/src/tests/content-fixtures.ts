@@ -59,8 +59,8 @@ export const testLocalizedRelationArticleContentType = defineContentType({
 });
 
 /**
- * Stage 1 shape, kept deliberately unchanged: it declares its own `status` and
- * `publishedAt` fields, so it doubles as the backward-compatibility fixture.
+ * Declares its own `status` and `publishedAt` fields instead of enabling
+ * `publication`, so it doubles as the backward-compatibility fixture.
  */
 export const testArticleContentType = defineContentType({
   id: "test.article",
@@ -96,7 +96,7 @@ export const testArticleContentType = defineContentType({
 });
 
 /**
- * The Stage 2 shape: `status` and `publishedAt` come from `publication`, and
+ * `publication` enabled: `status` and `publishedAt` come from `publication`, and
  * the URL segment from a `slug` field derived from the title.
  */
 export const testPostContentType = defineContentType({
@@ -387,8 +387,8 @@ export const testAdvancedLocalizedContentType = defineContentType({
       },
     }),
     featured: field.boolean({ defaultValue: false }),
-    // Shared, like every Stage 6 repeatable - so every locale's document is
-    // built from the same children, and all of them have to contain them.
+    // Shared, like every repeatable - so every locale's document is built
+    // from the same children, and all of them have to contain them.
     faq: field.repeatable({
       fields: {
         question: field.text({ required: true, maxLength: 200 }),

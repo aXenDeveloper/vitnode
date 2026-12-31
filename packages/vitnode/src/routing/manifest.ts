@@ -115,7 +115,7 @@ export const compilePluginRouteGraph = (
 
       // Keyed on the URLs the route matches rather than on its text, so
       // `/blog/:slug` and `/blog/:postId` collide. `area` is not part of the
-      // key: both shells are pathless, so `main /foo` and `admin /foo` are one
+      // key: every shell is pathless, so `main /foo` and `admin /foo` are one
       // URL claimed twice.
       //
       // Scoped by kind: a layout claims no URL, so a layout at `/settings` and

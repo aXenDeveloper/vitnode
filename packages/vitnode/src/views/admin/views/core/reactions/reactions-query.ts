@@ -78,7 +78,7 @@ const fetchRoleOptions = async () => {
   return (await readAdminJson(response, "the roles")).edges;
 };
 
-/** Every role, for the per-role limits of a reaction. */
+/** The first 100 roles (the API's largest page), for the per-role limits of a reaction. */
 export const adminReactionRolesQueryOptions = (adminUserId: AdminIdentity) =>
   queryOptions({
     queryFn: fetchRoleOptions,
@@ -86,5 +86,7 @@ export const adminReactionRolesQueryOptions = (adminUserId: AdminIdentity) =>
       ...adminScopedQueryRoot(ADMIN_REACTIONS_SCREEN, adminUserId),
       "roles",
     ],
+    // Roles are created and deleted on another screen.
+    refetchOnMount: true,
     staleTime: RECORD_STALE_TIME,
   });

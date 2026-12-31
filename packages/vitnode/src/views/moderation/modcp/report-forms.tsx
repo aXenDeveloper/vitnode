@@ -64,7 +64,7 @@ export const ResolveReportForm = ({
   defaultResolution?: ModerationReportResolution;
   expectedVersion: number;
   id: number;
-  onDone: () => Promise<void>;
+  onDone: (saved: boolean) => Promise<void>;
 }) => {
   const t = useTranslations("core.moderation");
   const fail = useReportFailure();
@@ -88,14 +88,14 @@ export const ResolveReportForm = ({
       resolution: values.resolution,
     });
     if (fail(result)) {
-      await onDone();
+      await onDone(false);
 
       return;
     }
     toast.success(t("modcp.detail.resolve.success"), {
       description: t("modcp.detail.resolve.success_desc"),
     });
-    await onDone();
+    await onDone(true);
   };
 
   return (
@@ -150,7 +150,7 @@ export const ReopenReportForm = ({
 }: {
   expectedVersion: number;
   id: number;
-  onDone: () => Promise<void>;
+  onDone: (saved: boolean) => Promise<void>;
   onReopened?: (state: ReportState) => Promise<void>;
 }) => {
   const t = useTranslations("core.moderation.modcp.detail.reopen");
@@ -172,7 +172,7 @@ export const ReopenReportForm = ({
       toast.success(t("success"), { description: t("success_desc") });
       if (result.ok) await onReopened?.(result.data);
     }
-    await onDone();
+    await onDone(result.ok);
   };
 
   return (

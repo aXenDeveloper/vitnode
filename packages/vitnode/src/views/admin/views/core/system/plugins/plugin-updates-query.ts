@@ -74,7 +74,11 @@ export const checkPluginUpdates: CheckPluginUpdates = async () => {
     }
 
     return { status: "error" };
-  } catch {
+  } catch (error) {
+    // The result only says that it failed; this says why.
+    // oxlint-disable-next-line no-console
+    console.error("[admin] the plugin update check could not be sent", error);
+
     return { status: "error" };
   }
 };

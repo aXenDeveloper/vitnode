@@ -1,18 +1,9 @@
 import type { ContentTagChoice } from "@vitnode/api/content";
 
-import {
-  ClockIcon,
-  HashIcon,
-  LockSimpleIcon,
-  PlusCircleIcon,
-  StarIcon,
-  TagIcon,
-} from "@phosphor-icons/react/ssr";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { ClockIcon } from "@phosphor-icons/react/ssr";
 import { contentTagKey } from "@vitnode/api/content/tags/normalize";
 import { cn } from "cn";
 import React from "react";
-import { useDebouncedCallback } from "use-debounce";
 import { useTranslations } from "use-intl";
 
 import {
@@ -22,81 +13,53 @@ import {
   ComboboxChips,
   ComboboxChipsInput,
   ComboboxContent,
-  ComboboxEmpty,
-  ComboboxItem,
-  ComboboxLeavingItem,
-  ComboboxList,
   useComboboxAnchor,
 } from "@/components/ui/combobox";
-import { Skeleton } from "@/components/ui/skeleton";
 import { SlidingNumber } from "@/components/ui/sliding-number";
 
 import { splitPastedTagLabels } from "./tag-href";
+import { TagOptions } from "./tag-options";
+import { fetchContentTagPicker, suggestContentTag } from "./tags-query";
+import { useTagNotices } from "./use-tag-notices";
 import {
-  contentTagPickerQueryOptions,
-  fetchContentTagPicker,
-  suggestContentTag,
-} from "./tags-query";
-
-/** The "Suggest …" row: not a tag yet, so it has no id. */
-interface SuggestOption extends ContentTagChoice {
-  suggest: true;
-}
-
-type PickerOption = ContentTagChoice | SuggestOption;
-
-const SUGGEST_ID = -1;
-
-const isSuggestOption = (item: PickerOption): item is SuggestOption =>
-  "suggest" in item;
+  isSuggestOption,
+  type PickerOption,
+  suggestOptionFor,
+  useTagRows,
+  useTagSearch,
+} from "./use-tag-picker";
 
 const isSameTag = (item: PickerOption, value: PickerOption) =>
   item.id === value.id;
 
-const TagRow = ({ tag }: { tag: PickerOption }) => {
-  const t = useTranslations("core.tags");
+/** The existing tag each pasted label names, leaving out labels without one. */
+const findPastedTags = async (
+  labels: string[],
+  exclude: readonly number[],
+): Promise<ContentTagChoice[]> => {
+  const found = await Promise.all(
+    labels.map(async label => {
+      const { tags } = await fetchContentTagPicker({ exclude, search: label });
+      const key = contentTagKey(label);
 
-  if (isSuggestOption(tag)) {
-    return (
-      <>
-        <PlusCircleIcon
-          aria-hidden="true"
-          className="text-muted-foreground"
-          weight="duotone"
-        />
-        <span className="min-w-0 truncate">
-          {t("suggest", { label: tag.label })}
-        </span>
-      </>
-    );
-  }
+      return tags.find(tag => contentTagKey(tag.label) === key) ?? null;
+    }),
+  );
+
+  return found.filter(tag => tag !== null);
+};
+
+const PendingTagIcon = () => {
+  const t = useTranslations("core.tags");
 
   return (
     <>
-      <HashIcon
+      <ClockIcon
         aria-hidden="true"
-        className="text-muted-foreground"
+        className="text-muted-foreground size-3.5 shrink-0"
         weight="duotone"
       />
-      <span className="min-w-0 truncate">{tag.label}</span>
-      {tag.recommended || tag.restricted ? (
-        <span className="text-muted-foreground ms-auto flex shrink-0 items-center gap-1 ps-2">
-          {tag.recommended ? (
-            <StarIcon
-              aria-label={t("recommended_label")}
-              role="img"
-              weight="duotone"
-            />
-          ) : null}
-          {tag.restricted ? (
-            <LockSimpleIcon
-              aria-label={t("restricted_label")}
-              role="img"
-              weight="duotone"
-            />
-          ) : null}
-        </span>
-      ) : null}
+      <span className="sr-only">{t("pending_label")}</span>
     </>
   );
 };
@@ -142,83 +105,42 @@ export const ContentTagInput = ({
   value,
 }: ContentTagInputProps) => {
   const t = useTranslations("core.tags");
+  const notices = useTagNotices();
   const anchor = useComboboxAnchor();
-  const [search, setSearch] = React.useState("");
-  const [inputValue, setInputValue] = React.useState("");
   const [notice, setNotice] = React.useState("");
   const [suggesting, setSuggesting] = React.useState(false);
   const [open, setOpen] = React.useState(false);
-  // The rows on screen when the popup started closing: picking from a search
-  // clears it, and the full list must not flash in while the popup fades out.
-  const [closing, setClosing] = React.useState<null | {
-    items: PickerOption[];
-    listed: readonly ContentTagChoice[];
-  }>(null);
-  // Tags just picked from the open list: their rows are still folding away.
-  const [leavingIds, setLeavingIds] = React.useState<readonly number[]>([]);
-  // Tags just removed from the field: their rows are unfolding in the list.
-  const [enteringIds, setEnteringIds] = React.useState<readonly number[]>([]);
+  const search = useTagSearch({ disabled });
   const full = value.length >= max;
   const limitMessage = t(
     value.length > max ? "limit_exceeded" : "limit_reached",
     { max },
   );
-  const { data, isFetching, isPending, isPlaceholderData } = useQuery({
-    ...contentTagPickerQueryOptions({ search }),
-    enabled: !disabled,
-    placeholderData: keepPreviousData,
-  });
+  // A suggestion or a pasted list lands later, on the tags chosen by then.
+  const valueRef = React.useRef(value);
+  React.useLayoutEffect(() => {
+    valueRef.current = value;
+  }, [value]);
   const chosenIds = new Set(value.map(tag => tag.id));
-  const available = (data?.tags ?? []).filter(tag => !chosenIds.has(tag.id));
-  const updateSearch = useDebouncedCallback((next: string) => {
-    setSearch(next.trim());
-  }, 200);
-
-  const typed = inputValue.trim();
-  const typedKey = contentTagKey(typed);
-  const canSuggest = data?.canSuggest === true;
-  // Offered once the list answers for what is typed, so the row never
-  // flickers in before an exact match arrives.
-  const suggestOption: null | SuggestOption =
-    canSuggest &&
-    !full &&
-    !suggesting &&
-    typed !== "" &&
-    search === typed &&
-    !isPending &&
-    !isPlaceholderData &&
-    ![...(data?.tags ?? []), ...value].some(
-      tag => contentTagKey(tag.label) === typedKey,
-    )
-      ? { id: SUGGEST_ID, label: typed, slug: "", suggest: true }
-      : null;
-  const currentItems: PickerOption[] = full
-    ? []
-    : [...available, ...(suggestOption ? [suggestOption] : [])];
-  const items = closing?.items ?? currentItems;
-  // Every loaded tag, chosen ones included, so the legend stays put on a pick.
-  const listed = closing?.listed ?? (full ? [] : (data?.tags ?? []));
-  const shownIds = new Set(items.map(tag => tag.id));
-  // The options in list order, with each leaving row still in its old place.
-  const rows: PickerOption[] =
-    closing || items.length === 0
-      ? items
-      : [
-          ...listed.filter(
-            tag => shownIds.has(tag.id) || leavingIds.includes(tag.id),
-          ),
-          ...(suggestOption ? [suggestOption] : []),
-        ];
+  const offersSuggestion = search.canSuggestTyped && !full && !suggesting;
+  const picker = useTagRows({
+    chosenIds,
+    full,
+    suggestOption: offersSuggestion
+      ? suggestOptionFor(search.typed, [...search.tags, ...value])
+      : null,
+    tags: search.tags,
+  });
 
   const changeOpen = (next: boolean) => {
     setOpen(next);
-    setClosing(next ? null : { items, listed });
-    setLeavingIds([]);
-    setEnteringIds([]);
+    if (next) picker.release();
+    else picker.freeze();
   };
 
   const add = (tags: readonly ContentTagChoice[]) => {
-    const next = [...value];
+    const current = valueRef.current;
+    const next = [...current];
     for (const tag of tags) {
       if (next.length >= max) break;
       if (!next.some(entry => entry.id === tag.id)) next.push(tag);
@@ -226,7 +148,7 @@ export const ContentTagInput = ({
     onChange(next);
     if (open && next.length >= max) changeOpen(false);
 
-    return next.length - value.length;
+    return next.length - current.length;
   };
 
   const suggest = async (label: string) => {
@@ -235,25 +157,15 @@ export const ContentTagInput = ({
     const result = await suggestContentTag(label);
     setSuggesting(false);
     if (!result.ok) {
-      setNotice(
-        result.error === "filtered"
-          ? t("suggest_error.filtered", {
-              words: (result.words ?? []).join(", "),
-            })
-          : t(`suggest_error.${result.error}`),
-      );
+      setNotice(notices.suggestFailed(result));
 
       return;
     }
     const added = add([result.tag]);
-    setInputValue("");
-    setSearch("");
+    search.clearInput();
+    search.clearSearch();
     setNotice(
-      added === 0
-        ? t("limit_reached", { max })
-        : result.tag.pending
-          ? t("suggest_pending", { label: result.tag.label })
-          : t("suggest_existing", { label: result.tag.label }),
+      added === 0 ? t("limit_reached", { max }) : notices.suggested(result.tag),
     );
   };
 
@@ -262,38 +174,40 @@ export const ContentTagInput = ({
     if (labels.length < 2) return;
     event.preventDefault();
 
-    const found = await Promise.all(
-      labels.map(async label => {
-        const { tags } = await fetchContentTagPicker({
-          exclude: [...chosenIds],
-          search: label,
-        });
-        const key = contentTagKey(label);
+    let matches: ContentTagChoice[];
+    try {
+      matches = await findPastedTags(labels, [...chosenIds]);
+    } catch {
+      setNotice(t("paste_error"));
 
-        return tags.find(tag => contentTagKey(tag.label) === key) ?? null;
-      }),
-    );
-    const matches = found.filter(tag => tag !== null);
+      return;
+    }
     const added = add(matches);
-    const skipped = labels.length - added;
-    setInputValue("");
-    setNotice(
-      skipped > 0
-        ? t("paste_partial", { added, skipped })
-        : t("paste_added", { added }),
-    );
+    search.clearInput();
+    setNotice(notices.pasted({ added, skipped: labels.length - added }));
   };
 
-  const showsRecommended = listed.some(tag => tag.recommended);
-  const showsRestricted = listed.some(tag => tag.restricted);
-  const empty = data?.empty === true;
-  const placeholder = full
-    ? limitMessage
-    : canSuggest
-      ? t("placeholder_suggest")
-      : empty
-        ? t("empty_vocabulary")
-        : t("placeholder");
+  const onPick = (next: PickerOption[]) => {
+    const suggested = next.find(isSuggestOption);
+    if (suggested) {
+      void suggest(suggested.label);
+
+      return;
+    }
+    const picked = next.slice(0, max);
+    onChange(picked);
+    picker.move(new Set(picked.map(tag => tag.id)));
+    if (open && picked.length >= max) changeOpen(false);
+    search.reset();
+    setNotice("");
+  };
+
+  const emptyMessage = search.isEmpty ? t("empty_vocabulary") : t("no_match");
+  const placeholder = search.canSuggest
+    ? t("placeholder_suggest")
+    : search.isEmpty
+      ? t("empty_vocabulary")
+      : t("placeholder");
 
   return (
     // Enter picks the highlighted tag (the combobox handles it first); it
@@ -324,54 +238,25 @@ export const ContentTagInput = ({
         autoHighlight
         disabled={disabled}
         filter={null}
-        inputValue={inputValue}
+        inputValue={search.inputValue}
         isItemEqualToValue={isSameTag}
-        items={items}
+        items={picker.items}
         itemToStringLabel={(item: PickerOption) => item.label}
         multiple
-        onInputValueChange={next => {
-          setInputValue(next);
-          updateSearch(next);
-        }}
+        onInputValueChange={search.changeInput}
         onOpenChange={next => {
           // Nothing left to pick at the limit, and the field says so itself.
           if (next && full) return;
           changeOpen(next);
         }}
         onOpenChangeComplete={next => {
-          if (next) return;
-          setClosing(null);
-          setLeavingIds([]);
-          setEnteringIds([]);
+          if (!next) picker.release();
         }}
-        onValueChange={(next: PickerOption[]) => {
-          const suggested = next.find(isSuggestOption);
-          if (suggested) {
-            void suggest(suggested.label);
-
-            return;
-          }
-          const picked = next.slice(0, max);
-          const pickedIds = new Set(picked.map(tag => tag.id));
-          onChange(picked);
-          setLeavingIds(ids => [
-            ...ids.filter(id => pickedIds.has(id)),
-            ...[...pickedIds].filter(id => shownIds.has(id)),
-          ]);
-          setEnteringIds(ids => [
-            ...ids.filter(id => !pickedIds.has(id)),
-            ...[...chosenIds].filter(id => !pickedIds.has(id)),
-          ]);
-          if (open && picked.length >= max) changeOpen(false);
-          setInputValue("");
-          updateSearch.cancel();
-          setSearch("");
-          setNotice("");
-        }}
+        onValueChange={onPick}
         open={open}
         value={[...value]}
       >
-        <ComboboxChips ref={anchor} showTrigger={!full && !empty}>
+        <ComboboxChips ref={anchor} showTrigger={!full && !search.isEmpty}>
           <ComboboxChipList>
             {value.map(tag => (
               <ComboboxChip
@@ -379,18 +264,7 @@ export const ContentTagInput = ({
                   tag.pending &&
                     "bg-background outline-border outline-1 outline-dashed",
                 )}
-                icon={
-                  tag.pending ? (
-                    <>
-                      <ClockIcon
-                        aria-hidden="true"
-                        className="text-muted-foreground size-3.5 shrink-0"
-                        weight="duotone"
-                      />
-                      <span className="sr-only">{t("pending_label")}</span>
-                    </>
-                  ) : undefined
-                }
+                icon={tag.pending ? <PendingTagIcon /> : undefined}
                 key={tag.id}
               >
                 {tag.label}
@@ -405,76 +279,18 @@ export const ContentTagInput = ({
             onPaste={event => {
               void onPaste(event);
             }}
-            placeholder={value.length === 0 || full ? placeholder : undefined}
+            placeholder={
+              full ? limitMessage : value.length === 0 ? placeholder : undefined
+            }
             readOnly={full}
           />
         </ComboboxChips>
         <ComboboxContent anchor={anchor}>
-          {isPending ? (
-            <div className="flex flex-col gap-2 p-2">
-              <Skeleton className="h-6 rounded-sm" />
-              <Skeleton className="h-6 rounded-sm" />
-            </div>
-          ) : (
-            <>
-              <ComboboxEmpty>
-                <span className="flex items-center gap-2">
-                  <TagIcon aria-hidden="true" weight="duotone" />
-                  {full
-                    ? limitMessage
-                    : empty
-                      ? t("empty_vocabulary")
-                      : t("no_match")}
-                </span>
-              </ComboboxEmpty>
-              <ComboboxList aria-busy={isFetching}>
-                {rows.map(tag =>
-                  shownIds.has(tag.id) ? (
-                    <ComboboxItem
-                      entering={enteringIds.includes(tag.id)}
-                      key={tag.id}
-                      onEntered={() => {
-                        setEnteringIds(ids => ids.filter(id => id !== tag.id));
-                      }}
-                      value={tag}
-                    >
-                      <TagRow tag={tag} />
-                    </ComboboxItem>
-                  ) : (
-                    <ComboboxLeavingItem
-                      key={`leaving-${tag.id}`}
-                      onLeft={() => {
-                        setLeavingIds(ids => ids.filter(id => id !== tag.id));
-                      }}
-                    >
-                      <TagRow tag={tag} />
-                    </ComboboxLeavingItem>
-                  ),
-                )}
-              </ComboboxList>
-              {/* Explains the row icons; each icon already carries its own
-                  label for screen readers. */}
-              {showsRecommended || showsRestricted ? (
-                <div
-                  aria-hidden="true"
-                  className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 border-t px-3 py-2 text-xs leading-relaxed"
-                >
-                  {showsRecommended ? (
-                    <span className="flex items-center gap-1.5">
-                      <StarIcon className="shrink-0" weight="duotone" />
-                      {t("recommended_label")}
-                    </span>
-                  ) : null}
-                  {showsRestricted ? (
-                    <span className="flex items-center gap-1.5">
-                      <LockSimpleIcon className="shrink-0" weight="duotone" />
-                      {t("restricted_label")}
-                    </span>
-                  ) : null}
-                </div>
-              ) : null}
-            </>
-          )}
+          <TagOptions
+            emptyMessage={full ? limitMessage : emptyMessage}
+            picker={picker}
+            search={search}
+          />
         </ComboboxContent>
       </Combobox>
     </div>

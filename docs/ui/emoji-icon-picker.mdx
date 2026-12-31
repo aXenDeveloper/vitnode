@@ -30,6 +30,15 @@ icon: Smiley
       type: 'boolean',
       default: 'false',
     },
+    icons: {
+      description: 'Offers only these Phosphor icons, by kebab-case name.',
+      type: 'readonly string[]',
+    },
+    iconWeights: {
+      description: 'Icon styles to switch between. One hides the switch.',
+      type: "readonly ('duotone' | 'regular')[]",
+      default: "['duotone', 'regular']",
+    },
     placeholder: {
       description: 'Trigger text while nothing is picked.',
       type: 'string',

@@ -150,10 +150,10 @@ describe("the sign-up input schema", () => {
   it("treats a missing captcha token as an empty one", () => {
     // `useCaptcha` reports itself ready with no token when this deployment has no
     // captcha configured, and the API's middleware is a no-op in that case.
-    const { captchaToken, ...rest } = valid;
-
-    expect(captchaToken).toBe("token");
-    expect(signUpInputSchema.parse(rest).captchaToken).toBe("");
+    expect(
+      signUpInputSchema.parse({ ...valid, captchaToken: undefined })
+        .captchaToken,
+    ).toBe("");
   });
 
   it.each([

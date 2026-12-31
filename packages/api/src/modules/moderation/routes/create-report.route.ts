@@ -12,7 +12,7 @@ import { isUniqueViolation } from "@/lib/db-errors";
 import { MODERATION_LIMITS } from "@/lib/moderation/const";
 import { findReportTarget } from "@/lib/moderation/registry";
 import { sealReportSnapshot } from "@/lib/moderation/snapshot";
-import { json } from "@/modules/openapi";
+import { json, jsonBody } from "@/modules/openapi";
 
 import {
   appendReportEvent,
@@ -48,9 +48,7 @@ export const createReportRoute = buildRoute({
     path: "/reports",
     description:
       "Report content to the moderators. The server captures the snapshot - the client sends only the target, locale, reason code and description. A reason that requires details needs a description",
-    request: {
-      body: { content: { "application/json": { schema: createBody } } },
-    },
+    request: { body: jsonBody(createBody) },
     responses: {
       201: json(z.object({ id: z.number() }), "Report filed"),
       400: json(

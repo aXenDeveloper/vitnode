@@ -15,11 +15,12 @@ describe("hashSessionToken", () => {
   });
 
   it("pads a byte below 0x10 rather than dropping its zero", async () => {
-    const hashed = await hashSessionToken("1");
+    const hashed = await hashSessionToken("2");
 
-    // Without the padding the string would be short of 64 characters and no
-    // row would ever be found again.
-    expect(hashed).toBe(reference("1"));
+    // The digest of "2" holds 0x03, 0x01 and 0x07. Without the padding the
+    // string would be short of 64 characters and no row would ever be found
+    // again.
+    expect(hashed).toBe(reference("2"));
     expect(hashed).toHaveLength(64);
   });
 

@@ -95,6 +95,10 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
       description: 'Ticks or unticks every row on the page.',
       type: '(next: boolean) => void',
     },
+    deselect: {
+      description: 'Unticks these rows and keeps the rest.',
+      type: '(ids: readonly (number | string)[]) => void',
+    },
     clear: {
       description: 'Unticks everything and hides the bar.',
       type: '() => void',

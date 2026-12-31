@@ -72,9 +72,11 @@ const reportConfigRegistrations = ({
 
   unusable.forEach(({ file, status }) => {
     const reason =
-      status === "no-plugins-array"
-        ? "has no `plugins` array"
-        : "declares no VitNode config call";
+      status === "failed"
+        ? "couldn’t be updated"
+        : status === "no-plugins-array"
+          ? "has no `plugins` array"
+          : "declares no VitNode config call";
 
     console.log(
       `  ${color.yellow("!")} ${color.cyan(relative(rootPath, file))} ${reason} - add ${color.cyan(pluginName)} to it by hand.`,
@@ -191,7 +193,7 @@ export const createPluginVitNode = async ({
   }
 
   spinner.message("Adding plugin to workspace packages...");
-  await addPluginToWorkspace({
+  const failedPackages = await addPluginToWorkspace({
     packageManager,
     pluginName,
     pluginPath,
@@ -243,6 +245,11 @@ export const createPluginVitNode = async ({
     `${color.green("Success!")} Created ${color.cyan(pluginName)} at ${color.cyan(pluginPath)}`,
   );
 
+  failedPackages.forEach(file => {
+    console.log(
+      `  ${color.yellow("!")} ${color.cyan(relative(rootPath, file))} couldn’t be updated. If that app uses the plugin, add ${color.cyan(pluginName)} to its dependencies by hand.`,
+    );
+  });
   reportConfigRegistrations({ pluginName, registrations, rootPath });
 
   if (built) {

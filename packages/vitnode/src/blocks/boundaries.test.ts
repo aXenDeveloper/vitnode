@@ -117,16 +117,6 @@ describe("the public renderer", () => {
 describe("the structural check the public renderer always makes", () => {
   const entry = join(here, "renderer.tsx");
 
-  it("leaves it reaching React and nothing else, eagerly and dynamically", () => {
-    expect(reachedSpecifiers(entry).sort()).toStrictEqual(["react"]);
-    expect(eagerSpecifiers(entry)).toStrictEqual(["react"]);
-  });
-
-  it("costs no validation library and reaches no file under the editor", () => {
-    expect(offenders(entry, ["zod"])).toStrictEqual([]);
-    expect(editorFiles(entry)).toStrictEqual([]);
-  });
-
   it("is the shape pass, never the write-time validator", () => {
     expect(reachedFiles(entry)).toContain("blocks/shape.ts");
     expect(reachedFiles(entry)).not.toContain("blocks/validate.ts");

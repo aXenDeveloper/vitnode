@@ -143,11 +143,11 @@ const TopicMoveForm = ({
           onMoved();
           return;
         }
-        const res = await moveTopic(topicId, Number(forum));
+        const res = await moveTopic(topicId, Number(forum)).catch(() => null);
 
-        if (res.status !== 200) {
+        if (res?.status !== 200) {
           toast.error(t("failed_title"), {
-            description: res.status === 403 ? t("forbidden") : t("failed"),
+            description: res?.status === 403 ? t("forbidden") : t("failed"),
           });
 
           return;

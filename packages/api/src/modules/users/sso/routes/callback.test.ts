@@ -300,7 +300,6 @@ const harness = ({
 
   return {
     afterSignIn,
-    app,
     callback,
     createAccount,
     createAdminSession,
@@ -571,6 +570,7 @@ describe("the state of a sign-in round trip", () => {
     const state = await h.start();
     const [attempt] = h.flow.attempts();
 
+    expect(h.flow.attempts()).toHaveLength(1);
     expect(attempt?.stateHash).not.toBe(state);
     expect([...h.jar.values()].join(";")).not.toContain(state);
     expect([...h.jar.values()].join(";")).not.toContain(

@@ -99,7 +99,7 @@ Tabs of one browser share the connection, but each tab joins for itself and acts
 
 ## Reconnects and missed changes
 
-Delivery is best effort and nothing is replayed. To cover signals lost while a tab was disconnected, every join is followed by one read: an AdminCP list reads its page, and a comment section reads its loaded pages. After a reconnect, that read waits a random delay of up to 1.5 seconds, so a server restart doesn't make every tab read at once.
+Delivery is best effort and nothing is replayed. To cover signals lost while a tab was disconnected, every join is followed by one read: an AdminCP list reads its page, and a comment section reads its loaded pages. The first join of a comment section skips it when the server confirms that its only loaded page is current. After a reconnect, that read waits a random delay of up to 1.5 seconds, so a server restart doesn't make every tab read at once.
 
 ## Several server instances
 
@@ -114,9 +114,9 @@ Every signal reaches every reader with the thread open, so each reaction stays c
 | A change in a loaded branch | One `GET /thread/branches` for that branch |
 | Five quick changes to the same branch | One, within 2 seconds |
 | Changes to several loaded branches at once | One per 10 branches, at most 2 running at once |
-| A new top-level comment | None until **Show new comments**, then one `GET /thread` for what follows the last loaded comment |
+| A new top-level comment | One `GET /thread` for what follows the last loaded comment when every page is loaded, otherwise none |
 | A change in a branch that isn't loaded | None |
-| A join or reconnect | One read of every loaded page |
+| A join or reconnect | One read of every loaded page, unless a first join finds its only page current |
 
 Guests and readers without hidden access get the same branch answer, served from the [public read cache](/docs/content-engine/caching) that the write expired before the signal went out. Readers who may see hidden comments get a private answer that is never shared.
 
@@ -158,4 +158,3 @@ const status = useContentLiveRefresh(
 - Signals are hints, not a durable log. A reader who was offline catches up on the next join, not change by change.
 - Moderators don't get live updates for changes the public can't see, such as a new comment waiting for approval. They see them on the next read.
 - A subscription the server refused or revoked stays off until the connection reconnects or the screen opens again.
-- The Forum plugin draws its own topic thread and doesn't use live comments yet.

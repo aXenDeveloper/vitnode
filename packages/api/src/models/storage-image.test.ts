@@ -1,5 +1,3 @@
-// Runs in the Node environment so sharp and real image buffers behave as they do
-// on the server.
 import type { Context } from "hono";
 
 import { HTTPException } from "hono/http-exception";
@@ -20,7 +18,7 @@ const makeCtx = (image?: {
       url: `https://cdn.test/${key}`,
     }),
   );
-  // `upload` returns the created `core_files` row now, so the insert has to
+  // `upload` returns the created `core_files` row, so the insert has to
   // resolve to something with an id - that identifier is what a file reference
   // is made of.
   // The argument is typed only so `insertValues.mock.calls[0][0]` is the recorded
@@ -146,7 +144,6 @@ describe("StorageModel image optimization", () => {
     expect(call.key).toMatch(/\.jpg$/);
     // still smaller than the original (re-encoded at lower quality)
     expect(call.body.length).toBeLessThan(original.length);
-    // dimensions are still recorded regardless of the target format
     expect(insertValues.mock.calls[0][0].metadata).toMatchObject({
       dimensions: { width: 320, height: 180 },
     });
@@ -168,9 +165,8 @@ describe("StorageModel image optimization", () => {
   });
 
   /**
-   * Every one of these used to answer "Invalid or corrupt image file", which
-   * names no cause and no fix. The point of each assertion is the *specific*
-   * thing it says instead.
+   * A generic "Invalid or corrupt image file" names no cause and no fix. The
+   * point of each assertion is the *specific* thing the message says.
    */
   describe("when sharp refuses the image", () => {
     const failing = async (buf: Buffer, name: string, type: string) => {

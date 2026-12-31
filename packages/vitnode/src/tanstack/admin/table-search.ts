@@ -59,7 +59,7 @@ export const normalizeAdminTableSearch = <TOrderBy extends string>(
   return {
     ...(cursor === undefined ? {} : { cursor }),
     ...(page === undefined ? {} : { page: Number(page) }),
-    // See above: the default page size is the URL saying nothing.
+    // The default page size is left out of the URL.
     ...(first === undefined || first === defaultPageSizeOf(contract)
       ? {}
       : { first: Number(first) }),

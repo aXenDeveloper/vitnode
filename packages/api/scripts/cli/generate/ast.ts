@@ -176,7 +176,8 @@ const indentAt = (source: string, index: number): string =>
   /^[ \t]*/.exec(source.slice(lineStart(source, index)))?.[0] ?? "";
 
 const commaAfter = (source: string, index: number): null | number => {
-  const match = /^(?:\s|\/\*[\s\S]*?\*\/|\/\/[^\n]*)*,/.exec(
+  // Each comment is matched whole, so a comma inside one is never found.
+  const match = /^(?:\s|\/\*(?:[^*]|\*(?!\/))*\*\/|\/\/[^\n]*\n)*,/.exec(
     source.slice(index),
   );
 

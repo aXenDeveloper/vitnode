@@ -15,11 +15,15 @@ import { MEMBER_FOLLOW_CONTEXT_TYPE } from "@/lib/member-follows/limits";
 import type { NotificationEventRow } from "./render";
 import type { NotificationsDb } from "./shared";
 
-/** The follow context of a stored event, or `null` when its type has none. */
+/**
+ * The follow context of a stored event, or `null` when its type has none or
+ * its hook throws, which `onError` hears about.
+ */
 export const notificationFollowContextOf = (
   registered: RegisteredNotificationType,
   event: Pick<NotificationEventRow, "subjectId" | "subjectType">,
   data: unknown,
+  onError?: (error: unknown) => void,
 ): NotificationFollowContext | null => {
   const hook = registered.definition.follow;
   if (!hook) return null;
@@ -31,7 +35,9 @@ export const notificationFollowContextOf = (
           ? { id: event.subjectId, type: event.subjectType }
           : null,
     });
-  } catch {
+  } catch (error) {
+    onError?.(error);
+
     return null;
   }
 };

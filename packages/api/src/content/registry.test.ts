@@ -82,8 +82,8 @@ describe("validateContentTypes", () => {
 
   it("returns entries sorted by id, whatever the registration order", () => {
     const sorted = validateContentTypes([
-      entry(testArticleContentType),
       entry(testCategoryContentType),
+      entry(testArticleContentType),
     ]);
 
     expect(sorted.map(item => item.definition.id)).toEqual([
@@ -172,7 +172,7 @@ describe("validateContentTypes", () => {
         validateContentTypes([
           entry(widget({ fields: { [name]: field.text({ required: true }) } })),
         ]),
-      ).toThrow(ContentEngineError);
+      ).toThrow(`collides with the "${name}" pagination query parameter`);
     },
   );
 });
@@ -710,7 +710,7 @@ describe("generated database identifiers", () => {
  *
  * The asymmetry is the whole of this block. A generated API route is
  * `/api/{pluginId}/content/{path}`, so two plugins publishing `articles` do not
- * collide and Stage 1-7 deliberately allows it. A canonical delivery URL is
+ * collide, which is deliberately allowed. A canonical delivery URL is
  * `/articles/{slug}` with no plugin id in it at all, so the same pair really would
  * give one public URL two owners: two resolvers claiming it, two sitemaps listing it,
  * and one slug reservation table with no way to say whose a retired address was.
@@ -835,7 +835,7 @@ describe("delivery paths", () => {
           "@acme/blog",
         ),
       ]),
-    ).toThrow(ContentEngineError);
+    ).toThrow(/Public path "articles" is claimed by both/);
   });
 
   it("does not let a non-delivery route reserve the site namespace", () => {

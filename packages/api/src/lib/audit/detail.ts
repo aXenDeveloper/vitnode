@@ -2,7 +2,6 @@ import type { Context } from "hono";
 
 import { and, desc, eq, isNull, lt } from "drizzle-orm";
 
-import type { ContentAnyRevisionSnapshot } from "@/content/revisions";
 import type { AnyContentTypeDefinition } from "@/content/types";
 
 import { contentIdFromKey } from "@/content/ids";
@@ -97,8 +96,7 @@ const revisionOf = async (
     .limit(1);
 
   const after = revision.snapshot.fields;
-  const before = (previous?.snapshot as ContentAnyRevisionSnapshot | undefined)
-    ?.fields;
+  const before = previous?.snapshot.fields;
   const excluded = new Set(definition.audit.excludeFields);
   const names = [
     ...new Set(revision.changedFields.map(path => path.split(".")[0])),

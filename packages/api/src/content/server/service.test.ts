@@ -15,11 +15,7 @@ import {
   testPostContentType,
 } from "@/tests/content-fixtures";
 
-import type {
-  ContentCreateInput,
-  ContentFilterInput,
-  ContentUpdateInput,
-} from "../types";
+import type { ContentCreateInput, ContentFilterInput } from "../types";
 
 import { defineContentType } from "../define";
 import { ContentEngineError, ContentInputError } from "../errors";
@@ -50,7 +46,6 @@ interface RecordedCall {
 
 const createDbMock = (
   results: unknown[][],
-
   variables: Record<string, unknown> = {},
 ) => {
   const calls: RecordedCall[] = [];
@@ -147,47 +142,23 @@ describe("content service", () => {
 
   // A plugin can call the service straight from its own route.
   describe("create validation", () => {
-    const create = (values: Record<string, unknown>) => {
-      const { c, calls } = createDbMock([[{ id: 1 }]]);
-      // Deliberately ill-typed, to prove the runtime guard.
-      const run = articles
-        .service(c)
-        .create(values as unknown as ContentCreateInput<ArticleType>);
-
-      return { calls, run };
-    };
-
-    const rejects = async (values: Record<string, unknown>) => {
-      const { calls, run } = create(values);
-
-      await expect(run).rejects.toBeInstanceOf(ZodError);
-
-      return calls;
-    };
-
     it("never touches the database after a validation failure", async () => {
-      const calls = await rejects({ category: 1, title: "no" });
+      const { c, calls } = createDbMock([[{ id: 1 }]]);
 
+      await expect(
+        articles.service(c).create({ category: 1, title: "no" }),
+      ).rejects.toBeInstanceOf(ZodError);
       expect(calls).toHaveLength(0);
     });
   });
 
   describe("update validation", () => {
-    const rejects = async (values: Record<string, unknown>) => {
+    it("validates before it reads the row", async () => {
       const { c, calls } = createDbMock([[{ id: 7, title: "Hello" }]]);
 
       await expect(
-        articles
-          .service(c)
-          .update(7, values as unknown as ContentUpdateInput<ArticleType>),
+        articles.service(c).update(7, { title: "no" }),
       ).rejects.toBeInstanceOf(ZodError);
-
-      return calls;
-    };
-
-    it("validates before it reads the row", async () => {
-      const calls = await rejects({ title: "no" });
-
       expect(calls).toHaveLength(0);
     });
 
@@ -450,11 +421,13 @@ describe("content service", () => {
     });
 
     it("filters a nullable field by null", async () => {
-      const { c } = createDbMock(page([]));
+      const { c, calls } = createDbMock(page([]));
 
-      await expect(
-        articles.service(c).findMany({ filters: { author: null } }),
-      ).resolves.toMatchObject({ edges: [] });
+      await articles.service(c).findMany({ filters: { author: null } });
+
+      expect(
+        new PgDialect().sqlToQuery(opsOf(calls, "where")[0] as SQL).sql,
+      ).toContain('"test_articles"."author" is null');
     });
 
     it("searches a localized field across every translation", async () => {
@@ -720,7 +693,7 @@ describe("content service", () => {
       it("writes the status and coalesces the publication date", async () => {
         const { c, calls } = createDbMock([[published]]);
 
-        const result = await posts.service(c).publish?.(1);
+        const result = await posts.service(c).publish(1);
 
         expect(result).toEqual({
           changed: true,
@@ -737,7 +710,7 @@ describe("content service", () => {
         // The UPDATE matches nothing, so a follow-up read tells them apart.
         const { c, calls } = createDbMock([[], [published]]);
 
-        const result = await posts.service(c).publish?.(1);
+        const result = await posts.service(c).publish(1);
 
         expect(result).toEqual({
           changed: false,
@@ -750,14 +723,14 @@ describe("content service", () => {
       it("returns null when the row does not exist", async () => {
         const { c } = createDbMock([[], []]);
 
-        await expect(posts.service(c).publish?.(1)).resolves.toBeNull();
+        await expect(posts.service(c).publish(1)).resolves.toBeNull();
       });
 
       it("joins a caller's transaction", async () => {
         const { c } = createDbMock([]);
         const outer = createDbMock([[published]]);
 
-        await posts.service(c).publish?.(1, { tx: outer.c.get("db") });
+        await posts.service(c).publish(1, { tx: outer.c.get("db") });
 
         expect(opsOf(outer.calls, "update")).toHaveLength(1);
       });
@@ -767,7 +740,7 @@ describe("content service", () => {
       it("flips the status and leaves the publication date alone", async () => {
         const { c, calls } = createDbMock([[draft]]);
 
-        const result = await posts.service(c).unpublish?.(1);
+        const result = await posts.service(c).unpublish(1);
 
         expect(result).toEqual({
           changed: true,
@@ -780,7 +753,7 @@ describe("content service", () => {
       it("is a no-op when the row is already a draft", async () => {
         const { c } = createDbMock([[], [draft]]);
 
-        await expect(posts.service(c).unpublish?.(1)).resolves.toMatchObject({
+        await expect(posts.service(c).unpublish(1)).resolves.toMatchObject({
           changed: false,
         });
       });
@@ -788,7 +761,7 @@ describe("content service", () => {
       it("returns null when the row does not exist", async () => {
         const { c } = createDbMock([[], []]);
 
-        await expect(posts.service(c).unpublish?.(1)).resolves.toBeNull();
+        await expect(posts.service(c).unpublish(1)).resolves.toBeNull();
       });
     });
 

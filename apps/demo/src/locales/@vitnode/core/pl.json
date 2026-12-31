@@ -71,6 +71,16 @@
   "@vitnode/core:widgets": "Widżety",
   "@vitnode/core:widgets:can_edit": "Zmiana układu widżetów na stronach rdzenia",
   "admin": {
+    "role_automation": {
+      "grants": {
+        "user_card": {
+          "load_error": {
+            "title": "Nie udało się wczytać ról tymczasowych",
+            "desc": "Sprawdź połączenie i spróbuj ponownie."
+          }
+        }
+      }
+    },
     "advanced": {
       "cron": {
         "health": {
@@ -262,11 +272,11 @@
           "verdict": {
             "security": {
               "title": "Wymagana poprawka bezpieczeństwa",
-              "desc": "{count, plural, one {# pakiet ma znany problem bezpieczeństwa naprawiony w nowszym wydaniu. Zaktualizuj go jak najszybciej.} few {# pakiety mają znane problemy bezpieczeństwa naprawione w nowszym wydaniu. Zaktualizuj je jak najszybciej.} other {# pakietów ma znane problemy bezpieczeństwa naprawione w nowszym wydaniu. Zaktualizuj je jak najszybciej.}}"
+              "desc": "{count, plural, one {# pakiet ma znany problem bezpieczeństwa naprawiony w nowszym wydaniu. Zaktualizuj go jak najszybciej.} few {# pakiety mają znane problemy bezpieczeństwa naprawione w nowszym wydaniu. Zaktualizuj je jak najszybciej.} many {# pakietów ma znane problemy bezpieczeństwa naprawione w nowszym wydaniu. Zaktualizuj je jak najszybciej.} other {# pakietów ma znane problemy bezpieczeństwa naprawione w nowszym wydaniu. Zaktualizuj je jak najszybciej.}}"
             },
             "updates": {
               "title": "Dostępne aktualizacje",
-              "desc": "{count, plural, one {# nowsze wydanie czeka na instalację.} few {# nowsze wydania czekają na instalację.} other {# nowszych wydań czeka na instalację.}}"
+              "desc": "{count, plural, one {# nowsze wydanie czeka na instalację.} few {# nowsze wydania czekają na instalację.} many {# nowszych wydań czeka na instalację.} other {# nowszych wydań czeka na instalację.}}"
             },
             "up_to_date": {
               "title": "Wszystko jest aktualne",
@@ -927,10 +937,10 @@
         "sr": ", niestabilna"
       },
       "updates": {
-        "nav_badge": "{count, plural, one {# dostępna aktualizacja} few {# dostępne aktualizacje} other {# dostępnych aktualizacji}}",
+        "nav_badge": "{count, plural, one {# dostępna aktualizacja} few {# dostępne aktualizacje} many {# dostępnych aktualizacji} other {# dostępnych aktualizacji}}",
         "security_pill": {
-          "label": "{count, plural, one {# aktualizacja bezpieczeństwa} few {# aktualizacje bezpieczeństwa} other {# aktualizacji bezpieczeństwa}}",
-          "title": "{count, plural, one {# aktualizacja} few {# aktualizacje} other {# aktualizacji}}",
+          "label": "{count, plural, one {# aktualizacja bezpieczeństwa} few {# aktualizacje bezpieczeństwa} many {# aktualizacji bezpieczeństwa} other {# aktualizacji bezpieczeństwa}}",
+          "title": "{count, plural, one {# aktualizacja} few {# aktualizacje} many {# aktualizacji} other {# aktualizacji}}",
           "checked": "Sprawdzono <date></date>",
           "security": "Poprawki bezpieczeństwa",
           "other": "Pozostałe aktualizacje",
@@ -1001,7 +1011,7 @@
           "in_unit": "kB"
         },
         "mentions": {
-          "allow": "Zezwalaj na wspominanie osób",
+          "allow": "Zezwól na wspominanie osób",
           "allow_desc": "Mogą wspominać osoby przez @, co wysyła powiadomienie.",
           "max_per_item": "Powiadomione osoby na post",
           "max_per_item_desc": "Ile osób może powiadomić jeden post.",
@@ -1011,7 +1021,7 @@
         },
         "name": "Nazwa",
         "personal_info": {
-          "allow_edit": "Zezwalaj na edycję informacji osobistych",
+          "allow_edit": "Zezwól na edycję danych osobowych",
           "allow_edit_desc": "Mogą zmienić imię, nazwisko, nagłówek i wyświetlaną nazwę."
         },
         "prefix": "Prefiks",
@@ -1071,13 +1081,13 @@
           "per_day": "użyć / dzień"
         },
         "browse_anonymously": {
-          "allow": "Zezwalaj na anonimowe przeglądanie",
+          "allow": "Zezwól na anonimowe przeglądanie",
           "allow_desc": "Mogą ukryć swój status online i ostatnią aktywność.",
           "force": "Zawsze przeglądaj anonimowo",
           "force_desc": "Zawsze ukrywa ich status online i ostatnią aktywność."
         },
         "delete_account": {
-          "allow": "Zezwalaj na usuwanie własnego konta",
+          "allow": "Zezwól na usuwanie własnego konta",
           "allow_desc": "Mogą usunąć swoje konto w ustawieniach."
         },
         "reactions": {
@@ -1099,7 +1109,7 @@
         "new_member_links": {
           "label": "Linki od nowych użytkowników",
           "desc": "Co się dzieje, gdy osoba bez zaufania publikuje link.",
-          "allow": "Zezwalaj",
+          "allow": "Zezwól",
           "moderate": "Wyślij do zatwierdzenia",
           "reject": "Odrzuć"
         },
@@ -1124,7 +1134,6 @@
         }
       },
       "list": {
-        "desc": "Zarządzaj rolami w swojej aplikacji.",
         "noResults": {
           "description": "Sprawdź pisownię lub spróbuj innej nazwy.",
           "title": "Nie znaleziono ról"
@@ -1190,7 +1199,7 @@
         "lift": "Zdejmij",
         "lift_label": "Zdejmij: {type}",
         "by": "{name}, {date}",
-        "by_unknown": "Osoba spoza obecnego zespołu, {date}",
+        "by_unknown": "Dawny członek zespołu, {date}",
         "until": "Do {date}",
         "no_end": "Bez daty końcowej",
         "effects": {
@@ -1410,7 +1419,7 @@
     "moderation": {
       "report_reasons": {
         "title": "Powody zgłoszeń",
-        "desc": "Powody, spośród których użytkownicy wybierają, gdy coś zgłaszają - maksymalnie 10. Przeciągnij, aby zmienić ich kolejność.",
+        "desc": "Powody, spośród których użytkownicy wybierają, gdy coś zgłaszają (maksymalnie 10). Przeciągnij, aby zmienić ich kolejność.",
         "create": "Dodaj powód",
         "limit": "Możesz mieć maksymalnie {max} powodów. Usuń jeden, aby dodać kolejny.",
         "columns": {
@@ -1489,7 +1498,7 @@
         "form": {
           "create_title": "Dodaj powód ostrzeżenia",
           "edit_title": "Edytuj powód ostrzeżenia",
-          "sheet_desc": "Zmiany dotyczą tylko nowych ostrzeżeń. Wydane ostrzeżenia zachowują swoje punkty, termin wygaśnięcia i tytuł.",
+          "sheet_desc": "Zmiany dotyczą tylko nowych ostrzeżeń. Udzielone ostrzeżenia zachowują swoje punkty, termin wygaśnięcia i tytuł.",
           "title": "Tytuł",
           "description": "Opis",
           "description_desc": "Widzą go tylko moderatorzy.",
@@ -1497,10 +1506,10 @@
           "points_effect": {
             "none": "Oficjalne ostrzeżenie bez punktów.",
             "alone": "Jedno takie ostrzeżenie wystarczy, aby uruchomić: {action}.",
-            "repeat": "{count} takich ostrzeżeń daje {points} pkt i uruchamia: {action}.",
+            "repeat": "{count, plural, one {# takie ostrzeżenie daje {points} pkt i uruchamia} few {# takie ostrzeżenia dają {points} pkt i uruchamiają} many {# takich ostrzeżeń daje {points} pkt i uruchamia} other {# takiego ostrzeżenia daje {points} pkt i uruchamia}}: {action}.",
             "no_thresholds": "Żadna akcja nie jest włączona, więc punkty nigdy nikogo nie zawieszą."
           },
-          "action_suspend_for": "zawieszenie na {duration}",
+          "action_suspend_for": "zawieszenie ({duration})",
           "action_suspend_indefinitely": "zawieszenie bezterminowe",
           "expires": "Punkty wygasają po",
           "expires_desc": "Samo ostrzeżenie pozostaje w historii użytkownika.",
@@ -1510,7 +1519,7 @@
           "message": "Domyślna wiadomość",
           "message_desc": "Wysyłana do użytkownika. Moderatorzy mogą ją zmienić przed wysłaniem.",
           "enabled": "Włączony",
-          "enabled_desc": "Gdy jest wyłączony, moderatorzy nie mogą go wybrać. Wydane ostrzeżenia pozostają.",
+          "enabled_desc": "Gdy jest wyłączony, moderatorzy nie mogą go wybrać. Udzielone ostrzeżenia pozostają.",
           "submit_create": "Dodaj powód",
           "submit_edit": "Zapisz zmiany",
           "created": "Powód dodany",
@@ -1531,7 +1540,7 @@
           "status": "Status"
         },
         "at_points": "{points, plural, one {Przy # punkcie} few {Przy # punktach} many {Przy # punktach} other {Przy # punktu}}",
-        "suspend_for": "Zawieś na",
+        "suspend_for": "Zawieś na okres:",
         "suspend_indefinitely": "Zawieś bezterminowo",
         "enabled": "Włączona",
         "disabled": "Wyłączona",
@@ -1542,7 +1551,7 @@
         "delete": {
           "button": "Usuń akcję",
           "title": "Usunąć akcję przy {points} pkt?",
-          "desc": "Nowe ostrzeżenia nie będą jej już uruchamiać, ale utworzone przez nią zawieszenia pozostaną, dopóki się nie skończą lub nie zostaną zniesione. Tej operacji nie można cofnąć.",
+          "desc": "Nowe ostrzeżenia nie będą jej już uruchamiać, ale utworzone przez nią zawieszenia pozostaną, dopóki się nie skończą lub nie zostaną zdjęte. Tej operacji nie można cofnąć.",
           "error": "Nie udało się usunąć akcji",
           "success": "Akcja usunięta",
           "success_desc": "Osiągnięcie {points} pkt nie zawiesza już nikogo.",
@@ -1848,21 +1857,17 @@
         "by": "przez {name}",
         "sections": {
           "identity": {
-            "title": "Tożsamość strony",
-            "desc": "Jak strona przedstawia się w kartach, wynikach wyszukiwania i e-mailach."
+            "title": "Tożsamość strony"
           },
           "branding": {
-            "title": "Wygląd marki",
-            "desc": "Logo w nagłówku i ikona w kartach przeglądarki."
+            "title": "Wygląd marki"
           },
           "social": {
             "title": "Udostępnianie",
-            "desc": "Co pokazuje link do strony po udostępnieniu. Własny obraz strony ma zawsze pierwszeństwo.",
             "additional": "Więcej opcji"
           },
           "app": {
-            "title": "Zainstalowana aplikacja",
-            "desc": "Jak strona wygląda po zainstalowaniu na ekranie głównym lub pulpicie."
+            "title": "Zainstalowana aplikacja"
           }
         },
         "fields": {
@@ -2025,13 +2030,11 @@
           }
         },
         "save_bar": {
-          "unsaved": "Masz niezapisane zmiany.",
           "saved": "Wszystkie zmiany zapisane.",
-          "discard": "Odrzuć",
           "save": "Zapisz zmiany"
         },
         "conflict": {
-          "title": "Ktoś zapisał pierwszy",
+          "title": "Ktoś inny zapisał wcześniej",
           "desc": "Twoje zmiany są nadal w formularzu. Wczytaj najnowsze ustawienia, aby kontynuować.",
           "alert": "Ustawienia zmieniły się od otwarcia tej strony. Twój szkic zostaje, dopóki nie wczytasz najnowszej wersji.",
           "reload": "Wczytaj najnowsze"
@@ -2062,7 +2065,6 @@
         },
         "preview": {
           "title": "Podgląd",
-          "desc": "Twój szkic tak, jak zobaczą go odwiedzający po zapisaniu.",
           "header": {
             "light": "Nagłówek, tryb jasny",
             "dark": "Nagłówek, tryb ciemny"
@@ -2107,8 +2109,8 @@
           "has_errors": "Zawiera problemy do poprawienia"
         },
         "layout": {
-          "title": "Układ menu rozwijanego",
-          "tip": "Zacznij grupę od pierwszego linku. Przeciągnij pod niego pozostałe linki grupy. Po prawej stronie menu możesz wyróżnić jedną kartę.",
+          "title": "Układ listy rozwijanej",
+          "tip": "Zacznij grupę od pierwszego linku. Przeciągnij pod niego pozostałe linki grupy. Po prawej stronie listy możesz wyróżnić jedną kartę.",
           "link": "Link",
           "group": "Początek grupy",
           "featured": "Wyróżniona karta",
@@ -2197,7 +2199,7 @@
           "description_over_limit": "Za długie: {count} znaków. Limit to {max}.",
           "href_empty": "Wpisz adres.",
           "heading_required": "Wpisz nagłówek grupy w języku {language}.",
-          "duplicate_feature": "W tym menu jest już wyróżniona karta. Zmień jedną z kart na link.",
+          "duplicate_feature": "Na tej liście jest już wyróżniona karta. Zmień jedną z kart na link.",
           "image_invalid": "Prześlij inny obraz lub usuń obecny.",
           "href_invalid": "Użyj ścieżki zaczynającej się od / albo adresu https://, bez spacji.",
           "href_too_long": "Za długi. Limit to {max} znaków.",
@@ -2674,7 +2676,7 @@
           },
           "turned_off": {
             "title": "Strona jest wyłączona",
-            "desc": "Odwiedzający widzą teraz stronę przerwy. Administratorzy i moderatorzy z dostępem nadal mogą korzystać ze strony."
+            "desc": "Odwiedzający widzą teraz stronę przerwy. Administratorzy oraz moderatorzy z dostępem do wyłączonej strony nadal mogą z niej korzystać."
           },
           "turned_on": {
             "title": "Strona jest dostępna",
@@ -2684,7 +2686,7 @@
         "form": {
           "offline": {
             "label": "Wyłącz stronę",
-            "desc": "Odwiedzający zobaczą stronę przerwy zamiast strony. Administratorzy i moderatorzy z dostępem nadal z niej korzystają."
+            "desc": "Odwiedzający zobaczą stronę przerwy zamiast strony. Administratorzy oraz moderatorzy z dostępem do wyłączonej strony nadal z niej korzystają."
           },
           "message": {
             "label": "Komunikat",
@@ -2723,7 +2725,7 @@
         "history_empty": "Brak wersji",
         "version_number": "Wersja {version}",
         "view": "Wyświetl",
-        "view_version": "Pokaż wersję {version}",
+        "view_version": "Wyświetl wersję {version}",
         "language": "Język",
         "no_email_title": "Nie skonfigurowano adaptera e-mail",
         "no_email_desc": "Każda nowa wersja jest ogłaszana wszystkim użytkownikom e-mailem, dlatego ogłaszanie jest zablokowane do czasu skonfigurowania adaptera e-mail. Nadal możesz tworzyć szkice i oglądać ich podgląd.",
@@ -2949,7 +2951,6 @@
         "onHold": "Zablokowane"
       },
       "show": {
-        "addSecondaryRole": "Dodaj rolę",
         "confirmNameCode": "Wpisz <bold>bieżący kod nazwy</bold> (<nameCode></nameCode>), aby potwierdzić",
         "coverPlaceholder": "Brak obrazu tła",
         "editEmail": "Edytuj adres e-mail",
@@ -2959,7 +2960,6 @@
         "editNameCodeWarning": "Zmiana kodu nazwy uszkodzi istniejące linki @wzmianek i zmieni adres URL profilu publicznego. Osoby korzystające ze starego linku nie dotrą już do tego profilu.",
         "editNameCodeWarningTitle": "Ta zmiana uszkodzi istniejące linki",
         "editRoles": "Edytuj role",
-        "editRolesDesc": "Ustaw rolę główną tego użytkownika oraz dowolne role dodatkowe. Rola główna jest unikalna, natomiast role dodatkowe można łączyć.",
         "emailNotVerified": "E-mail niezweryfikowany",
         "goToProfile": "Zobacz profil publiczny",
         "images": {
@@ -2999,12 +2999,10 @@
         "nameCodeSame": "Wybierz kod nazwy inny niż bieżący.",
         "newNameCode": "Nowy kod nazwy",
         "primaryRole": "Rola główna",
-        "removeRole": "Usuń rolę {name}",
         "rolesTitle": "Role",
         "saveNameCode": "Zmień kod nazwy",
         "saveRoles": "Zapisz role",
         "secondaryRoles": "Role dodatkowe",
-        "selectRole": "Wybierz rolę",
         "title": "Profil użytkownika",
         "verify": {
           "action": "Oznacz e-mail jako zweryfikowany",
@@ -3065,7 +3063,7 @@
           "title": "Połączone konta",
           "edit": "Edytuj źródło profilu i synchronizację",
           "editTitle": "Źródło profilu i synchronizacja",
-          "editDesc": "Wybierz, skąd pochodzą awatar i imię użytkownika {name} oraz czy odświeżają się przy każdym logowaniu.",
+          "editDesc": "Wybierz, skąd pochodzą awatar oraz imię i nazwisko użytkownika {name} i czy odświeżają się przy każdym logowaniu.",
           "syncTitle": "Synchronizacja przy logowaniu",
           "syncFooter": "Synchronizacja odświeża powyższe pola z tego konta przy każdym logowaniu przez nie.",
           "syncNoFields": "Nie jest jeszcze źródłem żadnego pola",
@@ -3276,7 +3274,7 @@
           "visibility": "Widoczność obecności",
           "visible": "Widoczna dla użytkowników",
           "hiddenFromPublic": "Ukryta przed użytkownikami",
-          "unknown": "Ukryta - potrzebujesz uprawnienia, aby ją zobaczyć"
+          "unknown": "Ukryta. Potrzebujesz uprawnienia, aby ją zobaczyć."
         },
         "delete": {
           "title": "Usuń konto",
@@ -3371,7 +3369,7 @@
       "ai": {
         "title": "Dostęp do AI",
         "desc": "Własna reguła tego użytkownika, ważniejsza niż jego role.",
-        "follows_roles": "Brak wyjątku - decydują role.",
+        "follows_roles": "Brak wyjątku. Decydują role.",
         "blocked": "Zablokowany",
         "unlimited": "Bez limitu",
         "points_month": "{points} pkt / miesiąc",
@@ -3426,7 +3424,7 @@
           "desc": "Konto i jego dane osobowe zostaną usunięte od razu. Tej operacji nie można cofnąć.",
           "confirm": "Usuń teraz",
           "success": "Konto usunięte",
-          "success_desc": "Żądanie oznaczono jako usunięte.",
+          "success_desc": "Żądanie ma teraz status „Usunięte”.",
           "failed": "Nie udało się usunąć konta",
           "failed_desc": "Powód jest widoczny przy żądaniu. Napraw go i spróbuj ponownie."
         },
@@ -3513,15 +3511,15 @@
           "comparison": "Porównaj wskaźniki"
         },
         "groups": {
-          "title": "Grupy działań",
-          "actions": "{count, plural, one {# działanie} few {# działania} other {# działań}}",
-          "runs": "{count, plural, one {# wykonanie} few {# wykonania} other {# wykonań}}",
-          "failed": "{count, plural, one {# nieudane wykonanie} few {# nieudane wykonania} other {# nieudanych wykonań}}",
+          "title": "Grupy akcji",
+          "actions": "{count, plural, one {# akcja} few {# akcje} many {# akcji} other {# akcji}}",
+          "runs": "{count, plural, one {# uruchomienie} few {# uruchomienia} many {# uruchomień} other {# uruchomienia}}",
+          "failed": "{count, plural, one {# nieudane uruchomienie} few {# nieudane uruchomienia} many {# nieudanych uruchomień} other {# nieudanego uruchomienia}}",
           "history": "Niezarejestrowane",
           "enabled": "Włączone",
           "off": "Wyłączone",
-          "unpriced": "Wykonania bez ceny",
-          "empty": "Brak zarejestrowanych działań AI i użycia w tym okresie."
+          "unpriced": "Uruchomienia bez ceny",
+          "empty": "Brak zarejestrowanych akcji AI i użycia w tym okresie."
         },
         "desc": "Ile kosztuje AI, na co idą pieniądze i na ile pewne są te liczby.",
         "load_error": {
@@ -3832,7 +3830,8 @@
         },
         "locales": {
           "label": "Języki",
-          "desc": "Posty są tłumaczone tylko z tych języków i na te języki."
+          "desc": "Posty są tłumaczone tylko z tych języków i na te języki.",
+          "required": "Wybierz co najmniej jeden język."
         },
         "budget": {
           "label": "Miesięczny budżet na tłumaczenia",
@@ -3845,7 +3844,7 @@
         },
         "user_limit": {
           "label": "Nowe tłumaczenia na czytelnika na godzinę",
-          "desc": "Ile pól jeden zalogowany czytelnik może wysłać do tłumaczenia w ciągu godziny. Liczą się też jego nowe i edytowane wpisy."
+          "desc": "Ile pól jeden zalogowany czytelnik może wysłać do tłumaczenia w ciągu godziny. Liczą się też jego nowe i edytowane posty."
         },
         "retention": {
           "label": "Przechowuj nieaktualne tłumaczenia przez",
@@ -3908,10 +3907,10 @@
       "delete": {
         "title": "Usunąć {reaction}?",
         "desc": "Zniknie ze wszystkich postów i komentarzy, a reputacja, którą dawała, zostanie odebrana. Tej operacji nie można cofnąć.",
-        "impact": "{reactions, plural, =0 {Nikt jeszcze jej nie użył.} one {Użyto jej # raz} few {Użyto jej # razy} many {Użyto jej # razy} other {Użyto jej # razy}}{reputation, select, 0 {.} other {, łącznie warta {reputation} reputacji.}}",
+        "impact": "{reactions, plural, =0 {Nikt jeszcze jej nie użył} one {Użyto jej # raz} few {Użyto jej # razy} many {Użyto jej # razy} other {Użyto jej # razy}}{reputation, select, 0 {.} other {, łącznie warta {reputation} reputacji.}}",
         "confirm": "Usuń reakcję",
         "success": "Reakcja usunięta",
-        "success_desc": "{reaction} zniknęła. Reputacja jest przeliczana ponownie.",
+        "success_desc": "Reakcja {reaction} zniknęła. Reputacja jest przeliczana ponownie.",
         "error": "Nie udało się usunąć reakcji",
         "unknown": "Spróbuj ponownie za chwilę."
       },
@@ -3969,11 +3968,11 @@
         "role_unlimited": "Bez limitu",
         "role_per_day": "dziennie",
         "role_or": "lub",
-        "roles_load_error": "Nie udało się wczytać ról. Odśwież stronę, aby spróbować ponownie.",
+        "roles_load_error": "Nie udało się wczytać ról. Sprawdź połączenie i spróbuj ponownie.",
         "submit_create": "Dodaj reakcję",
         "submit_edit": "Zapisz reakcję",
         "created": "Reakcja dodana",
-        "created_desc": "{reaction} jest gotowa dla użytkowników.",
+        "created_desc": "Reakcja {reaction} jest gotowa dla użytkowników.",
         "updated": "Reakcja zapisana",
         "updated_desc": "Użytkownicy od razu widzą zmianę.",
         "recounting": "VitNode przelicza reputację według nowych punktów.",
@@ -4326,7 +4325,7 @@
         "type_key": "Wpisz {key}, aby potwierdzić",
         "confirm": "Usuń pole",
         "success": "Pole usunięte",
-        "success_desc": "Usunięto {key} i {count, plural, =0 {brak odpowiedzi} one {# odpowiedź} few {# odpowiedzi} many {# odpowiedzi} other {# odpowiedzi}}.",
+        "success_desc": "Usunięto {key} i {count, plural, =0 {0 odpowiedzi} one {# odpowiedź} few {# odpowiedzi} many {# odpowiedzi} other {# odpowiedzi}}.",
         "error": "Nie udało się usunąć pola",
         "error_desc": "Najpierw je zarchiwizuj i wpisz dokładnie jego klucz."
       }
@@ -4464,7 +4463,7 @@
         "submit": "Wyślij link resetujący",
         "title": "Resetowanie hasła",
         "address": {
-          "label": "E-mail",
+          "label": "Adres e-mail",
           "invalid": "Wpisz adres e-mail, np. nazwa@example.com."
         },
         "back": "Wróć do logowania"
@@ -4514,7 +4513,7 @@
           "headlineDesc": "Maksymalnie {max} znaków.",
           "lastName": "Nazwisko",
           "name": "Imię i nazwisko",
-          "nickname": "Pseudonim",
+          "nickname": "Nazwa użytkownika",
           "notSet": "Nie ustawiono",
           "personalDesc": "Imię i nazwisko, nagłówek, telefon i strefa czasowa.",
           "personalTitle": "Dane osobowe",
@@ -4531,7 +4530,7 @@
           "savedDesc": "Zmiany są widoczne od razu.",
           "secondaryRoles": "Role dodatkowe",
           "showRealName": "Pokazuj imię i nazwisko",
-          "showRealNameDesc": "Imię i nazwisko zastąpią pseudonim na profilu. Jeśli ich nie podasz, nadal będzie widoczny pseudonim.",
+          "showRealNameDesc": "Imię i nazwisko zastąpią nazwę użytkownika na profilu. Jeśli ich nie podasz, nadal będzie widoczna nazwa użytkownika.",
           "regionTitle": "Region",
           "regionDesc": "Ta strefa czasowa obowiązuje przy wyświetlaniu dat i wysyłce podsumowań e-mail.",
           "timeZone": "Strefa czasowa",
@@ -4665,7 +4664,7 @@
             "redirect_note": "Po zalogowaniu przez {provider} wrócisz tutaj.",
             "continue": "Przejdź do {provider}",
             "pick_one": "Wybierz co najmniej jedno pole",
-            "action_all": "Importuj awatar i imię",
+            "action_all": "Importuj awatar, imię i nazwisko",
             "action_avatar": "Importuj awatar",
             "action_name": "Importuj imię i nazwisko",
             "pick_one_desc": "Zaznacz, co chcesz zaimportować z {provider}."
@@ -4901,7 +4900,7 @@
           "notice": {
             "disabled": {
               "title": "Funkcje AI są wyłączone",
-              "desc": "Zachowasz swoje punkty, dopóki AI jest wyłączona."
+              "desc": "Zachowasz swoje punkty, gdy funkcje AI są wyłączone."
             },
             "site_paused": {
               "title": "Funkcje AI są wstrzymane dla wszystkich",
@@ -5336,7 +5335,7 @@
           },
           "nothing_lost": {
             "title": "Nic nie zginęło",
-            "desc": "Twoje wpisy, rola i ustawienia zostają bez zmian."
+            "desc": "Twoje posty, rola i ustawienia zostają bez zmian."
           },
           "still_read": {
             "title": "Nadal możesz czytać",
@@ -6046,7 +6045,6 @@
         },
         "mention": {
           "label": "Osoby do wspomnienia",
-          "hint": "Wpisz nazwę, aby wspomnieć osobę.",
           "loading": "Szukam osób…",
           "empty": "Nie znaleziono osób.",
           "load_error": "Nie udało się wczytać osób. Sprawdź połączenie i spróbuj ponownie.",
@@ -6350,8 +6348,8 @@
       },
       "language": "Język",
       "language_switcher": "Zmień język",
-      "loading": "Ładowanie…",
-      "navigation_progress": "Ładowanie strony…",
+      "loading": "Wczytywanie…",
+      "navigation_progress": "Wczytywanie strony…",
       "login": "Zaloguj się",
       "next": "Dalej",
       "next_page": "Następna strona",
@@ -6581,19 +6579,8 @@
           "AI_DUPLICATE_REQUEST": "To żądanie zostało już wysłane. Spróbuj ponownie, aby wysłać nowe."
         },
         "quick_ask": {
-          "label": "Szybkie pytanie (AI)",
-          "writing": "Piszę…",
           "stop": "Zatrzymaj",
-          "discard": "Odrzuć",
-          "insert_below": "Wstaw poniżej",
-          "replace": "Zastąp zaznaczenie",
-          "stale": "Zaznaczony tekst zmienił się w trakcie pisania odpowiedzi. Wstaw ją poniżej albo zamknij i spróbuj ponownie.",
-          "tone": "Zmień ton",
-          "select_text": "Zaznacz tekst, aby go przepisać.",
           "operation": {
-            "shorten": "Skróć",
-            "correct": "Popraw pisownię",
-            "simplify": "Uprość",
             "continue": "Pisz dalej",
             "proofread": "Popraw błędy",
             "rewrite": "Przepisz",
@@ -6608,21 +6595,7 @@
             "summarize": "Podsumuj powyższe",
             "outline": "Napisz konspekt"
           },
-          "tones": {
-            "friendly": "Przyjazny",
-            "formal": "Formalny",
-            "confident": "Pewny siebie",
-            "neutral": "Neutralny"
-          },
-          "custom_label": "Albo zapytaj o cokolwiek w sprawie zaznaczenia",
-          "custom_placeholder": "np. Zamień to w listę punktów",
-          "ask": "Zapytaj",
           "estimate": "Do {points} punktów AI",
-          "applied": {
-            "title": "Dodano tekst AI",
-            "desc": "Nic nie jest zapisane, dopóki nie zapiszesz formularza.",
-            "undo": "Cofnij"
-          },
           "changed": "Ten tekst zmienił się w międzyczasie, więc Quick Ask zostawił go bez zmian.",
           "prompt": {
             "selection": "Przepisz z AI lub szukaj akcji…",
@@ -6826,7 +6799,7 @@
           "label": "Ostrzeżenia, widoczne dla moderatorów",
           "points": "{count, plural, one {# punkt ostrzeżeń} few {# punkty ostrzeżeń} many {# punktów ostrzeżeń} other {# punktów ostrzeżeń}}",
           "none": "Brak aktywnych ostrzeżeń",
-          "summary": "{active} aktywnych · {total} łącznie",
+          "summary": "Aktywne: {active} · Łącznie: {total}",
           "clean": "Czysta karta",
           "review": "Przejrzyj",
           "load_error": "Nie udało się wczytać ostrzeżeń."
@@ -6854,10 +6827,10 @@
       "blocks": {
         "you_blocked": {
           "title": "Zablokowano {name}",
-          "desc": "Ta osoba nie może Cię obserwować, pisać do Ciebie ani o Tobie wspominać, a jej posty są przed Tobą ukryte."
+          "desc": "Ta osoba nie może otworzyć Twojego profilu ani o Tobie wspominać, a jej posty i komentarze są dla Ciebie zwinięte."
         },
         "dialog": {
-          "confirm": "Zablokuj"
+          "confirm": "Zablokuj użytkownika"
         }
       },
       "tabs": "Zakładki profilu"
@@ -6910,7 +6883,7 @@
           "engine": "Silnik",
           "engineDesc": "Adapter wyszukiwania pełnotekstowego",
           "indexed": "Zindeksowane elementy",
-          "indexedDesc": "W {count, plural, =0 {brak kolekcji} one {# kolekcji} few {# kolekcjach} many {# kolekcjach} other {# kolekcji}}",
+          "indexedDesc": "{count, plural, =0 {Brak kolekcji} one {W # kolekcji} few {W # kolekcjach} many {W # kolekcjach} other {W # kolekcji}}",
           "lastIndexed": "Ostatnio zindeksowane",
           "lastIndexedNever": "Brak zindeksowanych treści",
           "status": "Status",
@@ -7028,7 +7001,7 @@
       "timeline": {
         "items": "{count, plural, one {# element} few {# elementy} many {# elementów} other {# elementu}}",
         "posted_in": "<profile>{author}</profile> publikuje w <target>{context}</target>",
-        "posted_in_self": "Opublikowano w <target>{context}</target>"
+        "posted_in_self": "Publikuje w <target>{context}</target>"
       },
       "empty_search": "Nic nie pasuje do „{term}”.",
       "empty_search_hint": "Spróbuj innego słowa lub mniejszej liczby filtrów."
@@ -7106,7 +7079,7 @@
       "edit": "Edytuj",
       "report": "Zgłoś",
       "report_type": "komentarz",
-      "more_actions": "Więcej działań dla komentarza od {name}",
+      "more_actions": "Więcej akcji dla komentarza użytkownika {name}",
       "someone": "ten komentarz",
       "deleted_user": "Usunięty użytkownik",
       "removed": "Ten komentarz został usunięty.",
@@ -7122,7 +7095,6 @@
           "prompt_title": "Ukryć ten komentarz?",
           "prompt_desc": "Przestaną go widzieć wszyscy poza moderatorami i jego autorem.",
           "reason": "Powód",
-          "reason_desc": "Opcjonalnie. Zobaczą go moderatorzy i autor.",
           "reason_placeholder": "Dodaj powód (opcjonalnie)"
         },
         "unhide": {
@@ -7204,7 +7176,8 @@
         "label": "Sortuj komentarze",
         "newest": "Najnowsze",
         "oldest": "Najstarsze",
-        "top": "Najwięcej punktów"
+        "top": "Najwięcej punktów",
+        "failed": "Nie udało się posortować według liczby punktów"
       },
       "edits": {
         "trigger": "edytowano",
@@ -7528,7 +7501,7 @@
         "cancel": "Anuluj harmonogram",
         "cancelled": "Anulowano harmonogram",
         "success": "Zaplanowano: {name}",
-        "overdue": "Zaległe - nie zostało wykonane",
+        "overdue": "Zaległe. Nie zostało wykonane.",
         "precision": "Zaplanowane zadania są uruchamiane co minutę, więc licz się z opóźnieniem do minuty. Publikowana jest treść rekordu z tamtej chwili, a nie obecna.",
         "actions": {
           "publish": "Opublikuj",
@@ -7588,6 +7561,16 @@
         },
         "errors": {
           "version_conflict": "Ktoś inny zapisał ten język podczas Twojej edycji."
+        },
+        "freshness": {
+          "load_error": {
+            "title": "Nie można sprawdzić nieaktualnych tłumaczeń",
+            "desc": "Odśwież stronę, aby sprawdzić je ponownie."
+          },
+          "save_error": {
+            "title": "Nie zapisano statusu tłumaczeń",
+            "desc": "Twój tekst jest zapisany. Zapisz ponownie, aby zaktualizować status."
+          }
         }
       },
       "live": {
@@ -7838,7 +7821,7 @@
         "authorEditMinutes": {
           "label": "Czas na edycję",
           "desc": "Ile minut po opublikowaniu autor może jeszcze edytować post.",
-          "unit": "minuty"
+          "unit": "min"
         }
       }
     },
@@ -7855,7 +7838,7 @@
         "duplicate": "Duplikat"
       },
       "resolution_descs": {
-        "no_violation": "Sprawdzono - treść może zostać.",
+        "no_violation": "Sprawdzono, treść może zostać.",
         "action_taken": "Treść łamała zasady i podjęto działania.",
         "duplicate": "Inne zgłoszenie już tego dotyczy."
       },
@@ -8262,7 +8245,7 @@
               "assigned": "przypisał to do <assignee></assignee>",
               "took": "przejął zgłoszenie",
               "unassigned": "usunął przypisanie <assignee></assignee>",
-              "lost_access": "- przypisanie usunięte po utracie dostępu",
+              "lost_access": "stracił przypisanie po utracie dostępu",
               "status_changed": "przeniósł to do <status></status>",
               "action_hide": "ukrył treść",
               "action_unhide": "przywrócił treść",
@@ -8472,7 +8455,7 @@
           "no_end": "Bez daty końcowej",
           "title": "Ograniczenia",
           "by": "{name}, {date}",
-          "by_unknown": "Osoba spoza obecnego zespołu, {date}",
+          "by_unknown": "Dawny członek zespołu, {date}",
           "from_role": "Z roli <role></role>. Zmienisz to w AdminCP.",
           "reason_label": "Powód: {reason}",
           "history": "{count, plural, one {# wcześniejsze ograniczenie} few {# wcześniejsze ograniczenia} many {# wcześniejszych ograniczeń} other {# wcześniejszego ograniczenia}}",
@@ -8929,6 +8912,16 @@
           "updated": "Zmieniono filtr słów",
           "deleted": "Usunięto filtr słów"
         },
+        "tag": {
+          "created": "Utworzono tag",
+          "updated": "Zmieniono nazwę tagu",
+          "options_changed": "Zmieniono ustawienia tagu",
+          "approved": "Zatwierdzono propozycję tagu",
+          "rejected": "Odrzucono propozycję tagu",
+          "merged": "Scalono tag z innym",
+          "archived": "Zarchiwizowano tag",
+          "restored": "Przywrócono tag"
+        },
         "profile_field_category": {
           "created": "Utworzono kategorię pól profilu",
           "updated": "Zmieniono kategorię pól profilu",
@@ -9029,7 +9022,7 @@
         "actions": {
           "view": {
             "label": "Wyświetlanie",
-            "desc": "Widoczność samego istnienia - nazwy i opisu na listach i w ścieżce nawigacji."
+            "desc": "Widoczność samego istnienia: nazwy i opisu na listach i w ścieżce nawigacji."
           },
           "read": {
             "label": "Czytanie",
@@ -9127,7 +9120,7 @@
         },
         "files": {
           "loading": "Liczymy pliki",
-          "public_title": "{count, plural, one {# załącznik jest nadal publiczny.} few {# załączniki są nadal publiczne.} many {# załączników jest nadal publicznych.} other {# załącznika jest nadal publicznego.}}",
+          "public_title": "{count, plural, one {# załącznik jest nadal publiczny.} few {# załączniki są nadal publiczne.} many {# załączników jest nadal publicznych.} other {# załącznika jest nadal publiczne.}}",
           "public_desc": "Każdy, kto ma do nich link, może je otworzyć, niezależnie od powyższych reguł. Ustaw je jako prywatne, aby mogły je otwierać tylko osoby z uprawnieniem do pobierania.",
           "protect": "Ustaw jako prywatne ({count})",
           "success": "Pliki zabezpieczone",
@@ -9248,7 +9241,7 @@
       "errors": {
         "title": "Nie zapisano Twojej reakcji",
         "daily_limit": "Wykorzystano wszystkie dzisiejsze reakcje. Wrócą {time}.",
-        "reaction_daily_limit": "Wykorzystano wszystkie dzisiejsze reakcje typu {reaction}. Wróci {time}.",
+        "reaction_daily_limit": "Wykorzystano wszystkie dzisiejsze reakcje typu {reaction}. Wrócą {time}.",
         "item_limit": "Dodano już tyle reakcji, ile pozwala Twoja rola. Najpierw usuń jedną.",
         "reacting_disabled": "Twoja rola nie może reagować.",
         "reaction_not_allowed": "Twoja rola nie może używać tej reakcji.",
@@ -9562,6 +9555,7 @@
       "limit_exceeded": "Najwyżej {max, plural, one {# tag} few {# tagi} many {# tagów} other {# tagu}}. Usuń część, aby dodać inne.",
       "count_label": "Dodano {count} z {max} tagów",
       "paste_added": "{added, plural, one {Dodano # tag} few {Dodano # tagi} many {Dodano # tagów} other {Dodano # tagu}} z wklejonej listy.",
+      "paste_error": "Nie udało się sprawdzić wklejonych tagów. Sprawdź połączenie i wklej je ponownie.",
       "paste_partial": "Dodano {added} z wklejonej listy. Pominięto {skipped, plural, one {# etykietę} few {# etykiety} many {# etykiet} other {# etykiety}}, bo nie ma takiego tagu lub osiągnięto limit.",
       "list_label": "Tagi",
       "open_tag": "Szukaj tematów z tagiem {label}",
@@ -9653,7 +9647,7 @@
       }
     }
   },
-  "@vitnode/core:files:can_edit_alt": "Edycja tekstu alternatywnego obrazów",
+  "@vitnode/core:files:can_edit_alt": "Edycja tekstu ALT obrazów",
   "ai_actions": {
     "@vitnode/core": {
       "alt_generate": {
@@ -9665,8 +9659,8 @@
         "description": "Tłumaczy bazowy tekst ALT obrazu na język strony."
       },
       "editor_quick_ask": {
-        "title": "Szybkie pytanie",
-        "description": "Kontynuuje tekst albo wykonuje własne polecenie dotyczące zaznaczenia."
+        "title": "Quick Ask",
+        "description": "Kontynuuje tekst albo wykonuje Twoje polecenie dotyczące zaznaczenia."
       },
       "editor_rewrite": {
         "title": "Przeredaguj zaznaczony tekst",

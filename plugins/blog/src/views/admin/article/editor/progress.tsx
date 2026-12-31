@@ -3,20 +3,15 @@ import { cn } from "cn";
 
 /** A thin bar that fills to `done / total`; green when complete, `warn` when asked. */
 export const ProgressMeter = ({
-  className,
   done,
   total,
   warn = false,
 }: {
-  className?: string;
   done: number;
   total: number;
   warn?: boolean;
 }) => (
-  <div
-    aria-hidden
-    className={cn("bg-muted h-1.5 overflow-hidden rounded-full", className)}
-  >
+  <div aria-hidden className="bg-muted h-1.5 overflow-hidden rounded-full">
     <div
       className={cn(
         "h-full origin-left rounded-full transition-[scale,background-color] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",

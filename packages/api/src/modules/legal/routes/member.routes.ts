@@ -19,6 +19,7 @@ import {
   readAcceptedTermsVersions,
 } from "@/lib/legal.server";
 import { json, jsonBody } from "@/modules/openapi";
+import { requireSignedInUser } from "@/modules/users/passkeys/lib/failure";
 
 import {
   comparisonLanguage,
@@ -26,12 +27,6 @@ import {
   readLegalVersion,
 } from "../lib/read";
 import { zodLegalLocaleQuery, zodTermsStanding } from "../lib/schema";
-
-const requireUser = (user: null | undefined | { id: number }) => {
-  if (!user) throw new HTTPException(401);
-
-  return user;
-};
 
 /**
  * What the acceptance screen shows: the effective Terms, the member's
@@ -61,7 +56,7 @@ export const termsAcceptanceRoute = buildRoute({
     },
   },
   handler: async c => {
-    const user = requireUser(c.get("user"));
+    const user = requireSignedInUser(c.get("user"));
     const { locale } = c.req.valid("query");
     const db = c.get("db");
     const snapshot = await loadLegalSnapshot(c);
@@ -155,7 +150,7 @@ export const acceptTermsRoute = buildRoute({
     },
   },
   handler: async c => {
-    const user = requireUser(c.get("user"));
+    const user = requireSignedInUser(c.get("user"));
     const { languageCode, version } = c.req.valid("json");
     c.header("Cache-Control", "no-store");
     let result;

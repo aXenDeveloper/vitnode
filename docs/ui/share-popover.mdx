@@ -60,12 +60,12 @@ The child is the trigger. Any button that forwards its ref and props works.
 | Part              | What it does                                                                                                                                                        |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Link field        | Read-only, selects itself on focus, with a [Copy Button](/docs/ui/copy-button) at the end.                                                                          |
-| Network buttons   | X, Bluesky, Facebook, Reddit, LinkedIn and email. Each opens a new tab with the link (and `title`, where the network takes text) filled in, and closes the popover. |
+| Network buttons   | X, Bluesky, Facebook, Reddit, LinkedIn and email. Each network opens in a new tab with the link (and `title`, where the network takes text) filled in. Email opens a draft. Both close the popover. |
 | **More options…** | Opens the device's share sheet (Messages, WhatsApp, AirDrop, ...). Shown only in browsers that support it, such as most phones, Safari and Edge.                    |
 
 ## Relative links
 
-`url` can be root-relative or a bare hash. It's resolved against the current page when the popover opens, so server rendering works without `window`.
+`url` can be root-relative or a bare hash. It's resolved against the current page when the popover opens, so server rendering works without `window`. A root-relative path gets the reader's language prefix, so pass it without one.
 
 ```tsx
 <SharePopover

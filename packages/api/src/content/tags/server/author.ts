@@ -48,6 +48,8 @@ export const mayAddContentTag = (
 ): boolean =>
   roleIds === null ||
   author.roleIds === null ||
+  // A member and a restricted tag have a few roles each.
+  // react-doctor-disable-next-line react-doctor/js-set-map-lookups
   roleIds.some(id => author.roleIds?.includes(id));
 
 /**
@@ -81,7 +83,8 @@ export const assertContentTagChoices = async (
   const max = contentTagLimitOf(c, contentTypeId);
   if (max !== null) assertContentTagLimit({ contentTypeId, current, ids, max });
 
-  const added = ids.filter(id => !current.includes(id));
+  const carried = new Set(current);
+  const added = ids.filter(id => !carried.has(id));
   const user = c.get("user");
   if (added.length === 0 || !user) return;
 

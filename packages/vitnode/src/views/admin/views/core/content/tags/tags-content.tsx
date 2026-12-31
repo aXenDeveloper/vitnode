@@ -292,8 +292,8 @@ export const TagsContent = ({
   const restore = async (tag: AdminTag) => {
     setRestoring(tag.id);
     const result = await setAdminTagArchived(tag.id, false);
-    setRestoring(null);
     if ("error" in result) {
+      setRestoring(null);
       toast.error(t("restore.error"), { description: t("restore.error_desc") });
 
       return;
@@ -302,13 +302,14 @@ export const TagsContent = ({
       description: t("restore.success_desc", { label: tag.label }),
     });
     await onRefresh();
+    setRestoring(null);
   };
 
   const approve = async (tag: AdminTag) => {
     setApproving(tag.id);
     const result = await approveAdminTag(tag.id);
-    setApproving(null);
     if ("error" in result) {
+      setApproving(null);
       toast.error(t("approve.error"), { description: t("approve.error_desc") });
 
       return;
@@ -317,6 +318,7 @@ export const TagsContent = ({
       description: t("approve.success_desc", { label: tag.label }),
     });
     await onRefresh();
+    setApproving(null);
   };
 
   return (
@@ -427,6 +429,7 @@ export const TagsContent = ({
                 {permissions.canArchive && row.status === "archived" ? (
                   <IconAction
                     aria-label={`${t("actions.restore")}: ${row.label}`}
+                    disabled={restoring !== null}
                     isLoading={restoring === row.id}
                     onClick={() => void restore(row)}
                     tooltip={t("actions.restore")}

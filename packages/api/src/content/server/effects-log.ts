@@ -5,6 +5,24 @@ import type { ContentId } from "../ids";
 
 export const CONTENT_EFFECTS_LOG_PREFIX = "[content-effects]";
 
+/**
+ * Logs what went wrong after a write committed. The logger writes to the
+ * database, so it can fail too, and that may not turn the committed write into
+ * a failed request.
+ */
+export const logContentFailure = async (
+  c: Context,
+  message: string,
+  level: "error" | "warn" = "error",
+): Promise<void> => {
+  try {
+    await c.get("log")[level](message);
+  } catch {
+    // oxlint-disable-next-line no-console
+    console.error(`[VitNode] ${message}`);
+  }
+};
+
 export const reportContentEventFailures = async (
   c: Context,
   {
@@ -24,25 +42,19 @@ export const reportContentEventFailures = async (
 ): Promise<void> => {
   if (!event || event.failures.length === 0) return;
 
-  const message = `${CONTENT_EFFECTS_LOG_PREFIX} ${JSON.stringify({
-    action,
-    contentTypeId,
-    delivered: event.delivered,
-    eventId: event.eventId,
-    failures: event.failures.map(failure => ({
-      error: failure.error,
-      listener: `${failure.pluginId}:${failure.module}:${failure.listener}`,
-    })),
-    itemId,
-    ...(locale === undefined ? {} : { locale }),
-  })}`;
-
-  try {
-    await c.get("log").error(message);
-  } catch {
-    // The logger writes to the database, so it can fail like the transport did.
-    // Neither may turn a committed write into a failed request.
-    // oxlint-disable-next-line no-console
-    console.error(`[VitNode] ${message}`);
-  }
+  await logContentFailure(
+    c,
+    `${CONTENT_EFFECTS_LOG_PREFIX} ${JSON.stringify({
+      action,
+      contentTypeId,
+      delivered: event.delivered,
+      eventId: event.eventId,
+      failures: event.failures.map(failure => ({
+        error: failure.error,
+        listener: `${failure.pluginId}:${failure.module}:${failure.listener}`,
+      })),
+      itemId,
+      ...(locale === undefined ? {} : { locale }),
+    })}`,
+  );
 };

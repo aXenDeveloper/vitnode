@@ -91,7 +91,6 @@ const MAX_DEPTH = 256;
 const codeOf = (node: RichTextNode): string =>
   (node.content ?? []).map(child => child.text ?? "").join("");
 
-/** The code of every block in the document. */
 const codesOf = (document: RichTextNode): string[] => {
   const codes: string[] = [];
   const pending = [document];

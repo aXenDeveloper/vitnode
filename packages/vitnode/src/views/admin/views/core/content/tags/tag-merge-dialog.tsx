@@ -6,7 +6,7 @@ import {
   MagnifyingGlassIcon,
   TagIcon,
 } from "@phosphor-icons/react/ssr";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import React from "react";
 import { toast } from "sonner";
@@ -121,13 +121,14 @@ export const TagMergeDialogBody = ({
   const [targetId, setTargetId] = React.useState<null | number>(null);
   const [merging, setMerging] = React.useState(false);
   const [search] = useDebounce(term.trim(), 250);
-  const candidates = useQuery(
-    adminTagsQueryOptions(adminUserId, {
+  const candidates = useQuery({
+    ...adminTagsQueryOptions(adminUserId, {
       page: 1,
       search: search === "" ? undefined : search,
       status: "active",
     }),
-  );
+    placeholderData: keepPreviousData,
+  });
   const preview = useQuery(
     adminTagMergePreviewQueryOptions(adminUserId, { id: source.id, targetId }),
   );
@@ -139,8 +140,8 @@ export const TagMergeDialogBody = ({
     if (targetId === null) return;
     setMerging(true);
     const result = await mergeAdminTag(source.id, targetId);
-    setMerging(false);
     if ("error" in result) {
+      setMerging(false);
       toast.error(t("error"), {
         description:
           result.error.status === 409 ? t("conflict") : t("error_desc"),
@@ -155,6 +156,7 @@ export const TagMergeDialogBody = ({
       }),
     });
     await onMerged();
+    setMerging(false);
   };
 
   const data = preview.data;

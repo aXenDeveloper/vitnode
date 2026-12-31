@@ -524,8 +524,9 @@ export class RoleGrantsModel {
 
   /**
    * Ends a running grant and restores the member's roles per
-   * {@link planGrantEnd}. Returns `null` when the grant is already ended or,
-   * with `skipLocked`, being ended by someone else right now.
+   * {@link planGrantEnd}. Returns `null` when the grant is already ended, when
+   * `expired` no longer fits because it was extended, or, with `skipLocked`,
+   * when it is being ended by someone else right now.
    *
    * @throws {RoleGrantError} `grant_not_found`, unless `skipLocked`.
    */
@@ -572,6 +573,12 @@ export class RoleGrantsModel {
         throw new RoleGrantError("grant_not_found");
       }
       if (grant.endedAt) return null;
+      if (
+        reason === "expired" &&
+        (grant.expiresAt === null || grant.expiresAt > new Date())
+      ) {
+        return null;
+      }
 
       return await this.endLocked(tx, grant, { endedById, reason });
     });
@@ -612,6 +619,8 @@ export class RoleGrantsModel {
     let ended = 0;
     for (const { id } of due) {
       try {
+        // Oldest first: two grants of one member restore roles in that order.
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop
         const result = await this.end(id, {
           reason: "expired",
           skipLocked: true,
@@ -1024,26 +1033,31 @@ export class RoleGrantsModel {
     );
     let sent = 0;
     for (const grant of due) {
-      const claimed = await this.db
+      // It may have ended or been extended since the list was read.
+      // One by one: a failure leaves the remaining grants unclaimed for the next run.
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
+      const [claimed] = await this.db
         .update(core_users_role_grants)
         .set({ remindedAt: now })
         .where(
           and(
             eq(core_users_role_grants.id, grant.id),
+            isNull(core_users_role_grants.endedAt),
             isNull(core_users_role_grants.remindedAt),
+            lte(core_users_role_grants.expiresAt, horizon),
           ),
         )
-        .returning({ id: core_users_role_grants.id });
-      if (claimed.length === 0) continue;
+        .returning({ expiresAt: core_users_role_grants.expiresAt });
+      if (!claimed) continue;
 
       await this.c.get("notifications").publish({
         actorId: null,
         data: {
-          expiresAt: grant.expiresAt?.toISOString() ?? null,
+          expiresAt: claimed.expiresAt?.toISOString() ?? null,
           grantId: grant.id,
           roleName: notificationNameOf(names, grant.roleId),
         },
-        idempotencyKey: `role-expiring:${grant.id}:${grant.expiresAt?.getTime() ?? 0}`,
+        idempotencyKey: `role-expiring:${grant.id}:${claimed.expiresAt?.getTime() ?? 0}`,
         recipients: [grant.userId],
         type: roleExpiringNotification,
       });

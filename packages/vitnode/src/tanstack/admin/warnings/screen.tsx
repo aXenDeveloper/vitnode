@@ -41,6 +41,7 @@ import { RouteMessages } from "../../i18n/route-messages";
 import { PageRegion } from "../../view-transitions/region";
 import { useAdminIdentity } from "../identity";
 import { AdminPageTabs } from "../page-tabs";
+import { TabCount } from "../tab-count";
 import {
   useRegisterWarningsCreate,
   WarningsCreateActionContext,
@@ -171,12 +172,6 @@ export const AdminWarningThresholdsRouteContent = () => (
   <RouteMessages namespaces={ADMIN_WARNINGS_NAMESPACES}>
     <WarningThresholdsPanel />
   </RouteMessages>
-);
-
-const TabCount = ({ value }: { value: number }) => (
-  <span className="bg-muted text-muted-foreground min-w-5 rounded-full px-1.5 text-center text-xs tabular-nums">
-    {value}
-  </span>
 );
 
 const WarningsLayout = ({

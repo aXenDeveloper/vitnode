@@ -144,7 +144,10 @@ import {
 } from "./revision-snapshot";
 import { createContentRevisionsModel } from "./revisions-model";
 import { createContentSchedulesModel } from "./schedules-model";
-import { assertContentThreadPlacement } from "./thread";
+import {
+  assertContentThreadPlacement,
+  ContentThreadPlacementError,
+} from "./thread";
 import { deleteContentViews } from "./views";
 import {
   isContentBaseRowPublic,
@@ -562,7 +565,6 @@ export const createContentEditorialService = <
     row: Record<string, unknown>,
   ): Record<string, unknown> => ({
     ...row,
-    publishedAt: row.publishedAt,
     status: operation === "publish" ? "draft" : "published",
   });
 
@@ -1011,6 +1013,8 @@ export const createContentEditorialService = <
         version,
       });
 
+      // One transaction: its connection runs one statement at a time.
+      // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
       const delivery = await applyDelivery(tx, {
         after: row,
         before: current,
@@ -1298,6 +1302,8 @@ export const createContentEditorialService = <
 
       // A draft reserves nothing, but a taken address is better reported now
       // than at publish time. A historical record that is public reserves it.
+      // One transaction: its connection runs one statement at a time.
+      // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
       const delivery = await applyDelivery(tx, {
         after: row,
         before: null,
@@ -1467,6 +1473,8 @@ export const createContentEditorialService = <
         // The history is kept: the resolver answers 404 by reading the live
         // record, and an incoming link to a deleted article stays diagnosable.
         // Only the sitemap has lost a line.
+        // One transaction: its connection runs one statement at a time.
+        // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
         const delivery = await applyDelivery(tx, {
           after: null,
           before: row,
@@ -1565,6 +1573,7 @@ export const createContentEditorialService = <
         }
 
         const patch = withUpdateSlugs(prepared.patch, { id });
+        const changedPaths = diffChangedPaths(fields, current, patch);
 
         // A restore's file ids come from the past, so a rejection means the
         // field's rules changed since: "this version no longer fits", the 422 a
@@ -1574,6 +1583,19 @@ export const createContentEditorialService = <
           await assertContentFileReferences(c, definition, patch, tx, {
             existing: async () => Promise.resolve(patch),
           });
+          // The replies around it may have moved since that revision. Only for a
+          // restore that moves the reply: a lowered `maxDepth` must not keep an
+          // old text from coming back.
+          await assertContentThreadPlacement(
+            tx,
+            { columns, definition, table },
+            {
+              id,
+              values: Object.fromEntries(
+                changedPaths.map(path => [path, patch[path]]),
+              ),
+            },
+          );
           await resolveContentContainerAssignment(
             tx,
             definition,
@@ -1583,6 +1605,7 @@ export const createContentEditorialService = <
         } catch (error) {
           if (
             !(error instanceof ContentFileReferenceError) &&
+            !(error instanceof ContentThreadPlacementError) &&
             !(error instanceof ContentContainerAssignmentError)
           ) {
             throw error;
@@ -1595,7 +1618,6 @@ export const createContentEditorialService = <
           });
         }
 
-        const changedPaths = diffChangedPaths(fields, current, patch);
         const collections = await prepareCollectionWrite(store, tx, id, patch);
         const changedFields = [
           ...changedPaths,
@@ -1631,6 +1653,8 @@ export const createContentEditorialService = <
         // Restoring an older slug moves the canonical URL like an edit does.
         // After the guarded write, so a restore that changed no slug writes
         // nothing.
+        // One transaction: its connection runs one statement at a time.
+        // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
         const delivery = await applyDelivery(tx, {
           after: row,
           before: current,

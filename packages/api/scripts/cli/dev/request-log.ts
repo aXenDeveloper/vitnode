@@ -25,10 +25,10 @@ export const shouldLogRequest = ({ accept, method, url }: LoggedRequest) => {
   const path = url.split("?")[0] ?? url;
 
   if (INTERNAL_PREFIXES.some(prefix => path.startsWith(prefix))) return false;
-  if (/[?&](?:import|direct|raw|url|worker|t|v)(?:=|&|$)/.test(url))
-    return false;
   if (path.startsWith("/api/") || path === "/api") return true;
   if (path.startsWith("/_serverFn")) return true;
+  if (/[?&](?:import|direct|raw|url|worker|t|v)(?:=|&|$)/.test(url))
+    return false;
   if (method !== "GET" && method !== "HEAD") return true;
   if (STATIC_EXTENSION.test(path)) return false;
 

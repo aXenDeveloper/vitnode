@@ -9,7 +9,8 @@ export const signOutRoute = buildRoute({
   allowWhenOffline: true,
   route: {
     method: "delete",
-    description: "Sign out the current admin",
+    description:
+      "Sign out of the normal session, or of the AdminCP one with `isAdmin`",
     path: "/sign_out",
     request: {
       body: {

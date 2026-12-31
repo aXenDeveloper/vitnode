@@ -49,6 +49,9 @@ const CORE_ID = "@vitnode/core";
 
 const workspace = process.env.GITHUB_WORKSPACE ?? process.cwd();
 
+const messageOf = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error);
+
 const requireEnv = (name: string): string => {
   const value = process.env[name];
   if (!value) throw new Error(`Missing required environment variable: ${name}`);
@@ -223,6 +226,7 @@ const publishToBranch = ({
     process.env.UPDATE_MANIFEST_REMOTE ??
     `https://x-access-token:${token}@github.com/${repository}.git`;
 
+  let lastError: unknown;
   for (let attempt = 1; attempt <= MAX_PUSH_ATTEMPTS; attempt++) {
     const dir = mkdtempSync(join(tmpdir(), "vitnode-update-manifest-"));
     try {
@@ -269,27 +273,28 @@ const publishToBranch = ({
       run("git", ["add", FILE], { cwd: dir });
       run("git", ["commit", "--quiet", "-m", message], { cwd: dir });
 
-      const pushed =
+      try {
         run("git", ["push", "--quiet", "origin", `HEAD:${BRANCH}`], {
-          allowFailure: true,
           cwd: dir,
-        }) !== null;
-      if (pushed) {
-        console.log(`Published ${FILE} to ${BRANCH}.`);
-
-        return;
+        });
+      } catch (error) {
+        lastError = error;
+        console.warn(
+          `Push attempt ${String(attempt)} failed: ${messageOf(error)}`,
+        );
+        continue;
       }
+      console.log(`Published ${FILE} to ${BRANCH}.`);
 
-      console.warn(
-        `Push attempt ${String(attempt)} was rejected - another run published first. Merging again.`,
-      );
+      return;
     } finally {
       rmSync(dir, { force: true, recursive: true });
     }
   }
 
   throw new Error(
-    `Could not publish ${FILE} after ${String(MAX_PUSH_ATTEMPTS)} attempts.`,
+    `Could not publish ${FILE} after ${String(MAX_PUSH_ATTEMPTS)} attempts. Last error: ${messageOf(lastError)}`,
+    { cause: lastError },
   );
 };
 
@@ -368,6 +373,6 @@ const main = async () => {
 };
 
 main().catch((error: unknown) => {
-  console.error(`❌ ${error instanceof Error ? error.message : String(error)}`);
+  console.error(`❌ ${messageOf(error)}`);
   process.exit(1);
 });

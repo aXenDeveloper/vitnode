@@ -147,6 +147,7 @@ describe("vitnode dev in a plugin package", () => {
     runtime.signals.emit("SIGTERM");
 
     expect(await running).toBe(0);
+    expect(group.stop).toHaveBeenCalledOnce();
   });
 });
 
@@ -405,8 +406,7 @@ describe("the dev request log", () => {
     ).toBe(`GET   /${" ".repeat(47)} 200    18ms`);
   });
 
-  it("observes requests without answering them", async () => {
-    await Promise.resolve();
+  it("observes requests without answering them", () => {
     const { lines, ui } = plainUi();
     const plugin = createDevReporter(ui, { defaultPort: 3000, root: "/app" });
     let middleware:

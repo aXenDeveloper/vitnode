@@ -7,7 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import { IntlProvider } from "use-intl";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { AiUsage } from "./ai-usage-query";
 
@@ -56,6 +56,10 @@ const renderUsage = (value: AiUsage, queryClient = newQueryClient()) =>
       </QueryClientProvider>
     </IntlProvider>,
   );
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe("AiUsageContent", () => {
   it("warns once most of the allowance is gone", () => {
@@ -240,6 +244,10 @@ describe("AiUsageContent", () => {
   });
 
   it("offers a retry instead of claiming no runs when loading fails", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockRejectedValue(new TypeError("fetch failed")),
+    );
     renderUsage(usage());
 
     fireEvent.click(screen.getByRole("button", { name: /Generate excerpt/ }));

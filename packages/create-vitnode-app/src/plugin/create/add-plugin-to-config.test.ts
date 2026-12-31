@@ -200,7 +200,7 @@ export default defineConfig({
     expect(source).toBe(noPlugins);
   });
 
-  it("skips a plugins array inside a nested call", () => {
+  it("is not fooled by a bracket inside a nested string", () => {
     const nested = APP_CONFIG.replace(
       "plugins: [],",
       'editor: { emojis: [{ label: "]" }] },\n  plugins: [],',

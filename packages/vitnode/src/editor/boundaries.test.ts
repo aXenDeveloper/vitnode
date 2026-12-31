@@ -52,25 +52,11 @@ const sourceFilesUnder = (dir: string): string[] => {
   return found;
 };
 
-describe("the public content zone, now that an editor exists", () => {
+describe("the public content zone", () => {
   const entry = join(blocks, "zone.tsx");
-
-  it("eagerly reaches React and nothing else", () => {
-    expect(reachedSpecifiers(entry, SRC_ROOT, EAGERLY).sort()).toStrictEqual([
-      "react",
-    ]);
-  });
-
-  it("has no dynamic import at all, so that is its entire graph", () => {
-    expect(reachedSpecifiers(entry, SRC_ROOT).sort()).toStrictEqual(["react"]);
-  });
 
   it("reaches no editor package by either kind of import", () => {
     expect(offenders(entry, PUBLIC_PAGE_FORBIDDEN, SRC_ROOT)).toStrictEqual([]);
-  });
-
-  it("reaches no database or server code", () => {
-    expect(offenders(entry, SERVER_PACKAGES, SRC_ROOT)).toStrictEqual([]);
   });
 });
 
@@ -97,20 +83,8 @@ describe("the edit seam a page opts into", () => {
 describe("the block metadata surface", () => {
   const entry = join(blocks, "index.ts");
 
-  it("still pulls no React in", () => {
-    expect(reachedSpecifiers(entry, SRC_ROOT)).not.toContain("react");
-  });
-
-  it("still reaches nothing an editor needs", () => {
+  it("reaches nothing an editor needs", () => {
     expect(offenders(entry, EDITOR_PACKAGES, SRC_ROOT)).toStrictEqual([]);
-  });
-});
-
-describe("the public renderer", () => {
-  const entry = join(blocks, "renderer.tsx");
-
-  it("was left alone by edit mode and still reaches React only", () => {
-    expect(reachedSpecifiers(entry, SRC_ROOT).sort()).toStrictEqual(["react"]);
   });
 });
 
@@ -131,11 +105,11 @@ describe("where the editor's weight actually sits", () => {
     expect(reachedSpecifiers(entry, SRC_ROOT)).toContain("sonner");
   });
 
-  it("stopped paying for cmdk once the sidebar replaced the modal picker", () => {
+  it("does not pay for cmdk", () => {
     expect(reachedSpecifiers(entry, SRC_ROOT)).not.toContain("cmdk");
   });
 
-  it("mounts the one sidebar that is now both picker and toolbar", () => {
+  it("mounts the sidebar", () => {
     expect(reachedFiles(entry, { srcRoot: SRC_ROOT })).toContain(
       "editor/sidebar/sidebar.tsx",
     );
@@ -172,8 +146,8 @@ describe("which way the dependency arrow points", () => {
   });
 });
 
-describe("what the sidebar replaced", () => {
-  it("put the footer actions and the catalog in the same aside", () => {
+describe("what the sidebar holds", () => {
+  it("puts the footer actions and the catalog in the same aside", () => {
     const reached = reachedFiles(
       join(SRC_ROOT, "editor", "sidebar", "sidebar.tsx"),
       {

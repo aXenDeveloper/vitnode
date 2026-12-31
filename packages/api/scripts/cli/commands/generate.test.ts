@@ -15,13 +15,11 @@ import { dirname, join, posix, relative, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { CREATOR_ROOT } from "../../../src/tests/workspace-modules";
 import { writePluginManifest } from "../../write-plugin-manifest";
 import { unifiedDiff } from "../generate/diff";
 import { runCli } from "../index";
 import { createFakeRuntime } from "../testing";
-
-const packageRoot = join(import.meta.dirname, "..", "..", "..");
-const creator = join(packageRoot, "..", "create-vitnode-app");
 
 let root: string;
 
@@ -62,13 +60,13 @@ const generate = async (...argv: string[]) => {
 const scaffold = async () => {
   const { pluginPackageExports, pluginRouteScaffold } = (await import(
     pathToFileURL(
-      join(creator, "src", "plugin", "create", "route-templates.ts"),
+      join(CREATOR_ROOT, "src", "plugin", "create", "route-templates.ts"),
     ).href
   )) as {
     pluginPackageExports: () => Record<string, unknown>;
     pluginRouteScaffold: (name: string) => Record<string, string>;
   };
-  cpSync(join(creator, "copy-of-vitnode-plugin", "root"), root, {
+  cpSync(join(CREATOR_ROOT, "copy-of-vitnode-plugin", "root"), root, {
     recursive: true,
   });
   for (const [file, content] of Object.entries(

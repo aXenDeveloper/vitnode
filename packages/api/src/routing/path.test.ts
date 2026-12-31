@@ -131,8 +131,8 @@ describe("static segments are lowercase", () => {
   });
 
   /**
-   * A parameter's name never reaches a URL - it is a variable name - so the
-   * identifier rules it already had are the right ones.
+   * A parameter's name never reaches a URL - it is a variable name - so only
+   * the identifier rules apply to it.
    */
   it("still allows camelCase parameter names", () => {
     expect(parse("/blog/:postId").segments).toEqual([
@@ -195,7 +195,7 @@ describe("a catch-all", () => {
   });
 });
 
-describe("route shapes this prototype defers", () => {
+describe("route shapes that are not supported", () => {
   it("rejects an optional segment", () => {
     expect(reason("/example/:slug?")).toContain("optional segment");
   });
@@ -275,10 +275,7 @@ describe("the URLs a TanStack path matches", () => {
     expect(key("/")).toBe(routeMatchKey(parse("/").segments));
   });
 
-  /**
-   * The case the old exact-string comparison missed: two syntaxes, two parameter
-   * names, one URL space.
-   */
+  /** Two syntaxes, two parameter names, one URL space. */
   it("does not depend on what a parameter is called", () => {
     expect(key("/users/$id")).toBe(key("/users/$userId"));
     expect(key("/users/$id")).toBe(

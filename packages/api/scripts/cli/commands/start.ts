@@ -92,11 +92,28 @@ export const runStartCommand = async (
     exitCode = 1;
   });
 
-  const ready = await waitForPort({
-    host: shownHost,
-    isAlive: () => exitCode === null,
-    port,
-  });
+  const stopServer = async () => {
+    ui.line();
+    ui.note("Stopping the server...");
+    await group.stop();
+
+    return EXIT_CODE.ok;
+  };
+
+  // Listening from here on, so a signal during boot stops the server too.
+  const shutdown = waitForShutdownSignal(signals).then(() => ({
+    kind: "signal" as const,
+  }));
+  const ready = await Promise.race([
+    waitForPort({
+      host: shownHost,
+      isAlive: () => exitCode === null,
+      port,
+    }),
+    shutdown,
+  ]);
+
+  if (typeof ready === "object") return stopServer();
 
   if (spawnError !== null) {
     await group.stop();
@@ -130,19 +147,8 @@ export const runStartCommand = async (
 
   const outcome = await Promise.race([
     group.firstExit().then(code => ({ code, kind: "exit" as const })),
-    waitForShutdownSignal(signals).then(signal => ({
-      kind: "signal" as const,
-      signal,
-    })),
+    shutdown,
   ]);
 
-  if (outcome.kind === "signal") {
-    ui.line();
-    ui.note("Stopping the server...");
-    await group.stop();
-
-    return EXIT_CODE.ok;
-  }
-
-  return outcome.code === 0 ? EXIT_CODE.ok : outcome.code;
+  return outcome.kind === "signal" ? stopServer() : outcome.code;
 };

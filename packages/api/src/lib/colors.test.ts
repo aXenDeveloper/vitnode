@@ -141,7 +141,7 @@ describe("getHSLFromString", () => {
   it("should return null for invalid HSL strings", () => {
     expect(getHSLFromString("invalid")).toBeNull();
     expect(getHSLFromString("rgb(255, 0, 0)")).toBeNull();
-    expect(getHSLFromString("hsl(400, 100%, 50%")).toBeNull();
+    expect(getHSLFromString("hsl(400, 100%, 50%)")).toBeNull();
   });
 });
 

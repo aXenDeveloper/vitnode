@@ -25,7 +25,7 @@ export const CONTENT_LIST_ACTION_IDS = [
 
 export type ContentListActionId = (typeof CONTENT_LIST_ACTION_IDS)[number];
 
-/** The four editorial ones - everything the list itself does not implement. */
+/** The editorial ones - everything the list itself does not implement. */
 export type ContentEditorialActionId = Exclude<
   ContentRowActionId,
   ContentListActionId
@@ -167,7 +167,9 @@ export const contentRowActionLayout = <T extends ContentRowActionId>(
     (CONTENT_ROW_PINNED_ACTION_IDS as readonly string[]).includes(id),
   );
   if (pinned.length > 0) {
-    return { inline: pinned, menu: ids.filter(id => !pinned.includes(id)) };
+    const pinnedIds = new Set(pinned);
+
+    return { inline: pinned, menu: ids.filter(id => !pinnedIds.has(id)) };
   }
 
   return contentRowActionsAreInline(ids.length)

@@ -179,11 +179,7 @@ export const AvailableBlocksPanel = (): ReactElement => {
 
   const notice = blockCatalogNotice({
     installed: catalog.installed,
-    matched: groups.reduce(
-      (total, group) =>
-        group.kind === "namespace" ? total + group.entries.length : total,
-      0,
-    ),
+    matched: groups.length,
     offered: catalog.entries.length,
   });
 

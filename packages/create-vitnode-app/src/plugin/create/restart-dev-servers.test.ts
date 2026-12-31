@@ -191,9 +191,9 @@ describe("devServerTargets", () => {
     const [target] = devServerTargets([
       {
         configFiles: [
-          "/repo/apps/api/src/vitnode.api.config.ts",
-          "/repo/apps/api/src/vitnode.api.config.ts",
           "/repo/apps/api/src/vitnode.config.ts",
+          "/repo/apps/api/src/vitnode.api.config.ts",
+          "/repo/apps/api/src/vitnode.api.config.ts",
         ],
         dir: "/repo/apps/api",
         viteConfig: null,

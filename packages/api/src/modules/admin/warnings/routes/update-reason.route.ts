@@ -63,6 +63,7 @@ export const updateWarningReasonAdminRoute = buildRoute({
           .set(patch)
           .where(eq(core_moderation_warning_reasons.id, id));
       }
+      await saveReasonWords(tx, id, body);
       const [stored] = await listWarningReasons(c, { id });
       const label = multiLangAuditLabel(body.title ?? stored?.title);
       await writeAuditLog(
@@ -93,7 +94,6 @@ export const updateWarningReasonAdminRoute = buildRoute({
     });
     if (!found) return c.json({ error: "not_found" }, 404);
 
-    await saveReasonWords(c, id, body);
     await c
       .get("events")
       .emit(moderationWarningReasonUpdatedEvent, { reasonId: id });

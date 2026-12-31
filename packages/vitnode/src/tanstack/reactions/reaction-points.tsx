@@ -166,8 +166,8 @@ const ReactionPointsInner = ({
 
 /**
  * One item's points from reactions as a vote: an up-arrow and "12", no outline,
- * filled green above zero, a red down-arrow below, a gray outline arrow at
- * zero - the arrow carries the sign, so color is never the only signal. Render
+ * green above zero, a red down-arrow below, a gray up-arrow at zero - the
+ * arrow carries the sign, so color is never the only signal. Render
  * it next to the item's `ReactionBar`: it reads the summary and catalog the
  * bar loads (it never fetches them itself) and follows the bar's live counts,
  * its digits rolling to each new value (a jump under reduced motion).

@@ -1,3 +1,5 @@
+import type { DraggableAttributes } from "@dnd-kit/core";
+
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import {
@@ -192,6 +194,103 @@ export const WidgetTools = ({ widget }: { widget: DashboardWidgetView }) => {
   );
 };
 
+/** The card's columns; a ¼ beside a ¾ stays in one row on a narrower board too. */
+const columnClassesOf = (
+  widget: DashboardWidgetView,
+  placed: DashboardWidgetView[],
+) => {
+  const at = placed.indexOf(widget);
+  const width = widthOf(widget);
+  if (
+    (width === 3 || width === 9) &&
+    (pairFor(placed, at) ?? pairFor(placed, at - 1))
+  ) {
+    return width === 3
+      ? "@2xl/board:col-span-4 @5xl/board:col-span-3"
+      : "@2xl/board:col-span-8 @5xl/board:col-span-9";
+  }
+
+  return spanClasses[width];
+};
+
+const editClassesOf = ({
+  isDragging,
+  isLocked,
+  isResizing,
+  isSelected,
+}: {
+  isDragging: boolean;
+  isLocked: boolean;
+  isResizing: boolean;
+  isSelected: boolean;
+}) => {
+  if (isDragging) return undefined;
+
+  return cn(
+    !isResizing && !isLocked && "cursor-grab active:cursor-grabbing",
+    !isResizing && !isSelected && "hover:ring-primary/50",
+    isSelected && "ring-primary ring-2",
+  );
+};
+
+/** Covers the card while editing: a click selects it, a drag moves it. */
+const SelectWidgetButton = ({
+  activatorRef,
+  attributes,
+  isSelected,
+  onSelect,
+  widget,
+}: {
+  activatorRef: (element: HTMLElement | null) => void;
+  attributes: DraggableAttributes;
+  isSelected: boolean;
+  onSelect: (id: string) => void;
+  widget: DashboardWidgetView;
+}) => {
+  const t = useTranslations("admin.dashboard.widgets");
+
+  return (
+    <button
+      {...(widget.locked ? {} : attributes)}
+      aria-current={isSelected}
+      aria-label={t("select", { title: widget.title })}
+      className={cn(
+        "focus-visible:ring-ring absolute inset-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-inset",
+        widget.locked ? "cursor-pointer" : "cursor-grab active:cursor-grabbing",
+      )}
+      onClick={() => {
+        onSelect(widget.instanceId);
+      }}
+      ref={activatorRef}
+      type="button"
+    />
+  );
+};
+
+/** The tools floating above the card, hidden while it moves, and its resize handle. */
+const WidgetLayoutControls = ({
+  isMoving,
+  isSelected,
+  onResizingChange,
+  widget,
+}: {
+  isMoving: boolean;
+  isSelected: boolean;
+  onResizingChange: (isResizing: boolean) => void;
+  widget: DashboardWidgetView;
+}) => (
+  <>
+    {(isSelected || widget.locked) && !isMoving && (
+      <div className="bg-popover text-popover-foreground ring-border absolute start-1/2 -top-8 z-10 -translate-x-1/2 rounded-lg p-0.5 shadow-lg ring-1 max-lg:hidden rtl:translate-x-1/2">
+        <WidgetTools widget={widget} />
+      </div>
+    )}
+    {!widget.locked && (
+      <ResizeHandle onResizingChange={onResizingChange} widget={widget} />
+    )}
+  </>
+);
+
 export const WidgetCard = ({
   isArriving,
   isEditing,
@@ -207,13 +306,7 @@ export const WidgetCard = ({
   onSelect: (id: string) => void;
   widget: DashboardWidgetView;
 }) => {
-  const t = useTranslations("admin.dashboard.widgets");
   const { placed } = useDashboardBoard();
-  const at = placed.indexOf(widget);
-  const width = widthOf(widget);
-  const quarterPair =
-    (width === 3 || width === 9) &&
-    !!(pairFor(placed, at) ?? pairFor(placed, at - 1));
   const reduceMotion = useReducedMotion();
   const [resizing, setResizing] = React.useState(false);
   const {
@@ -234,24 +327,16 @@ export const WidgetCard = ({
     <Card
       className={cn(
         "group/widget relative transition-[box-shadow,background-color,outline-color] duration-150 ease-out motion-reduce:transition-none",
-        quarterPair
-          ? width === 3
-            ? "@2xl/board:col-span-4 @5xl/board:col-span-3"
-            : "@2xl/board:col-span-8 @5xl/board:col-span-9"
-          : spanClasses[width],
+        columnClassesOf(widget, placed),
         "@container/widget",
         rowsClasses[widget.rows],
         isEditing &&
-          !isDragging &&
-          !resizing &&
-          !widget.locked &&
-          "cursor-grab active:cursor-grabbing",
-        isEditing &&
-          !isDragging &&
-          !resizing &&
-          !isSelected &&
-          "hover:ring-primary/50",
-        isEditing && isSelected && !isDragging && "ring-primary ring-2",
+          editClassesOf({
+            isDragging,
+            isLocked: !!widget.locked,
+            isResizing: resizing,
+            isSelected,
+          }),
         resizing && "ring-primary z-20 ring-2",
         isDragging &&
           "bg-primary/5 outline-primary/50 ring-0 outline-2 -outline-offset-2 outline-dashed *:opacity-0",
@@ -263,21 +348,12 @@ export const WidgetCard = ({
       {...(isEditing ? listeners : {})}
     >
       {isEditing && (
-        <button
-          {...(widget.locked ? {} : attributes)}
-          aria-current={isSelected}
-          aria-label={t("select", { title: widget.title })}
-          className={cn(
-            "focus-visible:ring-ring absolute inset-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-inset",
-            widget.locked
-              ? "cursor-pointer"
-              : "cursor-grab active:cursor-grabbing",
-          )}
-          onClick={() => {
-            onSelect(widget.instanceId);
-          }}
-          ref={setActivatorNodeRef}
-          type="button"
+        <SelectWidgetButton
+          activatorRef={setActivatorNodeRef}
+          attributes={attributes}
+          isSelected={isSelected}
+          onSelect={onSelect}
+          widget={widget}
         />
       )}
 
@@ -295,16 +371,13 @@ export const WidgetCard = ({
         widget={widget}
       />
 
-      {isEditing &&
-        (isSelected || widget.locked) &&
-        !isDragging &&
-        !resizing && (
-          <div className="bg-popover text-popover-foreground ring-border absolute start-1/2 -top-8 z-10 -translate-x-1/2 rounded-lg p-0.5 shadow-lg ring-1 max-lg:hidden rtl:translate-x-1/2">
-            <WidgetTools widget={widget} />
-          </div>
-        )}
-      {isEditing && !widget.locked && (
-        <ResizeHandle onResizingChange={setResizing} widget={widget} />
+      {isEditing && (
+        <WidgetLayoutControls
+          isMoving={isDragging || resizing}
+          isSelected={isSelected}
+          onResizingChange={setResizing}
+          widget={widget}
+        />
       )}
     </Card>
   );

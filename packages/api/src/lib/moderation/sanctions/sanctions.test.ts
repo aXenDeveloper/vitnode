@@ -663,7 +663,7 @@ describe.each(["account", "role"] as const)(
       expect([duplicate, row]).toEqual([true, first]);
     });
 
-    it("shares no key with staff, whose pair works as before", async () => {
+    it("shares no key with staff, who still can't reuse their own", async () => {
       const h = requestWorld();
       await insert(h.db, STAFF, KEY);
       await insert(h.db, OTHER_STAFF, KEY);

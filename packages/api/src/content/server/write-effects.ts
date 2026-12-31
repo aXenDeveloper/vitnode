@@ -111,6 +111,8 @@ export const contentEditorialWriteEffects = async <
 ): Promise<void> => {
   for (const outcome of outcomes) {
     if (!outcome) continue;
+    // In write order, so listeners hear the changes as they were made.
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
     await contentEditorialEffects(c, model.definition, outcome, {
       model,
       pluginId,

@@ -6,6 +6,7 @@ import type { PluginCheck } from "../plugins/validate";
 
 import { errorMessage } from "../errors";
 import {
+  locate,
   readModuleContainer,
   readParsed,
   readRootContainer,
@@ -20,11 +21,9 @@ import {
   unwrap,
 } from "../generate/ast";
 import { GenerationPlan } from "../generate/plan";
-import { API_CONFIG } from "../generate/project";
+import { API_CONFIG, hasSourceAlias, MODULES_DIR } from "../generate/project";
 import { workspacePackageDirs } from "../plugins/workspace";
 import { plural } from "../ui/format";
-
-const MODULES_DIR = "src/api/modules";
 
 const sourceFiles = (root: string, dir: string): string[] => {
   const absolute = join(root, dir);
@@ -79,11 +78,8 @@ export const registrationCheck = (root: string): PluginCheck => {
   }
 
   const plan = new GenerationPlan(root);
-  const tsconfig = join(root, "tsconfig.json");
   const project = {
-    alias:
-      existsSync(tsconfig) &&
-      /["']@\/\*["']\s*:/.test(readFileSync(tsconfig, "utf8")),
+    alias: hasSourceAlias(root),
     display: ".",
     id: "",
     root,
@@ -98,9 +94,21 @@ export const registrationCheck = (root: string): PluginCheck => {
       if (reachedModules.has(id)) return;
       reachedModules.add(id);
 
-      const routes = arrayValue(getProperty(module.options, "routes"));
+      const property = getProperty(module.options, "routes");
+      const routes = arrayValue(property);
+      if (property !== null && routes === null) {
+        unresolved.push(
+          `${locate(module.parsed, property.start)}: routes is not an array literal`,
+        );
+      }
       for (const element of routes?.elements ?? []) {
-        if (element === null || element.type === "SpreadElement") continue;
+        if (element === null) continue;
+        if (element.type === "SpreadElement") {
+          unresolved.push(
+            `${locate(module.parsed, element.start)}: a spread element`,
+          );
+          continue;
+        }
         const value = unwrap(element);
         if (value.type !== "Identifier") continue;
         const binding = resolveBinding(
@@ -267,6 +275,7 @@ const apiConfigImports = (
 
 export const appRegistrationCheck = ({
   appRoot,
+  configError,
   configured,
   cwd,
   id,
@@ -274,6 +283,7 @@ export const appRegistrationCheck = ({
   workspaceRoot,
 }: {
   appRoot: null | string;
+  configError?: string;
   configured: boolean;
   cwd: string;
   id: string;
@@ -297,6 +307,15 @@ export const appRegistrationCheck = ({
       name,
       status: "skipped",
       summary: "no vitnode.api.config.ts found in this workspace",
+    };
+  }
+
+  if (configError !== undefined) {
+    return {
+      details: [configError],
+      name,
+      status: "warning",
+      summary: "could not check",
     };
   }
 

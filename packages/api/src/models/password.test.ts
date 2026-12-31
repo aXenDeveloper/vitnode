@@ -53,8 +53,8 @@ describe("PasswordModel", () => {
   });
 
   describe("a malformed stored hash", () => {
-    // These used to throw out of the promise executor and reach the client as a
-    // 500 rather than as a refused sign-in.
+    // A throw here would reach the client as a 500 rather than as a refused
+    // sign-in.
     it.each([["no-colon"], [""], [":"], ["salt:"], [":key"]])(
       "%s is refused rather than thrown",
       async hash => {

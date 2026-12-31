@@ -25,6 +25,7 @@ import { contentIdKey } from "../ids";
 import { loadActiveContentTags } from "../tags/server/associations";
 import { contentTagIdsOf } from "../tags/server/store";
 import { resolveContentActor } from "./actor";
+import { logContentFailure } from "./effects-log";
 import { contentDefinitionOf, findContentModel } from "./model";
 import { isContentBaseRowPublic } from "./visibility";
 
@@ -241,11 +242,10 @@ export const recordContentEventActivity = async (
       pluginId: CONTENT_ACTIVITY_CORE_PLUGIN_ID,
     });
   } catch (error) {
-    await c
-      .get("log")
-      ?.error(
-        `Recording the ${action} activity of ${definition.id} ${String(id)} failed: ${describeError(error)}`,
-      );
+    await logContentFailure(
+      c,
+      `Recording the ${action} activity of ${definition.id} ${String(id)} failed: ${describeError(error)}`,
+    );
   }
 };
 

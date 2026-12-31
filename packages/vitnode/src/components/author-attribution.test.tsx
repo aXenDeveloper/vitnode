@@ -19,7 +19,7 @@ it.each<[ContentPublicAttribution | null, string]>([
   [{ type: "anonymous" }, "anonymous"],
   [{ type: "deleted" }, "deleted"],
   [{ type: "unknown" }, "unknown"],
-  // An older record nobody described reads as it always did.
+  // A record with no attribution at all.
   [null, "deleted"],
 ])("labels %j", (attribution, key) => {
   render(<AuthorAttribution attribution={attribution} />);

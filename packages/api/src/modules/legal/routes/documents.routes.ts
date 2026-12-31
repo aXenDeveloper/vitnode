@@ -202,6 +202,7 @@ export const legalVersionRoute = buildRoute({
       return c.json({ code: "NOT_FOUND" as const }, 404);
     }
 
+    setPageCacheTags(c, [LEGAL_PAGE_CACHE_TAG]);
     c.header(
       "Cache-Control",
       legalPublicCacheControl(snapshot[kind].upcoming, snapshot.now),
@@ -262,6 +263,7 @@ export const legalChangesRoute = buildRoute({
       locale ?? c.get("i18n").resolveLocale(),
     );
 
+    setPageCacheTags(c, [LEGAL_PAGE_CACHE_TAG]);
     c.header(
       "Cache-Control",
       legalPublicCacheControl(snapshot[kind].upcoming, snapshot.now),

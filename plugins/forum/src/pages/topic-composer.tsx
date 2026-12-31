@@ -42,8 +42,6 @@ import { ForumLabel } from "./topic-forum-picker";
 
 const ListChecksLineIcon = lineIcon(ListChecksIcon);
 
-// The pieces the create and edit pages share inside their `AutoForm`.
-
 export const TITLE_MAX = 200;
 
 interface TopicDraft {

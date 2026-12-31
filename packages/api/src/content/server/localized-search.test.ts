@@ -6,6 +6,8 @@ import {
   testSearchablePostContentType,
 } from "@/tests/content-fixtures";
 
+import { defineContentType } from "../define";
+import { field } from "../fields";
 import { contentSearchUrl } from "../search";
 import {
   contentSearchDocument,
@@ -169,7 +171,35 @@ describe("contentTranslationSearchDocument", () => {
   });
 
   it("carries the shared fields too", () => {
-    expect(document()).not.toBeNull();
+    const definition = defineContentType({
+      id: "test.shared-search-page",
+      tableName: "test_shared_search_pages",
+      localization: { defaultLocale: "en" },
+      publication: true,
+      fields: {
+        title: field.text({ localized: true, required: true }),
+        slug: field.slug({ localized: true, source: "title" }),
+        summary: field.textarea({ nullable: true }),
+      },
+      publicApi: { path: "shared", fields: ["title", "slug", "summary"] },
+      search: {
+        titleField: "title",
+        contentFields: ["summary"],
+        pathTemplate: "/shared/{slug}",
+      },
+    });
+
+    expect(
+      contentTranslationSearchDocument(
+        definition,
+        {
+          base: { ...base, summary: "Shared prose" },
+          locale: "pl",
+          translation,
+        },
+        { routing },
+      )?.content,
+    ).toBe("Shared prose");
   });
 
   it("returns nothing for a content type that is not localized", () => {

@@ -39,12 +39,10 @@ export interface DebugLogRow {
 
 export type DebugLogsPage = AdminTablePage<DebugLogRow>;
 
-/** One page of the log, as arguments to whichever fetcher is carrying it. */
 export type DebugLogsPageFetcher = (
   params: DebugLogsParams,
 ) => Promise<DebugLogsPage>;
 
-/** One page of the log, over whichever transport the host hands in. */
 export const fetchDebugLogsPage: DebugLogsPageFetcher = async params => {
   const response = await fetcher({
     plugin: manifest.id,
@@ -107,10 +105,8 @@ export interface DebugQueueSnapshot {
   };
 }
 
-/** The read, as arguments to whichever fetcher is carrying it. */
 export type DebugQueueFetcher = () => Promise<DebugQueueSnapshot>;
 
-/** The snapshot, over whichever transport the host hands in. */
 export const fetchDebugQueue: DebugQueueFetcher = async () => {
   const response = await fetcher({
     plugin: manifest.id,

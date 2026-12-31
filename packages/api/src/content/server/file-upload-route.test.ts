@@ -1,5 +1,3 @@
-// Node, not jsdom: jsdom's `FormData` and `File` fail in `app.request` with
-// "Malformed FormData".
 import type { Context, MiddlewareHandler } from "hono";
 
 import { OpenAPIHono } from "@hono/zod-openapi";
@@ -288,12 +286,9 @@ describe("the generated upload route", () => {
   });
 
   /**
-   * Every refusal has to arrive as JSON.
-   *
-   * Hono renders an `HTTPException`'s message as plain text, and the browser
-   * cannot tell that from a proxy's HTML error page - so a bare exception here
-   * became "The upload failed. Please try again." in the AdminCP, which told the
-   * editor nothing and invited them to retry a misconfiguration.
+   * Every refusal has to arrive as JSON: Hono renders an `HTTPException`'s
+   * message as plain text, which the browser cannot tell from a proxy's HTML
+   * error page.
    */
   describe("the shape of a refusal", () => {
     const bodyOf = async (res: Response) =>
@@ -399,7 +394,7 @@ describe("the generated upload route", () => {
         const res = await run();
 
         expect(res.ok).toBe(false);
-        // `.json()` rejecting is exactly what produced the generic message.
+        // A body that isn't JSON leaves the client only a generic message.
         await expect(res.json()).resolves.toMatchObject({
           code: expect.any(String),
           message: expect.any(String),

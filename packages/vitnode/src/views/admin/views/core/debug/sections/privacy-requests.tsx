@@ -19,6 +19,7 @@ import { SlidingNumber } from "@/components/ui/sliding-number";
 import { debugTabPath } from "@/tanstack/admin/debug/route-search";
 import { daysSince } from "@/views/admin/views/core/users/deletions/deletions-query";
 
+import { DEADLINE_WARNING_DAYS } from "../health/health";
 import { TONE_TEXT } from "../tone";
 import { CARD_ACTION_STACKED } from "./frame-row";
 
@@ -78,7 +79,7 @@ const OldestRequestStat = ({
   const tone: StatTone =
     oldest >= deadlineDays
       ? "critical"
-      : oldest >= deadlineDays - 5
+      : oldest >= deadlineDays - DEADLINE_WARNING_DAYS
         ? "warn"
         : "neutral";
 

@@ -56,6 +56,8 @@ export const publicProfileFieldsQueryOptions = (userId: number) =>
       return (await response.json()).fields;
     },
     queryKey: publicProfileFieldsQueryKey(userId),
+    // The settings form changes answers while the profile is off screen.
+    refetchOnMount: true,
     staleTime: RECORD_STALE_TIME,
   });
 
@@ -88,6 +90,8 @@ export const viewerProfileFieldsQueryOptions = ({
       return (await response.json()).fields;
     },
     queryKey: viewerProfileFieldsQueryKey(userId, viewerId),
+    // The settings form changes answers while the profile is off screen.
+    refetchOnMount: true,
     staleTime: RECORD_STALE_TIME,
   });
 

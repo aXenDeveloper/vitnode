@@ -267,7 +267,10 @@ const EditDiff = ({
   }
 
   const lines = entry.data.changes.flatMap(change =>
-    diffLines(change.before, change.after),
+    diffLines(change.before, change.after).map(line => ({
+      ...line,
+      id: `${change.field}-${line.id}`,
+    })),
   );
   const changed = lines.some(line => line.kind !== "same");
 

@@ -62,7 +62,7 @@ export const MemberFollowButton = ({
   className?: string;
   /** Leaves out the follower count segment - on a profile that shows it in its stats. */
   hideCount?: boolean;
-  /** Only the bell, as a 36px icon button; see `ContentFollowButton`. */
+  /** Only the toggle, as a 36px icon button; see `ContentFollowButton`. */
   iconOnly?: boolean;
   /** Called after each saved change. */
   onChange?: () => void;

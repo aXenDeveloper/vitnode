@@ -44,7 +44,8 @@ export interface SearchSource {
   /**
    * Returns results for a term. Runs in the browser while the dialog suggests
    * (fresh for a minute per locale and term, never retried); a rejection
-   * leaves the group empty.
+   * leaves the group empty, and the dialog shows an error when nothing else
+   * matched.
    */
   search: (query: SearchSourceQuery) => Promise<SearchSourceItem[]>;
 }

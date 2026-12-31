@@ -1,4 +1,5 @@
 import { z } from "@hono/zod-openapi";
+import { CONTENT_SERIAL_MAX } from "@vitnode/api/content";
 import { sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
@@ -85,12 +86,17 @@ export const topicLastReadRoute = buildRoute({
     path: "/topics/{id}/read",
     description:
       "When the signed-in member last read the topic, or null when never",
-    request: { params: z.object({ id: z.coerce.number().int().positive() }) },
+    request: {
+      params: z.object({
+        id: z.coerce.number().int().positive().max(CONTENT_SERIAL_MAX),
+      }),
+    },
     responses: {
       200: json(
         z.object({ readAt: z.string().nullable() }),
         "When the topic was last read",
       ),
+      400: { description: "Invalid topic id" },
       401: { description: "Not signed in" },
     },
   },

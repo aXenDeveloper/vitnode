@@ -149,7 +149,7 @@ describe("the invalidation matrix", () => {
   const ITEM = "content:example.article:item:12";
   const SLUG = "content:example.article:slug:hello";
 
-  it("creates a draft without touching anything", () => {
+  it("creates or deletes a draft without touching anything", () => {
     expect(tags({ isPublic: false, wasPublic: false })).toEqual([]);
   });
 
@@ -191,24 +191,12 @@ describe("the invalidation matrix", () => {
     ]);
   });
 
-  it("unpublishes: list, item and slug", () => {
+  it("unpublishes or deletes public content: list, item and slug", () => {
     expect(tags({ isPublic: false, wasPublic: true })).toEqual([
       LIST,
       ITEM,
       SLUG,
     ]);
-  });
-
-  it("deletes something that was public: list, item and slug", () => {
-    expect(tags({ isPublic: false, wasPublic: true })).toEqual([
-      LIST,
-      ITEM,
-      SLUG,
-    ]);
-  });
-
-  it("deletes a draft without touching anything", () => {
-    expect(tags({ isPublic: false, wasPublic: false })).toEqual([]);
   });
 
   it("never invalidates globally, or across content types", () => {

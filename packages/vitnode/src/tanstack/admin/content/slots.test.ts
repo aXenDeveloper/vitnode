@@ -8,15 +8,7 @@ import {
   setContentAdminSlots,
 } from "./slots";
 
-const panel = (name: string) => {
-  const component = () => null;
-
-  Object.defineProperty(component, "name", { value: name });
-
-  return component;
-};
-
-const dialog = (name: string) => {
+const slot = (name: string) => {
   const component = () => null;
 
   Object.defineProperty(component, "name", { value: name });
@@ -36,7 +28,7 @@ describe("before anything registers", () => {
 
 describe("first registration", () => {
   it("records exactly what it was handed", () => {
-    const FormDialog = dialog("first");
+    const FormDialog = slot("first");
 
     setContentAdminSlots({ FormDialog });
 
@@ -44,7 +36,7 @@ describe("first registration", () => {
   });
 
   it("records a panel under the action id it is for", () => {
-    const history = panel("history");
+    const history = slot("history");
 
     setContentAdminSlots({ rowPanels: { history } });
 
@@ -55,8 +47,8 @@ describe("first registration", () => {
 
 describe("two independent modules, in either order", () => {
   it("keeps both, whichever registered first", () => {
-    const FormDialog = dialog("form-module");
-    const history = panel("editorial-module");
+    const FormDialog = slot("form-module");
+    const history = slot("editorial-module");
 
     setContentAdminSlots({ FormDialog });
     setContentAdminSlots({ rowPanels: { history } });
@@ -66,19 +58,19 @@ describe("two independent modules, in either order", () => {
   });
 
   it("does not let a panel registration erase the dialog", () => {
-    const FormDialog = dialog("kept");
+    const FormDialog = slot("kept");
 
     setContentAdminSlots({ FormDialog });
-    setContentAdminSlots({ rowPanels: { delivery: panel("delivery") } });
+    setContentAdminSlots({ rowPanels: { delivery: slot("delivery") } });
 
     expect(contentAdminSlots().FormDialog).toBe(FormDialog);
   });
 
   it("does not let a dialog registration erase the panels", () => {
-    const history = panel("kept");
+    const history = slot("kept");
 
     setContentAdminSlots({ rowPanels: { history } });
-    setContentAdminSlots({ FormDialog: dialog("late") });
+    setContentAdminSlots({ FormDialog: slot("late") });
 
     expect(contentAdminSlots().rowPanels?.history).toBe(history);
   });
@@ -86,8 +78,8 @@ describe("two independent modules, in either order", () => {
 
 describe("the same module registering again after a hot reload", () => {
   it("replaces its own dialog with the newer component", () => {
-    const before = dialog("before");
-    const after = dialog("after");
+    const before = slot("before");
+    const after = slot("after");
 
     setContentAdminSlots({ FormDialog: before });
     setContentAdminSlots({ FormDialog: after });
@@ -97,8 +89,8 @@ describe("the same module registering again after a hot reload", () => {
   });
 
   it("replaces its own panel with the newer component", () => {
-    const before = panel("before");
-    const after = panel("after");
+    const before = slot("before");
+    const after = slot("after");
 
     setContentAdminSlots({ rowPanels: { history: before } });
     setContentAdminSlots({ rowPanels: { history: after } });
@@ -107,11 +99,11 @@ describe("the same module registering again after a hot reload", () => {
   });
 
   it("replaces one panel without dropping its siblings", () => {
-    const delivery = panel("delivery");
-    const history = panel("history-v2");
+    const delivery = slot("delivery");
+    const history = slot("history-v2");
 
     setContentAdminSlots({
-      rowPanels: { delivery, history: panel("history-v1") },
+      rowPanels: { delivery, history: slot("history-v1") },
     });
     setContentAdminSlots({ rowPanels: { history } });
 
@@ -120,21 +112,21 @@ describe("the same module registering again after a hot reload", () => {
   });
 
   it("never accumulates a second copy of a slot", () => {
-    for (let reload = 0; reload < 5; reload++) {
-      setContentAdminSlots({ rowPanels: { history: panel(`v${reload}`) } });
+    setContentAdminSlots({ rowPanels: { history: slot("v0") } });
+    const slotIds = Object.keys(contentAdminSlots().rowPanels ?? {});
+
+    for (let reload = 1; reload < 5; reload++) {
+      setContentAdminSlots({ rowPanels: { history: slot(`v${reload}`) } });
     }
 
-    expect(
-      Object.keys(contentAdminSlots().rowPanels ?? {}).filter(
-        id => id === "history",
-      ),
-    ).toHaveLength(1);
+    expect(slotIds).toContain("history");
+    expect(Object.keys(contentAdminSlots().rowPanels ?? {})).toEqual(slotIds);
   });
 });
 
 describe("which actions the row menu may offer", () => {
   it("names exactly the actions something can open", () => {
-    const slots: ContentAdminSlots = { rowPanels: { history: panel("h") } };
+    const slots: ContentAdminSlots = { rowPanels: { history: slot("h") } };
 
     expect(registeredContentRowPanels(slots)).toEqual(["history"]);
   });
@@ -145,7 +137,7 @@ describe("which actions the row menu may offer", () => {
 
   /** The list implements `delete` itself, so the caller adds it. */
   it("never claims delete, which the list owns", () => {
-    setContentAdminSlots({ rowPanels: { history: panel("h") } });
+    setContentAdminSlots({ rowPanels: { history: slot("h") } });
 
     expect(registeredContentRowPanels()).not.toContain("delete");
   });

@@ -90,7 +90,7 @@ Open `/login` in a private window, press the provider's button under **Continue 
 </Steps>
 
 <Callout type="warn">
-  Facebook, Kick, Reddit and TikTok never give VitNode an email it can trust, and other providers sometimes don't. New members from them must [confirm an email](/docs/dev/sso/email-confirmation), which needs an [email adapter](/docs/dev/email#configuring-email-adapters). Without one, the first sign-in stops at **We need a verified email**.
+  Facebook, Kick, Reddit, Steam and TikTok never give VitNode an email it can trust, and other providers sometimes don't. New members from them must [confirm an email](/docs/dev/sso/email-confirmation), which needs an [email adapter](/docs/dev/email#configuring-email-adapters). Without one, the first sign-in stops at **We need a verified email**.
 </Callout>
 
 ## Where the files live
@@ -104,7 +104,7 @@ The API config and its `.env` sit in the app that serves `/api`, which depends o
 | Monorepo App (web + API)     | `apps/api/src/vitnode.api.config.ts` | `apps/api/.env` |
 
 - **Single App:** one `.env` serves both. The `vitnode` CLI and VitNode's Vite plugin load it into the server's `process.env`. Only `VITNODE_API_URL`, `VITNODE_WEB_URL` and keys in `clientEnv` reach the browser.
-- **Monorepo App:** `apps/api` loads `apps/api/.env` with `dotenv`. Put SSO secrets and `VITNODE_WEB_URL` there. `apps/web/.env` holds only `VITNODE_API_URL`, and its values can reach the browser.
+- **Monorepo App:** `apps/api` loads `apps/api/.env` with `dotenv`. Put SSO secrets and `VITNODE_WEB_URL` there. `apps/web/.env` holds `VITNODE_API_URL` and the `CRON_SECRET` it shares with the API. The API never reads that file.
 
 Copy the generated `.env.example` files to `.env`, as [Setup](/docs/dev/setup) shows. A real environment variable (Docker, Vercel, CI) wins over the same key in `.env`.
 

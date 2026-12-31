@@ -31,6 +31,7 @@ import { RouteMessages } from "../../i18n/route-messages";
 import { PageRegion } from "../../view-transitions/region";
 import { AdminPageTabs } from "../page-tabs";
 import { useAdminPermission } from "../permissions";
+import { TabCount } from "../tab-count";
 import { useTableNavigation } from "../table-navigation";
 import { ADMIN_LEGAL_NAMESPACES } from "./namespaces";
 import {
@@ -46,12 +47,6 @@ const LegalVersionSheet = React.lazy(async () => ({
     await import("@/views/admin/views/core/system/legal/legal-version-sheet")
   ).LegalVersionSheet,
 }));
-
-const TabCount = ({ value }: { value: number }) => (
-  <span className="bg-muted text-muted-foreground min-w-5 rounded-full px-1.5 text-center text-xs tabular-nums">
-    {value}
-  </span>
-);
 
 const LegalLayout = ({
   children,

@@ -76,9 +76,8 @@ describe("a delete drops the record from the cache", () => {
   });
 
   it("removes rather than merely marking stale", () => {
-    // The distinction the bug lives in: a stale entry is still served, so a
-    // history dialog reopened from a stale row would draw a deleted record's
-    // timeline.
+    // A stale entry is still served, so a history dialog reopened from a stale
+    // row would draw a deleted record's timeline.
     const queryClient = seed();
 
     removeContentItem(queryClient, TYPE, ITEM);

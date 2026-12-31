@@ -9,6 +9,7 @@ import { core_admin_permissions } from "@/database/admins";
 import { core_sessions_known_devices } from "@/database/sessions";
 import { core_users } from "@/database/users";
 import { parseSetCookies } from "@/lib/fetcher/set-cookie";
+import { createTestCache } from "@/tests/cache";
 import { SESSION_AUTHORIZATION as AUTHORIZATION } from "@/tests/sessions";
 
 import { DeviceModel } from "./device";
@@ -82,12 +83,6 @@ const fakeDb = () => {
   return db;
 };
 
-const fakeCache = () => ({
-  deleteSystem: async () => await Promise.resolve(),
-  getSystem: async () => await Promise.resolve(null),
-  setSystem: async () => await Promise.resolve(),
-});
-
 /**
  * Runs `act` inside a real request, and hands back every `Set-Cookie` the
  * response carries - what the browser is actually told to do.
@@ -110,7 +105,7 @@ const setCookiesFrom = async ({
       authorization: { ...AUTHORIZATION, ...authorization },
     } as EnvVariablesVitNode["core"]);
     c.set("db", fakeDb() as unknown as EnvVariablesVitNode["db"]);
-    c.set("cache", fakeCache() as unknown as EnvVariablesVitNode["cache"]);
+    c.set("cache", createTestCache());
     c.set("ipAddress", "203.0.113.7");
 
     await act(c);

@@ -99,7 +99,7 @@ const adapter: VisualEditorAdapter = {
     if (!response.ok) {
       throw {
         conflict: response.status === 409,
-        refusal: `Saving answered ${response.status}. Nothing was stored.`,
+        refusal: "Couldn’t save the widgets. Try again in a moment.",
       };
     }
 

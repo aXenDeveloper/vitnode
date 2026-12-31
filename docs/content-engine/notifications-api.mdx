@@ -195,7 +195,7 @@ There is no `target`, and the text carries no title or body, so a moderator who 
 - Permissions are read from the database at send time, not from the staff permission cache.
 - The submitter is never told about their own submission.
 - At most 1000 permission holders are considered per submission. The rest are skipped with a warning in the logs.
-- Only content types with `publicWrite` on and a container collection with [publishing policies](/docs/content-engine/container-policies) qualify, because the queue lists nothing else.
+- Only content types with `publicWrite` qualify. In a container with [publishing policies](/docs/content-engine/container-policies) the policies open submissions; everywhere, a [word filter](/docs/dev/moderation/word-filter) or a [restriction](/docs/dev/moderation/restrictions) can. `{container}` is empty for a record without a container.
 
 ## Custom rules
 
@@ -289,7 +289,7 @@ Core checks a type's [`access`](/docs/dev/notifications/access) before delivery,
 | `"submission"` (`moderationDecision`) | The member is the submission's author, the submission still has that decision and the record exists. An approval also needs the record to be public; a rejection does not. The root must stay public                                 |
 | `"approval"` (`approvalPending`)      | The submission is still pending, the record exists, and the member holds `can_approve` both for the container the queue lists the submission under and for the one the record is filed in now. The record does not have to be public |
 
-A notification that fails the check is deleted from the inbox and its email is skipped. An email already sent cannot be taken back. Content Engine reads are not role-based, so pass `access` to `buildContentNotifications` when your plugin limits content to some members.
+A notification that fails the check is deleted from the inbox and its email is skipped. An email already sent cannot be taken back. Every policy also applies the record's [access rules](/docs/content-engine/access), so a member who loses a role stops seeing the notification. Pass `access` to `buildContentNotifications` only when your plugin limits content in a way of its own.
 
 ## Delivery and retries
 

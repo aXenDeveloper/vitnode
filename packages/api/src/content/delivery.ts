@@ -21,7 +21,7 @@ import {
 } from "./const";
 import { contentOptionConfig, resolveFieldTarget } from "./define-shared";
 import { ContentEngineError } from "./errors";
-import { normalizeContentLocale } from "./locale";
+import { contentLocalesMatch, normalizeContentLocale } from "./locale";
 import { readContentPath, splitContentFieldPath } from "./paths";
 import { contentPublicHref, contentPublicUrl } from "./public-url";
 import { isRichTextDocument } from "./rich-text/document";
@@ -599,7 +599,7 @@ export const contentDeliveryHreflang = ({
   // An `x-default` for a language this record has not published would point
   // crawlers at a 404, so only a published one is emitted.
   const fallback = alternates.find(alternate =>
-    contentDeliveryLocalesMatch(
+    contentLocalesMatch(
       alternate.locale,
       definition.localization.defaultLocale,
     ),
@@ -609,9 +609,6 @@ export const contentDeliveryHreflang = ({
     ? { languages }
     : { languages, xDefault: contentDeliveryAlternateHref(fallback) };
 };
-
-const contentDeliveryLocalesMatch = (a: string, b: string): boolean =>
-  normalizeContentLocale(a) === normalizeContentLocale(b);
 
 /** Resolved `<title>` and meta description text, or `null` per slot. */
 export interface ContentDeliverySeo {

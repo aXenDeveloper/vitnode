@@ -3,6 +3,7 @@ import type { Context } from "hono";
 import type { z } from "zod";
 
 import { and, count, eq, inArray, sql } from "drizzle-orm";
+import { isDeepStrictEqual } from "node:util";
 
 import type { ContentAccessScopeRules } from "../../access/policy";
 import type { ContentId } from "../../ids";
@@ -43,23 +44,23 @@ import { auditDiff } from "../../../lib/audit/diff";
 import { writeAuditLog } from "../../../lib/audit/write";
 import { invalidatePageCacheTags } from "../../../page-cache/store.server";
 import { ContentAccessRulesError } from "../../access/errors";
-import { expireContentAccessFamily } from "../../access/server/invalidate";
+import {
+  expireContentAccessFamily,
+  logContentAccessPageCacheFailure,
+} from "../../access/server/invalidate";
 import { deleteContentAccessRules } from "../../access/server/rules";
 import {
   contentAccessMaintenance,
   parseContentAccessScopeRules,
   storeContentAccessRules,
 } from "../../access/server/write";
-import {
-  contentContainerTag,
-  contentPublicItemTag,
-  contentPublicListTag,
-} from "../../cache";
+import { contentContainerTag } from "../../cache";
 import { ContentEngineError } from "../../errors";
 import { contentLocalesMatch } from "../../locale";
 import { updateContentRows } from "../../server/batch-write";
 import { listContentLanguages } from "../../server/language-resolver";
 import { contentDefinitionOf } from "../../server/model";
+import { expireContentReads } from "../../server/page-cache";
 import {
   bumpContentContainerGeneration,
   rememberContentContainerTree,
@@ -637,9 +638,13 @@ export const createContentContainerService = <
 
   const expire = async (mode: "hard" | "soft"): Promise<void> => {
     await bumpContentContainerGeneration(c, definitionId);
-    await invalidatePageCacheTags([contentContainerTag(definitionId)], {
-      mode,
-    });
+    const pages = await invalidatePageCacheTags(
+      [contentContainerTag(definitionId)],
+      { mode },
+    );
+    if (pages.status === "failed") {
+      await logContentAccessPageCacheFailure(c, definitionId, pages.error);
+    }
     // A move or a delete changes who may read the subtree, so everything the
     // collection's access rules decided goes too.
     if (definition.access.enabled) {
@@ -721,6 +726,8 @@ export const createContentContainerService = <
     const moved: MovedContainerContent[] = [];
 
     for (const entry of referencing) {
+      // One transaction: its connection runs one statement at a time.
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
       const rows = (await tx
         .update(entry.table)
         .set({ [entry.field]: targetId })
@@ -782,6 +789,8 @@ export const createContentContainerService = <
         // Each delete removes its row or finds it already gone, so every
         // round reads fewer rows; one that cannot go throws.
         for (const { id: itemId } of page) {
+          // Each delete is its own transaction, and one that fails stops the rest.
+          // react-doctor-disable-next-line react-doctor/async-await-in-loop
           await deleteContentRecord(c, entry, itemId);
         }
       }
@@ -1041,7 +1050,11 @@ export const createContentContainerService = <
         let targetRow: ContainerRow | undefined;
         if (target !== null) {
           targetRow = rows.find(candidate => candidate.id === target);
-          if (!targetRow || target === id) refuse("invalidTarget");
+          // A container that became a link takes no content.
+          const isLink =
+            definition.redirectField !== undefined &&
+            Boolean(targetRow?.metadata[definition.redirectField]);
+          if (!targetRow || target === id || isLink) refuse("invalidTarget");
 
           moved = await moveContainedContent(tx, id, target);
         }
@@ -1077,26 +1090,17 @@ export const createContentContainerService = <
         };
       });
 
-      await discardContentContainerIcons(
-        c,
-        iconScope,
-        contentContainerIconImages(definition, removed.row.metadata),
-        removed.stillUsed,
-      );
       await expire("hard");
-      if (removed.moved.length > 0) {
-        await invalidatePageCacheTags(
-          removed.moved.flatMap(({ entry, ids }) => {
-            const contentTypeId = contentDefinitionOf(entry.model).id;
-
-            return [
-              contentPublicListTag(contentTypeId),
-              ...ids.map(itemId => contentPublicItemTag(contentTypeId, itemId)),
-            ];
-          }),
-          { mode: "hard" },
-        );
-      }
+      await Promise.all(
+        removed.moved.map(
+          async ({ entry, ids }) =>
+            await expireContentReads(c, contentDefinitionOf(entry.model), {
+              ids,
+              mode: "hard",
+              reason: "moved",
+            }),
+        ),
+      );
       if (removed.targetRow && removed.moved.length > 0) {
         // The moved records carry the old container's name and URL in their
         // search documents.
@@ -1111,6 +1115,13 @@ export const createContentContainerService = <
         containerId: removed.row.id,
         parentId: removed.row.parentId,
       });
+      // Last: a storage failure must not leave stale caches behind.
+      await discardContentContainerIcons(
+        c,
+        iconScope,
+        contentContainerIconImages(definition, removed.row.metadata),
+        removed.stillUsed,
+      );
     },
 
     descendantIds: async id => {
@@ -1130,6 +1141,8 @@ export const createContentContainerService = <
     findBySlug: async slug => {
       const rows = await readAll(c.get("db"));
       const row = rows.find(candidate =>
+        // Each container has only its own slugs, one per language.
+        // react-doctor-disable-next-line react-doctor/js-set-map-lookups
         contentContainerSlugs(candidate).includes(slug),
       );
 
@@ -1240,54 +1253,52 @@ export const createContentContainerService = <
     updatePolicies: async (id, input) => {
       const overrides = parsePolicies(input);
 
-      const { changed, report } = await c.get("db").transaction(async tx => {
-        await lock(tx);
-        const rows = await readAll(tx);
-        const row = rows.find(candidate => candidate.id === id);
-        if (!row) return refuse("notFound");
+      const { changed, parentId, report } = await c
+        .get("db")
+        .transaction(async tx => {
+          await lock(tx);
+          const rows = await readAll(tx);
+          const row = rows.find(candidate => candidate.id === id);
+          if (!row) return refuse("notFound");
 
-        const changed =
-          JSON.stringify(readContentContainerPolicyOverrides(row.policies)) !==
-          JSON.stringify(overrides);
-        if (changed) {
-          await tx
-            .update(core_content_containers)
-            .set({ policies: overrides, updatedAt: new Date() })
-            .where(
-              and(
-                eq(core_content_containers.id, id),
-                eq(core_content_containers.definitionId, definitionId),
+          const changed = !isDeepStrictEqual(
+            readContentContainerPolicyOverrides(row.policies),
+            overrides,
+          );
+          if (changed) {
+            await tx
+              .update(core_content_containers)
+              .set({ policies: overrides, updatedAt: new Date() })
+              .where(
+                and(
+                  eq(core_content_containers.id, id),
+                  eq(core_content_containers.definitionId, definitionId),
+                ),
+              );
+          }
+
+          return {
+            changed,
+            parentId: row.parentId,
+            report: policyReport(
+              rows.map(candidate =>
+                candidate.id === id
+                  ? { ...candidate, policies: overrides }
+                  : candidate,
               ),
-            );
-        }
-
-        return {
-          changed,
-          report: policyReport(
-            rows.map(candidate =>
-              candidate.id === id
-                ? { ...candidate, policies: overrides }
-                : candidate,
+              id,
             ),
-            id,
-          ),
-        };
-      });
+          };
+        });
 
       if (changed) {
         await expire("soft");
-        const record = await c
-          .get("db")
-          .select({ parentId: core_content_containers.parentId })
-          .from(core_content_containers)
-          .where(eq(core_content_containers.id, id))
-          .limit(1);
         await c.get("events").emit(contentContainerUpdatedEvent, {
           definitionId,
           pluginId,
           changedFields: ["policies"],
           containerId: id,
-          parentId: record[0]?.parentId ?? null,
+          parentId,
         });
       }
 
@@ -1323,6 +1334,7 @@ export const createContentContainerService = <
                 });
           const metadata = patch
             ? await normalizeContentContainerIcons(c, iconScope, {
+                db: tx,
                 metadata: normalizeColors(
                   parseMetadata(definition.schemas.metadata, {
                     ...Object.fromEntries(
@@ -1346,8 +1358,10 @@ export const createContentContainerService = <
               values.translations,
               { self: id },
             )) ?? row.translations;
-          const translationsChanged =
-            JSON.stringify(translations) !== JSON.stringify(row.translations);
+          const translationsChanged = !isDeepStrictEqual(
+            translations,
+            row.translations,
+          );
 
           const changed = [
             ...(name === row.name ? [] : ["name"]),
@@ -1401,8 +1415,6 @@ export const createContentContainerService = <
           };
         });
 
-      await discardContentContainerIcons(c, iconScope, discarded, stillUsed);
-
       if (changedFields.length > 0) {
         await expire(slugChanged ? "hard" : "soft");
         await c.get("events").emit(contentContainerUpdatedEvent, {
@@ -1424,6 +1436,8 @@ export const createContentContainerService = <
           containerType: definitionId,
         });
       }
+      // Last: a storage failure must not leave stale caches behind.
+      await discardContentContainerIcons(c, iconScope, discarded, stillUsed);
 
       return record;
     },

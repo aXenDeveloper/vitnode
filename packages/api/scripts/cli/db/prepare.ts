@@ -17,8 +17,9 @@ export interface PreparedDatabase {
 /**
  * The development bootstrap `vitnode dev` runs before anything serves a
  * request - the same three steps as `vitnode db:prepare`: generate a migration
- * for schema changes, apply what is pending, ensure initial data. All under
- * the migration lock, so two apps starting at once cannot race.
+ * for schema changes, apply what is pending, ensure initial data. Applying and
+ * seeding run under the migration lock; generating does not, so a workspace
+ * runs `db:prepare` once and starts its apps with `--no-db-prepare`.
  *
  * Quieter than `db:prepare`: drizzle-kit runs in JSON mode, and only hands
  * the terminal over when it genuinely has to ask whether a change is a
@@ -108,6 +109,9 @@ export const prepareDevelopmentDatabase = async (
     );
 
     return { applied: pending.length, generated };
+  } catch (error) {
+    task.fail();
+    throw error;
   } finally {
     await handle.close();
   }

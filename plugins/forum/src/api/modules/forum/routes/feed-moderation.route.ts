@@ -1,5 +1,5 @@
 import { z } from "@hono/zod-openapi";
-import { CONTENT_PERMISSIONS } from "@vitnode/api/content";
+import { CONTENT_PERMISSIONS, CONTENT_SERIAL_MAX } from "@vitnode/api/content";
 import {
   canModerateContent,
   createContentAccess,
@@ -23,7 +23,9 @@ export const feedModerationRoute = buildRoute({
     description:
       "Topic moderation permissions in a forum and its readable subforums",
     request: {
-      query: z.object({ forumId: z.coerce.number().int().positive() }),
+      query: z.object({
+        forumId: z.coerce.number().int().positive().max(CONTENT_SERIAL_MAX),
+      }),
     },
     responses: {
       200: json(

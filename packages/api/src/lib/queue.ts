@@ -109,16 +109,16 @@ export interface QueueTaskOptions<
  * Dispatch it with `c.get("queue").dispatch(task, payload)`, which
  * type-checks the payload and validates it before inserting.
  *
- * Tasks are processed by the core `process-queue` cron job (every minute, up
- * to 25 per tick, highest `priority` first), so a cron adapter or an external
- * cron trigger must be running.
+ * Tasks are processed by the core `process-queue` cron job (every minute, in
+ * batches of 25 for up to 45 seconds, highest `priority` first), so a cron
+ * adapter or an external cron trigger must be running.
  *
  * @example
  * ```ts
  * // src/api/modules/posts/tasks/reindex-post.task.ts
  * import { z } from "zod";
  *
- * import { buildQueueTask } from "@/builders";
+ * import { buildQueueTask } from "@/api/builders";
  *
  * export const reindexPostTask = buildQueueTask({
  *   name: "reindex-post",

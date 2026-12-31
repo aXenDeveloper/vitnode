@@ -158,7 +158,8 @@ const sameChildValues = (
       );
     }
 
-    return before === after;
+    // A leaf the caller left out is written as `null`.
+    return (before ?? null) === (after ?? null);
   });
 
 export const createContentAdvancedStore = <
@@ -232,15 +233,13 @@ export const createContentAdvancedStore = <
     return resolved;
   };
 
-  const assertTargetsExist = async (
+  const missingTargetsOf = async (
     tx: ContentDatabase,
     field: string,
     ids: readonly ContentId[],
-  ): Promise<void> => {
-    if (ids.length === 0) return;
-
+  ): Promise<ContentId[]> => {
     const target = relationTargetColumn(field);
-    if (!target) return;
+    if (!target || ids.length === 0) return [];
 
     const rows = await tx
       .select({ id: target })
@@ -250,7 +249,16 @@ export const createContentAdvancedStore = <
     const found = new Set(
       rows.map(row => contentIdKey(targetId(field, row.id))),
     );
-    const missing = ids.filter(id => !found.has(contentIdKey(id)));
+
+    return ids.filter(id => !found.has(contentIdKey(id)));
+  };
+
+  const assertTargetsExist = async (
+    tx: ContentDatabase,
+    field: string,
+    ids: readonly ContentId[],
+  ): Promise<void> => {
+    const missing = await missingTargetsOf(tx, field, ids);
     if (missing.length === 0) return;
 
     // Usually `assertContentFileReferences` answers first for a file field;
@@ -325,8 +333,7 @@ export const createContentAdvancedStore = <
       .where(inArray(child.columns.itemId, [...itemIds]))
       .orderBy(asc(child.columns.itemId), asc(child.columns.position));
 
-    for (const row of rows) {
-      const values = row as ChildValues;
+    for (const values of rows) {
       const itemKey = contentIdKey(ownerId(values.itemId));
       const list = result.get(itemKey) ?? [];
       list.push({
@@ -340,10 +347,10 @@ export const createContentAdvancedStore = <
   };
 
   /**
-   * Rewrites one collection's rows to exactly `desired`, in two passes, because
-   * `UNIQUE (itemId, position)` would be violated during a swap. Every
-   * surviving row is first parked at a negative slot, which no settled row
-   * occupies, and a final `UPDATE` maps the whole set back to `0..n-1` at once.
+   * The second of two passes, because `UNIQUE (itemId, position)` would be
+   * violated during a swap: every row is first {@link parked} at a negative
+   * slot, which no settled row occupies, and this maps the whole set back to
+   * `0..n-1` at once.
    */
   const settlePositions = async (
     tx: ContentDatabase,
@@ -537,6 +544,8 @@ export const createContentAdvancedStore = <
           targetStrategy(field),
         );
         const current =
+          // One transaction: its connection runs one statement at a time.
+          // react-doctor-disable-next-line react-doctor/async-await-in-loop
           (await readJunction(field, [itemId], tx)).get(contentIdKey(itemId)) ??
           [];
 
@@ -574,10 +583,12 @@ export const createContentAdvancedStore = <
     return changes;
   };
 
-  const selected = (only?: readonly string[]): string[] =>
-    only === undefined
-      ? collectionNames
-      : collectionNames.filter(field => only.includes(field));
+  const selected = (only?: readonly string[]): string[] => {
+    if (only === undefined) return collectionNames;
+    const wanted = new Set(only);
+
+    return collectionNames.filter(field => wanted.has(field));
+  };
 
   // No-ops, so a content type with no collection gets the same object for free.
   if (!collectionNames.length)
@@ -605,6 +616,8 @@ export const createContentAdvancedStore = <
       apply: async () => {
         for (const change of changes) {
           if (change.kind === "relation") {
+            // One transaction: its connection runs one statement at a time.
+            // react-doctor-disable-next-line react-doctor/async-await-in-loop
             await assertTargetsExist(tx, change.field, change.desired);
             await writeRelation(tx, itemId, change);
           } else {
@@ -678,18 +691,13 @@ export const createContentAdvancedStore = <
         if (!Array.isArray(value)) continue;
 
         if (tables.junctions[field]) {
-          const ids = targetIds(field, value);
-          const target = relationTargetColumn(field);
-          if (!target || ids.length === 0) continue;
-
-          const rows = await tx
-            .select({ id: target })
-            .from(getColumnTable(target))
-            .where(inArray(target, ids));
-          const found = new Set(
-            rows.map(row => contentIdKey(targetId(field, row.id))),
+          // One transaction: its connection runs one statement at a time.
+          // react-doctor-disable-next-line react-doctor/async-await-in-loop
+          const missing = await missingTargetsOf(
+            tx,
+            field,
+            targetIds(field, value),
           );
-          const missing = ids.filter(id => !found.has(contentIdKey(id)));
 
           if (missing.length > 0)
             missingRelations.push({ field, ids: missing });
@@ -706,7 +714,6 @@ export const createContentAdvancedStore = <
         prepared[field] = (value as ChildValues[]).map(row => {
           if (typeof row.id === "number" && known.has(row.id)) return row;
 
-          // Without `id` the entry is recreated with a fresh one.
           return Object.fromEntries(
             Object.entries(row).filter(([key]) => key !== "id"),
           );

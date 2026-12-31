@@ -1,5 +1,5 @@
 import { z } from "@hono/zod-openapi";
-import { eq, inArray, max, sql } from "drizzle-orm";
+import { eq, inArray, max } from "drizzle-orm";
 
 import { buildRoute } from "@/builders";
 import { core_role_promotion_rules } from "@/database/role-automation";
@@ -15,6 +15,7 @@ import { checkPromotionRule } from "@/lib/role-promotions/engine";
 import { errorSchema } from "@/modules/moderation/moderation.schema";
 import { json, jsonBody } from "@/modules/openapi";
 
+import { positionById } from "../../reorder";
 import {
   zodPromotionRuleInput,
   zodRuleIdParams,
@@ -197,17 +198,9 @@ export const reorderPromotionRulesAdminRoute = buildRoute({
   handler: async c => {
     const { ids } = c.req.valid("json");
     await c.get("db").transaction(async tx => {
-      const positions = new Map(
-        ids.map((id, position) => [id, position] as const),
-      );
-      const cases = [...positions].map(
-        ([id, position]) => sql`when ${id} then ${position}::integer`,
-      );
       await tx
         .update(core_role_promotion_rules)
-        .set({
-          position: sql`case ${core_role_promotion_rules.id} ${sql.join(cases, sql` `)} end`,
-        })
+        .set({ position: positionById(core_role_promotion_rules.id, ids) })
         .where(inArray(core_role_promotion_rules.id, ids));
       await writeAuditLog(
         c,
@@ -220,6 +213,8 @@ export const reorderPromotionRulesAdminRoute = buildRoute({
       );
     });
     for (const ruleId of ids) {
+      // Events go out one at a time, in order.
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
       await c.get("events").emit(rolePromotionRuleUpdatedEvent, { ruleId });
     }
 

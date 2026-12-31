@@ -51,7 +51,7 @@ export const logsDebugAdminRoute = buildRoute({
           ),
           pageInfo: zodPaginationPageInfo,
         }),
-        "List of users",
+        "List of logs",
       ),
     },
   },

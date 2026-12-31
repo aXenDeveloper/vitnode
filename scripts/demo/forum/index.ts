@@ -48,7 +48,7 @@ const FORUM_PLUGIN = "@vitnode/forum";
 const FORUMS_ADMIN = api(FORUM_PLUGIN, "/admin/content/forum_forums");
 const TOPICS = api(FORUM_PLUGIN, "/content/topics");
 const COMMENTS = api(FORUM_PLUGIN, "/content/comments");
-/** The forum module's own topic routes: solutions. */
+/** The forum module's own topic routes: solutions, polls and pins. */
 const FORUM_TOPICS = api(FORUM_PLUGIN, "/forum/topics");
 /** A role's plugin settings (AdminCP → Users → Roles → edit role). */
 const roleSettingsPath = (roleId: number) =>
@@ -1131,7 +1131,7 @@ export const forumDemo = defineDemoModule<ForumState>({
     );
   },
 
-  cleanup: async (admin, state, log) => {
+  cleanup: async (admin, state, log, refuse) => {
     // Deepest first: a forum with subforums cannot be deleted. Each delete
     // takes the forum's topics, and their replies, with it.
     const forums = [...state.forums].sort((a, b) => b.depth - a.depth);
@@ -1141,11 +1141,11 @@ export const forumDemo = defineDemoModule<ForumState>({
         method: "DELETE",
       });
       if (!result.ok && result.status !== 404) {
-        log(`forum ${String(id)}: ${answerOf(result)}`);
+        refuse(`forum ${String(id)}: ${answerOf(result)}`);
       }
     }
     log(`forums deleted: ${String(forums.length)}`);
-    if (state.tags) await cleanupDemoTagRole(admin, state.tags, log);
+    if (state.tags) await cleanupDemoTagRole(admin, state.tags, refuse);
 
     if (state.pollGrants) {
       let restored = 0;
@@ -1163,7 +1163,9 @@ export const forumDemo = defineDemoModule<ForumState>({
         if (result.ok || result.status === 404) {
           restored++;
         } else {
-          log(`poll settings of role ${String(roleId)}: ${answerOf(result)}`);
+          refuse(
+            `poll settings of role ${String(roleId)}: ${answerOf(result)}`,
+          );
         }
       }
       log(`poll settings: ${String(restored)} roles back as they were`);
@@ -1175,11 +1177,13 @@ export const forumDemo = defineDemoModule<ForumState>({
         api(CORE_PLUGIN, `/admin/roles/${String(roleId)}`),
         { body: { editorUploadKinds: kinds }, method: "PATCH" },
       );
-      log(
-        result.ok
-          ? `role ${String(roleId)}: editor uploads back to ${kinds.join(", ") || "none"}`
-          : `role ${String(roleId)}: ${answerOf(result)}`,
-      );
+      if (result.ok) {
+        log(
+          `role ${String(roleId)}: editor uploads back to ${kinds.join(", ") || "none"}`,
+        );
+      } else if (result.status !== 404) {
+        refuse(`role ${String(roleId)}: ${answerOf(result)}`);
+      }
     }
   },
 });

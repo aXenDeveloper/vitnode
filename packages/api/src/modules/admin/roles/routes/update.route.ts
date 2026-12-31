@@ -10,7 +10,7 @@ import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { parseEmojiIcon, serializeEmojiIcon } from "@/lib/emoji-icon";
 import { NEW_MEMBER_LINK_POLICIES } from "@/lib/moderation/spam/const";
-import { saveLanguageWords } from "@/lib/save-language-words";
+import { writeLanguageWords } from "@/lib/save-language-words";
 import { invalidateAllStaffPermissions } from "@/lib/staff-permission-cache";
 import { assertIdentityConfirmed } from "@/models/identity-confirmation";
 import { json, jsonBody } from "@/modules/openapi";
@@ -196,6 +196,15 @@ export const updateRoleAdminRoute = buildRoute({
 
     await db.transaction(async tx => {
       await tx.update(core_roles).set(values).where(eq(core_roles.id, roleId));
+      if (body.name !== undefined) {
+        await writeLanguageWords(tx, {
+          pluginCode: "core",
+          tableName: "core_roles",
+          variable: "name",
+          itemId: roleId,
+          values: body.name,
+        });
+      }
 
       const changes = auditDiff({
         after: { ...role, ...values, name: renamed },
@@ -215,18 +224,6 @@ export const updateRoleAdminRoute = buildRoute({
       }
     });
 
-    if (body.name !== undefined) {
-      await saveLanguageWords(c, {
-        pluginCode: "core",
-        tableName: "core_roles",
-        variable: "name",
-        itemId: roleId,
-        values: body.name,
-      });
-    }
-
-    // `root` is part of every permission resolution, so an edit here can change
-    // the answer for every member of this role at once.
     await invalidateAllStaffPermissions(c);
 
     await c.get("events").emit(roleUpdatedEvent, { roleId });

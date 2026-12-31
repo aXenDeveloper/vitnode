@@ -8,7 +8,7 @@ import type { AnyContentContainerDefinition } from "../types";
 import { core_content_containers } from "../../../database/content-containers";
 import { contentContainerI18nKeys } from "../../admin/containers";
 import { CONTENT_CONTAINER_TREE_SUFFIX } from "../const";
-import { contentContainerAncestors, orderContentContainers } from "../tree";
+import { contentContainerAncestorsIn, orderContentContainers } from "../tree";
 
 interface ScopeResource {
   context: string[];
@@ -32,11 +32,12 @@ const resourcesOf = async (
     .where(eq(core_content_containers.definitionId, definition.id));
 
   const parents = new Set(rows.map(row => row.parentId));
+  const byId = new Map(rows.map(row => [row.id, row]));
 
   return orderContentContainers(rows, definition.ordering.mode).flatMap(row => {
-    const context = contentContainerAncestors(rows, row.id)
-      .filter(ancestor => ancestor.id !== row.id)
-      .map(ancestor => ancestor.name);
+    const context = contentContainerAncestorsIn(byId, row.id).map(
+      ancestor => ancestor.name,
+    );
     const own = { context, id: String(row.id), label: row.name };
 
     return parents.has(row.id)

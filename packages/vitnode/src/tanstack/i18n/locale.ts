@@ -146,7 +146,7 @@ export const createLocaleRewrite = (
  */
 export const useLocale = <TLocale extends string = string>(): TLocale =>
   // `useRouterState`'s own generic cannot be proven equal to `TLocale`; the
-  // selector above guarantees it.
+  // selector guarantees it.
   useRouterState({
     select: state => resolveLocale<TLocale>(publicPathnameOf(state.location)),
   }) as TLocale;

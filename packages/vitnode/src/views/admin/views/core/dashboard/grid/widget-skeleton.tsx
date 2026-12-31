@@ -21,6 +21,8 @@ export const WidgetContentSkeleton = ({
       {Array.from({ length: rows * 2 + 1 }, (_, index) => (
         <Skeleton
           className={cn("h-4", LINE_WIDTHS[index % LINE_WIDTHS.length])}
+          // Placeholder lines have no identity or state, only a position.
+          // react-doctor-disable-next-line react-doctor/no-array-index-as-key
           key={index}
         />
       ))}

@@ -122,9 +122,9 @@ describe("setAuthCookie", () => {
     });
 
     it("is opt-in, not derived from anything", () => {
-      // The regression this closes: a domain guessed from `VITNODE_WEB_URL`
-      // is `localhost` in development and the production domain on a preview
-      // deployment - wrong in both places, and silent.
+      // A domain guessed from `VITNODE_WEB_URL` would be `localhost` in
+      // development and the production domain on a preview deployment - wrong
+      // in both places, and silent.
       expect(
         setCookiesFrom({ url: "https://app.example.com/api/x", write })[0],
       ).not.toContain("Domain");
@@ -153,8 +153,8 @@ describe("deleteAuthCookie", () => {
     const [created] = setCookiesFrom({ authorization, write });
     const [deleted] = setCookiesFrom({ authorization, write: remove });
 
-    // The bug this closes: sign-out used to send no `Domain` against a cookie
-    // created with one, which removes nothing and reports nothing.
+    // A sign-out that sends no `Domain` against a cookie created with one
+    // removes nothing and reports nothing.
     expect(domainAndPath(deleted)).toStrictEqual(domainAndPath(created));
     expect(domainAndPath(deleted).domain).toBe(".example.com");
   });

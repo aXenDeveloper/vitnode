@@ -51,7 +51,6 @@ export interface AdminFileRow {
 
 export type AdminFilesPage = AdminTablePage<AdminFileRow>;
 
-/** One page of the list, as arguments to whichever fetcher is carrying it. */
 /** How a page is actually fetched. See {@link adminFilesQueryOptions}. */
 export type AdminFilesPageFetcher = (
   params: AdminFilesParams,

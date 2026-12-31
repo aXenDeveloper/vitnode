@@ -66,7 +66,7 @@ export const useArticleEditor = ({
   itemId,
 }: ArticleEditorProps) => {
   const t = useTranslations("@vitnode/blog.admin.article.editor");
-  const { defaultLocale, files, header } = useContentForm();
+  const { defaultLocale, files } = useContentForm();
   const languages = useLanguages();
   const source = defaultLocale ?? languages[0]?.code ?? "en";
   const locales = languages.map(language => language.code);
@@ -101,8 +101,6 @@ export const useArticleEditor = ({
   const checks = articleChecks({ locales, outdated, source, values });
   const fieldLocale = target ?? source;
   const slugOk = getLangValue(values.friendlyUrl, fieldLocale).trim() !== "";
-  const unready =
-    checks.length - checks.filter(check => check.ok).length + (slugOk ? 0 : 1);
 
   const setLangValue = (
     field: ArticleTextField,
@@ -261,13 +259,14 @@ export const useArticleEditor = ({
   }, [fieldLocale, focusLanguage]);
 
   const missing = checks.find(check => check.id === "translations")?.missing;
+  const outdatedCodes = new Set(outdated);
   const translationLanguages = languages
     .filter(language => language.code !== source)
     .map(language => ({
       code: language.code,
       missing: missing?.[language.code] ?? 0,
       name: language.name,
-      outdated: outdated.includes(language.code),
+      outdated: outdatedCodes.has(language.code),
     }));
 
   const contentField = (
@@ -337,6 +336,7 @@ export const useArticleEditor = ({
             </SheetHeader>
             <div className="overflow-y-auto px-4 pb-6">
               <ArticleAiReview
+                key={fieldLocale}
                 content={articleContent(values, fieldLocale)}
                 locale={fieldLocale}
                 onContentChange={next => {
@@ -358,9 +358,7 @@ export const useArticleEditor = ({
     contentField,
     contentTypeId,
     fieldLocale,
-    itemId,
     freshness,
-    header,
     languageName,
     missingFields,
     openLanguage,
@@ -376,7 +374,6 @@ export const useArticleEditor = ({
     translateField,
     translateFields,
     translationLanguages,
-    unready,
     values,
   };
 };

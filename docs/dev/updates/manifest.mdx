@@ -59,7 +59,7 @@ The values above are illustrative, not a real release or vulnerability.
 
 | Name           | Type           | Required | Description                                                                                 |
 | -------------- | -------------- | -------- | ------------------------------------------------------------------------------------------- |
-| `publishedAt`  | ISO 8601 date  | No       | Shown as _released ..._. Informational only.                                                |
+| `publishedAt`  | ISO 8601 date and time | No | With a time zone, such as `2026-10-15T12:00:00Z`. A date alone fails validation. Shown as _released ..._. Informational only. |
 | `requiresCore` | SemVer range   | No       | The `@vitnode/core` versions this release supports. Missing means compatibility is unknown. |
 | `url`          | `https://` URL | No       | Shown as **Release notes**.                                                                 |
 

@@ -110,7 +110,7 @@ export const ContentUserField = ({
       selected={
         currentId === null
           ? null
-          : // The looked-up person once there is one, and the bare name until
+          : // The looked-up person once there is one, and the bare name until then.
             resolved?.id === currentId
             ? resolved
             : { id: currentId, name: currentLabel }

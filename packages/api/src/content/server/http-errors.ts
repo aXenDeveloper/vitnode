@@ -162,10 +162,8 @@ export const rethrowAsHttpError = (
     });
   }
 
-  // Before the generic `ContentInputError` branch below, which is what this used
-  // to fall through to: that keeps the sentence and drops `code` and `field`,
-  // the two parts a form can act on. A `ContentFileReferenceError` is the same
-  // 400 either way - it just says which field and which rule.
+  // Before the generic `ContentInputError` branch below, which keeps the
+  // sentence but drops `code` and `field`, the two parts a form can act on.
   if (
     error instanceof ContentFileReferenceError ||
     error instanceof ContentTagAssignmentError ||

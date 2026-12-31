@@ -221,7 +221,7 @@ describe("a signed-in socket whose session is being checked", () => {
     expect(app.inline.onOpen).not.toHaveBeenCalled();
   });
 
-  it("is only closed for its own device", async () => {
+  it("stays open when another member's sockets are closed", async () => {
     const app = createSocketApp();
     const checks = holdSessionChecks();
     const client = await connect(app);

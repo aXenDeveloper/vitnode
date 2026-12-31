@@ -45,6 +45,7 @@ export const updateReportReasonAdminRoute = buildRoute({
           .set({ requiresDetails: body.requiresDetails })
           .where(eq(core_moderation_report_reasons.id, id));
       }
+      await saveReasonWords(tx, id, body);
       await writeAuditLog(
         c,
         {
@@ -69,7 +70,6 @@ export const updateReportReasonAdminRoute = buildRoute({
         tx,
       );
     });
-    await saveReasonWords(c, id, body);
     await c.get("events").emit(moderationReportReasonUpdatedEvent, {
       code: row.code,
       reasonId: id,

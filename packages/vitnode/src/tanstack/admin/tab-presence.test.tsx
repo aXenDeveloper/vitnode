@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ADMIN_TAB_HEARTBEAT_FRESH_MS,
   ADMIN_TAB_HEARTBEAT_KEY,
+  ADMIN_TAB_PING_TIMEOUT_MS,
   answerAdminTabPings,
   askOtherAdminTabs,
   isAdminSessionStillInUse,
@@ -13,6 +14,8 @@ import {
 
 beforeEach(() => {
   localStorage.clear();
+  // Only the reply timeout: `BroadcastChannel` still answers in real time.
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 });
 
 afterEach(() => {
@@ -49,7 +52,10 @@ describe("askOtherAdminTabs", () => {
   });
 
   it("gives up when no AdminCP tab answers", async () => {
-    await expect(askOtherAdminTabs(50)).resolves.toBe(false);
+    const asked = askOtherAdminTabs(50);
+    vi.advanceTimersByTime(50);
+
+    await expect(asked).resolves.toBe(false);
   });
 
   it("reports no tab when the browser cannot broadcast", async () => {
@@ -83,7 +89,10 @@ describe("isAdminSessionStillInUse", () => {
       String(Date.now() - ADMIN_TAB_HEARTBEAT_FRESH_MS - 60_000),
     );
 
-    await expect(isAdminSessionStillInUse()).resolves.toBe(false);
+    const inUse = isAdminSessionStillInUse();
+    vi.advanceTimersByTime(ADMIN_TAB_PING_TIMEOUT_MS);
+
+    await expect(inUse).resolves.toBe(false);
   });
 
   it("does not sign anyone out when storage is blocked", async () => {

@@ -136,7 +136,7 @@ describe("pluginRouteBreadcrumb", () => {
     ready();
     await load();
 
-    expect(deferred.resolve()).toBe(deferred.resolve());
+    expect(crumbOf(deferred)).toBe(crumbOf(deferred));
   });
 
   it("resolves to `false` for a module that declares `breadcrumb: false`", async () => {

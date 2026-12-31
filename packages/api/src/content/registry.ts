@@ -316,7 +316,7 @@ export const validateContentTypes = (
   );
 };
 
-const reservedFilterKeys: readonly string[] = RESERVED_FILTER_KEYS;
+const reservedFilterKeys: ReadonlySet<string> = new Set(RESERVED_FILTER_KEYS);
 
 /**
  * A field named `search`, `cursor`, `first`, ... would shadow a pagination
@@ -324,9 +324,7 @@ const reservedFilterKeys: readonly string[] = RESERVED_FILTER_KEYS;
  */
 const assertFilterKeys = (definition: AnyContentTypeDefinition): void => {
   const fields = definition.fields;
-  const clash = Object.keys(fields).find(name =>
-    reservedFilterKeys.includes(name),
-  );
+  const clash = Object.keys(fields).find(name => reservedFilterKeys.has(name));
 
   if (clash !== undefined) {
     throw new ContentEngineError(
@@ -586,7 +584,8 @@ export const orderableColumns = (
  *
  * - A filterable kind, from `CONTENT_FILTERABLE_FIELD_KINDS`.
  * - Not localized: such a field has no column on the row being filtered.
- * - Plus `status`, with publication: it is not a declared field.
+ * - Plus `status`, with publication, and `visibility`, with visibility: neither
+ *   is a declared field.
  *
  * Sorted, so the set is deterministic wherever it is compared or serialised.
  */

@@ -2,8 +2,7 @@
  * Package entry for `@vitnode/api/modules/search/routes/search.route`.
  * Its own exports are served unchanged; the exports the API file migration
  * moved to other modules are re-exported here, deprecated, so existing deep
- * imports keep working. Source:
- * `src/api/modules/search/routes/search.route.ts`.
+ * imports keep working.
  */
 
 /** @deprecated Import from `@vitnode/api/modules/search/lib/query-params`. */

@@ -56,9 +56,12 @@ export const postOutline = (
     if (node.type === "heading") {
       const title = textOf(node).trim();
       const base = slugify(title) || "section";
-      const count = (used.get(base) ?? 0) + 1;
+      let count = (used.get(base) ?? 0) + 1;
+      // The id may be taken: a second "Setup" beside a heading "Setup 2".
+      while (count > 1 && used.has(`${base}-${count}`)) count++;
       used.set(base, count);
       const id = count === 1 ? base : `${base}-${count}`;
+      if (count > 1) used.set(id, 1);
       ids.set(node, id);
 
       const level = tocLevel(node.attrs?.level);

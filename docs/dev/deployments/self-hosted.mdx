@@ -159,19 +159,19 @@ server {
     listen 80;
     server_name example.com;
 
-    # Compress HTML and API responses. Static assets already ship as .br/.gz
-    # from the build, and nginx never re-compresses a compressed response.
+    # Compress HTML, API responses and static assets: the app sends them
+    # uncompressed. nginx never re-compresses a compressed response.
     gzip on;
     gzip_vary on;
     gzip_proxied any;
     gzip_comp_level 5;
     gzip_min_length 1024;
-    gzip_types text/plain text/css text/xml application/json application/javascript application/xml application/manifest+json image/svg+xml;
+    gzip_types text/plain text/css text/xml text/javascript application/json application/javascript application/xml application/manifest+json image/svg+xml;
 
     # Brotli needs the ngx_brotli module. Uncomment if your nginx has it.
     # brotli on;
     # brotli_comp_level 5;
-    # brotli_types text/plain text/css text/xml application/json application/javascript application/xml application/manifest+json image/svg+xml;
+    # brotli_types text/plain text/css text/xml text/javascript application/json application/javascript application/xml application/manifest+json image/svg+xml;
 
     location / {
         proxy_pass http://vitnode;

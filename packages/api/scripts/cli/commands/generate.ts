@@ -591,7 +591,10 @@ export const runGenerateRouteCommand = async (
   const modulePath = withAdmin(segments.slice(0, -1), options.admin);
   const idType = parseIdType(options.idType);
 
+  // Prompts: one question at a time.
+  // react-doctor-disable-next-line react-doctor/async-parallel
   const ctx = await start(context, "Generate a route", options);
+  // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
   const method = await pickMethod(context, name, options.method);
   const path = await pickPath(context, name, options.path);
   const isAdmin = isAdminApiPath(`${modulePath.join("/")}${path}`);

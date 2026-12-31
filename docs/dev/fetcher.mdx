@@ -203,7 +203,7 @@ For records, invalidate the query after a write instead of shortening the stale 
 | Setup | Server-side calls go to |
 | :-- | :-- |
 | The app mounts the API in its own process (`configureInProcessApi` from `@vitnode/api/lib/fetcher/in-process-api.server`, the single-app default) | The API directly, with no HTTP round trip. Cookies, headers and the signed visitor IP stay the same. |
-| `VITNODE_API_URL` is set, or the call passes `origin` | That origin, over the network. |
+| `VITNODE_API_URL` names another origin, or the call passes `origin` | That origin, over the network. |
 | Neither | `VITNODE_WEB_URL`, over the network. Never the incoming request's `Host`, which a visitor controls. |
 
 ## Browser-only code with `fetcherClient`

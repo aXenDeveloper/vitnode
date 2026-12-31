@@ -16,13 +16,23 @@ const DELIVERY_SLUG_SEGMENT = ":slug";
 
 const searchTextKinds: ReadonlySet<string> = new Set(CONTENT_SEARCH_TEXT_KINDS);
 
-const rootIsSearchable = (fields: ContentFieldMap, rootField: string) => {
+const rootIsSearchable = (
+  id: string,
+  fields: ContentFieldMap,
+  rootField: string,
+) => {
   const root = fields[rootField];
   if (root?.kind !== "relation" || root.self) return false;
 
   try {
     return root.target().search.enabled;
-  } catch {
+  } catch (error) {
+    // oxlint-disable-next-line no-console
+    console.warn(
+      `[Content Engine] ${id}: the target of the thread root "${rootField}" could not be read while this content type was being defined, usually because of a circular import. Its records are left out of search. Break the cycle, or declare \`search\` (\`false\` keeps them out).`,
+      error,
+    );
+
     return false;
   }
 };
@@ -30,12 +40,14 @@ const rootIsSearchable = (fields: ContentFieldMap, rootField: string) => {
 export const defaultThreadSearch = ({
   delivery,
   fields,
+  id,
   publicApi,
   publicWrite,
   thread,
 }: {
   delivery: ResolvedContentDeliveryConfig;
   fields: ContentFieldMap;
+  id: string;
   publicApi: ResolvedContentPublicApiConfig;
   publicWrite: ResolvedContentPublicWriteConfig;
   thread: ResolvedContentThreadConfig;
@@ -43,7 +55,7 @@ export const defaultThreadSearch = ({
   if (!thread.enabled || !delivery.enabled || !publicApi.enabled) {
     return undefined;
   }
-  if (!rootIsSearchable(fields, thread.rootField)) return undefined;
+  if (!rootIsSearchable(id, fields, thread.rootField)) return undefined;
 
   const exposed = new Set<string>(publicApi.fields);
   const contentFields = Object.entries(fields)

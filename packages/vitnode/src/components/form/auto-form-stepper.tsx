@@ -39,7 +39,8 @@ export interface AutoFormStep<T extends Schema> {
   value: string;
 }
 
-const ownsField = <T extends Schema>(
+/** Whether one of `items`, or a field nested in it, edits the form value `name`. */
+export const ownsField = <T extends Schema>(
   items: ItemAutoFormProps<T>[],
   name: string,
 ): boolean =>

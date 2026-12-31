@@ -48,18 +48,23 @@ const rangeValue = (range: ActivityRange, today: Date): DateRangeValue => {
 const isRange = (value: null | string): value is ActivityRange =>
   ACTIVITY_RANGES.some(range => range === value);
 
+const presetOf = (params: URLSearchParams): DatePreset | null => {
+  const range = params.get("range");
+  if (isRange(range)) return range;
+
+  return fromDay(params.get("from")) || fromDay(params.get("to"))
+    ? null
+    : "any";
+};
+
 const useActivityDateFilter = () => {
-  const { navigate, searchParams } = useDataTableUrl();
+  const { committedSearchParams, navigate, searchParams } = useDataTableUrl();
   const today = useNow();
   const range = searchParams.get("range");
   const from = fromDay(searchParams.get("from"));
   const to = fromDay(searchParams.get("to"));
 
-  const preset: DatePreset | null = isRange(range)
-    ? range
-    : from || to
-      ? null
-      : "any";
+  const preset = presetOf(searchParams);
   const value: DateRangeValue = isRange(range)
     ? rangeValue(range, today)
     : from || to
@@ -82,6 +87,7 @@ const useActivityDateFilter = () => {
   };
 
   return {
+    hasCommittedCustomRange: presetOf(committedSearchParams) === null,
     isActive: preset !== "any",
     preset,
     setPreset: (key: DatePreset) => {
@@ -150,7 +156,18 @@ export const ActivityDateDrawerSection = () => {
       ? { from: date.value.from, to: date.value.to }
       : undefined,
   );
-  const { today } = date;
+  const { hasCommittedCustomRange, today } = date;
+  const [hadCustomRange, setHadCustomRange] = React.useState(
+    hasCommittedCustomRange,
+  );
+  if (hasCommittedCustomRange !== hadCustomRange) {
+    setHadCustomRange(hasCommittedCustomRange);
+    // "Clear filters" sits outside this section and only changes the URL.
+    if (!hasCommittedCustomRange) {
+      setIsCustom(false);
+      setDraft(undefined);
+    }
+  }
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3">

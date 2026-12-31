@@ -10,7 +10,7 @@ import { resolveUserImagePolicy, zodUserImagePolicy } from "@/lib/user-images";
 import { UserModel } from "@/models/user";
 import { json } from "@/modules/openapi";
 
-import { userNotFoundResponse } from "../lib/target-user";
+import { parseEntityId, userNotFoundResponse } from "../lib/target-user";
 
 export const showUserAdminRoute = buildRoute({
   adminStaffPermission: coreStaffPermissions.admin.users.canView,
@@ -73,8 +73,8 @@ export const showUserAdminRoute = buildRoute({
   },
   handler: async c => {
     const { id } = c.req.valid("param");
-    const userId = Number(id);
-    if (!Number.isInteger(userId)) {
+    const userId = parseEntityId(id);
+    if (userId === null) {
       return c.json({ error: "User not found" }, 404);
     }
 

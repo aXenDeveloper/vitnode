@@ -29,11 +29,11 @@ describe("DatePicker", () => {
     render(<ControlledDatePicker />);
 
     const grid = await openPicker("core.global.calendar.pick_date");
-    const firstDay = grid.querySelector<HTMLButtonElement>(
+    const midMonth = grid.querySelector<HTMLButtonElement>(
       "button[data-day$='-15']",
     );
-    if (!firstDay) throw new Error("No day 15 in the open month");
-    fireEvent.click(firstDay);
+    if (!midMonth) throw new Error("No day 15 in the open month");
+    fireEvent.click(midMonth);
 
     expect(
       screen.queryByRole("button", { name: "core.global.calendar.pick_date" }),

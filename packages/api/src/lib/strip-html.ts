@@ -4,8 +4,9 @@ export const stripHtml = (input: string): string =>
     .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, " ")
     .replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;/gi, " ")
-    .replace(/&amp;/gi, "&")
     .replace(/&lt;/gi, "<")
     .replace(/&gt;/gi, ">")
+    // Last, so an escaped entity such as `&amp;lt;` stays the text `&lt;`.
+    .replace(/&amp;/gi, "&")
     .replace(/\s+/g, " ")
     .trim();

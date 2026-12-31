@@ -59,7 +59,6 @@ export interface PushServiceWorkerScope {
   clients: {
     claim: () => Promise<void>;
     matchAll: (options: {
-      includeUncontrolled: boolean;
       type: "window";
     }) => Promise<readonly WindowClientLike[]>;
     openWindow: (url: string) => Promise<unknown>;
@@ -141,10 +140,8 @@ export function pushServiceWorker(
 
     event.waitUntil(
       (async () => {
-        const windows = await sw.clients.matchAll({
-          includeUncontrolled: true,
-          type: "window",
-        });
+        // Controlled tabs only: `navigate()` rejects for any other.
+        const windows = await sw.clients.matchAll({ type: "window" });
         const open = windows.find(
           client => new URL(client.url).origin === sw.location.origin,
         );

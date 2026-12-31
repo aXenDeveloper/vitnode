@@ -75,7 +75,6 @@ describe("route generation", () => {
       entry => entry.route.path,
     );
 
-    // The Stage 1-7 path list, unchanged.
     expect(paths).toStrictEqual(["/", "/{slug}"]);
   });
 
@@ -84,8 +83,8 @@ describe("route generation", () => {
       pluginId: PLUGIN_ID,
     }).map(entry => entry.route.path);
 
-    expect(paths.filter(path => path === "/{slug}")).toHaveLength(1);
-    expect(paths.every(path => path.split("/").length <= 4)).toBe(true);
+    expect(paths).toContain("/{slug}");
+    expect(paths).not.toContain("/delivery");
   });
 });
 

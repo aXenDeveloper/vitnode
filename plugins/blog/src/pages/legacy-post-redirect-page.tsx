@@ -8,16 +8,18 @@ import { blogPostQueryOptions } from "./post-query";
 
 export const route = defineRoute({
   load: async ({ context, params }) => {
-    const { metadata } = contentDeliveryPage(
-      await context.queryClient.query(
-        blogPostQueryOptions({ locale: context.locale, slug: params.slug }),
-      ),
+    const answer = await context.queryClient.query(
+      blogPostQueryOptions({ locale: context.locale, slug: params.slug }),
     );
+    // The article's own page says that access is required.
+    const canonicalPath = answer.accessRequired
+      ? null
+      : contentDeliveryPage(answer).metadata.canonicalPath;
 
     // oxlint-disable-next-line typescript/only-throw-error
     throw redirect({
       href:
-        metadata.canonicalPath ??
+        canonicalPath ??
         localizeHref(blogPostHref(params.slug), context.locale),
       statusCode: 308,
     });

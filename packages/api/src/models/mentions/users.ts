@@ -16,6 +16,7 @@ import { core_users_deletions } from "@/database/account-deletions";
 import { core_files } from "@/database/files";
 import { core_users } from "@/database/users";
 import { OPEN_ACCOUNT_DELETION_STATUSES } from "@/lib/account-deletion/requests";
+import { escapeLikePattern } from "@/lib/api/like-pattern";
 import { storageUrlOf } from "@/lib/storage-url";
 import { notBlockedByCondition } from "@/lib/user-blocks/server";
 
@@ -41,9 +42,6 @@ export interface MentionedUser {
   nameCode: string;
 }
 
-const escapeLike = (value: string): string =>
-  value.replace(/[\\%_]/g, char => `\\${char}`);
-
 /** Members with an account deletion on the way look deleted already. */
 const notBeingDeleted = notExists(
   sql`(select 1 from ${core_users_deletions} where ${core_users_deletions.userId} = ${core_users.id} and ${inArray(core_users_deletions.status, OPEN_ACCOUNT_DELETION_STATUSES)})`,
@@ -62,7 +60,7 @@ export const searchMentionCandidates = async (
     term,
   }: { excludeUserId?: number; limit: number; term: string },
 ): Promise<MentionCandidate[]> => {
-  const escaped = escapeLike(term.toLowerCase());
+  const escaped = escapeLikePattern(term.toLowerCase());
   const prefix = `${escaped}%`;
   const rank = sql<number>`case
     when lower(${core_users.nameCode}) like ${prefix} then 0

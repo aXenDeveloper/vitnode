@@ -121,7 +121,16 @@ To switch a live content type, write the data migration yourself:
 
 1. Add the new key column and fill it for every row.
 2. Convert every column that references the old key: to-one relation columns in other content types, junction tables (`itemId` and `relatedItemId`), the translations table's `itemId` and repeatable child tables' `itemId`.
-3. Rewrite the keys stored for that content type in the shared tables: `core_content_revisions`, `core_content_schedules`, `core_content_slug_history`, `core_search_index`, `core_content_drafts`, `core_content_field_locks`, `core_content_documents` and `core_ai_translation_sources`.
+3. Rewrite the keys stored for that content type in the shared tables:
+
+   | Column | Tables |
+   | --- | --- |
+   | `itemId` | `core_content_revisions`, `core_content_schedules`, `core_content_slug_history`, `core_content_submissions`, `core_content_activity`, `core_content_tags`, `core_content_follows`, `core_content_views`, `core_content_drafts`, `core_content_field_locks`, `core_content_documents`, `core_search_index`, `core_search_popularity`, `core_ai_translation_sources` |
+   | `recordId` | `core_content_ai_translations`, `core_content_ai_translation_jobs` |
+   | `targetId` | `core_reactions_entries`, `core_reactions_counts`, `core_moderation_reports`, `core_moderation_warnings`, `core_mentions`, `core_audit_logs` |
+   | `subjectId` | `core_notification_events`, `core_notifications` |
+   | `scopeId` | `core_content_access_rules`, when the content type is an [access](/docs/content-engine/access) scope |
+
 4. Swap the primary key and foreign key constraints, then change `idStrategy` and check that generating migrations again produces no further changes.
 
 Old URLs and API clients that stored the previous ids stop working, so plan redirects if ids appear in public URLs.

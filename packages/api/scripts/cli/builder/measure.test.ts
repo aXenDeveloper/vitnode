@@ -81,11 +81,7 @@ describe("measureFiles", () => {
 
   it("computes brotli only for the largest files when asked", async () => {
     const files = [
-      fileOf(
-        "big.js",
-        "a".repeat(20_000) + Math.random().toString(),
-        "client-js",
-      ),
+      fileOf("big.js", "a".repeat(20_000), "client-js"),
       fileOf("small.js", "b".repeat(100), "client-js"),
     ];
     const measured = await measureFiles(files, { brotli: 1 });

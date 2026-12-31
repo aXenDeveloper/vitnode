@@ -68,7 +68,7 @@ admin: {
 | Option             | Default                             | What it does                                                                                                     |
 | ------------------ | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `path`             | The id with dots as slashes         | URL under `/admin/`. Lowercase segments of letters, digits and dashes; cannot start with `core` or end in `create` or `edit`. |
-| `titleField`       | First shared text or textarea field | Names a record in toasts, dialogs and relation pickers. `null` means the type has no title.                      |
+| `titleField`       | First shared text or textarea field, else the first localized one | Names a record in toasts, dialogs and relation pickers. `null` means the type has no title.                      |
 | `colorField`       | none                                | A shared field with a color, shown as a swatch next to the title. The blog's categories use it.                  |
 | `navigation`       | `true`                              | Set it to `false` to keep the screen but drop its sidebar link.                                                  |
 | `permissionModule` | The id without the plugin part      | Staff permission module name, for example `story` for `newsroom.story`.                                          |
@@ -81,6 +81,7 @@ Ticking rows opens a floating bar. There is nothing to configure: each control a
 | -------------- | ---------------------- | ------------------------------------------------------------------------------- |
 | **Status**     | Publish, Unpublish     | `publication` and the `can_publish` permission                                  |
 | **Visibility** | Hide, Unhide           | [`visibility`](/docs/content-engine/content-visibility) and `can_hide`          |
+| **Move**       | -                      | [`move`](/docs/content-engine/move-content) and `can_move`                      |
 | **Delete**     | -                      | `can_delete`                                                                    |
 
 - Each option says how many ticked rows it applies to, such as **2 of 3**, and only those change. An option that fits none is greyed out.
@@ -178,8 +179,6 @@ Forms open in a dialog by default. Set `create.mode` and `edit.mode` independent
 | `"dialog"` | The default                                                                        |
 | `"sheet"`  | A short form, like the blog's categories, that slides in with the list still in view |
 | `"page"`   | A long form, like the blog's articles                                              |
-
-
 
 ```ts title="plugins/blog/src/content/post.ts"
 admin: {

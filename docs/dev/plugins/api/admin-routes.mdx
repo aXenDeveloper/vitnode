@@ -59,7 +59,7 @@ pnpm vitnode g route notes/create --admin --permission notes.can_create --parent
 `--parents` created the `admin` and `admin/notes` modules. The plugin had no `src/staff-permissions.ts`, so the generator created it:
 
 ```ts title="plugins/site-notes/src/staff-permissions.ts"
-import { defineStaffPermissions } from "@vitnode/core/lib/staff-permissions";
+import { defineStaffPermissions } from "@vitnode/api/lib/staff-permissions";
 
 import { manifest } from "@/manifest.gen";
 

@@ -67,6 +67,5 @@ Import from `@vitnode/core/components/ui/<name>`. Shared components live in [com
 
 - `tanstack/admin/dashboard/screen.tsx`: a Badge with `bg-yellow-500` over `variant="destructive"`. It should be `variant="warning"`.
 - `components/ai/ai-field-assist.tsx`: `text-amber-700`. It should be `text-warn`.
-- `TabsList variant="line"` in `tanstack/admin/warnings/screen.tsx` and `plugins/forum/src/pages/topic-feed.tsx`. It should be the default segmented control with `TabsPanels`.
-- `space-y-*` in `views/auth/**` and `views/admin/views/core/staff/edit/**`. It should be `flex flex-col gap-*`.
-- `views/admin/views/core/system/files/actions/file-row-actions.tsx` (the delete action): a hand-made `animate-spin` icon instead of `isLoading`, no tooltip, and a toast with no description.
+- `TabsList variant="line"` in `plugins/forum/src/pages/topic-feed.tsx`. It should be the default segmented control with `TabsPanels`.
+- `components/files/file-action-buttons.tsx`: a hand-made `animate-spin` icon instead of `isLoading` on the download button, and no tooltip on the delete button.
