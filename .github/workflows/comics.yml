@@ -1,7 +1,5 @@
 name: Million-post app generation
 on:
-  pull_request:
-    types: [synchronize]
   workflow_dispatch:
     inputs:
       schema:
@@ -23,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        stack: [short]
+        stack: [next, tan, vit, short]
     steps:
       - uses: actions/checkout@v6
         with:
@@ -56,7 +54,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        stack: [short]
+        stack: [next, tan, vit, short]
     steps:
       - uses: actions/checkout@v6
         with:
@@ -78,3 +76,15 @@ jobs:
           path: greenfield-results/
           retention-days: 30
 
+  report:
+    needs: evaluate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: measured-*
+          path: summaries
+      - run: python3 benchmarks/greenfield/comic_report.py summaries metered

@@ -108,3 +108,45 @@ export default function Items({ rows, controls, error, more }) {
 ```
 
 The view receives an array once loading finishes. `controls()` works on an empty page. `controls(row)` renders permitted related commands and `more` advances the cursor. To translate the controls, call `useTablePage(url, { label, next, error })` from `@vitnode/core/hooks/use-table-page` in your own component. Here `label` maps each command, choice or field name to a string. For a custom UI, use `useRelationPage` and submit with `write`.
+
+## Define fields once
+
+When each table has a single insert command and a text column identifying the actor, pass a `TableDefinition` to `tableBindings`. Save the declaration as `schema.json` next to the generated server entry. Run `tableBindings(definition, "/api/items")` in a development script with the parsed declaration and write the returned files alongside it. Each field supplies a form input, a server validator and a required text column. The plugin explicitly lists public columns and any child projections.
+
+```json title="schema.json"
+{
+  "table": "items",
+  "columns": ["id", "title"],
+  "actor": "owner",
+  "parent": "item_id",
+  "commands": {
+    "Insert": { "fields": { "title": "text" } },
+    "Append": {
+      "table": "notes",
+      "fields": { "body": "text" },
+      "list": { "excerpts": "body" }
+    }
+  }
+}
+```
+
+Here the root command has no `table`. Each child command creates one table with the declared `parent` foreign key and an index. All rows store the actor in `owner`. Keep the policy in a separate server module. In this example, the trusted host maps the account ID and a permission to `user.id` and `user.canCreate`.
+
+```js title="rules.js"
+import { sql } from "drizzle-orm"
+
+export default {
+  actor: user => String(user.id),
+  where: ({ user, table }) => {
+    if (table === "items" || table === "notes") {
+      return sql`owner = ${String(user.id)}`
+    }
+    return sql`false`
+  },
+  allow: { Insert: user => user.canCreate, Append: () => true },
+}
+```
+
+Use the same host and view as above. The server calls `where` separately for the root and each child projection. The parent must also be visible when inserting a child. Every command needs an explicit `allow` rule. For one value per actor and parent, put `"conflict": ["item_id", "owner"]` on a child. This creates a unique index and an upsert. For counts, map each result name to a column and value, for example `"count": { "openCount": ["state", "open"] }` on a child with a `state` field.
+
+Use an explicit schema for numeric fields, several commands on the same table, custom foreign keys or additional indexes. Review migrations before deployment. An updated definition alone never changes a live database.

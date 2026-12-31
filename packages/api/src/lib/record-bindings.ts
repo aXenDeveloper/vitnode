@@ -1,5 +1,5 @@
-import type { TableDefinition } from "./table-definition";
 import type { SchemaOptions } from "./relational-schema";
+import type { TableDefinition } from "./table-definition";
 
 import { relationalSchema } from "./relational-schema";
 import { tableSchema } from "./table-definition";
@@ -86,18 +86,23 @@ export default recordView("${url}", contract, View)
 }
 
 /** A developer-supplied SQL policy and server commands drive individual controls. */
-export function tableBindings(schema: SchemaOptions | TableDefinition, url: string) {
+export function tableBindings(
+  schema: SchemaOptions | TableDefinition,
+  url: string,
+) {
   const defined = "commands" in schema;
 
   return {
     ...recordBindings(defined ? tableSchema(schema) : schema, url),
-    "api.js": defined ? `import { definedRelations } from "@vitnode/api/lib/table-definition"
+    "api.js": defined
+      ? `import { definedRelations } from "@vitnode/api/lib/table-definition"
 import { relations } from "./host.js"
 import rules from "./rules.js"
 import definition from "./schema.json" with { type: "json" }
 
 export default relations(definedRelations(definition,rules))
-` : `import { tableRelations } from "@vitnode/api/lib/table-relations"
+`
+      : `import { tableRelations } from "@vitnode/api/lib/table-relations"
 import { relations } from "./host.js"
 import rules from "./rules.js"
 

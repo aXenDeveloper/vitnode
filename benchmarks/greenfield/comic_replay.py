@@ -113,7 +113,7 @@ def main(stack, folder, mode):
             match = re.search(r"READ_TIMING=(\{[^\n]+?\})",(OUT/"e2e.log").read_text())
             if match:
                 row["http"] = json.loads(match[1])
-    except (ValueError,TypeError) as err:
+    except (ValueError, TypeError, sp.CalledProcessError, sp.TimeoutExpired) as err:
         row["error"] = str(err)[:600]
     print(json.dumps(row),flush=True)
     (OUT/"score.json").write_text(json.dumps(row,indent=2))
