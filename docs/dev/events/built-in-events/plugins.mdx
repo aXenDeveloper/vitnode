@@ -121,6 +121,7 @@ import {
 | `forum.poll.created`    | `{ pollId, topicId, forumId, actorId }`               | A topic was created with a poll, live or waiting for review                        |
 | `forum.poll.updated`    | `{ pollId, topicId, forumId, actorId }`               | The author or a moderator changed the poll, or a moderator applied a waiting change |
 | `forum.poll.removed`    | `{ pollId, topicId, forumId, actorId }`               | The poll was removed before its first ballot                                       |
+| `forum.topic.feedback_changed` | `{ topicId, kind, removed }` | A rating or vote changed. No member, value or retry is sent. |
 | `forum.poll.voted`      | `{ pollId, topicId, forumId }`                        | A ballot was cast or replaced. An identical retry emits nothing                    |
 | `forum.poll.closed`     | `{ pollId, topicId, forumId, actorId }`               | The author or a moderator closed the poll. A deadline passing emits nothing        |
 | `forum.poll.suppressed` | `{ pollId, topicId, forumId, actorId, suppressed }`   | A moderator hid the poll (`suppressed: true`) or showed it again                   |

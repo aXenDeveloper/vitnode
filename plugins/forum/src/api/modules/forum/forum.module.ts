@@ -6,6 +6,7 @@ import {
 } from "@/api/lib/events";
 import { forumPollEventListeners } from "@/api/polls/listeners";
 
+import { saveTopicFeedbackRoute, topicFeedbackRoute } from "./routes/feedback.route";
 import { feedLiveRoute } from "./routes/feed-live.route";
 import { feedModerationRoute } from "./routes/feed-moderation.route";
 import { forumFeedRoute } from "./routes/list-feed.route";
@@ -44,6 +45,8 @@ export const forumModule = buildModule({
     forumTopicsRoute,
     topicPageRoute,
     topicViewerRoute,
+    topicFeedbackRoute,
+    saveTopicFeedbackRoute,
     topicPinRoute,
     updateTopicPinRoute,
     topicStaffRoute,

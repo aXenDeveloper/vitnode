@@ -51,6 +51,7 @@ import { HiddenTopicPoll } from "./poll/hidden-topic-poll";
 import { TopicPollPending } from "./poll/topic-poll-pending";
 import { TopicComments } from "./topic-comments";
 import { loadTopic, topicTarget } from "./topic-data";
+import { TopicFeedback } from "./topic-feedback";
 import { TopicFollowButton } from "./topic-follow-button";
 import { TOPIC_TITLE_ID, TopicHeader, TopicByline } from "./topic-header";
 import { TopicJsonLd } from "./topic-json-ld";
@@ -303,6 +304,9 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
                   tabIndex={-1}
                 >
                   <ReactionBar target={topicTarget(topic.id)} />
+                  {!loaderData.hidden ? (
+                    <TopicFeedback id={topic.id} canComment={canComment && !closed} />
+                  ) : null}
                 </footer>
               </IgnoredContent>
 

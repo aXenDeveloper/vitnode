@@ -256,6 +256,17 @@
       "redirect": "Go to {destination}"
     },
     "topics": {
+      "ratingTitle": "Rate this topic",
+      "voteTitle": "Was this helpful?",
+      "upvote": "Vote up",
+      "downvote": "Vote down",
+      "ratingsCount": "Ratings",
+      "noRatings": "No ratings yet",
+      "retryFeedback": "Reload ratings",
+      "errorFeedback": "Couldn’t save your feedback. Try again.",
+      "removeRating": "Remove rating",
+      "removeVote": "Remove vote",
+      "writeReview": "Add a comment",
       "form": {
         "title": {
           "label": "Title",
