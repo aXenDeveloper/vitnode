@@ -15,9 +15,16 @@ jobs:
           persist-credentials: false
       - name: Confirm tree identity and trial each merge
         run: |
-          git fetch --no-tags --depth=40 origin f42e9c5c4aa6f0e9f5c6fedd492ffd48bd91ea03 1f144c9422e960074ffea87d394e102e29fcd4ff 1fc90f1368c765c5abd94df2f2aa4f3240b6eb0b 065b5ecd827f2659b4257377d4975dc5a89ad623 6b6427003107008c5d136d8cbe7bab1b6a1cdc0a 74cd28908cf40f3a8611baf0b829457f2775a097 02c12cf67f6ae12cdb8c4f2b7b03462dee847b60 ba2dc0966bb49e18284be5cec9f77afec47f8262 f96c872bcd2c01815bdb9d58eb586de34fc167b1 459367fc91a40ea18624620b648a4d8bff37ec47 ed99741b09dda8f4dfc4a1634da684179d3bf1de
+          git fetch --no-tags --depth=60 origin f42e9c5c4aa6f0e9f5c6fedd492ffd48bd91ea03 6918ff68a8b63f412306db419c69045b29532282 1fc90f1368c765c5abd94df2f2aa4f3240b6eb0b 065b5ecd827f2659b4257377d4975dc5a89ad623 6b6427003107008c5d136d8cbe7bab1b6a1cdc0a 74cd28908cf40f3a8611baf0b829457f2775a097 02c12cf67f6ae12cdb8c4f2b7b03462dee847b60 f0c6ec3c587901783b82ec2803d16de54185e8b6 f96c872bcd2c01815bdb9d58eb586de34fc167b1 32b572bf08b4bdc5e53c3d8470d398b2a4931f69 ed99741b09dda8f4dfc4a1634da684179d3bf1de
+          git config user.name "Local merge check"
+          git config user.email "check@example.invalid"
           git diff --exit-code 59279bf217d5586f28e82878fdc580dbc28487cb f42e9c5c4aa6f0e9f5c6fedd492ffd48bd91ea03
-          for head in 1f144c9422e960074ffea87d394e102e29fcd4ff 1fc90f1368c765c5abd94df2f2aa4f3240b6eb0b 065b5ecd827f2659b4257377d4975dc5a89ad623 6b6427003107008c5d136d8cbe7bab1b6a1cdc0a 74cd28908cf40f3a8611baf0b829457f2775a097 02c12cf67f6ae12cdb8c4f2b7b03462dee847b60 ba2dc0966bb49e18284be5cec9f77afec47f8262 f96c872bcd2c01815bdb9d58eb586de34fc167b1 459367fc91a40ea18624620b648a4d8bff37ec47 ed99741b09dda8f4dfc4a1634da684179d3bf1de; do
-            echo "Testing $head"
-            git merge-tree --write-tree HEAD "$head" || true
+          for head in 6918ff68a8b63f412306db419c69045b29532282 1fc90f1368c765c5abd94df2f2aa4f3240b6eb0b 065b5ecd827f2659b4257377d4975dc5a89ad623 6b6427003107008c5d136d8cbe7bab1b6a1cdc0a 74cd28908cf40f3a8611baf0b829457f2775a097 02c12cf67f6ae12cdb8c4f2b7b03462dee847b60 f0c6ec3c587901783b82ec2803d16de54185e8b6 f96c872bcd2c01815bdb9d58eb586de34fc167b1 32b572bf08b4bdc5e53c3d8470d398b2a4931f69 ed99741b09dda8f4dfc4a1634da684179d3bf1de; do
+            test "$(git merge-tree --write-tree HEAD "$head")" = "$(git rev-parse "$head^{tree}")"
           done
+          for head in 6918ff68a8b63f412306db419c69045b29532282 1fc90f1368c765c5abd94df2f2aa4f3240b6eb0b 065b5ecd827f2659b4257377d4975dc5a89ad623 6b6427003107008c5d136d8cbe7bab1b6a1cdc0a 74cd28908cf40f3a8611baf0b829457f2775a097 02c12cf67f6ae12cdb8c4f2b7b03462dee847b60 f0c6ec3c587901783b82ec2803d16de54185e8b6 f96c872bcd2c01815bdb9d58eb586de34fc167b1 32b572bf08b4bdc5e53c3d8470d398b2a4931f69 ed99741b09dda8f4dfc4a1634da684179d3bf1de; do git merge --no-ff --no-edit "$head" >/dev/null; done
+          result=$(git rev-parse HEAD)
+          git checkout --detach 59279bf217d5586f28e82878fdc580dbc28487cb
+          for head in 1f144c9422e960074ffea87d394e102e29fcd4ff 1fc90f1368c765c5abd94df2f2aa4f3240b6eb0b 065b5ecd827f2659b4257377d4975dc5a89ad623 6b6427003107008c5d136d8cbe7bab1b6a1cdc0a 74cd28908cf40f3a8611baf0b829457f2775a097 02c12cf67f6ae12cdb8c4f2b7b03462dee847b60 ba2dc0966bb49e18284be5cec9f77afec47f8262 f96c872bcd2c01815bdb9d58eb586de34fc167b1 459367fc91a40ea18624620b648a4d8bff37ec47 ed99741b09dda8f4dfc4a1634da684179d3bf1de; do git merge --no-ff --no-edit "$head" >/dev/null; done
+          git diff --exit-code "$result" HEAD
+          echo "All ten stages merge cleanly and reproduce the tested tree."
