@@ -763,3 +763,6 @@ export type {
   ContentVisibilityAction,
   ContentVisibilityTransition,
 } from "./visibility";
+
+export {discoverContent} from "./discovery";
+export type {DiscoveryItem,DiscoveryOptions} from "./discovery";
