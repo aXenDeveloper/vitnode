@@ -21,32 +21,63 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Build scripts and plugins
         run: bun run turbo build:scripts build:plugins --concurrency=2
-      - name: Review upgrade command help
-        if: matrix.name == 'upgrade'
+      - name: Verify the inherited JSON resource test on the parent revision
         run: |
-          NO_COLOR=1 node packages/api/cli.mjs upgrade --help > "$RUNNER_TEMP/upgrade.txt"
-          NO_COLOR=1 node packages/api/cli.mjs upgrade plan --help > "$RUNNER_TEMP/plan.txt"
-          cd "$RUNNER_TEMP"
-          npm install --prefix . --ignore-scripts --no-save playwright@1.58.2
-          node --input-type=module <<'JS'
-          import { chromium } from 'playwright'
-          import { readFileSync } from 'node:fs'
-          import { stripVTControlCharacters } from 'node:util'
-          const output=stripVTControlCharacters(readFileSync('upgrade.txt','utf8')).trim()
-          const plan=stripVTControlCharacters(readFileSync('plan.txt','utf8')).trim()
-          if(!output.includes('verify')||!plan.includes('--out'))throw Error('Missing command options')
-          console.log(output)
-          const browser=await chromium.launch({channel:'chrome'})
-          const page=await browser.newPage({viewport:{width:1060,height:600}})
-          await page.setContent('<style>body{background:#121216;color:#e4e6ed;font:17px/1.5 monospace;padding:26px}pre{margin:8px 0 32px; white-space:pre-wrap}b{color:#7edeb4}</style><b>$ vitnode upgrade --help</b><pre id="upgrade"></pre><b>$ vitnode upgrade plan --help</b><pre id="plan"></pre>')
-          await page.evaluate(([o,p])=>{document.querySelector('#upgrade').textContent=o;document.querySelector('#plan').textContent=p},[output,plan])
-          const jpg=await page.screenshot({fullPage:true,type:'jpeg',quality:90})
-          for(const line of jpg.toString('base64').match(/.{1,4096}/g))console.log('IMG1060 '+line)
-          console.log("COMPLETE",1060,jpg.length)
-          await browser.close()
-          JS
-      - name: Confirm lint fixes do not alter the patch
-        run: |
-          bun run lint:fix > "$RUNNER_TEMP/checks.txt" 2>&1 || { tail -65 "$RUNNER_TEMP/checks.txt"; exit 1; }
-          git diff --stat
-          git diff --exit-code -- '*.ts' '*.tsx'
+          cd packages/api
+          cat > src/lib/json-resource.test.ts <<'TEST'
+          import { describe, expect, it, vi } from "vitest";
+          import { z } from "zod";
+          
+          import { jsonResource } from "./json-resource";
+          
+          const setup = (signedIn = true) => {
+            const read = vi.fn<() => Promise<unknown>>().mockResolvedValue([{ id: 1 }]);
+            const write = vi.fn<() => Promise<boolean>>().mockResolvedValue(false);
+            const app = jsonResource({
+              actor: () => (signedIn ? { id: 7 } : null),
+              input: z.strictObject({ text: z.string() }),
+              read,
+              write,
+            });
+            const post = async (body: string, type = "application/json") =>
+              await app.request("/", {
+                body,
+                headers: { "content-type": type },
+                method: "POST",
+              });
+          
+            return { app, post, read, write };
+          };
+          
+          describe("jsonResource", () => {
+            it("denies unauthenticated access before callbacks", async () => {
+              const { app, post, read, write } = setup(false);
+              expect((await app.request("/")).status).toBe(401);
+              expect((await post("{}")).status).toBe(401);
+              expect(read).not.toHaveBeenCalled();
+              expect(write).not.toHaveBeenCalled();
+            });
+          
+            it("isolates the actor from input and rejects invalid payloads", async () => {
+              const { app, post, read, write } = setup();
+              const response = await app.request("/");
+              expect(response.headers.get("cache-control")).toContain("no-store");
+              expect(await response.json()).toEqual([{ id: 1 }]);
+              expect(read).toHaveBeenCalledWith({ id: 7 });
+              expect((await post("{}", "text/plain")).status).toBe(415);
+              expect((await post("{")).status).toBe(400);
+              expect((await post('{"text":"x","id":9}')).status).toBe(400);
+              expect(write).not.toHaveBeenCalled();
+              expect((await post('{"text":"x"}')).status).toBe(409);
+              write.mockResolvedValueOnce(true);
+              expect((await post('{"text":"x"}')).status).toBe(204);
+              expect(write).toHaveBeenCalledWith({ id: 7 }, { text: "x" });
+            });
+          });
+          
+          TEST
+          ./node_modules/.bin/oxlint --type-aware --fix src/lib/json-resource.test.ts
+          ../../node_modules/.bin/oxfmt --write src/lib/json-resource.test.ts
+          git diff -- src/lib/json-resource.test.ts
+          bun run typecheck
+          bunx vitest run src/lib/json-resource.test.ts
