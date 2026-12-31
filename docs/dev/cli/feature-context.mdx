@@ -54,7 +54,7 @@ Add `--json` to print one object. Check `ok` before using `data`. This excerpt s
 
 - `plugins.checked` counts distinct plugin IDs found in the workspace, the current package and installed direct dependencies of the current package and workspace apps. `candidates` lists name matches. Check registration and behavior before relying on one.
 - `capabilities` lists suggestions with an `id`, a usage note (`use`), a guide (`docs`) and applicable `api` and `ui` helpers. Choose only the ones you need.
-- `pluginOwns` describes decisions your plugin must make. Review `example` before running it in a plugin folder. The listing preview covers the AdminCP resource. Public routes and member forms need separate setup.
+- `pluginOwns` describes decisions your plugin must make. Review `example` before running it in a plugin folder. The listing preview uses moderated public submissions. For services, create an [app spec](/docs/dev/cli/app-spec) with the unscoped plugin name and the suggested preset before running the preview.
 
 ## Check the result
 

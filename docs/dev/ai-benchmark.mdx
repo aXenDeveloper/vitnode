@@ -1,0 +1,47 @@
+---
+title: Measure AI app generation
+description: Compare generated backend operations with browser tests and full model request counts on three prepared stacks.
+icon: Gauge
+---
+
+Use the [AI app benchmark](https://github.com/aXenDeveloper/vitnode/actions/workflows/ai-benchmark.yml) to measure how much application logic a model can generate on a prepared starter. Each run compares appointment booking, classified ads, course enrollment, private support and social posts.
+
+## Run the experiment
+
+Open **Actions → AI app benchmark → Run workflow** on a trusted branch. The monthly schedule runs at 04:37 UTC on the first day of the month on the default branch. The only automatic PR runs are for the benchmark's own development branch in the source repository.
+
+Each of five Ubuntu jobs builds a disposable browser and database image, downloads a local [Qwen2.5-Coder 1.5B model](https://ollama.com/library/qwen2.5-coder:1.5b) and tests the three stacks in rotated order. No hosted model credentials are required. The job limit is 30 minutes per task. The workflow retains its inputs and outputs for 14 days. Keep prompts and data public and synthetic.
+
+## What the model receives
+
+The task description and test are shared. The platform line identifies the stack and available helpers. The model generates the persistence and access operations for a working React screen. It can select available [member services](/docs/dev/plugins/api/member-workflows) by name. Starter code, test assertions and reference solutions stay outside the prompt.
+
+Each job makes six independent model requests across two rounds. Report them separately.
+
+- **Generated** uses the original PostgreSQL statement contract with optional native bookings, courses and support bindings. This preserves the first experiment's prompt.
+- **Structured** uses one shared product brief and one capability list per platform. The model chooses a service from all five VitNode workflows or assigns the SQL access rules and mutations offered by the Next.js and TanStack starters. The starter compiler supplies SQL syntax, columns, projections and parameter binding. The same browser test checks the result. This round measures configuration effort with these specific helpers.
+
+The schema constrains JSON decoding in Ollama. The prompt includes the available choices. It does not contain a selected plan. Artifacts include the compiled operations for inspection.
+
+| Stack | Executed in the trial |
+| --- | --- |
+| Next.js | React screens, NextResponse route handlers and postgres.js against a local Supabase-compatible PostgreSQL schema |
+| TanStack | React Router file route components, Hono handlers and Drizzle |
+| VitNode | React screens, Hono, Drizzle and VitNode member services for supported operations |
+
+All stacks use a fixed local session fixture for two members and a staff user. The harness mounts the route handlers and screens directly, substitutes plain controls for design-system inputs, and runs an isolated PostgreSQL server. It omits production authentication, deployment, full SSR startup and hosted Supabase services. The measured task is backend generation on these starters. Making an entire app from an empty directory requires a separate experiment.
+
+## Check the result
+
+1. Open the **report** job summary and confirm that all 15 starter controls passed. Controls use reference implementations from the earlier code-generation experiment. A failing control invalidates the run.
+2. Check the measured browser results. The same Playwright scenarios exercise real forms, persistence, simultaneous booking attempts, and denied writes by another member or an unauthorized account. A generated failure counts towards usage. A short answer that fails the scenario cannot win.
+3. Download each `ai-benchmark-<task>` artifact. The task file contains model revision, test outcome, elapsed times and raw counters. Per-stack files contain the request and response. No prompt from a failed application is silently discarded.
+4. Sum Ollama's `prompt_eval_count` and `eval_count` once per call. Cached prompt tokens are already part of the input count. A missing breakdown is reported as null. Each call requests immediate unloading to avoid reusing another stack's prompt. [Ollama counter reference](https://docs.ollama.com/api/generate).
+
+A 50% reduction requires all scenarios in the same round to pass and twice VitNode's total count to be at most the lower of the other two totals. Never infer a provider invoice or an external coding agent's total usage from these local calls. Record the commit and model digest when comparing runs. Timing includes loading the local model. Browser timing includes creating the isolated database and launching Chromium.
+
+## Related
+
+- [Member workflows](/docs/dev/plugins/api/member-workflows)
+- [VitNode CLI in CI](/docs/dev/cli/ci)
+- [Measure the client bundle](/docs/dev/performance)

@@ -156,13 +156,14 @@ const form = (kind: Workflow["kind"]) => {
   const submit = booking
     ? "slot: new Date(values.slot).toISOString()"
     : "...values";
+  const lesson = course
+    ? ', body: z.string().trim().min(1).max(4000).default("")'
+    : "";
+  const inputs = booking ? fields.slot : fields.title;
+  const textarea = course ? ", " + fields.body : "";
   return `<AutoForm
-        formSchema={z.object({ ${schema}${
-    course ? ', body: z.string().trim().min(1).max(4000).default("")' : ""
-  } })}
-        fields={[${booking ? fields.slot : fields.title}${
-    course ? ", " + fields.body : ""
-  }]}
+        formSchema={z.object({ ${schema}${lesson} })}
+        fields={[${inputs}${textarea}]}
         onSubmit={async (values, form) => {
           if (await submit({ op: "add", ${submit} })) form.reset();
         }}
@@ -212,22 +213,21 @@ export const planWorkflowPage = (
   const from = (to: string) => specifierFor(ctx.project, file, to, true);
   const add = form(kind);
   const create = kind === "support" ? add : `{data.manage && ${add}}`;
+  const textImport =
+    kind === "bookings"
+      ? ""
+      : 'import { AutoFormTextarea } from "@vitnode/core/components/form/fields/textarea";';
+  const dateImport = kind === "bookings" ? "useFormatter, " : "";
   const source = `import { AutoForm } from "@vitnode/core/components/form/auto-form";
 import { AutoFormInput } from "@vitnode/core/components/form/fields/input";
-${
-  kind !== "bookings"
-    ? 'import { AutoFormTextarea } from "@vitnode/core/components/form/fields/textarea";'
-    : ""
-}
+${textImport}
 import { Button } from "@vitnode/core/components/ui/button";
 import { PageTitle } from "@vitnode/core/components/ui/page-title";
 import { definePluginRoute, type PluginRoutePageProps } from "@vitnode/core/routing";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { useState } from "react";
 import { toast } from "sonner";
-import { ${
-    kind === "bookings" ? "useFormatter, " : ""
-  }useTranslations } from "use-intl";
+import { ${dateImport}useTranslations } from "use-intl";
 import { z } from "zod";
 
 import type { workflow } from "${from(`src/database/${name}.ts`)}";

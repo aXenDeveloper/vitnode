@@ -44,6 +44,7 @@ let tasksModule: TasksModule;
 let jiti: ReturnType<typeof createJiti>;
 let listings: AnyContentTypeDefinition;
 let comments: AnyContentTypeDefinition;
+let deskModule: TasksModule;
 
 const write = (path: string, content: string) => {
   mkdirSync(dirname(join(root, path)), { recursive: true });
@@ -276,6 +277,9 @@ beforeAll(async () => {
   ({ tasksModule } = await jiti.import<{ tasksModule: TasksModule }>(
     join(root, "src/api/modules/tasks/tasks.module.ts"),
   ));
+  ({ deskModule } = await jiti.import<{ deskModule: TasksModule }>(
+    join(root, "src/api/modules/desk/desk.module.ts"),
+  ));
 }, 120_000);
 
 afterAll(() => {
@@ -302,6 +306,11 @@ describe("a plugin grown by vitnode generate", () => {
         plugins: [plugin],
       }),
     });
+    // Reportable types add hiding through the moderation registry.
+    expect(plugin.permissionStaff?.moderator?.posts).toContainEqual({
+      dependsOn: ["can_view_hidden"],
+      permission: "can_hide",
+    });
     const paths = app.routes.map(route => route.path);
     for (const resource of ["listings", "reviews", "posts", "posts-comments"]) {
       expect(paths).toContain(`/api/@acme/notes/content/${resource}`);
@@ -319,9 +328,7 @@ describe("a plugin grown by vitnode generate", () => {
     expect(posts.reactions.enabled).toBe(true);
     expect(posts.reports.enabled).toBe(true);
     expect(posts.publicWrite.create.fields).toEqual(["title", "body"]);
-    expect(contentModeratorPermissionEntries(posts)).toContainEqual(
-      expect.objectContaining({ permission: "can_hide" }),
-    );
+    expect(posts.visibility.enabled).toBe(true);
   });
 
   it("scopes review to the same sections for listings and their comments", () => {
@@ -395,6 +402,22 @@ describe("a plugin grown by vitnode generate", () => {
         error: "not_implemented",
         message: expect.stringContaining("is not implemented yet") as string,
       });
+    },
+  );
+
+  it.each(["GET", "POST"])(
+    "rejects guest %s on a membership workflow",
+    async method => {
+      const response = await deskModule.hono.request("/", {
+        body:
+          method === "POST"
+            ? JSON.stringify({ op: "add", title: "Test" })
+            : undefined,
+        headers: { "content-type": "application/json" },
+        method,
+      });
+      expect(response.status).toBe(401);
+      expect(response.headers.get("cache-control")).toContain("no-store");
     },
   );
 });

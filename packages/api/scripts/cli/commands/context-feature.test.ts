@@ -83,7 +83,8 @@ describe("vitnode context --feature", () => {
     expect(JSON.parse(runtime.output())).toMatchObject({
       data: {
         capabilities: ["routes", "permissions"],
-        pluginOwns: expect.stringContaining("private"),
+        example: "vitnode generate --from app.yaml --summary",
+        pluginOwns: expect.stringMatching(/presets: \[support\].*private/),
         plugins: expect.any(Array),
         totalMatches: 7,
       },

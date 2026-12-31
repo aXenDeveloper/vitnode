@@ -203,6 +203,9 @@ export const featureContext = (
   const terms = feature === "custom" ? [] : [...aliases, feature];
 
   let preview = example;
+  const service =
+    feature === "support" || feature === "bookings" || feature === "courses";
+  if (service) preview = "vitnode generate --from app.yaml --summary";
   if (feature === "listings" || feature === "social") {
     const required = ["--ownership", "--pages", "--tests"];
     if (feature === "listings") required.push("--approval", "--search");
@@ -223,7 +226,9 @@ export const featureContext = (
     }),
     example: preview,
     feature,
-    pluginOwns,
+    pluginOwns: service
+      ? `app.yaml needs name and presets: [${feature}]. ${pluginOwns}`
+      : pluginOwns,
     plugins: {
       candidates: plugins.filter(id => {
         const base = normalize(id.split("/").at(-1) ?? "");

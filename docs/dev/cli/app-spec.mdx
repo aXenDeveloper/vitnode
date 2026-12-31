@@ -1,6 +1,6 @@
 ---
 title: App spec
-description: Generate the content models, API and AdminCP screens of a plugin together from YAML or JSON.
+description: Generate database tables, API routes, member pages and AdminCP resources from YAML or JSON.
 icon: FileCode
 ---
 
@@ -75,11 +75,35 @@ entities:
 | `features.search`, `features.sort` | Use `search: true` for the title or a list of field names. Sorting takes a list, such as `sort: [title]`. |
 | `features.comments`, `features.reactions` | Add discussion or reactions. |
 | `features.tests` | Generate resource tests. |
-| `pages` | Choose from `list`, `details`, `create` and `edit`. |
+| `pages` | Choose from `list`, `details`, `create`, `edit` and `mine`, or use `crud` or `feed` on its own. |
 
 With a generator that lists `mine` in `vitnode g resource --help`, include `mine` under `pages` for the signed-in member's own submissions. It requires member writes and ownership.
 
 Use `images: file[]` for an optional staff-managed file list. Member forms cannot write files. A CLI that only supports administrative resources rejects unsupported options before writing.
+
+## Generate listings or a feed
+
+Use Content Engine `entities` for listings and social posts. These resources have custom fields, AdminCP screens and member pages. The `workflows` key below handles bookings, courses and tickets. It does not accept `classifieds` or `feed`.
+
+In a plugin named `community` with the matching Content Engine presets, try:
+
+```yaml
+name: community
+entities:
+  listings:
+    fields:
+      title: text
+      price: number
+      description: richText
+    pages: [crud]
+  posts:
+    fields:
+      title: text
+      body: richText
+    pages: [feed]
+```
+
+Use either preset alone in an entity's `pages` list. Both require ownership and member writes. The feed also requires comments and reactions. To review submissions before publication, set `features: { approval: true }` on that entity.
 
 ## Add member workflows
 
@@ -114,8 +138,6 @@ Use lower-case letters, digits and hyphens for names. Start with a letter. The c
 
 Each generated module registers GET and POST at the same path under `/api`, for example `/api/clinic/visits`. GET returns the management flag and a page of up to 20 items. POST accepts the [member workflow actions](/docs/dev/plugins/api/member-workflows). Both derive permissions from the session. A workflow value is a built-in operation family. Custom handlers stay in plugin code.
 
-With the matching Content Engine generators installed, you can also set `pages: [crud]` or `pages: [feed]` on a content entity. Use either preset alone. Both require ownership and member writes. The feed also requires comments and reactions.
-
 ## Check the result
 
 Run `vitnode build` in the plugin. Run `vitnode db generate` in the app that owns the database, review the migration and apply it with `vitnode db migrate`. Generating the spec never changes your database.
@@ -130,7 +152,16 @@ Open AdminCP and create a sponsor and a listing. For moderated listings, create 
 
 ## Combine member features in one plugin
 
-In a fresh plugin named `town`, start with this `app.yaml`. The plugin has two public content types and three signed-in services.
+In a fresh plugin named `town`, keep only the features you need in `app.yaml`.
+
+```yaml
+name: town
+presets: [bookings, classifieds, courses, support, feed]
+```
+
+This expands to two public content types and three signed-in services. `classifieds` creates moderated listings with title search. `feed` creates posts with comments and reactions. `bookings`, `courses` and `support` create the visits, library and desk modules. Check these access policies before applying the plan. For a private app omit both public content presets.
+
+The long form below produces the same plan. Use it to change names, fields or access rules. You can combine presets with other declarations if they have distinct names. Repeated presets and name collisions stop generation before writing files.
 
 ```yaml
 name: town

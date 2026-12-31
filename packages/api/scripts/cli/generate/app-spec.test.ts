@@ -113,3 +113,39 @@ describe("app workflows", () => {
     expect(() => parseAppSpec("name: notes\n" + value)).toThrow();
   });
 });
+
+describe("built-in app presets", () => {
+  it("uses the same plan as explicit declarations", () => {
+    const compact = parseAppSpec(
+      "name: notes\npresets: [bookings, classifieds, courses, support, feed]",
+    );
+    expect(compact).toEqual(
+      parseAppSpec(`name: notes
+entities:
+  listings:
+    fields: { title: text, price: number, body: richText }
+    features: { ownership: true, approval: true, search: true }
+    pages: [crud]
+  posts:
+    fields: { title: text, body: richText }
+    pages: [feed]
+workflows:
+  visits: bookings
+  library: courses
+  desk: support
+`),
+    );
+  });
+
+  it.each([
+    "presets: []",
+    "presets: feed",
+    "presets: [custom]",
+    "presets: [feed, feed]",
+    "presets: [feed]\nentities: { posts: { fields: { title: text } } }",
+    "presets: [bookings]\nworkflows: { visits: courses }",
+    "presets: [support]\nentities: { desk: { fields: { title: text } } }",
+  ])("rejects a malformed or conflicting shortcut %s", value => {
+    expect(() => parseAppSpec("name: notes\n" + value)).toThrow();
+  });
+});

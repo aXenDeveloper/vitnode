@@ -207,6 +207,7 @@ export function parseAppSpec(source: string) {
     "name",
     "entities",
     "workflows",
+    "presets",
     "version",
   ]);
   if (root.version !== undefined && root.version !== 1) {
@@ -226,6 +227,45 @@ export function parseAppSpec(source: string) {
     root.workflows === undefined
       ? []
       : Object.entries(mapping(root.workflows, "workflows"));
+  const presets = list(root.presets, "presets", [
+    "bookings",
+    "classifieds",
+    "courses",
+    "support",
+    "feed",
+  ]);
+  // Expand before checking for collisions. Explicit declarations never override
+  // a preset's permissions, nor does a preset replace an existing declaration.
+  for (const kind of presets?.split(",") ?? []) {
+    switch (kind) {
+      case "classifieds":
+        entries.push([
+          "listings",
+          {
+            fields: { title: "text", price: "number", body: "richText" },
+            features: { ownership: true, approval: true, search: true },
+            pages: ["crud"],
+          },
+        ]);
+        break;
+      case "feed":
+        entries.push([
+          "posts",
+          { fields: { title: "text", body: "richText" }, pages: ["feed"] },
+        ]);
+        break;
+      case "bookings":
+        operations.push(["visits", kind]);
+        break;
+      case "courses":
+        operations.push(["library", kind]);
+        break;
+      case "support":
+        operations.push(["desk", kind]);
+        break;
+    }
+  }
+
   if (!entries.length && !operations.length)
     throw new UserError("Declare at least one entity or workflow.");
 

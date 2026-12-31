@@ -757,20 +757,7 @@ describe("combined plugin plan", () => {
   it("previews and writes both page presets and three workflows", async () => {
     write(
       "mix.yaml",
-      `name: notes
-entities:
-  listings:
-    fields: { title: text, price: number, body: richText }
-    features: { ownership: true, approval: true, search: true }
-    pages: [crud]
-  posts:
-    fields: { title: text, body: richText }
-    pages: [feed]
-workflows:
-  visits: bookings
-  library: courses
-  desk: support
-`,
+      "name: notes\npresets: [bookings, classifieds, courses, support, feed]",
     );
     const before = snapshot();
     const dry = await generate("--from", "mix.yaml", "--summary");
