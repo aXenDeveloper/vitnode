@@ -8,10 +8,15 @@ jobs:
   preview:
     runs-on: ubuntu-latest
     timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [{"stage":2,"sha":"1fc90f1368c765c5abd94df2f2aa4f3240b6eb0b"},{"stage":6,"sha":"4179385e4b609653eb9867cbebbe10a5fe223532"},{"stage":7,"sha":"d7f6c9f27234122a1d1201b8731340948b89d91d"}]
+    name: Stage ${{ matrix.stage }}
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: f96c872bcd2c01815bdb9d58eb586de34fc167b1
+          ref: ${{ matrix.sha }}
           persist-credentials: false
           fetch-depth: 2
       - uses: ./.github/actions/setup
@@ -19,3 +24,2341 @@ jobs:
         run: |
           git diff --name-only --diff-filter=AM HEAD^ HEAD -- '*.ts' '*.tsx' '*.json' '*.mdx' | xargs -r bunx oxfmt --write
           git diff --no-color -U1 | base64 -w 4000 | sed 's/^/format:/'
+      - name: Review pending layout changes
+        if: matrix.stage == 6
+        run: |
+          cat > plugins/blog/src/pages/post-page.tsx <<'SOURCE'
+          import type { QueryClient } from "@tanstack/react-query";
+          import type { PluginRoutePageProps } from "@vitnode/core/routing";
+          
+          import { ArrowLeftIcon, ShareNetworkIcon } from "@phosphor-icons/react/ssr";
+          import { useRouter } from "@tanstack/react-router";
+          import { SharePopover } from "@vitnode/core/components/share-popover";
+          import { Button, buttonVariants } from "@vitnode/core/components/ui/button";
+          import {
+            TooltipGroup,
+            TooltipGroupTrigger,
+          } from "@vitnode/core/components/ui/tooltip";
+          import { contentTarget } from "@vitnode/core/content";
+          import { LOADER_DATA_QUERY_META } from "@vitnode/core/lib/query-client";
+          import {
+            autoTranslateItem,
+            AutoTranslateNote,
+            AutoTranslateScope,
+            loadAutoTranslateSnapshot,
+            useAutoTranslation,
+          } from "@vitnode/core/tanstack/auto-translate";
+          import { contentCommentRecords } from "@vitnode/core/tanstack/comments";
+          import {
+            ContentAccessRequired,
+            ContentSlot,
+            hasContentSlot,
+            contentDeliveryPage,
+            contentDeliveryPageHead,
+            useContentView,
+          } from "@vitnode/core/tanstack/content";
+          import { fetcher } from "@vitnode/core/tanstack/fetcher";
+          import { ContentFollowButton } from "@vitnode/core/tanstack/follow";
+          import { HrefLink } from "@vitnode/core/tanstack/link";
+          import { ReportButton } from "@vitnode/core/tanstack/moderation";
+          import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
+          import { ReactionBar } from "@vitnode/core/tanstack/reactions";
+          import {
+            loadPageWidgets,
+            PageWidgets,
+            PageWidgetsZone,
+            usePageWidgetsZoneActive,
+          } from "@vitnode/core/tanstack/widgets";
+          import React from "react";
+          import { useFormatter, useLocale, useTranslations } from "use-intl";
+          
+          import { blogPostRef } from "@/content/refs";
+          import {
+            BLOG_ARTICLE_ZONE_IDS,
+            blogArticlePage,
+          } from "@/editable-pages/blog-article";
+          import { manifest } from "@/manifest.gen";
+          
+          import type { BlogCategories } from "./blog-queries";
+          
+          import { BLOG_HREF } from "./blog-list";
+          import { blogPostHref } from "./blog-post-href";
+          import { blogCategoriesQueryOptions } from "./blog-queries";
+          import { BlogArticle } from "./post-article";
+          import { postCategories } from "./post-categories";
+          import { PostComments } from "./post-comments";
+          import {
+            postCommentAutoTranslateItem,
+            postCommentsQueryOptions,
+          } from "./post-comments-data";
+          import { blogPostQueryOptions } from "./post-query";
+          
+          const loadBlogPost = async (
+            queryClient: QueryClient,
+            request: { locale: string; slug: string },
+          ) => {
+            const [answer, categories] = await Promise.all([
+              queryClient.query(blogPostQueryOptions(request)),
+              queryClient
+                .query({
+                  ...blogCategoriesQueryOptions(request.locale),
+                  meta: LOADER_DATA_QUERY_META,
+                })
+                .catch((): BlogCategories => ({ items: [], total: 0 })),
+              // Never throws: without a layout the page renders without its zones.
+              loadPageWidgets(queryClient, blogArticlePage),
+            ]);
+          
+            if (answer.accessRequired) return { accessRequired: true as const };
+          
+            const page = contentDeliveryPage(answer);
+            const comments = page.metadata.hidden
+              ? null
+              : await queryClient
+                  .infiniteQuery(postCommentsQueryOptions(page.item.id))
+                  .catch(() => null);
+            const translations = page.metadata.hidden
+              ? null
+              : await loadAutoTranslateSnapshot(queryClient, {
+                  items: () => [
+                    autoTranslateItem(
+                      blogPostRef.id,
+                      page.item.id,
+                      { content: page.item.content },
+                      { recordLocale: page.item.locale },
+                    ),
+                    ...contentCommentRecords(comments?.pages).map(
+                      postCommentAutoTranslateItem,
+                    ),
+                  ],
+                  locale: request.locale,
+                });
+            // Keep the full resolution in the query cache. Only the computed head and
+            // the article controls' metadata need to cross the SSR boundary.
+            const { hidden, itemId, locale, requestedLocale } = page.metadata;
+            return {
+              accessRequired: false as const,
+              head: contentDeliveryPageHead(page.metadata, { title: page.item.title }),
+              item: page.item,
+              metadata: { hidden, itemId, locale, requestedLocale },
+              ...postCategories(page.item.categoryId, categories.items),
+              translations,
+            };
+          };
+          
+          type BlogPostPageData = Awaited<ReturnType<typeof loadBlogPost>>;
+          
+          type BlogPostArticleData = Extract<BlogPostPageData, { accessRequired: false }>;
+          
+          export const route = defineRoute({
+            load: async ({ context, params }) =>
+              await loadBlogPost(context.queryClient, {
+                locale: context.locale,
+                slug: params.slug,
+              }),
+          
+            head: ({ loaderData, t }) =>
+              loaderData?.accessRequired
+                ? {
+                    robots: "noindex, nofollow",
+                    title: t("@vitnode/blog.post.access_required"),
+                  }
+                : (loaderData?.head ?? {}),
+          });
+          
+          const BlogPostAccessRequired = () => {
+            const t = useTranslations("@vitnode/blog.post");
+          
+            return (
+              <div className="container mx-auto flex max-w-3xl px-4 py-8 md:py-12">
+                <ContentAccessRequired>
+                  <HrefLink
+                    className={buttonVariants({ variant: "outline" })}
+                    href={BLOG_HREF}
+                  >
+                    <ArrowLeftIcon aria-hidden="true" />
+                    {t("back")}
+                  </HrefLink>
+                </ContentAccessRequired>
+              </div>
+            );
+          };
+          
+          const BlogPostPage = ({ loaderData }: PluginRoutePageProps<BlogPostPageData>) =>
+            loaderData.accessRequired ? (
+              <BlogPostAccessRequired />
+            ) : (
+              <AutoTranslateScope initial={loaderData.translations}>
+                <PageWidgets page={blogArticlePage}>
+                  {/* A fresh view for each article: an unsent comment stays with its own. */}
+                  <BlogPostArticle key={loaderData.item.id} loaderData={loaderData} />
+                </PageWidgets>
+              </AutoTranslateScope>
+            );
+          
+          /** Follow the article: hear about new comments on it, in any of its languages. */
+          const BlogPostFollowButton = ({ postId }: { postId: number }) => (
+            <ContentFollowButton
+              contentTypeId={blogPostRef.id}
+              followers={async ({ cursor }) =>
+                await fetcher({
+                  plugin: manifest.id,
+                  module: "content/blog",
+                  method: "get",
+                  path: "/{id}/followers",
+                  args: { params: { id: postId }, query: { cursor } },
+                })
+              }
+              id={postId}
+              read={async () =>
+                await fetcher({
+                  plugin: manifest.id,
+                  module: "content/blog",
+                  method: "get",
+                  path: "/{id}/follow",
+                  args: { params: { id: postId } },
+                })
+              }
+              save={async body =>
+                await fetcher({
+                  plugin: manifest.id,
+                  module: "content/blog",
+                  method: "put",
+                  path: "/{id}/follow",
+                  args: { params: { id: postId }, body },
+                })
+              }
+              unfollow={async () =>
+                await fetcher({
+                  plugin: manifest.id,
+                  module: "content/blog",
+                  method: "delete",
+                  path: "/{id}/follow",
+                  args: { params: { id: postId } },
+                })
+              }
+            />
+          );
+          
+          const BlogPostArticle = ({
+            loaderData: { canComment, categories, item, metadata },
+          }: {
+            loaderData: BlogPostArticleData;
+          }) => {
+            const t = useTranslations("@vitnode/blog.post");
+            const readerLocale = useLocale();
+            const { elementRef, ...translation } = useAutoTranslation({
+              contentTypeId: blogPostRef.id,
+              fields: { content: item.content },
+              id: item.id,
+              recordLocale: item.locale,
+            });
+            const format = useFormatter();
+            const router = useRouter();
+          
+            React.useEffect(() => {
+              void router.preloadRoute({ to: BLOG_HREF } as Parameters<
+                typeof router.preloadRoute
+              >[0]);
+            }, [router]);
+          
+            const articleAuthorIds = React.useMemo(
+              () => item.authorId.map(author => author.id),
+              [item.authorId],
+            );
+          
+            // A column beside the article only once a widget is in it: one layout
+            // serves every article, and most never need the room.
+            const sidebarTop = usePageWidgetsZoneActive(BLOG_ARTICLE_ZONE_IDS.sidebarTop);
+            const sidebarBottom = usePageWidgetsZoneActive(
+              BLOG_ARTICLE_ZONE_IDS.sidebarBottom,
+            );
+          
+            // Counts the view and ranks the article in search, in one request.
+            const viewCount = useContentView({
+              contentTypeId: blogPostRef.id,
+              id: metadata.hidden ? null : metadata.itemId,
+            });
+          
+            const slot = (name: React.ComponentProps<typeof ContentSlot>["slot"]) =>
+              !metadata.hidden &&
+              metadata.itemId !== null &&
+              hasContentSlot(blogPostRef.id, name) ? (
+                <ContentSlot
+                  contentTypeId={blogPostRef.id}
+                  itemId={item.id}
+                  slot={name}
+                  title={item.title}
+                />
+              ) : null;
+            const sidebar = slot("sidebar");
+          
+            return (
+              <BlogArticle
+                beforeContent={slot("beforeContent")}
+                categories={categories}
+                contentHeader={slot("contentHeader")}
+                contentLocale={translation.isTranslated ? readerLocale : null}
+                elementRef={elementRef}
+                footer={
+                  !metadata.hidden && metadata.itemId !== null ? (
+                    <>
+                      {slot("contentActions")}
+                      <ReactionBar
+                        target={contentTarget(manifest.id, blogPostRef, metadata.itemId)}
+                      />
+                      <div className="ms-auto flex flex-wrap items-center justify-end gap-1">
+                        {typeof metadata.itemId === "number" ? (
+                          <BlogPostFollowButton postId={metadata.itemId} />
+                        ) : null}
+                        <TooltipGroup>
+                          <SharePopover
+                            title={item.title}
+                            url={blogPostHref(item.friendlyUrl)}
+                          >
+                            <TooltipGroupTrigger
+                              content={t("share")}
+                              render={
+                                <Button
+                                  aria-label={t("share")}
+                                  className="text-muted-foreground"
+                                  size="icon-sm"
+                                  variant="ghost"
+                                />
+                              }
+                            >
+                              <ShareNetworkIcon aria-hidden="true" weight="duotone" />
+                            </TooltipGroupTrigger>
+                          </SharePopover>
+                        </TooltipGroup>
+                        <ReportButton
+                          className="text-muted-foreground"
+                          locale={metadata.locale}
+                          preview={{
+                            imageUrl: item.coverImage?.url ?? null,
+                            meta: item.publishedAt
+                              ? format.dateTime(new Date(item.publishedAt), {
+                                  dateStyle: "medium",
+                                })
+                              : null,
+                            title: item.title,
+                          }}
+                          requestedLocale={metadata.requestedLocale}
+                          target={contentTarget(
+                            manifest.id,
+                            blogPostRef,
+                            metadata.itemId,
+                          )}
+                          typeLabel={t("report_type")}
+                        />
+                      </div>
+                    </>
+                  ) : null
+                }
+                hidden={metadata.hidden}
+                item={{ ...item, content: translation.values.content }}
+                locale={metadata.locale}
+                note={<AutoTranslateNote translation={translation} />}
+                sidebarBottom={
+                  sidebarBottom ? (
+                    <PageWidgetsZone
+                      className="flex flex-col gap-4"
+                      id={BLOG_ARTICLE_ZONE_IDS.sidebarBottom}
+                    />
+                  ) : undefined
+                }
+                sidebarTop={
+                  sidebarTop || sidebar ? (
+                    <>
+                      {sidebar}
+                      <PageWidgetsZone
+                        className="flex flex-col gap-4"
+                        id={BLOG_ARTICLE_ZONE_IDS.sidebarTop}
+                      />
+                    </>
+                  ) : undefined
+                }
+                top={<PageWidgetsZone id={BLOG_ARTICLE_ZONE_IDS.header} />}
+                viewCount={metadata.hidden ? undefined : (viewCount ?? null)}
+              >
+                <div className="flex flex-col gap-5">
+                  {slot("afterContent")}
+                  <PageWidgetsZone id={BLOG_ARTICLE_ZONE_IDS.afterArticle} />
+                  {canComment ? slot("composer") : null}
+                  {metadata.itemId !== null ? (
+                    <PostComments
+                      articleAuthorIds={articleAuthorIds}
+                      articleHref={blogPostHref(item.friendlyUrl)}
+                      articleId={item.id}
+                      articleTitle={item.title}
+                      canComment={canComment}
+                    />
+                  ) : null}
+                  {slot("contentFooter")}
+                  <PageWidgetsZone id={BLOG_ARTICLE_ZONE_IDS.footer} />
+                </div>
+              </BlogArticle>
+            );
+          };
+          
+          export default BlogPostPage;
+          SOURCE
+          cat > plugins/blog/src/pages/post-article.tsx <<'SOURCE'
+          import type { RichTextNodeRenderer } from "@vitnode/core/components/rich-text";
+          
+          import {
+            ArrowLeftIcon,
+            CaretDownIcon,
+            EyeSlashIcon,
+            TextAlignLeftIcon,
+          } from "@phosphor-icons/react/ssr";
+          import { Avatar } from "@vitnode/core/components/avatar";
+          import { DateFormat } from "@vitnode/core/components/date-format";
+          import { HiddenIcon } from "@vitnode/core/components/hidden-icon";
+          import { RichTextContent } from "@vitnode/core/components/rich-text";
+          import { TableOfContents } from "@vitnode/core/components/table-of-contents";
+          import {
+            Alert,
+            AlertDescription,
+            AlertTitle,
+          } from "@vitnode/core/components/ui/alert";
+          import {
+            Card,
+            CardContent,
+            CardHeader,
+            CardIcon,
+            CardTitle,
+            CardFooter,
+          } from "@vitnode/core/components/ui/card";
+          import {
+            Collapsible,
+            CollapsibleContent,
+            CollapsibleTrigger,
+          } from "@vitnode/core/components/ui/collapsible";
+          import {
+            LightboxGroup,
+            LightboxImage,
+          } from "@vitnode/core/components/ui/lightbox";
+          import { TooltipWithContent } from "@vitnode/core/components/ui/tooltip";
+          import { UserFormat } from "@vitnode/core/components/user-format";
+          import { UserPreview } from "@vitnode/core/components/user-preview";
+          import { richTextNodeElement } from "@vitnode/core/content/rich-text";
+          import { resolveImageAlt } from "@vitnode/core/lib/files/resolve-alt";
+          import { ContentViewCount } from "@vitnode/core/tanstack/content";
+          import { getIntlRuntime } from "@vitnode/core/tanstack/i18n";
+          import { HrefLink } from "@vitnode/core/tanstack/link";
+          import {
+            sharedItemPart,
+            sharedPagePart,
+          } from "@vitnode/core/tanstack/view-transitions";
+          import { cn } from "cn";
+          import React from "react";
+          import { useFormatter, useTranslations } from "use-intl";
+          
+          import type { PostCategory } from "./post-categories";
+          import type { PostOutline } from "./post-outline";
+          import type { BlogPostDetail } from "./post-query";
+          
+          import { BlogCategorySwatch } from "./blog-category-swatch";
+          import { BLOG_HREF, blogCategoryHref } from "./blog-list";
+          import { postOutline, postReadingMinutes } from "./post-outline";
+          
+          const EDITED_AFTER_MS = 60 * 60 * 1000;
+          
+          /** The article fills the page beside a sidebar as wide as the forum's. */
+          const SIDEBAR_COLUMNS = "lg:grid-cols-[minmax(0,1fr)_20rem]";
+          
+          export type BlogArticleItem = Pick<
+            BlogPostDetail,
+            | "authorId"
+            | "categoryId"
+            | "content"
+            | "coverImage"
+            | "coverImageAlt"
+            | "id"
+            | "publishedAt"
+            | "title"
+            | "updatedAt"
+          >;
+          
+          const headingRenderer =
+            (outline: PostOutline): RichTextNodeRenderer =>
+            ({ children, node }) => {
+              const element = richTextNodeElement(node);
+          
+              return React.createElement(
+                element?.tag ?? "h2",
+                {
+                  className: "scroll-mt-28 outline-none",
+                  id: outline.headingId(node),
+                  style: element?.style,
+                  tabIndex: -1,
+                },
+                children,
+              );
+            };
+          
+          const PostCategories = ({ categories }: { categories: PostCategory[] }) => {
+            const t = useTranslations("@vitnode/blog.post");
+            if (categories.length === 0) return null;
+          
+            return (
+              <ul
+                aria-label={t("categories")}
+                className="flex flex-wrap gap-1.5 pointer-coarse:gap-y-4"
+                data-page-transition="back"
+              >
+                {categories.map(category => (
+                  <li className="max-w-full" key={category.id}>
+                    <HrefLink
+                      className="bg-muted text-foreground hover:bg-accent focus-visible:ring-ring/50 relative inline-flex h-6 max-w-full items-center gap-1.5 rounded-full px-2 text-xs font-medium transition-colors outline-none focus-visible:ring-3 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2"
+                      href={blogCategoryHref(category.slug)}
+                      preload="intent"
+                    >
+                      <BlogCategorySwatch
+                        category={category}
+                        className="size-2 rounded-full"
+                        {...sharedItemPart(blogCategoryHref(category.slug), "avatar")}
+                      />
+                      <span
+                        className="truncate"
+                        {...sharedItemPart(blogCategoryHref(category.slug), "title")}
+                      >
+                        {category.name}
+                      </span>
+                    </HrefLink>
+                  </li>
+                ))}
+              </ul>
+            );
+          };
+          
+          const PostAuthors = ({ authors }: { authors: BlogArticleItem["authorId"] }) => {
+            const t = useTranslations("@vitnode/blog.post");
+            const format = useFormatter();
+            if (authors.length === 0) return null;
+          
+            return (
+              <div className="flex items-center gap-2.5" data-page-transition="forward">
+                <span className="isolate flex shrink-0" {...sharedPagePart("avatar")}>
+                  {authors.map((author, index) => (
+                    <UserPreview
+                      className={cn("relative rounded-full", index > 0 && "-ms-2")}
+                      decorative
+                      key={author.id}
+                      nameCode={author.nameCode}
+                      style={{ zIndex: authors.length - index }}
+                    >
+                      <Avatar
+                        alt=""
+                        className="ring-card ring-2"
+                        size={28}
+                        user={author}
+                      />
+                    </UserPreview>
+                  ))}
+                </span>
+                <p className="text-start text-balance">
+                  <span className="sr-only">{t("by")} </span>
+                  {format.list(
+                    authors.map(author => (
+                      <UserFormat
+                        className="text-foreground align-bottom"
+                        format
+                        key={author.id}
+                        link
+                        title={author.name}
+                        user={author}
+                      />
+                    )),
+                    { type: "conjunction" },
+                  )}
+                </p>
+              </div>
+            );
+          };
+          
+          const PostDates = ({
+            item,
+            viewCount,
+          }: {
+            item: BlogArticleItem;
+            viewCount?: null | number;
+          }) => {
+            const t = useTranslations("@vitnode/blog.post");
+            const format = useFormatter();
+            const minutes = React.useMemo(
+              () => postReadingMinutes(item.content),
+              [item.content],
+            );
+            const published = item.publishedAt ? new Date(item.publishedAt) : null;
+            const updated = new Date(item.updatedAt);
+            const isEdited =
+              published !== null &&
+              updated.getTime() - published.getTime() > EDITED_AFTER_MS;
+          
+            return (
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 tabular-nums">
+                {published ? (
+                  <>
+                    <span>
+                      <span className="sr-only">{t("published")} </span>
+                      <TooltipWithContent
+                        text={format.dateTime(published, {
+                          dateStyle: "full",
+                          timeStyle: "short",
+                        })}
+                      >
+                        <time dateTime={published.toISOString()}>
+                          {format.dateTime(published, { dateStyle: "long" })}
+                        </time>
+                      </TooltipWithContent>
+                    </span>
+                    <span aria-hidden="true">·</span>
+                  </>
+                ) : null}
+                {isEdited ? (
+                  <>
+                    <span>
+                      {t("edited")} <DateFormat date={updated} />
+                    </span>
+                    <span aria-hidden="true">·</span>
+                  </>
+                ) : null}
+                <span>{t("reading_time", { minutes })}</span>
+                {viewCount === undefined ? null : (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    {/* Holds its room until the count is in, so the byline stays put. */}
+                    <ContentViewCount
+                      className={viewCount === null ? "invisible" : undefined}
+                      value={viewCount ?? 0}
+                    />
+                  </>
+                )}
+              </p>
+            );
+          };
+          
+          /** "On this page" as a collapsible card above the body, where {@link PostSidebar} is hidden. */
+          const PostTocCollapsible = ({
+            className,
+            headings,
+          }: {
+            className?: string;
+            headings: PostOutline["headings"];
+          }) => {
+            const t = useTranslations("@vitnode/blog.post");
+            if (headings.length === 0) return null;
+          
+            return (
+              <Collapsible
+                className={cn(
+                  "bg-card text-card-foreground ring-border/50 rounded-xl p-1 ring-1",
+                  className,
+                )}
+              >
+                <CollapsibleTrigger className="group flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-3 text-sm font-medium">
+                  <span className="flex items-center gap-2">
+                    <TextAlignLeftIcon
+                      aria-hidden="true"
+                      className="text-muted-foreground size-4 shrink-0"
+                    />
+                    {t("on_this_page")}
+                  </span>
+                  <CaretDownIcon
+                    aria-hidden="true"
+                    className="text-muted-foreground ease-fluid size-4 shrink-0 transition-transform duration-(--motion-collapse) group-data-panel-open:rotate-180 motion-reduce:transition-none"
+                  />
+                </CollapsibleTrigger>
+                <CollapsibleContent className="ease-fluid h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-(--motion-collapse) data-ending-style:h-0 data-ending-style:opacity-0 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-[opacity]">
+                  <nav
+                    aria-label={t("on_this_page")}
+                    className="bg-popover text-popover-foreground rounded-lg p-3"
+                  >
+                    <TableOfContents headings={headings} />
+                  </nav>
+                </CollapsibleContent>
+              </Collapsible>
+            );
+          };
+          
+          const PostCover = ({
+            hasSidebar,
+            item,
+            locale,
+          }: {
+            hasSidebar: boolean;
+            item: BlogArticleItem;
+            locale: null | string;
+          }) => {
+            if (!item.coverImage) return null;
+            const { defaultLocale } = getIntlRuntime();
+          
+            return (
+              <div className="overflow-hidden rounded-lg" {...sharedPagePart("cover")}>
+                <LightboxImage
+                  alt={
+                    resolveImageAlt({
+                      alts: item.coverImage.alts,
+                      fallbackLocales: [defaultLocale],
+                      locale: locale ?? defaultLocale,
+                      occurrence: { alt: item.coverImageAlt },
+                    }).alt
+                  }
+                  className="w-full rounded-lg"
+                  height={item.coverImage.height}
+                  imageClassName="bg-muted aspect-video w-full rounded-lg object-cover outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
+                  priority
+                  sizes={
+                    hasSidebar
+                      ? "(min-width: 96rem) 73rem, (min-width: 80rem) 57rem, (min-width: 64rem) 41rem, calc(100vw - 2rem)"
+                      : "(min-width: 96rem) 94rem, (min-width: 80rem) 78rem, calc(100vw - 2rem)"
+                  }
+                  src={item.coverImage.url}
+                  width={item.coverImage.width}
+                />
+              </div>
+            );
+          };
+          
+          /** The article outline stays beside the article on wide screens. */
+          const PostSidebar = ({
+            bottom,
+            headings,
+            top,
+          }: {
+            bottom?: React.ReactNode;
+            headings: PostOutline["headings"];
+            top?: React.ReactNode;
+          }) => {
+            const t = useTranslations("@vitnode/blog.post");
+            const hasToc = headings.length > 0;
+            const hasWidgets = top != null || bottom != null;
+            if (!hasToc && !hasWidgets) return null;
+          
+            return (
+              <aside className="hidden min-w-0 flex-col gap-4 lg:col-start-2 lg:row-start-1 lg:flex">
+                {/* The top widgets scroll away; the list and the widgets under it
+                  stick together, so nothing slides beneath the list. */}
+                {top}
+                <div className="sticky top-24 flex flex-col gap-4">
+                  {hasToc ? (
+                    <Card size="sm" render={<nav aria-label={t("on_this_page")} />}>
+                      <CardHeader>
+                        <CardIcon>
+                          <TextAlignLeftIcon aria-hidden="true" />
+                        </CardIcon>
+                        <CardTitle>{t("on_this_page")}</CardTitle>
+                      </CardHeader>
+                      <CardContent className="max-h-[55dvh] overflow-y-auto overscroll-contain">
+                        <TableOfContents headings={headings} />
+                      </CardContent>
+                    </Card>
+                  ) : null}
+                  {bottom}
+                </div>
+              </aside>
+            );
+          };
+          
+          export const BlogArticle = ({
+            beforeContent,
+            categories,
+            contentHeader,
+            children,
+            contentLocale,
+            footer,
+            hidden,
+            item,
+            elementRef,
+            locale,
+            meta,
+            note,
+            sidebarBottom,
+            sidebarTop,
+            top,
+            viewCount,
+          }: {
+            beforeContent?: React.ReactNode;
+            categories: PostCategory[];
+            contentHeader?: React.ReactNode;
+            children?: React.ReactNode;
+            contentLocale?: null | string;
+            /** Attached to the `<article>`, e.g. `useAutoTranslation`'s `elementRef`. */
+            elementRef?: (element: Element | null) => void;
+            footer?: React.ReactNode;
+            hidden: boolean;
+            item: BlogArticleItem;
+            locale: null | string;
+            meta?: React.ReactNode;
+            /** Rendered right under the body, e.g. an `AutoTranslateNote`. */
+            note?: React.ReactNode;
+            /**
+             * Below "On this page" in the sidebar, e.g. a widget zone; sticks together
+             * with the list. See `sidebarTop`.
+             */
+            sidebarBottom?: React.ReactNode;
+            /**
+             * Above "On this page" in a column beside the article on wide screens, e.g.
+             * a widget zone; hidden below `lg`. Without it, `sidebarBottom` and any
+             * headings, the article takes the full width.
+             */
+            sidebarTop?: React.ReactNode;
+            /** Rendered above the header, across the full width, e.g. a widget zone. */
+            top?: React.ReactNode;
+            /**
+             * Shown after the reading time; `null` keeps its room while it loads. Omit
+             * for a preview or a hidden article.
+             */
+            viewCount?: null | number;
+          }) => {
+            const t = useTranslations("@vitnode/blog.post");
+            const outline = React.useMemo(
+              () => postOutline(item.content),
+              [item.content],
+            );
+            const nodes = React.useMemo(
+              () => ({ heading: headingRenderer(outline) }),
+              [outline],
+            );
+            const hasSidebar =
+              outline.headings.length > 0 || sidebarTop != null || sidebarBottom != null;
+          
+            const header = (
+              <header className="flex min-w-0 flex-col items-start gap-3">
+                <HrefLink
+                  className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 group/back inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-medium underline-offset-4 transition-colors outline-none hover:underline focus-visible:ring-3"
+                  data-page-transition="back"
+                  href={BLOG_HREF}
+                >
+                  <ArrowLeftIcon
+                    aria-hidden="true"
+                    className="size-4 transition-transform duration-150 ease-out motion-safe:group-hover/back:-translate-x-0.5 motion-reduce:transition-none rtl:rotate-180"
+                  />
+                  {t("back")}
+                </HrefLink>
+          
+                <PostCategories categories={categories} />
+          
+                <h1
+                  className="text-foreground max-w-full text-2xl leading-tight font-semibold tracking-tight text-balance wrap-anywhere sm:text-4xl"
+                  {...sharedPagePart("title")}
+                >
+                  {hidden ? (
+                    <HiddenIcon
+                      className="me-3 size-7 align-middle md:size-9"
+                      label={t("hidden.label")}
+                    />
+                  ) : null}
+                  {item.title}
+                </h1>
+                {contentHeader}
+              </header>
+            );
+          
+            return (
+              <article
+                className="container mx-auto flex flex-col gap-4 px-4 py-3 md:py-5"
+                lang={locale ?? undefined}
+                ref={elementRef}
+              >
+                {top}
+                <div
+                  className={cn(
+                    "grid min-w-0 grid-cols-1 gap-5",
+                    hasSidebar && SIDEBAR_COLUMNS,
+                  )}
+                >
+                  <div className="flex min-w-0 flex-col gap-4">
+                    {header}
+                    {hidden ? (
+                      <Alert
+                        icon={<EyeSlashIcon aria-hidden weight="duotone" />}
+                        variant="warning"
+                      >
+                        <AlertTitle>{t("hidden.title")}</AlertTitle>
+                        <AlertDescription>{t("hidden.desc")}</AlertDescription>
+                      </Alert>
+                    ) : null}
+          
+                    <PostTocCollapsible
+                      className="lg:hidden"
+                      headings={outline.headings}
+                    />
+          
+                    <Card>
+                      <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2.5 text-sm leading-relaxed">
+                        <PostAuthors authors={item.authorId} />
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                          <PostDates item={item} viewCount={viewCount} />
+                          {meta}
+                        </div>
+                      </div>
+                      <CardContent className="flex flex-col gap-5 p-0 text-base">
+                        {beforeContent}
+                        {/* The cover and the article's images open as one gallery. */}
+                        <LightboxGroup>
+                          <PostCover
+                            hasSidebar={hasSidebar}
+                            item={item}
+                            locale={locale}
+                          />
+                          <div
+                            className={cn(
+                              "px-4 pb-5 sm:px-7 sm:pb-7",
+                              !item.coverImage && "pt-5",
+                            )}
+                            lang={contentLocale ?? undefined}
+                          >
+                            <RichTextContent
+                              className="text-foreground leading-relaxed text-pretty"
+                              content={item.content}
+                              nodes={nodes}
+                            />
+                          </div>
+                        </LightboxGroup>
+                        {note}
+                      </CardContent>
+                      {footer ? (
+                        <CardFooter className="justify-between gap-3">
+                          {footer}
+                        </CardFooter>
+                      ) : null}
+                    </Card>
+                  </div>
+          
+                  <PostSidebar
+                    bottom={sidebarBottom}
+                    headings={outline.headings}
+                    top={sidebarTop}
+                  />
+          
+                  {children ? (
+                    <div className="min-w-0 lg:col-start-1 lg:row-start-2">
+                      {children}
+                    </div>
+                  ) : null}
+                </div>
+              </article>
+            );
+          };
+          SOURCE
+          cat > plugins/blog/src/pages/blog-card.tsx <<'SOURCE'
+          import type { ReactNode } from "react";
+          
+          import { ImageIcon } from "@phosphor-icons/react/ssr";
+          import { Avatar } from "@vitnode/core/components/avatar";
+          import { HiddenIcon } from "@vitnode/core/components/hidden-icon";
+          import {
+            Card,
+            CardContent,
+            CardFooter,
+          } from "@vitnode/core/components/ui/card";
+          import { UserFormat } from "@vitnode/core/components/user-format";
+          import { resolveImageAlt } from "@vitnode/core/lib/files/resolve-alt";
+          import { ContentSlot, ContentViewCount } from "@vitnode/core/tanstack/content";
+          import { getIntlRuntime } from "@vitnode/core/tanstack/i18n";
+          import { HrefLink } from "@vitnode/core/tanstack/link";
+          import { sharedItemPart } from "@vitnode/core/tanstack/view-transitions";
+          import { cn } from "cn";
+          import { useFormatter, useLocale, useTranslations } from "use-intl";
+          
+          import type { BlogIndexCategory, BlogPostCardData } from "./blog-queries";
+          
+          import {
+            BlogCategorySwatch,
+            categoryBorder,
+            categoryStyle,
+          } from "./blog-category-swatch";
+          import { blogPostHref } from "./blog-post-href";
+          
+          export { BlogCategorySwatch, categoryBorder, categoryStyle };
+          
+          type Categories = ReadonlyMap<number, BlogIndexCategory>;
+          
+          const tag =
+            "inline-flex h-6 max-w-full items-center gap-1.5 rounded-full px-2 text-xs font-medium";
+          
+          const BlogCategoryTags = ({
+            categories,
+            max,
+            onImage = false,
+            post,
+          }: {
+            categories: Categories;
+            max: number;
+            onImage?: boolean;
+            post: BlogPostCardData;
+          }) => {
+            const t = useTranslations("@vitnode/blog.list");
+            const labels = post.categoryId.flatMap(id => {
+              const category = categories.get(id);
+          
+              return category ? [category] : [];
+            });
+            if (labels.length === 0) return null;
+          
+            const hidden = labels.length - max;
+          
+            return (
+              <ul aria-label={t("categories")} className="flex min-w-0 flex-wrap gap-1.5">
+                {labels.slice(0, max).map(category => (
+                  <li className="max-w-full" key={category.id}>
+                    <span
+                      className={cn(
+                        tag,
+                        onImage
+                          ? "bg-black/65 text-white backdrop-blur-sm"
+                          : "bg-muted text-foreground",
+                      )}
+                    >
+                      <BlogCategorySwatch
+                        category={category}
+                        className={cn("size-2 rounded-full", onImage && "ring-white/25")}
+                      />
+                      <span className="truncate">{category.name}</span>
+                    </span>
+                  </li>
+                ))}
+                {hidden > 0 ? (
+                  <li
+                    className={cn(
+                      tag,
+                      "tabular-nums",
+                      onImage
+                        ? "bg-black/65 text-white backdrop-blur-sm"
+                        : "bg-muted text-muted-foreground",
+                    )}
+                  >
+                    <span aria-hidden="true">+{hidden}</span>
+                    <span className="sr-only">
+                      {t("more_categories", { count: hidden })}
+                    </span>
+                  </li>
+                ) : null}
+              </ul>
+            );
+          };
+          
+          const sharedCover = (post: BlogPostCardData) =>
+            post.coverImage
+              ? sharedItemPart(blogPostHref(post.friendlyUrl), "cover")
+              : undefined;
+          
+          type BlogPostAuthor = BlogPostCardData["authorId"][number];
+          
+          const BlogPostAuthors = ({
+            authors,
+          }: {
+            authors: BlogPostAuthor[];
+          }): ReactNode => {
+            const t = useTranslations("@vitnode/blog.list");
+            const [first, second] = authors;
+            const authorName = (author: BlogPostAuthor) => (
+              <UserFormat className="max-w-full align-bottom" format user={author} />
+            );
+          
+            if (authors.length === 2) {
+              return (
+                <>
+                  <span className="hidden @md/byline:inline">
+                    {t.rich("authors_two", {
+                      first: () => authorName(first),
+                      second: () => authorName(second),
+                    })}
+                  </span>
+                  <span className="@md/byline:hidden">
+                    {t.rich("authors_many", { count: 1, first: () => authorName(first) })}
+                  </span>
+                </>
+              );
+            }
+          
+            if (authors.length > 2) {
+              return t.rich("authors_many", {
+                count: authors.length - 1,
+                first: () => authorName(first),
+              });
+            }
+          
+            return authorName(first);
+          };
+          
+          const BlogPostByline = ({
+            className,
+            post,
+            ringClassName,
+            viewCount,
+          }: {
+            className?: string;
+            post: BlogPostCardData;
+            ringClassName: string;
+            viewCount?: number;
+          }) => {
+            const t = useTranslations("@vitnode/blog.list");
+            const format = useFormatter();
+            const { authorId: authors } = post;
+            const compact = authors.length > 1;
+            const published = post.publishedAt ? new Date(post.publishedAt) : null;
+          
+            return (
+              <div
+                className={cn(
+                  "text-muted-foreground @container/byline flex min-w-0 flex-1 items-center gap-1.5 text-sm leading-relaxed",
+                  className,
+                )}
+              >
+                {authors.length > 0 ? (
+                  <>
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span
+                        className="isolate flex shrink-0"
+                        {...sharedItemPart(blogPostHref(post.friendlyUrl), "avatar")}
+                      >
+                        {authors.map((author, index) => (
+                          <Avatar
+                            alt=""
+                            className={cn(
+                              "relative ring-2",
+                              ringClassName,
+                              index > 0 && "-ms-2",
+                            )}
+                            key={author.id}
+                            size={24}
+                            style={{ zIndex: authors.length - index }}
+                            user={author}
+                          />
+                        ))}
+                      </span>
+                      <span className="truncate">
+                        <span className="sr-only">{t("by")} </span>
+                        <BlogPostAuthors authors={authors} />
+                      </span>
+                    </span>
+                    {published ? (
+                      <span
+                        aria-hidden="true"
+                        className={compact ? "@max-sm/byline:hidden" : undefined}
+                      >
+                        ·
+                      </span>
+                    ) : null}
+                  </>
+                ) : null}
+                {published ? (
+                  <span
+                    className={cn(
+                      "shrink-0 tabular-nums",
+                      compact && "@max-sm/byline:sr-only",
+                    )}
+                  >
+                    <span className="sr-only">{t("published")} </span>
+                    <time dateTime={published.toISOString()}>
+                      {format.dateTime(published, { dateStyle: "medium" })}
+                    </time>
+                  </span>
+                ) : null}
+                {viewCount === undefined ? null : (
+                  <ContentViewCount
+                    className="ms-auto shrink-0 tabular-nums"
+                    value={viewCount}
+                  />
+                )}
+              </div>
+            );
+          };
+          
+          const BlogPostCover = ({
+            className,
+            isPriority = false,
+            post,
+            sizes,
+          }: {
+            className?: string;
+            isPriority?: boolean;
+            post: BlogPostCardData;
+            sizes: string;
+          }) => (
+            <div className={cn("bg-muted isolate overflow-hidden", className)}>
+              {post.coverImage ? (
+                <img
+                  alt={
+                    resolveImageAlt({
+                      alts: post.coverImage.alts,
+                      fallbackLocales: [getIntlRuntime().defaultLocale],
+                      locale: post.locale,
+                      occurrence: { alt: post.coverImageAlt },
+                    }).alt
+                  }
+                  className="size-full object-cover outline-1 -outline-offset-1 outline-black/10 transition-transform duration-300 ease-out motion-safe:group-hover:scale-[1.03] motion-reduce:transition-none dark:outline-white/10"
+                  decoding="async"
+                  fetchPriority={isPriority ? "high" : undefined}
+                  height={post.coverImage.height}
+                  loading={isPriority ? "eager" : "lazy"}
+                  sizes={sizes}
+                  src={post.coverImage.url}
+                  width={post.coverImage.width}
+                />
+              ) : (
+                <div
+                  aria-hidden="true"
+                  className="text-muted-foreground/50 flex size-full items-center justify-center select-none"
+                >
+                  <ImageIcon aria-hidden className="size-8" weight="duotone" />
+                </div>
+              )}
+            </div>
+          );
+          
+          const PostHiddenIcon = ({
+            className,
+            post,
+          }: {
+            className?: string;
+            post: BlogPostCardData;
+          }) => {
+            const t = useTranslations("@vitnode/blog.list");
+          
+            return post.hidden ? (
+              <HiddenIcon
+                className={cn("relative z-10 me-1.5 align-middle", className)}
+                label={t("hidden")}
+              />
+            ) : null;
+          };
+          
+          const usePostLang = (post: BlogPostCardData) => {
+            const locale = useLocale();
+          
+            return post.locale === locale ? undefined : post.locale;
+          };
+          
+          const PostTitleLink = ({
+            className,
+            post,
+          }: {
+            className?: string;
+            post: BlogPostCardData;
+          }) => (
+            <HrefLink
+              className={cn(
+                "underline-offset-4 group-hover:underline after:absolute after:inset-0 after:z-1 after:content-[''] focus-visible:outline-none",
+                className,
+              )}
+              href={blogPostHref(post.friendlyUrl)}
+              preload="viewport"
+            >
+              {post.title}
+            </HrefLink>
+          );
+          
+          const cardFocus =
+            "has-[a:focus-visible]:ring-ring has-[a:focus-visible]:ring-offset-background has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-offset-2";
+          
+          export const BlogPostTile = ({
+            categories,
+            className,
+            isLead = false,
+            post,
+            viewCount,
+          }: {
+            categories: Categories;
+            className?: string;
+            isLead?: boolean;
+            post: BlogPostCardData;
+            /** Loaded after hydration; the byline shows it once known. */
+            viewCount?: number;
+          }) => {
+            const lang = usePostLang(post);
+          
+            return (
+              <Card
+                render={<article lang={lang} />}
+                className={cn(
+                  "group hover:ring-foreground/20 relative isolate",
+                  cardFocus,
+                  className,
+                )}
+              >
+                <div
+                  className={cn(
+                    "grid min-w-0 flex-1 grid-cols-1 grid-rows-[minmax(min-content,1fr)] rounded-lg bg-black text-white",
+                    isLead ? "min-h-72 sm:min-h-96" : "min-h-44 sm:min-h-48",
+                  )}
+                >
+                  <div
+                    className="relative col-start-1 row-start-1 min-h-0 overflow-hidden rounded-lg"
+                    {...sharedCover(post)}
+                  >
+                    <BlogPostCover
+                      // White text sits on it, so a missing cover needs a dark ground.
+                      className={cn(
+                        "absolute inset-0",
+                        !post.coverImage && "bg-neutral-500",
+                      )}
+                      isPriority={isLead}
+                      post={post}
+                      sizes={
+                        isLead
+                          ? "(min-width: 96rem) 63rem, (min-width: 64rem) 52rem, 100vw"
+                          : "(min-width: 96rem) 31rem, (min-width: 64rem) 26rem, (min-width: 40rem) 33vw, 100vw"
+                      }
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-linear-to-t from-black/90 via-black/25 to-black/5"
+                    />
+                  </div>
+          
+                  <div
+                    className={cn(
+                      "z-1 col-start-1 row-start-1 flex min-w-0 flex-col justify-between gap-6",
+                      isLead ? "p-5 sm:p-7" : "p-4",
+                    )}
+                  >
+                    <BlogCategoryTags
+                      categories={categories}
+                      max={isLead ? 3 : 2}
+                      onImage
+                      post={post}
+                    />
+                    <h3
+                      className={cn(
+                        "w-fit max-w-full font-semibold tracking-tight text-balance text-white",
+                        isLead
+                          ? "line-clamp-3 text-2xl md:text-4xl"
+                          : "line-clamp-3 text-lg leading-snug",
+                      )}
+                      {...sharedItemPart(blogPostHref(post.friendlyUrl), "title")}
+                    >
+                      <PostHiddenIcon
+                        className={isLead ? "size-5 md:size-8" : "size-4"}
+                        post={post}
+                      />
+                      <PostTitleLink className="decoration-white/40" post={post} />
+                    </h3>
+                  </div>
+                </div>
+                <CardFooter className="px-2.5 pb-1.5">
+                  <BlogPostByline
+                    post={post}
+                    ringClassName="ring-card"
+                    viewCount={viewCount}
+                  />
+                </CardFooter>
+              </Card>
+            );
+          };
+          
+          /**
+           * One article in the `/blog` list: its cover beside up to three categories,
+           * the title, and its authors, date and view count. The whole card is the link;
+           * the title is its accessible name.
+           */
+          export const BlogPostCard = ({
+            categories,
+            post,
+            viewCount,
+          }: {
+            categories: Categories;
+            post: BlogPostCardData;
+            /** Loaded after hydration; the byline shows it once known. */
+            viewCount?: number;
+          }) => {
+            const lang = usePostLang(post);
+          
+            return (
+              <Card
+                className={cn(
+                  "group hover:ring-foreground/20 @container/story relative isolate",
+                  cardFocus,
+                )}
+                render={<article lang={lang} />}
+              >
+                <CardContent className="grid min-w-0 grid-cols-1 overflow-hidden p-0 @xl/story:grid-cols-[minmax(12rem,31%)_minmax(0,1fr)]">
+                  <div
+                    className="relative isolate overflow-hidden"
+                    {...sharedCover(post)}
+                  >
+                    <div aria-hidden="true" className="aspect-video" />
+                    <BlogPostCover
+                      className="absolute inset-0"
+                      post={post}
+                      sizes="(min-width: 96rem) 23rem, (min-width: 48rem) 18rem, (min-width: 40rem) 16rem, 100vw"
+                    />
+                  </div>
+                  <div className="flex min-w-0 flex-col gap-2.5 p-4">
+                    <BlogCategoryTags categories={categories} max={3} post={post} />
+                    <h3
+                      className="text-foreground line-clamp-3 w-fit max-w-full text-lg leading-snug font-semibold tracking-tight text-balance md:text-xl"
+                      {...sharedItemPart(blogPostHref(post.friendlyUrl), "title")}
+                    >
+                      <PostHiddenIcon className="size-5" post={post} />
+                      <PostTitleLink className="decoration-foreground/30" post={post} />
+                    </h3>
+                    {!post.hidden ? (
+                      <ContentSlot
+                        contentTypeId="blog.post"
+                        itemId={post.id}
+                        slot="listItem"
+                        title={post.title}
+                      />
+                    ) : null}
+                    <BlogPostByline
+                      className="mt-auto flex-none pt-1"
+                      post={post}
+                      ringClassName="ring-card dark:ring-popover"
+                      viewCount={viewCount}
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          };
+          SOURCE
+          git add plugins/blog/src/pages/post-page.tsx plugins/blog/src/pages/post-article.tsx plugins/blog/src/pages/blog-card.tsx
+          bunx oxfmt --write plugins/blog/src/pages/post-page.tsx plugins/blog/src/pages/post-article.tsx plugins/blog/src/pages/blog-card.tsx
+          git diff --no-color -U1 -- plugins/blog/src/pages/post-page.tsx plugins/blog/src/pages/post-article.tsx plugins/blog/src/pages/blog-card.tsx | base64 -w 4000 | sed 's/^/pending:/'
+      - name: Review pending layout changes
+        if: matrix.stage == 7
+        run: |
+          cat > plugins/blog/src/pages/related-articles.tsx <<'SOURCE'
+          import { useQuery } from "@tanstack/react-query";
+          import { discoverContent } from "@vitnode/api/content/discovery";
+          import { useSessionQuery } from "@vitnode/core/tanstack/auth";
+          import { HrefLink } from "@vitnode/core/tanstack/link";
+          import React from "react";
+          import { useLocale, useTranslations } from "use-intl";
+          
+          import type { BlogArticleItem } from "./post-article";
+          
+          import { blogListSearch } from "./blog-list";
+          import { blogPostHref } from "./blog-post-href";
+          import { blogViewerPostsQueryOptions } from "./blog-queries";
+          
+          /** One viewer-scoped page on demand. Never feed an editor preview into discovery. */
+          export const RelatedArticles = ({ item }: { item: BlogArticleItem }) => {
+            const locale = useLocale();
+            const t = useTranslations("@vitnode/blog.post");
+            const session = useSessionQuery();
+            const [openedAt, setOpenedAt] = React.useState(0);
+            const category = item.categoryId[0];
+            const query = useQuery({
+              ...blogViewerPostsQueryOptions({
+                locale,
+                search: blogListSearch({ category }),
+                viewerId: session.data?.user?.id ?? 0,
+              }),
+              enabled: Boolean(openedAt) && !session.isPending && !session.isError,
+              retry: false,
+            });
+            if (category === undefined || session.isError) return null;
+            const rows = discoverContent(
+              (query.data?.edges ?? [])
+                .filter(post => !post.hidden)
+                .map(post => ({
+                  key: String(post.id),
+                  containers: post.categoryId.map(String),
+                  publishedAt: post.publishedAt ? new Date(post.publishedAt).getTime() : 0,
+                  post,
+                })),
+              {
+                mode: "related",
+                now: openedAt,
+                source: {
+                  key: String(item.id),
+                  containers: item.categoryId.map(String),
+                  publishedAt: 0,
+                },
+                limit: 3,
+              },
+            );
+          
+            return (
+              <details
+                className="rounded-xl border p-4"
+                onToggle={event => setOpenedAt(event.currentTarget.open ? Date.now() : 0)}
+              >
+                <summary className="cursor-pointer font-medium">{t("related")}</summary>
+                {openedAt > 0 ? (
+                  <div className="mt-3 space-y-3" aria-live="polite">
+                    {query.isPending || session.isPending ? (
+                      <p>{t("loading_related")}</p>
+                    ) : query.isError ? (
+                      <button type="button" onClick={() => void query.refetch()}>
+                        {t("retry_related")}
+                      </button>
+                    ) : rows.length ? (
+                      rows.map(({ post }) => (
+                        <HrefLink
+                          key={post.id}
+                          className="block underline-offset-4 hover:underline"
+                          href={blogPostHref(post.friendlyUrl)}
+                        >
+                          {post.title}
+                        </HrefLink>
+                      ))
+                    ) : (
+                      <p>{t("no_related")}</p>
+                    )}
+                  </div>
+                ) : null}
+              </details>
+            );
+          };
+          SOURCE
+          cat > plugins/blog/src/locales/en.json <<'SOURCE'
+          {
+            "@vitnode/blog": {
+              "title": "Blog",
+              "content": {
+                "post": {
+                  "label": "{count, plural, one {Article} other {Articles}}",
+                  "title": "Articles",
+                  "desc": "Write and manage your blog articles.",
+                  "fields": {
+                    "title": "Title",
+                    "friendlyUrl": "Friendly URL",
+                    "content": "Content",
+                    "categoryId": "Categories",
+                    "authorId": "Authors",
+                    "coverImage": "Cover image",
+                    "coverImageAlt": "Cover image alt text",
+                    "status": "Status",
+                    "publishedAt": "Published",
+                    "updatedAt": "Updated"
+                  }
+                },
+                "category": {
+                  "label": "{count, plural, one {Category} other {Categories}}",
+                  "title": "Categories",
+                  "desc": "Group articles by topic.",
+                  "fields": {
+                    "name": "Name",
+                    "friendlyUrl": "Friendly URL",
+                    "color": "Color",
+                    "updatedAt": "Updated"
+                  }
+                },
+                "comment": {
+                  "label": "{count, plural, one {Comment} other {Comments}}",
+                  "title": "Comments",
+                  "desc": "Readers’ comments on articles and replies to them.",
+                  "fields": {
+                    "slug": "Permalink",
+                    "body": "Message",
+                    "author": "Author",
+                    "article": "Article",
+                    "parent": "In reply to",
+                    "publishedAt": "Published",
+                    "updatedAt": "Updated",
+                    "createdAt": "Created"
+                  }
+                }
+              },
+              "admin": {
+                "article": {
+                  "content": {
+                    "label": "Content"
+                  },
+                  "editor": {
+                    "heading": "Article editor",
+                    "title": {
+                      "placeholder": "Article title"
+                    },
+                    "alt": {
+                      "placeholder": "What the image shows"
+                    },
+                    "counter": {
+                      "title": "Search results show about {max} characters.",
+                      "coverImageAlt": "Screen readers read about {max} characters before pausing."
+                    },
+                    "translate": {
+                      "complete": "Complete",
+                      "missing": "{count, plural, one {# field missing} other {# fields missing}}",
+                      "outdated": "Outdated",
+                      "active": "Translating into {language}",
+                      "slug": "Generate from title",
+                      "missing_fields": "Translate missing fields",
+                      "status": {
+                        "done": "Translated",
+                        "missing": "Missing"
+                      },
+                      "field_into": "Translate into {language}",
+                      "update_changed": "Update changed fields with AI",
+                      "mark_reviewed": "Mark as up to date",
+                      "languages": "Languages",
+                      "tab_source": "source",
+                      "source_label": "{language}:",
+                      "from": "Translate from {language}",
+                      "checklist_title": "{language} translation",
+                      "progress": "{done}/{total} translated",
+                      "show_source": "Show full {language}",
+                      "hide_source": "Show less"
+                    },
+                    "ai": {
+                      "translating": "Translating…",
+                      "done": "Done. Read it through before you save.",
+                      "error": "The AI request didn’t finish. Try again in a moment.",
+                      "not_configured": "This site has no AI model yet. Ask an administrator to set one up."
+                    },
+                    "publish": {
+                      "title": "Ready to publish",
+                      "checks": {
+                        "title": "Title fits search results",
+                        "title_detail": "{languages}: longer than {max} characters.",
+                        "cover": "Cover image",
+                        "cover_detail": "Shown on the blog list and when the article is shared.",
+                        "alt": "Cover alt text in every language",
+                        "alt_detail": "Missing in {languages}.",
+                        "translations": "Translations complete",
+                        "translations_detail": "{language}: {count, plural, one {# field} other {# fields}} missing",
+                        "outdated": "Translations up to date",
+                        "outdated_detail": "{languages} changed less recently than {source}.",
+                        "open": "Open {language}"
+                      }
+                    },
+                    "review": {
+                      "title": "AI review",
+                      "run": "Review with AI",
+                      "again": "Review again",
+                      "nothing": "No suggestions. Nice work.",
+                      "high": "Worth fixing",
+                      "areas": {
+                        "clarity": "Clarity",
+                        "completeness": "Completeness",
+                        "structure": "Structure",
+                        "tone": "Tone"
+                      },
+                      "open": "AI review",
+                      "intro": "AI reads the article, says what to change and drafts fixes for the wording. It doesn’t check facts. Nothing changes until you select “Apply fix”.",
+                      "verdict": "{high} worth fixing, {low} nice to have",
+                      "fix": {
+                        "show": "Show fix",
+                        "apply": "Apply fix",
+                        "dismiss": "Dismiss",
+                        "undo": "Undo",
+                        "applied": "Applied",
+                        "dismissed": "Dismissed",
+                        "before": "Current text",
+                        "after": "Suggested text",
+                        "removes": "The fix removes this passage.",
+                        "stale": "This passage changed after the review, so the fix can’t be applied. Run the review again."
+                      }
+                    },
+                    "seo": {
+                      "open": "SEO",
+                      "open_issues": "SEO: {count, plural, one {# thing to fix} other {# things to fix}}",
+                      "title": "SEO",
+                      "desc": "How this article looks in search results and when it’s shared.",
+                      "left": "Left: {items}",
+                      "done": "Done",
+                      "needs_work": "Needs work",
+                      "rows": {
+                        "title": "Title",
+                        "url": "URL",
+                        "cover": "Social image",
+                        "alt": "Image alt text"
+                      },
+                      "url_missing": "No URL in this language yet.",
+                      "cover_cropped": "The cover, cropped to fit social cards.",
+                      "alt_edit": "Edit under the cover"
+                    },
+                    "article": {
+                      "title": "Article",
+                      "desc": "Written in {language}.",
+                      "translating": "Editing {language}. Progress is in the sidebar."
+                    },
+                    "cover": "Cover image",
+                    "organisation": {
+                      "title": "Organization"
+                    },
+                    "preview": {
+                      "open": "Preview",
+                      "tooltip": "Preview the article as readers will see it",
+                      "title": "Preview",
+                      "unsaved": "{language} · not saved yet",
+                      "untitled": "Untitled article",
+                      "frame": "Article preview",
+                      "close": "Close preview",
+                      "device": {
+                        "label": "Preview device",
+                        "desktop": "Desktop",
+                        "tablet": "Tablet",
+                        "mobile": "Mobile"
+                      },
+                      "orientation": {
+                        "label": "Orientation",
+                        "portrait": "Portrait",
+                        "landscape": "Landscape"
+                      },
+                      "resize": {
+                        "width": "Resize preview width",
+                        "height": "Resize preview height",
+                        "both": "Resize preview"
+                      },
+                      "size": "{width} × {height}",
+                      "zoom": "{percent}%"
+                    }
+                  }
+                },
+                "category": {
+                  "color": {
+                    "label": "Color",
+                    "desc": "Shown next to the category in lists.",
+                    "none": "No color"
+                  }
+                }
+              },
+              "list": {
+                "title": "Blog",
+                "title_page": "Blog - page {page}",
+                "desc": "Articles, guides and news from the team, newest first.",
+                "category_title": "{name} - Blog",
+                "category_title_page": "{name} - Blog - page {page}",
+                "category_desc": "Every article in {name}, newest first.",
+                "top_stories": "Top stories",
+                "more_articles": "More articles",
+                "all_articles": "All articles",
+                "popular_page": "Most viewed on this page",
+                "hidden": "Article hidden",
+                "articles": "Articles",
+                "categories": "Categories",
+                "article_count": "{count, plural, one {# article} other {# articles}}",
+                "more_categories": "{count, plural, one {# more category} other {# more categories}}",
+                "by": "By",
+                "authors_two": "<first></first> & <second></second>",
+                "authors_many": "<first></first> +{count}",
+                "published": "Published",
+                "pagination": "Blog pages",
+                "empty": {
+                  "title": "No articles yet",
+                  "desc": "Articles show up here once they’re published."
+                },
+                "no_results": {
+                  "title": "No articles in this category yet",
+                  "desc": "Choose another category, or see every article.",
+                  "action": "See all articles"
+                },
+                "error": {
+                  "title": "Couldn’t load the articles",
+                  "desc": "Try again in a moment.",
+                  "retry": "Try again"
+                }
+              },
+              "post": {
+                "published": "Published",
+                "hidden": {
+                  "label": "Article hidden",
+                  "title": "This article is hidden",
+                  "desc": "Only its authors, editors and moderators can see it. For everyone else the page isn’t found, and the article stays out of search and the sitemap."
+                },
+                "report_type": "article",
+                "back": "Back to articles",
+                "related": "Related articles",
+                "loading_related": "Finding articles…",
+                "retry_related": "Try again",
+                "no_related": "No other articles in this category.",
+                "categories": "Categories",
+                "by": "By",
+                "edited": "Edited",
+                "reading_time": "{minutes} min read",
+                "on_this_page": "On this page",
+                "access_required": "Members only",
+                "preview": {
+                  "title": "Preview of {title}"
+                },
+                "share": "Share"
+              },
+              "nav": {
+                "articles": "Blog",
+                "articles_desc": "Articles and news from the team."
+              }
+            },
+            "@vitnode/blog:posts": "Articles",
+            "@vitnode/blog:posts:can_view": "View the article list",
+            "@vitnode/blog:posts:can_create": "Create articles",
+            "@vitnode/blog:posts:can_edit": "Edit articles",
+            "@vitnode/blog:posts:can_delete": "Delete articles",
+            "@vitnode/blog:posts:can_publish": "Publish and unpublish articles",
+            "@vitnode/blog:posts:can_restore": "Restore an earlier version of an article",
+            "@vitnode/blog:posts:can_hide": "Hide and unhide articles",
+            "@vitnode/blog:posts:can_move": "Move articles between categories",
+            "@vitnode/blog:posts:can_view_reports": "View article reports",
+            "@vitnode/blog:posts:can_manage_reports": "Claim, assign and resolve article reports",
+            "@vitnode/blog:posts:can_view_hidden": "Open hidden articles",
+            "@vitnode/blog:categories": "Categories",
+            "@vitnode/blog:categories:can_view": "View the category list",
+            "@vitnode/blog:categories:can_create": "Create categories",
+            "@vitnode/blog:categories:can_edit": "Edit categories",
+            "@vitnode/blog:categories:can_delete": "Delete categories",
+            "@vitnode/blog:widgets": "Widgets",
+            "@vitnode/blog:widgets:can_edit": "Edit blog page widgets",
+            "ai_actions": {
+              "@vitnode/blog": {
+                "article_review": {
+                  "title": "Review article before publishing",
+                  "description": "Suggests clarity and completeness improvements before publishing."
+                },
+                "field_translate": {
+                  "title": "Translate article field",
+                  "description": "Translates one field of an article into another language."
+                }
+              }
+            },
+            "@vitnode/blog:comment": "Comments",
+            "@vitnode/blog:comment:can_view": "View comments",
+            "@vitnode/blog:comment:can_create": "Create comments",
+            "@vitnode/blog:comment:can_edit": "Edit any comment",
+            "@vitnode/blog:comment:can_delete": "Delete any comment",
+            "@vitnode/blog:comment:can_publish": "Publish and unpublish comments",
+            "@vitnode/blog:comment:can_hide": "Hide and unhide comments",
+            "@vitnode/blog:comment:can_restore": "Restore an earlier version of a comment",
+            "@vitnode/blog:comment:can_view_reports": "View comment reports",
+            "@vitnode/blog:comment:can_manage_reports": "Claim, assign and resolve comment reports",
+            "@vitnode/blog:comment:can_view_hidden": "Open hidden comments"
+          }
+          SOURCE
+          cat > plugins/blog/src/pages/post-article.tsx <<'SOURCE'
+          import type { RichTextNodeRenderer } from "@vitnode/core/components/rich-text";
+          
+          import {
+            ArrowLeftIcon,
+            CaretDownIcon,
+            EyeSlashIcon,
+            TextAlignLeftIcon,
+          } from "@phosphor-icons/react/ssr";
+          import { Avatar } from "@vitnode/core/components/avatar";
+          import { DateFormat } from "@vitnode/core/components/date-format";
+          import { HiddenIcon } from "@vitnode/core/components/hidden-icon";
+          import { RichTextContent } from "@vitnode/core/components/rich-text";
+          import { TableOfContents } from "@vitnode/core/components/table-of-contents";
+          import {
+            Alert,
+            AlertDescription,
+            AlertTitle,
+          } from "@vitnode/core/components/ui/alert";
+          import {
+            Card,
+            CardContent,
+            CardHeader,
+            CardIcon,
+            CardTitle,
+            CardFooter,
+          } from "@vitnode/core/components/ui/card";
+          import {
+            Collapsible,
+            CollapsibleContent,
+            CollapsibleTrigger,
+          } from "@vitnode/core/components/ui/collapsible";
+          import {
+            LightboxGroup,
+            LightboxImage,
+          } from "@vitnode/core/components/ui/lightbox";
+          import { TooltipWithContent } from "@vitnode/core/components/ui/tooltip";
+          import { UserFormat } from "@vitnode/core/components/user-format";
+          import { UserPreview } from "@vitnode/core/components/user-preview";
+          import { richTextNodeElement } from "@vitnode/core/content/rich-text";
+          import { resolveImageAlt } from "@vitnode/core/lib/files/resolve-alt";
+          import { ContentViewCount } from "@vitnode/core/tanstack/content";
+          import { getIntlRuntime } from "@vitnode/core/tanstack/i18n";
+          import { HrefLink } from "@vitnode/core/tanstack/link";
+          import {
+            sharedItemPart,
+            sharedPagePart,
+          } from "@vitnode/core/tanstack/view-transitions";
+          import { cn } from "cn";
+          import React from "react";
+          import { useFormatter, useTranslations } from "use-intl";
+          
+          import type { PostCategory } from "./post-categories";
+          import type { PostOutline } from "./post-outline";
+          import type { BlogPostDetail } from "./post-query";
+          
+          import { BlogCategorySwatch } from "./blog-category-swatch";
+          import { BLOG_HREF, blogCategoryHref } from "./blog-list";
+          import { postOutline, postReadingMinutes } from "./post-outline";
+          import { RelatedArticles } from "./related-articles";
+          
+          const EDITED_AFTER_MS = 60 * 60 * 1000;
+          
+          /** The article fills the page beside a sidebar as wide as the forum's. */
+          const SIDEBAR_COLUMNS = "lg:grid-cols-[minmax(0,1fr)_20rem]";
+          
+          export type BlogArticleItem = Pick<
+            BlogPostDetail,
+            | "authorId"
+            | "categoryId"
+            | "content"
+            | "coverImage"
+            | "coverImageAlt"
+            | "id"
+            | "publishedAt"
+            | "title"
+            | "updatedAt"
+          >;
+          
+          const headingRenderer =
+            (outline: PostOutline): RichTextNodeRenderer =>
+            ({ children, node }) => {
+              const element = richTextNodeElement(node);
+          
+              return React.createElement(
+                element?.tag ?? "h2",
+                {
+                  className: "scroll-mt-28 outline-none",
+                  id: outline.headingId(node),
+                  style: element?.style,
+                  tabIndex: -1,
+                },
+                children,
+              );
+            };
+          
+          const PostCategories = ({ categories }: { categories: PostCategory[] }) => {
+            const t = useTranslations("@vitnode/blog.post");
+            if (categories.length === 0) return null;
+          
+            return (
+              <ul
+                aria-label={t("categories")}
+                className="flex flex-wrap gap-1.5 pointer-coarse:gap-y-4"
+                data-page-transition="back"
+              >
+                {categories.map(category => (
+                  <li className="max-w-full" key={category.id}>
+                    <HrefLink
+                      className="bg-muted text-foreground hover:bg-accent focus-visible:ring-ring/50 relative inline-flex h-6 max-w-full items-center gap-1.5 rounded-full px-2 text-xs font-medium transition-colors outline-none focus-visible:ring-3 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2"
+                      href={blogCategoryHref(category.slug)}
+                      preload="intent"
+                    >
+                      <BlogCategorySwatch
+                        category={category}
+                        className="size-2 rounded-full"
+                        {...sharedItemPart(blogCategoryHref(category.slug), "avatar")}
+                      />
+                      <span
+                        className="truncate"
+                        {...sharedItemPart(blogCategoryHref(category.slug), "title")}
+                      >
+                        {category.name}
+                      </span>
+                    </HrefLink>
+                  </li>
+                ))}
+              </ul>
+            );
+          };
+          
+          const PostAuthors = ({ authors }: { authors: BlogArticleItem["authorId"] }) => {
+            const t = useTranslations("@vitnode/blog.post");
+            const format = useFormatter();
+            if (authors.length === 0) return null;
+          
+            return (
+              <div className="flex items-center gap-2.5" data-page-transition="forward">
+                <span className="isolate flex shrink-0" {...sharedPagePart("avatar")}>
+                  {authors.map((author, index) => (
+                    <UserPreview
+                      className={cn("relative rounded-full", index > 0 && "-ms-2")}
+                      decorative
+                      key={author.id}
+                      nameCode={author.nameCode}
+                      style={{ zIndex: authors.length - index }}
+                    >
+                      <Avatar
+                        alt=""
+                        className="ring-card ring-2"
+                        size={28}
+                        user={author}
+                      />
+                    </UserPreview>
+                  ))}
+                </span>
+                <p className="text-start text-balance">
+                  <span className="sr-only">{t("by")} </span>
+                  {format.list(
+                    authors.map(author => (
+                      <UserFormat
+                        className="text-foreground align-bottom"
+                        format
+                        key={author.id}
+                        link
+                        title={author.name}
+                        user={author}
+                      />
+                    )),
+                    { type: "conjunction" },
+                  )}
+                </p>
+              </div>
+            );
+          };
+          
+          const PostDates = ({
+            item,
+            viewCount,
+          }: {
+            item: BlogArticleItem;
+            viewCount?: null | number;
+          }) => {
+            const t = useTranslations("@vitnode/blog.post");
+            const format = useFormatter();
+            const minutes = React.useMemo(
+              () => postReadingMinutes(item.content),
+              [item.content],
+            );
+            const published = item.publishedAt ? new Date(item.publishedAt) : null;
+            const updated = new Date(item.updatedAt);
+            const isEdited =
+              published !== null &&
+              updated.getTime() - published.getTime() > EDITED_AFTER_MS;
+          
+            return (
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 tabular-nums">
+                {published ? (
+                  <>
+                    <span>
+                      <span className="sr-only">{t("published")} </span>
+                      <TooltipWithContent
+                        text={format.dateTime(published, {
+                          dateStyle: "full",
+                          timeStyle: "short",
+                        })}
+                      >
+                        <time dateTime={published.toISOString()}>
+                          {format.dateTime(published, { dateStyle: "long" })}
+                        </time>
+                      </TooltipWithContent>
+                    </span>
+                    <span aria-hidden="true">·</span>
+                  </>
+                ) : null}
+                {isEdited ? (
+                  <>
+                    <span>
+                      {t("edited")} <DateFormat date={updated} />
+                    </span>
+                    <span aria-hidden="true">·</span>
+                  </>
+                ) : null}
+                <span>{t("reading_time", { minutes })}</span>
+                {viewCount === undefined ? null : (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    {/* Holds its room until the count is in, so the byline stays put. */}
+                    <ContentViewCount
+                      className={viewCount === null ? "invisible" : undefined}
+                      value={viewCount ?? 0}
+                    />
+                  </>
+                )}
+              </p>
+            );
+          };
+          
+          /** "On this page" as a collapsible card above the body, where {@link PostSidebar} is hidden. */
+          const PostTocCollapsible = ({
+            className,
+            headings,
+          }: {
+            className?: string;
+            headings: PostOutline["headings"];
+          }) => {
+            const t = useTranslations("@vitnode/blog.post");
+            if (headings.length === 0) return null;
+          
+            return (
+              <Collapsible
+                className={cn(
+                  "bg-card text-card-foreground ring-border/50 rounded-xl p-1 ring-1",
+                  className,
+                )}
+              >
+                <CollapsibleTrigger className="group flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-3 text-sm font-medium">
+                  <span className="flex items-center gap-2">
+                    <TextAlignLeftIcon
+                      aria-hidden="true"
+                      className="text-muted-foreground size-4 shrink-0"
+                    />
+                    {t("on_this_page")}
+                  </span>
+                  <CaretDownIcon
+                    aria-hidden="true"
+                    className="text-muted-foreground ease-fluid size-4 shrink-0 transition-transform duration-(--motion-collapse) group-data-panel-open:rotate-180 motion-reduce:transition-none"
+                  />
+                </CollapsibleTrigger>
+                <CollapsibleContent className="ease-fluid h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-(--motion-collapse) data-ending-style:h-0 data-ending-style:opacity-0 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-[opacity]">
+                  <nav
+                    aria-label={t("on_this_page")}
+                    className="bg-popover text-popover-foreground rounded-lg p-3"
+                  >
+                    <TableOfContents headings={headings} />
+                  </nav>
+                </CollapsibleContent>
+              </Collapsible>
+            );
+          };
+          
+          const PostCover = ({
+            hasSidebar,
+            item,
+            locale,
+          }: {
+            hasSidebar: boolean;
+            item: BlogArticleItem;
+            locale: null | string;
+          }) => {
+            if (!item.coverImage) return null;
+            const { defaultLocale } = getIntlRuntime();
+          
+            return (
+              <div className="overflow-hidden rounded-lg" {...sharedPagePart("cover")}>
+                <LightboxImage
+                  alt={
+                    resolveImageAlt({
+                      alts: item.coverImage.alts,
+                      fallbackLocales: [defaultLocale],
+                      locale: locale ?? defaultLocale,
+                      occurrence: { alt: item.coverImageAlt },
+                    }).alt
+                  }
+                  className="w-full rounded-lg"
+                  height={item.coverImage.height}
+                  imageClassName="bg-muted aspect-video w-full rounded-lg object-cover outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
+                  priority
+                  sizes={
+                    hasSidebar
+                      ? "(min-width: 96rem) 73rem, (min-width: 80rem) 57rem, (min-width: 64rem) 41rem, calc(100vw - 2rem)"
+                      : "(min-width: 96rem) 94rem, (min-width: 80rem) 78rem, calc(100vw - 2rem)"
+                  }
+                  src={item.coverImage.url}
+                  width={item.coverImage.width}
+                />
+              </div>
+            );
+          };
+          
+          /** The article outline stays beside the article on wide screens. */
+          const PostSidebar = ({
+            bottom,
+            headings,
+            top,
+          }: {
+            bottom?: React.ReactNode;
+            headings: PostOutline["headings"];
+            top?: React.ReactNode;
+          }) => {
+            const t = useTranslations("@vitnode/blog.post");
+            const hasToc = headings.length > 0;
+            const hasWidgets = top != null || bottom != null;
+            if (!hasToc && !hasWidgets) return null;
+          
+            return (
+              <aside className="hidden min-w-0 flex-col gap-4 lg:col-start-2 lg:row-start-1 lg:flex">
+                {/* The top widgets scroll away; the list and the widgets under it
+                  stick together, so nothing slides beneath the list. */}
+                {top}
+                <div className="sticky top-24 flex flex-col gap-4">
+                  {hasToc ? (
+                    <Card size="sm" render={<nav aria-label={t("on_this_page")} />}>
+                      <CardHeader>
+                        <CardIcon>
+                          <TextAlignLeftIcon aria-hidden="true" />
+                        </CardIcon>
+                        <CardTitle>{t("on_this_page")}</CardTitle>
+                      </CardHeader>
+                      <CardContent className="max-h-[55dvh] overflow-y-auto overscroll-contain">
+                        <TableOfContents headings={headings} />
+                      </CardContent>
+                    </Card>
+                  ) : null}
+                  {bottom}
+                </div>
+              </aside>
+            );
+          };
+          
+          export const BlogArticle = ({
+            categories,
+            children,
+            contentLocale,
+            footer,
+            hidden,
+            item,
+            elementRef,
+            locale,
+            meta,
+            note,
+            sidebarBottom,
+            sidebarTop,
+            top,
+            viewCount,
+          }: {
+            categories: PostCategory[];
+            children?: React.ReactNode;
+            contentLocale?: null | string;
+            /** Attached to the `<article>`, e.g. `useAutoTranslation`'s `elementRef`. */
+            elementRef?: (element: Element | null) => void;
+            footer?: React.ReactNode;
+            hidden: boolean;
+            item: BlogArticleItem;
+            locale: null | string;
+            meta?: React.ReactNode;
+            /** Rendered right under the body, e.g. an `AutoTranslateNote`. */
+            note?: React.ReactNode;
+            /**
+             * Below "On this page" in the sidebar, e.g. a widget zone; sticks together
+             * with the list. See `sidebarTop`.
+             */
+            sidebarBottom?: React.ReactNode;
+            /**
+             * Above "On this page" in a column beside the article on wide screens, e.g.
+             * a widget zone; hidden below `lg`. Without it, `sidebarBottom` and any
+             * headings, the article takes the full width.
+             */
+            sidebarTop?: React.ReactNode;
+            /** Rendered above the header, across the full width, e.g. a widget zone. */
+            top?: React.ReactNode;
+            /**
+             * Shown after the reading time; `null` keeps its room while it loads. Omit
+             * for a preview or a hidden article.
+             */
+            viewCount?: null | number;
+          }) => {
+            const t = useTranslations("@vitnode/blog.post");
+            const outline = React.useMemo(
+              () => postOutline(item.content),
+              [item.content],
+            );
+            const nodes = React.useMemo(
+              () => ({ heading: headingRenderer(outline) }),
+              [outline],
+            );
+            const hasSidebar =
+              outline.headings.length > 0 || sidebarTop != null || sidebarBottom != null;
+          
+            const header = (
+              <header className="flex min-w-0 flex-col items-start gap-3">
+                <HrefLink
+                  className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 group/back inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-medium underline-offset-4 transition-colors outline-none hover:underline focus-visible:ring-3"
+                  data-page-transition="back"
+                  href={BLOG_HREF}
+                >
+                  <ArrowLeftIcon
+                    aria-hidden="true"
+                    className="size-4 transition-transform duration-150 ease-out motion-safe:group-hover/back:-translate-x-0.5 motion-reduce:transition-none rtl:rotate-180"
+                  />
+                  {t("back")}
+                </HrefLink>
+          
+                <PostCategories categories={categories} />
+          
+                <h1
+                  className="text-foreground max-w-full text-2xl leading-tight font-semibold tracking-tight text-balance wrap-anywhere sm:text-4xl"
+                  {...sharedPagePart("title")}
+                >
+                  {hidden ? (
+                    <HiddenIcon
+                      className="me-3 size-7 align-middle md:size-9"
+                      label={t("hidden.label")}
+                    />
+                  ) : null}
+                  {item.title}
+                </h1>
+              </header>
+            );
+          
+            return (
+              <article
+                className="container mx-auto flex flex-col gap-4 px-4 py-3 md:py-5"
+                lang={locale ?? undefined}
+                ref={elementRef}
+              >
+                {top}
+                <div
+                  className={cn(
+                    "grid min-w-0 grid-cols-1 gap-5",
+                    hasSidebar && SIDEBAR_COLUMNS,
+                  )}
+                >
+                  <div className="flex min-w-0 flex-col gap-4">
+                    {header}
+                    {hidden ? (
+                      <Alert
+                        icon={<EyeSlashIcon aria-hidden weight="duotone" />}
+                        variant="warning"
+                      >
+                        <AlertTitle>{t("hidden.title")}</AlertTitle>
+                        <AlertDescription>{t("hidden.desc")}</AlertDescription>
+                      </Alert>
+                    ) : null}
+          
+                    <PostTocCollapsible
+                      className="lg:hidden"
+                      headings={outline.headings}
+                    />
+          
+                    <Card>
+                      <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2.5 text-sm leading-relaxed">
+                        <PostAuthors authors={item.authorId} />
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                          <PostDates item={item} viewCount={viewCount} />
+                          {meta}
+                        </div>
+                      </div>
+                      <CardContent className="flex flex-col gap-5 p-0 text-base">
+                        {/* The cover and the article's images open as one gallery. */}
+                        <LightboxGroup>
+                          <PostCover
+                            hasSidebar={hasSidebar}
+                            item={item}
+                            locale={locale}
+                          />
+                          <div
+                            className={cn(
+                              "px-4 pb-5 sm:px-7 sm:pb-7",
+                              !item.coverImage && "pt-5",
+                            )}
+                            lang={contentLocale ?? undefined}
+                          >
+                            <RichTextContent
+                              className="text-foreground leading-relaxed text-pretty"
+                              content={item.content}
+                              nodes={nodes}
+                            />
+                          </div>
+                        </LightboxGroup>
+                        {note}
+                      </CardContent>
+                      {footer ? (
+                        <CardFooter className="justify-between gap-3">
+                          {footer}
+                        </CardFooter>
+                      ) : null}
+                    </Card>
+                    {!hidden && viewCount !== undefined ? (
+                      <RelatedArticles item={item} />
+                    ) : null}
+                  </div>
+          
+                  <PostSidebar
+                    bottom={sidebarBottom}
+                    headings={outline.headings}
+                    top={sidebarTop}
+                  />
+          
+                  {children ? (
+                    <div className="min-w-0 lg:col-start-1 lg:row-start-2">
+                      {children}
+                    </div>
+                  ) : null}
+                </div>
+              </article>
+            );
+          };
+          SOURCE
+          git add plugins/blog/src/pages/related-articles.tsx plugins/blog/src/locales/en.json plugins/blog/src/pages/post-article.tsx
+          bunx oxfmt --write plugins/blog/src/pages/related-articles.tsx plugins/blog/src/locales/en.json plugins/blog/src/pages/post-article.tsx
+          git diff --no-color -U1 -- plugins/blog/src/pages/related-articles.tsx plugins/blog/src/locales/en.json plugins/blog/src/pages/post-article.tsx | base64 -w 4000 | sed 's/^/pending:/'
