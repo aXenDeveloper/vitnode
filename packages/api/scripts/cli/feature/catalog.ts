@@ -2,37 +2,31 @@ const capabilitiesById = {
   access: {
     api: "defineContentContainer({ access })",
     guide: "content-engine/access",
-    use:
-      "Restrict lesson containers in AdminCP. Enforce individual enrollment separately.",
+    use: "Restrict lesson containers in AdminCP. Enforce individual enrollment separately.",
   },
   approvals: {
     api: "defineContentContainer, field.container, policies",
     guide: "content-engine/approvals",
-    use:
-      'For review, file member posts in a container with publish: "approve". Check approval?.status separately from draft status.',
+    use: 'For review, file member posts in a container with publish: "approve". Check approval?.status separately from draft status.',
   },
   availability: {
     guide: "ui/date-range-picker",
     ui: "AutoFormDateRangePicker",
-    use:
-      "Collect local start and end dates. Validate availability again on the server.",
+    use: "Collect local start and end dates. Validate availability again on the server.",
   },
   content: {
     api: "defineContentType, createContentModel, buildContentAdminModule",
     guide: "content-engine/generate",
-    use:
-      "Generate a model, staff permissions and AdminCP forms for managed records.",
+    use: "Generate a model, staff permissions and AdminCP forms for managed records.",
   },
   forum: {
     guide: "dev/plugins/forum",
-    use:
-      "Check @vitnode/forum for public discussions before building custom topics and replies.",
+    use: "Check @vitnode/forum for public discussions before building custom topics and replies.",
   },
   payments: {
     api: 'c.get("payments").createCheckout',
     guide: "dev/payments/plugin",
-    use:
-      "For paid access, configure a provider and verify payment success on the server before granting access.",
+    use: "For paid access, configure a provider and verify payment success on the server before granting access.",
   },
   permissions: {
     api: "defineStaffPermissions, adminStaffPermission",
@@ -43,22 +37,19 @@ const capabilitiesById = {
     api: "buildContentPublicModule, fetcher",
     guide: "content-engine/public-api",
     ui: "defineContentList, contentListQueryOptions",
-    use:
-      "Enable publication, expose one slug and only public fields. Read content/{publicApi.path} with the typed fetcher.",
+    use: "Enable publication, expose one slug and only public fields. Read content/{publicApi.path} with the typed fetcher.",
   },
   publicWrite: {
     api: "publicWrite.ownership, publicWrite.create, publicWrite.update",
     guide: "content-engine/public-write",
     ui: "AutoForm, useContentPublicWrite, useContentPermissions",
-    use:
-      "On a non-localized public type, set a field.user() owner from the session. Allowlist writable fields and enable editorial for version checks.",
+    use: "On a non-localized public type, set a field.user() owner from the session. Allowlist writable fields and enable editorial for version checks.",
   },
   reactions: {
     api: "contentTarget",
     guide: "content-engine/reactions",
     ui: "ReactionBar",
-    use:
-      "Set reactions: true on a public type to reuse core reactions and reputation.",
+    use: "Set reactions: true on a public type to reuse core reactions and reputation.",
   },
   relations: {
     api: "field.relation, createContentModel",
@@ -81,8 +72,7 @@ const capabilitiesById = {
     api: "thread.root, thread.parent",
     guide: "content-engine/threads",
     ui: "useContentComments, ContentComments",
-    use:
-      "Give comments a separate public type with member writes, a required root relation and a nullable parent relation to itself.",
+    use: "Give comments a separate public type with member writes, a required root relation and a nullable parent relation to itself.",
   },
 };
 

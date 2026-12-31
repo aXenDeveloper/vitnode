@@ -311,7 +311,7 @@ const registerI18nCommands = (program: Command, run: Run) => {
 
 /** Keep ordinary project context intact when the CLI provides it. */
 const registerFeatureContext = (program: Command, run: Run) => {
-  const project = program.commands.find(command => command.name() === "context");
+  const project = program.commands.find(item => item.name() === "context");
   const action = run(
     async () => (await import("./commands/context-feature")).runFeatureCommand,
   );

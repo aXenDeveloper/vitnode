@@ -28,9 +28,8 @@ type FeatureData = ReturnType<typeof featureContext>;
 const render = (ui: CommandContext["ui"], data: FeatureData) => {
   const { candidates, checked } = data.plugins;
   ui.header(`Feature context - ${data.feature}`);
-  ui.line(
-    `Plugin name matches (${checked} checked): ${candidates.join(", ") || "none"}`,
-  );
+  const names = candidates.join(", ") || "none";
+  ui.line(`Plugin name matches (${checked} checked): ${names}`);
   if (candidates.length > 0) {
     ui.note("Check plugin registration and behavior before reusing a match.");
   }
@@ -49,7 +48,7 @@ const render = (ui: CommandContext["ui"], data: FeatureData) => {
   ui.line(data.example);
 };
 
-export const runFeatureCommand = (
+export const runFeatureCommand = async (
   { cwd, result, ui }: FeatureCommandContext,
   { feature, json }: FeatureOptions,
 ): Promise<number> => {
