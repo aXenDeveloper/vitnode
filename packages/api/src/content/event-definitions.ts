@@ -112,6 +112,15 @@ const payloadSchemaOf = (
         contentId: id,
         field: z.enum(definition.provenance.attributions?.fields ?? []),
       });
+    case "workflow_changed":
+      return z.looseObject({
+        contentId: id,
+        actorUserId: int,
+        action: z.string(),
+        state: z.string(),
+        version: int,
+        assigneeId: int.nullable(),
+      });
     case "closed":
       return z.looseObject({
         actorUserId: int.nullable(),
@@ -289,6 +298,7 @@ export const contentEventActionsOf = (
       : []),
     ...(definition.duplication.enabled ? (["duplicated"] as const) : []),
     ...(definition.visibility.enabled ? (["hidden", "unhidden"] as const) : []),
+    ...(definition.workflow ? (["workflow_changed"] as const) : []),
     ...(definition.close.enabled ? (["closed", "reopened"] as const) : []),
     ...(definition.provenance.attributions
       ? (["attribution_changed"] as const)

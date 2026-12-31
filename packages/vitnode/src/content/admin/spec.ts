@@ -111,6 +111,7 @@ export interface ContentFormSpec {
   editorial?: true;
   fields: ContentFormFieldSpec[];
   liveEditing?: true;
+  workflow?: AnyContentTypeDefinition["workflow"];
 
   permissionModule: string;
   pluginId: string;
@@ -330,6 +331,7 @@ export const buildContentFormSpec = ({
       ? definition.localization.defaultLocale
       : null,
     ...(definition.editorial.enabled ? { editorial: true as const } : {}),
+    ...(definition.workflow ? { workflow: definition.workflow } : {}),
     ...(definition.liveEditing.enabled ? { liveEditing: true as const } : {}),
     permissionModule: definition.permissionModule,
     pluginId,

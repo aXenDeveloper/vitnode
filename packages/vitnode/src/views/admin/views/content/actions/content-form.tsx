@@ -15,6 +15,7 @@ import type {
 import type { ContentFormSpec } from "@/content/admin/spec";
 import type { ContentFormLayout } from "@/lib/plugin";
 
+import { WorkflowPanel } from "../workflow-panel";
 import { AutoForm } from "@/components/form/auto-form";
 import { MultiLangDefaultLanguageContext } from "@/components/form/fields/multi-lang-default-language";
 import { useAdminStaffPermission } from "@/components/staff-permission/provider";
@@ -427,6 +428,9 @@ const ContentFormFields = ({
                   spec={spec}
                 />
               )}
+              {data && spec.workflow ? (
+                <WorkflowPanel itemId={data.id} target={spec} workflow={spec.workflow} />
+              ) : null}
             </ContentFormProvider>
           )}
           onSubmit={save.onSubmit}

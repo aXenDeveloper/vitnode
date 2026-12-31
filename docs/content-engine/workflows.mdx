@@ -1,0 +1,43 @@
+---
+title: Staff workflows
+description: Route saved records through review and let editors claim work without changing what readers see.
+---
+
+The Blog demo lets editors request a review and a publisher approve an article. The same workflow appears below the edit form for every translation. A claim records who is handling the work. Other editors can still edit the article.
+
+## Enable a workflow
+
+Add this option to a [content type with publication](/docs/content-engine/publication).
+
+```ts title="plugins/newsroom/src/content/story.ts (inside defineContentType)"
+workflow: {
+  assignments: true,
+  initial: "writing",
+  states: {
+    writing: { label: "Writing" },
+    review: { label: "In review" },
+    approved: { label: "Approved" },
+  },
+  transitions: {
+    submit: { from: ["writing"], to: "review", label: "Request review" },
+    approve: {
+      from: ["review"],
+      to: "approved",
+      permission: "can_publish",
+      label: "Approve article",
+      labels: { pl: "Zatwierdź artykuł" },
+    },
+  },
+},
+```
+
+Rebuild the plugin and [apply the database migration](/docs/content-engine/database) for `core_content_workflows`. Keep state keys stable after launch. To retire a state, give current records a transition out of it first.
+
+## Check a decision
+
+1. Open a saved article in AdminCP with view and edit permissions. Choose **Assign to me**, then **Request review**.
+2. Reload the page. The latest 30 changes show actions, staff names and times. The review state persists across all languages.
+3. Check that only an editor with publish permission can choose **Approve article**. The assigned editor and a publisher can unassign the work.
+4. Open the record twice and act from the first tab. A stale action in the second tab returns `409` and refreshes the workflow.
+
+Approval is an editorial decision, independent of publication. Publishing is still controlled by the usual permissions. The workflow never changes the public version. Subscribe to [workflow changes](/docs/dev/events/built-in-events/content-engine) for follow-up work.

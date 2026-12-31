@@ -111,6 +111,7 @@ import {
   ContentFileReferenceError,
   contentSnapshotFileIds,
 } from "./files";
+import { deleteContentWorkflow } from "./workflow-store";
 import { deleteContentFollows } from "./follows";
 import {
   recordContentHistoricalCorrection,
@@ -1482,6 +1483,7 @@ export const createContentEditorialService = <
         });
         await cancelContentSubmissions(tx, definition, id);
         await cancelCascadedContentSubmissions(c, tx, cascaded);
+        await deleteContentWorkflow(tx, definition, id);
         await deleteContentFollows(tx, definition, id);
         await deleteContentViews(tx, definition, id);
         await deleteContentActivity(tx, definition, id);

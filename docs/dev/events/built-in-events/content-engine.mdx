@@ -9,6 +9,10 @@ import schedule from '../../../content-engine/editorial-schedule.webp'
 
 Every Content Engine content type emits these events after its writes commit. [Content Engine events](/docs/content-engine/events) has the short action table and a subscribe walkthrough; this page has every field.
 
+## Workflow actions
+
+On a type with a [workflow](/docs/content-engine/workflows), `workflow_changed` follows a committed transition, claim or release. The payload includes `contentId`, `actorUserId`, `action`, `state`, `assigneeId` (nullable) and the independent workflow `version`. Keep assignments private. A decision never emits a public content update.
+
 ## Content Engine events
 
 Each content type gets its own event names, built from its id: `content.<id>.<action>`. The blog's `blog.post` emits `content.blog.post.created`, the newsroom's `newsroom.story` emits `content.newsroom.story.created`.

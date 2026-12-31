@@ -2231,6 +2231,8 @@ export interface ContentTypeDefinition<
   /** Declared indexes plus the automatic ones, deduplicated and named. */
   indexes: ResolvedContentIndex[];
   liveEditing: { enabled: boolean };
+  /** Optional staff workflow shared across locales. */
+  workflow?: import("./workflow").ContentWorkflow | undefined;
   /**
    * Per-language content, or the disabled default when `localization` is
    * omitted.

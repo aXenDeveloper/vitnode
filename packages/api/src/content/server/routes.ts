@@ -98,6 +98,7 @@ import {
   zodContentReferenceListItem,
   zodContentReferenceListItemAnyId,
 } from "./list-references";
+import { buildWorkflowRoutes } from "./workflow-routes";
 import { buildContentLiveRoutes } from "./live-routes";
 import { commitContentDrafts } from "./live-store";
 import { resetContentLiveRecord } from "./live/hooks";
@@ -2112,6 +2113,7 @@ export const buildContentRoutes = <
       ? [visibilityRoute("hide"), visibilityRoute("unhide")]
       : []),
     ...(editorial ? [revisionList, revisionDetail, restore()] : []),
+    ...(definition.workflow ? buildWorkflowRoutes(model, pluginId, definition.workflow) : []),
     ...(definition.liveEditing.enabled
       ? buildContentLiveRoutes(model, { pluginId })
       : []),

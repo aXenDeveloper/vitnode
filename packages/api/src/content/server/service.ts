@@ -101,6 +101,7 @@ import { takeOverContentHide } from "./content-actions-access";
 import { runContentDuplicate } from "./duplicate";
 import { createContentFileBindingRevocation } from "./file-bindings";
 import { assertContentFileReferences, CONTENT_HELD_FILES } from "./files";
+import { deleteContentWorkflow } from "./workflow-store";
 import { deleteContentFollows } from "./follows";
 import { recordContentHistoricalEffects } from "./historical-effects";
 import {
@@ -1240,6 +1241,7 @@ export const createContentService = <
 
         await cancelContentSubmissions(database, definition, id);
         await cancelCascadedContentSubmissions(c, database, cascaded);
+        await deleteContentWorkflow(database, definition, id);
         await deleteContentFollows(database, definition, id);
         await deleteContentViews(database, definition, id);
         await deleteContentActivity(database, definition, id);

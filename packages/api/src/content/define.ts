@@ -1,3 +1,4 @@
+import { resolveContentWorkflow, type ContentWorkflow } from "./workflow";
 import type { ContentAccessInput } from "./define-access";
 import type { ContentIdStrategy } from "./ids";
 import type {
@@ -316,6 +317,7 @@ export const defineContentType = <
   TClose extends boolean = false,
   TMove extends ContentMoveInput<ContentMoveFieldOf<TFields>> | false = false,
   TTags extends ContentTagsInput | undefined = undefined,
+  TWorkflow extends ContentWorkflow | undefined = undefined,
 >({
   access,
   admin = {},
@@ -331,6 +333,7 @@ export const defineContentType = <
   idStrategy,
   indexes = [],
   liveEditing,
+  workflow,
   localization,
   move,
   publicApi,
@@ -464,6 +467,8 @@ export const defineContentType = <
    * (default `"none"`: no fallback).
    */
   localization?: TLocalization;
+  /** Staff-only states and optional assignments, independent of publication. */
+  workflow?: TWorkflow;
   /**
    * Adds a "Move" action that files a record under another container or
    * category: `field` names the `field.container()` (a forum) or
@@ -570,6 +575,7 @@ export const defineContentType = <
   ContentPublicPeopleResolved<TPublicPeople>,
   ContentPublicListFieldsResolved<TPublicListField>
 > & {
+  workflow: TWorkflow;
   close: ResolvedContentCloseConfig<TClose>;
   follow: ResolvedContentFollowConfig<TFollow>;
   move: ResolvedContentMoveConfig<ContentMoveEnabled<TMove>>;
@@ -873,6 +879,7 @@ export const defineContentType = <
     ContentPublicPeopleResolved<TPublicPeople>,
     ContentPublicListFieldsResolved<TPublicListField>
   > & {
+    workflow: TWorkflow;
     close: ResolvedContentCloseConfig<TClose>;
     follow: ResolvedContentFollowConfig<TFollow>;
     move: ResolvedContentMoveConfig<ContentMoveEnabled<TMove>>;
@@ -909,6 +916,7 @@ export const defineContentType = <
     idStrategy: resolvedIdStrategy as TIdStrategy,
     indexes: resolvedIndexes,
     liveEditing: { enabled: liveEditing === true },
+    workflow: resolveContentWorkflow(workflow, publicationEnabled) as TWorkflow,
     move: resolveMove(id, move, fieldMap) as ResolvedContentMoveConfig<
       ContentMoveEnabled<TMove>
     >,

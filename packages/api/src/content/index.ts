@@ -763,3 +763,5 @@ export type {
   ContentVisibilityAction,
   ContentVisibilityTransition,
 } from "./visibility";
+
+export type { ContentWorkflow, WorkflowPosition } from "./workflow";

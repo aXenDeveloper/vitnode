@@ -58,6 +58,20 @@ export const blogPostContentType = defineContentType({
     scheduling: true,
   },
   liveEditing: true,
+  workflow: {
+    assignments: true,
+    initial: "writing",
+    states: {
+      writing: { label: "Writing", labels: { pl: "W przygotowaniu" } },
+      review: { label: "In review", labels: { pl: "W recenzji" } },
+      approved: { label: "Approved", labels: { pl: "Zatwierdzono" } },
+    },
+    transitions: {
+      submit: { from: ["writing"], to: "review", label: "Request review", labels: { pl: "Poproś o recenzję" } },
+      revise: { from: ["review", "approved"], to: "writing", label: "Request edits", labels: { pl: "Poproś o poprawki" } },
+      approve: { from: ["review"], to: "approved", permission: "can_publish", label: "Approve article", labels: { pl: "Zatwierdź artykuł" } },
+    },
+  },
 
   fields: {
     categoryId: field.relation({
