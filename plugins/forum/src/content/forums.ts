@@ -10,6 +10,12 @@ export const forumContainers = defineContentContainer({
 
   fields: {
     redirectUrl: field.text({ maxLength: 2048, nullable: true }),
+    countInProfile: field.boolean({ defaultValue: true }),
+    rules: field.textarea({ localized: true, maxLength: 8000, nullable: true }),
+    richDescription: {
+      ...field.textarea({ localized: true, maxLength: 32000, nullable: true }),
+      editor: "document" as const,
+    },
     description: field.textarea({
       localized: true,
       maxLength: 500,
@@ -26,6 +32,12 @@ export const forumContainers = defineContentContainer({
       display: "radio",
       length: 16,
       values: FORUM_SOLUTION_SETTING_VALUES,
+    }),
+    autoClose: field.enum({
+      defaultValue: "off",
+      display: "radio",
+      length: 16,
+      values: ["off", "week", "month", "quarter", "year"] as const,
     }),
     // Whether members may add a poll to a new topic here. On for every forum,
     // those saved before the setting too; see `forumPollSettingsOf`.
@@ -98,7 +110,9 @@ export const forumContainers = defineContentContainer({
       "pollMinimumPosts",
       "pollQuestionsMax",
       "pollOptionsMax",
+      "richDescription",
       "redirectUrl",
+      "rules",
     ],
   },
 

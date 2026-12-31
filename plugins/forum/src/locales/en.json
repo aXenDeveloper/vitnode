@@ -11,15 +11,26 @@
           "icon": "Icon",
           "color": "Color",
           "solutions": "Best answers",
+          "autoClose": "Close unpinned topics after inactivity",
           "polls": "Polls",
           "pollResultsBeforeVote": "Show results before voting",
           "redirectUrl": "Redirect URL (https://… or /path)",
           "pollQuestionsMax": "Maximum questions per poll",
           "pollOptionsMax": "Maximum choices per question",
           "pollMinimumDays": "Minimum account age in days to vote",
-          "pollMinimumPosts": "Minimum published posts to vote"
+          "pollMinimumPosts": "Minimum published posts to vote",
+          "countInProfile": "Count posts on profiles",
+          "rules": "Forum rules",
+          "richDescription": "Formatted description on the forum page"
         },
         "enums": {
+          "autoClose": {
+            "off": "Off",
+            "week": "7 days",
+            "month": "30 days",
+            "quarter": "90 days",
+            "year": "365 days"
+          },
           "solutions": {
             "inherit": "Same as the parent forum (off for a top-level forum)",
             "enabled": "On: topic starters mark the reply that answered their question",
@@ -257,7 +268,8 @@
           "delete": "{count, plural, one {Delete topic} other {Delete topics}}"
         }
       },
-      "redirect": "Go to {destination}"
+      "redirect": "Go to {destination}",
+      "rules": "Forum rules"
     },
     "topics": {
       "form": {

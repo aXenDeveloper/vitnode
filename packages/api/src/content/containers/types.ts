@@ -46,7 +46,9 @@ export type ContentContainerFieldDescriptor =
   | ContentContainerIconField
   | ContentEnumField
   | ContentNumberField
-  | ContentTextareaField
+  | (ContentTextareaField & {
+      /** Store a localised rich text document as JSON. */ editor?: "document";
+    })
   | ContentTextField;
 
 export type ContentContainerFieldMap = Record<

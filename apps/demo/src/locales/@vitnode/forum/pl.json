@@ -7,7 +7,20 @@
           "pollQuestionsMax": "Maksymalna liczba pytań w ankiecie",
           "pollOptionsMax": "Maksymalna liczba odpowiedzi na pytanie",
           "pollMinimumDays": "Minimalny wiek konta w dniach do głosowania",
-          "pollMinimumPosts": "Minimalna liczba postów do głosowania"
+          "pollMinimumPosts": "Minimalna liczba postów do głosowania",
+          "autoClose": "Zamknij nieprzypięte tematy po okresie bezczynności",
+          "countInProfile": "Licz posty w profilu",
+          "rules": "Regulamin działu",
+          "richDescription": "Rozbudowany opis na stronie działu"
+        },
+        "enums": {
+          "autoClose": {
+            "off": "Wyłączone",
+            "week": "7 dni",
+            "month": "30 dni",
+            "quarter": "90 dni",
+            "year": "365 dni"
+          }
         }
       }
     },
@@ -18,7 +31,8 @@
         },
         "mark_read_failed": "Nie udało się oznaczyć tematu jako przeczytanego"
       },
-      "redirect": "Przejdź do {destination}"
+      "redirect": "Przejdź do {destination}",
+      "rules": "Regulamin działu"
     },
     "topics": {
       "detail": {

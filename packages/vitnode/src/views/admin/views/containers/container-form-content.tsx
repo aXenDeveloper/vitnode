@@ -48,6 +48,7 @@ import { MultiLangDefaultLanguageContext } from "@/components/form/fields/multi-
 import { useLanguages } from "@/components/languages-provider";
 import { useDialog } from "@/components/ui/dialog";
 import { useFormApi } from "@/components/ui/form";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   SLUG_SYNC_SINGLE_LANGUAGE,
   syncSlugFromSource,
@@ -106,6 +107,10 @@ export interface ContentContainerFormProps {
 const SLUG_ERRORS: ReadonlySet<string> = new Set(["slugEmpty", "slugTaken"]);
 
 const noOptions = async () => await Promise.resolve([]);
+
+const ContainerDocumentEditor = React.lazy(
+  async () => await import("./container-document-editor"),
+);
 
 const metadataSpec = (
   definition: AnyContentContainerDefinition,
@@ -594,9 +599,26 @@ export const ContentContainerFormContent = ({
   };
 
   const metadataFields = spec.fields.map(fieldSpec => ({
-    component: (props: ItemAutoFormComponentProps) => (
-      <ContentField loadOptions={noOptions} spec={fieldSpec} {...props} />
-    ),
+    component: (props: ItemAutoFormComponentProps) => {
+      const field = definition.fields[fieldSpec.name];
+      if (
+        field?.kind === "textarea" &&
+        field.localized &&
+        "editor" in field &&
+        field.editor === "document"
+      ) {
+        return (
+          <React.Suspense
+            fallback={<Skeleton className="h-36 w-full rounded-lg" />}
+          >
+            <ContainerDocumentEditor {...props} label={fieldSpec.label} />
+          </React.Suspense>
+        );
+      }
+      return (
+        <ContentField loadOptions={noOptions} spec={fieldSpec} {...props} />
+      );
+    },
     id: fieldSpec.name,
   }));
 
