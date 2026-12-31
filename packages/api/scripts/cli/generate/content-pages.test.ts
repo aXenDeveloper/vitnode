@@ -1,0 +1,109 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import type { GenerateContext } from "./generators";
+
+import { findCalls, parseSource } from "./ast";
+import { planContentPages } from "./content-pages";
+import { parseContentFields } from "./content-resource";
+import { GenerationPlan } from "./plan";
+
+let ctx: GenerateContext;
+
+beforeEach(() => {
+  const root = mkdtempSync(join(tmpdir(), "vitnode-content-pages-"));
+  ctx = {
+    notes: [],
+    plan: new GenerationPlan(root),
+    project: { alias: false, display: ".", id: "market", root },
+    warnings: [],
+  };
+});
+
+afterEach(() => {
+  rmSync(ctx.project.root, { force: true, recursive: true });
+});
+
+const generate = (pages: string) =>
+  planContentPages(
+    ctx,
+    "listings",
+    {
+      approval: true,
+      comments: true,
+      fields: parseContentFields(
+        "title:text,price:number,description:richText,notes?:textarea,active:boolean",
+      ),
+      idStrategy: "serial",
+      ownership: true,
+      pages,
+      reactions: true,
+      search: "title",
+      tests: true,
+    },
+    {
+      adminPath: "market/listings",
+      contentTypeId: "market.listings",
+      permissionModule: "listings",
+      publicPath: "listings",
+      tableName: "market_listings",
+    },
+  );
+
+const addRoutes = (path: string) =>
+  ctx.plan.create(
+    "src/routes.ts",
+    `import { definePluginRoutes, lazy, page } from "@vitnode/core/routing";
+
+export const routes = definePluginRoutes([
+  page("${path}", { component: lazy(() => import("./pages/home")) }),
+]);
+`,
+    "fixture",
+  );
+
+describe("public content pages", () => {
+  it("preserves existing routes and registers each requested page once", () => {
+    addRoutes("/market");
+    generate("list,details,create,edit");
+
+    const planned = ctx.plan.changes();
+    for (const { path, after } of planned) {
+      if (/\.tsx?$/.test(path)) parseSource(path, after);
+    }
+    const routes = parseSource(
+      "src/routes.ts",
+      ctx.plan.read("src/routes.ts") ?? "",
+    );
+    const paths = findCalls(routes.program, "page").map(call => {
+      const arg = call.arguments[0];
+
+      return arg?.type === "Literal" ? arg.value : null;
+    });
+    expect(paths).toEqual([
+      "/market",
+      "/listings",
+      "/listings/create/new",
+      "/listings/:id/edit",
+      "/listings/:slug",
+    ]);
+  });
+
+  it("compares dynamic route shapes even when parameter names differ", () => {
+    addRoutes("/listings/:key");
+    expect(() => generate("details")).toThrow("already exists");
+  });
+
+  it("does not create unrequested form or detail pages", () => {
+    generate("list");
+    const pages = ctx.plan
+      .changes()
+      .filter(change => change.path.endsWith(".tsx"));
+
+    expect(pages.map(page => page.path)).toEqual([
+      "src/pages/listings/list-page.tsx",
+    ]);
+  });
+});
