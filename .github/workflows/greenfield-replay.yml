@@ -1,18 +1,12 @@
 name: App output replay
 on:
   workflow_dispatch:
-  pull_request:
-    types: [opened, synchronize]
-    paths:
-      - ".github/workflows/greenfield-replay.yml"
-      - "benchmarks/greenfield/**"
 
 permissions:
   contents: read
 
 jobs:
   replay:
-    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/ai-plugin-toolkit')
     runs-on: ubuntu-latest
     timeout-minutes: 18
     strategy:

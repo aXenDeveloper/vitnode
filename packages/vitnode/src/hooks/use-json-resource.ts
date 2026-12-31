@@ -1,6 +1,6 @@
 "use client";
 
-import type { FormEvent } from "react";
+import type { ComponentProps } from "react";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -24,7 +24,7 @@ export function useJsonResource<Data, Input>(url: string) {
   const sequence = useRef(0);
 
   const load = useCallback(
-    (signal: AbortSignal) => {
+    async (signal: AbortSignal) => {
       const current = ++sequence.current;
 
       return readJson<Data>(url, signal).then(
@@ -84,8 +84,10 @@ export function useJsonResource<Data, Input>(url: string) {
     [load, url],
   );
 
-  function submit(map: (fields: FormData) => Input) {
-    return (event: FormEvent<HTMLFormElement>) => {
+  type OnSubmit = NonNullable<ComponentProps<"form">["onSubmit"]>;
+
+  function submit(map: (fields: FormData) => Input): OnSubmit {
+    return event => {
       event.preventDefault();
       const form = event.currentTarget;
       const fields = new FormData(form);
