@@ -15,7 +15,9 @@ export const core_content_automations = camelCase.table.withRLS(
     days: t.integer().notNull(),
     dueAt: t.timestamp(),
     lastRunAt: t.timestamp(),
-    ownerId: t.integer().references(() => core_users.id, { onDelete: "set null" }),
+    ownerId: t
+      .integer()
+      .references(() => core_users.id, { onDelete: "set null" }),
   }),
   t => [primaryKey({ columns: [t.contentTypeId, t.itemId] })],
 );

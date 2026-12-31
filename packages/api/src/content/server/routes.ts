@@ -75,12 +75,12 @@ import {
   type ContentPermission,
   orderableColumns,
 } from "../registry";
-import { buildAutomationRoutes } from "./automation-routes";
 import { resolveContentActor } from "./actor";
 import {
   contentAdminAuthorGuard,
   writeContentAsAdmin,
 } from "./author-standing";
+import { buildAutomationRoutes } from "./automation-routes";
 import { duplicationMethods } from "./duplicate";
 import { contentDuplicateEffects } from "./duplicate-effects";
 import { contentEditorialEffects } from "./editorial-effects";
@@ -2121,7 +2121,9 @@ export const buildContentRoutes = <
     ...(hasFileFields ? [upload] : []),
     ...(previewEnabled ? [previewToken, livePreviewPeople] : []),
     ...(definition.delivery.enabled ? [deliveryDetail] : []),
-    ...(definition.editorial.automations ? buildAutomationRoutes(model, pluginId) : []),
+    ...(definition.editorial.automations
+      ? buildAutomationRoutes(model, pluginId)
+      : []),
     ...(definition.editorial.scheduling.enabled
       ? [scheduleList, scheduleCreate(), scheduleCancel()]
       : []),

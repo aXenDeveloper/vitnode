@@ -151,7 +151,9 @@ export const resolveEditorial = (
 
   const scheduling = editorial.scheduling === true;
   if (editorial.automations && !scheduling) {
-    throw new ContentEngineError("Automations require editorial scheduling.", { contentTypeId: id });
+    throw new ContentEngineError("Automations require editorial scheduling.", {
+      contentTypeId: id,
+    });
   }
   if (scheduling && !publication) {
     throw new ContentEngineError(

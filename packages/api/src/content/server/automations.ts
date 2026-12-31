@@ -32,7 +32,10 @@ interface AutomationInput {
 }
 
 export const ruleKey = (contentTypeId: string, itemId: ContentId) =>
-  and(eq(rules.contentTypeId, contentTypeId), eq(rules.itemId, contentIdKey(itemId)));
+  and(
+    eq(rules.contentTypeId, contentTypeId),
+    eq(rules.itemId, contentIdKey(itemId)),
+  );
 
 export const armRule = async (
   c: Context,
@@ -43,11 +46,20 @@ export const armRule = async (
 ) => {
   const generation = randomUUID();
   const dueAt = days === null ? null : new Date(Date.now() + days * 86_400_000);
-  await tx.update(rules).set({ generation, dueAt }).where(ruleKey(contentTypeId, itemId));
+  await tx
+    .update(rules)
+    .set({ generation, dueAt })
+    .where(ruleKey(contentTypeId, itemId));
   if (dueAt) {
-    await c.get("queue").dispatch(contentAutomationTask, {
-      contentTypeId, itemId: contentIdKey(itemId), generation,
-    }, { tx, availableAt: dueAt });
+    await c.get("queue").dispatch(
+      contentAutomationTask,
+      {
+        contentTypeId,
+        itemId: contentIdKey(itemId),
+        generation,
+      },
+      { tx, availableAt: dueAt },
+    );
   }
 };
 
@@ -68,6 +80,12 @@ export const onAutomationRevision = async (
   if (!rule) return;
   const decision = automationTimer(rule.trigger, operation, status);
   if (decision === "restart" || (decision === "cancel" && rule.dueAt)) {
-    await armRule(c, tx, contentTypeId, itemId, decision === "restart" ? rule.days : null);
+    await armRule(
+      c,
+      tx,
+      contentTypeId,
+      itemId,
+      decision === "restart" ? rule.days : null,
+    );
   }
 };

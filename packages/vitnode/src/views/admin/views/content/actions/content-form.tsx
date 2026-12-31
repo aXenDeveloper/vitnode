@@ -25,7 +25,6 @@ import {
   contentLocalizedFieldNames,
 } from "@/content/admin/spec";
 import { uploadContentFile } from "@/content/admin/upload";
-import { AutomationPanel } from "../automation-panel";
 import { useLastPresent } from "@/hooks/use-last-present";
 
 import type { TranslationRow } from "../content-mutation";
@@ -34,6 +33,7 @@ import type { ContentFormSkeletonOverrides } from "../form/skeleton";
 import type { ContentOptionsLoader } from "../lib/field-component";
 import type { ContentLiveFormState } from "../live/root";
 
+import { AutomationPanel } from "../automation-panel";
 import { ContentFormProvider } from "../form/context";
 import { ContentFormHeader } from "../form/layout-primitives";
 import { ContentFormPublication } from "../form/publication-status";

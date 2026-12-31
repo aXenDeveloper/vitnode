@@ -34,8 +34,11 @@ export const runAutomation = async (
 
   await c.get("db").transaction(async tx => {
     // All paths lock the content first, then the rule. A later edit invalidates old tasks.
-    const [row] = await tx.select({ status: columns.status }).from(table)
-      .where(eq(columns.id, itemId)).for("update");
+    const [row] = await tx
+      .select({ status: columns.status })
+      .from(table)
+      .where(eq(columns.id, itemId))
+      .for("update");
     if (row?.status !== "published") return;
     const [rule] = await tx.select().from(rules).where(scope).for("update");
     const now = new Date();
@@ -47,28 +50,51 @@ export const runAutomation = async (
       const actions = model.automationActions;
       if (!actions || !Object.hasOwn(actions, rule.action)) return;
       const action = actions[rule.action];
-      if (!action.when || await action.when(input)) await action.run(input);
+      if (!action.when || (await action.when(input))) await action.run(input);
       return;
     }
 
     // An explicit staff schedule takes precedence over an automatic expiry.
     if ((await editorial.schedules?.pendingForItem(itemId, tx))?.length) return;
-    const outcome = await withAuditContext(c, {
-      actor: AUDIT_SYSTEM_ACTOR,
-      area: "system",
-      correlationId: `automation:${generation}`,
-      metadata: { trigger: "automation", scheduledByUserId: rule.ownerId },
-    }, async () => await editorial.unpublish(itemId, { actor: CONTENT_SYSTEM_ACTOR, tx }));
+    const outcome = await withAuditContext(
+      c,
+      {
+        actor: AUDIT_SYSTEM_ACTOR,
+        area: "system",
+        correlationId: `automation:${generation}`,
+        metadata: { trigger: "automation", scheduledByUserId: rule.ownerId },
+      },
+      async () =>
+        await editorial.unpublish(itemId, { actor: CONTENT_SYSTEM_ACTOR, tx }),
+    );
     if (!outcome?.changed) return;
-    const [completed] = await tx.insert(schedules).values({
-      contentTypeId, itemId: task.itemId, pluginId, action: "unpublish",
-      createdBy: rule.ownerId, scheduledFor: rule.dueAt, completedAt: now, status: "completed",
-    }).returning({ id: schedules.id });
+    const [completed] = await tx
+      .insert(schedules)
+      .values({
+        contentTypeId,
+        itemId: task.itemId,
+        pluginId,
+        action: "unpublish",
+        createdBy: rule.ownerId,
+        scheduledFor: rule.dueAt,
+        completedAt: now,
+        status: "completed",
+      })
+      .returning({ id: schedules.id });
     // Search, cache invalidation and events retry independently of the unpublish.
     const effects = effectsPayload({
-      claimed: { id: completed.id, createdBy: rule.ownerId, itemId, action: "unpublish" },
-      definition, outcome, pluginId,
+      claimed: {
+        id: completed.id,
+        createdBy: rule.ownerId,
+        itemId,
+        action: "unpublish",
+      },
+      definition,
+      outcome,
+      pluginId,
     });
-    await c.get("queue").dispatch(contentScheduleEffectsQueueTask, effects, { tx });
+    await c
+      .get("queue")
+      .dispatch(contentScheduleEffectsQueueTask, effects, { tx });
   });
 };

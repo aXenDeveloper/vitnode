@@ -32,9 +32,9 @@ A pending manual schedule supersedes an automatic expiry. The worker consumes th
 The server model can list additional actions. This example queues an existing typed task for a story with a numeric ID. Use the same `tx` so dispatch and consumption of the timer commit together.
 
 ```ts title="plugins/newsroom/src/database/stories.ts"
-import { createContentModel } from "@vitnode/api/content/server"
-import { storyContentType } from "@/content/story"
-import { remindEditorTask } from "@/api/tasks/remind-editor.task"
+import { createContentModel } from "@vitnode/api/content/server";
+import { storyContentType } from "@/content/story";
+import { remindEditorTask } from "@/api/tasks/remind-editor.task";
 
 export const storyContent = createContentModel(storyContentType, {
   automationActions: {
@@ -43,13 +43,15 @@ export const storyContent = createContentModel(storyContentType, {
       labels: { pl: "Przypomnij redaktorowi" },
       when: async ({ itemId }) => typeof itemId === "number",
       run: async ({ c, itemId, tx }) => {
-        if (typeof itemId !== "number") return
-        await c.get("queue").dispatch(remindEditorTask, { storyId: itemId }, { tx })
+        if (typeof itemId !== "number") return;
+        await c
+          .get("queue")
+          .dispatch(remindEditorTask, { storyId: itemId }, { tx });
       },
     },
   },
-})
-export const newsroom_stories = storyContent.table
+});
+export const newsroom_stories = storyContent.table;
 ```
 
 Use a stable action key. The server checks the current action registry and the optional condition when a timer fires. A missing action or false condition consumes the occurrence. Throwing rolls the transaction back for another attempt. Keep remote calls in a separate idempotent task. Do not send private content to someone who has lost access.

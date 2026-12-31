@@ -208,8 +208,14 @@ export const createContentModel = <
   } = {},
 ): ContentModel<TDefinition> => {
   for (const action of Object.keys(options.automationActions ?? {})) {
-    if (!definition.editorial.automations || action === "expire" || !/^[a-z][a-z0-9_]{0,62}$/.test(action)) {
-      throw new Error(`Check the automation action "${action}" on ${definition.id}.`);
+    if (
+      !definition.editorial.automations ||
+      action === "expire" ||
+      !/^[a-z][a-z0-9_]{0,62}$/.test(action)
+    ) {
+      throw new Error(
+        `Check the automation action "${action}" on ${definition.id}.`,
+      );
     }
   }
   const table = createContentTable(definition, options);
@@ -421,7 +427,9 @@ export const createContentModel = <
           })
       : undefined,
     localization: definition.localization,
-    ...(options.automationActions ? { automationActions: options.automationActions } : {}),
+    ...(options.automationActions
+      ? { automationActions: options.automationActions }
+      : {}),
     moderationScope: options.moderationScope ?? null,
     provenanceTables,
     localizedService: localized
