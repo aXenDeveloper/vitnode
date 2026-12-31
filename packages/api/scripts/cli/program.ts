@@ -304,6 +304,12 @@ const registerFeatureContext = (program: Command, run: Run) => {
   const project = program.commands.find(item => item.name() === "context");
   const action = run(
     async () => (await import("./commands/context-feature")).runFeatureCommand,
+    () => {
+      const gen = program.commands.find(cmd => cmd.name() === "generate");
+      const resource = gen?.commands.find(cmd => cmd.name() === "resource");
+
+      return { flags: resource?.options.map(option => option.long ?? "") };
+    },
   );
   const context =
     project ??

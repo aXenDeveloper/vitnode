@@ -23,6 +23,15 @@ describe("feature selection", () => {
     expect(data.capabilities.map(item => item.id)).toContain(capability);
   });
 
+  it("previews public listings only with the full generator", () => {
+    const flags = ["--ownership", "--pages", "--tests", "--approval"];
+    const basic = featureContext("listings", [], flags);
+    expect(basic.example).not.toContain("--pages");
+    const full = featureContext("listings", [], [...flags, "--search"]);
+    expect(full.example).toContain("--approval --search title");
+    expect(full.example).toContain("--tests --dry-run");
+  });
+
   it("keeps private support requests out of public content", () => {
     const data = featureContext("support tickets with comments", []);
 

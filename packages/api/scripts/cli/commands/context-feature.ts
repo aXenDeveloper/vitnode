@@ -7,6 +7,7 @@ import { featurePlugins } from "../feature/plugins";
 interface FeatureOptions extends OutputOptions {
   compact?: boolean;
   feature?: boolean | string;
+  flags?: string[];
   json?: boolean;
 }
 
@@ -51,7 +52,7 @@ const render = (ui: CommandContext["ui"], data: FeatureData) => {
 
 export const runFeatureCommand = async (
   { cwd, result, ui }: FeatureCommandContext,
-  { compact, feature, json }: FeatureOptions,
+  { compact, feature, flags, json }: FeatureOptions,
 ): Promise<number> => {
   let data: FeatureData | null = null;
   const errors: Issue[] = [];
@@ -65,7 +66,7 @@ export const runFeatureCommand = async (
     exitCode = EXIT_CODE.usage;
   } else {
     try {
-      data = featureContext(feature, featurePlugins(cwd));
+      data = featureContext(feature, featurePlugins(cwd), flags);
     } catch {
       errors.push({
         code: "project.plugins_unreadable",

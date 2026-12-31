@@ -102,7 +102,7 @@ const support: Recipe = {
   example: "vitnode g module tickets --dry-run",
   feature: "support",
   pluginOwns:
-    "Keep tickets and replies private. Check requester access, staff assignment and status transitions.",
+    "Check @vitnode/api/lib/member-workflows for createSupport. Keep tickets private and verify staff access.",
 };
 
 const recipes: Recipe[] = [
@@ -120,7 +120,7 @@ const recipes: Recipe[] = [
     example: "vitnode g module bookings --dry-run",
     feature: "bookings",
     pluginOwns:
-      "Define slots and cancellations. Reserve capacity atomically to prevent double bookings.",
+      "Check @vitnode/api/lib/member-workflows for createBookings. Verify staff access and reserve capacity atomically.",
   },
   {
     aliases: ["course", "courses", "lesson", "lessons", "lms", "e learning"],
@@ -129,7 +129,7 @@ const recipes: Recipe[] = [
       "vitnode g resource courses --kind content --fields title:text,body:richText --dry-run",
     feature: "courses",
     pluginOwns:
-      "Track enrollment and progress. Check access before returning lesson material.",
+      "Check @vitnode/api/lib/member-workflows for createCourses. Verify enrollment before returning lesson material.",
   },
   {
     aliases: [
@@ -190,7 +190,11 @@ const matches = (name: string, aliases: string[]) =>
   aliases.some(alias => ` ${name} `.includes(` ${alias} `));
 
 /** Match whole terms only. Never copy free text into output or commands. */
-export const featureContext = (query: string, plugins: string[]) => {
+export const featureContext = (
+  query: string,
+  plugins: string[],
+  flags: string[] = [],
+) => {
   const name = normalize(query);
   const recipe =
     recipes.find(item => matches(name, item.aliases)) ??
@@ -198,13 +202,26 @@ export const featureContext = (query: string, plugins: string[]) => {
   const { aliases, capabilities, example, feature, pluginOwns } = recipe;
   const terms = feature === "custom" ? [] : [...aliases, feature];
 
+  let preview = example;
+  if (feature === "listings" || feature === "social") {
+    const required = ["--ownership", "--pages", "--tests"];
+    if (feature === "listings") required.push("--approval", "--search");
+    else required.push("--comments", "--reactions");
+    if (required.every(flag => flags.includes(flag))) {
+      preview =
+        feature === "listings"
+          ? "vitnode g resource listings --kind content --fields title:text,price:number,body:richText --ownership --approval --search title --pages list,details,create,edit --tests --dry-run"
+          : "vitnode g resource posts --kind content --fields title:text,body:richText --ownership --comments --reactions --pages list,details,create,edit --tests --dry-run";
+    }
+  }
+
   return {
     capabilities: capabilities.map(id => {
       const { guide, ...details } = capabilitiesById[id];
 
       return { id, ...details, docs: `https://vitnode.com/docs/${guide}` };
     }),
-    example,
+    example: preview,
     feature,
     pluginOwns,
     plugins: {

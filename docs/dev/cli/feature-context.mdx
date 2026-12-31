@@ -64,3 +64,9 @@ For `"classified ads"`, look for `feature: "listings"` and the `publicWrite` cap
 
 - [Check plugins](/docs/dev/cli/plugins)
 - [Generate a content type](/docs/content-engine/generate)
+
+## Verify the suggested starting point
+
+The listing and social examples use the public generator only when the installed CLI exposes all the required flags. Review the fields and audience before removing `--dry-run`. A package name match does not prove that the plugin is registered.
+
+For bookings, courses and tickets, check whether your installed `@vitnode/api/lib/member-workflows` exports the suggested factory before importing it. Keep permission checks on the server. If the factory is unavailable, use a typed module and implement those checks in the plugin.
