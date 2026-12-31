@@ -55,7 +55,9 @@ export const LinkAction = () => {
             text: trimmed,
             marks: [{ type: "link", attrs }],
           })
-          .unsetLink()
+          // unsetLink extends an empty selection and strips the URL just inserted.
+          .unsetMark("link")
+          .setMeta("preventAutolink", true)
           .run();
       } else {
         chain.setLink(attrs).updateAttributes("link", attrs).run();
