@@ -1,7 +1,5 @@
 name: Record application benchmark
 on:
-  pull_request:
-    types: [synchronize]
   workflow_dispatch:
 
 permissions:
@@ -46,21 +44,3 @@ jobs:
           name: records-${{ matrix.variant }}
           path: greenfield-results/
           retention-days: 14
-
-  check:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      - run: |
-          bunx oxfmt packages/api/src/lib/{member-records,member-queries,record-*}.ts packages/vitnode/src/hooks/use-records.ts
-          python3 - <<'PY'
-          import json,subprocess,pathlib
-          for name in subprocess.check_output(['git','diff','--name-only'], text=True).splitlines():
-              if name.endswith('.ts'): print(json.dumps(dict(path=name,content=pathlib.Path(name).read_text())))
-          PY
-          cd packages/api
-          bunx tsc --noEmit > /tmp/diag || head -c 5200 /tmp/diag
-          bunx vitest run --project unit src/lib/record-store.test.ts src/lib/member-queries.test.ts

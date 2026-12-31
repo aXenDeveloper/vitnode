@@ -1,16 +1,18 @@
 name: Full app generation
 
 on:
+  pull_request:
+    types: [synchronize]
   workflow_dispatch:
     inputs:
       mode:
-        description: JSON output or reasoning with fenced source files
+        description: JSON output, reasoning with fenced sources, or VitNode record bindings
         type: choice
-        options: [json, reasoning]
+        options: [json, reasoning, records]
         default: json
 
 env:
-  TRIAL_MODE: ${{ inputs.mode || 'json' }}
+  TRIAL_MODE: ${{ inputs.mode || 'records' }}
 
 permissions:
   contents: read
@@ -27,7 +29,7 @@ jobs:
       fail-fast: false
       matrix:
         task: [booking, listings, courses, tickets, social]
-        stack: [next, tan, vit]
+        stack: [vit]
     steps:
       - uses: actions/checkout@v6
         with:
@@ -38,7 +40,14 @@ jobs:
           cp ../../packages/api/src/lib/query-resource.ts .
           cp ../../packages/api/src/lib/json-resource.ts .
           cp ../../packages/vitnode/src/hooks/use-json-resource.ts .
-          docker build --tag blank .
+          if [[ "$TRIAL_MODE" == records && "${{ matrix.stack }}" == vit ]]; then
+            docker build --tag blank-base .
+            cp ../../packages/api/src/lib/{record-bindings,record-contract,record-store}.ts .
+            cp ../../packages/vitnode/src/hooks/use-records.ts .
+            docker build --tag blank -f Records.Dockerfile .
+          else
+            docker build --tag blank .
+          fi
       - name: Check HTTP wiring
         run: |
           python3 -m unittest discover -s benchmarks/greenfield
@@ -66,7 +75,7 @@ jobs:
           retention-days: 14
   report:
     needs: generate
-    if: always() && needs.generate.result != 'skipped' && !cancelled()
+    if: github.event_name == 'workflow_dispatch' && always() && needs.generate.result != 'skipped' && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

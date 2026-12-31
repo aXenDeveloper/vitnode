@@ -76,3 +76,15 @@ class ReplayInputs(unittest.TestCase):
             self.assertEqual(unpack(json.dumps(regular), stack, True), regular)
             with self.assertRaises(ValueError):
                 unpack(json.dumps(regular), stack)
+
+    def test_compact_inference_uses_the_same_briefs_and_budgets(self):
+        for task in BRIEFS:
+            base = ask(task, "tan", reasoning=False)
+            req = ask(task, "vit", reasoning=False, compact=True)
+            self.assertTrue(req["prompt"].startswith(BRIEFS[task] + "\n"))
+            self.assertEqual(req["format"]["required"], ["fields.js", "rules.js", "view.jsx"])
+            for key in ["model", "options", "think", "keep_alive"]:
+                self.assertEqual(req[key], base[key])
+            repair = ask(task, "vit", {"rules.js": "bad"}, "oops", reasoning=False, compact=True)
+            self.assertIn("bad", repair["prompt"])
+            self.assertNotIn("required", repair["format"])

@@ -87,10 +87,21 @@ def paths(stack):
     return ["schema.sql", "app/api/bench/route.js", "app/page.jsx"] if stack == "next" else ["schema.sql", "api.js", "page.jsx"]
 
 
-def ask(task, stack, previous=None, failure=None, reasoning=REASONING):
+RECORD_PROMPT = """Write all 3 files from scratch, valid JavaScript in JSON. No markdown.
+fields.js exports default [publicFields,commands]. Each is an object. Map public fields to type strings 'text','int' (positive),'count' (nonnegative),'flag' (boolean),'instant' (ISO),'strings' (string array). Append ? for optional output. Omit id, it is automatic. commands maps exact Capitalized button names to input field objects with those types, {} for no fields.
+rules.js exports default {create:{Verb:[u=>boolean,(u,fields)=>newState]},view:(u,r)=>publicObjectOrFalseToHide,change:{Verb:[(u,r)=>boolean,(u,r,fields)=>patchObject]}}. Replace Verb with command names. Each goes in create OR change. u={id,staff} verified member, id is text. r is current private JSON state. Return false to deny, null patch deletes. Optional key:r=>string enforces uniqueness. Guards control buttons and server authorization. PostgreSQL saves changes atomically, Zod validates public output and inputs on both sides.
+view.jsx exports default React function receiving {rows,error,controls}. Write your own JSX <main> including {error} and {controls()} for create forms. Map rows to <article key={r.id}> with fields and {controls(r)} for authorized actions. Forms supply named inputs, send ISO times and refresh automatically. Implement any search manually. Keep code concise."""
+
+
+def ask(task, stack, previous=None, failure=None, reasoning=REASONING, compact=False):
     keys = ["schema.sql", "contract.js", *paths(stack)[1:]]
     prompt = "\n".join([BRIEFS[task], COMMON, TECH[stack], "File keys " + ", ".join(keys)])
-    if previous and failure and "psql:schema.sql:" in failure:
+    if compact:
+        if stack != "vit" or reasoning:
+            raise ValueError("compact mode requires VitNode JSON")
+        keys = ["fields.js", "rules.js", "view.jsx"]
+        prompt = "\n".join([BRIEFS[task], RECORD_PROMPT, "File keys " + ", ".join(keys)])
+    elif previous and failure and "psql:schema.sql:" in failure:
         keys = ["schema.sql"]
         prompt = "Fix only PostgreSQL 16 syntax or missing relations in this empty database. Preserve column names. No existing tables. Return schema.sql."
         previous = {"schema.sql":previous["schema.sql"]}
@@ -223,8 +234,17 @@ def run(task, stack):
     project = {}
     records = []
     error = ""
+    compact = stack == "vit" and os.getenv("TRIAL_MODE") == "records"
+    generated = {}
+    host = HOST[stack]
+    required = paths(stack) + ["contract.js"]
+    if compact:
+        from replay import RECORD_HOST, bindings, sources
+        generated = bindings()
+        host = RECORD_HOST
+        required = sources(stack, True, True)
     for i in range(2):
-        payload = ask(task, stack, project, error)
+        payload = ask(task, stack, project, error, compact=compact)
         started = time.monotonic()
         response = api("generate", payload)
         elapsed = round(1000*(time.monotonic()-started))
@@ -242,9 +262,9 @@ def run(task, stack):
             if not isinstance(files,dict) or not files or any(k not in allowed or not isinstance(v,str) or not v.strip() for k,v in files.items()):
                 raise ValueError("invalid file map")
             project.update(files)
-            if set(project) != set(paths(stack) + ["contract.js"]):
+            if set(project) != set(required):
                 raise ValueError("missing source files")
-            full = {**(NEXT if stack=="next" else START), "host.js":HOST[stack], **project}
+            full = {**(NEXT if stack=="next" else START), "host.js":host, **generated, **project}
             for path, code in full.items():
                 dest = OUT/"app"/path
                 dest.parent.mkdir(parents=True, exist_ok=True)
@@ -260,7 +280,7 @@ def run(task, stack):
         records.append(row)
         print(json.dumps({"task":task,"stack":stack,"attempt":i+1,**row}),flush=True)
         print(json.dumps({"checkpoint":error[:350] if not row["passed"] else "pass"}),flush=True)
-        (OUT/f"{task}-{stack}.json").write_text(json.dumps(dict(task=task,stack=stack,attempts=records,digest=digest)))
+        (OUT/f"{task}-{stack}.json").write_text(json.dumps(dict(task=task,stack=stack,attempts=records,digest=digest,compact=compact)))
         if row["passed"]:
             break
 
@@ -273,6 +293,8 @@ def report():
         raise ValueError("mixed or missing reasoning modes")
     if any(r["digest"].removeprefix("sha256:")!=REV for r in rows):
         raise ValueError("mixed models")
+    if any(r.get("compact", False) != (r["stack"] == "vit" and os.getenv("TRIAL_MODE") == "records") for r in rows):
+        raise ValueError("mixed interfaces")
     lines = [f"## Empty-project app trial ({MODEL}, reasoning={REASONING})", "", "Stack | E2E | Input | Output | Total | Model s | Test s", "--- | ---: | ---: | ---: | ---: | ---: | ---:"]
     totals = {}
     for stack in STACKS:
