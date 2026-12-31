@@ -30,6 +30,7 @@ import {
   FORUM_POLL_LIMITS,
   FORUM_POLL_MODES,
   FORUM_POLL_RESULTS,
+  pollOptions,
   zodForumPollInput,
 } from "@/polls/contract";
 
@@ -49,12 +50,20 @@ import {
   zodMoment,
 } from "./shared";
 
+/** v2 adds additionalQuestions and anonymous totals with no member records. */
+export const FORUM_HISTORY_POLL_VERSION = 2;
+
 /**
- * A poll of another system. Every key is required, because a guess would change
- * what the poll was. One question only: a topic has one poll, so a poll with
- * several questions doesn't fit.
+ * A poll of another system. One topic has one poll of up to five questions.
  */
 export interface HistoricalPoll {
+  /** Only voters absent from insertHistoricalBallots. Counts follow optionIds. */
+  historicalResults?: { voters: number; votes: readonly number[] };
+  /** Later questions, in order. All share visibility, deadline and vote changes. */
+  additionalQuestions?: readonly Pick<
+    HistoricalPoll,
+    "mode" | "maxChoices" | "question" | "options"
+  >[];
   /** Whether a member may change their vote while the poll is open. */
   allowVoteChange: boolean;
   /** When a person closed it, and who. `null` when nobody did. */
@@ -80,7 +89,7 @@ export interface HistoricalPoll {
 }
 
 interface StoredHistoricalPoll {
-  /** The ids of the choices, in the order of `options`. */
+  /** The ids of the choices, in question order, then option order. */
   optionIds: number[];
   pollId: number;
   /** Pass it to `insertHistoricalBallots`. */
@@ -114,6 +123,24 @@ const zodText = z
   );
 
 const inputSchema = z.strictObject({
+  historicalResults: z.strictObject({
+    voters: z.number().int().positive().max(2147483647),
+    votes: z.array(z.number().int().nonnegative().max(2147483647))
+      .max(FORUM_POLL_LIMITS.questionsMax * FORUM_POLL_LIMITS.optionsMax),
+  }).optional(),
+  additionalQuestions: z
+    .array(
+      z.strictObject({
+        maxChoices: z.number().int(),
+        mode: z.enum(FORUM_POLL_MODES),
+        options: z
+          .array(z.strictObject({ label: zodText }))
+          .max(FORUM_POLL_LIMITS.optionsMax),
+        question: zodText,
+      }),
+    )
+    .max(FORUM_POLL_LIMITS.questionsMax - 1)
+    .optional(),
   allowVoteChange: z.boolean(),
   closed: z.strictObject(zodAction).nullable(),
   closesAt: zodMoment.nullable(),
@@ -130,13 +157,13 @@ const inputSchema = z.strictObject({
 
 type ParsedPoll = Pick<
   z.output<typeof inputSchema>,
-  "closed" | "createdAt" | "topicId"
+  "closed" | "createdAt" | "topicId" | "historicalResults"
 > & {
   poll: ForumPollInput;
 };
 
 const parsePoll = (input: HistoricalPoll): ParsedPoll => {
-  const { closed, closesAt, createdAt, topicId, ...settings } = parseHistory(
+  const { closed, closesAt, createdAt, historicalResults, topicId, ...settings } = parseHistory(
     inputSchema,
     input,
   );
@@ -161,19 +188,45 @@ const parsePoll = (input: HistoricalPoll): ParsedPoll => {
     }
   }
 
-  return { closed, createdAt, poll, topicId };
+  if (historicalResults) {
+    const { voters, votes } = historicalResults;
+    let offset = 0;
+    for (const group of [poll, ...(poll.additionalQuestions ?? [])]) {
+      const row = votes.slice(offset, offset + group.options.length);
+      const sum = row.reduce((total, value) => total + value, 0);
+      if (row.some(value => value > voters) || sum < voters || sum > voters * group.maxChoices) {
+        throw new ForumHistoryError("invalid", "Historic counts disagree with the ballot rules.", {
+          field: "historicalResults.votes",
+        });
+      }
+      offset += group.options.length;
+    }
+    if (votes.length !== offset) {
+      throw new ForumHistoryError("invalid", "Expected a count for every option.", {
+        field: "historicalResults.votes",
+      });
+    }
+  }
+
+  return { closed, createdAt, historicalResults, poll, topicId };
 };
 
 /** Whether the stored poll is this one, whatever happened to it since. */
 const isSamePoll = (
   stored: PollRow,
   options: readonly PollOptionRow[],
-  { closed, createdAt, poll }: ParsedPoll,
+  { closed, createdAt, historicalResults, poll }: ParsedPoll,
 ): boolean => {
   const wanted = pollSettingsValues(poll);
+  const choices = pollOptions(poll);
+  const extra = stored.additionalQuestions ?? [];
 
   return (
     stored.createdAt.getTime() === createdAt.getTime() &&
+    !stored.presentation &&
+    stored.historicalResults?.voters === historicalResults?.voters &&
+    stored.historicalResults?.votes.length === historicalResults?.votes.length &&
+    (stored.historicalResults?.votes.every((v, i) => v === historicalResults?.votes[i]) ?? true) &&
     stored.question === wanted.question &&
     stored.mode === wanted.mode &&
     stored.maxChoices === wanted.maxChoices &&
@@ -181,8 +234,19 @@ const isSamePoll = (
     stored.results === wanted.results &&
     stored.closesAt?.getTime() === wanted.closesAt?.getTime() &&
     (closed === null || stored.closedAt?.getTime() === closed.at.getTime()) &&
-    options.length === poll.options.length &&
-    options.every(({ label }, index) => label === poll.options[index].label)
+    extra.length === (wanted.additionalQuestions?.length ?? 0) &&
+    extra.every(({ question, mode, maxChoices, offset, optional }, index) => {
+      const expected = wanted.additionalQuestions?.[index];
+      return (
+        !optional &&
+        expected?.question === question &&
+        expected.mode === mode &&
+        expected.maxChoices === maxChoices &&
+        expected.offset === offset
+      );
+    }) &&
+    options.length === choices.length &&
+    options.every(({ label }, index) => label === choices[index].label)
   );
 };
 
@@ -275,6 +339,7 @@ export const insertHistoricalPoll = async (
 
   return await writeHistory(async () => {
     const pollId = await insertPoll(tx, topicId, poll, {
+      historicalResults: parsed.historicalResults ?? null,
       closedAt: closed?.at ?? null,
       closedById: closed?.by ?? null,
       createdAt,

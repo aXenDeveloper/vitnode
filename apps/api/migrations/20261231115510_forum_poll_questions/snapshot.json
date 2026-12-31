@@ -1,0 +1,115 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7aa736f0-2e54-4092-b1b1-4edcfe3c8bc1",
+  "prevIds": [
+    "dd331d98-9f9a-474f-8fb6-47ea61b3658f"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "forum_polls",
+        "additionalQuestions"
+      ],
+      "writes": [
+        "s|col|public.forum_polls.additionalQuestions",
+        "n|col|public.forum_polls.additionalQuestions",
+        "e|col|public.forum_polls.additionalQuestions"
+      ],
+      "reads": [
+        "n|tbl|public.forum_polls",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "forum_polls",
+        "presentation"
+      ],
+      "writes": [
+        "s|col|public.forum_polls.presentation",
+        "n|col|public.forum_polls.presentation",
+        "e|col|public.forum_polls.presentation"
+      ],
+      "reads": [
+        "n|tbl|public.forum_polls",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "forum_polls",
+        "historicalResults"
+      ],
+      "writes": [
+        "s|col|public.forum_polls.historicalResults",
+        "n|col|public.forum_polls.historicalResults",
+        "e|col|public.forum_polls.historicalResults"
+      ],
+      "reads": [
+        "n|tbl|public.forum_polls",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_polls",
+        "name": "additionalQuestions",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_polls",
+        "name": "presentation",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_polls",
+        "name": "historicalResults",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

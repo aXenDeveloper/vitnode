@@ -3,6 +3,7 @@ import { parseContentPublicWriteRejection } from "@vitnode/core/content";
 import type {
   ForumPollDescriptor,
   ForumPollInput,
+  ForumPollQuestion,
   ForumPollMode,
   ForumPollResults,
 } from "@/polls/contract";
@@ -10,26 +11,32 @@ import type {
 import { FORUM_POLL_ERRORS, zodForumPollInput } from "@/polls/contract";
 
 /** A poll as its editor holds it while it is typed. */
-export interface PollDraft {
+export interface PollDraft extends QuestionDraft {
+  title?: string;
+  description?: string;
+  opensAt?: string;
+  shuffle?: boolean;
+  additionalQuestions?: (QuestionDraft & { key: string })[];
   allowVoteChange: boolean;
   /** `YYYY-MM-DDTHH:mm` in the member's own time zone, or `""`. */
   closesAt: string;
   hasDeadline: boolean;
+  results: ForumPollResults;
+}
+
+export interface QuestionDraft {
+  optional?: boolean;
   maxChoices: number;
   mode: ForumPollMode;
   options: { id?: number; key: string; label: string }[];
   question: string;
-  results: ForumPollResults;
 }
 
 let nextKey = 0;
 /** A stable React key for a choice row that has no id yet. */
 export const newOptionKey = () => `new-${String(++nextKey)}`;
 
-export const emptyPollDraft = (): PollDraft => ({
-  allowVoteChange: false,
-  closesAt: "",
-  hasDeadline: false,
+export const emptyQuestion = (): QuestionDraft => ({
   maxChoices: 2,
   mode: "single",
   options: [
@@ -37,6 +44,13 @@ export const emptyPollDraft = (): PollDraft => ({
     { key: newOptionKey(), label: "" },
   ],
   question: "",
+});
+
+export const emptyPollDraft = (): PollDraft => ({
+  ...emptyQuestion(),
+  allowVoteChange: false,
+  closesAt: "",
+  hasDeadline: false,
   results: "after_vote",
 });
 
@@ -56,11 +70,8 @@ const toInstant = (local: string): null | string => {
   return Number.isNaN(time) ? null : new Date(time).toISOString();
 };
 
-/** The saved poll, ready to edit. */
-export const draftFromPoll = (poll: ForumPollDescriptor): PollDraft => ({
-  allowVoteChange: poll.allowVoteChange,
-  closesAt: poll.closesAt ? toLocalDateTime(poll.closesAt) : "",
-  hasDeadline: poll.closesAt !== null,
+const draftQuestion = (poll: ForumPollQuestion): QuestionDraft => ({
+  ...(poll.optional && { optional: true }),
   maxChoices: poll.mode === "single" ? 2 : poll.maxChoices,
   mode: poll.mode,
   options: poll.options.map(option => ({
@@ -69,6 +80,33 @@ export const draftFromPoll = (poll: ForumPollDescriptor): PollDraft => ({
     label: option.label,
   })),
   question: poll.question,
+});
+
+const questionInput = (draft: QuestionDraft) => ({
+  ...(draft.optional && { optional: true }),
+  maxChoices: draft.mode === "single" ? 1 : draft.maxChoices,
+  mode: draft.mode,
+  options: draft.options.map(option => ({
+    ...(option.id === undefined ? {} : { id: option.id }),
+    label: option.label,
+  })),
+  question: draft.question,
+});
+
+/** The saved poll, ready to edit. */
+export const draftFromPoll = (poll: ForumPollDescriptor): PollDraft => ({
+  title: poll.title,
+  description: poll.description,
+  opensAt: poll.opensAt ? toLocalDateTime(poll.opensAt) : "",
+  shuffle: poll.shuffle,
+  allowVoteChange: poll.allowVoteChange,
+  closesAt: poll.closesAt ? toLocalDateTime(poll.closesAt) : "",
+  hasDeadline: poll.closesAt !== null,
+  ...draftQuestion(poll),
+  additionalQuestions: poll.additionalQuestions?.map(extra => ({
+    ...draftQuestion(extra),
+    key: newOptionKey(),
+  })),
   results: poll.results,
 });
 
@@ -78,15 +116,14 @@ export const draftFromPoll = (poll: ForumPollDescriptor): PollDraft => ({
  * deadline.
  */
 export const pollInputOf = (draft: PollDraft): ForumPollInput => ({
+  title: draft.title?.trim() || undefined,
+  description: draft.description?.trim() || undefined,
+  opensAt: draft.opensAt ? (toInstant(draft.opensAt) ?? undefined) : undefined,
+  shuffle: draft.shuffle || undefined,
   allowVoteChange: draft.allowVoteChange,
   closesAt: draft.hasDeadline ? toInstant(draft.closesAt) : null,
-  maxChoices: draft.mode === "single" ? 1 : draft.maxChoices,
-  mode: draft.mode,
-  options: draft.options.map(option => ({
-    ...(option.id === undefined ? {} : { id: option.id }),
-    label: option.label,
-  })),
-  question: draft.question,
+  ...questionInput(draft),
+  additionalQuestions: draft.additionalQuestions?.map(questionInput),
   results: draft.results,
 });
 
@@ -109,17 +146,20 @@ export const validatePollDraft = (
       errors.closesAt = FORUM_POLL_ERRORS.closesAtPast;
     }
   }
+  if (draft.opensAt) {
+    const start = toInstant(draft.opensAt);
+    if (!start) errors.opensAt = "invalid_start";
+    else if (draft.hasDeadline && Date.parse(start) >= Date.parse(draft.closesAt)) {
+      errors.closesAt = "deadline_before_start";
+    }
+  }
   const parsed = zodForumPollInput.safeParse(
     pollInputOf({ ...draft, hasDeadline: false }),
   );
   if (parsed.success) return errors;
 
   for (const issue of parsed.error.issues) {
-    const [first, index] = issue.path;
-    const key =
-      first === "options" && typeof index === "number"
-        ? `options.${String(index)}`
-        : String(first ?? "poll");
+    const key = pollErrorKeyOf(issue.path.map(String).join("."));
     errors[key] ??= issue.message;
   }
 
@@ -130,11 +170,7 @@ export const validatePollDraft = (
 export const pollErrorKeyOf = (field: null | string): string => {
   if (!field) return "poll";
   const path = field.replace(/^poll\./, "");
-  const option = /^options\.(\d+)/.exec(path);
-
-  return option
-    ? `options.${option[1] ?? "0"}`
-    : (path.split(".")[0] ?? "poll");
+  return path.replace(/\.label$/, "") || "poll";
 };
 
 /** The poll's problems in a refused content write, such as a filtered word; empty when it names none. */

@@ -9,7 +9,7 @@ import roleSettings from '../../dev/working-with-users/role-settings-forum.webp'
 import composer from './poll-composer.webp'
 import results from './poll-results.webp'
 
-A forum poll asks readers one question inside a topic. A member adds it while starting the topic, and readers vote without leaving the page. Each topic has at most one poll, and it follows the topic: it is published, held for approval, hidden and deleted together with it.
+A forum poll asks readers up to five questions inside a topic. A member adds it while starting the topic, and readers vote without leaving the page. Each topic has at most one poll, and it follows the topic: it is published, held for approval, hidden and deleted together with it.
 
 ## Allow roles to use polls
 
@@ -34,24 +34,32 @@ Every forum takes polls, and shows results only to readers who voted, until you 
 
 While **Show results before voting** is off, polls already set to **Always** show their results only after a member votes, or once the poll closes.
 
+A forum can set **Maximum questions per poll** (1–5) and **Maximum choices per question** (2–10). Changing a limit leaves published polls intact. A new or edited poll must fit the current limits.
+
 ## Add a poll to a new topic
 
 1. Open `/forum`, choose **New topic** and write the title and message as usual.
 2. Choose **Add poll**. Enter a **Question** of up to 200 characters.
 3. Enter two to ten **Choices** of up to 100 characters each. Select **Add choice** or press Enter in the last choice to add another. Choices must differ by more than case or spacing.
 4. Drag a choice by its handle, or tap the handle and choose **Up** or **Down**. With the handle focused, press Space, move with the arrow keys and press Space again to drop. Escape cancels the move.
-5. Open **Voting settings** to change the defaults. **Single** allows one answer. For **Multiple**, set the **Choice limit**.
-6. Under **Show results**, choose **After voting** or **After closing**. **Always** appears only where the forum allows results before voting.
+5. Choose **Single** for one answer or **Multiple** and a **Choice limit**. Choose **Add question** to ask about another detail, such as a date after a venue. Set the choices and limit for each question.
+6. Open **Voting settings**. Under **Show results**, choose **After voting** or **After closing**. **Always** appears only where the forum allows results before voting.
 7. Optionally turn on **Allow vote changes** or **Set a deadline**. Enter **Closes at** in your time zone.
-8. Choose **Preview**, pick your answers and select **Test vote**. This only tests the draft. Close the preview and choose **Post topic** to publish.
+8. Choose **Preview**, answer each required question and select **Test vote**. This only tests the draft. Close the preview and choose **Post topic** to publish.
 
 <ImgDocs withoutBackground className="*:max-w-full" src={composer} alt="Poll with three draggable choices and Voting settings open. Each voter can pick up to two activities for a meetup." />
 
-In the preview, you’re the only voter. If you pick two activities, each shows 100%. Choose **Try again** to test a different ballot.
+The deadline, result visibility and vote changes apply to the entire ballot. The first answer is required. Later questions can allow skipping. Select **Clear answer** to skip one even after choosing a radio button. In the preview, you’re the only voter. If you pick two activities, each shows 100%. Choose **Try again** to test a different ballot.
 
 <ImgDocs withoutBackground className="*:max-w-full" src={results} alt="Test vote in the poll preview. Board games and City walk each have one vote, and Cooking class has none." />
 
 The topic and its poll are saved together. If the poll cannot be saved, the topic is not posted either, and everything you typed stays in the form so you can fix it.
+
+### Schedule and describe the ballot
+
+Expand **Voting settings** to add a heading and a description. Leave **Voting opens** blank to start when the topic is published, or choose a local date and time. Readers see the questions while they wait. A closing time must follow the opening time.
+
+**Shuffle choices for each voter** gives each signed-in reader a stable order within each question. Editing the poll always shows the original order. To try two questions in the demo, open the coffee tasting meetup. The first question accepts up to two coffees. The day is optional.
 
 ## Vote and read the results
 
@@ -75,6 +83,8 @@ Each percentage is the share of voters who picked that choice. In a multiple-cho
 The poll shows **4 voters** and **6 choices selected**. A check marks each of your choices. The bars and counts update as members vote. If the connection drops, the poll checks for missed votes when it reconnects.
 
 While results are hidden, nobody sees a count, not even moderators. A closed poll shows its results to everyone who can read the topic.
+
+Once results are visible, choose **Download results (CSV)**. Each row has a question, choice, count and total ballots. No member identifiers are included. A skipped question still counts toward the total ballots, so its percentages can add up to less than 100%.
 
 ## Deadlines and closing
 

@@ -114,6 +114,7 @@ export interface DemoAnswer {
 
 /** A poll started with the topic, and the members who vote in it. */
 export interface DemoPoll {
+  followUp?: { question: string; options: string[] };
   allowVoteChange?: boolean;
   /** Days from now it closes; a real deadline, never backdated. Unset: none. */
   closesInDays?: number;
@@ -655,6 +656,10 @@ Możesz zagłosować na najwyżej **dwie** opcje. Głos da się zmienić do koń
     },
     poll: {
       question: "What should we taste at the next meetup?",
+      followUp: {
+        question: "Which day works best for you?",
+        options: ["Saturday", "Sunday", "Either day"],
+      },
       options: [
         "Blind espresso round two",
         "Light roast pour-over flight",

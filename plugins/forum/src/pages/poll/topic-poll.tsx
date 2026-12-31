@@ -39,9 +39,10 @@ import type {
 import { commentRef } from "@/content/refs";
 import { manifest } from "@/manifest.gen";
 import { readForumPollError, zodForumPollState } from "@/polls/contract";
+import { ballotOrder, pollCsv } from "@/polls/presentation";
 import { FORUM_POLL_LIVE_KEY } from "@/polls/read-contract";
 
-import { BallotChoices } from "./ballot-choices";
+import { BallotChoices, ballotReady } from "./ballot-choices";
 import { forumPollKeys, pollViewerQueryOptions } from "./poll-queries";
 import { PollPendingRows, TopicPollFrame } from "./topic-poll-pending";
 import { PollResponse, PollSummary } from "./topic-poll-response";
@@ -85,7 +86,7 @@ const TopicPoll = ({
   const viewerOptions = pollViewerQueryOptions(topicId, userId);
   const query = useQuery({ ...viewerOptions, enabled: !session.isPending });
   const { refetch } = query;
-  const [picked, setPicked] = React.useState<number[]>([]);
+  const [draftIds, setSelected] = React.useState<number[]>([]);
   const [changing, setChanging] = React.useState(false);
   const [announcement, setAnnouncement] = React.useState("");
   const ballotRef = React.useRef<HTMLFormElement>(null);
@@ -137,7 +138,9 @@ const TopicPoll = ({
 
   const state = query.data;
   const poll = state === undefined ? initial : state?.poll;
-  const closesAt = poll?.closedAt ? null : (poll?.closesAt ?? null);
+  const closesAt = state?.viewer?.voteBlock === "scheduled" && poll?.opensAt
+    ? poll.opensAt
+    : poll?.closedAt ? null : (poll?.closesAt ?? null);
 
   // The deadline closes the poll on the server; read it again then, so the
   // ballot form gives way to the totals without a reload.
@@ -193,7 +196,7 @@ const TopicPoll = ({
       queryClient.setQueryData(viewerOptions.queryKey, next);
       refocusBallot.current = true;
       setChanging(false);
-      setPicked([]);
+      setSelected([]);
       const message = t("vote.saved");
       setAnnouncement(message);
       toast.success(message, {
@@ -246,10 +249,16 @@ const TopicPoll = ({
     return state === undefined && query.errorUpdateCount > 0 ? loadError : null;
   }
 
-  // An edit can remove a picked choice while the ballot is open.
-  const selected = picked.filter(id =>
-    poll.options.some(option => option.id === id),
+  // A live edit can remove an option or an entire question before the first vote.
+  // Render and submit the same ballot, constrained to the current option ids.
+  const draft = new Set(draftIds);
+  const selected = [poll, ...(poll.additionalQuestions ?? [])].flatMap(group =>
+    group.options
+      .filter(option => draft.has(option.id))
+      .slice(0, group.maxChoices)
+      .map(option => option.id),
   );
+  const ready = ballotReady(poll, selected);
   const manages =
     viewer !== null &&
     (viewer.canEdit ||
@@ -263,7 +272,7 @@ const TopicPoll = ({
       <Button
         className="pointer-coarse:min-h-11"
         onClick={() => {
-          setPicked(viewer.ballot?.optionIds ?? []);
+          setSelected(viewer.ballot?.optionIds ?? []);
           refocusBallot.current = true;
           setChanging(true);
         }}
@@ -290,17 +299,16 @@ const TopicPoll = ({
               event.preventDefault();
               // On the edit page this form sits inside the topic's own.
               event.stopPropagation();
-              if (showForm && selected.length && !vote.isPending)
-                vote.mutate(selected);
+              if (showForm && ready && !vote.isPending) vote.mutate(selected);
             }}
             ref={ballotRef}
             tabIndex={-1}
           >
             <BallotChoices
               ballotIds={viewer.ballot?.optionIds}
-              onSelect={showForm ? setPicked : undefined}
+              onSelect={showForm ? setSelected : undefined}
               pending={vote.isPending}
-              poll={poll}
+              poll={ballotOrder(poll, userId)}
               results={viewer.results}
               reveal={vote.isSuccess && !showForm}
               selected={selected}
@@ -324,7 +332,7 @@ const TopicPoll = ({
                   ) : null}
                   <Button
                     className="min-w-28 pointer-coarse:min-h-11"
-                    disabled={selected.length === 0}
+                    disabled={!ready}
                     isLoading={vote.isPending}
                     type="submit"
                   >
@@ -356,7 +364,9 @@ const TopicPoll = ({
             />
             {t("title")}
           </span>
-          {showForm && poll.mode === "multiple" ? (
+          {showForm &&
+          !poll.additionalQuestions?.length &&
+          poll.mode === "multiple" ? (
             <span className="text-muted-foreground" role="status">
               {t.rich("vote.selected", {
                 count: poll.maxChoices,
@@ -374,7 +384,13 @@ const TopicPoll = ({
           ) : null}
         </>
       }
-      question={poll.question}
+      title={poll.title}
+      description={poll.description}
+      question={
+        poll.additionalQuestions?.length
+          ? t("questions", { count: 1 + poll.additionalQuestions.length })
+          : poll.question
+      }
       summary={
         viewer ? (
           <PollSummary poll={poll} viewer={viewer} voting={showForm} />
@@ -400,6 +416,28 @@ const TopicPoll = ({
         </Alert>
       ) : null}
       {body}
+      {viewer?.results ? (
+        <Button
+          className="self-start"
+          size="sm"
+          type="button"
+          variant="ghost"
+          onClick={() => {
+            if (!viewer.results) return;
+            const blob = new Blob(["\uFEFF", pollCsv(poll, viewer.results)], {
+              type: "text/csv;charset=utf-8",
+            });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `poll-${poll.id}.csv`;
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+          }}
+        >
+          {t("results.export_csv")}
+        </Button>
+      ) : null}
       {/* Announces a saved vote once; the toast is not read by every reader. */}
       <p aria-live="polite" className="sr-only" role="status">
         {announcement}

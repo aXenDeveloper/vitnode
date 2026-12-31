@@ -4,6 +4,7 @@ import { FORUM_POLL_ERRORS } from "@/polls/contract";
 
 /** A poll row, as much of it as the rules read. */
 export interface PollRuleRow {
+  presentation?: null | { opensAt?: string };
   allowVoteChange: boolean;
   closedAt: Date | null;
   closesAt: Date | null;
@@ -74,15 +75,31 @@ export const checkPollTiming = (
  * option of this poll, no repeats, and as many as the poll allows.
  */
 export const ballotProblem = (
-  poll: Pick<PollRuleRow, "maxChoices" | "mode">,
+  poll: Pick<PollRuleRow, "maxChoices" | "mode"> & {
+    additionalQuestions?:
+      | null
+      | { mode: string; maxChoices: number; offset: number; optional?: boolean }[];
+  },
   optionIds: readonly number[],
   pollOptionIds: readonly number[],
 ): "ballot_duplicate" | "ballot_size" | "ballot_unknown_option" | null => {
   if (new Set(optionIds).size !== optionIds.length) return "ballot_duplicate";
   const known = new Set(pollOptionIds);
   if (optionIds.some(id => !known.has(id))) return "ballot_unknown_option";
-  const max = poll.mode === "single" ? 1 : poll.maxChoices;
-  if (optionIds.length < 1 || optionIds.length > max) return "ballot_size";
+  const groups = [
+    { mode: poll.mode, maxChoices: poll.maxChoices, offset: 0, optional: false },
+    ...(poll.additionalQuestions ?? []),
+  ];
+  const selected = new Set(optionIds);
+  for (const [index, group] of groups.entries()) {
+    const choices = pollOptionIds.slice(
+      group.offset,
+      groups[index + 1]?.offset,
+    );
+    const count = choices.filter(id => selected.has(id)).length;
+    if ((!count && !group.optional) || count > (group.mode === "single" ? 1 : group.maxChoices))
+      return "ballot_size";
+  }
 
   return null;
 };
@@ -124,6 +141,9 @@ export const voteBlockOf = ({
   }
   if (isPollClosed(poll, now)) return "closed";
   if (topic.closedAt !== null) return "topic_closed";
+  if (poll.presentation?.opensAt && Date.parse(poll.presentation.opensAt) > now.getTime()) {
+    return "scheduled";
+  }
   if (!canVote) return "no_permission";
   if (hasBallot && !poll.allowVoteChange) return "already_voted";
 
@@ -201,12 +221,31 @@ export const planOptionEdit = (
 export const pollReviewText = (
   poll: Pick<
     ForumPollInput,
-    "allowVoteChange" | "closesAt" | "maxChoices" | "mode" | "results"
+    | "additionalQuestions"
+    | "title"
+    | "description"
+    | "opensAt"
+    | "shuffle"
+    | "allowVoteChange"
+    | "closesAt"
+    | "maxChoices"
+    | "mode"
+    | "results"
   > & { options: readonly { label: string }[]; question: string },
 ): string =>
   [
+    ...(poll.title ? [poll.title] : []),
+    ...(poll.description ? [poll.description] : []),
+    ...(poll.opensAt ? [`opensAt=${poll.opensAt}`] : []),
+    ...(poll.shuffle ? ["shuffle=true"] : []),
     poll.question,
     ...poll.options.map(option => `• ${option.label}`),
+    ...(poll.additionalQuestions ?? []).flatMap(extra => [
+      "",
+      extra.optional ? `[optional] ${extra.question}` : extra.question,
+      ...extra.options.map(option => `• ${option.label}`),
+      `mode=${extra.mode} maxChoices=${extra.maxChoices}`,
+    ]),
     "",
     `mode=${poll.mode} maxChoices=${poll.maxChoices} results=${poll.results} allowVoteChange=${poll.allowVoteChange} closesAt=${poll.closesAt ?? "none"}`,
   ].join("\n");

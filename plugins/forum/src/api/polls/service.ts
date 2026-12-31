@@ -28,7 +28,7 @@ import {
 } from "@/database/polls";
 import { topicContent } from "@/database/topics";
 import { manifest } from "@/manifest.gen";
-import { zodForumPollInput } from "@/polls/contract";
+import { pollOptions, zodForumPollInput } from "@/polls/contract";
 
 import { resolvePollGrants } from "./grants";
 import { pollClosedAt, resultsVisibility, voteBlockOf } from "./rules";
@@ -150,6 +150,7 @@ export const loadPollResults = async (
   db: Db,
   pollId: number,
   options: readonly { id: number }[],
+  historical?: PollRow["historicalResults"],
 ): Promise<ForumPollResultsData> => {
   const [[voters], counts] = await Promise.all([
     db
@@ -168,12 +169,13 @@ export const loadPollResults = async (
   const byOption = new Map(counts.map(row => [row.optionId, row.votes]));
 
   return {
-    options: options.map(option => ({
+    options: options.map((option, index) => ({
       id: option.id,
-      votes: byOption.get(option.id) ?? 0,
+      votes: (byOption.get(option.id) ?? 0) + (historical?.votes[index] ?? 0),
     })),
-    selections: counts.reduce((sum, row) => sum + row.votes, 0),
-    voters: voters?.value ?? 0,
+    selections: counts.reduce((sum, row) => sum + row.votes, 0) +
+      (historical?.votes.reduce((sum, value) => sum + value, 0) ?? 0),
+    voters: (voters?.value ?? 0) + (historical?.voters ?? 0),
   };
 };
 
@@ -225,8 +227,29 @@ export const insertPollOptions = async (
     .values(options.map(option => ({ ...option, pollId })));
 };
 
+const additionalSettings = (poll: ForumPollInput) => {
+  if (!poll.additionalQuestions?.length) return null;
+  let offset = poll.options.length;
+  return poll.additionalQuestions.map(
+    ({ mode, question, maxChoices, options, optional }) => {
+      const group = { mode, question, maxChoices, offset, ...(optional && { optional }) };
+      offset += options.length;
+      return group;
+    },
+  );
+};
+
 /** The poll's settings as the database stores them. */
 export const pollSettingsValues = (poll: ForumPollInput) => ({
+  additionalQuestions: additionalSettings(poll),
+  presentation: poll.title || poll.description || poll.opensAt || poll.shuffle
+    ? {
+        title: poll.title,
+        description: poll.description,
+        opensAt: poll.opensAt,
+        shuffle: poll.shuffle,
+      }
+    : null,
   allowVoteChange: poll.allowVoteChange,
   closesAt: poll.closesAt === null ? null : new Date(poll.closesAt),
   maxChoices: poll.mode === "single" ? 1 : poll.maxChoices,
@@ -242,7 +265,7 @@ export const insertPoll = async (
   poll: ForumPollInput,
   /** What an older poll brings along. */
   history: Partial<
-    Pick<PollRow, "closedAt" | "closedById" | "createdAt" | "updatedAt">
+    Pick<PollRow, "closedAt" | "closedById" | "createdAt" | "updatedAt" | "historicalResults">
   > = {},
 ): Promise<number> => {
   const [created] = await tx
@@ -253,7 +276,10 @@ export const insertPoll = async (
   await insertPollOptions(
     tx,
     created.id,
-    poll.options.map((option, position) => ({ label: option.label, position })),
+    pollOptions(poll).map((option, position) => ({
+      label: option.label,
+      position,
+    })),
   );
 
   return created.id;
@@ -269,6 +295,7 @@ export const toPollDescriptor = (
   locked: boolean,
   now: Date,
 ): ForumPollDescriptor => ({
+  ...poll.presentation,
   allowVoteChange: poll.allowVoteChange,
   closedAt: pollClosedAt(poll, now)?.toISOString() ?? null,
   closesAt: poll.closesAt?.toISOString() ?? null,
@@ -276,7 +303,20 @@ export const toPollDescriptor = (
   locked,
   maxChoices: poll.maxChoices,
   mode: poll.mode,
-  options: options.map(option => ({ id: option.id, label: option.label })),
+  options: options
+    .slice(0, poll.additionalQuestions?.[0]?.offset)
+    .map(option => ({ id: option.id, label: option.label })),
+  additionalQuestions: poll.additionalQuestions?.map(
+    ({ question, mode, maxChoices, offset, optional }, index) => ({
+      ...(optional && { optional }),
+      question,
+      mode,
+      maxChoices,
+      options: options
+        .slice(offset, poll.additionalQuestions?.[index + 1]?.offset)
+        .map(({ id, label }) => ({ id, label })),
+    }),
+  ),
   question: poll.question,
   results: poll.results,
   topicId: poll.topicId,
@@ -445,7 +485,7 @@ export const buildPollViewer = async (
     canEdit: !locked && (access.isAuthor || access.isTopicModerator),
     canModerate: access.canModerate,
     canVote: voteBlock === null,
-    results: showResults ? await loadPollResults(db, poll.id, options) : null,
+    results: showResults ? await loadPollResults(db, poll.id, options, poll.historicalResults) : null,
     resultsHiddenUntil: showResults ? null : visibility.hiddenUntil,
     voteBlock,
   };
@@ -461,6 +501,10 @@ export const toPollProposal = (
 
   return {
     ...parsed.data,
+    additionalQuestions: parsed.data.additionalQuestions?.map(extra => ({
+      ...extra,
+      options: extra.options.map(option => option.label),
+    })),
     options: parsed.data.options.map(option => option.label),
     proposedAt: poll.proposedAt.toISOString(),
   };
@@ -525,6 +569,7 @@ export const exportMemberBallots = async (db: Db, userId: number) => {
     .select({
       pollId: forum_poll_ballots.pollId,
       question: forum_polls.question,
+      additionalQuestions: forum_polls.additionalQuestions,
       topicId: forum_polls.topicId,
       votedAt: forum_poll_ballots.updatedAt,
     })
@@ -536,6 +581,7 @@ export const exportMemberBallots = async (db: Db, userId: number) => {
   const chosen = await db
     .select({
       label: forum_poll_options.label,
+      position: forum_poll_options.position,
       pollId: forum_poll_selections.pollId,
     })
     .from(forum_poll_selections)
@@ -555,8 +601,28 @@ export const exportMemberBallots = async (db: Db, userId: number) => {
 
   const choicesByPoll = Map.groupBy(chosen, row => row.pollId);
 
-  return ballots.map(ballot => ({
-    ...ballot,
-    choices: (choicesByPoll.get(ballot.pollId) ?? []).map(row => row.label),
-  }));
+  return ballots.map(({ additionalQuestions, ...ballot }) => {
+    const chosenOptions = choicesByPoll.get(ballot.pollId) ?? [];
+    const choicesAt = (start: number, end = Infinity) =>
+      chosenOptions
+        .filter(row => row.position >= start && row.position < end)
+        .map(row => row.label);
+    return {
+      ...ballot,
+      choices: choicesAt(0, additionalQuestions?.[0]?.offset),
+      ...(additionalQuestions?.length
+        ? {
+            additionalQuestions: additionalQuestions.map(
+              ({ question, offset }, index) => ({
+                question,
+                choices: choicesAt(
+                  offset,
+                  additionalQuestions[index + 1]?.offset,
+                ),
+              }),
+            ),
+          }
+        : {}),
+    };
+  });
 };

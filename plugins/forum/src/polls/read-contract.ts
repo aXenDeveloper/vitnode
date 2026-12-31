@@ -24,13 +24,23 @@ export const FORUM_POLL_RESULTS = [
 export type ForumPollResults = (typeof FORUM_POLL_RESULTS)[number];
 
 /** A poll's public descriptor: the same for every reader, never any count. */
-export const zodForumPollDescriptor = z.object({
-  id: z.number(),
-  topicId: z.number(),
+const zodQuestionDescriptor = z.object({
+  optional: z.boolean().optional(),
   question: z.string(),
   options: z.array(z.object({ id: z.number(), label: z.string() })),
   mode: z.enum(FORUM_POLL_MODES),
   maxChoices: z.number(),
+});
+
+export type ForumPollQuestion = z.infer<typeof zodQuestionDescriptor>;
+export const zodForumPollDescriptor = zodQuestionDescriptor.extend({
+  title: z.string().optional(),
+  description: z.string().optional(),
+  opensAt: z.string().optional(),
+  shuffle: z.boolean().optional(),
+  id: z.number(),
+  topicId: z.number(),
+  additionalQuestions: z.array(zodQuestionDescriptor).optional(),
   allowVoteChange: z.boolean(),
   results: z.enum(FORUM_POLL_RESULTS),
   closesAt: z.string().nullable(),
@@ -48,6 +58,7 @@ export type ForumPollDescriptor = z.infer<typeof zodForumPollDescriptor>;
  */
 export const FORUM_POLL_VOTE_BLOCKS = [
   "sign_in",
+  "scheduled",
   "no_permission",
   "closed",
   "topic_closed",
@@ -99,6 +110,13 @@ export const zodForumPollViewer = z.object({
   proposal: z
     .object({
       proposedAt: z.string(),
+      title: z.string().optional(),
+      description: z.string().optional(),
+      opensAt: z.string().optional(),
+      shuffle: z.boolean().optional(),
+      additionalQuestions: z
+        .array(zodQuestionDescriptor.extend({ options: z.array(z.string()) }))
+        .optional(),
       question: z.string(),
       options: z.array(z.string()),
       mode: z.enum(FORUM_POLL_MODES),

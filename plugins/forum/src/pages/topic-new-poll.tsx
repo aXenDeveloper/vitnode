@@ -137,6 +137,8 @@ export const NewTopicPollSection = ({
               >
                 <PollEditor
                   allowResultsBeforeVote={settings.resultsBeforeVote}
+                  questionsMax={settings.questionsMax}
+                  optionsMax={settings.optionsMax}
                   errors={errors}
                   onChange={onChange}
                   questionRef={swapFocus.ref}

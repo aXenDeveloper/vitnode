@@ -3,7 +3,9 @@
     "containers": {
       "forums": {
         "fields": {
-          "redirectUrl": "Adres przekierowania (https://… lub /ścieżka)"
+          "redirectUrl": "Adres przekierowania (https://… lub /ścieżka)",
+          "pollQuestionsMax": "Maksymalna liczba pytań w ankiecie",
+          "pollOptionsMax": "Maksymalna liczba odpowiedzi na pytanie"
         }
       }
     },
@@ -21,6 +23,42 @@
         "staff_badge": "Zespół",
         "staff_failed": "Nie udało się sprawdzić, kto należy do zespołu, więc może brakować niektórych oznaczeń.",
         "staff_retry": "Spróbuj ponownie"
+      }
+    },
+    "polls": {
+      "questions": "{count, plural, one {# pytanie} few {# pytania} other {# pytań}}",
+      "vote": {
+        "complete": "Odpowiedz na wszystkie wymagane pytania",
+        "skip": "Wyczyść odpowiedź"
+      },
+      "editor": {
+        "add_question": "Dodaj pytanie",
+        "question_number": "Pytanie {index}",
+        "remove_question": "Usuń pytanie {index}",
+        "remove": "Usuń pytanie",
+        "heading": "Tytuł ankiety (opcjonalnie)",
+        "description": "Opis (opcjonalnie)",
+        "start": "Początek głosowania (puste pole oznacza teraz)",
+        "shuffle": "Losuj kolejność odpowiedzi dla każdego głosującego",
+        "optional": "Pozwól pominąć to pytanie"
+      },
+      "rules": {
+        "optional": "(opcjonalne)",
+        "opens": "Start {date}",
+        "shuffled": "Losowa kolejność odpowiedzi"
+      },
+      "state": {
+        "scheduled": "Głosowanie jeszcze się nie rozpoczęło."
+      },
+      "errors": {
+        "scheduled": "Głosowanie jeszcze się nie rozpoczęło.",
+        "invalid_start": "Podaj poprawny czas rozpoczęcia.",
+        "deadline_before_start": "Głosowanie musi się zakończyć po rozpoczęciu.",
+        "first_required": "Pierwsze pytanie jest wymagane.",
+        "forum_limit": "Przekroczono limit pytań lub odpowiedzi w tym dziale."
+      },
+      "results": {
+        "export_csv": "Pobierz wyniki (CSV)"
       }
     }
   }
