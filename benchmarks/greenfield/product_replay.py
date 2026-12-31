@@ -1,0 +1,137 @@
+"""Run one original three-file submission without altering its code."""
+from pathlib import Path
+import hashlib
+import json
+import re
+import shutil
+import subprocess as sp
+import sys
+import time
+
+from product_generate import files, request, SPEC
+from trial import DRIZZLE, HOST, MODEL, NEXT, OUT, REV, SESSION, START, exercise
+
+ROOT = Path(__file__).parent
+SEEDS = {
+    "shop": ("products","title,price,stock","'Item '||i, 900, 2"),
+    "forum": ("topics","title,owner,locked","'Topic '||i, 'staff', false"),
+    "membership": ("plans","title,price,secret","'Plan '||i, 1000, 'Private '||i"),
+    "salon": ("slots","stylist,slot,holder","'Stylist '||i, now()+i*interval '1 minute', null"),
+}
+
+# Host glue wires an authenticated Hono handler to the same TanStack shell.
+SCOPE = SESSION + DRIZZLE + """
+const actor = c => {
+  const user = session(c.req.raw)
+  return user && {user, db}
+}
+"""
+VIT = SCOPE + """import {jsonResource} from '@vitnode/api/lib/json-resource'
+export const resource = options => jsonResource({...options, actor})
+"""
+FAST = SCOPE + """import {bindActions} from '@vitnode/api/lib/query-actions'
+export const actions = bindActions(actor)
+"""
+BINDING = """import {actionView} from '@vitnode/core/hooks/use-records'
+import View from './view.jsx'
+export default actionView('/api/bench', View)
+"""
+
+
+def project(stack, task, source):
+    if not isinstance(source, dict) or set(source) != set(files(stack)):
+        raise ValueError("Invalid file map")
+    if any(not isinstance(s,str) or not s.strip() or len(s)>65536 for s in source.values()):
+        raise ValueError("Invalid source")
+    shell = (NEXT if stack=="next" else START).copy()
+    shell["host.js"] = FAST if stack=="fast" else VIT if stack=="vit" else HOST[stack]
+    if stack=="fast":
+        shell["page.jsx"] = BINDING
+    table, columns, values = SEEDS[task]
+    shell["benchmark-seed.sql"] = (
+        f"INSERT INTO {table}({columns}) SELECT {values} FROM generate_series(1,1000000) i;\n"
+        f"ANALYZE {table};\n"
+    )
+    return {**shell, **source}
+
+
+def verify_db(name, table):
+    proc = sp.run(["docker","exec",name,"psql","-XAt","-h","/tmp","-U","dbadmin","blank",
+                   "-c",f"select count(*),min(id),max(id) from {table}"],
+                  check=True, capture_output=True, text=True, timeout=30)
+    if proc.stdout.strip() != "1000000|1|1000000":
+        raise ValueError("Unexpected seed count or range")
+
+
+def check_usage(row, usage):
+    if (usage["model"] != MODEL or usage["digest"].removeprefix("sha256:") != REV
+            or usage["cached"] or usage["task"] != row["task"] or usage["stack"] != row["stack"]
+            or usage["sha256"] != row["sha256"] or min(usage["input"],usage["output"],usage["model_ms"])<=0
+            or usage["total"] != usage["input"] + usage["output"]):
+        raise ValueError("Mismatched or incomplete inference counters")
+
+
+def run(task, stack, folder, mode):
+    import tiktoken
+
+    if task not in SPEC["tasks"] or stack not in SPEC["stacks"] or mode not in ("metered","independent"):
+        raise ValueError("Unknown variant")
+    raw = (folder/"app.json").read_bytes()
+    row = dict(task=task,stack=stack,mode=mode,passed=False,verified_rows=0,
+               sha256=hashlib.sha256(raw).hexdigest())
+    if mode=="metered":
+        if json.loads((folder/"request.json").read_text()) != request(task,stack):
+            raise ValueError("Different prompt or model settings")
+        row["usage"] = json.loads((folder/"usage.json").read_text())
+        check_usage(row,row["usage"])
+    OUT.mkdir(exist_ok=True)
+    dest = OUT/task
+    dest.mkdir(exist_ok=True)
+    for name in ("server.log","e2e.log"):
+        (OUT/name).unlink(missing_ok=True)
+
+    def verify(name):
+        verify_db(name, SEEDS[task][0])
+        row["verified_rows"] = 1000000
+
+    try:
+        submitted = json.loads(raw)
+        app = project(stack,task,submitted)
+        enc = tiktoken.get_encoding("o200k_base")
+        row["source_tokens"] = {k:len(enc.encode_ordinary(v)) for k,v in submitted.items()}
+        started = time.monotonic()
+        passed,error = exercise(task,"vit" if stack=="fast" else stack,app,
+                                browser_spec=ROOT/"product.spec.mjs.in",verify=verify,browser_timeout=140)
+        row["test_ms"] = round((time.monotonic()-started)*1000)
+        row["passed"] = passed and row["verified_rows"]==1000000
+        if not passed:
+            row["error"] = error[:1650]
+        if (OUT/"e2e.log").exists():
+            log = (OUT/"e2e.log").read_text()
+            match = re.search(r"READ_TIMING=(\{[^\n]+?\})",log)
+            if match:
+                row["http"] = json.loads(match[1])
+            match = re.search(r"BENCH_FAILED_STEP=([^\r\n]+)",log)
+            if match:
+                row["checkpoint"] = match[1][:50]
+    except (ValueError,TypeError,sp.CalledProcessError,sp.TimeoutExpired) as err:
+        row["error"] = str(err)[:500]
+    for name in ("server.log","e2e.log"):
+        if (OUT/name).exists():
+            shutil.move(OUT/name,dest/name)
+    if not row["passed"]:
+        row.setdefault("checkpoint","startup" if "source_tokens" in row else "file map")
+    (dest/"score.json").write_text(json.dumps(row,indent=2))
+    print("SCORE "+json.dumps(row),flush=True)
+    return row
+
+
+if __name__=="__main__":
+    stack,mode,folder=sys.argv[1:]
+    root=Path(folder)
+    results=[]
+    for task in SPEC["tasks"]:
+        path = root/f"raw-{task}-{stack}" if mode=="metered" else root/stack/task
+        results.append(run(task,stack,path,mode))
+    if mode=="independent" and not all(r["passed"] for r in results):
+        raise SystemExit(1)

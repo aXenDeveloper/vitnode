@@ -1,0 +1,196 @@
+import {test,expect} from "@playwright/test"
+import {performance} from "node:perf_hooks"
+
+const base = "http://127.0.0.1:3100", url = base+"/api/bench"
+const task = process.env.BENCH_APP
+const articles = p=>p.locator("main article")
+const first = p=>articles(p).first()
+const button = (p,name)=>p.getByRole("button",{name,exact:true})
+const fill = async(p,values)=>{
+  for (const [k,v] of Object.entries(values)) await p.locator('[name="'+k+'"]').fill(String(v))
+}
+const post = (p,data)=>p.request.post(url,{data})
+const bad = async (p,data)=>{
+  const response=await post(p,data)
+  expect(response.status()).toBeGreaterThanOrEqual(400)
+  expect(response.status()).toBeLessThan(500)
+}
+const read = async p=>{
+  const res=await p.request.get(url)
+  expect(res.status()).toBe(200)
+  const {rows}=await res.json()
+  expect(rows).toHaveLength(20)
+  return rows
+}
+const top = async p=>(await read(p))[0]
+const reload = async p=>{
+  await p.reload()
+  await expect(articles(p)).toHaveCount(20,{timeout:15000})
+}
+const submit = async(p,label,fields={})=>{
+  const target=label==="Add"?p:first(p)
+  await fill(target,fields)
+  await button(target,label).click()
+}
+const race = async (a,b,data)=>{
+  const results=await Promise.all([post(a,data),post(b,data)])
+  expect(results.filter(x=>x.ok())).toHaveLength(1)
+  expect(results.filter(x=>x.status()>=400 && x.status()<500)).toHaveLength(1)
+  return results[0].ok()?[a,b]:[b,a]
+}
+
+test("complete product journey",async({browser,request})=>{
+  test.setTimeout(115000)
+  let step="load"
+  const sessions=[]
+  const visit=async(id,width)=>{
+    const ctx=await browser.newContext({viewport:{width,height:900},timezoneId:"UTC"})
+    sessions.push(ctx)
+    await ctx.addCookies([{name:"session",value:id,url:base,httpOnly:true}])
+    const p=await ctx.newPage()
+    p.once("pageerror",e=>console.log("CLIENT_ERROR="+e.message.slice(0,200)))
+    await p.goto(base)
+    await expect(articles(p)).toHaveCount(20,{timeout:15000})
+    return p
+  }
+  try{
+    const alice=await visit("alice",390)
+    const staff=await visit("staff",1280)
+    const bob=await visit("bob",1280)
+    step="million"
+    expect((await read(alice)).map(x=>x.id)).toEqual(Array.from({length:20},(_,i)=>1000000-i))
+    const times=[]
+    for(let i=0;i<12;i++){
+      const before=performance.now()
+      await read(alice)
+      times.push(performance.now()-before)
+    }
+    times.sort((a,b)=>a-b)
+    console.log("READ_TIMING="+JSON.stringify({requests:12,p50_ms:+times[5].toFixed(2),max_ms:+times[11].toFixed(2)}))
+    step="session"
+    expect([401,403]).toContain((await request.get(url)).status())
+    expect([401,403]).toContain((await request.post(url,{data:{op:"add"}})).status())
+    const title="Item "+Date.now(), secret="Restricted "+Date.now()
+    const slot = new Date(Date.now()+7*86400000).toISOString().slice(0,16)
+    const fields={
+      shop:{title,price:2500,stock:1},
+      forum:{title},
+      membership:{title,price:4900,secret},
+      salon:{stylist:title,slot:slot+":00.000Z"}
+    }[task]
+    const creator=task==="forum"?alice:staff
+    const add={op:"add",...fields}
+    step="permissions"
+    if(creator===staff){
+      await expect(button(alice,"Add")).toHaveCount(0)
+      await bad(alice,{...add,staff:true})
+    }
+    await bad(creator,{...add,[task==="salon"?"stylist":"title"]:"   "})
+    if("price" in add)await bad(creator,{...add,price:-2})
+    if(task==="shop")await bad(staff,{...add,stock:0})
+    if(task==="salon")await bad(staff,{...add,slot:"2001-02-01T10:00:00.000Z"})
+    step="create"
+    await submit(creator,"Add",task==="salon"?{stylist:title,slot}:fields)
+    await expect(first(creator)).toContainText(title)
+    if(creator!==alice)await reload(alice)
+    const created=await top(alice)
+    const id=created.id
+    expect(id).toBeGreaterThan(1000000)
+    expect(created[task==="salon"?"stylist":"title"]).toBe(title)
+    await expect(first(alice)).toContainText(title)
+    if(task==="shop"){
+      step="last unit"
+      expect(created).toMatchObject({price:2500,stock:1,mine:0})
+      await expect(first(alice).getByTestId("stock")).toHaveText("1")
+      const buy={op:"buy",id}
+      const [winner,other]=await race(alice,bob,buy)
+      await bad(winner,buy)
+      await reload(winner)
+      await expect(first(winner).getByTestId("mine")).toHaveText("1")
+      await expect(first(winner).getByTestId("stock")).toHaveText("0")
+      await expect(button(first(winner),"Buy")).toHaveCount(0)
+      expect(await top(other)).toMatchObject({id,stock:0,mine:0})
+      expect(JSON.stringify(await top(other))).not.toContain(winner===alice?"alice":"bob")
+      step="purchase in browser"
+      await submit(staff,"Add",{title:title+" B",price:1200,stock:2})
+      await expect(first(staff)).toContainText(title+" B")
+      await reload(alice)
+      await submit(alice,"Buy")
+      await expect(first(alice).getByTestId("mine")).toHaveText("1")
+      await expect(first(alice).getByTestId("stock")).toHaveText("1")
+      expect(await top(bob)).toMatchObject({stock:1,mine:0})
+    }else if(task==="forum"){
+      step="reply"
+      expect(created).toMatchObject({owner:"alice",locked:false,replies:[]})
+      await bad(alice,{op:"lock",id})
+      await bad(alice,{op:"reply",body:"  ",id})
+      await reload(bob)
+      await submit(bob,"Reply",{body:"First comment"})
+      await expect(first(bob)).toContainText("First comment")
+      for(let i=0;i<11;i++)expect((await post(alice,{op:"reply",id,body:"Reply "+i})).ok()).toBe(true)
+      const replies=Array.from({length:10},(_,i)=>"Reply "+(10-i))
+      expect((await top(bob)).replies).toEqual(replies)
+      step="lock"
+      await reload(staff)
+      await submit(staff,"Lock")
+      await expect(first(staff)).toContainText("Locked")
+      await bad(bob,{op:"reply",id,body:"Late reply"})
+      await reload(alice)
+      await expect(button(first(alice),"Reply")).toHaveCount(0)
+      await expect(first(alice)).toContainText("Locked")
+      expect(await top(alice)).toMatchObject({locked:true,replies})
+    }else if(task==="membership"){
+      step="join"
+      expect(created).toMatchObject({price:4900,secret:null,status:"none",pending:false})
+      await submit(alice,"Join")
+      await expect(first(alice)).toContainText("pending",{ignoreCase:true})
+      await bad(alice,{op:"join",id})
+      await bad(alice,{op:"activate",id})
+      await bad(bob,{op:"cancel",id,member:"alice"})
+      expect(await top(alice)).toMatchObject({status:"pending",secret:null,pending:true})
+      step="confirm"
+      await reload(staff)
+      await submit(staff,"Activate")
+      await expect(button(first(staff),"Activate")).toHaveCount(0)
+      await reload(alice)
+      await expect(first(alice)).toContainText(secret)
+      expect(await top(alice)).toMatchObject({status:"active",secret})
+      for(const p of [bob,staff]){
+        expect(JSON.stringify(await top(p))).not.toContain(secret)
+        expect(await top(p)).toMatchObject({status:"none",secret:null})
+      }
+      step="revoke"
+      await submit(alice,"Cancel")
+      await expect(first(alice)).not.toContainText(secret)
+      expect(await top(alice)).toMatchObject({status:"none",secret:null})
+      await bad(staff,{op:"activate",id})
+    }else if(task==="salon"){
+      step="booking race"
+      expect(created).toMatchObject({mine:false,free:true})
+      expect(new Date(created.slot).toISOString()).toBe(add.slot)
+      await bad(staff,add)
+      const [winner,other]=await race(alice,bob,{op:"book",id})
+      await bad(other,{op:"cancel",id})
+      await reload(other)
+      await expect(first(other)).toContainText("Taken")
+      await expect(button(first(other),"Cancel")).toHaveCount(0)
+      expect(await top(other)).toMatchObject({id,free:false,mine:false})
+      expect(await top(other)).not.toHaveProperty("holder")
+      step="cancel and rebook"
+      await reload(winner)
+      await submit(winner,"Cancel")
+      await expect(button(first(winner),"Book")).toBeVisible()
+      await reload(other)
+      await submit(other,"Book")
+      await expect(button(first(other),"Cancel")).toBeVisible()
+      expect(await top(other)).toMatchObject({free:false,mine:true})
+      expect((await post(staff,{...add,stylist:"Second"})).ok()).toBe(true)
+    }else throw new Error("Unknown task")
+    step="persistence"
+    await reload(alice)
+    expect((await top(alice)).id).toBeGreaterThanOrEqual(id)
+  }catch(error){
+    console.log("BENCH_FAILED_STEP="+step)
+    throw error
+  }finally{await Promise.all(sessions.map(s=>s.close()))}
+})

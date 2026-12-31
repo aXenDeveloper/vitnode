@@ -35,7 +35,11 @@ export function useRecords<F extends FieldMap, A extends ActionMap>(
   const cursor = useCursor(url);
   const { data, failed, submit, write } = useJsonResource(cursor.url, contract);
 
-  const {action, controls} = recordControls(contract.actions,data?.allowed,submit);
+  const { action, controls } = recordControls(
+    contract.actions,
+    data?.allowed,
+    submit,
+  );
 
   return {
     action,
@@ -76,9 +80,10 @@ export function recordView<F extends FieldMap, A extends ActionMap>(
 }
 
 function recordControls<A extends ActionMap>(
-  actions:A,permitted:string[]|undefined,
-  submit:ReturnType<typeof useJsonResource<unknown,RecordInput>>["submit"],
-){
+  actions: A,
+  permitted: string[] | undefined,
+  submit: ReturnType<typeof useJsonResource<unknown, RecordInput>>["submit"],
+) {
   const action = (name: keyof A & string, row?: Target) => {
     const allowed = row ? row.allowed : permitted;
     if (!allowed?.includes(name)) return null;
@@ -131,38 +136,51 @@ function recordControls<A extends ActionMap>(
   const controls = (row?: Target) =>
     (row ? row.allowed : permitted)?.map(name => action(name, row));
 
-
-  return {action,controls};
+  return { action, controls };
 }
 
 interface ActionData<Row> {
-  rows:(Row & Target)[];
-  actions:ActionMap;
-  allowed:string[];
+  rows: (Row & Target)[];
+  actions: ActionMap;
+  allowed: string[];
 }
 
 /** Render only the actions exposed by the current server response. */
-export function useQueryActions<Row=Record<string,unknown>>(url:string) {
-  const {data,failed,write,submit}=useJsonResource<ActionData<Row>,RecordInput>(url);
+export function useQueryActions<Row = Record<string, unknown>>(url: string) {
+  const { data, failed, write, submit } = useJsonResource<
+    ActionData<Row>,
+    RecordInput
+  >(url);
 
   return {
-    ...recordControls(data?.actions ?? {},data?.allowed,submit),
-    rows:data?.rows,
+    ...recordControls(data?.actions ?? {}, data?.allowed, submit),
+    rows: data?.rows,
     failed,
     write,
   };
 }
 
-type ActionProps<Row> = Omit<ReturnType<typeof useQueryActions<Row>>,"rows"> & {
-  rows:ActionData<Row>["rows"];
-  error:ReactNode;
+type ActionProps<Row> = Omit<
+  ReturnType<typeof useQueryActions<Row>>,
+  "rows"
+> & {
+  rows: ActionData<Row>["rows"];
+  error: ReactNode;
 };
 
-export function actionView<Row>(url:string,View:ComponentType<ActionProps<Row>>,failure:ReactNode="Request failed") {
+export function actionView<Row>(
+  url: string,
+  View: ComponentType<ActionProps<Row>>,
+  failure: ReactNode = "Request failed",
+) {
   return function ActionView() {
-    const resource=useQueryActions<Row>(url);
-    const error=resource.failed?createElement("p",{role:"alert"},failure):null;
+    const resource = useQueryActions<Row>(url);
+    const error = resource.failed
+      ? createElement("p", { role: "alert" }, failure)
+      : null;
 
-    return resource.rows?createElement(View,{...resource,error,rows:resource.rows}):error;
+    return resource.rows
+      ? createElement(View, { ...resource, error, rows: resource.rows })
+      : error;
   };
 }
