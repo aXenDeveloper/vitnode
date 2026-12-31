@@ -93,7 +93,10 @@ export function memberOperations<
       const scope = memberScope(c);
       if (!scope) return c.body(null, 401);
 
-      return c.json(await read(scope, Object.fromEntries(new URL(c.req.url).searchParams)), 200);
+      return c.json(
+        await read(scope, Object.fromEntries(new URL(c.req.url).searchParams)),
+        200,
+      );
     },
   });
 

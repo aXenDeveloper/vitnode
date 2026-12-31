@@ -37,3 +37,39 @@ jobs:
           name: raw-${{ matrix.stack }}
           path: greenfield-results/
           retention-days: 30
+
+  evaluate:
+    needs: generate
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        stack: [next, tan, vit]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: raw-${{ matrix.stack }}
+          path: raw
+      - name: Build runtime
+        run: |
+          cd benchmarks/greenfield
+          cp ../../packages/api/src/lib/query-resource.ts .
+          cp ../../packages/api/src/lib/json-resource.ts .
+          cp ../../packages/vitnode/src/hooks/use-json-resource.ts .
+          docker build --tag blank-base .
+          cp ../../packages/api/src/lib/{record-bindings,record-contract,record-store,relational-schema,relational-query}.ts .
+          cp ../../packages/vitnode/src/hooks/{use-records,use-relation-page}.ts .
+          docker build --tag blank -f Records.Dockerfile .
+          python3 -m pip install tiktoken==0.12.0
+      - name: Test exactly the files returned by the model
+        run: python3 benchmarks/greenfield/comic_replay.py ${{ matrix.stack }} raw metered
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: measured-${{ matrix.stack }}
+          path: greenfield-results/
+          retention-days: 30

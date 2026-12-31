@@ -8,22 +8,12 @@ permissions:
   contents: read
 
 jobs:
-  replay:
+  scale:
     runs-on: ubuntu-latest
     timeout-minutes: 18
-    strategy:
-      fail-fast: false
-      matrix:
-        stack: [next, tan, vit]
     steps:
       - uses: actions/checkout@v6
         with:
-          persist-credentials: false
-      - uses: actions/checkout@v6
-        with:
-          ref: 41a8ea3328401502eb9391581b2e5125a6e5cdef
-          path: experiments
-          sparse-checkout: outputs
           persist-credentials: false
       - name: Build runtime
         run: |
@@ -36,28 +26,53 @@ jobs:
           cp ../../packages/vitnode/src/hooks/{use-records,use-relation-page}.ts .
           docker build --tag blank -f Records.Dockerfile .
           python3 -m pip install tiktoken==0.12.0
-      - name: Run independent comic blog with a million records
-        run: python3 benchmarks/greenfield/comic_replay.py ${{ matrix.stack }} experiments/outputs/${{ matrix.stack }} independent
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: independent-${{ matrix.stack }}
-          path: greenfield-results/
-          retention-days: 30
-  check:
+      - name: Test SQL plans, permissions, transactions and generated Drizzle tables
+        run: bash benchmarks/greenfield/scale.sh
+
+  evaluate:
+    permissions:
+      actions: read
+      contents: read
     runs-on: ubuntu-latest
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        stack: [next, tan, vit]
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
-      - run: |
-          bunx oxfmt packages/api/src/lib/{json-resource,member-records,member-queries,member-relations,record-*,relational-*}.ts packages/vitnode/src/hooks/{use-records,use-relation-page}.ts
-          python3 - <<'PY'
-          import json,subprocess,pathlib
-          for name in subprocess.check_output(['git','diff','--name-only'], text=True).splitlines():
-              if name.endswith('.ts'): print(json.dumps(dict(path=name,content=pathlib.Path(name).read_text())))
-          PY
-          cd packages/api
-          bunx tsc --noEmit > /tmp/diag || head -c 5200 /tmp/diag
-          bunx vitest run --project unit src/lib/record-store.test.ts src/lib/member-queries.test.ts src/lib/relational-query.test.ts src/lib/relational-schema.test.ts
+      - name: Wait for the fixed generation run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in {1..220}; do
+            if [[ "$(gh api repos/aXenDeveloper/vitnode/actions/runs/53017056671 --jq .status)" == "completed" ]]; then break; fi
+            sleep 15
+          done
+      - uses: actions/download-artifact@v7
+        with:
+          run-id: 53017056671
+          github-token: ${{ github.token }}
+          name: raw-${{ matrix.stack }}
+          path: raw
+      - name: Build runtime
+        run: |
+          cd benchmarks/greenfield
+          cp ../../packages/api/src/lib/query-resource.ts .
+          cp ../../packages/api/src/lib/json-resource.ts .
+          cp ../../packages/vitnode/src/hooks/use-json-resource.ts .
+          docker build --tag blank-base .
+          cp ../../packages/api/src/lib/{record-bindings,record-contract,record-store,relational-schema,relational-query}.ts .
+          cp ../../packages/vitnode/src/hooks/{use-records,use-relation-page}.ts .
+          docker build --tag blank -f Records.Dockerfile .
+          python3 -m pip install tiktoken==0.12.0
+      - name: Test exactly the files returned by the model
+        run: python3 benchmarks/greenfield/comic_replay.py ${{ matrix.stack }} raw metered
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: measured-${{ matrix.stack }}
+          path: greenfield-results/
+          retention-days: 30
