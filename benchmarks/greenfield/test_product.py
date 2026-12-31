@@ -47,3 +47,29 @@ class ProductBenchmark(unittest.TestCase):
         for key,value in [("cached",1),("sha256","different"),("total",0),("model_ms",0)]:
             with patch.dict(rows[0]["usage"],{key:value}),self.assertRaises(ValueError):
                 scores(rows,"metered")
+
+    def test_archived_runs_and_elapsed_clocks(self):
+        import json
+        from pathlib import Path
+        report = json.loads(Path(__file__).with_name("product-results.json").read_text())
+        self.assertEqual(set(report["clocks"]),set(STACKS))
+        for name,mode in [("first","independent"),("timed","independent"),("model","metered")]:
+            rows = report[name]
+            scores(rows,mode)
+            for row in rows:
+                self.assertRegex(row["sha256"],r"^[a-f0-9]{64}$")
+                self.assertGreater(row["job"],0)
+                if not row["passed"]:
+                    self.assertTrue(row["checkpoint"])
+                else:
+                    self.assertGreater(row["test_ms"],0)
+                    self.assertGreaterEqual(row["http"]["max_ms"],row["http"]["p50_ms"])
+        for stack,clock in report["clocks"].items():
+            self.assertRegex(clock["sha"],r"^[a-f0-9]{40}$")
+            self.assertGreater(clock["finish"],clock["start"])
+            self.assertEqual(clock["finish"] - clock["start"],clock["elapsed_ms"])
+            runs = [r for r in report["model"] if r["stack"]==stack]
+            self.assertEqual(len({r["generation_job"] for r in runs}),len(TASKS))
+            for field in ("input","output","total","model_ms"):
+                self.assertEqual(sum(r["usage"][field] for r in runs),report["totals"][stack][field])
+

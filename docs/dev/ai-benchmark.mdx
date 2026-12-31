@@ -46,6 +46,22 @@ The last variant took 29.8% less writing time than the earlier VitNode API and 4
 
 The last variant reduced authored code by 61.26% against the smaller control. A [separate first batch](https://github.com/aXenDeveloper/vitnode/actions/runs/53033561534) with the [helper extension](https://github.com/aXenDeveloper/vitnode/actions/runs/53034487403/job/164218667335) also passed all 20 journeys. It used 3,769, 3,158, 2,731, 1,544 and 1,394 tokens respectively, a 55.86% reduction against the smaller control. The two batches are distinct submissions. The 70% goal remains open.
 
+### Metered local generation
+
+[First 16 local calls](https://github.com/aXenDeveloper/vitnode/actions/runs/53032957177) and [four write-helper calls](https://github.com/aXenDeveloper/vitnode/actions/runs/53034186875) consumed 10,019 input and 35,167 output tokens in Ollama. Each request used Qwen 3.5 9B on CPU with thinking and cache disabled. Times sum four separate calls per variant, including loading. These calls are separate from the successful agent submissions above.
+
+| Variant | Input | Output | Total | Model time (s) | E2E |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Next.js | 1,807 | 10,022 | 11,829 | 2,176.0 | 0/4 |
+| TanStack | 1,743 | 9,359 | 11,102 | 1,761.1 | 0/4 |
+| VitNode with JSON handlers | 2,007 | 7,596 | 9,603 | 1,711.3 | 0/4 |
+| VitNode with action queries | 2,183 | 3,561 | 5,744 | 913.6 | 0/4 |
+| VitNode with action queries and write helpers | 2,279 | 4,629 | 6,908 | 1,331.0 | 0/4 |
+
+All 20 calls stopped normally. Eleven apps failed during startup or data preparation. Four of these referenced a missing Next.js button import. The other nine apps reached a verified million rows but failed the first browser assertion. No submitted code was repaired. The write helpers cost more tokens than explicit actions in this sample. There is no full-token ranking for working apps.
+
+The archive at `benchmarks/greenfield/product-results.json` contains submission hashes, job IDs, per-file counts, elapsed times, failure checkpoints and the original model counters. Replays use isolated test databases. Each million-row measurement covers products, topics, plans or slots only.
+
 ## A comic blog with one million posts
 
 > Stwórz mi bloga dla komiksów z komentarzami i reakcjami.
