@@ -1,4 +1,10 @@
-import { act, fireEvent, render, renderHook, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { useJsonResource } from "./use-json-resource";
@@ -15,7 +21,9 @@ it("reads private JSON, refreshes on success and keeps data on rejection", async
     .mockResolvedValueOnce(Response.json([2]))
     .mockResolvedValueOnce(new Response(null, { status: 409 }));
   vi.stubGlobal("fetch", request);
-  const { result } = renderHook(() => useJsonResource<number[], number>("/data"));
+  const { result } = renderHook(() =>
+    useJsonResource<number[], number>("/data"),
+  );
   await waitFor(() => expect(result.current.data).toEqual([1]));
   await act(async () => {
     expect(await result.current.write(2)).toBe(true);
@@ -43,9 +51,12 @@ it("discards private data when the resource changes", async () => {
     .mockResolvedValueOnce(Response.json([1]))
     .mockResolvedValueOnce(new Response(null, { status: 401 }));
   vi.stubGlobal("fetch", request);
-  const { result, rerender } = renderHook((url: string) => useJsonResource(url), {
-    initialProps: "/a",
-  });
+  const { result, rerender } = renderHook(
+    (url: string) => useJsonResource(url),
+    {
+      initialProps: "/a",
+    },
+  );
   await waitFor(() => expect(result.current.data).toEqual([1]));
   rerender("/b");
   expect(result.current.data).toBeUndefined();
@@ -56,7 +67,7 @@ it("discards private data when the resource changes", async () => {
 it("keeps a rejected form intact and resets after a successful refresh", async () => {
   const request = vi
     .fn<typeof fetch>()
-    .mockResolvedValueOnce(Response.json([]))
+    .mockResolvedValueOnce(Response.json(["Ready"]))
     .mockResolvedValueOnce(new Response(null, { status: 409 }))
     .mockResolvedValueOnce(new Response(null, { status: 204 }))
     .mockResolvedValueOnce(Response.json(["Updated"]));
@@ -65,7 +76,10 @@ it("keeps a rejected form intact and resets after a successful refresh", async (
     const { data, failed, submit } = useJsonResource<string[], string>("/data");
 
     return (
-      <form onSubmit={submit(fields => String(fields.get("text")))}>
+      <form
+        aria-label="Editor"
+        onSubmit={submit(fields => String(fields.get("text")))}
+      >
         <input name="text" />
         <button type="submit">Save</button>
         {failed && <span>Rejected</span>}
@@ -74,13 +88,14 @@ it("keeps a rejected form intact and resets after a successful refresh", async (
     );
   }
   const view = render(<Editor />);
+  await view.findByText("Ready");
   const field = view.getByRole("textbox");
-  const button = view.getByRole("button");
+  const form = view.getByRole("form");
   fireEvent.change(field, { target: { value: "Updated" } });
-  fireEvent.click(button);
+  fireEvent.submit(form);
   await view.findByText("Rejected");
   expect(field).toHaveProperty("value", "Updated");
-  fireEvent.click(button);
+  fireEvent.submit(form);
   await view.findByText("Updated");
   expect(field).toHaveProperty("value", "");
 });

@@ -35,7 +35,8 @@ export function useJsonResource<Data, Input>(url: string) {
           return true;
         },
         () => {
-          if (!signal.aborted && current === sequence.current) setSnapshot({ failed: true, url });
+          if (!signal.aborted && current === sequence.current)
+            setSnapshot({ failed: true, url });
 
           return false;
         },
@@ -69,6 +70,8 @@ export function useJsonResource<Data, Input>(url: string) {
         if (!response.ok) throw new Error("Write failed");
       } catch {
         if (!controller.signal.aborted) {
+          // An earlier GET must not clear a newer submission error.
+          sequence.current++;
           setSnapshot(previous => ({
             data: previous?.url === url ? previous.data : undefined,
             failed: true,

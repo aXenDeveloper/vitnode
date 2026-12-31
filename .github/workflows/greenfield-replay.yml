@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 jobs:
-  format:
+  transport:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -18,8 +18,9 @@ jobs:
       - run: |
           bunx oxfmt packages/vitnode/src/hooks/use-json-resource.{ts,test.tsx}
           git diff -- packages/vitnode/src/hooks/use-json-resource.{ts,test.tsx}
+          cd packages/vitnode
+          bunx vitest run --project dom src/hooks/use-json-resource.test.tsx
   replay:
-    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 18
     strategy:
