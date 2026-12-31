@@ -222,6 +222,12 @@ export const createCourses = (prefix: string) => {
   return { action: courseAction, courses, enrollments, forUser };
 };
 
+/** A visible reply identifies which side answered without exposing account IDs. */
+export interface SupportReply {
+  staff: boolean;
+  body: string;
+}
+
 const supportAction = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("add"), title }),
   z.strictObject({ op: z.literal("reply"), id, body }),
@@ -297,11 +303,7 @@ export const createSupport = (prefix: string) => {
           ),
         )
         .orderBy(asc(replies.id));
-      interface Reply {
-        staff: boolean;
-        body: string;
-      }
-      const threads = new Map<number, Reply[]>();
+      const threads = new Map<number, SupportReply[]>();
       for (const { ticket, staff, body } of messages) {
         const thread = threads.get(ticket) ?? [];
         thread.push({ staff, body });
