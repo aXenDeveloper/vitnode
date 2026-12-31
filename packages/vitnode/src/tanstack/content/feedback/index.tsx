@@ -51,7 +51,10 @@ export const FeedbackControls = ({
   >;
   locale: string;
 }) => {
-  const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+  const format = React.useMemo(
+    () => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }),
+    [locale],
+  );
   const { average, ratings, score, rating, vote, canRespond } = summary;
   return (
     <div
