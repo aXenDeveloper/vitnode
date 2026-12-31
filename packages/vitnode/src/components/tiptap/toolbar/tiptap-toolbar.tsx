@@ -1,10 +1,8 @@
 import type { Editor } from "@tiptap/react";
 
-import { use, useMemo } from "react";
+import { useMemo } from "react";
 import { useTranslations } from "use-intl";
 
-import { EditorProfilesContext, type EditorScope, toolsForEditor } from "@/components/editor-profiles";
-import { useCachedSessionUser } from "../use-cached-session-user";
 import { Separator } from "@/components/ui/separator";
 import { TooltipGroup } from "@/components/ui/tooltip";
 
@@ -23,15 +21,7 @@ import { TextFormatMore } from "./actions/text-format-more/text-format-more";
 import { useRovingToolbar } from "./use-roving-toolbar";
 import { ToolbarEditorContext } from "./use-toolbar-editor";
 
-const ACTIONS = {
-  headings: HeadingsAction, bold: BoldAction, italic: ItalicAction, more: TextFormatMore,
-  color: ColorAction, lists: ListAction, link: LinkAction, emoji: EmojiAction, gif: GiphyAction,
-  table: TableAction, code: CodeBlockAction, insert: InsertAction,
-};
-
-export const TipTapToolbar = ({ editor, scope = "default" }: { editor: Editor; scope?: EditorScope }) => {
-  const role = useCachedSessionUser(user => user ? String(user.roleId) : "");
-  const tools = toolsForEditor(use(EditorProfilesContext), scope, role ? Number(role) : null);
+export const TipTapToolbar = ({ editor }: { editor: Editor }) => {
   const t = useTranslations("core.global.editor");
   const contextValue = useMemo(() => ({ editor }), [editor]);
   const { onFocus, onKeyDown, ref: toolbarRef } = useRovingToolbar();
@@ -47,35 +37,24 @@ export const TipTapToolbar = ({ editor, scope = "default" }: { editor: Editor; s
           ref={toolbarRef}
           role="toolbar"
         >
-          {tools?.map(tool => {
-            const Action = ACTIONS[tool];
-
-            return <Action key={tool} />;
-          })}
-          {!tools && <DefaultTools />}
+          <HeadingsAction />
+          <Separator orientation="vertical" />
+          <BoldAction />
+          <ItalicAction />
+          <TextFormatMore />
+          <ColorAction />
+          <Separator orientation="vertical" />
+          <ListAction />
+          <Separator orientation="vertical" />
+          <LinkAction />
+          <EmojiAction />
+          <GiphyAction />
+          <TableAction />
+          <CodeBlockAction />
+          <Separator orientation="vertical" />
+          <InsertAction />
         </div>
       </TooltipGroup>
     </ToolbarEditorContext>
   );
 };
-
-const DefaultTools = () => (
-  <>
-    <HeadingsAction />
-    <Separator orientation="vertical" />
-    <BoldAction />
-    <ItalicAction />
-    <TextFormatMore />
-    <ColorAction />
-    <Separator orientation="vertical" />
-    <ListAction />
-    <Separator orientation="vertical" />
-    <LinkAction />
-    <EmojiAction />
-    <GiphyAction />
-    <TableAction />
-    <CodeBlockAction />
-    <Separator orientation="vertical" />
-    <InsertAction />
-  </>
-);

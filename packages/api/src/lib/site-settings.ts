@@ -298,22 +298,6 @@ const zodXHandleOverride = z
   })
   .transform(handle => (handle === "" ? null : handle));
 
-export const EDITOR_TOOLS = [
-  "headings", "bold", "italic", "more", "color", "lists", "link",
-  "emoji", "gif", "table", "code", "insert",
-] as const;
-
-export const zodEditorProfiles = z.array(z.strictObject({
-  scope: z.enum(["default", "topic", "reply", "article", "signature"]),
-  role: z.number().int().positive().nullable(),
-  tools: z.array(z.enum(EDITOR_TOOLS)).min(1).max(EDITOR_TOOLS.length)
-    .refine(items => new Set(items).size === items.length),
-})).max(32).refine(rows =>
-  new Set(rows.map(row => row.scope + ":" + String(row.role))).size === rows.length,
-);
-
-export type EditorProfiles = z.output<typeof zodEditorProfiles>;
-
 const zodHexColor = z.string().transform((value, ctx) => {
   const color = normalizeHexColor(value);
   if (color === null) {
@@ -349,7 +333,6 @@ export const zodSiteSettingsOverridesInput = z.strictObject({
   logoDark: z.strictObject({ fileId: zodFileId }).optional(),
   favicon: z.strictObject({ fileId: zodFileId }).optional(),
   socialImage: zodSiteSocialImageOverride.optional(),
-  editorProfiles: zodEditorProfiles.optional(),
   themeColor: zodHexColor.optional(),
   backgroundColor: zodHexColor.optional(),
   appIcon: z
@@ -377,7 +360,6 @@ export const zodStoredSiteSettingsOverrides = z.object({
   logoDark: z.object({ fileId: zodFileId }).optional(),
   favicon: z.object({ fileId: zodFileId }).optional(),
   socialImage: zodSiteSocialImageOverride.optional(),
-  editorProfiles: zodEditorProfiles.optional(),
   themeColor: z.string().regex(HEX_COLOR_PATTERN).optional(),
   backgroundColor: z.string().regex(HEX_COLOR_PATTERN).optional(),
   appIcon: z
@@ -438,7 +420,6 @@ export const zodPublicSiteSettings = z.object({
       z.object({ image: zodPublicSiteImage, mode: z.literal("image") }),
     ])
     .optional(),
-  editorProfiles: zodEditorProfiles.optional(),
   themeColor: z.string().optional(),
   backgroundColor: z.string().optional(),
   appIcon: z

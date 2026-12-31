@@ -15,7 +15,6 @@ import { phosphorIconCollectorOf } from "../icons/ssr";
 import { NavigationProgress } from "../pending/navigation-progress";
 import { RealtimeListeners } from "../realtime/realtime-listeners";
 import { useSiteLogoComponent } from "../site-settings/hooks";
-import { EditorProfileHost } from "./editor-profile-host";
 import { PageTransitions } from "../view-transitions/page-transitions";
 
 /**
@@ -53,9 +52,7 @@ export const VitNodeRootProviders = ({
               <NavigationProgress />
               <PageTransitions />
               <IdentityConfirmationHost />
-              <EditorProfileHost>
-                <UserPreviewProvider>{children}</UserPreviewProvider>
-              </EditorProfileHost>
+              <UserPreviewProvider>{children}</UserPreviewProvider>
             </VitNodeWebSocketProvider>
           </VitNodeProviders>
         </RouteMessages>

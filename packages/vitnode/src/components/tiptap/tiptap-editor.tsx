@@ -19,7 +19,6 @@ import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { useEditorConfig } from "@/components/editor-provider";
-import type { EditorScope } from "@/components/editor-profiles";
 import { useFormPendingUpload } from "@/components/ui/form";
 
 import { TipTapDragHandle } from "./drag-handle";
@@ -78,7 +77,6 @@ export type TipTapEditorBaseProps = Omit<
   React.ComponentProps<"div">,
   "defaultValue" | "onChange"
 > & {
-  profile?: EditorScope;
   disableScroll?: boolean;
   extensions?: Extensions;
   /**
@@ -200,7 +198,6 @@ export const TipTapEditor = (props: TipTapEditorProps) => {
     disableScroll,
     extensions,
     format: _format,
-    profile,
     mentions = true,
     placeholder,
     undoRedo,
@@ -229,11 +226,6 @@ export const TipTapEditor = (props: TipTapEditorProps) => {
     typeof uploads === "object" ? uploads : {};
   const uploadSession = uploads ? (uploadOptions.session ?? "member") : null;
   const uploadContentType = uploadOptions.contentType;
-  const scope = profile ?? (
-    /comment|reply/.test(uploadContentType ?? "") ? "reply" :
-      uploadContentType?.includes("topic") ? "topic" :
-        /blog|article/.test(uploadContentType ?? "") ? "article" : "default"
-  );
   const sessionUploadKinds = useSessionUploadKinds();
   const uploadKinds = editorUploadKindsOf(uploadOptions, sessionUploadKinds);
   const allowsRemoteImages = images?.remote === true;
@@ -421,7 +413,7 @@ export const TipTapEditor = (props: TipTapEditorProps) => {
         <EditorReusableUploadsContext
           value={reusableUploads ?? NO_REUSABLE_UPLOADS}
         >
-          <TipTapToolbar editor={editor} scope={scope} />
+          <TipTapToolbar editor={editor} />
           <div className={editorPanelClass}>
             <ReusableUploadsBar editor={editor} />
             <TipTapDragHandle editor={editor} />

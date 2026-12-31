@@ -321,7 +321,6 @@ export const projectPublicSiteSettings = async (
     ...(logoDark ? { logoDark } : {}),
     ...(favicon ? { favicon } : {}),
     ...(socialImage ? { socialImage } : {}),
-    ...(overrides.editorProfiles ? { editorProfiles: overrides.editorProfiles } : {}),
     ...(overrides.themeColor ? { themeColor: overrides.themeColor } : {}),
     ...(overrides.backgroundColor
       ? { backgroundColor: overrides.backgroundColor }
@@ -465,7 +464,6 @@ const auditView = (overrides: SiteSettingsSavedOverrides) => ({
   shortName: overrides.shortName ?? null,
   siteName: overrides.siteName ?? null,
   socialImage: overrides.socialImage ?? null,
-  editorProfiles: overrides.editorProfiles ?? null,
   themeColor: overrides.themeColor ?? null,
   twitterSite: overrides.twitterSite ?? null,
   /** Which settings are overridden, so a reset to config is recorded. */

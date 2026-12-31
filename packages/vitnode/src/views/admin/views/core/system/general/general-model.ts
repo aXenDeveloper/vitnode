@@ -223,10 +223,9 @@ const optionalText = (
 
 /** The overrides one save publishes. Absent keys inherit. */
 export const overridesOfFormValues = (
-  values: GeneralFormValues & Pick<SiteSettingsOverrides, "editorProfiles">,
+  values: GeneralFormValues,
 ): SiteSettingsOverrides => {
   const overrides: SiteSettingsOverrides = {};
-  if (values.editorProfiles?.length) overrides.editorProfiles = values.editorProfiles;
   if (!values.siteName.inherit) {
     overrides.siteName = filledLanguages(values.siteName.value);
   }
