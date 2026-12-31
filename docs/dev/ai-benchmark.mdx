@@ -111,3 +111,46 @@ git archive f89d2469eefd2e70dd58716492504abfc3848504 results | tar -xf - -C "$wo
 ```
 
 Choose `next`, `tan`, `vit`, `optimized` or `forms`. Run one variant at a time in a fresh working directory without an existing `greenfield-results` folder. Each run writes the sources, server log, browser log and counts by task under `greenfield-results/`. For a new generation with the pinned model, use the separate Full app generation workflow.
+
+## Record modules and original views
+
+In [Full app generation](https://github.com/aXenDeveloper/vitnode/actions/workflows/full-apps.yml), choose `records` to run a fresh 15-job comparison with the structured JSON budget. The Next.js and TanStack tasks keep their four source files. For VitNode, the model authors `fields.js`, `rules.js` and `view.jsx` against the [small collection API](/docs/dev/plugins/api/json-resource#small-collections-with-private-state). The server binds a synthetic session to Drizzle. VitNode supplies validation, request handling, individual form controls and persistence. The model still owns the public data projection, private state, permissions, transitions and JSX. No saved outputs are inputs to this workflow.
+
+The interfaces have different instructions. The product briefs, three test users, empty PostgreSQL databases, retry limit, browser assertions, model digest and sampling budget stay fixed. The compact API returns authorized command names instead of exposing identity metadata to the browser. The shared table schema trades flexibility for brevity. It is suitable for small collections with single-document updates.
+
+### Compare code sizes
+
+[Record application benchmark](https://github.com/aXenDeveloper/vitnode/actions/workflows/record-apps.yml) replays the [frozen source maps](https://github.com/aXenDeveloper/vitnode/tree/4b95a94675b11130f2714b3855c2665763900dbe/outputs). It runs no inference. Each variant contains five independent databases and full browser journeys. Each task records the token count of every authored file, elapsed test time, result and a separate count of generated wiring. Framework code, generated bindings and host configuration are outside the authored-source metric.
+
+| Variant | Authored files |
+| --- | --- |
+| `next` and `tan` | SQL, server, React page and shared contract |
+| `vit` | SQL, server, React page and public command contract |
+| `compact` | Fields, private rules and React view from an independent agent |
+| `refined` | A manual editing pass over the VitNode solutions |
+| `brief` | A new agent with a shorter coding guide and no prior solutions |
+
+The additional guidance for `brief` was to use the automatic JSX runtime, avoid unused fields and imports, reuse field maps, include a heading, let the projection gate writes and avoid restating server permissions in JSX. Only return the original row if the declared public fields are safe for that user.
+
+Treat the last two variants as follow-up optimizations. Neither baseline received a matching editing pass. Differences in whitespace, naming and implementation choices affect raw source counts. This experiment measures the amount of application code an agent must supply. It cannot establish total generation time or total token savings.
+
+### Results from the pinned replay
+
+[The six browser jobs](https://github.com/aXenDeveloper/vitnode/actions/runs/53012704427) passed 30 of 30 scenarios. The first three variants used independent authors. The bindings variant used another agent. The short-guide agent received no previous solutions. All variants used the same five product briefs and Playwright journeys. The last three variants moved SQL, imports and transport wiring to the framework.
+
+| Project | Next.js | TanStack | VitNode explicit | Bindings | Edited | Short guide |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Appointments | 1,018 | 884 | 381 | 275 | 206 | 210 |
+| Classifieds | 1,044 | 927 | 444 | 333 | 271 | 254 |
+| Courses | 1,021 | 908 | 453 | 343 | 270 | 277 |
+| Support | 1,064 | 909 | 423 | 306 | 251 | 236 |
+| Social | 1,146 | 986 | 464 | 324 | 287 | 265 |
+| Total | 5,293 | 4,614 | 2,165 | 1,581 | 1,285 | 1,242 |
+| E2E | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 |
+| E2E seconds | 87.2 | 59.1 | 34.9 | 34.4 | 52.1 | 44.7 |
+
+The short guide reduced authored source by 73.08% compared with TanStack and 76.54% compared with Next.js. The first independent bindings pass saved 65.73% against TanStack. Including the 148 mechanically generated tokens per project gives 1,982 tokens in the short-guide variant, 57.04% below TanStack. These measurements do not count model usage. The times include database startup, the dev server and the browser. The applications use test identities and a local Supabase PostgREST client. Next.js uses a locally written shadcn-style button. No production authentication, hosted Supabase or full VitNode installation is included.
+
+### Local inference counters
+
+A separate [VitNode-only generation run](https://github.com/aXenDeveloper/vitnode/actions/runs/53011567284) used the same pinned Qwen 3.5 9B JSON settings. Its ten calls consumed 9,490 input and 7,791 output tokens. The five first attempts used 5,782 tokens. Corrections used another 11,499 tokens. All five applications failed at the initial browser read. Two corrections returned the identical response bytes. The per-call counters, fingerprints and checkpoints are stored in `benchmarks/greenfield/results/records.json`. The controls were not regenerated for this run. No comparison of total usage for working projects can be drawn from it.

@@ -81,7 +81,7 @@ it("keeps the native record projection and commands scoped to the current member
   app.use("*", async (c, next) => {
     const id = Number(c.req.header("x-test-member"));
     c.set("cache", createTestCache());
-    rememberLegalSnapshot(c, emptyLegalSnapshot());
+    rememberLegalSnapshot(c as unknown as Context, emptyLegalSnapshot());
     const db = {
       execute,
       select: () => ({

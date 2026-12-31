@@ -42,6 +42,7 @@ test("MVP · " + app, async ({browser}) => {
     const context = await browser.newContext({storageState, timezoneId:"UTC"})
     contexts.push(context)
     const page = await context.newPage()
+    page.once("pageerror", error => console.error("BENCH_CLIENT_ERROR=" + error.message.slice(0, 250)))
     await page.goto(url.origin+"/")
     await ready(page)
     await expect(articles(page)).toHaveCount(0)

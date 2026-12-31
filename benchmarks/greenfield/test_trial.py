@@ -88,3 +88,98 @@ class ReplayInputs(unittest.TestCase):
             repair = ask(task, "vit", {"rules.js": "bad"}, "oops", reasoning=False, compact=True)
             self.assertIn("bad", repair["prompt"])
             self.assertNotIn("required", repair["format"])
+
+
+
+class ScoreChecks(unittest.TestCase):
+    def test_only_complete_matched_runs_receive_a_savings_score(self):
+        import contextlib
+        import io
+        import json
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        import trial
+
+        with tempfile.TemporaryDirectory() as tmp, patch.object(trial, "OUT", Path(tmp)), \
+                patch.object(trial, "REASONING", False), \
+                patch.dict(trial.os.environ, {"TRIAL_MODE": "records", "GITHUB_STEP_SUMMARY": ""}):
+            def write(complete):
+                for task in BRIEFS:
+                    for stack in STACKS:
+                        file = Path(tmp)/task/(task+"-"+stack+".json")
+                        file.parent.mkdir(exist_ok=True)
+                        vit = stack == "vit"
+                        # Count rejected attempts on every stack.
+                        calls = [dict(input=5, output=5, reasoning=False, passed=False),
+                                 dict(input=10, output=10 if vit else 80, reasoning=False,
+                                      passed=complete or task != "social" or not vit)]
+                        file.write_text(json.dumps(dict(task=task, stack=stack, attempts=calls,
+                                                        compact=vit, digest=trial.REV)))
+
+            write(False)
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                trial.report()
+            self.assertIn("Unranked", out.getvalue())
+            self.assertNotIn("Target met", out.getvalue())
+            write(True)
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                trial.report()
+            self.assertIn("vit | 5/5 | 75 | 75 | 150", out.getvalue())
+            self.assertIn("70.00%", out.getvalue())
+            self.assertIn("Target met: True", out.getvalue())
+            with patch.dict(trial.os.environ, {"TRIAL_MODE": "json"}):
+                with self.assertRaisesRegex(ValueError, "mixed interfaces"):
+                    trial.report()
+
+    def test_authored_counts_require_all_applications(self):
+        import json
+        from pathlib import Path
+        from compare import summarize
+
+        folder = Path(__file__).parent / "results"
+        archive = json.loads((folder/"record-sources.json").read_text())
+        results = {key: run["rows"] for key, run in archive["variants"].items()}
+        summary = summarize(results)
+        for key, rows in results.items():
+            total = sum(sum(r["tokens"]) for r in rows)
+            self.assertEqual(total, archive["variants"][key]["sources"])
+            self.assertIn(f"{key} | 5 | {total} |", summary)
+        results["vit"][0]["passed"] = False
+        with self.assertRaisesRegex(ValueError, "Incomplete E2E"):
+            summarize(results)
+
+    def test_metered_record_attempts_include_all_retries(self):
+        import json
+        from pathlib import Path
+        from trial import REV
+
+        folder = Path(__file__).parent / "results"
+        data = json.loads((folder/"records.json").read_text())
+        self.assertEqual(data["digest"], REV)
+        self.assertFalse(data["ranked"])
+        calls = data["attempts"]
+        totals = data["totals"]["vit"]
+        self.assertEqual(totals["calls"], len(calls))
+        for key in ["input", "output", "model_ms", "test_ms"]:
+            self.assertEqual(totals[key], sum(c.get(key, 0) for c in calls))
+        self.assertEqual(totals["total"], totals["input"] + totals["output"])
+        self.assertEqual({c["task"] for c in calls}, set(BRIEFS))
+        self.assertTrue(all(c["stack"] == "vit" and c["cached"] == 0 for c in calls))
+        for task in BRIEFS:
+            attempts = [c for c in calls if c["task"] == task]
+            self.assertEqual([r["attempt"] for r in attempts], [1] if attempts[0]["passed"] else [1, 2])
+        self.assertEqual(totals["passed"], sum(c["passed"] for c in calls))
+
+    def test_short_guide_mentions_data_shape_on_repair(self):
+        base = ask("booking", "vit", reasoning=False, compact=True)
+        args = dict(reasoning=False, compact=True, guided=True)
+        request = ask("booking", "vit", **args)
+        self.assertEqual(request["options"], base["options"])
+        self.assertIn(BRIEFS["booking"], request["prompt"])
+        error = "BENCH_FAILED_STEP=read"
+        fix = ask("booking", "vit", {"fields.js": "export default {}"}, error, **args)
+        self.assertIn("must export default [fields,commands]", fix["prompt"])
+        fix = ask("booking", "vit", {"fields.js": "export default [{},{}]"},
+                  "BENCH_CLIENT_ERROR=Invalid field\n" + error, **args)
+        self.assertIn("Invalid field", fix["prompt"])

@@ -93,7 +93,16 @@ rules.js exports default {create:{Verb:[u=>boolean,(u,fields)=>newState]},view:(
 view.jsx exports default React function receiving {rows,error,controls}. Write your own JSX <main> including {error} and {controls()} for create forms. Map rows to <article key={r.id}> with fields and {controls(r)} for authorized actions. Forms supply named inputs, send ISO times and refresh automatically. Implement any search manually. Keep code concise."""
 
 
-def ask(task, stack, previous=None, failure=None, reasoning=REASONING, compact=False):
+GUIDE = """Implement the request in three short JS files. Use this precise syntax. Substitute ALL field names, action names, conditions and expressions yourself.
+fields.js: export default [{x:'text'},{Insert:{x:'text'},Edit:{}}]
+Exactly an ARRAY of two maps. First map public fields. Second map exact button names to inputs. Never declare id. Types text, int (positive), count, flag, instant (ISO), strings (string array). Append ? for optional output.
+rules.js: export default {create:{Insert:[u=>condition,(u,f)=>initialObject]},view:(u,r)=>visible && publicObject,change:{Edit:[(u,r)=>condition,(u,r,f)=>patchObject]}}
+u.id is member string, u.staff boolean, f submitted fields, r private state. No imports. Use each requested verb exactly once. Optional key:r=>string is unique. Return null patch to delete. Framework handles persistence, validation, atomic writes and strips nonpublic fields. Visibility also gates changes.
+view.jsx: export default function App({rows,error,controls}) with your own JSX. Render main containing {error} and {controls()} for creation. Map rows to article keyed by r.id with data and {controls(r)}. Controls include all authorized inputs and buttons. No custom handlers except search. Automatic JSX. Only import useState when needed. No extra features. Use exact names.
+Request:"""
+
+
+def ask(task, stack, previous=None, failure=None, reasoning=REASONING, compact=False, guided=False):
     keys = ["schema.sql", "contract.js", *paths(stack)[1:]]
     prompt = "\n".join([BRIEFS[task], COMMON, TECH[stack], "File keys " + ", ".join(keys)])
     if compact:
@@ -101,11 +110,23 @@ def ask(task, stack, previous=None, failure=None, reasoning=REASONING, compact=F
             raise ValueError("compact mode requires VitNode JSON")
         keys = ["fields.js", "rules.js", "view.jsx"]
         prompt = "\n".join([BRIEFS[task], RECORD_PROMPT, "File keys " + ", ".join(keys)])
+        if guided:
+            prompt = GUIDE + "\n" + BRIEFS[task]
     elif previous and failure and "psql:schema.sql:" in failure:
         keys = ["schema.sql"]
         prompt = "Fix only PostgreSQL 16 syntax or missing relations in this empty database. Preserve column names. No existing tables. Return schema.sql."
         previous = {"schema.sql":previous["schema.sql"]}
         failure = failure[failure.index("psql:schema.sql:"):][:280]
+    if previous and guided:
+        match = re.search(r"BENCH_FAILED_STEP=([^\r\n]+)", failure)
+        issue = re.search(r"BENCH_CLIENT_ERROR=([^\r\n]+)", failure)
+        if issue:
+            failure = issue[1][:260]
+        elif match:
+            failure = match[1] + " failed. " + failure.split("Error: ")[-1][:230]
+        if not re.search(r"export\s+default\s*\[", previous.get("fields.js", "")):
+            failure = "fields.js must export default [fields,commands], NOT an object. Fix imports and names too."
+        failure = "Correct the cause. Never repeat an unchanged file. " + failure
     if previous:
         prompt += "\nReplace only broken files. Return full contents of changed files only.\n" + json.dumps(previous, separators=(",", ":")) + "\nFailure: " + failure[:1600]
     if reasoning:
@@ -234,7 +255,8 @@ def run(task, stack):
     project = {}
     records = []
     error = ""
-    compact = stack == "vit" and os.getenv("TRIAL_MODE") == "records"
+    compact = stack == "vit" and os.getenv("TRIAL_MODE") in ("records", "brief")
+    guided = compact and os.getenv("TRIAL_MODE") == "brief"
     generated = {}
     host = HOST[stack]
     required = paths(stack) + ["contract.js"]
@@ -244,7 +266,7 @@ def run(task, stack):
         host = RECORD_HOST
         required = sources(stack, True, True)
     for i in range(2):
-        payload = ask(task, stack, project, error, compact=compact)
+        payload = ask(task, stack, project, error, compact=compact, guided=guided)
         started = time.monotonic()
         response = api("generate", payload)
         elapsed = round(1000*(time.monotonic()-started))
@@ -280,7 +302,7 @@ def run(task, stack):
         records.append(row)
         print(json.dumps({"task":task,"stack":stack,"attempt":i+1,**row}),flush=True)
         print(json.dumps({"checkpoint":error[:350] if not row["passed"] else "pass"}),flush=True)
-        (OUT/f"{task}-{stack}.json").write_text(json.dumps(dict(task=task,stack=stack,attempts=records,digest=digest,compact=compact)))
+        (OUT/f"{task}-{stack}.json").write_text(json.dumps(dict(task=task,stack=stack,attempts=records,digest=digest,compact=compact,guided=guided)))
         if row["passed"]:
             break
 
@@ -293,9 +315,11 @@ def report():
         raise ValueError("mixed or missing reasoning modes")
     if any(r["digest"].removeprefix("sha256:")!=REV for r in rows):
         raise ValueError("mixed models")
-    if any(r.get("compact", False) != (r["stack"] == "vit" and os.getenv("TRIAL_MODE") == "records") for r in rows):
+    if any(r.get("compact", False) != (r["stack"] == "vit" and os.getenv("TRIAL_MODE") in ("records", "brief")) for r in rows):
         raise ValueError("mixed interfaces")
-    lines = [f"## Empty-project app trial ({MODEL}, reasoning={REASONING})", "", "Stack | E2E | Input | Output | Total | Model s | Test s", "--- | ---: | ---: | ---: | ---: | ---: | ---:"]
+    if any(r.get("guided", False) != (r["stack"] == "vit" and os.getenv("TRIAL_MODE") == "brief") for r in rows):
+        raise ValueError("mixed prompt modes")
+    lines = [f"## Empty-project app trial ({MODEL}, mode={os.getenv('TRIAL_MODE', 'json')})", "", "Stack | E2E | Input | Output | Total | Model s | Test s", "--- | ---: | ---: | ---: | ---: | ---: | ---:"]
     totals = {}
     for stack in STACKS:
         group = [r for r in rows if r["stack"]==stack]
