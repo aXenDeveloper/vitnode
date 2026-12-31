@@ -380,7 +380,10 @@ const selectedLines = (container: Element | null) => {
 const sourceOfQuote = (entry: Entry) => {
   if (!entry.anchorId) return null;
   try {
-    const link = new URL(permalinkOf(entry.thread.display, entry.anchorId), window.location.href);
+    const link = new URL(
+      permalinkOf(entry.thread.display, entry.anchorId),
+      window.location.href,
+    );
     if (link.origin !== window.location.origin) return null;
 
     return link.pathname + link.hash;
@@ -409,9 +412,11 @@ const quoteDocument = (entry: Entry): RichTextDocument => {
           quotedAt: commentDate(entry.record),
           source: sourceOfQuote(entry),
         },
-        content: quoted.map(node => node.type === "blockquote"
-          ? { type: "paragraph", content: [{ type: "text", text: "…" }] }
-          : node),
+        content: quoted.map(node =>
+          node.type === "blockquote"
+            ? { type: "paragraph", content: [{ type: "text", text: "…" }] }
+            : node,
+        ),
         type: "blockquote",
       },
       { type: "paragraph" },

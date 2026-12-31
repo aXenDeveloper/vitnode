@@ -541,11 +541,19 @@ export const richTextNodeElement = (
       }
       const author = by.trim().slice(0, 120);
       const source = node.attrs?.source;
-      const href = typeof source === "string" && /^\/(?!\/)/.test(source) &&
-        source.length <= 1024 && !/[\\\s]/.test(source) && !source.includes(String.fromCharCode(0)) ? source : null;
+      const href =
+        typeof source === "string" &&
+        /^\/(?!\/)/.test(source) &&
+        source.length <= 1024 &&
+        !/[\\\s]/.test(source) &&
+        !source.includes(String.fromCharCode(0))
+          ? source
+          : null;
       const date = node.attrs?.quotedAt;
-      const stamp = typeof date === "string" && /^\d{4}-\d{2}-\d{2}T/.test(date)
-        ? date.slice(0, 10) : "";
+      const stamp =
+        typeof date === "string" && /^\d{4}-\d{2}-\d{2}T/.test(date)
+          ? date.slice(0, 10)
+          : "";
       const label = stamp ? `${author} · ${stamp}` : author;
 
       return {
@@ -555,7 +563,9 @@ export const richTextNodeElement = (
           ...(stamp ? { "data-quote-date": date as string } : {}),
         },
         children: [
-          href ? { tag: "a", attrs: { href }, children: [label] } : { tag: "cite", children: [label] },
+          href
+            ? { tag: "a", attrs: { href }, children: [label] }
+            : { tag: "cite", children: [label] },
           RICH_TEXT_SLOT,
         ],
         tag: "blockquote",
