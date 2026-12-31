@@ -10,13 +10,9 @@ type Database = EnvVariablesVitNode["db"];
 
 const id = z.number().int().positive().max(2147483647);
 const actor = z.strictObject({ id, manage: z.boolean() });
+const clean = (value: string) => !value.includes("\0");
 const text = (limit: number) =>
-  z
-    .string()
-    .trim()
-    .min(1)
-    .max(limit)
-    .refine(value => !value.includes("\0"));
+  z.string().trim().min(1).max(limit).refine(clean);
 const title = text(200);
 const body = text(4000);
 const prefixSchema = z.string().regex(/^[a-z][a-z0-9_]{0,23}$/);
@@ -39,28 +35,27 @@ const bookingAction = z.discriminatedUnion("op", [
  * @example const visits = createBookings("clinic");
  */
 export const createBookings = (prefix: string) => {
-  const slots = camelCase.table.withRLS(
-    `${prefixSchema.parse(prefix)}_slots`,
-    t => ({
-      id: t.serial().primaryKey(),
-      slot: t.timestamp({ withTimezone: true }).notNull().unique(),
-      owner: t
-        .integer()
-        .references(() => core_users.id, { onDelete: "set null" }),
-    }),
-  );
+  const name = prefixSchema.parse(prefix);
+  const slots = camelCase.table.withRLS(`${name}_slots`, t => ({
+    id: t.serial().primaryKey(),
+    slot: t.timestamp({ withTimezone: true }).notNull().unique(),
+    owner: t
+      .integer()
+      .references(() => core_users.id, { onDelete: "set null" }),
+  }));
 
   const forUser = (db: Database, user: WorkflowActor) => {
     const { id: member, manage } = actor.parse(user);
 
     const list = async (after?: number) => {
+      const cursor = after === undefined ? undefined : id.parse(after);
       const rows = await db
         .select()
         .from(slots)
         .where(
           and(
             gt(slots.slot, new Date()),
-            after === undefined ? undefined : gt(slots.id, id.parse(after)),
+            cursor ? gt(slots.id, cursor) : undefined,
           ),
         )
         .orderBy(asc(slots.id))
@@ -149,6 +144,7 @@ export const createCourses = (prefix: string) => {
   const forUser = (db: Database, user: WorkflowActor) => {
     const { id: member, manage } = actor.parse(user);
     const list = async (after?: number) => {
+      const cursor = after === undefined ? undefined : id.parse(after);
       const rows = await db
         .select({
           id: courses.id,
@@ -164,9 +160,7 @@ export const createCourses = (prefix: string) => {
             eq(enrollments.learner, member),
           ),
         )
-        .where(
-          after === undefined ? undefined : gt(courses.id, id.parse(after)),
-        )
+        .where(cursor ? gt(courses.id, cursor) : undefined)
         .orderBy(asc(courses.id))
         .limit(pageSize);
 
@@ -276,6 +270,7 @@ export const createSupport = (prefix: string) => {
     const access = manage ? undefined : eq(tickets.owner, member);
 
     const list = async (after?: number) => {
+      const cursor = after === undefined ? undefined : id.parse(after);
       const rows = await db
         .select({
           id: tickets.id,
@@ -283,12 +278,7 @@ export const createSupport = (prefix: string) => {
           closed: tickets.closed,
         })
         .from(tickets)
-        .where(
-          and(
-            access,
-            after === undefined ? undefined : gt(tickets.id, id.parse(after)),
-          ),
-        )
+        .where(and(access, cursor ? gt(tickets.id, cursor) : undefined))
         .orderBy(asc(tickets.id))
         .limit(pageSize);
       if (!rows.length) return [];
@@ -307,14 +297,18 @@ export const createSupport = (prefix: string) => {
           ),
         )
         .orderBy(asc(replies.id));
-      const threads = new Map<number, { staff: boolean; body: string }[]>();
+      type Reply = { staff: boolean; body: string };
+      const threads = new Map<number, Reply[]>();
       for (const { ticket, staff, body } of messages) {
         const thread = threads.get(ticket) ?? [];
         thread.push({ staff, body });
         threads.set(ticket, thread);
       }
 
-      return rows.map(row => ({ ...row, replies: threads.get(row.id) ?? [] }));
+      return rows.map(row => ({
+        ...row,
+        replies: threads.get(row.id) ?? [],
+      }));
     };
 
     const apply = async (value: unknown) => {
@@ -322,7 +316,8 @@ export const createSupport = (prefix: string) => {
       if (!result.success) return false;
       const action = result.data;
       if (action.op === "add") {
-        await db.insert(tickets).values({ title: action.title, owner: member });
+        const ticket = { title: action.title, owner: member };
+        await db.insert(tickets).values(ticket);
 
         return true;
       }
@@ -350,14 +345,13 @@ export const createSupport = (prefix: string) => {
           .where(and(open, lt(tickets.replyCount, 50)))
           .returning({ id: tickets.id });
         if (!ticket) return false;
-        await tx
-          .insert(replies)
-          .values({
-            ticket: ticket.id,
-            author: member,
-            staff: manage,
-            body: action.body,
-          });
+        const message = {
+          ticket: ticket.id,
+          author: member,
+          staff: manage,
+          body: action.body,
+        };
+        await tx.insert(replies).values(message);
 
         return true;
       });
