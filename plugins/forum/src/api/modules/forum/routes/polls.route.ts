@@ -535,7 +535,7 @@ export const voteTopicPollRoute = buildRoute({
   handler: async c => {
     const user = requireUser(c);
     const { id } = c.req.valid("param");
-    const { expectedRevision, optionIds, pollVersion } = c.req.valid("json");
+    const { expectedRevision, optionIds, pollVersion, publicVoteConsent } = c.req.valid("json");
     const db = c.get("db");
 
     const { access } = await loadVisiblePoll(c, id);
@@ -574,6 +574,7 @@ export const voteTopicPollRoute = buildRoute({
       if (poll.version !== pollVersion)
         throw pollError(409, "version_conflict");
 
+      if (poll.presentation?.publicVotes && !publicVoteConsent) throw pollError(400, "public_consent");
       const options = await loadPollOptions(tx, poll.id);
       const problem = ballotProblem(
         poll,
@@ -582,7 +583,10 @@ export const voteTopicPollRoute = buildRoute({
       );
       if (problem) throw pollError(400, problem, "optionIds");
 
-      if (ballot && sameBallot(ballot.optionIds, optionIds)) {
+      const ranked = poll.presentation?.ranked === true;
+      if (ranked && optionIds.length !== options.length) throw pollError(400, "ballot_size", "optionIds");
+      if (ballot && sameBallot(ballot.optionIds, optionIds) &&
+        (!ranked || ballot.optionIds.every((choice, index) => choice === optionIds[index]))) {
         return { changed: false, forumId: topic.forum, pollId: poll.id };
       }
       if (ballot && !poll.allowVoteChange) {
@@ -596,6 +600,8 @@ export const voteTopicPollRoute = buildRoute({
         optionIds,
         pollId: poll.id,
         previous: ballot,
+        ranked,
+        publicConsent: !!poll.presentation?.publicVotes && publicVoteConsent === true,
         userId: user.id,
       });
 
@@ -621,7 +627,11 @@ export const voteTopicPollRoute = buildRoute({
  * their roles' edit window, or a moderator with `can_edit` in its forum - and
  * the forum's edit policy for the author's change of a published topic.
  */
-const authorizePollEdit = async (c: Context, topicId: number, adding = false) => {
+const authorizePollEdit = async (
+  c: Context,
+  topicId: number,
+  adding = false,
+) => {
   const user = requireUser(c);
   const db = c.get("db");
   const topic = await loadPollTopic(db, topicId);
@@ -631,10 +641,13 @@ const authorizePollEdit = async (c: Context, topicId: number, adding = false) =>
     loadPoll(db, topicId),
   ]);
   if (adding) {
-    if (!access.canRead || !access.topic.isPublic) throw pollError(404, "not_found");
+    if (!access.canRead || !access.topic.isPublic)
+      throw pollError(404, "not_found");
     if (poll) throw pollError(409, "version_conflict");
-    if (!(await resolvePollGrants(c)).canCreate) throw pollError(403, "not_allowed");
-  } else if (!poll || !canSeePoll(access, poll)) throw pollError(404, "not_found");
+    if (!(await resolvePollGrants(c)).canCreate)
+      throw pollError(403, "not_allowed");
+  } else if (!poll || !canSeePoll(access, poll))
+    throw pollError(404, "not_found");
 
   const container = await resolveContentRowContainer(
     c,
@@ -718,7 +731,11 @@ export const updateTopicPollRoute = buildRoute({
     const { id } = c.req.valid("param");
     const { expectedVersion, poll: input } = c.req.valid("json");
     const adding = expectedVersion === 0;
-    const { access, review, topic, user } = await authorizePollEdit(c, id, adding);
+    const { access, review, topic, user } = await authorizePollEdit(
+      c,
+      id,
+      adding,
+    );
     const limits = await loadForumPollSettings(c, topic.forum);
     if (adding && !limits.polls) throw pollError(403, "polls_disabled");
     if (exceedsPollLimits(input, limits))
@@ -754,9 +771,14 @@ export const updateTopicPollRoute = buildRoute({
       if (adding) {
         if (proposed) throw pollError(403, "posting_restricted");
         const currentTopic = await loadPollTopic(tx, id, "update");
-        if (!currentTopic || !isContentBaseRowPublic(currentTopic) ||
-          currentTopic.forum !== topic.forum || currentTopic.author !== topic.author ||
-          currentTopic.closedAt !== null || (await loadPoll(tx, id, true))) {
+        if (
+          !currentTopic ||
+          !isContentBaseRowPublic(currentTopic) ||
+          currentTopic.forum !== topic.forum ||
+          currentTopic.author !== topic.author ||
+          currentTopic.closedAt !== null ||
+          (await loadPoll(tx, id, true))
+        ) {
           throw pollError(409, "version_conflict");
         }
         if (pollOptions(poll).some(option => option.id !== undefined)) {
@@ -799,7 +821,10 @@ export const updateTopicPollRoute = buildRoute({
 
     if (adding) {
       await c.get("events").emit(forumPollCreatedEvent, {
-        actorId: user.id, forumId: topic.forum, pollId, topicId: id,
+        actorId: user.id,
+        forumId: topic.forum,
+        pollId,
+        topicId: id,
       });
       await afterPollChange(c, { descriptor: true, topicId: id });
     } else if (!proposed) {

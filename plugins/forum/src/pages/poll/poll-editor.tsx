@@ -56,6 +56,7 @@ interface PollEditorProps {
 
 const QuestionEditor = ({
   optionsMax,
+  ranked,
   errors,
   onChange: set,
   questionRef,
@@ -64,6 +65,7 @@ const QuestionEditor = ({
   remove,
 }: {
   errors: PollDraftErrors;
+  ranked?: boolean;
   optionsMax?: number;
   index?: number;
   onChange: (patch: Partial<QuestionDraft>) => void;
@@ -133,7 +135,18 @@ const QuestionEditor = ({
         }
         options={value.options}
       />
-      <div className="flex flex-col gap-2">
+      <details className="text-sm">
+        <summary className="cursor-pointer font-medium">{t("choice_images")}</summary>
+        {value.options.map((option, i) => (
+          <div className="flex flex-col gap-1 pt-2" key={option.key}>
+            <Label htmlFor={id + "-image-" + String(i)}>{option.label.trim() || t("options.item", { index: i + 1 })}</Label>
+            <Input placeholder="/poll-images/photo.webp" id={id + "-image-" + String(i)} value={option.image ?? ""} maxLength={220}
+              onChange={event => set({ options: value.options.map(entry => entry.key === option.key ? { ...entry, image: event.target.value.trim() ? event.target.value.trim() : undefined } : entry) })} />
+            <FieldProblem id={id + "-image-error-" + String(i)} message={errors["options." + String(i) + ".image"]} />
+          </div>
+        ))}
+      </details>
+      {!ranked ? <div className="flex flex-col gap-2">
         <span className="text-sm font-medium" id={`${id}-mode`}>
           {t("mode.label")}
         </span>
@@ -182,7 +195,7 @@ const QuestionEditor = ({
           </div>
           <FieldProblem id={`${id}-max-error`} message={errors.maxChoices} />
         </FoldReveal>
-      </div>
+      </div> : null}
     </div>
   );
 };
@@ -252,6 +265,7 @@ export const PollEditor = ({
       <div className="min-w-0">
         <FieldProblem id={`${id}-poll-error`} message={errors.poll} />
         <QuestionEditor
+          ranked={value.ranked}
           optionsMax={optionsMax}
           errors={errors}
           value={value}
@@ -297,12 +311,18 @@ export const PollEditor = ({
           </AnimatePresence>
         </MotionFeatures>
       </div>
+      {!more.length && !value.publicVotes ? (
+        <Label className="flex items-center justify-between gap-2">
+          {t("ranked")}
+          <Switch checked={!!value.ranked} onCheckedChange={ranked => set({ ranked })} />
+        </Label>
+      ) : null}
       <Button
         ref={addButton}
         type="button"
         className="self-start"
         variant="outline"
-        disabled={more.length >= questionsMax - 1}
+        disabled={!!value.ranked || more.length >= questionsMax - 1}
         onClick={() => {
           set({
             additionalQuestions: [
@@ -391,6 +411,10 @@ export const PollEditor = ({
                   id={`${id}-start-error`}
                   message={errors.opensAt}
                 />
+                <Label className="flex min-h-11 cursor-pointer justify-between gap-4 font-normal">
+                  {t("public_votes")}
+                  <Switch disabled={!!value.ranked} checked={!!value.publicVotes} onCheckedChange={publicVotes => set({ publicVotes })} />
+                </Label>
                 <Label className="flex min-h-11 cursor-pointer justify-between gap-4 font-normal">
                   {t("shuffle")}
                   <Switch

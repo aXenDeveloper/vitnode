@@ -44,6 +44,9 @@ export const forum_polls = camelCase.table.withRLS(
       description?: string;
       opensAt?: string;
       shuffle?: boolean;
+      publicVotes?: boolean;
+      ranked?: boolean;
+      images?: (null | string)[];
     }>(),
     /** Anonymous historical totals only. Never accepted by a public write. */
     historicalResults: t.jsonb().$type<{ voters: number; votes: number[] }>(),
@@ -128,7 +131,7 @@ export const forum_poll_options = camelCase.table.withRLS(
 
 /**
  * One member's ballot in one poll. The member is stored privately, only for
- * uniqueness and eligibility; no route returns it. `revision` grows with each
+ * uniqueness and eligibility. Only an explicit consent exposes the display name. `revision` grows with each
  * replacement. The row goes with the member and with the poll.
  */
 export const forum_poll_ballots = camelCase.table.withRLS(
@@ -142,6 +145,7 @@ export const forum_poll_ballots = camelCase.table.withRLS(
       .integer()
       .notNull()
       .references(() => core_users.id, { onDelete: "cascade" }),
+    publicConsent: t.boolean(),
     revision: t.integer().notNull().default(1),
     createdAt: t.timestamp().notNull().defaultNow(),
     updatedAt: t.timestamp().notNull().defaultNow(),
@@ -163,6 +167,7 @@ export const forum_poll_selections = camelCase.table.withRLS(
     pollId: t.integer().notNull(),
     userId: t.integer().notNull(),
     optionId: t.integer().notNull(),
+    rankPoints: t.smallint(),
   }),
   t => [
     primaryKey({ columns: [t.pollId, t.userId, t.optionId] }),

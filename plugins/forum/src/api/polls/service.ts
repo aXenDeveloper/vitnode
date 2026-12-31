@@ -12,7 +12,7 @@ import {
 } from "@vitnode/api/content/server";
 import { core_users } from "@vitnode/api/database/users";
 import { resolveOwnContentPolicy } from "@vitnode/api/lib/own-content-policy";
-import { and, asc, count, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNull, sum } from "drizzle-orm";
 
 import type {
   ForumPollDescriptor,
@@ -154,6 +154,7 @@ export const loadPollResults = async (
   pollId: number,
   options: readonly { id: number }[],
   historical?: PollRow["historicalResults"],
+  ranked = false,
 ): Promise<ForumPollResultsData> => {
   const [[voters], counts] = await Promise.all([
     db
@@ -169,11 +170,17 @@ export const loadPollResults = async (
       .where(eq(forum_poll_selections.pollId, pollId))
       .groupBy(forum_poll_selections.optionId),
   ]);
+  const scoreRows = ranked ? await db.select({
+    optionId: forum_poll_selections.optionId,
+    score: sum(forum_poll_selections.rankPoints),
+  }).from(forum_poll_selections).where(eq(forum_poll_selections.pollId, pollId)).groupBy(forum_poll_selections.optionId) : [];
+  const scores = new Map(scoreRows.map(row => [row.optionId, Number(row.score)]));
   const byOption = new Map(counts.map(row => [row.optionId, row.votes]));
 
   return {
     options: options.map((option, index) => ({
       id: option.id,
+      ...(ranked && { points: scores.get(option.id) ?? 0 }),
       votes: (byOption.get(option.id) ?? 0) + (historical?.votes[index] ?? 0),
     })),
     selections:
@@ -204,7 +211,7 @@ export const loadBallot = async (
   if (!ballot) return null;
 
   const selections = await db
-    .select({ optionId: forum_poll_selections.optionId })
+    .select({ optionId: forum_poll_selections.optionId, rankPoints: forum_poll_selections.rankPoints })
     .from(forum_poll_selections)
     .where(
       and(
@@ -214,7 +221,7 @@ export const loadBallot = async (
     );
 
   return {
-    optionIds: selections.map(row => row.optionId).sort((a, b) => a - b),
+    optionIds: selections.sort((a, b) => (b.rankPoints ?? 0) - (a.rankPoints ?? 0) || a.optionId - b.optionId).map(row => row.optionId),
     revision: ballot.revision,
   };
 };
@@ -253,12 +260,15 @@ const additionalSettings = (poll: ForumPollInput) => {
 export const pollSettingsValues = (poll: ForumPollInput) => ({
   additionalQuestions: additionalSettings(poll),
   presentation:
-    poll.title || poll.description || poll.opensAt || poll.shuffle
+    poll.title || poll.description || poll.opensAt || poll.shuffle || poll.publicVotes || poll.ranked || pollOptions(poll).some(option => option.image)
       ? {
           title: poll.title,
           description: poll.description,
           opensAt: poll.opensAt,
           shuffle: poll.shuffle,
+          publicVotes: poll.publicVotes,
+          ranked: poll.ranked,
+          images: pollOptions(poll).map(option => option.image ?? null),
         }
       : null,
   allowVoteChange: poll.allowVoteChange,
@@ -313,7 +323,12 @@ export const toPollDescriptor = (
   locked: boolean,
   now: Date,
 ): ForumPollDescriptor => ({
-  ...poll.presentation,
+  title: poll.presentation?.title,
+  description: poll.presentation?.description,
+  shuffle: poll.presentation?.shuffle,
+  publicVotes: poll.presentation?.publicVotes,
+  ranked: poll.presentation?.ranked,
+  opensAt: poll.presentation?.opensAt,
   allowVoteChange: poll.allowVoteChange,
   closedAt: pollClosedAt(poll, now)?.toISOString() ?? null,
   closesAt: poll.closesAt?.toISOString() ?? null,
@@ -323,7 +338,7 @@ export const toPollDescriptor = (
   mode: poll.mode,
   options: options
     .slice(0, poll.additionalQuestions?.[0]?.offset)
-    .map(option => ({ id: option.id, label: option.label })),
+    .map((option, i) => ({ id: option.id, label: option.label, image: poll.presentation?.images?.[i] ?? undefined })),
   additionalQuestions: poll.additionalQuestions?.map(
     ({ question, mode, maxChoices, offset, optional }, index) => ({
       ...(optional && { optional }),
@@ -332,7 +347,7 @@ export const toPollDescriptor = (
       maxChoices,
       options: options
         .slice(offset, poll.additionalQuestions?.[index + 1]?.offset)
-        .map(({ id, label }) => ({ id, label })),
+        .map(({ id, label }, i) => ({ id, label, image: poll.presentation?.images?.[offset + i] ?? undefined })),
     }),
   ),
   question: poll.question,
@@ -561,8 +576,18 @@ export const buildPollViewer = async (
     canEdit: !locked && (access.isAuthor || access.isTopicModerator),
     canModerate: access.canModerate,
     canVote: voteBlock === null,
+    publicChoices: showResults && poll.presentation?.publicVotes && user
+      ? await db.select({ optionId: forum_poll_selections.optionId, name: core_users.name })
+          .from(forum_poll_selections)
+          .innerJoin(core_users, eq(core_users.id, forum_poll_selections.userId))
+          .innerJoin(forum_poll_ballots, and(eq(forum_poll_ballots.userId, forum_poll_selections.userId), eq(forum_poll_ballots.pollId, forum_poll_selections.pollId), eq(forum_poll_ballots.publicConsent, true)))
+          .innerJoin(forum_polls, and(eq(forum_polls.id, forum_poll_selections.pollId), eq(forum_polls.version, poll.version)))
+          .where(eq(forum_poll_selections.pollId, poll.id))
+          .orderBy(asc(forum_poll_selections.userId), asc(forum_poll_selections.optionId))
+          .limit(100)
+      : undefined,
     results: showResults
-      ? await loadPollResults(db, poll.id, options, poll.historicalResults)
+      ? await loadPollResults(db, poll.id, options, poll.historicalResults, poll.presentation?.ranked)
       : null,
     resultsHiddenUntil: showResults ? null : visibility.hiddenUntil,
     voteBlock,
@@ -605,11 +630,15 @@ export const writeBallot = async (
     optionIds,
     pollId,
     previous,
+    publicConsent = false,
+    ranked = false,
     userId,
   }: {
     optionIds: readonly number[];
     pollId: number;
     previous: null | { revision: number };
+    publicConsent?: boolean;
+    ranked?: boolean;
     userId: number;
   },
 ): Promise<number> => {
@@ -624,7 +653,7 @@ export const writeBallot = async (
       );
     await tx
       .update(forum_poll_ballots)
-      .set({ revision: previous.revision + 1, updatedAt: new Date() })
+      .set({ publicConsent, revision: previous.revision + 1, updatedAt: new Date() })
       .where(
         and(
           eq(forum_poll_ballots.pollId, pollId),
@@ -632,11 +661,11 @@ export const writeBallot = async (
         ),
       );
   } else {
-    await tx.insert(forum_poll_ballots).values({ pollId, userId });
+    await tx.insert(forum_poll_ballots).values({ pollId, userId, publicConsent });
   }
   await tx
     .insert(forum_poll_selections)
-    .values(optionIds.map(optionId => ({ optionId, pollId, userId })));
+    .values(optionIds.map((optionId, index) => ({ optionId, pollId, userId, rankPoints: ranked ? optionIds.length - index : null })));
 
   return previous ? previous.revision + 1 : 1;
 };
@@ -660,6 +689,7 @@ export const exportMemberBallots = async (db: Db, userId: number) => {
     .select({
       label: forum_poll_options.label,
       position: forum_poll_options.position,
+      rankPoints: forum_poll_selections.rankPoints,
       pollId: forum_poll_selections.pollId,
     })
     .from(forum_poll_selections)
@@ -684,6 +714,7 @@ export const exportMemberBallots = async (db: Db, userId: number) => {
     const choicesAt = (start: number, end = Infinity) =>
       chosenOptions
         .filter(row => row.position >= start && row.position < end)
+        .sort((a,b) => (b.rankPoints ?? 0) - (a.rankPoints ?? 0) || a.position - b.position)
         .map(row => row.label);
     return {
       ...ballot,

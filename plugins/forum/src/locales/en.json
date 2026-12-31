@@ -616,7 +616,9 @@
         "open": "No deadline",
         "optional": "(optional)",
         "opens": "Opens {date}",
-        "shuffled": "Choices are shuffled"
+        "shuffled": "Choices are shuffled",
+        "public_votes": "Public votes",
+        "ranked": "Drag or use the arrows to rank your favorites first."
       },
       "vote": {
         "legend": "Your answer",
@@ -632,7 +634,8 @@
         "saved_desc": "The results below include your vote.",
         "saved_hidden": "The results stay hidden until the poll allows them.",
         "failed": "Your vote wasn’t saved",
-        "skip": "Clear answer"
+        "skip": "Clear answer",
+        "consent": "I agree to show my name beside my choices to signed-in readers who can see results."
       },
       "results": {
         "label": "Results",
@@ -646,7 +649,9 @@
         "multiple_note": "Each percentage is the share of voters who picked that choice. Voters can pick more than one, so the percentages can add up to more than 100%.",
         "hidden_until_vote": "Results appear after you vote.",
         "hidden_until_close": "Results appear when the poll closes.",
-        "export_csv": "Download results (CSV)"
+        "export_csv": "Download results (CSV)",
+        "public_votes": "Public votes (up to 100 selections)",
+        "points": "{count, plural, one {# point} other {# points}}"
       },
       "state": {
         "sign_in": "Sign in to vote.",
@@ -702,7 +707,10 @@
         "deadline_before_start": "Choose a deadline after voting starts.",
         "first_required": "The first question is required.",
         "forum_limit": "This poll exceeds the forum’s question or choice limit.",
-        "ineligible": "Your account does not meet the age or post requirements for this forum."
+        "ineligible": "Your account does not meet the age or post requirements for this forum.",
+        "public_consent": "Confirm that your choices may be shown with your name.",
+        "invalid_image": "Use a local JPG, PNG, WebP or AVIF under /poll-images/.",
+        "invalid_ranking": "Use a single anonymous question for a ranking."
       },
       "composer": {
         "add": "Add poll",
@@ -783,7 +791,10 @@
         "description": "Description (optional)",
         "start": "Voting opens (leave blank for now)",
         "shuffle": "Shuffle choices for each voter",
-        "optional": "Allow skipping this question"
+        "optional": "Allow skipping this question",
+        "public_votes": "Show members’ names beside their votes",
+        "choice_images": "Choice images (optional)",
+        "ranked": "Rank all options instead"
       },
       "manage": {
         "cancel": "Cancel",

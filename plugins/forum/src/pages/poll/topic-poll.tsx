@@ -20,6 +20,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@vitnode/core/components/ui/empty";
+import { Checkbox } from "@vitnode/core/components/ui/checkbox";
 import { Skeleton } from "@vitnode/core/components/ui/skeleton";
 import { SlidingNumber } from "@vitnode/core/components/ui/sliding-number";
 import { createCoalescer } from "@vitnode/core/lib/coalesce";
@@ -87,6 +88,7 @@ const TopicPoll = ({
   const query = useQuery({ ...viewerOptions, enabled: !session.isPending });
   const { refetch } = query;
   const [draftIds, setSelected] = React.useState<number[]>([]);
+  const [consent, setConsent] = React.useState<string | null>(null);
   const [changing, setChanging] = React.useState(false);
   const [announcement, setAnnouncement] = React.useState("");
   const ballotRef = React.useRef<HTMLDivElement>(null);
@@ -174,6 +176,7 @@ const TopicPoll = ({
             expectedRevision: state.viewer?.ballot?.revision ?? 0,
             optionIds,
             pollVersion: state.poll.version,
+            publicVoteConsent: !!state.poll.publicVotes && consent === [userId, state.poll.id, state.poll.version].join("/"),
           },
         },
       });
@@ -199,6 +202,7 @@ const TopicPoll = ({
       queryClient.setQueryData(viewerOptions.queryKey, next);
       refocusBallot.current = true;
       setChanging(false);
+      setConsent(null);
       setSelected([]);
       const message = t("vote.saved");
       setAnnouncement(message);
@@ -255,13 +259,19 @@ const TopicPoll = ({
   // A live edit can remove an option or an entire question before the first vote.
   // Render and submit the same ballot, constrained to the current option ids.
   const draft = new Set(draftIds);
-  const selected = [poll, ...(poll.additionalQuestions ?? [])].flatMap(group =>
+  const ballot = ballotOrder(poll, userId);
+  const positions = ballot.options.map(option => option.id);
+  const selected = poll.ranked ? [
+    ...draftIds.filter(id => positions.includes(id)),
+    ...positions.filter(id => !draft.has(id)),
+  ] : [poll, ...(poll.additionalQuestions ?? [])].flatMap(group =>
     group.options
       .filter(option => draft.has(option.id))
       .slice(0, group.maxChoices)
       .map(option => option.id),
   );
-  const ready = ballotReady(poll, selected);
+  const consentKey = [userId, poll.id, poll.version].join("/");
+  const ready = ballotReady(poll, selected) && (!poll.publicVotes || consent === consentKey);
   const manages =
     viewer !== null &&
     (viewer.canEdit ||
@@ -305,11 +315,31 @@ const TopicPoll = ({
               ballotIds={viewer.ballot?.optionIds}
               onSelect={showForm ? setSelected : undefined}
               pending={vote.isPending}
-              poll={ballotOrder(poll, userId)}
+              poll={ballot}
               results={viewer.results}
               reveal={vote.isSuccess && !showForm}
               selected={selected}
             />
+            {poll.publicVotes && showForm ? (
+              <label className="flex items-start gap-2 text-sm">
+                <Checkbox checked={consent === consentKey} onCheckedChange={checked => setConsent(checked ? consentKey : null)} />
+                {t("vote.consent")}
+              </label>
+            ) : null}
+            {poll.publicVotes && viewer.results && viewer.publicChoices?.length ? (
+              <details className="text-sm">
+                <summary className="cursor-pointer font-medium">{t("results.public_votes")}</summary>
+                {[poll, ...(poll.additionalQuestions ?? [])].map(group => (
+                  <div key={group.options[0].id} className="mt-2 wrap-anywhere">
+                    <strong>{group.question}</strong>
+                    {group.options.map(option => {
+                      const names = viewer.publicChoices?.filter(row => row.optionId === option.id).map(row => row.name);
+                      return names?.length ? <p key={option.id}>{option.label} — {names.join(", ")}</p> : null;
+                    })}
+                  </div>
+                ))}
+              </details>
+            ) : null}
             <PollResponse poll={poll} viewer={viewer} voting={showForm}>
               {showForm ? (
                 <div className="flex items-center justify-end gap-2 @max-sm:w-full @max-sm:*:flex-1">
@@ -333,7 +363,8 @@ const TopicPoll = ({
                     isLoading={vote.isPending}
                     type="button"
                     onClick={() => {
-                      if (showForm && ready && !vote.isPending) vote.mutate(selected);
+                      if (showForm && ready && !vote.isPending)
+                        vote.mutate(selected);
                     }}
                   >
                     <CheckCircleIcon aria-hidden weight="duotone" />
@@ -366,7 +397,7 @@ const TopicPoll = ({
           </span>
           {showForm &&
           !poll.additionalQuestions?.length &&
-          poll.mode === "multiple" ? (
+          !poll.ranked && poll.mode === "multiple" ? (
             <span className="text-muted-foreground" role="status">
               {t.rich("vote.selected", {
                 count: poll.maxChoices,

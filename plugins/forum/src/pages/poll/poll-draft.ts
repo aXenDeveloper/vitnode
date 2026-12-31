@@ -16,6 +16,8 @@ export interface PollDraft extends QuestionDraft {
   description?: string;
   opensAt?: string;
   shuffle?: boolean;
+  publicVotes?: boolean;
+  ranked?: boolean;
   additionalQuestions?: (QuestionDraft & { key: string })[];
   allowVoteChange: boolean;
   /** `YYYY-MM-DDTHH:mm` in the member's own time zone, or `""`. */
@@ -28,7 +30,7 @@ export interface QuestionDraft {
   optional?: boolean;
   maxChoices: number;
   mode: ForumPollMode;
-  options: { id?: number; key: string; label: string }[];
+  options: { id?: number; key: string; label: string; image?: string }[];
   question: string;
 }
 
@@ -78,6 +80,7 @@ const draftQuestion = (poll: ForumPollQuestion): QuestionDraft => ({
     id: option.id,
     key: `id-${String(option.id)}`,
     label: option.label,
+    image: option.image,
   })),
   question: poll.question,
 });
@@ -89,6 +92,7 @@ const questionInput = (draft: QuestionDraft) => ({
   options: draft.options.map(option => ({
     ...(option.id === undefined ? {} : { id: option.id }),
     label: option.label,
+    image: option.image,
   })),
   question: draft.question,
 });
@@ -99,6 +103,8 @@ export const draftFromPoll = (poll: ForumPollDescriptor): PollDraft => ({
   description: poll.description,
   opensAt: poll.opensAt ? toLocalDateTime(poll.opensAt) : "",
   shuffle: poll.shuffle,
+  publicVotes: poll.publicVotes,
+  ranked: poll.ranked,
   allowVoteChange: poll.allowVoteChange,
   closesAt: poll.closesAt ? toLocalDateTime(poll.closesAt) : "",
   hasDeadline: poll.closesAt !== null,
@@ -120,9 +126,11 @@ export const pollInputOf = (draft: PollDraft): ForumPollInput => ({
   description: draft.description?.trim() ? draft.description.trim() : undefined,
   opensAt: draft.opensAt ? (toInstant(draft.opensAt) ?? undefined) : undefined,
   shuffle: draft.shuffle ? true : undefined,
+  publicVotes: draft.publicVotes ? true : undefined,
   allowVoteChange: draft.allowVoteChange,
   closesAt: draft.hasDeadline ? toInstant(draft.closesAt) : null,
   ...questionInput(draft),
+  ...(draft.ranked && { ranked: true, mode: "multiple" as const, maxChoices: draft.options.length }),
   additionalQuestions: draft.additionalQuestions?.map(questionInput),
   results: draft.results,
 });

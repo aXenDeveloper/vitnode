@@ -194,3 +194,14 @@ describe("questions on a shared ballot", () => {
     ).toEqual([FORUM_POLL_ERRORS.duplicateOption]);
   });
 });
+
+it("limits images to local static assets and rejects mixed ranked ballots", () => {
+  const withImage = (image: string) => poll({ options: [{ label: "A", image }, { label: "B" }] });
+  expect(messagesOf(withImage("/poll-images/a.webp"))).toEqual([]);
+  expect(messagesOf(withImage("https://example.org/a.png"))).toContain("invalid_image");
+  expect(messagesOf(withImage("/poll-images/../profile.png"))).toContain("invalid_image");
+  const ranked = { ranked: true, mode: "multiple", maxChoices: 2 };
+  expect(messagesOf(poll(ranked))).toEqual([]);
+  expect(messagesOf(poll({ ...ranked, publicVotes: true }))).toContain("invalid_ranking");
+  expect(messagesOf(poll({ ...ranked, additionalQuestions: [poll()] }))).toContain("invalid_ranking");
+});

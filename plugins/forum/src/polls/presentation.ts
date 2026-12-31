@@ -42,10 +42,10 @@ export const pollCsv = (
   results: ForumPollResultsData,
 ) => {
   const counts = new Map(
-    results.options.map(option => [option.id, option.votes]),
+    results.options.map(option => [option.id, option.points ?? option.votes]),
   );
   return [
-    "question,option,votes,ballots",
+    poll.ranked ? "question,option,points,ballots" : "question,option,votes,ballots",
     ...[poll, ...(poll.additionalQuestions ?? [])].flatMap(question =>
       question.options.map(option =>
         [

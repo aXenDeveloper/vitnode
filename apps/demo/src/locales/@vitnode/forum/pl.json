@@ -31,7 +31,8 @@
       "questions": "{count, plural, one {# pytanie} few {# pytania} other {# pytań}}",
       "vote": {
         "complete": "Odpowiedz na wszystkie wymagane pytania",
-        "skip": "Wyczyść odpowiedź"
+        "skip": "Wyczyść odpowiedź",
+        "consent": "Zgadzam się na pokazanie mojej nazwy przy odpowiedziach osobom zalogowanym, które widzą wyniki."
       },
       "editor": {
         "add_question": "Dodaj pytanie",
@@ -42,12 +43,17 @@
         "description": "Opis (opcjonalnie)",
         "start": "Początek głosowania (puste pole oznacza teraz)",
         "shuffle": "Losuj kolejność odpowiedzi dla każdego głosującego",
-        "optional": "Pozwól pominąć to pytanie"
+        "optional": "Pozwól pominąć to pytanie",
+        "public_votes": "Pokaż głosy z nazwami użytkowników",
+        "choice_images": "Obrazy odpowiedzi (opcjonalne)",
+        "ranked": "Ranking wszystkich odpowiedzi"
       },
       "rules": {
         "optional": "(opcjonalne)",
         "opens": "Start {date}",
-        "shuffled": "Losowa kolejność odpowiedzi"
+        "shuffled": "Losowa kolejność odpowiedzi",
+        "public_votes": "Jawne głosy",
+        "ranked": "Przeciągnij odpowiedzi lub użyj strzałek. Najlepszą umieść na górze."
       },
       "state": {
         "scheduled": "Głosowanie jeszcze się nie rozpoczęło.",
@@ -59,10 +65,15 @@
         "deadline_before_start": "Głosowanie musi się zakończyć po rozpoczęciu.",
         "first_required": "Pierwsze pytanie jest wymagane.",
         "forum_limit": "Przekroczono limit pytań lub odpowiedzi w tym dziale.",
-        "ineligible": "Twoje konto nie spełnia wymagań dotyczących stażu lub liczby postów."
+        "ineligible": "Twoje konto nie spełnia wymagań dotyczących stażu lub liczby postów.",
+        "public_consent": "Potwierdź zgodę na jawne głosowanie.",
+        "invalid_image": "Podaj ścieżkę pod /poll-images/ z plikiem jpg, png, webp lub avif.",
+        "invalid_ranking": "Ranking wymaga jednego anonimowego pytania."
       },
       "results": {
-        "export_csv": "Pobierz wyniki (CSV)"
+        "export_csv": "Pobierz wyniki (CSV)",
+        "public_votes": "Jawne głosy (do 100 odpowiedzi)",
+        "points": "{count} pkt"
       },
       "manage": {
         "reopen": {

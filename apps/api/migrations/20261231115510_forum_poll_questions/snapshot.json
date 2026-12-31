@@ -60,6 +60,42 @@
         "n|tbl|public.forum_polls",
         "n|sch|public"
       ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "forum_poll_ballots",
+        "publicConsent"
+      ],
+      "writes": [
+        "s|col|public.forum_poll_ballots.publicConsent",
+        "n|col|public.forum_poll_ballots.publicConsent",
+        "e|col|public.forum_poll_ballots.publicConsent"
+      ],
+      "reads": [
+        "n|tbl|public.forum_poll_ballots",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "forum_poll_selections",
+        "rankPoints"
+      ],
+      "writes": [
+        "s|col|public.forum_poll_selections.rankPoints",
+        "n|col|public.forum_poll_selections.rankPoints",
+        "e|col|public.forum_poll_selections.rankPoints"
+      ],
+      "reads": [
+        "n|tbl|public.forum_poll_selections",
+        "n|sch|public"
+      ]
     }
   ],
   "deltas": [
@@ -102,6 +138,38 @@
         "table": "forum_polls",
         "name": "historicalResults",
         "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_poll_ballots",
+        "name": "publicConsent",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_poll_selections",
+        "name": "rankPoints",
+        "type": "smallint",
         "typeSchema": null,
         "notNull": false,
         "dimensions": 0,

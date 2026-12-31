@@ -534,12 +534,33 @@ it("attaches just one poll to a published topic", async () => {
   const body = {
     expectedVersion: 0,
     poll: {
-      question: "Which date?", mode: "single", maxChoices: 1,
+      question: "Which date?",
+      mode: "single",
+      maxChoices: 1,
       options: [{ label: "Friday" }, { label: "Saturday" }],
     },
   };
-  const submit = async () => await site.request("PATCH", site.path, { as: USER.MODERATOR, body });
+  const submit = async () =>
+    await site.request("PATCH", site.path, { as: USER.MODERATOR, body });
   expect((await submit()).status).toBe(200);
   expect((await submit()).status).toBe(409);
   expect(site.rows(forum_polls)).toHaveLength(1);
+});
+
+it("requires explicit consent before recording a public ballot", async () => {
+  const site = await setUp();
+  const added = await site.request("PATCH", site.path, {
+    as: USER.MODERATOR,
+    body: { expectedVersion: 0, poll: {
+      question: "Which date?", mode: "single", maxChoices: 1, publicVotes: true,
+      options: [{ label: "Friday" }, { label: "Saturday" }],
+    } },
+  });
+  expect(added.status).toBe(200);
+  const optionIds = [site.rows(forum_poll_options)[0].id];
+  const body = { expectedRevision: 0, optionIds, pollVersion: 1 };
+  const path = site.path + "/vote";
+  const refused = await site.request("PUT", path, { as: USER.VOTER, body });
+  expect(refused.body).toMatchObject({ code: "public_consent" });
+  expect(site.rows(forum_poll_ballots)).toHaveLength(0);
 });

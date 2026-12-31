@@ -97,9 +97,11 @@ export const useTopicEditPoll = ({
   const base = poll ? draftFromPoll(poll) : null;
   const mayAdd = settings.polls && !!userId && state?.poll === null;
   const adding = mayAdd && edited?.version === 0;
-  const draft = adding || (poll && edited?.version === poll.version) ? edited?.draft : base;
+  const draft =
+    adding || (poll && edited?.version === poll.version) ? edited?.draft : base;
   const changed =
-    adding || (!!poll && (removed || (!!draft && !!base && !sameInput(draft, base))));
+    adding ||
+    (!!poll && (removed || (!!draft && !!base && !sameInput(draft, base))));
 
   /** Checks the draft before anything is saved; marks the fields and scrolls to them. */
   const validate = (): boolean => {
@@ -202,98 +204,99 @@ export const useTopicEditPoll = ({
     }
   };
 
-  const section = mayAdd && !adding ? (
-    <Button
-      type="button"
-      variant="outline"
-      onClick={() => {
-        setEdited({ draft: emptyPollDraft(), version: 0 });
-        setRemoved(false);
-      }}
-    >
-      {t("composer.add")}
-    </Button>
-  ) : !poll && !adding ? (
-    <React.Suspense fallback={null}>
-      <TopicPoll
-        allowResultsBeforeVote={settings.resultsBeforeVote}
-        initial={null}
-        topicId={topicId}
-      />
-    </React.Suspense>
-  ) : removed ? (
-    <Alert variant="warning">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-        <AlertDescription className="min-w-0 flex-1 basis-64">
-          {t("edit_form.removed")}
-        </AlertDescription>
-        <Button
-          onClick={() => {
-            swapFocus.request();
-            setRemoved(false);
-          }}
-          ref={swapFocus.ref}
-          size="sm"
-          type="button"
-          variant="outline"
-        >
-          <ArrowCounterClockwiseIcon aria-hidden />
-          {t("edit_form.undo")}
-        </Button>
-      </div>
-    </Alert>
-  ) : draft ? (
-    <div className="flex scroll-mt-24 flex-col gap-4" ref={frameRef}>
-      {state?.viewer?.held ? (
-        <Alert variant="warning">
-          <AlertTitle>{t("manage.held.title")}</AlertTitle>
-          <AlertDescription>{t("manage.held.desc")}</AlertDescription>
-        </Alert>
-      ) : null}
-      <ComposerFrame
-        action={
+  const section =
+    mayAdd && !adding ? (
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => {
+          setEdited({ draft: emptyPollDraft(), version: 0 });
+          setRemoved(false);
+        }}
+      >
+        {t("composer.add")}
+      </Button>
+    ) : !poll && !adding ? (
+      <React.Suspense fallback={null}>
+        <TopicPoll
+          allowResultsBeforeVote={settings.resultsBeforeVote}
+          initial={null}
+          topicId={topicId}
+        />
+      </React.Suspense>
+    ) : removed ? (
+      <Alert variant="warning">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+          <AlertDescription className="min-w-0 flex-1 basis-64">
+            {t("edit_form.removed")}
+          </AlertDescription>
           <Button
             onClick={() => {
               swapFocus.request();
-              if (adding) setEdited(null);
-              else setRemoved(true);
-              setErrors({});
+              setRemoved(false);
             }}
             ref={swapFocus.ref}
             size="sm"
             type="button"
-            variant="ghost"
+            variant="outline"
           >
-            <TrashIcon aria-hidden weight="duotone" />
-            {t("composer.remove")}
+            <ArrowCounterClockwiseIcon aria-hidden />
+            {t("edit_form.undo")}
           </Button>
-        }
-        description={t("edit_form.desc")}
-        icon={ChartBarHorizontalIcon}
-        panelClassName="gap-6 p-4 sm:p-6"
-        title={t("composer.title")}
-      >
-        <React.Suspense
-          fallback={<PollEditorPending count={draft.options.length} />}
+        </div>
+      </Alert>
+    ) : draft ? (
+      <div className="flex scroll-mt-24 flex-col gap-4" ref={frameRef}>
+        {state?.viewer?.held ? (
+          <Alert variant="warning">
+            <AlertTitle>{t("manage.held.title")}</AlertTitle>
+            <AlertDescription>{t("manage.held.desc")}</AlertDescription>
+          </Alert>
+        ) : null}
+        <ComposerFrame
+          action={
+            <Button
+              onClick={() => {
+                swapFocus.request();
+                if (adding) setEdited(null);
+                else setRemoved(true);
+                setErrors({});
+              }}
+              ref={swapFocus.ref}
+              size="sm"
+              type="button"
+              variant="ghost"
+            >
+              <TrashIcon aria-hidden weight="duotone" />
+              {t("composer.remove")}
+            </Button>
+          }
+          description={t("edit_form.desc")}
+          icon={ChartBarHorizontalIcon}
+          panelClassName="gap-6 p-4 sm:p-6"
+          title={t("composer.title")}
         >
-          <PollEditor
-            allowResultsBeforeVote={settings.resultsBeforeVote}
-            questionsMax={settings.questionsMax}
-            optionsMax={settings.optionsMax}
-            errors={errors}
-            onChange={next => {
-              setEdited({ draft: next, version: poll?.version ?? 0 });
-              if (Object.keys(errors).length) setErrors({});
-            }}
-            value={{
-              ...draft,
-              results: effectivePollResults(draft.results, settings),
-            }}
-          />
-        </React.Suspense>
-      </ComposerFrame>
-    </div>
-  ) : null;
+          <React.Suspense
+            fallback={<PollEditorPending count={draft.options.length} />}
+          >
+            <PollEditor
+              allowResultsBeforeVote={settings.resultsBeforeVote}
+              questionsMax={settings.questionsMax}
+              optionsMax={settings.optionsMax}
+              errors={errors}
+              onChange={next => {
+                setEdited({ draft: next, version: poll?.version ?? 0 });
+                if (Object.keys(errors).length) setErrors({});
+              }}
+              value={{
+                ...draft,
+                results: effectivePollResults(draft.results, settings),
+              }}
+            />
+          </React.Suspense>
+        </ComposerFrame>
+      </div>
+    ) : null;
 
   return { changed, save, section, validate };
 };
