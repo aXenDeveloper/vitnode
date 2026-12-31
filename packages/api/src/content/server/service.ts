@@ -139,6 +139,7 @@ import {
   visibilityStateOf,
   visibilityValues,
 } from "./visibility";
+import { deleteContentWorkflow } from "./workflow-store";
 
 /** Display labels for `user` and `relation` values, keyed by field name. */
 export type ContentLabels = Record<string, null | string>;
@@ -1240,6 +1241,7 @@ export const createContentService = <
 
         await cancelContentSubmissions(database, definition, id);
         await cancelCascadedContentSubmissions(c, database, cascaded);
+        await deleteContentWorkflow(database, definition, id);
         await deleteContentFollows(database, definition, id);
         await deleteContentViews(database, definition, id);
         await deleteContentActivity(database, definition, id);

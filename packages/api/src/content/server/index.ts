@@ -633,3 +633,7 @@ export {
   contentEditorialWriteEffects,
   contentPlainWriteEffects,
 } from "./write-effects";
+
+export type { ContentAutomationAction } from "./automations";
+export { onContentRevision } from "./revision-trigger";
+export type { RevisionFacts, RevisionTrigger } from "./revision-trigger";

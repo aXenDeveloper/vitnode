@@ -4,6 +4,7 @@ import type {
   ContentFieldsOf,
   ContentLocalizedFieldName,
 } from "./types";
+import type { ContentWorkflow } from "./workflow";
 
 /**
  * The last segment of a content event name, `content.{contentTypeId}.{action}`.
@@ -33,7 +34,8 @@ export type ContentEventAction =
   | "translation_updated"
   | "unhidden"
   | "unpublished"
-  | "updated";
+  | "updated"
+  | "workflow_changed";
 
 /**
  * Payload of `content.{id}.attribution_changed` (needs a user field with
@@ -439,7 +441,20 @@ type ContentMoveEventsFor<TDefinition extends { id: string }> =
  * so the payloads stay minimal.
  */
 export type ContentEventsFor<TDefinition extends { id: string }> =
-  ContentAttributionEventsFor<TDefinition> &
+  (TDefinition extends { workflow: ContentWorkflow }
+    ? Record<
+        `content.${TDefinition["id"]}.workflow_changed`,
+        {
+          contentId: ContentIdOf<TDefinition>;
+          actorUserId: number;
+          action: string;
+          state: string;
+          version: number;
+          assigneeId: number | null;
+        }
+      >
+    : Record<never, never>) &
+    ContentAttributionEventsFor<TDefinition> &
     ContentCloseEventsFor<TDefinition> &
     ContentDeliveryEventsFor<TDefinition> &
     ContentDuplicationEventsFor<TDefinition> &

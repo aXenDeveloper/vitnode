@@ -1,0 +1,89 @@
+---
+title: Automations
+description: Set an expiry timer in AdminCP and register a plugin action that runs in a queue transaction.
+---
+
+Use an automation to withdraw a time-sensitive announcement after publication or a period without shared edits. One rule applies to one record and all its translations. Removing the rule leaves the content alone.
+
+## Enable the rule editor
+
+Enable [publication](/docs/content-engine/publication) and [scheduling](/docs/content-engine/editorial-scheduling) on the content type. The Blog demo already includes this option.
+
+```ts title="plugins/newsroom/src/content/story.ts (inside defineContentType)"
+publication: true,
+editorial: { scheduling: true, automations: true },
+```
+
+Rebuild the plugin, [run the core migration](/docs/content-engine/database) for `core_content_automations` and enable [queue processing](/docs/dev/advanced/queue). A timer waits until the queue worker runs.
+
+## Set an expiry
+
+1. Open a saved Blog article in AdminCP as an editor with view and publish permissions.
+2. Choose **Add rule**, select **After publishing**, set the number of days and leave **Unpublish** selected.
+3. Choose **Save rule**. A draft waits for publication. An already published article starts the timer when you save the rule.
+4. Reload the article and check **Next run**. Select **Disable rule** to invalidate the queued timer. Publish again with a rule enabled to start a new timer.
+
+**After last shared edit** also resets the timer on a shared update or restore. A translation-only change, view or comment leaves the timer alone. A day lasts 24 hours.
+
+A pending manual schedule supersedes an automatic expiry. The worker consumes that occurrence, even if a publisher later cancels the manual schedule. Expiry returns the article to draft and records the unpublish in schedule history. Republishing remains possible.
+
+## Register a plugin action
+
+The server model can list additional actions. This example queues an existing typed task for a story with a numeric ID. Use the same `tx` so dispatch and consumption of the timer commit together.
+
+```ts title="plugins/newsroom/src/database/stories.ts"
+import { createContentModel } from "@vitnode/api/content/server";
+import { storyContentType } from "@/content/story";
+import { remindEditorTask } from "@/api/tasks/remind-editor.task";
+
+export const storyContent = createContentModel(storyContentType, {
+  automationActions: {
+    remind: {
+      label: "Remind the editor",
+      labels: { pl: "Przypomnij redaktorowi" },
+      when: async ({ itemId }) => typeof itemId === "number",
+      run: async ({ c, itemId, tx }) => {
+        if (typeof itemId !== "number") return;
+        await c
+          .get("queue")
+          .dispatch(remindEditorTask, { storyId: itemId }, { tx });
+      },
+    },
+  },
+});
+export const newsroom_stories = storyContent.table;
+```
+
+Use a stable action key. The server checks the current action registry and the optional condition when a timer fires. A missing action or false condition consumes the occurrence. Throwing rolls the transaction back for another attempt. Keep remote calls in a separate idempotent task. Do not send private content to someone who has lost access.
+
+**Last evaluation** tells you that the worker evaluated a timer. It includes skipped actions. Inspect the queue for failed attempts and schedule history for completed automatic withdrawals.
+
+## Trigger a task on a revision
+
+Use `revisionTriggers` for plugin work that must be queued in the same transaction as the change. It only requires `editorial`. Unlike a timer, this binding applies to every shared record of the type and needs no AdminCP rule.
+
+```ts title="plugins/newsroom/src/database/stories.ts"
+import {
+  createContentModel,
+  onContentRevision,
+} from "@vitnode/api/content/server"
+import { storyContentType } from "@/content/story"
+import { remindEditorTask } from "@/api/tasks/remind-editor.task"
+
+export const storyContent = createContentModel(storyContentType, {
+  revisionTriggers: [
+    onContentRevision({
+      on: ["publish", "update"],
+      task: remindEditorTask,
+      when: event =>
+        event.operation === "publish" || event.changedFields.includes("title"),
+      payload: event => ({ storyId: Number(event.itemId) }),
+    }),
+  ],
+})
+export const newsroom_stories = storyContent.table
+```
+
+This example assumes serial IDs. Keep string IDs intact for UUID and bigint types. Register the task in the owning plugin's top-level module. A missing task, incorrect plugin or rejected payload rolls the write back. Recheck visibility and recipient permissions in the worker. Use `revisionId` for idempotent delivery if your task sends external messages.
+
+Test it by publishing a story, then editing its shared title. Both writes should enqueue a task. A body-only edit, translation-only update and historical import should enqueue none. Avoid a task that rewrites the same field on each invocation.

@@ -8,10 +8,12 @@ import type {
   ResolvedContentLocalizationConfig,
 } from "../types";
 import type { ContentAdvancedStore } from "./advanced-store";
+import type { ContentAutomationAction } from "./automations";
 import type { ContentDeliveryService } from "./delivery-service";
 import type { ContentEditorialService } from "./editorial-service";
 import type { ContentLocalizedService } from "./localized-service";
 import type { ContentPublicService } from "./public-service";
+import type { RevisionTrigger } from "./revision-trigger";
 import type { ContentService } from "./service";
 import type { ContentTranslationEditorialService } from "./translation-editorial-service";
 import type { ContentTranslationModel } from "./translation-model";
@@ -95,6 +97,7 @@ export interface ContentModel<TDefinition extends AnyContentTypeDefinition> {
     | undefined;
 
   moderationScope: ContentModerationScope | null;
+  automationActions?: Record<string, ContentAutomationAction>;
 
   /**
    * Generated tables of `historicalAttribution` and `attachmentBindings`, each
@@ -199,10 +202,28 @@ export const createContentModel = <
 >(
   definition: TDefinition,
   options: {
+    /** Registered server-side actions, available only with editorial.automations. */
+    automationActions?: Record<string, ContentAutomationAction>;
+    /** Queue work transactionally on shared revisions of an editorial type. */
+    revisionTriggers?: readonly RevisionTrigger[];
     moderationScope?: ContentModerationScope<ContentColumnName<TDefinition>>;
     references?: ContentReferences<TDefinition["fields"]>;
   } = {},
 ): ContentModel<TDefinition> => {
+  if (options.revisionTriggers?.length && !definition.editorial.enabled) {
+    throw new Error("Revision triggers require editorial content.");
+  }
+  for (const action of Object.keys(options.automationActions ?? {})) {
+    if (
+      !definition.editorial.automations ||
+      action === "expire" ||
+      !/^[a-z][a-z0-9_]{0,62}$/.test(action)
+    ) {
+      throw new Error(
+        `Check the automation action "${action}" on ${definition.id}.`,
+      );
+    }
+  }
   const table = createContentTable(definition, options);
   const columns = contentTableColumns(definition, table);
   const advancedTables = createContentAdvancedTables(definition, {
@@ -349,6 +370,7 @@ export const createContentModel = <
       ? (c: Context, { pluginId }: { pluginId: string }) =>
           createContentEditorialService({
             ...writesFor(c),
+            revisionTriggers: options.revisionTriggers,
             c,
             // Publishes the record's languages in its own transaction, through
             // the editorial layer that gives each a revision and an address.
@@ -412,6 +434,9 @@ export const createContentModel = <
           })
       : undefined,
     localization: definition.localization,
+    ...(options.automationActions
+      ? { automationActions: options.automationActions }
+      : {}),
     moderationScope: options.moderationScope ?? null,
     provenanceTables,
     localizedService: localized

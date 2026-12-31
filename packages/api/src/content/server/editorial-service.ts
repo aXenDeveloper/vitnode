@@ -50,6 +50,7 @@ import type {
   ContentHistoricalUpdateResult,
 } from "./historical-update";
 import type { ContentPublicState } from "./page-cache";
+import type { RevisionTrigger } from "./revision-trigger";
 import type { ContentRevisionsModel } from "./revisions-model";
 import type { ContentSchedulesModel } from "./schedules-model";
 import type { ContentDatabase } from "./service";
@@ -97,6 +98,7 @@ import {
   withContentDuplicateAudit,
   writeContentAuditEntries,
 } from "./audit";
+import { onAutomationRevision } from "./automations";
 import { buildContentCollections } from "./collection-api";
 import { takeOverContentHide } from "./content-actions-access";
 import {
@@ -155,6 +157,7 @@ import {
   visibilityChange,
   visibilityValues,
 } from "./visibility";
+import { deleteContentWorkflow } from "./workflow-store";
 
 export interface ContentEditorialOutcome<TDefinition> {
   /** `false` when nothing moved: no write, no revision, no event, no tags. */
@@ -442,6 +445,7 @@ export const createContentEditorialService = <
   advanced,
   c,
   cascadeTranslations,
+  revisionTriggers,
   columns,
   definition,
   pluginId,
@@ -454,6 +458,7 @@ export const createContentEditorialService = <
   advanced?: ContentAdvancedStore;
   c: Context;
 
+  revisionTriggers?: readonly RevisionTrigger[];
   cascadeTranslations?:
     | ((options: {
         actor: ContentActor;
@@ -735,6 +740,32 @@ export const createContentEditorialService = <
       revisionId,
     });
 
+    if (!historical && revisionTriggers?.length) {
+      for (const trigger of revisionTriggers) {
+        const job = trigger.prepare({
+          changedFields,
+          contentTypeId,
+          itemId,
+          operation,
+          pluginId,
+          revisionId,
+          version,
+        });
+        if (job) {
+          await c.get("queue").dispatch(job.task, job.payload, { tx });
+        }
+      }
+    }
+    if (definition.editorial.automations && !historical) {
+      await onAutomationRevision(
+        c,
+        tx,
+        contentTypeId,
+        itemId,
+        operation,
+        row.status,
+      );
+    }
     return revisionId;
   };
 
@@ -1482,6 +1513,7 @@ export const createContentEditorialService = <
         });
         await cancelContentSubmissions(tx, definition, id);
         await cancelCascadedContentSubmissions(c, tx, cascaded);
+        await deleteContentWorkflow(tx, definition, id);
         await deleteContentFollows(tx, definition, id);
         await deleteContentViews(tx, definition, id);
         await deleteContentActivity(tx, definition, id);

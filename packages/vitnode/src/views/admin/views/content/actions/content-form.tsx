@@ -33,6 +33,7 @@ import type { ContentFormSkeletonOverrides } from "../form/skeleton";
 import type { ContentOptionsLoader } from "../lib/field-component";
 import type { ContentLiveFormState } from "../live/root";
 
+import { AutomationPanel } from "../automation-panel";
 import { ContentFormProvider } from "../form/context";
 import { ContentFormHeader } from "../form/layout-primitives";
 import { ContentFormPublication } from "../form/publication-status";
@@ -50,6 +51,7 @@ import { ContentLivePresence } from "../live/presence";
 import { ContentLiveRoot } from "../live/root";
 import { ContentLiveStatus } from "../live/status";
 import { overlayContentDrafts } from "../live/values";
+import { WorkflowPanel } from "../workflow-panel";
 import { ConflictNotice } from "./conflict-notice";
 import { ContentSlugSource, contentSlugTargets } from "./slug-source";
 import { useContentFormRows } from "./use-content-form-rows";
@@ -404,6 +406,9 @@ const ContentFormFields = ({
                 },
               }}
             >
+              {data && spec.automations && canPublish ? (
+                <AutomationPanel itemId={data.id} target={spec} />
+              ) : null}
               <ContentFormVersionSync
                 onFollow={save.version.follow}
                 version={save.version.server}
@@ -427,6 +432,13 @@ const ContentFormFields = ({
                   spec={spec}
                 />
               )}
+              {data && spec.workflow ? (
+                <WorkflowPanel
+                  itemId={data.id}
+                  target={spec}
+                  workflow={spec.workflow}
+                />
+              ) : null}
             </ContentFormProvider>
           )}
           onSubmit={save.onSubmit}

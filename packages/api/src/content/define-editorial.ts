@@ -150,6 +150,11 @@ export const resolveEditorial = (
   }
 
   const scheduling = editorial.scheduling === true;
+  if (editorial.automations && !scheduling) {
+    throw new ContentEngineError("Automations require editorial scheduling.", {
+      contentTypeId: id,
+    });
+  }
   if (scheduling && !publication) {
     throw new ContentEngineError(
       "editorial.scheduling needs `publication: true`. A schedule moves `status`, and without the lifecycle there is no status to move.",
@@ -166,5 +171,6 @@ export const resolveEditorial = (
     },
     revisions: { retention },
     scheduling: { enabled: scheduling },
+    ...(editorial.automations === true ? { automations: true as const } : {}),
   };
 };
