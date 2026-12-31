@@ -1,4 +1,4 @@
-name: Content Engine browser review
+name: Content Engine integration review
 on:
   push:
     branches: [test/content-engine-previews-59279bf]
@@ -11,34 +11,42 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: 459367fc91a40ea18624620b648a4d8bff37ec47
+          ref: 59279bf217d5586f28e82878fdc580dbc28487cb
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - name: Build the plugin generator
+      - name: Combine the ten candidate heads in this runner only
+        run: |
+          git config user.name "Local merge check"
+          git config user.email "ci@localhost"
+          git fetch --no-tags --depth=20 origin 1f144c9422e960074ffea87d394e102e29fcd4ff 1fc90f1368c765c5abd94df2f2aa4f3240b6eb0b 065b5ecd827f2659b4257377d4975dc5a89ad623 6b6427003107008c5d136d8cbe7bab1b6a1cdc0a 74cd28908cf40f3a8611baf0b829457f2775a097 02c12cf67f6ae12cdb8c4f2b7b03462dee847b60 ba2dc0966bb49e18284be5cec9f77afec47f8262 f96c872bcd2c01815bdb9d58eb586de34fc167b1 459367fc91a40ea18624620b648a4d8bff37ec47 ed99741b09dda8f4dfc4a1634da684179d3bf1de
+          for head in 1f144c9422e960074ffea87d394e102e29fcd4ff 1fc90f1368c765c5abd94df2f2aa4f3240b6eb0b 065b5ecd827f2659b4257377d4975dc5a89ad623 6b6427003107008c5d136d8cbe7bab1b6a1cdc0a 74cd28908cf40f3a8611baf0b829457f2775a097 02c12cf67f6ae12cdb8c4f2b7b03462dee847b60 ba2dc0966bb49e18284be5cec9f77afec47f8262 f96c872bcd2c01815bdb9d58eb586de34fc167b1 459367fc91a40ea18624620b648a4d8bff37ec47 ed99741b09dda8f4dfc4a1634da684179d3bf1de; do
+            git merge --no-ff --no-edit "$head" || { git diff --name-only --diff-filter=U; git diff --cc | head -150; exit 1; }
+          done
+      - name: Check formatting on changed code
+        run: |
+          git diff --name-only --diff-filter=AM 59279bf217d5586f28e82878fdc580dbc28487cb HEAD -- '*.ts' '*.tsx' '*.json' '*.mdx' | xargs -r bunx oxfmt --write
+          git diff --no-color -U1 | base64 -w 4000 | sed 's/^/format:/'
+      - name: Validate the CLI, shared config and new schema helpers together
         run: |
           bun run build:scripts
           bun run build:plugins
-      - name: Generate the nine presets in fresh plugin fixtures
-        working-directory: packages/api
+          cd packages/api
+          bunx vitest run scripts/cli/commands/generate.test.ts src/content/presets.test.ts src/content/server/inspect-model.test.ts src/content/discovery.test.ts src/content/server/reading.test.ts src/content/feedback.test.ts src/content/field-policy.test.ts src/content/reference-query.test.ts src/content/workflow.test.ts src/content/automation.test.ts src/content/server/revision-trigger.test.ts
+          cd ../vitnode
+          bunx vitest run src/framework/vite/shared-config-discovery.test.ts src/tanstack/content/extension-registry.test.ts
+      - name: Apply generated migrations to disposable Postgres
+        working-directory: apps/api
+        env:
+          POSTGRES_URL: postgresql://root:root@127.0.0.1:5432/vitnode
         run: |
-          cat >> scripts/cli/commands/generate.test.ts <<'TEST'
-          it.each(["article","discussion","question","listing","review","resource","event","ticket","knowledge-base"])("checks generated %s", async preset => {
-            const args=["resource", "stories", "--preset", preset, "--with-tests", "--with-demo", "--with-ui"];
-            if(preset!=="ticket")args.push("--public");
-            const result=await generate(...args);
-            expect(result.code,result.errors).toBe(0);
-            cpSync(join(root,"src/content"),join(process.cwd(),".smoke",preset),{recursive:true});
-          });
-          TEST
-          bunx vitest run scripts/cli/commands/generate.test.ts -t 'checks generated'
-          node --input-type=module <<'JS'
-          import fs from "node:fs";
-          import { checkContentContract } from "@vitnode/api/content/test-kit";
-          for (const preset of fs.readdirSync(".smoke")) {
-            const {storiesContentType: model}=await import("./.smoke/"+preset+"/stories.ts");
-            const {storiesExample: record}=await import("./.smoke/"+preset+"/stories.demo.ts");
-            const result=checkContentContract(model,{create:record,publicFields:model.publicApi.fields,invalid:[{}]});
-            console.log(preset, result,model.publicApi.enabled);
-            if(result.length||model.publicApi.enabled!==(preset!=="ticket"))process.exitCode=1;
-          }
-          JS
+          docker compose -p vitnode-content-check up -d --build database
+          for i in {1..50}; do
+            if pg_isready -h 127.0.0.1 -p 5432 -U root; then break; fi
+            sleep 2
+          done
+          bunx vitnode db generate --name content_engine_review --plain
+          bunx vitnode db migrate --yes --plain
+          psql "$POSTGRES_URL" -v ON_ERROR_STOP=1 -c "select 'blog_posts_reading'::regclass, 'blog_posts_placements'::regclass, 'forum_topic_feedback'::regclass, 'core_content_workflows'::regclass, 'core_content_automations'::regclass;"
+      - name: Check merged TypeScript
+        if: always() && !cancelled()
+        run: bunx turbo run typecheck --only --continue --filter=@vitnode/api --filter=@vitnode/core --filter=@vitnode/blog --filter=@vitnode/forum --filter=demo
