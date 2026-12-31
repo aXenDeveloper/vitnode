@@ -19,9 +19,9 @@ async function readJson<Data>(url: string, signal: AbortSignal) {
 }
 
 /** Read private JSON and refresh it after a successful mutation. No shared cache. */
-export function useJsonResource<Data, Input, Parsed = Input>(
+export function useJsonResource<Data, Input>(
   url: string,
-  contract?: ResourceContract<Parsed, Data, Input>,
+  contract?: ResourceContract<Input, Data, unknown>,
 ) {
   const inputSchema = contract?.input;
   const outputSchema = contract?.output;
