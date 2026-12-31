@@ -1,0 +1,67 @@
+---
+title: Domain fields
+description: Store prices and time ranges, validate contact details and return a calculated total in a custom route.
+---
+
+The domain helpers use existing [field types](/docs/content-engine/fields), so the generated AdminCP form can edit them. A money field is a group with two inputs. A duration is a number in whole seconds.
+
+## Add a workshop ticket
+
+Add these fields to a [content type](/docs/content-engine/create-a-content-type) and [apply the migration](/docs/content-engine/database).
+
+```ts title="plugins/events/src/content/workshop.ts (inside fields)"
+title: field.text({ required: true }),
+ticket: field.money(),
+seats: field.number({ integer: true, min: 1, max: 100, required: true }),
+window: field.dateRange(),
+```
+
+A ticket costing 49 PLN is `{ amount: 4900, currency: "PLN" }`. Store the amount in minor units. Send both `window.start` and `window.end` as UTC strings even on a partial update. The end may equal the start.
+
+| Helper | Input | Validation |
+| --- | --- | --- |
+| `money()` | `{ amount, currency }` | Signed 32-bit integer and three uppercase letters. Check supported currencies in your plugin. |
+| `dateRange()` | `{ start, end }` | Ordered ISO timestamps |
+| `location()` | `{ label, latitude, longitude }` | Latitude from −90 to 90 and longitude from −180 to 180 |
+| `duration()` | Seconds | Non-negative integer |
+| `percentage()` | Number | 0 to 100 inclusive |
+| `url()` | Address | HTTP or HTTPS without credentials |
+| `email()` | Address | Up to 254 characters |
+| `phone()` | Phone number | International E.164 format, such as `+48555123456` |
+| `version()` | Version | SemVer including optional prerelease and build metadata |
+| `role()` | Role id | Positive integer. Check the role exists and assignment is allowed in the owning route. |
+| `keyValue({ max: 20 })` | Ordered `{ key, value }` rows | Unique trimmed keys, up to 50 rows by default. Export its [child table](/docs/content-engine/relations-advanced). |
+| `code()` | Source text | Up to 65,536 characters by default. Render as escaped text. |
+
+Except for the ordered key/value rows, these fields are required. The role and code helpers use standard number and textarea controls.
+
+## Limit fields in a plugin route
+
+Use `createFieldPolicy` in a server route after checking record access. Grant only what this visitor may read and change. Keep private fields out of generated public APIs. The policy controls the explicit calls below, not other routes.
+
+```ts title="plugins/events/src/api/booking.ts"
+import { createFieldPolicy, field } from "@vitnode/api/content";
+
+export const bookingPolicy = (organizer: boolean) => createFieldPolicy({
+  amount: { read: true, write: organizer },
+  seats: { read: true, write: true },
+  online: { read: true, write: true },
+  url: { read: true, write: true, requiredWhen: { field: "online", equals: true } },
+  cost: { read: organizer, write: false },
+}, {
+  total: field.computed({
+    dependsOn: ["amount", "seats"],
+    resolve: ({ amount, seats }) => Number(amount) * Number(seats),
+  }),
+});
+```
+
+This route uses a flat booking object. Map the ticket’s amount to `amount` before projecting it. Determine `organizer` from the session on the server. Never trust a client-supplied role.
+
+1. Pass the original submitted keys and the latest locked record to `policy.validate(patch, current)`. Reject `forbidden` or `required` results.
+2. Validate values through the normal write schema. Recheck conditions with the parsed values when your route adds defaults or transforms.
+3. Save using the [content service](/docs/content-engine/services). Use `policy.project(row)` for the whole response. Computed keys disappear when any dependency is missing or private.
+
+## Check the result
+
+Open `/content-fields` in the demo. Increase the seat count and check the total. Clear the meeting address, then disable the online option. Switch to the attendee view to hide internal cost and disable price edits. This example uses local fixtures and makes no writes.

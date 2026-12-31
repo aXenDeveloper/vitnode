@@ -82,6 +82,7 @@
     "---Reference---",
     "reference",
     "fields",
+    "domain-fields",
     "plugin-files",
     "public-lists-api",
     "public-write-api",

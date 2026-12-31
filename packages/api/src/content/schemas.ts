@@ -51,6 +51,7 @@ import {
 } from "./const";
 import { DISABLED_PUBLIC_WRITE } from "./define-public-write";
 import { zodContentFileDescriptor } from "./files";
+import { contentTextFormats, isOrderedDateRange } from "./field-formats";
 import { CONTENT_SERIAL_MAX, contentIdSchema, parseContentId } from "./ids";
 import {
   contentLocalizationDisabled,
@@ -347,6 +348,8 @@ const baseInputSchema = (
   fieldValue: ContentFieldDescriptor,
   owner: ContentIdStrategy = "serial",
 ): z.ZodType => {
+  if (fieldValue.kind === "text" && fieldValue.format)
+    return contentTextFormats[fieldValue.format];
   if (fieldValue.kind === "dateTime") return z.iso.datetime();
   if (fieldValue.kind === "richText") {
     return createRichTextDocumentSchema({
@@ -430,6 +433,21 @@ const repeatableRowSchema = (fieldValue: ContentFieldDescriptor): z.ZodType => {
 const repeatableSchema = (fieldValue: ContentFieldDescriptor): z.ZodType =>
   z
     .array(repeatableRowSchema(fieldValue))
+    .superRefine((rows, ctx) => {
+      if (fieldValue.kind !== "repeatable" || !fieldValue.uniqueKeys) return;
+      const seen = new Set<string>();
+      rows.forEach((value, i) => {
+        const key = (value as { key: string }).key.trim();
+        if (!key || seen.has(key)) {
+          ctx.addIssue({
+            code: "custom",
+            message: "Provide a unique non-empty key.",
+            path: [i, "key"],
+          });
+        }
+        seen.add(key);
+      });
+    })
     .min(contentRepeatableMin(fieldValue))
     .max(contentRepeatableMax(fieldValue));
 
@@ -455,11 +473,19 @@ const leafInputShape = (
 const groupInputSchema = (fieldValue: ContentFieldDescriptor): z.ZodType => {
   const inner = contentInnerFields(fieldValue);
   const object = z.strictObject(leafInputShape(inner, Object.keys(inner)));
+  if (fieldValue.kind === "group" && fieldValue.dateRange) {
+    return object.refine(isOrderedDateRange, {
+      message: "The end must be at or after the start.",
+      path: ["end"],
+    });
+  }
 
   return applyPresence(applyNullable(object, fieldValue), fieldValue);
 };
 
 const groupPatchSchema = (fieldValue: ContentFieldDescriptor): z.ZodType => {
+  if (fieldValue.kind === "group" && fieldValue.dateRange)
+    return groupInputSchema(fieldValue).optional();
   const inner = contentInnerFields(fieldValue);
   const names = Object.keys(inner);
   const object = z
