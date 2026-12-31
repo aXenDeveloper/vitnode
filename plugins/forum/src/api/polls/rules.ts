@@ -249,7 +249,7 @@ export const pollReviewText = (
     | "maxChoices"
     | "mode"
     | "results"
-  > & { options: readonly { label: string }[]; question: string },
+  > & { options: readonly { label: string; image?: string }[]; question: string },
 ): string =>
   [
     ...(poll.title ? [poll.title] : []),
@@ -259,11 +259,11 @@ export const pollReviewText = (
     ...(poll.ranked ? ["ranked=true"] : []),
     ...(poll.publicVotes ? ["publicVotes=true"] : []),
     poll.question,
-    ...poll.options.map(option => `• ${option.label}`),
+    ...poll.options.map(option => `• ${option.label}${option.image ? ` (${option.image})` : ""}`),
     ...(poll.additionalQuestions ?? []).flatMap(extra => [
       "",
       extra.optional ? `[optional] ${extra.question}` : extra.question,
-      ...extra.options.map(option => `• ${option.label}`),
+      ...extra.options.map(option => `• ${option.label}${option.image ? ` (${option.image})` : ""}`),
       `mode=${extra.mode} maxChoices=${extra.maxChoices}`,
     ]),
     "",
