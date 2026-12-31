@@ -66,13 +66,14 @@ export const buildWorkflowRoutes = <
   const check = async (c: Context) => {
     const actorId = c.get("admin")?.user?.id;
     if (!actorId) throw new HTTPException(401);
-    const permission = async (key: "can_view" | "can_publish") =>
-      await checkStaffPermission(c, {
+    const permission = async (key: "can_view" | "can_publish") => {
+      return await checkStaffPermission(c, {
         module: definition.permissionModule,
         permission: key,
         plugin: pluginId,
         type: "admin",
       });
+    };
     if (!(await permission("can_view"))) throw new HTTPException(403);
     return {
       actorId,
@@ -103,8 +104,9 @@ export const buildWorkflowRoutes = <
     handler: async c => {
       const { actorId, canPublish } = await check(c);
       const id = contentIdentifier(c, definition);
-      if (!(await model.service(c).findRowById(id)))
+      if (!(await model.service(c).findRowById(id))) {
         throw new HTTPException(404);
+      }
       const db = c.get("db");
       const rows = await db
         .select()
