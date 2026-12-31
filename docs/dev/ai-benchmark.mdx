@@ -81,6 +81,12 @@ python3 benchmarks/cli/preview.py
 
 The temporary directory contains the full transcripts. This isolates what an agent reads when choosing files to inspect. Review the full patch before applying changes. A full review, application generation and model output are outside this metric. Keep these numbers separate from the model usage above.
 
+## Inspect a completed run
+
+[Archived counters](https://github.com/aXenDeveloper/vitnode/tree/canary/benchmarks/greenfield/results) include the commit, model digest, run URL, job IDs, response fingerprints, durations and all calls. Run `python3 -m unittest discover -s benchmarks/greenfield` to recalculate totals from individual records.
+
+Read `checkpoint` as the last reported step. `files` means the model did not return usable source blocks. `schema` or `startup` means the database or app could not start. Browser checkpoints such as `read` and `add` identify the last test step before failure. The first attempt may reach the browser even when its repair cannot be applied. Use the individual job logs for the full error. The Actions artifacts expire after 14 days.
+
 ## Recheck generated output without inference
 
 [Replay](https://github.com/aXenDeveloper/vitnode/actions/workflows/greenfield-replay.yml) consumes a separate, pinned [output snapshot](https://github.com/aXenDeveloper/vitnode/tree/f89d2469eefd2e70dd58716492504abfc3848504/results). The generation workflow never reads these outputs. Three coding agents each wrote the five projects from the same product briefs, technology-specific constraints and browser acceptance criteria. The fourth set replaces the repeated VitNode fetch logic with the shared hook. The fifth set also maps native form fields through `submit`. Both variants retain the same SQL, server and page markup. Compare them to the original VitNode projects to isolate each change.
