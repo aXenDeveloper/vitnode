@@ -38,10 +38,13 @@ interface PollEditorProps {
   value: PollDraft;
 }
 
+// One object for every render: `revealErrors` runs again when it changes.
+const NO_ERRORS: PollDraftErrors = {};
+
 /** A controlled poll draft shared by the composer and both editing surfaces. */
 export const PollEditor = ({
   allowResultsBeforeVote = true,
-  errors = {},
+  errors = NO_ERRORS,
   value,
   onChange,
   questionRef,
@@ -51,6 +54,11 @@ export const PollEditor = ({
 
   const [expanded, setOpen] = React.useState(false);
   const multi = value.mode === "multiple";
+  // From 2 up to every choice.
+  const maxChoiceCounts = Array.from(
+    { length: value.options.length - 1 },
+    (_, i) => i + 2,
+  );
   const set = (patch: Partial<PollDraft>) => onChange({ ...value, ...patch });
   // On submission an invalid setting may be inside the folded panel.
   const revealErrors = React.useCallback(
@@ -187,9 +195,9 @@ export const PollEditor = ({
                       }
                       value={value.maxChoices}
                     >
-                      {value.options.slice(1).map((_, i) => (
-                        <NativeSelectOption key={String(i + 2)} value={i + 2}>
-                          {t("max.option", { count: i + 2 })}
+                      {maxChoiceCounts.map(count => (
+                        <NativeSelectOption key={count} value={count}>
+                          {t("max.option", { count })}
                         </NativeSelectOption>
                       ))}
                     </NativeSelect>

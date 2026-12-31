@@ -668,6 +668,8 @@ export const createContentTranslationModel = <
         );
 
       // The rows only hold the language id, and all are in the one asked for.
+      // With `tx`, both reads share its one connection.
+      // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
       const languages = await listContentLanguagesById(c, options?.tx);
       const locale = languages.get(languageId)?.locale ?? "";
 
@@ -683,6 +685,8 @@ export const createContentTranslationModel = <
         .where(eq(itemColumn, itemId))
         .orderBy(asc(languageColumn));
 
+      // With `tx`, both reads share its one connection.
+      // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
       const languages = await listContentLanguagesById(c, options?.tx);
 
       return rows.map(row =>
@@ -697,6 +701,8 @@ export const createContentTranslationModel = <
         .where(eq(itemColumn, itemId))
         .orderBy(asc(languageColumn));
 
+      // With `tx`, both reads share its one connection.
+      // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
       const languages = await listContentLanguagesById(c, options?.tx);
 
       return rows.map(row =>
@@ -713,6 +719,8 @@ export const createContentTranslationModel = <
         .where(inArray(itemColumn, [...itemIds]))
         .orderBy(asc(itemColumn), asc(languageColumn));
 
+      // With `tx`, both reads share its one connection.
+      // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
       const languages = await listContentLanguagesById(c, options?.tx);
 
       return rows.map(row =>

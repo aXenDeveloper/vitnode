@@ -8,6 +8,7 @@ import { core_notification_events } from "@/database/notifications";
 
 import { legalComparePath, legalVersionPath } from "./legal";
 import { buildNotificationType } from "./notifications/registry";
+import { utcDateTimeFormat } from "./notifications/utc-date-time-format";
 
 type Database = Omit<Context["var"]["db"], "$client">;
 
@@ -58,11 +59,7 @@ export const privacyPolicyUpdatedNotification = buildNotificationType({
           ? `${key}.body_effective`
           : `${key}.body_upcoming`,
         {
-          date: new Intl.DateTimeFormat(locale, {
-            dateStyle: "medium",
-            timeStyle: "short",
-            timeZone: "UTC",
-          }).format(effectiveAt),
+          date: utcDateTimeFormat(locale).format(effectiveAt),
           version: data.version,
         },
       ),

@@ -120,6 +120,7 @@ describe("a user read back from the cache is the user that was written", () => {
 
   /** What Redis actually hands back: JSON, so every `Date` is a string. */
   const roundTrip = (value: SessionUser): SessionUser =>
+    // react-doctor-disable-next-line react-doctor/no-json-parse-stringify-clone
     JSON.parse(JSON.stringify(value)) as SessionUser;
 
   it("restores the dates JSON flattened into strings", () => {

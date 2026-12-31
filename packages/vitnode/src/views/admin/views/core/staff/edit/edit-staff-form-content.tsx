@@ -6,16 +6,11 @@ import type {
 
 import {
   MagnifyingGlassMinusIcon,
-  ChecksIcon,
-  PuzzlePieceIcon,
   ShieldIcon,
   FloppyDiskIcon,
-  MagnifyingGlassIcon,
   ShieldCheckIcon,
   SparkleIcon,
-  XIcon,
 } from "@phosphor-icons/react/ssr";
-import { cn } from "cn";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -37,23 +32,10 @@ import {
   CardIcon,
   CardPanel,
   CardHeader,
-  CardDescription,
 } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { EmptyMessage } from "@/components/ui/empty";
-import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
-import { SlidingNumber } from "@/components/ui/sliding-number";
-import { useLastPresent } from "@/hooks/use-last-present";
 import { isAdminConfirmationCancelled } from "@/views/admin/views/core/shared/admin-mutation";
 import {
-  countGrantedStaffPermissions,
   setStaffPermissionsChecked,
   staffPermissionDependents,
   staffPermissionItems,
@@ -66,12 +48,10 @@ import type { StaffRowIssue } from "./staff-module-section";
 
 import { SelectableCard } from "../selectable-card";
 import { StaffModuleSection } from "./staff-module-section";
+import { StaffPluginHeader, StaffPluginNav } from "./staff-plugin-nav";
+import { StaffScopeDialog } from "./staff-scope-dialog";
 
 export type { StaffRowIssue } from "./staff-module-section";
-
-const StaffScopeDialogContent = React.lazy(
-  async () => await import("./scope/scope-dialog"),
-);
 
 const issuesFromResponse = (message: string | undefined): StaffScopeIssue[] => {
   if (!message) return [];
@@ -90,6 +70,30 @@ const issuesFromResponse = (message: string | undefined): StaffScopeIssue[] => {
   }
 
   return [];
+};
+
+/** What to show on each permission's row, without the same issue twice. */
+const rowIssuesByKey = (issues: readonly StaffScopeIssue[]) => {
+  const map = new Map<string, StaffRowIssue[]>();
+  for (const issue of issues) {
+    const list = map.get(issue.key) ?? [];
+    if (
+      !list.some(
+        existing =>
+          existing.type === issue.type &&
+          existing.dependency ===
+            ("dependency" in issue ? issue.dependency : undefined),
+      )
+    ) {
+      list.push({
+        dependency: "dependency" in issue ? issue.dependency : undefined,
+        type: issue.type,
+      });
+    }
+    map.set(issue.key, list);
+  }
+
+  return map;
 };
 
 export interface EditStaffFormProps {
@@ -111,6 +115,65 @@ export interface EditStaffFormProps {
   unrestricted: boolean;
 }
 
+type StaffMode = "restricted" | "unrestricted";
+
+const StaffModeCard = ({
+  disabled,
+  mode,
+  onModeChange,
+}: {
+  disabled: boolean;
+  mode: StaffMode;
+  onModeChange: (mode: StaffMode) => void;
+}) => {
+  const t = useTranslations("admin.staff.edit");
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardIcon>
+          <ShieldIcon aria-hidden weight="duotone" />
+        </CardIcon>
+        <CardTitle render={<h2 />}>{t("mode.label")}</CardTitle>
+      </CardHeader>
+      <CardContent className="grid gap-2 p-2 @3xl/staff-form:grid-cols-2">
+        <SelectableCard
+          disabled={disabled}
+          description={t("mode.unrestricted.desc")}
+          icon={
+            <span className="bg-warn/10 text-warn flex size-8 shrink-0 items-center justify-center rounded-lg">
+              <SparkleIcon aria-hidden className="size-4" weight="duotone" />
+            </span>
+          }
+          onSelect={() => {
+            onModeChange("unrestricted");
+          }}
+          selected={mode === "unrestricted"}
+          title={t("mode.unrestricted.label")}
+        />
+        <SelectableCard
+          disabled={disabled}
+          description={t("mode.restricted.desc")}
+          icon={
+            <span className="bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center rounded-lg">
+              <ShieldCheckIcon
+                aria-hidden
+                className="size-4"
+                weight="duotone"
+              />
+            </span>
+          }
+          onSelect={() => {
+            onModeChange("restricted");
+          }}
+          selected={mode === "restricted"}
+          title={t("mode.restricted.label")}
+        />
+      </CardContent>
+    </Card>
+  );
+};
+
 export const EditStaffFormContent = ({
   families,
   grantedKeys,
@@ -124,7 +187,7 @@ export const EditStaffFormContent = ({
 }: EditStaffFormProps) => {
   const t = useTranslations("admin.staff.edit");
   const tError = useTranslations("core.global.errors");
-  const [mode, setMode] = React.useState<"restricted" | "unrestricted">(
+  const [mode, setMode] = React.useState<StaffMode>(
     defaultUnrestricted ? "unrestricted" : "restricted",
   );
   const [isLoading, setIsLoading] = React.useState(false);
@@ -148,9 +211,8 @@ export const EditStaffFormContent = ({
   const [scopes, setScopes] = React.useState<
     Record<string, PermissionStaffScope | undefined>
   >(() => ({ ...grantedScopes }));
-  const [openScope, setEditingScope] =
+  const [editingScope, setEditingScope] =
     React.useState<null | StaffPermissionItem>(null);
-  const editingScope = useLastPresent(openScope);
   const [showIssues, setShowIssues] = React.useState(false);
   const [serverIssues, setServerIssues] = React.useState<StaffScopeIssue[]>([]);
 
@@ -182,49 +244,10 @@ export const EditStaffFormContent = ({
     () => staffScopeIssues({ checked, items: allItems, scopes }),
     [allItems, checked, scopes],
   );
-  const issuesByKey = React.useMemo(() => {
-    const map = new Map<string, StaffRowIssue[]>();
-    const visible = [...(showIssues ? scopeIssues : []), ...serverIssues];
-    for (const issue of visible) {
-      const list = map.get(issue.key) ?? [];
-      if (
-        !list.some(
-          existing =>
-            existing.type === issue.type &&
-            existing.dependency ===
-              ("dependency" in issue ? issue.dependency : undefined),
-        )
-      ) {
-        list.push({
-          dependency: "dependency" in issue ? issue.dependency : undefined,
-          type: issue.type,
-        });
-      }
-      map.set(issue.key, list);
-    }
-
-    return map;
-  }, [scopeIssues, serverIssues, showIssues]);
-
-  const familyById = React.useMemo(
-    () => new Map(families.map(family => [family.id, family] as const)),
-    [families],
+  const issuesByKey = React.useMemo(
+    () => rowIssuesByKey([...(showIssues ? scopeIssues : []), ...serverIssues]),
+    [scopeIssues, serverIssues, showIssues],
   );
-  const editingFamily = editingScope?.scopeFamily
-    ? (familyById.get(editingScope.scopeFamily) ?? {
-        description: null,
-        id: editingScope.scopeFamily,
-        label: editingScope.scopeFamily,
-      })
-    : null;
-  const editingModuleScoped = editingScope
-    ? allItems.filter(
-        item =>
-          item.plugin === editingScope.plugin &&
-          item.module === editingScope.module &&
-          item.scopeFamily === editingScope.scopeFamily,
-      )
-    : [];
 
   const onToggle = (key: string, value: boolean) => {
     setChecked(previous =>
@@ -291,6 +314,8 @@ export const EditStaffFormContent = ({
     });
 
     if ("error" in result) {
+      // Stays on after a success, until the list opens; `onSave` never rejects.
+      // react-doctor-disable-next-line react-doctor/no-loading-flag-reset-outside-finally
       setIsLoading(false);
       if (isAdminConfirmationCancelled(result.error)) return;
 
@@ -320,189 +345,36 @@ export const EditStaffFormContent = ({
 
   return (
     <div className="@container/staff-form flex flex-col gap-4">
-      <Card>
-        <CardHeader>
-          <CardIcon>
-            <ShieldIcon aria-hidden weight="duotone" />
-          </CardIcon>
-          <CardTitle render={<h2 />}>{t("mode.label")}</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-2 p-2 @3xl/staff-form:grid-cols-2">
-          <SelectableCard
-            disabled={isLoading}
-            description={t("mode.unrestricted.desc")}
-            icon={
-              <span className="bg-warn/10 text-warn flex size-8 shrink-0 items-center justify-center rounded-lg">
-                <SparkleIcon aria-hidden className="size-4" weight="duotone" />
-              </span>
-            }
-            onSelect={() => {
-              setMode("unrestricted");
-            }}
-            selected={mode === "unrestricted"}
-            title={t("mode.unrestricted.label")}
-          />
-          <SelectableCard
-            disabled={isLoading}
-            description={t("mode.restricted.desc")}
-            icon={
-              <span className="bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center rounded-lg">
-                <ShieldCheckIcon
-                  aria-hidden
-                  className="size-4"
-                  weight="duotone"
-                />
-              </span>
-            }
-            onSelect={() => {
-              setMode("restricted");
-            }}
-            selected={mode === "restricted"}
-            title={t("mode.restricted.label")}
-          />
-        </CardContent>
-      </Card>
+      <StaffModeCard disabled={isLoading} mode={mode} onModeChange={setMode} />
 
       <RevealPanel id={panelId} open={mode === "restricted"}>
         {plugins.length === 0 ? (
           <p className="text-muted-foreground">{t("no_permissions")}</p>
         ) : (
           <div className="grid grid-cols-1 items-start gap-4 @3xl/staff-form:grid-cols-[15rem_minmax(0,1fr)] @5xl/staff-form:grid-cols-[18rem_minmax(0,1fr)]">
-            <Card
-              size="sm"
-              render={<aside />}
-              className="@3xl/staff-form:sticky @3xl/staff-form:top-4"
-            >
-              <div className="relative p-2">
-                <MagnifyingGlassIcon
-                  aria-hidden
-                  className="text-muted-foreground pointer-events-none absolute inset-s-5 top-1/2 size-4 -translate-y-1/2"
-                  weight="duotone"
-                />
-                <Input
-                  aria-label={t("search_plugins")}
-                  className="ps-9"
-                  onChange={event => {
-                    setQuery(event.target.value);
-                  }}
-                  placeholder={t("search_plugins")}
-                  value={query}
-                />
-              </div>
-
-              {filteredPlugins.length > 0 ? (
-                <CardContent className="flex max-h-56 flex-col gap-0.5 overflow-y-auto p-1 @3xl/staff-form:max-h-[60dvh]">
-                  {filteredPlugins.map(plugin => {
-                    const isSelected =
-                      plugin.pluginId === selectedPlugin?.pluginId;
-                    const total = plugin.modules.reduce(
-                      (sum, module) => sum + module.permissions.length,
-                      0,
-                    );
-                    const granted = plugin.modules.reduce(
-                      (sum, module) =>
-                        sum +
-                        countGrantedStaffPermissions(
-                          module.permissions,
-                          checked,
-                        ),
-                      0,
-                    );
-
-                    return (
-                      <button
-                        aria-pressed={isSelected}
-                        className={cn(
-                          "focus-visible:outline-ring flex min-h-11 w-full shrink-0 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-start transition-colors duration-150 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2",
-                          isSelected
-                            ? "bg-accent text-accent-foreground"
-                            : "hover:bg-muted/60",
-                        )}
-                        key={plugin.pluginId}
-                        onClick={() => {
-                          setSelectedPluginId(plugin.pluginId);
-                        }}
-                        type="button"
-                      >
-                        <span
-                          className={cn(
-                            "grid size-7 shrink-0 place-items-center rounded-md text-xs font-semibold uppercase",
-                            isSelected
-                              ? "bg-primary text-primary-foreground"
-                              : "bg-muted text-muted-foreground",
-                          )}
-                          aria-hidden
-                        >
-                          {plugin.label.charAt(0)}
-                        </span>
-                        <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                          {plugin.label}
-                        </span>
-                        <span className="text-muted-foreground text-xs tabular-nums">
-                          <span className="sr-only">
-                            {t("granted", { granted, total })}
-                          </span>
-                          <span aria-hidden>
-                            <SlidingNumber value={granted} />/{total}
-                          </span>
-                        </span>
-                      </button>
-                    );
-                  })}
-                </CardContent>
-              ) : null}
-            </Card>
+            <StaffPluginNav
+              checked={checked}
+              onQueryChange={setQuery}
+              onSelect={setSelectedPluginId}
+              plugins={filteredPlugins}
+              query={query}
+              selectedPluginId={selectedPlugin?.pluginId}
+            />
 
             <Card className="@container/permissions">
               {selectedPlugin ? (
                 <>
-                  <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <CardIcon>
-                        <PuzzlePieceIcon weight="duotone" aria-hidden />
-                      </CardIcon>
-                      <div className="min-w-0">
-                        <CardTitle render={<h2 />}>
-                          {selectedPlugin.label}
-                        </CardTitle>
-                        <CardDescription className="text-xs">
-                          {selectedPlugin.pluginId}
-                        </CardDescription>
-                      </div>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-1">
-                      <Button
-                        onClick={() => {
-                          setKeysChecked(
-                            staffPermissionItems([selectedPlugin]).map(
-                              item => item.key,
-                            ),
-                            true,
-                          );
-                        }}
-                        size="sm"
-                        variant="ghost"
-                      >
-                        <ChecksIcon aria-hidden />
-                        {t("select_all")}
-                      </Button>
-                      <Button
-                        onClick={() => {
-                          setKeysChecked(
-                            staffPermissionItems([selectedPlugin]).map(
-                              item => item.key,
-                            ),
-                            false,
-                          );
-                        }}
-                        size="sm"
-                        variant="ghost"
-                      >
-                        <XIcon aria-hidden />
-                        {t("clear_all")}
-                      </Button>
-                    </div>
-                  </div>
+                  <StaffPluginHeader
+                    onCheckAll={value => {
+                      setKeysChecked(
+                        staffPermissionItems([selectedPlugin]).map(
+                          item => item.key,
+                        ),
+                        value,
+                      );
+                    }}
+                    plugin={selectedPlugin}
+                  />
 
                   <CardPanel>
                     {selectedPlugin.modules.map(module => {
@@ -572,58 +444,25 @@ export const EditStaffFormContent = ({
         </Button>
       </div>
 
-      <Dialog
-        onOpenChange={open => {
-          if (!open) setEditingScope(null);
-        }}
-        open={openScope !== null}
-      >
-        <DialogContent className="sm:max-w-lg">
-          {editingScope && editingFamily ? (
-            <>
-              <DialogHeader>
-                <DialogTitle className="text-balance">
-                  {t("scope.title", { permission: editingScope.label })}
-                </DialogTitle>
-                <DialogDescription className="text-pretty">
-                  {editingFamily.description ??
-                    t("scope.desc", { family: editingFamily.label })}
-                </DialogDescription>
-              </DialogHeader>
-              <React.Suspense
-                fallback={
-                  <div className="flex flex-col gap-3">
-                    <Skeleton className="h-16 w-full" />
-                    <Skeleton className="h-16 w-full" />
-                  </div>
-                }
-              >
-                <StaffScopeDialogContent
-                  family={editingFamily}
-                  moduleScopedCount={editingModuleScoped.length}
-                  onApply={(scope, applyToModule) => {
-                    const keys = applyToModule
-                      ? editingModuleScoped.map(item => item.key)
-                      : [editingScope.key];
-                    setScopes(previous => {
-                      const next = { ...previous };
-                      for (const key of keys) next[key] = scope;
+      <StaffScopeDialog
+        families={families}
+        items={allItems}
+        onApply={(keys, scope) => {
+          setScopes(previous => {
+            const next = { ...previous };
+            for (const key of keys) next[key] = scope;
 
-                      return next;
-                    });
-                    setServerIssues([]);
-                    setEditingScope(null);
-                  }}
-                  onCancel={() => {
-                    setEditingScope(null);
-                  }}
-                  value={scopes[editingScope.key]}
-                />
-              </React.Suspense>
-            </>
-          ) : null}
-        </DialogContent>
-      </Dialog>
+            return next;
+          });
+          setServerIssues([]);
+          setEditingScope(null);
+        }}
+        onClose={() => {
+          setEditingScope(null);
+        }}
+        permission={editingScope}
+        scopes={scopes}
+      />
     </div>
   );
 };

@@ -616,6 +616,104 @@ const DeleteRowPanel = ({
   );
 };
 
+interface OpenRowPanel {
+  id: ContentRowActionId;
+  open: boolean;
+  /** New on every open, so a dialog still closing never lends its form. */
+  session: number;
+  /** What the visibility dialog asks, whatever the row refreshes to. */
+  visibilityAction: ContentVisibilityAction;
+}
+
+/** The dialog of the action the menu opened last, kept while it closes. */
+const ContentRowPanels = ({
+  entry,
+  finalFocus,
+  labelField,
+  locale,
+  onDuplicated,
+  onOpenChange,
+  panel,
+  row,
+  singular,
+  title,
+}: ContentRowActionsProps &
+  Omit<ContentRowPanelProps, "open"> & { panel: OpenRowPanel }) => {
+  const { definition, pluginId } = entry;
+  const queryClient = useQueryClient();
+  const rowPanel = isEditorialAction(panel.id)
+    ? contentAdminSlots().rowPanels?.[panel.id]
+    : undefined;
+  const panelProps = {
+    entry,
+    finalFocus,
+    onOpenChange,
+    open: panel.open,
+    singular,
+    title,
+  };
+
+  return (
+    <>
+      {panel.id === "duplicate" ? (
+        <DuplicateRowPanel
+          {...panelProps}
+          labelField={labelField}
+          locale={locale}
+          onDuplicated={onDuplicated}
+          row={row}
+        />
+      ) : null}
+
+      {panel.id === "move" ? (
+        <MoveRowPanel {...panelProps} labelField={labelField} row={row} />
+      ) : null}
+
+      {panel.id === "visibility" ? (
+        <VisibilityRowPanel
+          {...panelProps}
+          action={panel.visibilityAction}
+          row={row}
+        />
+      ) : null}
+
+      {panel.id === "access" ? (
+        <ContentAccessDialog
+          formKey={panel.session}
+          onOpenChange={onOpenChange}
+          onSaved={async () => {
+            await invalidateContentList(queryClient, definition.id);
+          }}
+          open={panel.open}
+          scopeId={String(row.id)}
+          scopeName={title}
+          scopeNames={new Map([[String(row.id), title]])}
+          target={{
+            family: definition.id,
+            module: `content/${definition.permissionModule}`,
+            pluginId,
+          }}
+        />
+      ) : null}
+
+      {panel.id === "delete" ? (
+        <DeleteRowPanel {...panelProps} row={row} />
+      ) : null}
+
+      {rowPanel ? (
+        <ContentRowPanelSlot
+          {...panelProps}
+          currentVersion={versionOf(row)}
+          itemId={row.id}
+          {...(definition.localization.enabled ? { locale } : {})}
+          panel={rowPanel}
+          {...(definition.editorial.enabled ? { version: versionOf(row) } : {})}
+        />
+      ) : null}
+    </>
+  );
+};
+
 const ContentRowActionsMenu = ({
   entry,
   labelField,
@@ -627,17 +725,9 @@ const ContentRowActionsMenu = ({
 }: ContentRowActionsProps & { title: string }) => {
   const { definition, pluginId } = entry;
   const t = useTranslations("core.content");
-  const queryClient = useQueryClient();
   const triggerRef = React.useRef<HTMLButtonElement>(null);
   const menuTriggerRef = React.useRef<HTMLButtonElement>(null);
-  const [panel, setPanel] = React.useState<null | {
-    id: ContentRowActionId;
-    open: boolean;
-    /** New on every open, so a dialog still closing never lends its form. */
-    session: number;
-    /** What the visibility dialog asks, whatever the row refreshes to. */
-    visibilityAction: ContentVisibilityAction;
-  }>(null);
+  const [panel, setPanel] = React.useState<null | OpenRowPanel>(null);
 
   const {
     canCreate,
@@ -686,9 +776,11 @@ const ContentRowActionsMenu = ({
   if (items.length === 0) return null;
 
   const ids = contentRowActionLayout(items.map(item => item.id));
+  const inlineIds = new Set<ContentRowActionId>(ids.inline);
+  const menuIds = new Set<ContentRowActionId>(ids.menu);
   const layout = {
-    inline: items.filter(item => ids.inline.includes(item.id)),
-    menu: items.filter(item => ids.menu.includes(item.id)),
+    inline: items.filter(item => inlineIds.has(item.id)),
+    menu: items.filter(item => menuIds.has(item.id)),
   };
 
   const closePanel = (open: boolean) => {
@@ -711,19 +803,6 @@ const ContentRowActionsMenu = ({
       triggerRef.current = event.currentTarget as HTMLButtonElement;
       openPanel(id);
     };
-
-  const rowPanel =
-    panel && isEditorialAction(panel.id)
-      ? slots.rowPanels?.[panel.id]
-      : undefined;
-  const panelProps = {
-    entry,
-    finalFocus: triggerRef,
-    onOpenChange: closePanel,
-    open: panel?.open ?? false,
-    singular,
-    title,
-  };
 
   return (
     <>
@@ -791,59 +870,18 @@ const ContentRowActionsMenu = ({
         </DropdownMenu>
       ) : null}
 
-      {panel?.id === "duplicate" ? (
-        <DuplicateRowPanel
-          {...panelProps}
+      {panel ? (
+        <ContentRowPanels
+          entry={entry}
+          finalFocus={triggerRef}
           labelField={labelField}
           locale={locale}
           onDuplicated={onDuplicated}
-          row={row}
-        />
-      ) : null}
-
-      {panel?.id === "move" ? (
-        <MoveRowPanel {...panelProps} labelField={labelField} row={row} />
-      ) : null}
-
-      {panel?.id === "visibility" ? (
-        <VisibilityRowPanel
-          {...panelProps}
-          action={panel.visibilityAction}
-          row={row}
-        />
-      ) : null}
-
-      {panel?.id === "access" ? (
-        <ContentAccessDialog
-          formKey={panel.session}
           onOpenChange={closePanel}
-          onSaved={async () => {
-            await invalidateContentList(queryClient, definition.id);
-          }}
-          open={panel.open}
-          scopeId={String(row.id)}
-          scopeName={title}
-          scopeNames={new Map([[String(row.id), title]])}
-          target={{
-            family: definition.id,
-            module: `content/${definition.permissionModule}`,
-            pluginId,
-          }}
-        />
-      ) : null}
-
-      {panel?.id === "delete" ? (
-        <DeleteRowPanel {...panelProps} row={row} />
-      ) : null}
-
-      {rowPanel && panel ? (
-        <ContentRowPanelSlot
-          {...panelProps}
-          currentVersion={versionOf(row)}
-          itemId={row.id}
-          {...(definition.localization.enabled ? { locale } : {})}
-          panel={rowPanel}
-          {...(definition.editorial.enabled ? { version: versionOf(row) } : {})}
+          panel={panel}
+          row={row}
+          singular={singular}
+          title={title}
         />
       ) : null}
     </>

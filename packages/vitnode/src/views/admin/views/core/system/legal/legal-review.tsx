@@ -156,6 +156,104 @@ const EmailPreview = ({
   );
 };
 
+type DraftTranslation = AdminLegalDraft["translations"][number];
+
+/** What blocks announcing the draft. */
+const DraftIssues = ({
+  issues,
+}: {
+  issues: ReturnType<typeof legalDraftIssues>;
+}) => {
+  const t = useTranslations("admin.system.legal.review");
+  const locale = useLocale();
+
+  return (
+    <Alert variant="warning">
+      <AlertTitle>{t("issues_title")}</AlertTitle>
+      <AlertDescription>
+        <ul className="flex list-disc flex-col gap-1 ps-4">
+          {issues.map(issue => (
+            <li key={`${issue.field}-${issue.languageCode}`}>
+              {t(`issue.${issue.field}`, {
+                language: languageName(issue.languageCode, locale),
+              })}
+            </li>
+          ))}
+        </ul>
+      </AlertDescription>
+    </Alert>
+  );
+};
+
+const DraftText = ({ translation }: { translation: DraftTranslation }) => (
+  <article
+    className="flex max-w-prose flex-col gap-4"
+    lang={translation.languageCode}
+  >
+    <h3 className="text-xl font-semibold text-balance">{translation.title}</h3>
+    {translation.summary ? (
+      <p className="bg-muted/70 rounded-lg px-4 py-3 text-sm leading-relaxed whitespace-pre-line">
+        {translation.summary}
+      </p>
+    ) : null}
+    <RichTextContent
+      className={PANEL_BODY}
+      content={translation.body}
+      zoomImages={false}
+    />
+  </article>
+);
+
+/** The version members see now, read once the preview opens. */
+const useEffectiveVersion = (document: AdminLegalDocument, isOpen: boolean) =>
+  useQuery({
+    ...adminLegalVersionQueryOptions(
+      document.kind,
+      document.effective?.version ?? 0,
+    ),
+    enabled: isOpen && !!document.effective,
+  });
+
+/** What the draft changes against the effective version, in one language. */
+const DraftChanges = ({
+  effective,
+  language,
+  translation,
+}: {
+  effective: ReturnType<typeof useEffectiveVersion>;
+  language: string;
+  translation: DraftTranslation | undefined;
+}) => {
+  if (effective.isPending) {
+    return (
+      <div aria-busy="true" className="flex flex-col gap-2">
+        <Skeleton className="h-6 w-full" />
+        <Skeleton className="h-6 w-2/3" />
+      </div>
+    );
+  }
+  if (effective.isError) {
+    return (
+      <LegalLoadError
+        isLoading={effective.isFetching}
+        onRetry={() => void effective.refetch()}
+      />
+    );
+  }
+
+  const effectiveTranslation = pickLegalTranslation(
+    effective.data.translations,
+    language,
+    effective.data.defaultLanguageCode,
+  )?.translation;
+
+  return (
+    <LegalDiff
+      blocks={diffLegalDocuments(effectiveTranslation?.body, translation?.body)}
+    />
+  );
+};
+
 /**
  * "Preview": the last saved revision in a dialog, never the unsaved form - its
  * text per language, what changes against the effective version, and the
@@ -181,25 +279,12 @@ export const LegalPreviewButton = ({
   const [language, setLanguage] = React.useState(
     languages.includes(locale) ? locale : (languages[0] ?? defaultLanguageCode),
   );
-  const effective = useQuery({
-    ...adminLegalVersionQueryOptions(
-      document.kind,
-      document.effective?.version ?? 0,
-    ),
-    enabled: open && !!document.effective,
-  });
+  const effective = useEffectiveVersion(document, open);
   const translation = pickLegalTranslation(
     draft.translations,
     language,
     defaultLanguageCode,
   )?.translation;
-  const effectiveTranslation = effective.data
-    ? pickLegalTranslation(
-        effective.data.translations,
-        language,
-        effective.data.defaultLanguageCode,
-      )?.translation
-    : undefined;
 
   return (
     <>
@@ -221,22 +306,7 @@ export const LegalPreviewButton = ({
               {t("review.desc", { revision: draft.revision })}
             </DialogDescription>
           </DialogHeader>
-          {issues.length > 0 ? (
-            <Alert variant="warning">
-              <AlertTitle>{t("review.issues_title")}</AlertTitle>
-              <AlertDescription>
-                <ul className="flex list-disc flex-col gap-1 ps-4">
-                  {issues.map(issue => (
-                    <li key={`${issue.field}-${issue.languageCode}`}>
-                      {t(`review.issue.${issue.field}`, {
-                        language: languageName(issue.languageCode, locale),
-                      })}
-                    </li>
-                  ))}
-                </ul>
-              </AlertDescription>
-            </Alert>
-          ) : null}
+          {issues.length > 0 ? <DraftIssues issues={issues} /> : null}
           <Tabs className="min-h-0 gap-4" defaultValue="preview">
             <div className="flex flex-wrap items-center gap-3">
               <TabsList className="max-w-full overflow-x-auto">
@@ -267,49 +337,19 @@ export const LegalPreviewButton = ({
             <div className="min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain">
               <TabsPanels>
                 <TabsContent value="preview">
-                  {translation ? (
-                    <article
-                      className="flex max-w-prose flex-col gap-4"
-                      lang={translation.languageCode}
-                    >
-                      <h3 className="text-xl font-semibold text-balance">
-                        {translation.title}
-                      </h3>
-                      {translation.summary ? (
-                        <p className="bg-muted/70 rounded-lg px-4 py-3 text-sm leading-relaxed whitespace-pre-line">
-                          {translation.summary}
-                        </p>
-                      ) : null}
-                      <RichTextContent
-                        className={PANEL_BODY}
-                        content={translation.body}
-                        zoomImages={false}
-                      />
-                    </article>
-                  ) : null}
+                  {translation ? <DraftText translation={translation} /> : null}
                 </TabsContent>
                 <TabsContent value="compare">
-                  {!document.effective ? (
+                  {document.effective ? (
+                    <DraftChanges
+                      effective={effective}
+                      language={language}
+                      translation={translation}
+                    />
+                  ) : (
                     <p className="text-muted-foreground text-sm">
                       {t("review.compare_none")}
                     </p>
-                  ) : effective.isPending ? (
-                    <div aria-busy="true" className="flex flex-col gap-2">
-                      <Skeleton className="h-6 w-full" />
-                      <Skeleton className="h-6 w-2/3" />
-                    </div>
-                  ) : effective.isError ? (
-                    <LegalLoadError
-                      isLoading={effective.isFetching}
-                      onRetry={() => void effective.refetch()}
-                    />
-                  ) : (
-                    <LegalDiff
-                      blocks={diffLegalDocuments(
-                        effectiveTranslation?.body,
-                        translation?.body,
-                      )}
-                    />
                   )}
                 </TabsContent>
                 <TabsContent value="email">
@@ -328,6 +368,34 @@ export const LegalPreviewButton = ({
       </Dialog>
     </>
   );
+};
+
+/** Why the draft can't be announced, or `null` when it can. */
+const blockedReason = ({
+  canEmail,
+  draft,
+  hasDraft,
+  hasIssues,
+  isDirty,
+  t,
+}: {
+  canEmail: boolean;
+  draft: AdminLegalDraft;
+  hasDraft: boolean;
+  hasIssues: boolean;
+  /** Unsaved changes are saved and checked on click, so they block nothing. */
+  isDirty: boolean;
+  t: ReturnType<typeof useTranslations<"admin.system.legal">>;
+}): null | string => {
+  if (!canEmail) return t("announce.errors.EMAIL_UNAVAILABLE");
+  if (isDirty) return null;
+  if (!hasDraft) {
+    return draft.announcedVersion === null
+      ? t("announce.errors.NO_DRAFT")
+      : t("review.no_changes", { version: draft.announcedVersion });
+  }
+
+  return hasIssues ? t("announce.errors.INCOMPLETE_TRANSLATIONS") : null;
 };
 
 /**
@@ -375,19 +443,15 @@ export const LegalAnnounceButton = ({
   const [target, setTarget] = React.useState<AdminLegalDraft>(draft);
   if (!canPublish) return null;
 
-  // Replacing can stay silent, so it needs no email adapter.
-  const reason =
-    !emailConfigured && !document.upcoming
-      ? t("announce.errors.EMAIL_UNAVAILABLE")
-      : isDirty
-        ? null
-        : !hasDraft
-          ? draft.announcedVersion === null
-            ? t("announce.errors.NO_DRAFT")
-            : t("review.no_changes", { version: draft.announcedVersion })
-          : issues.length > 0
-            ? t("announce.errors.INCOMPLETE_TRANSLATIONS")
-            : null;
+  const reason = blockedReason({
+    // Replacing can stay silent, so it needs no email adapter.
+    canEmail: emailConfigured || !!document.upcoming,
+    draft,
+    hasDraft,
+    hasIssues: issues.length > 0,
+    isDirty,
+    t,
+  });
   const label = document.upcoming
     ? t("review.replace", { version: nextVersion })
     : t("review.announce", { version: nextVersion });

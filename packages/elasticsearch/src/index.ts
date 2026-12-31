@@ -465,6 +465,8 @@ export const ElasticsearchSearchAdapter = (
       const chunk = itemIds.slice(start, start + DELETE_MANY_CHUNK);
       const numericIds = chunk.filter(id => typeof id === "number");
 
+      // One delete-by-query at a time: each scans the index.
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
       await getClient().deleteByQuery(
         {
           index,

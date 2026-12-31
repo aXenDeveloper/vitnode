@@ -173,8 +173,11 @@ const Calendar = ({
   const defaultClassNames = getDefaultClassNames();
   const followsIntlLocale = !locale;
   const single = props.mode === "single";
-  const calendarTimeZone =
-    props.timeZone ?? new Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const localTimeZone = React.useMemo(
+    () => new Intl.DateTimeFormat().resolvedOptions().timeZone,
+    [],
+  );
+  const calendarTimeZone = props.timeZone ?? localTimeZone;
   const formatIntl = (date: Date, options: DateTimeFormatOptions) =>
     format.dateTime(date, { ...options, timeZone: calendarTimeZone });
   const formatCaption = (month: Date) =>

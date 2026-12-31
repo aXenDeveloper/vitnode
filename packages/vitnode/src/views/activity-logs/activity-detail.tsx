@@ -4,7 +4,7 @@ import { useTranslations } from "use-intl";
 import { DateFormat } from "@/components/date-format";
 import { Badge } from "@/components/ui/badge";
 
-import type { ActivityFilterOptions } from "./activity-query";
+import type { ActivityDetail, ActivityFilterOptions } from "./activity-query";
 
 import {
   activityChangedFields,
@@ -52,6 +52,154 @@ const Fact = ({
   </div>
 );
 
+type ActivityLabels = ReturnType<typeof useActivityLabels>;
+
+const EntryFacts = ({
+  entry,
+  labels,
+}: {
+  entry: ActivityDetail;
+  labels: ActivityLabels;
+}) => {
+  const t = useTranslations("core.activity_logs.detail");
+  const { locale } = entry.metadata;
+
+  return (
+    <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <Fact label={t("actor")}>
+        <ActivityActor entry={entry} linkToAdmin />
+      </Fact>
+      <Fact label={t("date")}>
+        <DateFormat date={entry.createdAt} showFullDate />
+      </Fact>
+      <Fact label={t("area")}>
+        <ActivityAreaBadge area={entry.area} />
+      </Fact>
+      <Fact label={t("plugin")}>{labels.plugin(entry.pluginId)}</Fact>
+      <Fact label={t("target")}>
+        <span className="break-words">
+          {labels.target(entry)}
+          {typeof locale === "string" ? (
+            <Badge className="ms-2" variant="outline">
+              {locale}
+            </Badge>
+          ) : null}
+        </span>
+      </Fact>
+      {entry.scope ? (
+        <Fact label={t("scope")}>
+          <span className="font-mono text-xs">
+            {entry.scope.family}:{entry.scope.id}
+          </span>
+        </Fact>
+      ) : null}
+    </dl>
+  );
+};
+
+/** The recorded changes, or only the names of the fields when no values were kept. */
+const EntryChanges = ({
+  entry,
+  field,
+}: {
+  entry: ActivityDetail;
+  field: (name: string) => string;
+}) => {
+  const changes = activityChangeRows(entry.changes, field);
+  const revisionRows = activityRevisionRows(entry.revision, field);
+  const changedNames = activityChangedFields(entry.metadata);
+
+  if (
+    changedNames.length > 0 &&
+    changes.length === 0 &&
+    revisionRows.length === 0
+  ) {
+    return (
+      <ActivityFieldBadges
+        className="flex flex-wrap gap-2"
+        label={field}
+        names={changedNames}
+      />
+    );
+  }
+
+  return <ActivityChanges rows={[...changes, ...revisionRows]} />;
+};
+
+const EntryRevision = ({
+  revision,
+}: {
+  revision: NonNullable<ActivityDetail["revision"]>;
+}) => {
+  const t = useTranslations("core.activity_logs.detail");
+
+  return (
+    <Section title={t("revision")}>
+      {revision.available && revision.version !== null ? (
+        <p className="text-sm leading-relaxed">
+          {t("revision_version", { version: revision.version })}
+        </p>
+      ) : (
+        <p className="text-muted-foreground text-sm leading-relaxed">
+          {t("revision_unavailable")}
+        </p>
+      )}
+    </Section>
+  );
+};
+
+/** What the operation recorded besides the changed fields and the locale. */
+const EntryMetadata = ({
+  field,
+  metadata: { changedFields: _changedFields, locale: _locale, ...metadata },
+}: {
+  field: (name: string) => string;
+  metadata: ActivityDetail["metadata"];
+}) => {
+  const t = useTranslations("core.activity_logs.detail");
+  if (Object.keys(metadata).length === 0) return null;
+
+  return (
+    <Section title={t("metadata")}>
+      <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {Object.entries(metadata).map(([key, value]) => (
+          <Fact key={key} label={field(key)}>
+            <span className="font-mono text-xs break-words">
+              {formatActivityValue(value)}
+            </span>
+          </Fact>
+        ))}
+      </dl>
+    </Section>
+  );
+};
+
+const EntryTechnical = ({
+  entry: { correlationId, ipAddress },
+}: {
+  entry: Pick<ActivityDetail, "correlationId" | "ipAddress">;
+}) => {
+  const t = useTranslations("core.activity_logs.detail");
+  if (!ipAddress && !correlationId) return null;
+
+  return (
+    <Section title={t("technical")}>
+      <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {ipAddress ? (
+          <Fact label={t("ip_address")}>
+            <span className="font-mono text-xs">{ipAddress}</span>
+          </Fact>
+        ) : null}
+        {correlationId ? (
+          <Fact label={t("correlation_id")}>
+            <span className="font-mono text-xs break-all">{correlationId}</span>
+          </Fact>
+        ) : null}
+      </dl>
+    </Section>
+  );
+};
+
 /**
  * The body of the detail sheet: who, when, where and what changed, with the
  * content revision the entry points at when there is one.
@@ -81,107 +229,22 @@ export const ActivityDetailContent = ({
   if (!entry) return <ActivityDetailPending />;
 
   const field = (name: string) => labels.field(entry, name);
-  const changes = activityChangeRows(entry.changes, field);
-  const revisionRows = activityRevisionRows(entry.revision, field);
-  const changedNames = activityChangedFields(entry.metadata);
-  const { changedFields: _changedFields, locale, ...metadata } = entry.metadata;
 
   return (
     <div className="flex flex-col gap-6">
-      <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Fact label={t("actor")}>
-          <ActivityActor entry={entry} linkToAdmin />
-        </Fact>
-        <Fact label={t("date")}>
-          <DateFormat date={entry.createdAt} showFullDate />
-        </Fact>
-        <Fact label={t("area")}>
-          <ActivityAreaBadge area={entry.area} />
-        </Fact>
-        <Fact label={t("plugin")}>{labels.plugin(entry.pluginId)}</Fact>
-        <Fact label={t("target")}>
-          <span className="break-words">
-            {labels.target(entry)}
-            {typeof locale === "string" ? (
-              <Badge className="ms-2" variant="outline">
-                {locale}
-              </Badge>
-            ) : null}
-          </span>
-        </Fact>
-        {entry.scope ? (
-          <Fact label={t("scope")}>
-            <span className="font-mono text-xs">
-              {entry.scope.family}:{entry.scope.id}
-            </span>
-          </Fact>
-        ) : null}
-      </dl>
+      <EntryFacts entry={entry} labels={labels} />
 
       <div className="flex flex-wrap gap-2">
         <ActivityEntryActions entry={entry} onFilterActor={onFilterActor} />
       </div>
 
       <Section title={t("changes")}>
-        {changedNames.length > 0 &&
-        changes.length === 0 &&
-        revisionRows.length === 0 ? (
-          <ActivityFieldBadges
-            className="flex flex-wrap gap-2"
-            label={field}
-            names={changedNames}
-          />
-        ) : (
-          <ActivityChanges rows={[...changes, ...revisionRows]} />
-        )}
+        <EntryChanges entry={entry} field={field} />
       </Section>
 
-      {entry.revision ? (
-        <Section title={t("revision")}>
-          {entry.revision.available && entry.revision.version !== null ? (
-            <p className="text-sm leading-relaxed">
-              {t("revision_version", { version: entry.revision.version })}
-            </p>
-          ) : (
-            <p className="text-muted-foreground text-sm leading-relaxed">
-              {t("revision_unavailable")}
-            </p>
-          )}
-        </Section>
-      ) : null}
-
-      {Object.keys(metadata).length > 0 ? (
-        <Section title={t("metadata")}>
-          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {Object.entries(metadata).map(([key, value]) => (
-              <Fact key={key} label={field(key)}>
-                <span className="font-mono text-xs break-words">
-                  {formatActivityValue(value)}
-                </span>
-              </Fact>
-            ))}
-          </dl>
-        </Section>
-      ) : null}
-
-      {entry.ipAddress || entry.correlationId ? (
-        <Section title={t("technical")}>
-          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {entry.ipAddress ? (
-              <Fact label={t("ip_address")}>
-                <span className="font-mono text-xs">{entry.ipAddress}</span>
-              </Fact>
-            ) : null}
-            {entry.correlationId ? (
-              <Fact label={t("correlation_id")}>
-                <span className="font-mono text-xs break-all">
-                  {entry.correlationId}
-                </span>
-              </Fact>
-            ) : null}
-          </dl>
-        </Section>
-      ) : null}
+      {entry.revision ? <EntryRevision revision={entry.revision} /> : null}
+      <EntryMetadata field={field} metadata={entry.metadata} />
+      <EntryTechnical entry={entry} />
     </div>
   );
 };

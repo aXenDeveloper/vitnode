@@ -167,7 +167,9 @@ export const contentRowActionLayout = <T extends ContentRowActionId>(
     (CONTENT_ROW_PINNED_ACTION_IDS as readonly string[]).includes(id),
   );
   if (pinned.length > 0) {
-    return { inline: pinned, menu: ids.filter(id => !pinned.includes(id)) };
+    const pinnedIds = new Set(pinned);
+
+    return { inline: pinned, menu: ids.filter(id => !pinnedIds.has(id)) };
   }
 
   return contentRowActionsAreInline(ids.length)

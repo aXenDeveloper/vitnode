@@ -544,6 +544,8 @@ export const createContentAdvancedStore = <
           targetStrategy(field),
         );
         const current =
+          // One transaction: its connection runs one statement at a time.
+          // react-doctor-disable-next-line react-doctor/async-await-in-loop
           (await readJunction(field, [itemId], tx)).get(contentIdKey(itemId)) ??
           [];
 
@@ -581,10 +583,12 @@ export const createContentAdvancedStore = <
     return changes;
   };
 
-  const selected = (only?: readonly string[]): string[] =>
-    only === undefined
-      ? collectionNames
-      : collectionNames.filter(field => only.includes(field));
+  const selected = (only?: readonly string[]): string[] => {
+    if (only === undefined) return collectionNames;
+    const wanted = new Set(only);
+
+    return collectionNames.filter(field => wanted.has(field));
+  };
 
   // No-ops, so a content type with no collection gets the same object for free.
   if (!collectionNames.length)
@@ -612,6 +616,8 @@ export const createContentAdvancedStore = <
       apply: async () => {
         for (const change of changes) {
           if (change.kind === "relation") {
+            // One transaction: its connection runs one statement at a time.
+            // react-doctor-disable-next-line react-doctor/async-await-in-loop
             await assertTargetsExist(tx, change.field, change.desired);
             await writeRelation(tx, itemId, change);
           } else {
@@ -685,6 +691,8 @@ export const createContentAdvancedStore = <
         if (!Array.isArray(value)) continue;
 
         if (tables.junctions[field]) {
+          // One transaction: its connection runs one statement at a time.
+          // react-doctor-disable-next-line react-doctor/async-await-in-loop
           const missing = await missingTargetsOf(
             tx,
             field,

@@ -73,15 +73,15 @@ export const visibleWordFilters = (
   params: URLSearchParams,
 ): AdminWordFilter[] => {
   const needle = readTableSearch(params).trim().toLowerCase();
-  const actions = readTableFilter(params, "action");
-  const matches = readTableFilter(params, "match");
-  const status = readTableFilter(params, "status");
+  const actions = new Set<string>(readTableFilter(params, "action"));
+  const matches = new Set<string>(readTableFilter(params, "match"));
+  const status = new Set<string>(readTableFilter(params, "status"));
   const rows = filters.filter(
     filter =>
       (needle === "" || filter.pattern.includes(needle)) &&
-      (actions.length === 0 || actions.includes(filter.action)) &&
-      (matches.length === 0 || matches.includes(filter.match)) &&
-      (status.length === 0 || status.includes(filter.enabled ? "on" : "off")),
+      (actions.size === 0 || actions.has(filter.action)) &&
+      (matches.size === 0 || matches.has(filter.match)) &&
+      (status.size === 0 || status.has(filter.enabled ? "on" : "off")),
   );
   const { column, order } = readTableOrder(params, {
     column: "id",

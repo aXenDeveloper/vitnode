@@ -146,6 +146,8 @@ export const discardContentContainerIcons = async (
     if (fileId === undefined) continue;
 
     try {
+      // The first fatal error stops the rest, like the storage model's bulk delete.
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
       await c.get("storage").deleteFile(fileId, { force: true });
     } catch (error) {
       if (!(error instanceof HTTPException)) throw error;

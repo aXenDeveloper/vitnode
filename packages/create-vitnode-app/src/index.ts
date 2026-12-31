@@ -110,6 +110,8 @@ const init = async () => {
   }
 
   const { appName, root } = await validationProject(projectPath);
+  // The folder is checked before the questions are asked.
+  // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
   const options = await createQuestionsCli(program);
   await createVitNode({
     appName,

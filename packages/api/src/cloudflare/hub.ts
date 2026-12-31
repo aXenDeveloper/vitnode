@@ -868,6 +868,8 @@ export const createVitNodeRealtimeHub = ({
         }
       } else {
         server.accept();
+        // A WebSocket, not a window: the upgrade passed the API's Origin check.
+        // react-doctor-disable-next-line react-doctor/postmessage-origin-risk
         server.addEventListener("message", event => {
           this.#keepAlive(this.#onMessage(server, event.data));
         });
