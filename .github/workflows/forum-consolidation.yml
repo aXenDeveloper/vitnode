@@ -1,0 +1,174 @@
+name: Check and rebase forum features
+on:
+  push:
+    branches: ['verify/forum-286c4bb']
+permissions:
+  contents: write
+jobs:
+  integrate:
+    name: ${{ matrix.group }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [forums, topics, moderation]
+    env:
+      GROUP: ${{ matrix.group }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Replay the source patches and resolve overlaps
+        run: |
+          python3 - "$GROUP" <<'PY'
+          from pathlib import Path
+          import json,re,subprocess as sp,sys
+          def git(*args):
+              return sp.check_output(['git',*args],text=True)
+          base='286c4bb03bde9de0f47cd682de8b4425a7365822'
+          old='5ead57a14c1671c4a86285f9fb8ff34fae424cfe'
+          group=sys.argv[1]
+          heads={"forums":[[1034,"b745b9a924d99c4ada93407d7c414c0ae69f3b65"],[1043,"1c2d44577837b08ac7b13a9b0d22cf5aeceb6376"],[1044,"49f5ca9ee4fb9d6584c40a26bcd9692b0624bf45"],[1048,"4e421a602b9d84354c278a14b18eb9c044e831f9"]],"topics":[[1047,"933e8a6368b7c5587ec1abf5c3b6e58dd391ac74"],[1079,"2a9efb7fec85b4f96f80c8fbc6b41502aac792b8"]],"moderation":[[1038,"44b9a34dea061e77f690fda304451ce2f8be7f01"],[1045,"51ba8f1fcbbf735624b957146436f4ffb0c2d329"],[1050,"6fbc5c853068852af6cdc76704ae07b9168d6de7"]]}[group]
+          git('checkout','--detach',base)
+          def locale(prev,now,other):
+              if prev==other or now==other:return now
+              if isinstance(other,dict) and isinstance(now,dict):
+                  for k,v in other.items():
+                      if k not in now:
+                          if k not in prev or v!=prev[k]: now[k]=v
+                      else:
+                          now[k]=locale(prev.get(k,{}),now[k],v)
+                  return now
+              if prev==now:return other
+              raise ValueError([prev,now,other])
+          def menu(path):
+              s=git('show',base+':'+path)
+              s=s.replace('const TopicMoveDialog =','const RestructureDialog = lazy(async () => await import("./restructure-dialog"));\n\nconst TopicMoveDialog =')
+              s=s.replace('const [moveOpen,','const [change, setChange] = useState<"merge" | "split" | null>(null);\n  const [moveOpen,')
+              s=s.replace('move: () => {','merge: () => { setChange("merge"); },\nsplit: () => { setChange("split"); },\nmove: () => {')
+              s=s.replace('{can.canMove ? (','''{change && can.canMove && !hidden ? (
+                  <Suspense fallback={null}>
+                    <RestructureDialog topicId={topicId} action={change} close={() => {setChange(null);}} />
+                  </Suspense>
+                ) : null}
+                {can.canMove ? (''')
+              items=Path('plugins/forum/src/pages/topic-menu-items.tsx')
+              t=items.read_text().replace('  EyeIcon,','  ArrowsMergeIcon,\n  ArrowsSplitIcon,\n  EyeIcon,')
+              t=t.replace('move: () => void;', 'merge: () => void;\n    move: () => void;\n    split: () => void;').replace('is: { closed, pinned },','is: { closed, hidden, pinned },')
+              t=t.replace('''      {canMove ? (
+                  <DropdownMenuItem onClick={on.move}>''','''      {canMove && canClose && !closed && !hidden ? (
+                  <DropdownMenuItem onClick={on.merge}>
+                    <ArrowsMergeIcon aria-hidden="true" weight="duotone" />
+                    {t("merge")}
+                  </DropdownMenuItem>
+                ) : null}
+                {canMove && !hidden ? (
+                  <DropdownMenuItem onClick={on.split}>
+                    <ArrowsSplitIcon aria-hidden="true" weight="duotone" />
+                    {t("split")}
+                  </DropdownMenuItem>
+                ) : null}
+                {canMove ? (
+                  <DropdownMenuItem onClick={on.move}>''')
+              assert all(x in t for x in ['on.merge','on.split','hidden, pinned'])
+              items.write_text(t)
+              git('add',str(items))
+              return s
+          def resolve(path):
+              def conflict(m):
+                  a,b=m.groups()
+                  if path.endswith('.mdx'):return a+'\n'+b
+                  if path.endswith('forum-page.tsx'):
+                      assert 'ForumIntroduction' in b
+                      return b.replace('{canRead ? (','{canRead && summary ? (')
+                  if path.endswith('content/topic.ts'):
+                      return a.replace('"prefix"','"prefix", "topicAnswers"')
+                  if path.endswith('topic-composer.tsx'):
+                      return a.replace('tags, title','tags, title, topicAnswers')
+                  if path.endswith('event-definitions.ts'):return a+'});\n\n'+b
+                  if path.endswith(('content/forums.ts','public-write-service.ts','topic-edit-page.tsx','topic-form.tsx','forum.module.ts','config.api.ts','topic-comments.tsx')):
+                      return a+b
+                  raise ValueError([path,a,b])
+              if path.endswith('.json'):
+                  prev,now,other=[json.loads(git('show',':'+str(i)+':'+path)) for i in [1,2,3]]
+                  return json.dumps(locale(prev,now,other),ensure_ascii=False,indent=2)+'\n'
+              if path.endswith('topic-actions-menu.tsx'):return menu(path)
+              return re.sub(r'^<<<<<<< ours\n(.*?)^=======\n(.*?)^>>>>>>> theirs\n',conflict,Path(path).read_text(),flags=re.S|re.M)
+          allpaths=set()
+          for n,head in heads:
+              print('Integrating',n,head,flush=True)
+              spec=[old,head,'--','.',':(exclude)apps/api/migrations/**']
+              allpaths.update(git('diff','--name-only',*spec).splitlines())
+              p=sp.run(['git','apply','-3','--whitespace=nowarn'],input=sp.check_output(['git','diff','--binary',*spec]),capture_output=True)
+              if p.returncode:
+                  paths=git('diff','--name-only','--diff-filter=U').splitlines()
+                  assert paths,p.stderr
+                  for path in paths:
+                      print('Resolving',path,flush=True)
+                      data=resolve(path)
+                      assert '<<<<<<<' not in data and '>>>>>>>' not in data
+                      Path(path).write_text(data)
+                      git('add',path)
+          changed=set(git('diff','--name-only','--cached').splitlines())
+          print('Original files without migrations',len(allpaths),'integrated',len(changed))
+          assert allpaths <= changed,allpaths-changed
+          for path in sorted(changed):
+              if path.endswith('.mdx'):print('DOC',path)
+          git('diff','--cached','--check')
+          page,text={
+              'forums':('index','''## Set up a new forum
+          
+          Start with a short description for the directory. Add a formatted introduction for the forum page and put posting requirements in **Forum rules** so members can read them while composing a topic. For a test area, turn off **Count posts on profiles**. For a support forum, choose an inactivity period if moderators want unanswered discussions to close automatically.'''),
+              'topics':('topics','''## Use prefixes with templates
+          
+          For a support forum, offer **Question** and **Bug** as prefixes, then add a **Bug report** template with steps to reproduce and the affected version. Select the prefix to group related conversations in the feed. Choose the template separately to collect those details. Selecting a prefix does not answer required questions.'''),
+              'moderation':('moderation','''## Handle a duplicate discussion
+          
+          Check the recent title changes before deciding whether the topics cover the same issue. Merge replies into the open discussion when the entire conversation belongs there. To move only one conversation, split the relevant top-level reply and its children. Insert a shared reply to explain the change, edit the draft and publish it. Access to reply templates is separate from permission to move topics.''')
+          }[group]
+          doc=Path('docs/guides/forum/'+page+'.mdx')
+          doc.write_text(doc.read_text().rstrip()+'\n\n'+text+'\n')
+          git('add',str(doc))
+          PY
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.5.0'
+      - name: Build and verify
+        run: |
+          bun install --frozen-lockfile
+          bun run build:scripts > /tmp/scripts.log 2>&1 || { tail -70 /tmp/scripts.log; exit 1; }
+          bun run build:plugins > /tmp/plugins.log 2>&1 || { tail -100 /tmp/plugins.log; exit 1; }
+          if [ "$GROUP" != forums ]; then
+            (cd apps/api && bunx drizzle-kit generate --name=forum_$GROUP)
+            git add apps/api/migrations
+            git diff --cached --name-only | grep /migration.sql
+          fi
+          git diff --cached --name-only -- '*.ts' '*.tsx' | xargs -r bunx oxfmt
+          git diff --cached --name-only -- '*.ts' '*.tsx' | xargs -r bunx oxlint --type-aware --fix
+          git diff --cached --name-only -z | xargs -0 git add
+          git diff --cached --check
+          (cd plugins/forum && bun run typecheck)
+          (cd plugins/forum && bun run test)
+      - name: Publish new feature branch only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          case "$GROUP" in
+            forums) title="feat(forum): configure introductions, rules, profile counts and inactivity" ;;
+            topics) title="feat(forum): combine topic prefixes with templates and custom fields" ;;
+            moderation) title="feat(forum): merge and split discussions, show title history and reuse replies" ;;
+            *) exit 1 ;;
+          esac
+          git commit -m "$title"
+          git diff --stat HEAD^
+          git rev-parse HEAD
+          gh auth setup-git
+          git push origin HEAD:refs/heads/consolidate/forum-$GROUP-286c4bb
