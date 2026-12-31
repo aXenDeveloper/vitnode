@@ -22,5 +22,6 @@ export const manifest = {
   },
   license: "MIT",
   version: "2.0.0-canary.21",
+  requirements: [{"id":"@vitnode/core","range":"2.0.0-canary.21"},{"id":"@vitnode/api","range":"2.0.0-canary.21"}],
   updates: pluginInfo.updates ?? null,
 } as const

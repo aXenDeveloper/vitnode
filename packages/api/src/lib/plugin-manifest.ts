@@ -22,6 +22,11 @@ export interface PluginInfo {
   updates?: PluginUpdateSource;
 }
 
+export interface PluginRequirement {
+  id: string;
+  range: null | string;
+}
+
 export interface PluginAuthor {
   email: null | string;
   name: string;
@@ -49,6 +54,8 @@ export interface PluginManifest<Id extends string = string> {
   /** The package name, e.g. `@vitnode/blog`. */
   id: Id;
   license: null | string;
+  /** Resolved at build time. Older manifests have no requirements. */
+  requirements?: readonly PluginRequirement[];
   title: string;
   /** Missing on manifests generated before update checks existed: same as `null`. */
   updates?: null | PluginUpdateSource;

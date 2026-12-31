@@ -37,6 +37,46 @@ The list comes from your app's `vitnode.config.ts`, read by the loader the app's
 | `(not configured)` | A workspace plugin your app doesn't use yet                   |
 | `not installed`    | The app's config names the plugin, but the package is missing |
 
+## Diagnose a failed plugin check
+
+Run `vitnode plugin validate` first. If the manifest ID or version is stale, rebuild the affected plugin and run the check again. For a route owned by the wrong plugin, follow the reported module path and import the builder bound to that plugin.
+
+Once validation passes, use `vitnode plugin compatibility --strict` to check the declared version ranges. An incompatible range requires reviewing the dependency versions. Rebuilding the same package cannot change that range.
+
+## Check version compatibility
+
+Build your plugins first. In a trusted app directory, check the installed versions or simulate a VitNode release. The command evaluates the same app configuration as `plugin list`. It reads local packages without installing anything or contacting update feeds.
+
+<Tabs items={["bun", "pnpm", "npm"]}>
+  <Tab value="bun">
+    ```bash
+    bun run vitnode plugin compatibility
+    bun run vitnode plugin compatibility --target 2.1.0 --strict --json
+    ```
+  </Tab>
+  <Tab value="pnpm">
+    ```bash
+    pnpm vitnode plugin compatibility
+    pnpm vitnode plugin compatibility --target 2.1.0 --strict --json
+    ```
+  </Tab>
+  <Tab value="npm">
+    ```bash
+    npm exec -- vitnode plugin compatibility
+    npm exec -- vitnode plugin compatibility --target 2.1.0 --strict --json
+    ```
+  </Tab>
+</Tabs>
+
+`--target` substitutes one exact release for both Core and API. Plugin versions stay fixed. For example, a plugin requiring `^2.0.0` satisfies target `2.1.0`. One pinned to `2.0.0` fails. These checks cover declared ranges, so run your application tests before deploying.
+
+With an app, the report includes its configured web plugins. Without an app, it checks discovered workspace plugins. In a split deployment, use the [AdminCP catalog](/docs/dev/plugins/catalog#installed-version-requirements) to inspect API registrations separately.
+
+- Exit `1` means a conflict or missing configured package or plugin dependency. Install or register missing dependencies, or choose another release.
+- Missing versions and unsupported dependency formats give an unknown result. `--strict` also exits `1` for unknown results and an empty inventory.
+- A completed check otherwise exits `0`. An invalid target exits `2`.
+- `--json` prints a completed report with `schemaVersion`, `command`, `ok`, `data.target` and `data.plugins`. Each plugin lists its version, status and dependency checks.
+
 ## Validate plugins
 
 ```bash
@@ -73,7 +113,7 @@ Validation reads the plugin's `dist` files, so build the plugin first (its `buil
 | AdminCP navigation | A nav item requires an admin permission the plugin does not register with `buildApiPlugin({ permissionStaff })`, or a moderator permission |
 | Database schema    | A schema module fails to load, or two modules declare the same table                                                       |
 
-A failure says what is wrong and where:
+The report names the affected file or navigation item.
 
 ```txt
   ✖ AdminCP navigation
@@ -83,5 +123,17 @@ A failure says what is wrong and where:
 
 ✖ 1 plugin failed validation: site-notes
 ```
+
+### Fix a stale manifest
+
+Both `vitnode plugin validate` and [`vitnode doctor`](/docs/dev/cli/doctor) compare each entry point’s plugin ID with the package name. They also check the ID and version in each generated manifest against `package.json`, even when `@vitnode/core` is unavailable. Older definitions without a manifest still work.
+
+If the report lists a different version in `dist/src/config.js` or `dist/src/config.api.js`, check that both factories import `manifest` from the plugin’s own `src/manifest.gen.ts`. Run `pnpm vitnode build` inside the plugin and repeat `pnpm vitnode plugin validate`. The build regenerates the manifest. Matching versions alone cannot detect other edits made since the last build.
+
+### Fix a module or route bound to another plugin
+
+When you copy a route between plugins, check where its builders come from. A message such as `GET /site-notes/notes/{id} belongs to "newsroom"` means the route still carries the other plugin’s ID. Import `buildModule` and `buildRoute` from your own `src/api/builders.ts`, where `bindApiPlugin(manifest)` supplies the ID. Rebuild and check that **API definition** passes. Validation reads nested modules and route declarations without calling their handlers.
+
+## Exit codes
 
 `vitnode plugin validate` exits with code `1` when any plugin is invalid, so it can gate a [CI job](/docs/dev/cli/ci). An unknown plugin name exits with code `2` and lists the known plugins.
