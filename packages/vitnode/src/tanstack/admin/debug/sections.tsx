@@ -23,14 +23,13 @@ import {
 
 import type { DebugSystemTab } from "./tabs";
 
+import { Inspection } from "./inspection";
 import {
   useClearAdminCache,
   useDebugSiteStatus,
   useDebugSources,
   useRecheckDebugSources,
 } from "./query";
-
-import {Inspection} from "./inspection";
 
 const Unavailable = () => {
   const t = useTranslations("admin.debug");
@@ -123,12 +122,12 @@ export const DebugVitnodeTab = () => {
 
   return area && sources.installed ? (
     <>
-    <VitnodeSection
-      area={area}
-      installed={sources.installed}
-      updates={sources.updates}
-    />
-    <Inspection />
+      <VitnodeSection
+        area={area}
+        installed={sources.installed}
+        updates={sources.updates}
+      />
+      <Inspection />
     </>
   ) : (
     <Unavailable />

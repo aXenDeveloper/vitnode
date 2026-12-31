@@ -69,7 +69,8 @@ const previews = new Map(
 
 export const DemoHome = () => {
   const name = useLocation({
-    select: location => new URLSearchParams(location.searchStr).get('example'),
+    select: (location) =>
+      new URLSearchParams(location.searchStr).get('example'),
   })
   const locale = useLocale()
   const Preview = name && previews.get(`../examples/${name}.tsx`)
