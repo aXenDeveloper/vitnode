@@ -19,6 +19,7 @@ export const QuoteAttribution = Extension.create({
       types: ["blockquote"],
       attributes: {
         author: textAttribute("data-quote-author", "author", 120),
+        avatar: textAttribute("data-quote-avatar", "avatar", 1024),
         source: textAttribute("data-quote-source", "source", 1024),
         quotedAt: textAttribute("data-quote-date", "quotedAt", 40),
       },

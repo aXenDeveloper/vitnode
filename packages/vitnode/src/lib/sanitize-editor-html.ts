@@ -61,7 +61,12 @@ const EDITOR_HTML_OPTIONS: sanitizeHtml.IOptions = {
     ],
     a: ["data-file-id", "data-size", "href", "rel", "target", "type"],
     audio: ["controls", "preload", "src"],
-    blockquote: ["data-quote-author", "data-quote-source", "data-quote-date"],
+    blockquote: [
+      "data-quote-author",
+      "data-quote-avatar",
+      "data-quote-source",
+      "data-quote-date",
+    ],
     col: ["span", "width"],
     div: ["data-youtube-video"],
     iframe: [

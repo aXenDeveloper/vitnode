@@ -540,6 +540,11 @@ export const richTextNodeElement = (
         return { children: [RICH_TEXT_SLOT], tag: "blockquote" };
       }
       const author = by.trim().slice(0, 120);
+      const avatar = sanitizeRichTextSrc(node.attrs?.avatar);
+      const photo =
+        avatar && avatar.length <= 1024 && /^(?:https:\/\/|\/(?![\\/]))/.test(avatar)
+          ? avatar
+          : null;
       const source = node.attrs?.source;
       const href =
         typeof source === "string" &&
@@ -559,10 +564,27 @@ export const richTextNodeElement = (
       return {
         attrs: {
           "data-quote-author": author,
+          ...(photo ? { "data-quote-avatar": photo } : {}),
           ...(href ? { "data-quote-source": href } : {}),
           ...(stamp ? { "data-quote-date": date as string } : {}),
         },
         children: [
+          ...(photo
+            ? [
+                {
+                  attrs: {
+                    alt: "",
+                    class: "tiptap-quote-avatar",
+                    height: 24,
+                    loading: "lazy",
+                    referrerpolicy: "no-referrer",
+                    src: photo,
+                    width: 24,
+                  },
+                  tag: "img",
+                },
+              ]
+            : []),
           href
             ? { tag: "a", attrs: { href }, children: [label] }
             : { tag: "cite", children: [label] },

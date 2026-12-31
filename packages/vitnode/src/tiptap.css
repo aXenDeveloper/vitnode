@@ -53,6 +53,10 @@
     @apply block text-sm font-medium not-italic;
   }
 
+  img.tiptap-quote-avatar {
+    @apply me-2 inline-block size-6 rounded-full object-cover;
+  }
+
   blockquote {
     @apply border-primary/50 text-muted-foreground my-4 border-s-4 ps-4 italic;
 

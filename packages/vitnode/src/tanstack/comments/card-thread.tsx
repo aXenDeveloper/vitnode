@@ -409,6 +409,7 @@ const quoteDocument = (entry: Entry): RichTextDocument => {
       {
         attrs: {
           author: entry.authorName.slice(0, 120),
+          avatar: entry.author?.avatarUrl ?? null,
           quotedAt: commentDate(entry.record),
           source: sourceOfQuote(entry),
         },
