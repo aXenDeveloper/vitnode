@@ -6,6 +6,7 @@ import type { GenerateContext } from "./generators";
 import { UserError } from "../errors";
 import { parseContentFields, planContentResource } from "./content-resource";
 import { assertSegment, camelCase } from "./names";
+import { parseWorkflow, planWorkflow } from "./workflow";
 
 const switches = [
   "approval",
@@ -120,10 +121,19 @@ function parseEntity(name: string, input: unknown) {
     "create",
     "edit",
     "mine",
+    "crud",
+    "feed",
   ]);
-  const writes = pages
-    ?.split(",")
-    .some(p => p === "create" || p === "edit" || p === "mine");
+  if (pages?.includes(",") && /crud|feed/.test(pages)) {
+    throw new UserError("Use crud or feed alone under pages.");
+  }
+  if (
+    pages === "feed" &&
+    (flags.comments === false || flags.reactions === false)
+  ) {
+    throw new UserError("A feed requires comments and reactions.");
+  }
+  const writes = pages?.split(",").some(p => !["list", "details"].includes(p));
   if (
     (flags.publicWrite === false && (writes || flags.approval)) ||
     (flags.ownership === false &&
@@ -193,7 +203,12 @@ export function parseAppSpec(source: string) {
     });
   }
 
-  const root = mapping(value, "app", ["name", "entities", "version"]);
+  const root = mapping(value, "app", [
+    "name",
+    "entities",
+    "workflows",
+    "version",
+  ]);
   if (root.version !== undefined && root.version !== 1) {
     throw new UserError("Only app spec version 1 is supported.");
   }
@@ -203,8 +218,16 @@ export function parseAppSpec(source: string) {
     );
   }
   const name = assertSegment(root.name, "plugin name");
-  const entries = Object.entries(mapping(root.entities, "entities"));
-  if (!entries.length) throw new UserError("Declare at least one entity.");
+  const entries =
+    root.entities === undefined
+      ? []
+      : Object.entries(mapping(root.entities, "entities"));
+  const operations =
+    root.workflows === undefined
+      ? []
+      : Object.entries(mapping(root.workflows, "workflows"));
+  if (!entries.length && !operations.length)
+    throw new UserError("Declare at least one entity or workflow.");
 
   const seen = new Set<string>();
   const entities = entries.map(([key, entity]) => {
@@ -217,7 +240,14 @@ export function parseAppSpec(source: string) {
     return parseEntity(key, entity);
   });
 
-  return { entities, name };
+  const workflows = operations.map(([key, value]) => {
+    const identifier = camelCase(key);
+    if (seen.has(identifier))
+      throw new UserError(`Duplicate generated identifier for ${key}.`);
+    seen.add(identifier);
+    return parseWorkflow(name, key, value);
+  });
+  return { entities, name, workflows };
 }
 
 export function planAppSpec(
@@ -230,7 +260,7 @@ export function planAppSpec(
     );
   }
 
-  return spec.entities.map(({ name, options }) => {
+  const resources = spec.entities.map(({ name, options }) => {
     const settings: ContentResourceOptions = options;
     const result = planContentResource(ctx, name, settings);
     // Never silently reduce a public app to AdminCP when the CLI only
@@ -249,4 +279,7 @@ export function planAppSpec(
 
     return result;
   });
+
+  for (const workflow of spec.workflows) planWorkflow(ctx, workflow);
+  return resources;
 }

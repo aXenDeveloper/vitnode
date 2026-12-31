@@ -81,6 +81,41 @@ With a generator that lists `mine` in `vitnode g resource --help`, include `mine
 
 Use `images: file[]` for an optional staff-managed file list. Member forms cannot write files. A CLI that only supports administrative resources rejects unsupported options before writing.
 
+## Add member workflows
+
+In a fresh registered plugin named `clinic`, use this `app.yaml` to generate operations, authenticated pages and their tables together. Choose a single line under `workflows` or combine the three. You can also add `entities` for staff-managed content in the same file. Each name must be unique.
+
+```yaml
+name: clinic
+workflows:
+  visits: bookings
+  library: courses
+  desk: support
+```
+
+The same `app.json` works with `vitnode generate --from app.json --summary`:
+
+```json
+{"name":"clinic","workflows":{"visits":"bookings","library":"courses","desk":"support"}}
+```
+
+| Page | Members | Moderators with the matching grant |
+| --- | --- | --- |
+| `/clinic/visits` | Book a future slot and cancel their own booking | Add slots |
+| `/clinic/library` | Enroll to read the lesson, then mark it complete | Add courses and read lessons |
+| `/clinic/desk` | Open a private ticket and reply until it closes | Review, reply to and close tickets |
+
+Use lower-case letters, digits and hyphens for names. Start with a letter. The combined plugin and workflow names can contain up to 22 characters. For example, `clinic` and `visits` give the table prefix `clinic__visits`. Reserve `admin` and `content` for VitNode modules. Each workflow needs a new module, a free page path and the standard plugin route and locale files.
+
+1. Preview with `vitnode generate --from app.yaml --dry-run` and review the diff. Remove `--dry-run` to write the files.
+2. Run `vitnode build` in the plugin. Run `vitnode db generate` in the host, review the tables and apply the migration with `vitnode db migrate`.
+3. In **Staff → Moderators**, grant each operator only the [moderator permission](/docs/dev/working-with-users/staff-permissions#moderator-permissions) they need. The visit planner uses `workflow-visits.can_manage`. The library and desk use `workflow-library.can_manage` and `workflow-desk.can_manage`.
+4. Sign in as a member and open the page. Try a second account to check that private tickets, protected lessons and cancellation remain restricted.
+
+Each generated module registers GET and POST at the same path under `/api`, for example `/api/clinic/visits`. GET returns the management flag and a page of up to 20 items. POST accepts the [member workflow actions](/docs/dev/plugins/api/member-workflows). Both derive permissions from the session. A workflow value is a built-in operation family. Custom handlers stay in plugin code.
+
+With the matching Content Engine generators installed, you can also set `pages: [crud]` or `pages: [feed]` on a content entity. Use either preset alone. Both require ownership and member writes. The feed also requires comments and reactions.
+
 ## Check the result
 
 Run `vitnode build` in the plugin. Run `vitnode db generate` in the app that owns the database, review the migration and apply it with `vitnode db migrate`. Generating the spec never changes your database.

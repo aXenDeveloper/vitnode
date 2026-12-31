@@ -201,6 +201,11 @@ beforeAll(async () => {
     "--fields",
     "title:text,body:richText,pinned?:boolean",
   );
+  write(
+    "workflows.yaml",
+    "name: notes\nworkflows: { visits: bookings, library: courses, desk: support }\n",
+  );
+  await generate("--from", "workflows.yaml");
   write("src/fetcher-calls.ts", FETCHER_CALLS);
   write("src/permission-refs.ts", PERMISSION_REFS);
 

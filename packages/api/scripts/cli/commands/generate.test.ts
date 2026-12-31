@@ -619,3 +619,50 @@ entities:
     expect(snapshot()).toEqual(before);
   });
 });
+
+describe("workflow generation", () => {
+  it("previews three services before writing and refuses repeats", async () => {
+    write(
+      "work.json",
+      JSON.stringify({
+        name: "notes",
+        workflows: { visits: "bookings", library: "courses", desk: "support" },
+      }),
+    );
+    const before = snapshot();
+    const dry = await generate("--from", "work.json", "--summary");
+    expect(dry.code, dry.errors).toBe(0);
+    expect(snapshot()).toEqual(before);
+    const result = await generate("--from", "work.json");
+    expect(result.code, result.errors).toBe(0);
+    const after = snapshot();
+    for (const name of ["visits", "library", "desk"]) {
+      for (const path of [
+        `src/database/${name}.ts`,
+        `src/pages/${name}-workflow.tsx`,
+        `src/api/modules/${name}/routes/list.route.ts`,
+        `src/api/modules/${name}/routes/apply.route.ts`,
+      ]) {
+        expect(dry.output).toContain(path);
+        expect(after[path]).toBeDefined();
+      }
+    }
+    expect((await generate("--from", "work.json")).code).toBe(2);
+    expect(snapshot()).toEqual(after);
+  });
+  it("keeps the plugin intact on a late page conflict", async () => {
+    write(
+      "work.yaml",
+      "name: notes\nworkflows: { visits: bookings, desk: support }\n",
+    );
+    write(
+      "src/pages/desk-workflow.tsx",
+      "export default function Page(){return null}",
+    );
+    const before = snapshot();
+    const result = await generate("--from", "work.yaml");
+    expect(result.code).toBe(2);
+    expect(result.errors).toContain("desk-workflow.tsx");
+    expect(snapshot()).toEqual(before);
+  });
+});
