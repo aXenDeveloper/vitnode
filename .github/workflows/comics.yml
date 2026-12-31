@@ -1,5 +1,7 @@
 name: Million-post app generation
 on:
+  pull_request:
+    types: [synchronize]
   workflow_dispatch:
 
 permissions:

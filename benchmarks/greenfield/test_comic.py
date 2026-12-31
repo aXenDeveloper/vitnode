@@ -18,6 +18,9 @@ class ComicProtocol(unittest.TestCase):
             self.assertEqual(req["options"], base["options"])
             self.assertEqual(req["model"], base["model"])
             self.assertFalse(req["think"])
+            self.assertIn("under 1800 code tokens", req["prompt"])
+            self.assertNotIn("tokens", req["prompt"].rsplit("\n", 1)[-1])
+            self.assertEqual(req["options"]["num_predict"],4608)
             files = dict.fromkeys(names(stack),"test")
             self.assertEqual(sources(stack,json.dumps(files)),files)
             for path in ["../host.js", "host.js", "benchmark-seed.sql"]:

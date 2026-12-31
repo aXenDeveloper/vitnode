@@ -24,7 +24,7 @@ def request(stack):
         "prompt": spec["common"] + "\n" + spec["stack"][stack],
         "format": {"type": "object", "required": keys, "additionalProperties": False,
                    "properties": {name: {"type": "string"} for name in keys}},
-        "options": {"seed": 41, "temperature": 0, "num_ctx": 12288, "num_predict": 3072},
+        "options": {"seed": 41, "temperature": 0, "num_ctx": 12288, "num_predict": 4608},
     }
 
 
