@@ -54,6 +54,7 @@ import { loadTopic, topicTarget } from "./topic-data";
 import { TopicFollowButton } from "./topic-follow-button";
 import { TOPIC_TITLE_ID, TopicHeader, TopicByline } from "./topic-header";
 import { TopicJsonLd } from "./topic-json-ld";
+import { TopicPassage } from "./topic-passage";
 import { TopicDetails, TopicRail } from "./topic-rail";
 import {
   TopicSolutionClosedNote,
@@ -272,6 +273,7 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
                   content={translation.values.body}
                 />
                 <AutoTranslateNote translation={translation} />
+                {loaderData.hidden ? null : <TopicPassage topicId={topic.id} />}
 
                 {loaderData.poll ? (
                   <React.Suspense

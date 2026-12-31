@@ -42,6 +42,7 @@
           "publishedAt": "Published",
           "updatedAt": "Updated",
           "createdAt": "Created",
+          "passage": "Protected text",
           "poll": "Poll"
         }
       },
@@ -260,6 +261,33 @@
       "redirect": "Go to {destination}"
     },
     "topics": {
+      "passage": {
+        "add": "Protect text",
+        "move": "Select plain text above to move it, or add a new passage below.",
+        "title": "Protected text",
+        "explain": "This passage appears below your message. Readers must meet one condition. Staff can review it before publication.",
+        "plain": "Select up to 4,000 plain characters without links, formatting or media.",
+        "condition": "Who can reveal this passage?",
+        "choose_roles": "Select one or more of your roles. Any one grants access.",
+        "minimum": "Minimum number of published topics and replies",
+        "date": "Release date and time in your time zone",
+        "kind": {
+          "member": "Signed-in members",
+          "roles": "Members with a selected role",
+          "reply": "Members who replied to this topic",
+          "reaction": "Members who reacted to this topic",
+          "posts": "Members with enough forum posts",
+          "date": "All topic readers after the release date"
+        },
+        "remove": "Discard protected text",
+        "hide": "Hide text",
+        "show": "Reveal text",
+        "locked": "You haven’t met this condition yet. Try again when you have.",
+        "failed": "Couldn’t load the passage.",
+        "retry": "Try again",
+        "invalid": "Check the protected text and its access condition.",
+        "duplicate": "Remove the protected passage from the public title or message before posting."
+      },
       "form": {
         "title": {
           "label": "Title",
