@@ -297,7 +297,10 @@ export const createSupport = (prefix: string) => {
           ),
         )
         .orderBy(asc(replies.id));
-      type Reply = { staff: boolean; body: string };
+      interface Reply {
+        staff: boolean;
+        body: string;
+      }
       const threads = new Map<number, Reply[]>();
       for (const { ticket, staff, body } of messages) {
         const thread = threads.get(ticket) ?? [];
