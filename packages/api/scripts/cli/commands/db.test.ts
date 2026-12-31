@@ -356,6 +356,38 @@ describe("vitnode db status", () => {
     expect(output).toContain("○ 0002_notifications");
   });
 
+  it("reports edited and missing migrations, never where the database is", async () => {
+    const edited = migration("0001_init");
+    const db = fakeDatabase({
+      journal: ["0001_init", "0000_gone"],
+      local: [{ ...edited, hash: "edited" }, migration("0002_notifications")],
+    });
+    const { context: ctx } = context();
+
+    expect(
+      await runDbStatusCommand(ctx, {}, { services: () => db.services }),
+    ).toBe(0);
+    const { data, warnings } = ctx.result.snapshot();
+
+    expect(data).toEqual({
+      connected: true,
+      migrations: {
+        applied: 1,
+        missingLocally: ["0000_gone"],
+        modified: ["0001_init"],
+        onDisk: 2,
+        path: "migrations",
+        pending: ["0002_notifications"],
+      },
+      provider: "PostgreSQL",
+    });
+    expect(warnings.map(({ code }) => code)).toEqual([
+      "db.migration_modified",
+      "db.migration_missing",
+    ]);
+    expect(JSON.stringify(ctx.result.snapshot())).not.toContain("localhost");
+  });
+
   it("fails when the database cannot be reached - it never assumes", async () => {
     const db = fakeDatabase({
       local: [migration("0001_init")],
@@ -370,6 +402,10 @@ describe("vitnode db status", () => {
       message: "Could not connect to the database.",
     });
     expect(runtime.output()).toMatch(/Status\s+○ unreachable/);
+    expect(ctx.result.snapshot().data).toMatchObject({
+      connected: false,
+      migrations: { onDisk: 1 },
+    });
   });
 
   it("refuses to run in a project without a database", async () => {

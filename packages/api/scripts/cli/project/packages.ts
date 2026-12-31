@@ -12,6 +12,7 @@ export interface PackageJson {
   devDependencies?: Record<string, string>;
   exports?: unknown;
   name?: string;
+  optionalDependencies?: Record<string, string>;
   packageManager?: string;
   peerDependencies?: Record<string, string>;
   private?: boolean;

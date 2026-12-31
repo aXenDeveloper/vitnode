@@ -3,6 +3,7 @@ import type { Command } from "commander";
 import color from "picocolors";
 
 import type { OfficialPluginId } from "./create/official-plugins.js";
+import type { SkillTarget } from "./skills/project.js";
 
 import {
   OFFICIAL_PLUGIN_IDS,
@@ -10,6 +11,7 @@ import {
 } from "./create/official-plugins.js";
 import { getAvailablePackageManagers } from "./helpers/get-available-package-managers.js";
 import { askConfirm, askMultiselect, askSelect } from "./helpers/prompts.js";
+import { SKILL_TARGETS } from "./skills/project.js";
 
 /** What the app runs on in production. */
 export type DeployTarget = "bun" | "cloudflare" | "node";
@@ -31,6 +33,8 @@ export interface CreateCliReturn {
   packageManager: string;
   /** First-party plugins installed and registered in the new app. */
   plugins: OfficialPluginId[];
+  /** Coding agents that get the project skills. Empty with `--no-skills`. */
+  skills: SkillTarget[];
 }
 
 export const createQuestionsCli = async (
@@ -41,6 +45,7 @@ export const createQuestionsCli = async (
   // `false`, neither → ask.
   const pluginsOption: false | OfficialPluginId[] | undefined =
     optionsFromProgram.plugins;
+  const skillsTarget: "both" | SkillTarget = optionsFromProgram.skillsTarget;
   const options: CreateCliReturn = {
     packageManager: optionsFromProgram.packageManager,
     oxlint: optionsFromProgram.oxlint,
@@ -51,6 +56,13 @@ export const createQuestionsCli = async (
     monorepo: optionsFromProgram.monorepo,
     deploy: optionsFromProgram.deploy,
     plugins: Array.isArray(pluginsOption) ? pluginsOption : [],
+    // Never a question: they are plain files, and a flag leaves them out.
+    skills:
+      optionsFromProgram.skills === false
+        ? []
+        : SKILL_TARGETS.filter(target =>
+            ["both", target].includes(skillsTarget),
+          ),
   };
 
   if (!optionsFromProgram.packageManager) {

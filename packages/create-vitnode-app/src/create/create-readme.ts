@@ -3,6 +3,7 @@ import { join } from "node:path";
 
 import type { CreateCliReturn } from "../questions.js";
 
+import { SKILL_FOLDERS } from "../skills/project.js";
 import { commandsFor } from "./package-manager-commands.js";
 
 /** Writes `README.md`, with commands of the chosen package manager. */
@@ -13,7 +14,11 @@ export const createReadme = async ({
   docker,
   mode,
   packageManager,
-}: Pick<CreateCliReturn, "deploy" | "docker" | "mode" | "packageManager"> & {
+  skills,
+}: Pick<
+  CreateCliReturn,
+  "deploy" | "docker" | "mode" | "packageManager" | "skills"
+> & {
   root: string;
   templatePath: string;
 }) => {
@@ -32,7 +37,20 @@ export const createReadme = async ({
       "[http://localhost:3000](http://localhost:3000) for the Web app and [http://localhost:8000](http://localhost:8000) for the API";
   }
 
-  readmeContent = readmeContent.replace("{{START_URLS}}", startUrlsText);
+  readmeContent = readmeContent
+    .replace("{{START_URLS}}", startUrlsText)
+    .replace(
+      "{{SKILLS}}",
+      skills.length === 0
+        ? ""
+        : `
+It can also follow the project skills in ${skills
+            .map(target => `\`${SKILL_FOLDERS[target]}/\``)
+            .join(
+              " and ",
+            )}: step-by-step guides for upgrades, debugging, migrations and more. See [Project skills](https://vitnode.com/docs/dev/project-skills).
+`,
+    );
   if (deploy === "cloudflare") {
     readmeContent += `
 ## Deploy to Cloudflare Workers

@@ -13,7 +13,7 @@ icon: MagicWand
 | `vitnode g route admin/...`                | The same, guarded by a staff permission                            | [Protect an admin endpoint](/docs/dev/plugins/api/admin-routes) |
 | `vitnode g service <module>`               | `<module>.service.ts`, a service factory with explicit dependencies | [Add a service](/docs/dev/plugins/api/services)                 |
 | `vitnode g resource <name> --kind api`     | A module, schemas, a service and five CRUD routes in `routes/`     | [Generate an API resource](/docs/dev/plugins/api/resources)     |
-| `vitnode g resource <name> --kind content` | An administrative Content Engine content type, wired in            | [Generate a content type](/docs/content-engine/generate)        |
+| `vitnode g resource <name> --kind content` | A Content Engine type with optional public routes and pages            | [Generate a content type](/docs/content-engine/generate)        |
 
 ## Where to run it
 
@@ -117,13 +117,26 @@ The module must be new or have no routes. No table, migration or storage is crea
 
 | Option                | Default                 | Description                                                                                      |
 | --------------------- | ----------------------- | ------------------------------------------------------------------------------------------------ |
-| `--fields <fields>`   | Asked; required when nothing can prompt | `name:type` pairs with `text`, `richText`, `boolean`, `int` or `number`. The first required `text` field is the title |
+| `--fields <fields>`   | Asked; required when nothing can prompt | `name:type` pairs with `text`, `textarea`, `slug`, `richText`, `boolean`, `file[]`, `int` or `number`. The first required `text` field is the title |
 | `--id-type <type>`    | `serial`                | `serial`, `uuid` or `bigint`                                                                     |
 | `--content-id <id>`   | Derived                 | The content type id, as `plugin.entity`                                                          |
 | `--table <name>`      | `<plugin>_<name>`       | The table name, in snake_case                                                                    |
 | `--singular <label>`  | The plural label        | Singular label, such as `Article`                                                                |
+| `--publication` | Off | Adds drafts, published records and the staff permission `can_publish` |
+| `--public-api` | Off | Serves published records at `content/<name>`. Adds publication and a slug |
+| `--ownership` | Off | Adds an author field. Alone, it leaves member writes disabled |
+| `--public-write` | Off | Members can create and edit their own records. The server sets the author. Adds the public API and revisions |
+| `--approval` | Off | Adds member writes and a sections collection. New submissions and edits go to moderators by default |
+| `--search <fields>` | None | Comma-separated public text fields for list and site search. Requires public reads |
+| `--sort <fields>` | `publishedAt` | Comma-separated sortable public fields. Requires public reads |
+| `--reactions` | Off | Adds the public API and enables reactions |
+| `--comments` | Off | Adds the public API and a separate threaded content type at `content/<name>-comments` |
+| `--pages <pages>` | None | Comma-separated `list,details,create,edit,mine`. Adds public reads and the member write operation each form needs. For the private [owner page](/docs/content-engine/generate#let-members-manage-their-submissions), include `mine` and enable creation |
+| `--tests` | Off | Writes Vitest tests for the generated resource |
 
-The name is one segment, such as `articles`; `--admin` and `--permission-module` don't apply. The content type is AdminCP-only (no public API, member writes or publication), and no migration is written. See [Generate a content type](/docs/content-engine/generate).
+Use one segment such as `articles`. The switches `--admin` and `--permission-module` apply to API resources. Without feature flags the result is AdminCP-only. The generator never writes a migration.
+
+Review the diff before enabling public reads. The public API returns the declared fields except staff-managed file galleries, plus a slug, dates and an ID. With ownership it includes an author summary. Member submissions publish immediately unless review is required. See [Generate a content type](/docs/content-engine/generate) for a complete example and migration checks.
 
 ## Route names and paths
 

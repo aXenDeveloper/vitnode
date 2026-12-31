@@ -129,4 +129,61 @@ describe("the built CLI", () => {
       rmSync(project, { force: true, recursive: true });
     }
   }, 60_000);
+
+  it("prints exactly one JSON object with --json, whatever a plugin prints and whenever", async () => {
+    const outDir = await buildCli();
+    const project = mkdtempSync(join(tmpdir(), "vitnode-json-binary-"));
+    const put = (path: string, content: string) => {
+      mkdirSync(dirname(join(project, path)), { recursive: true });
+      writeFileSync(join(project, path), content);
+    };
+    put(
+      "package.json",
+      JSON.stringify({
+        dependencies: { "@vitnode/core": "*" },
+        exports: { "./*": "./dist/src/*.js" },
+        name: "@acme/notes",
+        type: "module",
+      }),
+    );
+    put("src/config.tsx", "");
+    put(
+      "dist/src/config.js",
+      `console.log("noise");
+console.error("token=abc");
+process.on("exit", () => console.log("late noise"));
+export const notes = () => ({ pluginId: "@acme/notes" });
+`,
+    );
+    const run = (...args: string[]) => {
+      const { status, stderr, stdout } = spawnSync(
+        process.execPath,
+        [join(outDir, "scripts.js"), ...args],
+        { cwd: project, encoding: "utf8", input: "" },
+      );
+
+      return {
+        envelope: JSON.parse(stdout) as Record<string, unknown>,
+        status,
+        stderr,
+      };
+    };
+
+    try {
+      expect(run("doctor", "--json")).toMatchObject({
+        envelope: { command: "doctor", ok: true },
+        status: 0,
+        stderr: "",
+      });
+      const verbose = run("doctor", "--json", "--verbose");
+      expect(verbose.stderr).toContain("noise");
+      expect(verbose.stderr).toContain("token=[redacted]");
+      expect(run("start", "--json")).toMatchObject({
+        envelope: { errors: [{ code: "usage.json_unsupported" }], ok: false },
+        status: 2,
+      });
+    } finally {
+      rmSync(project, { force: true, recursive: true });
+    }
+  }, 60_000);
 });

@@ -56,6 +56,8 @@ It asks for a project name (default `my-vitnode`), then these questions. The rec
 
 With Turborepo, the app lives in `apps/web` (plus `apps/api` for a Monorepo App) and your plugins will go in `plugins/`. Without it, the app sits at the project root and you cannot create plugins later.
 
+The project also gets [skills](/docs/dev/project-skills): guides that tell a coding agent how to upgrade, debug, migrate and test this app. Pass `--no-skills` to leave them out, or `--skills-target agents` or `--skills-target claude` to write them for one kind of agent.
+
 </Step>
 
 <Step>

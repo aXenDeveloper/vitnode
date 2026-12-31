@@ -42,6 +42,12 @@ installed from npm, registered in the app's `vitnode.config.ts` and
 Choose Turborepo during setup if you will build plugins. It gives your project a
 workspace root and a `plugins/*` home.
 
+The app also gets project skills: Markdown guides in `.agents/skills` and
+`.claude/skills` that tell a coding agent how to upgrade, debug, migrate and
+test this app. `--skills-target agents` or `--skills-target claude` writes one of
+the two folders, and `--no-skills` writes neither.
+See [Project skills](https://vitnode.com/docs/dev/project-skills).
+
 ## Create a plugin
 
 Run this from an existing VitNode workspace, then enter the plugin package name

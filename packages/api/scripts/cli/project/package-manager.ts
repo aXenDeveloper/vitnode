@@ -14,7 +14,7 @@ const PACKAGE_MANAGERS: readonly PackageManager[] = [
   "yarn",
 ];
 
-const LOCKFILES: readonly (readonly [string, PackageManager])[] = [
+export const LOCKFILES: readonly (readonly [string, PackageManager])[] = [
   ["bun.lock", "bun"],
   ["bun.lockb", "bun"],
   ["pnpm-lock.yaml", "pnpm"],
@@ -22,7 +22,7 @@ const LOCKFILES: readonly (readonly [string, PackageManager])[] = [
   ["package-lock.json", "npm"],
 ];
 
-const packageManagerNamed = (name: string): PackageManager | undefined =>
+export const packageManagerNamed = (name: string): PackageManager | undefined =>
   PACKAGE_MANAGERS.find(manager => manager === name);
 
 export const declaredPackageManager = (

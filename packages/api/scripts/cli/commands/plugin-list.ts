@@ -4,17 +4,32 @@ import type { CommandContext, OutputOptions } from "../context";
 import type { LoadConfiguredPluginIds } from "../plugins/discover";
 
 import { EXIT_CODE } from "../errors";
+import { projectPath } from "../plugins/check-report";
 import { discoverPlugins } from "../plugins/discover";
 import { plural, toDisplayPath } from "../ui/format";
 
 export const runPluginListCommand = async (
-  { cwd, ui }: CommandContext,
+  { cwd, result, ui }: CommandContext,
   _options: OutputOptions,
   { loadIds }: { loadIds?: LoadConfiguredPluginIds } = {},
 ): Promise<number> => {
   ui.header("Plugins");
 
   const { appRoot, plugins } = await discoverPlugins(cwd, { loadIds });
+  result.set({
+    app: projectPath(cwd, appRoot),
+    plugins: plugins.map(
+      ({ configured, description, id, root, source, version }) => ({
+        id,
+        version,
+        source,
+        configured,
+        installed: root !== null,
+        path: source === "workspace" ? projectPath(cwd, root) : null,
+        description,
+      }),
+    ),
+  });
 
   if (plugins.length === 0) {
     ui.note(

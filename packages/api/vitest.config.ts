@@ -42,6 +42,7 @@ const INTEGRATION = [
   "scripts/cli/commands/plugin.test.ts",
   "scripts/cli/commands/start.test.ts",
   "scripts/cli/dev/package-watch.test.ts",
+  "scripts/cli/skills/scaffold.test.ts",
   "scripts/watch-plugin-manifest.test.ts",
 ];
 

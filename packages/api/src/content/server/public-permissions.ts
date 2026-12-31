@@ -125,7 +125,6 @@ export const resolveContentViewerPermissions = async (
 ): Promise<(ContentViewerPermissions & { id: ContentId })[]> => {
   if (ids.length === 0) return [];
 
-  const { definition } = model;
   const db = c.get("db");
   const columns = model.columns;
   const table: PgTable = model.table;
@@ -133,6 +132,21 @@ export const resolveContentViewerPermissions = async (
     .select()
     .from(table)
     .where(inArray(columns.id, ids))) as Record<string, unknown>[];
+  return await permissionsForRows(c, model, { ids, pluginId, rows });
+};
+
+/** Reuse the authorized row snapshot when the caller already selected it. */
+export const permissionsForRows = async (
+  c: Context,
+  model: ContentModel<AnyContentTypeDefinition>,
+  {
+    ids,
+    pluginId,
+    rows,
+  }: { ids: ContentId[]; pluginId: string; rows: Record<string, unknown>[] },
+): Promise<(ContentViewerPermissions & { id: ContentId })[]> => {
+  const { definition } = model;
+  const db = c.get("db");
   const user = c.get("user");
   const accessModel = model as unknown as Parameters<
     typeof contentRecordAccessFlags

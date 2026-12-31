@@ -12,6 +12,8 @@ Read the docs before guessing an API. They are published as plain text for agent
 - `https://vitnode.com/llms-full.txt`: all the docs in one file (large).
 - `https://vitnode.com/docs/<path>.md`: one page as Markdown, for example `https://vitnode.com/docs/dev/cli/database.md`.
 
+{{SKILLS}}
+
 ## Project layout
 
 {{LAYOUT}}
@@ -21,6 +23,13 @@ Read the docs before guessing an API. They are published as plain text for agent
 {{SCRIPTS}}
 
 The `vitnode` CLI ships in `@vitnode/api`, so run it inside an app or plugin folder (the workspace root of a monorepo does not have it). `{{VITNODE}} --help` lists every command, `{{VITNODE}} <command> --help` its options.
+
+## Before implementing a plugin feature
+
+1. Check the installed CLI and registered plugins first. Run `{{VITNODE}} context --feature "classified ads" --compact --json` with a short English description of the requested feature. On older versions check `{{VITNODE}} --help` and `{{VITNODE}} plugin list`. Verify candidates in the app config. A name match alone is insufficient.
+2. Check `{{VITNODE}} g resource --help` and `{{VITNODE}} generate --help`. For records with staff forms, try `--kind content` first. Use the installed generator's ownership, approval, search, comments, pages and tests options when they match the requested visibility. For multiple resources, check for `generate --from app.yaml`.
+3. Preview in the target plugin with `--summary` if supported, otherwise `--dry-run`. Review the diff before applying. Keep the model context small by reading only relevant files and errors. Keep private records behind authenticated routes. Never enable public access just to fit a template.
+4. Generate the parts that fit, then implement the missing behavior. If no generator fits, state the gap briefly and continue with a typed module. Test visibility as the owner, another member and authorized staff. Check state transitions and denial cases on the server.
 
 ## Database and migrations
 

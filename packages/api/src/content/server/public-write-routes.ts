@@ -1,5 +1,6 @@
 import type { Context, MiddlewareHandler } from "hono";
 
+import { z } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
 import { ZodError } from "zod";
 
@@ -30,6 +31,7 @@ import {
 } from "../tags/server/associations";
 import { ContentFilteredError } from "./filters";
 import { rethrowAsHttpError } from "./http-errors";
+import { listOwnContent } from "./public-owner";
 import { resolveContentPublicWriteActor } from "./public-write-authorization";
 import { createContentPublicWriteService } from "./public-write-service";
 import { contentIdentifier, readJson } from "./route-helpers";
@@ -319,6 +321,50 @@ export const buildContentPublicWriteRoutes = <
     },
   });
 
+  const mine = buildRoute({
+    pluginId,
+    route: {
+      method: "get",
+      path: "/owner/items",
+      description: `List your own ${name} submissions with their review status`,
+      middleware: [guard(definition)],
+      request: {
+        query: z.strictObject({
+          page: z.string().regex(/^[1-9][0-9]{0,5}$/),
+        }),
+      },
+      responses: {
+        200: json(
+          z.object({
+            hasMore: z.boolean(),
+            items: z.array(
+              z.object({
+                canDelete: z.boolean(),
+                canEdit: z.boolean(),
+                id: z.string(),
+                pending: z.boolean(),
+                published: z.boolean(),
+                title: z.string().nullable(),
+              }),
+            ),
+          }),
+          "Owner summaries, newest first",
+        ),
+        401: rejection("Not signed in"),
+      },
+    },
+    handler: async c => {
+      const result = await listOwnContent(
+        c,
+        model as unknown as ContentModel<AnyContentTypeDefinition>,
+        pluginId,
+        Number(c.req.valid("query").page),
+      );
+
+      return c.json(result, 200, { "Cache-Control": "private, no-store" });
+    },
+  });
+
   const editable = buildRoute({
     pluginId,
     route: {
@@ -401,7 +447,7 @@ export const buildContentPublicWriteRoutes = <
     },
   });
 
-  return { create, editable, update };
+  return { create, editable, mine, update };
 };
 
 type PublicWriteRoutes<
@@ -415,7 +461,7 @@ export type ContentPublicWriteRoutesOf<
   P extends string,
 > =
   | (TDefinition extends { publicWrite: { create: { enabled: true } } }
-      ? PublicWriteRoutes<TDefinition, P>["create"]
+      ? PublicWriteRoutes<TDefinition, P>["create" | "mine"]
       : never)
   | (TDefinition extends { publicWrite: { update: { enabled: true } } }
       ? | PublicWriteRoutes<TDefinition, P>["editable"]
@@ -423,7 +469,7 @@ export type ContentPublicWriteRoutesOf<
       : never);
 
 /**
- * The public-write routes `publicWrite` enables: `create` when
+ * The public-write routes `publicWrite` enables: `create` and `mine` when
  * `publicWrite.create` is enabled, `editable` and `update` when
  * `publicWrite.update` is. Empty without `publicWrite`. Mounted by the public routes.
  */
@@ -440,7 +486,7 @@ export const contentPublicWriteRoutes = <
   const routes = buildContentPublicWriteRoutes(model, { pluginId });
 
   return [
-    ...(publicWrite.create.enabled ? [routes.create] : []),
+    ...(publicWrite.create.enabled ? [routes.create, routes.mine] : []),
     ...(publicWrite.update.enabled ? [routes.editable, routes.update] : []),
   ] as ContentPublicWriteRoutesOf<TDefinition, P>[];
 };

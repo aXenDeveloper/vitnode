@@ -80,6 +80,18 @@ const init = async () => {
   program.option("--no-plugins", "Create the app without additional plugins.");
   program.option("--monorepo", "Create project with monorepo structure.");
   program.option("--docker", "Initialize with Docker support.");
+  program.option(
+    "--no-skills",
+    "Leave out the project skills for coding agents. AGENTS.md is still written.",
+  );
+  program.addOption(
+    new Option(
+      "--skills-target <target>",
+      "Where to write the skills: .agents/skills, .claude/skills or both.",
+    )
+      .choices(["agents", "claude", "both"])
+      .default("both"),
+  );
   program.option("--plugin", "Create a plugin.");
 
   program.parse(process.argv);

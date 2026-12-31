@@ -1,5 +1,6 @@
 import { Command, Option } from "commander";
 
+import type { SkillsSelectOptions } from "./commands/skills";
 import type { CommandContext, OutputOptions } from "./context";
 import type { Ui } from "./ui/ui";
 
@@ -25,6 +26,13 @@ const outputOptions = (command: Command): Command =>
   command
     .option("--plain", "plain, line-based output without colors or animation")
     .option("--verbose", "show underlying tool output and full stack traces");
+
+/** Output options of a command listed with `json: true` in `CLI_COMMANDS`. */
+const jsonOutputOptions = (command: Command): Command =>
+  outputOptions(command).option(
+    "--json",
+    "print one JSON object on stdout instead of text",
+  );
 
 export const createProgram = (hooks: ProgramHooks): Command => {
   const run =
@@ -69,6 +77,12 @@ export const createProgram = (hooks: ProgramHooks): Command => {
 
   program.helpInformation = () => renderRootHelp(hooks.ui);
 
+  jsonOutputOptions(program.command("context"))
+    .description(describeCommand("context"))
+    .action(
+      run(async () => (await import("./commands/context")).runContextCommand),
+    );
+
   outputOptions(program.command("dev"))
     .description(describeCommand("dev"))
     .option("-p, --port <port>", "port for the dev server")
@@ -98,6 +112,8 @@ export const createProgram = (hooks: ProgramHooks): Command => {
       run(async () => (await import("./commands/start")).runStartCommand),
     );
 
+  registerFeatureContext(program, run);
+
   const plugin = program
     .command("plugin")
     .description("List and validate plugins")
@@ -106,7 +122,7 @@ export const createProgram = (hooks: ProgramHooks): Command => {
       "\nCreate a plugin with: npx create-vitnode-app --plugin <name>",
     );
 
-  outputOptions(plugin.command("list"))
+  jsonOutputOptions(plugin.command("list"))
     .description(describeCommand("plugin list"))
     .action(
       run(
@@ -115,7 +131,7 @@ export const createProgram = (hooks: ProgramHooks): Command => {
       ),
     );
 
-  outputOptions(plugin.command("validate"))
+  jsonOutputOptions(plugin.command("validate"))
     .description(describeCommand("plugin validate"))
     .argument("[name]", "plugin id, package name or folder (default: all)")
     .action(
@@ -128,7 +144,7 @@ export const createProgram = (hooks: ProgramHooks): Command => {
 
   registerGenerateCommands(program, run);
 
-  outputOptions(program.command("doctor"))
+  jsonOutputOptions(program.command("doctor"))
     .description(describeCommand("doctor"))
     .argument(
       "[name]",
@@ -159,7 +175,7 @@ export const createProgram = (hooks: ProgramHooks): Command => {
     ["jobs", "Cron jobs and queue tasks", "runInspectJobsCommand"],
     ["events", "Event listeners and WebSockets", "runInspectEventsCommand"],
   ] as const) {
-    outputOptions(inspect.command(kind))
+    jsonOutputOptions(inspect.command(kind))
       .description(description)
       .argument(
         "[name]",
@@ -203,22 +219,67 @@ export const createProgram = (hooks: ProgramHooks): Command => {
     )
     .action(run(async () => (await import("./commands/db")).runDbPushCommand));
 
-  outputOptions(db.command("status"))
+  jsonOutputOptions(db.command("status"))
     .description(describeCommand("db status"))
     .action(
       run(async () => (await import("./commands/db")).runDbStatusCommand),
     );
 
+  registerSkillsCommands(program, run);
   registerI18nCommands(program, run);
   registerLegacyCommands(program, run);
 
-  return program;
+  // Pass the subcommand and its flags together so generate can stop at its child.
+  return program.enablePositionalOptions();
 };
 
 type Run = <O extends OutputOptions>(
   load: () => Promise<Handler<O>>,
   fromArguments?: (values: unknown[]) => Partial<O>,
 ) => (...actionArgs: unknown[]) => Promise<void>;
+
+const registerSkillsCommands = (program: Command, run: Run) => {
+  const handlers = async () => import("./commands/skills");
+  const skills = program
+    .command("skills")
+    .description(describeCommand("skills <command>"));
+  const named =
+    <O extends SkillsSelectOptions>() =>
+    ([names]: unknown[]) =>
+      ({ names }) as Partial<O>;
+  const select = (command: Command) =>
+    jsonOutputOptions(command)
+      .argument("[names...]", "skill names (default: all)")
+      .option("--target <target>", "agents, claude or both");
+  const writes = (command: Command) =>
+    select(command)
+      .option("--dry-run", "show the changes without writing them")
+      .option("-y, --yes", "write without asking")
+      .option(
+        "--keep-local <names...>",
+        "keep this project's version of these skills or files",
+      );
+
+  jsonOutputOptions(skills.command("list"))
+    .description("List the available and installed skills")
+    .action(run(async () => (await handlers()).runSkillsListCommand));
+
+  writes(skills.command("install"))
+    .description("Add skills that aren't there yet")
+    .action(
+      run(async () => (await handlers()).runSkillsInstallCommand, named()),
+    );
+
+  select(skills.command("check"))
+    .description("Check the installed skills, exit 1 when they need an update")
+    .action(run(async () => (await handlers()).runSkillsCheckCommand, named()));
+
+  writes(skills.command("update"))
+    .description("Update the installed skills and keep your own changes")
+    .action(
+      run(async () => (await handlers()).runSkillsUpdateCommand, named()),
+    );
+};
 
 /**
  * `vitnode i18n <command>`, plus each command under its older `i18n:<command>`
@@ -297,6 +358,36 @@ const registerI18nCommands = (program: Command, run: Run) => {
   );
 };
 
+/** Keep ordinary project context intact when the CLI provides it. */
+const registerFeatureContext = (program: Command, run: Run) => {
+  const project = program.commands.find(item => item.name() === "context");
+  const action = run(
+    async () => (await import("./commands/context-feature")).runFeatureCommand,
+    () => {
+      const gen = program.commands.find(cmd => cmd.name() === "generate");
+      const resource = gen?.commands.find(cmd => cmd.name() === "resource");
+
+      return { flags: resource?.options.map(option => option.long ?? "") };
+    },
+  );
+  const context =
+    project ??
+    outputOptions(program.command("context"))
+      .description("Find VitNode capabilities for a feature")
+      .option("--json", "print one JSON object on stdout")
+      .action(action);
+
+  context.option(
+    "--feature [description]",
+    "suggest APIs, UI and plugins to reuse",
+  );
+  context.option("--compact", "show a short feature plan for agents");
+  // Commander emits the option before dispatching this invocation's action.
+  project?.on("option:feature", () => {
+    project.action(action);
+  });
+};
+
 /**
  * The commands that existed before the CLI had a public surface.
  *
@@ -335,7 +426,30 @@ const registerGenerateCommands = (program: Command, run: Run) => {
         "--project <name|path>",
         "plugin to generate into: exact package name or folder (default: the plugin you are in)",
       )
-      .option("--dry-run", "show the planned diff without writing anything");
+      .option("--dry-run", "show the planned diff without writing anything")
+      .option("--summary", "preview changed paths only, without writing");
+
+  // Keep the parent flags local to the spec invocation. A dry run after
+  // "resource" must still reach the resource handler.
+  common(generate)
+    .enablePositionalOptions()
+    .option(
+      "--from <file>",
+      "generate plugin resources from a YAML or JSON app spec",
+    )
+    .hook("preSubcommand", parent => {
+      if (Object.keys(parent.opts()).length > 0) {
+        parent.error(
+          "Place options after the subcommand, or use generate --from without a subcommand.",
+        );
+      }
+    })
+    .action(
+      run(
+        async () =>
+          (await import("./commands/generate-app")).runGenerateAppCommand,
+      ),
+    );
 
   common(generate.command("module"))
     .description("Create an API module and register it")
@@ -380,7 +494,7 @@ const registerGenerateCommands = (program: Command, run: Run) => {
     );
 
   common(generate.command("resource"))
-    .description("Create a module with schemas, a service and CRUD routes")
+    .description("Create an API module or a Content Engine resource")
     .argument("<name>", "module path for the resource, e.g. notes")
     .option("--kind <kind>", "what to generate: api or content")
     .option(
@@ -401,6 +515,35 @@ const registerGenerateCommands = (program: Command, run: Run) => {
       "content: the table name (default: <plugin>_<name>)",
     )
     .option("--singular <label>", "content: singular label, e.g. Article")
+    .option("--publication", "content: add drafts and publication")
+    .option("--public-api", "content: expose published records for reading")
+    .option("--ownership", "content: add an author field")
+    .option(
+      "--public-write",
+      "content: allow members to create and edit their own records",
+    )
+    .option(
+      "--approval",
+      "content: queue member submissions and edits for review by section",
+    )
+    .option(
+      "--search <fields>",
+      "content: public search fields, comma-separated",
+    )
+    .option(
+      "--sort <fields>",
+      "content: orderable public fields, comma-separated",
+    )
+    .option(
+      "--reactions",
+      "content: allow members to react to published records",
+    )
+    .option("--comments", "content: add threaded member comments")
+    .option(
+      "--pages <pages>",
+      "content: pages from list,details,create,edit,mine",
+    )
+    .option("--tests", "content: generate Vitest tests for the resource")
     .option(
       "--permission-module <module>",
       "admin resources: permission module for can_view, can_create, can_edit and can_delete",

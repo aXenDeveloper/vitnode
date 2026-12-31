@@ -22,9 +22,14 @@ export const PUBLIC_COMMANDS = [
   { description: "List plugins", name: "plugin list" },
   { description: "Validate plugins", name: "plugin validate" },
   { description: "Check plugins for configuration problems", name: "doctor" },
+  { description: "Show what this project is made of", name: "context" },
   {
     description: "Show what plugins register: routes, jobs or events",
     name: "inspect <what>",
+  },
+  {
+    description: "List, install, check or update skills for coding agents",
+    name: "skills <command>",
   },
   { description: "Generate a migration", name: "db generate" },
   { description: "Run pending migrations", name: "db migrate" },
@@ -40,9 +45,11 @@ export const describeCommand = (name: PublicCommandName): string =>
 
 const EXAMPLES = [
   "vitnode dev",
+  'vitnode context --feature "classified ads"',
   "vitnode build --analyze",
   "vitnode g route notes/list --dry-run",
   "vitnode doctor",
+  "vitnode context --json",
   "vitnode db migrate --yes",
 ];
 

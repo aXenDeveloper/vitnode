@@ -297,6 +297,74 @@ describe("vitnode generate - registrations", () => {
     );
   });
 
+  it.each([
+    ["title:text", "--pages", "list,browse"],
+    ["title:text", "--pages", "list,list"],
+    ["title:text", "--search", "title"],
+    ["title:text", "--public-api", "--sort", "missing"],
+    ["title:text,rank:int", "--public-api", "--search", "rank"],
+    ["title:text,author:text", "--ownership"],
+    ["title:text,section:int", "--approval"],
+    ["title:text,slug:text", "--public-api"],
+    ["title:text,images:file[]", "--public-write"],
+    ["title:text", "--approval", "--pages", "create,"],
+  ])("rejects unsafe combinations for %s and %s", async (fields, ...flags) => {
+    const before = snapshot();
+    const result = await generate(
+      "resource",
+      "listings",
+      "--kind",
+      "content",
+      "--fields",
+      fields,
+      ...flags,
+    );
+
+    expect(result.code).toBe(2);
+    expect(snapshot()).toEqual(before);
+  });
+
+  it.each([
+    "export const contentTypes = loadTypes();",
+    'const contentTypes = []; export { contentTypes } from "./custom";',
+    "export const listingsContentType = {}; export const contentTypes = [];",
+  ])("leaves custom public content modules untouched: %s", async source => {
+    write("src/content.ts", source);
+    const before = snapshot();
+    const result = await generate(
+      "resource",
+      "listings",
+      "--kind",
+      "content",
+      "--fields",
+      "title:text",
+      "--public-api",
+      "--search",
+      "title",
+    );
+    expect(result.code).not.toBe(0);
+    expect(result.errors).toContain("src/content.ts");
+    expect(snapshot()).toEqual(before);
+  });
+
+  it("keeps the whole plan private when the comments model collides", async () => {
+    write("src/database/articles-comments.ts", "// existing model\n");
+    const before = snapshot();
+    const result = await generate(
+      "resource",
+      "articles",
+      "--kind",
+      "content",
+      "--fields",
+      "title:text",
+      "--comments",
+      "--approval",
+    );
+
+    expect(result.code).not.toBe(0);
+    expect(snapshot()).toEqual(before);
+  });
+
   it("mounts a Content Engine resource in the admin module", async () => {
     const { code } = await generate(
       "resource",
@@ -308,6 +376,7 @@ describe("vitnode generate - registrations", () => {
     );
 
     expect(code).toBe(0);
+    expect(existsSync(join(root, "src/content.ts"))).toBe(false);
     expect(read("src/api/modules/admin/admin.module.ts")).toContain(
       "articlesContent",
     );
@@ -341,6 +410,23 @@ describe("vitnode generate --dry-run", () => {
     ],
     [["resource", "tasks", "--kind", "api", "--fields", "title:string"]],
     [["resource", "articles", "--kind", "content", "--fields", "title:text"]],
+    [
+      [
+        "resource",
+        "listings",
+        "--kind",
+        "content",
+        "--fields",
+        "title:text,price:number,description:richText",
+        "--ownership",
+        "--approval",
+        "--comments",
+        "--reactions",
+        "--search",
+        "title",
+        "--tests",
+      ],
+    ],
   ])(
     "writes nothing and prints the diff the real run applies: %j",
     async argv => {
@@ -553,5 +639,69 @@ describe("vitnode generate - staff permission diagnostics", () => {
     ).toContain(
       "adminStaffPermission: staffPermissions.admin.notes.canCreate,",
     );
+  });
+});
+
+describe("vitnode generate --from", () => {
+  const spec = `name: notes
+entities:
+  articles:
+    fields: { title: text, body: richText }
+  places:
+    fields: { name: text }
+`;
+
+  it("previews the complete plan, applies it once and refuses collisions", async () => {
+    write("app.yaml", spec);
+    const before = snapshot();
+    const dry = await generate("--from", "app.yaml", "--dry-run");
+    expect(dry.code).toBe(0);
+    expect(snapshot()).toEqual(before);
+
+    const result = await generate("--from", "app.yaml");
+    expect(result.code, result.errors).toBe(0);
+    const after = snapshot();
+    for (const entity of ["articles", "places"]) {
+      for (const dir of ["content", "database"]) {
+        const path = `src/${dir}/${entity}.ts`;
+        expect(after[path]).toBeDefined();
+        expect(dry.output).toContain(path);
+      }
+    }
+
+    expect((await generate("--from", "app.yaml")).code).toBe(2);
+    expect(snapshot()).toEqual(after);
+  });
+
+  it("previews paths without source or writes in summary mode", async () => {
+    write("app.yaml", spec);
+    const before = snapshot();
+    const result = await generate("--from", "app.yaml", "--summary");
+    expect(result.code, result.errors).toBe(0);
+    expect(result.output).toContain("create src/content/articles.ts");
+    expect(result.output).not.toContain("defineContentType");
+    expect(result.output).toContain("Nothing was written");
+    expect(snapshot()).toEqual(before);
+
+    const single = await generate("module", "notes", "--summary");
+    expect(single.code, single.errors).toBe(0);
+    expect(single.output).toContain("create src/api/modules/notes/");
+    expect(snapshot()).toEqual(before);
+  });
+
+  it("does not commit the first entity when the last one collides", async () => {
+    write("app.yaml", spec);
+    write("src/database/places.ts", "export const keep = 1;\n");
+    const before = snapshot();
+    expect((await generate("--from", "app.yaml")).code).toBe(2);
+    expect(snapshot()).toEqual(before);
+  });
+
+  it("refuses a wrong plugin and ambiguous dry-run flags", async () => {
+    write("app.yaml", spec.replace("name: notes", "name: wrong"));
+    const before = snapshot();
+    expect((await generate("--from", "app.yaml")).code).toBe(2);
+    expect((await generate("--dry-run", "module", "oops")).code).toBe(2);
+    expect(snapshot()).toEqual(before);
   });
 });
