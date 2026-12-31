@@ -60,7 +60,7 @@ const slugOf = (
  * from a published row. A `SELECT` outside the lock could read someone else's
  * write instead.
  */
-const effectsPayload = ({
+export const effectsPayload = ({
   claimed,
   definition,
   outcome,

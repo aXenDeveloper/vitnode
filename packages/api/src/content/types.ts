@@ -34,6 +34,7 @@ import type { ContentPublicAttribution } from "./public-attribution";
 import type { ContentPublicPerson } from "./public-person";
 import type { RichTextDocument } from "./rich-text/document";
 import type { ContentSchemas } from "./schemas";
+import type { ContentWorkflow } from "./workflow";
 
 export type ContentSystemField = (typeof CONTENT_SYSTEM_FIELDS)[number];
 
@@ -1915,6 +1916,8 @@ export interface ContentEditorialConfig<
   revisions?: ContentEditorialRevisionsConfig;
   /** Schedule a publish or unpublish for later. Needs `publication`. Defaults to `false`. */
   scheduling?: TPublication extends true ? boolean : false;
+  /** Enable per-record rules on scheduled editorial types. */
+  automations?: TPublication extends true ? boolean : false;
 }
 
 export type ContentEditorialInput<
@@ -1951,6 +1954,7 @@ export interface ResolvedContentEditorialConfig<
   };
   revisions: { retention: number };
   scheduling: { enabled: TScheduling };
+  automations?: true;
 }
 
 type ContentEditorialColumns<TDefinition> = TDefinition extends {
@@ -2231,6 +2235,8 @@ export interface ContentTypeDefinition<
   /** Declared indexes plus the automatic ones, deduplicated and named. */
   indexes: ResolvedContentIndex[];
   liveEditing: { enabled: boolean };
+  /** Optional staff workflow shared across locales. */
+  workflow?: ContentWorkflow | undefined;
   /**
    * Per-language content, or the disabled default when `localization` is
    * omitted.

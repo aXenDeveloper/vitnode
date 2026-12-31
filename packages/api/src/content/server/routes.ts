@@ -80,6 +80,7 @@ import {
   contentAdminAuthorGuard,
   writeContentAsAdmin,
 } from "./author-standing";
+import { buildAutomationRoutes } from "./automation-routes";
 import { duplicationMethods } from "./duplicate";
 import { contentDuplicateEffects } from "./duplicate-effects";
 import { contentEditorialEffects } from "./editorial-effects";
@@ -135,6 +136,7 @@ import { syncContentRecordSearch, syncContentSearch } from "./search-sync";
 import { buildContentTranslationRoutes } from "./translation-routes";
 import { editorialVisibilityMethods, visibilityMethods } from "./visibility";
 import { contentVisibilityEffects } from "./visibility-effects";
+import { buildWorkflowRoutes } from "./workflow-routes";
 
 const zodLabels = z.record(z.string(), z.string().nullable());
 
@@ -2112,6 +2114,9 @@ export const buildContentRoutes = <
       ? [visibilityRoute("hide"), visibilityRoute("unhide")]
       : []),
     ...(editorial ? [revisionList, revisionDetail, restore()] : []),
+    ...(definition.workflow
+      ? buildWorkflowRoutes(model, pluginId, definition.workflow)
+      : []),
     ...(definition.liveEditing.enabled
       ? buildContentLiveRoutes(model, { pluginId })
       : []),
@@ -2120,6 +2125,9 @@ export const buildContentRoutes = <
     ...(hasFileFields ? [upload] : []),
     ...(previewEnabled ? [previewToken, livePreviewPeople] : []),
     ...(definition.delivery.enabled ? [deliveryDetail] : []),
+    ...(definition.editorial.automations
+      ? buildAutomationRoutes(model, pluginId)
+      : []),
     ...(definition.editorial.scheduling.enabled
       ? [scheduleList, scheduleCreate(), scheduleCancel()]
       : []),
