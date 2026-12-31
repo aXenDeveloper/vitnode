@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{"stage":1,"sha":"9f3d676946bdf60c4c93b16ab67f3d561c45ba52","example":"reading"},{"stage":2,"sha":"d819aa94371f3577902a5b3c7b9b268b03ad195c","example":"content-references"},{"stage":5,"sha":"e3df0c60540935e6ee30d621e5726114f7912b55","example":"workflow"}]
+        include: [{"stage":1,"sha":"9f3d676946bdf60c4c93b16ab67f3d561c45ba52","example":"reading"},{"stage":5,"sha":"e3df0c60540935e6ee30d621e5726114f7912b55","example":"workflow"},{"stage":6,"sha":"6e8f49cc3698b65f971a87499c090fdebd102d58","example":"extensions"}]
     name: Stage ${{ matrix.stage }}
     steps:
       - uses: actions/checkout@v7
@@ -35,6 +35,7 @@ jobs:
           import fs from "node:fs";
           import { chromium } from "playwright-core";
           const name=process.argv[2];
+          fs.appendFileSync('src/styles.css','\n@source "../../../packages/vitnode/src";\n@source "../../../plugins/blog/src";\n@source "../../../plugins/forum/src";\n');
           fs.writeFileSync("index.html",'<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><body><div id="root"></div><script type="module" src="/review.tsx"></script></body></html>');
           fs.writeFileSync("review.tsx",`import React from "react";
           import { createRoot } from "react-dom/client";
