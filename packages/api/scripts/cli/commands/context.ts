@@ -24,13 +24,25 @@ const REGISTRATION_LABELS: Record<Registration, string> = {
  */
 export const runContextCommand = async (
   { cwd, result, ui, version }: CommandContext,
-  _options: OutputOptions,
+  options: OutputOptions & { compact?: boolean },
 ): Promise<number> => {
-  ui.header("Project context");
-
   const { context, warnings } = inspectProject(cwd, version);
-  result.set(context);
   for (const warning of warnings) result.warn(warning);
+  if (options.compact) {
+    const data = {
+      mode: context.mode,
+      runtime: context.runtime,
+      paths: context.paths,
+      ambiguous: context.ambiguous,
+      plugins: context.plugins.map(({ id, registered }) => ({ id, registered })),
+    };
+    result.set(data);
+    if (!options.json) ui.line(JSON.stringify(data));
+
+    return Promise.resolve(EXIT_CODE.ok);
+  }
+  ui.header("Project context");
+  result.set(context);
 
   const unknown = (field: string, value: null | string) =>
     value ??

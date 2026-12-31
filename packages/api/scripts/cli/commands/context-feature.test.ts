@@ -146,6 +146,22 @@ describe("vitnode context --feature", () => {
     });
   });
 
+  it("keeps context --compact small without a feature prompt", async () => {
+    write("package.json", '{"name":"example","private":true}');
+    const get = async (args: string[]) => {
+      const runtime = createFakeRuntime({ cwd: root });
+      expect(await runCli(["context", "--json", ...args], runtime)).toBe(0);
+
+      return JSON.parse(runtime.output()).data;
+    };
+    const full = await get([]);
+    const compact = await get(["--compact"]);
+    expect(compact.paths).toEqual(full.paths);
+    expect(compact.ambiguous).toEqual(full.ambiguous);
+    expect(compact).not.toHaveProperty("capabilities");
+    expect(JSON.stringify(compact).length).toBeLessThan(JSON.stringify(full).length);
+  });
+
   it("prints helper names without interpolating the query", async () => {
     const runtime = createFakeRuntime({ cwd: root });
     const code = await runCli(

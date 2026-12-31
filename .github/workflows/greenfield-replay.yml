@@ -26,6 +26,7 @@ jobs:
       - name: Build runtime
         run: |
           cd benchmarks/greenfield
+          cp ../../packages/api/src/lib/query-resource.ts .
           cp ../../packages/api/src/lib/json-resource.ts .
           cp ../../packages/vitnode/src/hooks/use-json-resource.ts .
           docker build --tag blank .

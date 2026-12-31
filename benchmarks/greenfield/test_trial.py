@@ -14,9 +14,10 @@ class Contract(unittest.TestCase):
                 self.assertTrue(request["prompt"].startswith(brief + "\n" + COMMON + "\n"))
                 self.assertEqual(request["options"], baseline["options"])
                 self.assertEqual(request["model"], baseline["model"])
-                self.assertEqual(request["format"]["required"], paths(stack))
+                keys = [*paths(stack), "contract.js"]
+                self.assertCountEqual(request["format"]["required"], keys)
                 self.assertEqual(len(paths(stack)), 3)
-                self.assertEqual(set(request["format"]["properties"]), set(paths(stack)))
+                self.assertEqual(set(request["format"]["properties"]), set(keys))
                 self.assertFalse(request["format"]["additionalProperties"])
                 self.assertFalse(set(paths(stack)).intersection({**START, **NEXT}))
 

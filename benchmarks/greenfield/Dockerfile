@@ -13,6 +13,8 @@ RUN node --version && postgrest --version && npm install --no-audit --no-fund --
 COPY json-resource.ts /tmp/src.ts
 RUN mkdir -p node_modules/@vitnode/api/lib && node --disable-warning=ExperimentalWarning --input-type=module -e 'import fs from "node:fs";import {stripTypeScriptTypes} from "node:module";fs.writeFileSync("node_modules/@vitnode/api/lib/json-resource.js",stripTypeScriptTypes(fs.readFileSync("/tmp/src.ts","utf8")))' && \
   echo '{"name":"@vitnode/api","type":"module","exports":{"./lib/json-resource":"./lib/json-resource.js"}}' > node_modules/@vitnode/api/package.json
+COPY query-resource.ts /tmp/query.ts
+RUN node --disable-warning=ExperimentalWarning --input-type=module -e 'import fs from "node:fs";import {stripTypeScriptTypes} from "node:module";const root="node_modules/@vitnode/api/";fs.writeFileSync(root+"lib/query-resource.js",stripTypeScriptTypes(fs.readFileSync("/tmp/query.ts","utf8")).replace("./json-resource","./json-resource.js"));const pkg=JSON.parse(fs.readFileSync(root+"package.json"));pkg.exports["./lib/query-resource"]="./lib/query-resource.js";fs.writeFileSync(root+"package.json",JSON.stringify(pkg))'
 COPY use-json-resource.ts /tmp/hook.ts
 RUN mkdir -p node_modules/@vitnode/core/hooks && node --disable-warning=ExperimentalWarning --input-type=module -e 'import fs from "node:fs";import {stripTypeScriptTypes} from "node:module";fs.writeFileSync("node_modules/@vitnode/core/hooks/use-json-resource.js",stripTypeScriptTypes(fs.readFileSync("/tmp/hook.ts","utf8")))' && \
   echo '{"name":"@vitnode/core","type":"module","exports":{"./hooks/use-json-resource":"./hooks/use-json-resource.js"}}' > node_modules/@vitnode/core/package.json

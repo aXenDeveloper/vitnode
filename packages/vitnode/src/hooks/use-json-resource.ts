@@ -1,5 +1,6 @@
 "use client";
 
+import type { ResourceContract } from "@vitnode/api/lib/resource-contract";
 import type { ComponentProps } from "react";
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -18,7 +19,12 @@ async function readJson<Data>(url: string, signal: AbortSignal) {
 }
 
 /** Read private JSON and refresh it after a successful mutation. No shared cache. */
-export function useJsonResource<Data, Input>(url: string) {
+export function useJsonResource<Data, Input, Parsed = Input>(
+  url: string,
+  contract?: ResourceContract<Parsed, Data, Input>,
+) {
+  const inputSchema = contract?.input;
+  const outputSchema = contract?.output;
   const [snapshot, setSnapshot] = useState<Snapshot<Data>>();
   const active = useRef<AbortController | null>(null);
   const sequence = useRef(0);
@@ -27,7 +33,11 @@ export function useJsonResource<Data, Input>(url: string) {
     async (signal: AbortSignal) => {
       const current = ++sequence.current;
 
-      return readJson<Data>(url, signal).then(
+      const read = readJson<Data>(url, signal).then(async data =>
+        outputSchema ? outputSchema.parseAsync(data) : data,
+      );
+
+      return read.then(
         data => {
           if (signal.aborted || current !== sequence.current) return false;
           setSnapshot({ data, failed: false, url });
@@ -42,7 +52,7 @@ export function useJsonResource<Data, Input>(url: string) {
         },
       );
     },
-    [url],
+    [outputSchema, url],
   );
 
   useEffect(() => {
@@ -61,6 +71,8 @@ export function useJsonResource<Data, Input>(url: string) {
       const controller = active.current;
       if (!controller) return false;
       try {
+        // Send the original JSON. The server independently parses untrusted input.
+        if (inputSchema) await inputSchema.parseAsync(input);
         const response = await fetch(url, {
           body: JSON.stringify(input),
           headers: { "Content-Type": "application/json" },
@@ -84,7 +96,7 @@ export function useJsonResource<Data, Input>(url: string) {
 
       return load(controller.signal);
     },
-    [load, url],
+    [inputSchema, load, url],
   );
 
   type OnSubmit = NonNullable<ComponentProps<"form">["onSubmit"]>;

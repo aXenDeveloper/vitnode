@@ -13,27 +13,23 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  probe:
-    if: github.head_ref == 'feat/ai-plugin-toolkit'
+  changes:
     runs-on: ubuntu-latest
-    timeout-minutes: 18
     steps:
-      - name: Confirm model revision and CPU inference
-        run: |
-          df -h /
-          free -h
-          docker run -d -p 127.0.0.1:11434:11434 --name inference --memory 12g ollama/ollama:latest
-          docker inspect --format='{{.Image}}' inference
-          docker image inspect --format='{{index .RepoDigests 0}}' ollama/ollama:latest
-          sleep 5
-          docker exec inference ollama --version
-          docker exec inference ollama pull qwen3.5:9b 2>pull.log || { tail -c 500 pull.log; exit 1; }
-          curl -fsS localhost:11434/api/tags
-          curl -fsS localhost:11434/api/generate -d '{"model":"qwen3.5:9b","prompt":"Return a JSON object with the string key check and value ok","stream":false,"think":false,"format":{"type":"object","properties":{"check":{"type":"string"}},"required":["check"]},"options":{"num_ctx":12288,"num_predict":64}}'
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: |
+          bunx oxfmt packages/api/src/lib/{member-queries,query-resource*,resource-contract}.ts packages/vitnode/src/hooks/use-json-resource.{ts,test.tsx} packages/api/scripts/cli/{commands/context*.ts,program.ts}
+          git diff -- packages
+          bun run build:scripts
+          cd packages/api
+          bunx vitest run --project unit --project isolated --project integration scripts/cli/commands/context-feature.test.ts src/lib/query-resource.test.ts
   generate:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || (github.head_ref == 'feat/ai-plugin-toolkit' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 125
     strategy:
       fail-fast: false
       matrix:
@@ -46,6 +42,7 @@ jobs:
       - name: Build an empty execution environment
         run: |
           cd benchmarks/greenfield
+          cp ../../packages/api/src/lib/query-resource.ts .
           cp ../../packages/api/src/lib/json-resource.ts .
           cp ../../packages/vitnode/src/hooks/use-json-resource.ts .
           docker build --tag blank .
@@ -55,12 +52,17 @@ jobs:
           python3 benchmarks/greenfield/preflight.py ${{ matrix.stack }}
       - name: Download local model
         run: |
-          docker run -d -p 127.0.0.1:11434:11434 --name inference --memory 9g ollama/ollama:0.11.10
+          docker run -d -p 127.0.0.1:11434:11434 --name inference --memory 12g ollama/ollama@sha256:668c3d617fb5909328accbb74eb435e2fde5573a6b8227636c6d90fa0abf52b5
           for n in {1..30}; do
             if docker exec inference ollama list >/dev/null 2>&1; then break; fi
             sleep 2
           done
-          docker exec inference ollama pull qwen2.5-coder:7b 2>pull.log || { tail -c 500 pull.log; exit 1; }
+          for attempt in 1 2 3; do
+            if docker exec inference ollama pull qwen3.5:9b 2>pull.log; then exit 0; fi
+            sleep 10
+          done
+          tail -c 500 pull.log
+          exit 1
       - name: Generate project and exercise in isolation
         run: python3 benchmarks/greenfield/trial.py ${{ matrix.task }} ${{ matrix.stack }}
       - uses: actions/upload-artifact@v7

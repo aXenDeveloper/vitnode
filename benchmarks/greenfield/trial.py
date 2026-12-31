@@ -3,6 +3,7 @@ import hashlib
 import io
 import json
 import os
+import re
 from pathlib import Path
 import subprocess as sp
 import sys
@@ -10,8 +11,8 @@ import tarfile
 import time
 import urllib.request
 
-MODEL = "qwen2.5-coder:7b"
-REV = "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364"
+MODEL = "qwen3.5:9b"
+REV = "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90"
 OUT = Path("greenfield-results")
 STACKS = ["next", "tan", "vit"]
 BRIEFS = {
@@ -21,11 +22,38 @@ BRIEFS = {
     "tickets": "Support. Members Add title. Only creator and staff list each ticket and read all replies, and may Reply (input body). Only staff may Close. Show Closed and prohibit replies after closure.",
     "social": "Social feed. Members Add body, Like once per member and Comment (input body). Show post, comments and count in output data-testid=likes as '1 like' for one. Only staff may Hide. Never return hidden posts.",
 }
-COMMON = """Build this entire MVP from scratch. Write three complete files. No imports from other projects. PostgreSQL 16 empty, No existing tables. Use TEXT for user names from the HTTP-only session cookie, no foreign keys to external tables or inline ENUM. Return current role with the GET data. schema.sql creates tables with serial id starting at 1. Server must enforce roles. Test authentication is cookie session=alice|bob|staff (only staff is privileged, reject unknown). GET /api/bench returns JSON for the current member. POST /api/bench accepts JSON {op, id?, ...fields}, op is lowercase button verb, id integer. Return 2xx or 4xx on denial. Client React JSX default export a page. Render main when loaded, one article per visible record. Use named inputs as specified. Buttons exactly capitalized as in brief, inside article except Add. Hide unauthorized buttons. Refresh after mutations. Show role=alert on failure. No mocks. Include every import. Write concise readable implementations. Return JSON of raw files without markdown."""
+COMMON = """Build the whole MVP from scratch. Provide four complete source files, in JSON without markdown.
+schema.sql creates your PostgreSQL 16 tables (serial primary key starting at 1). Empty database. Member IDs are text. No external tables. Never consume a sequence on denied writes.
+contract.js exports named contract = {input,output} with Zod 4 schemas for the POST body and GET result. Import {z} from 'zod'. Use it on both client and server. All fields must survive parsing. POST /api/bench accepts JSON {op, id?, ...fields}, lowercase verb for op, integer id. Enforce roles and row access on server. 2xx success, 4xx denial. GET /api/bench JSON {rows:array,meta:{id:string,staff:boolean}}. Host provides verified identity for alice,bob,staff. Unknown sessions unauthorized. No other services or mocks.
+Default export React JSX page. Render <main> only once data loaded, one <article> per visible record. Use named inputs exactly as specified and button labels exactly capitalized as in brief. Place buttons inside article except Add. Hide unauthorized controls. Refresh after mutations. Show role=alert on error. Use concise readable code. Include every import. No TypeScript."""
 TECH = {
-    "next": "Next.js App Router. Write app/page.jsx ('use client', local shadcn-style Button), app/api/bench/route.js exporting GET/POST(request). Use NextRequest.cookies and @supabase/postgrest-js PostgrestClient('http://127.0.0.1:3001') against local PostgREST, including rpc defined in schema.sql if needed.",
-    "tan": "TanStack Start. Write page.jsx, and api.js exporting default Hono app with GET and POST '/' (mounted at /api/bench). Use getCookie from hono/cookie. Drizzle via drizzle(postgres(process.env.DATABASE_URL)) from drizzle-orm/postgres-js and postgres. db.execute with sql tagged template from drizzle-orm returns array.",
-    "vit": "VitNode on TanStack Start. Write page.jsx and api.js exporting default jsonResource({actor:c=>userOrNull,input:zodSchema,read:async user=>jsonValue,write:async(user,data)=>successBoolean}) named import from @vitnode/api/lib/json-resource. Hono getCookie from hono/cookie. Page uses {data,failed,write} = useJsonResource('/api/bench') from @vitnode/core/hooks/use-json-resource for auto GET and async write(json) with refresh. Use drizzle(postgres(process.env.DATABASE_URL)) from drizzle-orm/postgres-js and postgres. db.execute with sql tagged template from drizzle-orm returns array.",
+    "next": """Next.js App Router. app/page.jsx starts 'use client', local shadcn-style Button. Import {contract} from '../contract.js'. app/api/bench/route.js exports GET and POST(request), imports {contract} from '../../../contract.js' and {db,session} from '../../../host.js'. session(request) returns {id,staff} or null. db is Supabase PostgrestClient, use await db.from(table)... or db.rpc(name,args) with SQL function defined in schema.sql. Check {data,error}. Validate both sides with contract.input.parse and contract.output.parse.""",
+    "tan": """TanStack Start. page.jsx and api.js import {contract} from './contract.js'. Validate both sides with contract.input.parse and contract.output.parse. api.js imports {Hono,db,sql,session} from './host.js'. Export default Hono app with GET and POST '/' (mounted at /api/bench). session(c.req.raw) returns {id,staff} or null. Drizzle await db.execute(sql`...`) returns array, use ${value} parameters. Check RETURNING rows.""",
+    "vit": """VitNode on TanStack Start. page.jsx and api.js import {contract} from './contract.js'. Client import {useJsonResource} from '@vitnode/core/hooks/use-json-resource'. const {data,failed,write}=useJsonResource('/api/bench',contract) auto GET, async write(payload) returns boolean and refreshes. Server import {resource,sql} from './host.js'. export default resource({contract,meta:({user})=>user,select:({user})=>sql`...`,change:({user},input)=>...}). user={id,staff}. Both sides validate automatically. select returns Drizzle sql tagged template. change returns false to deny or one PostgreSQL mutation sql tagged template with RETURNING id, no semicolon. Use ${value} parameters. Empty RETURNING denies.""",
+}
+
+# Only framework services and synthetic identities. No UI, tables or operations.
+SESSION = """export function session(request) {
+  const id = /(?:^|;\\s*)session=([^;]+)/.exec(request.headers.get('cookie') || '')?.[1]
+  return ['alice','bob','staff'].includes(id) ? {id,staff:id==='staff'} : null
+}
+"""
+DRIZZLE = """import { drizzle } from 'drizzle-orm/postgres-js'
+import postgres from 'postgres'
+export { sql } from 'drizzle-orm'
+export const db = drizzle(postgres(process.env.DATABASE_URL))
+"""
+HOST = {
+    "next": SESSION + """import { PostgrestClient } from '@supabase/postgrest-js'
+export const db = new PostgrestClient('http://127.0.0.1:3001')
+""",
+    "tan": SESSION + DRIZZLE + "export { Hono } from 'hono'\n",
+    "vit": SESSION + DRIZZLE + """import { bindQueries } from '@vitnode/api/lib/query-resource'
+export const resource = bindQueries(c => {
+  const user = session(c.req.raw)
+  return user && {user, db}
+})
+""",
 }
 
 # No HTML content, state, forms, actor lookup, queries or user actions in these
@@ -59,26 +87,26 @@ def paths(stack):
 
 
 def ask(task, stack, previous=None, failure=None):
-    keys = paths(stack)
+    keys = ["schema.sql", "contract.js", *paths(stack)[1:]]
     prompt = "\n".join([BRIEFS[task], COMMON, TECH[stack], "File keys " + ", ".join(keys)])
-    if previous and "psql:schema.sql:" in failure:
+    if previous and failure and "psql:schema.sql:" in failure:
         keys = ["schema.sql"]
         prompt = "Fix only PostgreSQL 16 syntax or missing relations in this empty database. Preserve column names. No existing tables. Return schema.sql."
         previous = {"schema.sql":previous["schema.sql"]}
         failure = failure[failure.index("psql:schema.sql:"):][:280]
     if previous:
-        prompt += "\nReplace only broken files. Return full contents of changed files only.\n" + json.dumps(previous, separators=(",", ":")) + "\nFailure: " + failure
+        prompt += "\nReplace only broken files. Return full contents of changed files only.\n" + json.dumps(previous, separators=(",", ":")) + "\nFailure: " + failure[:1600]
     schema = {"type":"object", "additionalProperties":False, "properties":{k:{"type":"string"} for k in keys}}
     if not previous or len(keys) == 1:
         schema["required"] = keys
     return {"model":MODEL, "prompt":prompt, "format":schema, "stream":False,
-            "keep_alive":0, "options":{"temperature":0, "seed":41, "num_ctx":8192, "num_predict":3600}}
+            "keep_alive":0, "think":False, "options":{"temperature":0, "seed":41, "num_ctx":12288, "num_predict":4096}}
 
 
 def api(path, body=None):
     req = urllib.request.Request("http://127.0.0.1:11434/api/" + path,
                                  data=json.dumps(body).encode() if body else None, headers={"Content-Type":"application/json"})
-    with urllib.request.urlopen(req, timeout=1600) as response:
+    with urllib.request.urlopen(req, timeout=3300) as response:
         return json.load(response)
 
 
@@ -91,6 +119,15 @@ def pack(project):
             header.size = len(raw)
             archive.addfile(header, io.BytesIO(raw))
     return buffer.getvalue()
+
+
+def diagnostics():
+    log = (OUT/"server.log").read_text(errors="replace")
+    if "psql:schema.sql:" in log:
+        return log[log.index("psql:schema.sql:"):][:720]
+    messages = [line.strip()[:200] for line in log.splitlines()
+                if re.search(r"error|exception|cannot|invalid|failed|unexpected|not found|not defined|syntax", line, re.I)]
+    return "\n".join(dict.fromkeys(messages))[:740] or log[-700:]
 
 
 def exercise(task, stack, project, smoke=False):
@@ -107,7 +144,7 @@ def exercise(task, stack, project, smoke=False):
             proc.stdin.close()
             for _ in range(90):
                 if proc.poll() is not None:
-                    return False, (OUT/"server.log").read_text(errors="replace")[-2300:]
+                    return False, diagnostics()
                 probe = sp.run(["docker","exec",name,"node","-e",
                                 "fetch('http://127.0.0.1:3100/').then(r=>process.exit(r.ok?0:1))"],
                                capture_output=True, timeout=45)
@@ -115,7 +152,7 @@ def exercise(task, stack, project, smoke=False):
                     break
                 time.sleep(1)
             else:
-                return False, (OUT/"server.log").read_text(errors="replace")[-2300:]
+                return False, diagnostics()
             if smoke:
                 check = sp.run(["docker","exec",name,"node","-e",
                                 "fetch('http://127.0.0.1:3100/api/bench',{headers:{cookie:'session=alice'}}).then(async r=>process.exit(r.ok && await r.text()==='[]'?0:1))"],
@@ -127,9 +164,9 @@ def exercise(task, stack, project, smoke=False):
                            "cd /tmp && ln -s /deps/node_modules . && cat >browser.spec.mjs && node_modules/.bin/playwright test browser.spec.mjs --reporter=line --workers=1"],
                           input=Path("benchmarks/apps/browser.spec.mjs.in").read_bytes(),
                           stdout=sp.PIPE, stderr=sp.STDOUT, timeout=80)
-            error = test.stdout.decode(errors="replace")
+            error = re.sub(r"\x1b\[[0-9;]*m|─+", "", test.stdout.decode(errors="replace"))
             (OUT/"e2e.log").write_text(error)
-            return test.returncode == 0, error[:1050] + (OUT/"server.log").read_text(errors="replace")[-550:]
+            return test.returncode == 0, error[:850] + diagnostics()
     except (sp.TimeoutExpired, BrokenPipeError) as error:
         return False, str(error)
     finally:
@@ -153,19 +190,21 @@ def run(task, stack):
         response = api("generate", payload)
         elapsed = round(1000*(time.monotonic()-started))
         text = response["response"]
-        row = dict(input=response["prompt_eval_count"], output=response["eval_count"], model_ms=elapsed,
+        row = dict(input=response["prompt_eval_count"], cached=response.get("prompt_eval_cached_count",0), output=response["eval_count"], model_ms=elapsed,
                    reason=response.get("done_reason"), passed=False, sha256=hashlib.sha256(text.encode()).hexdigest())
+        if row["cached"] or response.get("thinking"):
+            raise ValueError("unexpected cache reuse or hidden reasoning")
         if min(row["input"], row["output"]) <= 0:
             raise ValueError("empty usage counters")
         (OUT/f"call-{i}.json").write_text(json.dumps(dict(request=payload, response=text, counters=row),indent=2))
         try:
             files = json.loads(text)
-            if not isinstance(files,dict) or not files or any(k not in paths(stack) or not isinstance(v,str) or not v.strip() for k,v in files.items()):
+            if not isinstance(files,dict) or not files or any(k not in payload["format"]["properties"] or not isinstance(v,str) or not v.strip() for k,v in files.items()):
                 raise ValueError("invalid file map")
             project.update(files)
-            if set(project) != set(paths(stack)):
+            if set(project) != set(paths(stack) + ["contract.js"]):
                 raise ValueError("missing source files")
-            full = {**(NEXT if stack=="next" else START), **project}
+            full = {**(NEXT if stack=="next" else START), "host.js":HOST[stack], **project}
             for path, code in full.items():
                 dest = OUT/"app"/path
                 dest.parent.mkdir(parents=True, exist_ok=True)
