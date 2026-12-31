@@ -321,6 +321,23 @@ describe("vitnode generate - registrations", () => {
     expect(read("src/pages/questions-views.tsx")).toContain("QuestionsList");
   });
 
+  it("reserves the editorial version on resource presets", async () => {
+    const before = snapshot();
+    const result = await generate(
+      "resource",
+      "files",
+      "--preset",
+      "resource",
+      "--fields",
+      "version:text",
+    );
+    expect(result.code).not.toBe(0);
+    expect(snapshot()).toEqual(before);
+    const valid = await generate("resource", "files", "--preset", "resource");
+    expect(valid.code, valid.errors).toBe(0);
+    expect(read("src/content/files.ts")).toContain("releaseVersion");
+  });
+
   it("refuses a public ticket before planning writes", async () => {
     const before = snapshot();
     const result = await generate(

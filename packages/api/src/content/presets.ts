@@ -12,7 +12,7 @@ export const contentPresets = {
   },
   review: { fields: "title:text,body:richText,rating:int", social: true },
   resource: {
-    fields: "title:text,version:text,description:text",
+    fields: "title:text,releaseVersion:text,description:text",
     social: false,
   },
   event: {

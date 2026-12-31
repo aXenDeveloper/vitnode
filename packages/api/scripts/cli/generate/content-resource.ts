@@ -4,6 +4,10 @@ import type { ContentPresetName } from "../../../src/content/presets";
 import type { Edit, ParsedSource } from "./ast";
 import type { GenerateContext } from "./generators";
 
+import {
+  CONTENT_EDITORIAL_FIELDS,
+  CONTENT_PUBLICATION_FIELDS,
+} from "../../../src/content/const";
 import { contentPresets } from "../../../src/content/presets";
 import { ConfigError, UserError } from "../errors";
 import {
@@ -595,6 +599,17 @@ export const planContentResource = (
   ensureBuilders(ctx);
 
   const preset = options.preset ? contentPresets[options.preset] : undefined;
+  if (preset) {
+    const reserved = new Set<string>([
+      ...CONTENT_EDITORIAL_FIELDS,
+      ...CONTENT_PUBLICATION_FIELDS,
+    ]);
+    const conflict = options.fields.find(f => reserved.has(f.name));
+    if (conflict)
+      throw new UserError(
+        "The preset already manages the field " + conflict.name + ".",
+      );
+  }
   const exposed =
     options.public && preset
       ? [
@@ -608,7 +623,7 @@ export const planContentResource = (
     options.public &&
     (!preset ||
       options.preset === "ticket" ||
-      options.fields.some(f => f.name === "slug" || f.name === "publishedAt"))
+      options.fields.some(f => f.name === "slug"))
   )
     throw new UserError(
       "Public presets need a free slug and publication date. Tickets must stay private.",
