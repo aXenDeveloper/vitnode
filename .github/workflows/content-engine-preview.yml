@@ -1,4 +1,4 @@
-name: Content Engine browser review
+name: Content Engine integration review
 on:
   push:
     branches: [test/content-engine-previews-59279bf]
@@ -8,62 +8,29 @@ jobs:
   preview:
     runs-on: ubuntu-latest
     timeout-minutes: 12
-    strategy:
-      fail-fast: false
-      matrix:
-        include: [{"stage":10,"sha":"d025a48cad6ebe5ebf968b5593a270736225f680","example":"inspector"}]
-    name: Stage ${{ matrix.stage }}
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ matrix.sha }}
+          ref: 59279bf217d5586f28e82878fdc580dbc28487cb
           persist-credentials: false
-          fetch-depth: 2
+      - name: Combine the ten candidate heads in this runner only
+        run: |
+          git config user.name "Local merge check"
+          git config user.email "ci@localhost"
+          git fetch --no-tags --depth=20 origin fa4c26c3c37216ac9870d691de8000df100bfd37 51210282d1fa4ec0621f98cfb14f661a6f28cfda 065b5ecd827f2659b4257377d4975dc5a89ad623 f8dd61bd0d72d95d2050dae0e63a6769f8501216 4f116f824097613fa0fdc32b3521f5bbe865e2de 2aad7c691935d31c7bee5a201c9aa9a9b83c4669 7edfce4861c7ea5e970391ac62f7c6e3dade0aed 9af410817636c1546f9369ff139e406d02c38ab7 1f038100f4351f0f9d05e3b8ff4288a27959f9cc b57c34ae097a6187531b83555075b0a8126cf78b
+          for head in fa4c26c3c37216ac9870d691de8000df100bfd37 51210282d1fa4ec0621f98cfb14f661a6f28cfda 065b5ecd827f2659b4257377d4975dc5a89ad623 f8dd61bd0d72d95d2050dae0e63a6769f8501216 4f116f824097613fa0fdc32b3521f5bbe865e2de 2aad7c691935d31c7bee5a201c9aa9a9b83c4669 7edfce4861c7ea5e970391ac62f7c6e3dade0aed 9af410817636c1546f9369ff139e406d02c38ab7 1f038100f4351f0f9d05e3b8ff4288a27959f9cc b57c34ae097a6187531b83555075b0a8126cf78b; do
+            git merge --no-ff --no-edit "$head" || { git diff --name-only --diff-filter=U; exit 1; }
+          done
       - uses: ./.github/actions/setup
-      - name: Review formatting
+      - name: Check formatting on changed code
         run: |
-          git diff --name-only --diff-filter=AM HEAD^ HEAD -- '*.ts' '*.tsx' '*.json' '*.mdx' | xargs -r bunx oxfmt --write
+          git diff --name-only --diff-filter=AM 59279bf217d5586f28e82878fdc580dbc28487cb HEAD -- '*.ts' '*.tsx' '*.json' '*.mdx' | xargs -r bunx oxfmt --write
           git diff --no-color -U1 | base64 -w 4000 | sed 's/^/format:/'
-      - name: Render isolated demo at two widths
-        working-directory: apps/demo
+      - name: Validate the CLI, shared config and new schema helpers together
         run: |
-          npm install --prefix /tmp/review --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
-          ln -s /tmp/review/node_modules/playwright-core node_modules/playwright-core
-          cat > capture.mjs <<'CAPTURE'
-          import {build} from "vite";
-          import tailwind from "@tailwindcss/vite";
-          import fs from "node:fs";
-          import { chromium } from "playwright-core";
-          const name=process.argv[2];
-          fs.appendFileSync('src/styles.css','\n@source "../../../packages/vitnode/src";\n@source "../../../plugins/blog/src";\n@source "../../../plugins/forum/src";\n');
-          fs.writeFileSync("index.html",'<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><body><div id="root"></div><script type="module" src="/review.tsx"></script></body></html>');
-          fs.writeFileSync("review.tsx",`import React from "react";
-          import { createRoot } from "react-dom/client";
-          import Demo from "./src/examples/${name}";
-          import "./src/styles.css";
-          createRoot(document.getElementById("root")).render(<section style={{maxWidth:960,margin:"0 auto",padding:"clamp(12px,3vw,36px)"}}><Demo /></section>);`);
-          await build({configFile:false,plugins:[tailwind()],base:"./",resolve:{dedupe:["react","react-dom"]},build:{outDir:".review", reportCompressedSize:false}});
-          const browser=await chromium.launch({executablePath:"/usr/bin/google-chrome",args:["--allow-file-access-from-files"]});
-          try{
-           for (const width of [1100,390]){
-           const page=await browser.newPage({viewport:{width,height:width>400?620:670}});
-           page.on("pageerror",e=>console.log(e.message));
-           await page.route(/^https?:/,route=>route.abort());
-           await page.goto("file://"+process.cwd()+"/.review/index.html");
-           await page.waitForSelector("#root > section > *",{timeout:5000});
-           await page.evaluate(()=>document.fonts.ready);
-           console.log("Viewport",width,await page.evaluate(()=>document.body.innerText.slice(0,200)));
-           if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)) console.warn("Horizontal overflow");
-           const buf=await page.screenshot({path:"/tmp/"+name+"-"+width+".jpg",fullPage:true,type:"jpeg",quality:84});
-           for (const data of buf.toString("base64").match(/.{1,4096}/g)) console.log("preview"+width+":"+data);
-           await page.close();
-           }
-          }finally{await browser.close()}
-          CAPTURE
-          node capture.mjs ${{ matrix.example }}
-      - uses: actions/upload-artifact@v7.0.2
-        with:
-          name: ${{ matrix.example }}
-          path: /tmp/${{ matrix.example }}-*.jpg
-          if-no-files-found: error
-          retention-days: 7
+          bun run build:scripts
+          bun run build:plugins
+          cd packages/api
+          bunx vitest run scripts/cli/commands/generate.test.ts src/content/presets.test.ts src/content/server/inspect-model.test.ts src/content/discovery.test.ts
+          cd ../vitnode
+          bunx vitest run src/framework/vite/shared-config-discovery.test.ts src/tanstack/content/extension-registry.test.ts
