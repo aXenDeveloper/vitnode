@@ -9,13 +9,13 @@ import {draft,reports,sample} from "./data.js"
 const browser=await chromium.launch()
 const results=[]
 mkdirSync("shots",{recursive:true})
-const variants=["A","B","C"]
+const variants=["A","B","C","D"]
 for(const version of variants){
- const core=version!=="A"
+ const core=version==="B"||version==="C"
  const css=read("app.css","utf8").replace('@source "./*.jsx";', (core?'@import "./core/shadcn.css";\n@import "./core/theme.css";\n@source "./core/components/ui";\n':'')+'@source "./*.jsx";')
  write("entry.css",css)
  exec("npx",["tailwindcss","-i","entry.css","-o","out.css"])
- const out=await build({entryPoints:["mount.jsx"],bundle:true,jsx:"automatic",alias:{"@vitnode/core":"./core",kit:core?"./vitnode.jsx":"./native.jsx",layout:version==="C"?"./focused.jsx":"./standard.jsx"},write:false,minify:true,define:{"process.env.NODE_ENV":'"production"'}})
+ const out=await build({entryPoints:["mount.jsx"],bundle:true,jsx:"automatic",alias:{"@vitnode/core":"./core",kit:core?"./vitnode.jsx":"./native.jsx",layout:(version==="C"||version==="D")?"./focused.jsx":"./standard.jsx"},write:false,minify:true,define:{"process.env.NODE_ENV":'"production"'}})
  const ctx=await browser.newContext({locale:"pl-PL"})
  const server=createServer((req,res)=>{
  const route={fulfill:({contentType,body})=>{res.setHeader("Content-Type",contentType);res.end(body)}}
@@ -97,7 +97,7 @@ for(const view of ["forum","queue","article"]){
  for(const width of [1200,390]){
  const h=width===1200?820:844
  const files=variants.map(v=>"shots/"+view+"-"+width+"-"+v+".png")
- for(const [key,which] of [["pair",[0,2]],["all",[0,1,2]]]){
+ for(const [key,which] of [["pair",[0,2]],["all",[0,1,2]],["control",[3,2]]]){
  const stride=width+16
  const jpg=await sharp({create:{width:stride*which.length-16,height:h,channels:3,background:"#d3d7dd"}}).composite(which.map((n,i)=>({input:files[n],left:stride*i,top:0}))).jpeg({quality:89,mozjpeg:true}).toBuffer()
  for(const chunk of jpg.toString("base64").match(/.{1,6000}/g))console.log("SHOT:"+view+"-"+width+"-"+key+":"+chunk)
