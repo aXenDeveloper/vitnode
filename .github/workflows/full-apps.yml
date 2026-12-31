@@ -2,6 +2,8 @@ name: Full app generation
 
 on:
   workflow_dispatch:
+  pull_request:
+    types: [synchronize]
 
 permissions:
   contents: read
@@ -11,7 +13,25 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  probe:
+    if: github.head_ref == 'feat/ai-plugin-toolkit'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - name: Confirm model revision and CPU inference
+        run: |
+          df -h /
+          free -h
+          docker run -d -p 127.0.0.1:11434:11434 --name inference --memory 12g ollama/ollama:latest
+          docker inspect --format='{{.Image}}' inference
+          docker image inspect --format='{{index .RepoDigests 0}}' ollama/ollama:latest
+          sleep 5
+          docker exec inference ollama --version
+          docker exec inference ollama pull qwen3.5:9b 2>pull.log || { tail -c 500 pull.log; exit 1; }
+          curl -fsS localhost:11434/api/tags
+          curl -fsS localhost:11434/api/generate -d '{"model":"qwen3.5:9b","prompt":"Return a JSON object with the string key check and value ok","stream":false,"think":false,"format":{"type":"object","properties":{"check":{"type":"string"}},"required":["check"]},"options":{"num_ctx":12288,"num_predict":64}}'
   generate:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 55
     strategy:
