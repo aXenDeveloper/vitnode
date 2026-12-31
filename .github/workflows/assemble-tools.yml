@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{"name":"jobs","sha":"3a0fdc6bad88b09227ff70f7c8084f7b178e7c95"},{"name":"diagnostics","sha":"e6a57222d7f22c53ebe3333fd05bf35fab9a251d"},{"name":"upgrade","sha":"3fd6789c75d256d4e599a8969f0c16daaa4cd6d2"}]
+        include: [{"name":"upgrade","sha":"1a6911c9086f892bd193bdc4bbbd80c6fc76f9b9"}]
     steps:
       - uses: actions/checkout@v7
         with:
