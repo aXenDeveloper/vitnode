@@ -2,6 +2,7 @@ import type { Context } from "hono";
 
 import type { PermissionStaffResource } from "./permission-staff";
 import type { Queries } from "./query-resource";
+import type { ResourceContract } from "./resource-contract";
 import type {
   ModeratorStaffPermissionRef,
   StaffPermissionRef,
@@ -49,8 +50,22 @@ export function memberQueries<
     path: Path;
   },
 ) {
+  return memberOperations(options, queryOperations(options));
+}
+
+export function memberOperations<Plugin extends string, Path extends string, Input, Data, Payload>(
+  options: {
+    contract: ResourceContract<Input, Data, Payload>;
+    path: Path;
+    pluginId: Plugin;
+  },
+  operations: {
+    read: (scope: MemberScope) => Promise<Data>;
+    write: (scope: MemberScope, input: Input) => Promise<boolean>;
+  },
+) {
   const { contract, path, pluginId } = options;
-  const { read, write } = queryOperations(options);
+  const { read, write } = operations;
   const unauthorized = { description: "Sign in required" };
 
   const get = buildRoute({
