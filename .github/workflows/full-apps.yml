@@ -1,9 +1,18 @@
 name: Full app generation
 
 on:
-  workflow_dispatch:
   pull_request:
     types: [synchronize]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: JSON output or reasoning with fenced source files
+        type: choice
+        options: [json, reasoning]
+        default: json
+
+env:
+  TRIAL_MODE: ${{ inputs.mode || 'reasoning' }}
 
 permissions:
   contents: read
@@ -13,38 +22,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  review:
-    if: github.head_ref == 'feat/ai-plugin-toolkit' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    permissions:
-      actions: read
-      contents: read
-    steps:
-      - uses: actions/download-artifact@v7
-        with:
-          github-token: ${{ github.token }}
-          run-id: 52990075872
-          pattern: blank-*
-          path: outputs
-      - name: Inspect generated sources and browser failures as inert text
-        run: |
-          python3 - <<'PY'
-          import json, pathlib
-          for p in sorted({f.parent for f in pathlib.Path("outputs").rglob("call-0.json")}):
-              calls = sorted(p.glob("call-*.json"))
-              if not calls: continue
-              app = {}
-              for call in calls:
-                  try: app.update(json.loads(json.loads(call.read_text())["response"]))
-                  except (ValueError,TypeError): pass
-              server = sorted(p.glob("*-server.log"))
-              test = sorted(p.glob("*-e2e.log"))
-              print(json.dumps(dict(output=("blank-booking-vit" if p.name=="outputs" else p.name),app=app,server=server[-1].read_text(errors="replace")[-1400:] if server else "",test=test[-1].read_text(errors="replace")[:950] if test else "")))
-          PY
   generate:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || (github.head_ref == 'feat/ai-plugin-toolkit' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
-    timeout-minutes: 125
+    timeout-minutes: 135
     strategy:
       fail-fast: false
       matrix:

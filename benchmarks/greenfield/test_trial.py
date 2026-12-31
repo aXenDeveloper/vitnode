@@ -2,15 +2,15 @@ import io
 import tarfile
 import unittest
 
-from trial import BRIEFS, COMMON, STACKS, ask, pack, paths, START, NEXT
+from trial import BRIEFS, COMMON, STACKS, ask, pack, paths, START, NEXT, parse_sources
 
 
 class Contract(unittest.TestCase):
     def test_equal_brief_budget_and_file_categories(self):
         for task, brief in BRIEFS.items():
-            baseline = ask(task, STACKS[0])
+            baseline = ask(task, STACKS[0], reasoning=False)
             for stack in STACKS:
-                request = ask(task, stack)
+                request = ask(task, stack, reasoning=False)
                 self.assertTrue(request["prompt"].startswith(brief + "\n" + COMMON + "\n"))
                 self.assertEqual(request["options"], baseline["options"])
                 self.assertEqual(request["model"], baseline["model"])
@@ -35,8 +35,26 @@ class Contract(unittest.TestCase):
     def test_sql_repair_does_not_repeat_the_entire_application(self):
         for stack in STACKS:
             files = dict(zip(paths(stack), ["bad sql", "server source", "page source"]))
-            repair = ask("social", stack, files, "psql:schema.sql:2: ERROR")
+            repair = ask("social", stack, files, "psql:schema.sql:2: ERROR", reasoning=False)
             self.assertEqual(repair["format"]["required"], ["schema.sql"])
             self.assertIn("bad sql", repair["prompt"])
             self.assertNotIn("server source", repair["prompt"])
             self.assertNotIn("page source", repair["prompt"])
+
+    def test_reasoning_is_metered_with_equal_budgets(self):
+        for task in BRIEFS:
+            base = ask(task, STACKS[0], reasoning=True)
+            for stack in STACKS:
+                request = ask(task, stack, reasoning=True)
+                self.assertEqual(request["options"], base["options"])
+                self.assertTrue(request["think"])
+                self.assertNotIn("format", request)
+                self.assertIn(BRIEFS[task], request["prompt"])
+
+    def test_fenced_files_are_complete_and_unique(self):
+        block = "@@ schema.sql\n```sql\nselect 1;\n```\n"
+        self.assertEqual(parse_sources(block, True), {"schema.sql":"select 1;\n"})
+        with self.assertRaises(ValueError):
+            parse_sources(block + block, True)
+        with self.assertRaises(ValueError):
+            parse_sources(block[:-5], True)

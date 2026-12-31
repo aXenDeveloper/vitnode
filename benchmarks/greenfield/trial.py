@@ -14,6 +14,7 @@ import urllib.request
 MODEL = "qwen3.5:9b"
 REV = "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90"
 OUT = Path("greenfield-results")
+REASONING = os.getenv("TRIAL_MODE", "json") == "reasoning"
 STACKS = ["next", "tan", "vit"]
 BRIEFS = {
     "booking": "Appointments. Staff alone Add future unique slot (input slot datetime-local, send ISO). Show slots. Book free slot atomically, concurrent requests have one winner. Only holder sees and may Cancel. No Book on held slot.",
@@ -86,7 +87,7 @@ def paths(stack):
     return ["schema.sql", "app/api/bench/route.js", "app/page.jsx"] if stack == "next" else ["schema.sql", "api.js", "page.jsx"]
 
 
-def ask(task, stack, previous=None, failure=None):
+def ask(task, stack, previous=None, failure=None, reasoning=REASONING):
     keys = ["schema.sql", "contract.js", *paths(stack)[1:]]
     prompt = "\n".join([BRIEFS[task], COMMON, TECH[stack], "File keys " + ", ".join(keys)])
     if previous and failure and "psql:schema.sql:" in failure:
@@ -96,11 +97,38 @@ def ask(task, stack, previous=None, failure=None):
         failure = failure[failure.index("psql:schema.sql:"):][:280]
     if previous:
         prompt += "\nReplace only broken files. Return full contents of changed files only.\n" + json.dumps(previous, separators=(",", ":")) + "\nFailure: " + failure[:1600]
+    if reasoning:
+        prompt = prompt.replace("in JSON without markdown", "in separate source blocks")
+        prompt += """
+Return each file as a standalone code block, with the exact path on its own line prefixed by @@ and a space, followed by a fenced code block. No summaries. Example format:
+@@ schema.sql
+```sql
+<your full SQL>
+```
+For a full project, write schema, contract, server, page in that order. On repair output only files you change.
+Use a short plan. Keep the sources compact. Double-check syntax, imports and browser requirements. Never trust a member id in the body. The Add form is outside articles. On a new database expect zero articles, even for staff. Do not access data until loaded. Use exact button texts, field names and JSON keys. Return only file blocks."""
+        return {"model":MODEL, "prompt":prompt, "stream":False, "think":True, "keep_alive":0,
+                "options":{"temperature":0.4, "seed":41, "num_ctx":16384, "num_predict":6144}}
     schema = {"type":"object", "additionalProperties":False, "properties":{k:{"type":"string"} for k in keys}}
     if not previous or len(keys) == 1:
         schema["required"] = keys
     return {"model":MODEL, "prompt":prompt, "format":schema, "stream":False,
             "keep_alive":0, "think":False, "options":{"temperature":0, "seed":41, "num_ctx":12288, "num_predict":4096}}
+
+
+def parse_sources(text, reasoning):
+    if not reasoning:
+        return json.loads(text)
+    files = {}
+    blocks = re.finditer(r"^@@[ \t]+([^\r\n]+)\r?\n\s*```[^\n]*\n(.*?)^```[ \t\r]*$", text, re.M | re.S)
+    for match in blocks:
+        name = match[1].strip()
+        if name in files:
+            raise ValueError("duplicate source")
+        files[name] = match[2]
+    if not files:
+        raise ValueError("no complete @@ path blocks")
+    return files
 
 
 def api(path, body=None):
@@ -191,15 +219,16 @@ def run(task, stack):
         elapsed = round(1000*(time.monotonic()-started))
         text = response["response"]
         row = dict(input=response["prompt_eval_count"], cached=response.get("prompt_eval_cached_count",0), output=response["eval_count"], model_ms=elapsed,
-                   reason=response.get("done_reason"), passed=False, sha256=hashlib.sha256(text.encode()).hexdigest())
-        if row["cached"] or response.get("thinking"):
+                   reason=response.get("done_reason"), reasoning=bool(response.get("thinking")), passed=False, sha256=hashlib.sha256(text.encode()).hexdigest())
+        if row["cached"] or (response.get("thinking") and not payload["think"]):
             raise ValueError("unexpected cache reuse or hidden reasoning")
         if min(row["input"], row["output"]) <= 0:
             raise ValueError("empty usage counters")
         (OUT/f"call-{i}.json").write_text(json.dumps(dict(request=payload, response=text, counters=row),indent=2))
         try:
-            files = json.loads(text)
-            if not isinstance(files,dict) or not files or any(k not in payload["format"]["properties"] or not isinstance(v,str) or not v.strip() for k,v in files.items()):
+            files = parse_sources(text, payload["think"])
+            allowed = payload.get("format", {}).get("properties", paths(stack) + ["contract.js"])
+            if not isinstance(files,dict) or not files or any(k not in allowed or not isinstance(v,str) or not v.strip() for k,v in files.items()):
                 raise ValueError("invalid file map")
             project.update(files)
             if set(project) != set(paths(stack) + ["contract.js"]):
@@ -229,9 +258,11 @@ def report():
     rows = [json.loads(p.read_text()) for p in OUT.glob("*/*-*.json") if not p.name.startswith("call-")]
     if len(rows)!=15 or {(r["task"],r["stack"]) for r in rows}!={(t,s) for t in BRIEFS for s in STACKS}:
         raise ValueError("Missing or duplicate run")
+    if any(not r["attempts"] or any(a["reasoning"] != REASONING for a in r["attempts"]) for r in rows):
+        raise ValueError("mixed or missing reasoning modes")
     if any(r["digest"].removeprefix("sha256:")!=REV for r in rows):
         raise ValueError("mixed models")
-    lines = ["## Empty-project app trial", "", "Stack | E2E | Input | Output | Total | Model s | Test s", "--- | ---: | ---: | ---: | ---: | ---: | ---:"]
+    lines = [f"## Empty-project app trial ({MODEL}, reasoning={REASONING})", "", "Stack | E2E | Input | Output | Total | Model s | Test s", "--- | ---: | ---: | ---: | ---: | ---: | ---:"]
     totals = {}
     for stack in STACKS:
         group = [r for r in rows if r["stack"]==stack]
