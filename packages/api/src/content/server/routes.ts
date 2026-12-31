@@ -1668,8 +1668,10 @@ export const buildContentRoutes = <
 
       // The canonical path comes from the public read, so a draft reports
       // `null` rather than a URL that answers 404.
-      const metadata = await delivery.findById(id, { locale });
-      const history = await delivery.history(id, { locale });
+      const [metadata, history] = await Promise.all([
+        delivery.findById(id, { locale }),
+        delivery.history(id, { locale }),
+      ]);
 
       return c.json(
         {
@@ -1880,6 +1882,8 @@ export const buildContentRoutes = <
         const { action, scheduledFor } = await readJson(c, scheduleBody);
 
         // Before anything is written: a schedule for a missing record is dead.
+        // After the body is parsed, so an invalid one is a 400 without a read.
+        // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
         const row = await model.service(c).findById(id);
         if (!row) throw notFound(definition);
 

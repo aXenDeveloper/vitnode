@@ -76,6 +76,10 @@ const QuestionEditor = ({
   const id = React.useId();
   const t = useTranslations("@vitnode/forum.polls.editor");
   const multi = value.mode === "multiple";
+  const maxChoiceCounts = Array.from(
+    { length: value.options.length - 1 },
+    (_, i) => i + 2,
+  );
   return (
     <div
       className={cn("flex min-w-0 flex-col gap-4", remove && "border-t pt-4")}
@@ -213,9 +217,9 @@ const QuestionEditor = ({
                 }
                 value={value.maxChoices}
               >
-                {value.options.slice(1).map((_, i) => (
-                  <NativeSelectOption key={String(i + 2)} value={i + 2}>
-                    {t("max.option", { count: i + 2 })}
+                {maxChoiceCounts.map(count => (
+                  <NativeSelectOption key={count} value={count}>
+                    {t("max.option", { count })}
                   </NativeSelectOption>
                 ))}
               </NativeSelect>
@@ -251,12 +255,14 @@ const QuestionReveal = ({ children }: { children: React.ReactNode }) => {
   );
 };
 
+const NO_ERRORS: PollDraftErrors = {};
+
 /** A controlled poll draft shared by the composer and both editing surfaces. */
 export const PollEditor = ({
   questionsMax = FORUM_POLL_LIMITS.questionsMax,
   optionsMax = FORUM_POLL_LIMITS.optionsMax,
   allowResultsBeforeVote = true,
-  errors = {},
+  errors = NO_ERRORS,
   value,
   onChange,
   questionRef,

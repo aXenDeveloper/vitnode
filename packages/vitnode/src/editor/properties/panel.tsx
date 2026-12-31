@@ -4,8 +4,8 @@ import { CopyIcon, TrashIcon, WarningIcon } from "@phosphor-icons/react/ssr";
 import {
   Fragment,
   type ReactElement,
-  useCallback,
   useEffect,
+  useEffectEvent,
   useMemo,
   useState,
 } from "react";
@@ -70,6 +70,7 @@ const BlockDataSync = ({
 }) => {
   const { dispatch } = useVisualEditorActions();
   const { form } = useFormApi();
+  const reportSent = useEffectEvent(onSent);
 
   useEffect(() => {
     let edited: Record<string, unknown> = { ...form.store.state.values };
@@ -86,11 +87,12 @@ const BlockDataSync = ({
       const removed = changed.filter(name =>
         clearsBlockField(definition, name, values[name]),
       );
+      const removedNames = new Set(removed);
       const patch = blockDataFromFormValues(
         {},
         Object.fromEntries(
           changed
-            .filter(name => !removed.includes(name))
+            .filter(name => !removedNames.has(name))
             .flatMap(name =>
               blockFieldPatchEntries(
                 definition,
@@ -104,14 +106,14 @@ const BlockDataSync = ({
 
       if (Object.keys(patch).length === 0 && removed.length === 0) return;
 
-      onSent(patch, removed);
+      reportSent(patch, removed);
       dispatch({ data: patch, ref: target, remove: removed, type: "update" });
     });
 
     return () => {
       subscription.unsubscribe();
     };
-  }, [definition, dispatch, form, formSchema, onSent, target]);
+  }, [definition, dispatch, form, formSchema, target]);
 
   return null;
 };
@@ -214,19 +216,14 @@ const BlockPropertiesPanelContent = ({
 
   const [sent, setSent] = useState<BlockUnknownData>(instance.data);
   const [baseline, setBaseline] = useState(0);
-  // Stable, so the form's data sync keeps one store subscription instead of
-  // resubscribing on every keystroke.
-  const onSent = useCallback(
-    (patch: BlockUnknownData, removed: readonly string[]) => {
-      setSent(current => {
-        const next: BlockUnknownData = { ...current, ...patch };
-        for (const name of removed) delete next[name];
+  const onSent = (patch: BlockUnknownData, removed: readonly string[]) => {
+    setSent(current => {
+      const next: BlockUnknownData = { ...current, ...patch };
+      for (const name of removed) delete next[name];
 
-        return next;
-      });
-    },
-    [],
-  );
+      return next;
+    });
+  };
 
   if (!sameValue(sent, instance.data)) {
     setSent(instance.data);

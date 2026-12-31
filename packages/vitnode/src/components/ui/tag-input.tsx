@@ -140,6 +140,55 @@ const TagChip = ({
   );
 };
 
+const TagInputLabel = ({
+  children,
+  htmlFor,
+  optional,
+}: Pick<TagInputProps, "optional"> & {
+  children: React.ReactNode;
+  htmlFor: string;
+}) => {
+  const t = useTranslations("core.global");
+
+  return (
+    <FieldLabel className="mb-2" htmlFor={htmlFor}>
+      {children}
+      {optional && (
+        <span className="text-muted-foreground text-xs">{t("optional")}</span>
+      )}
+    </FieldLabel>
+  );
+};
+
+type FeedbackProps = Pick<TagInputProps, "error" | "hint"> & {
+  errorId: string;
+  hintId: string;
+};
+
+/** The caller's description, then whichever of the error and hint is shown. */
+const descriptionIds = ({
+  describedBy,
+  error,
+  errorId,
+  hint,
+  hintId,
+}: FeedbackProps & { describedBy: string | undefined }) =>
+  [describedBy, error ? errorId : hint ? hintId : undefined]
+    .filter(Boolean)
+    .join(" ") || undefined;
+
+/** The error, or the hint while there is none. */
+const TagInputFeedback = ({ error, errorId, hint, hintId }: FeedbackProps) => (
+  <>
+    {!!hint && !error && (
+      <FieldDescription className="pt-2" id={hintId}>
+        {hint}
+      </FieldDescription>
+    )}
+    <FieldError id={errorId}>{error}</FieldError>
+  </>
+);
+
 const trim = (tag: string) => tag.trim();
 
 /**
@@ -176,6 +225,7 @@ export const TagInput = ({
 }: TagInputProps) => {
   const t = useTranslations("core.global");
   const uid = React.useId();
+  const fieldId = id ?? uid;
   const input = React.useRef<HTMLInputElement>(null);
   const reduced = useReducedMotion();
   const [uncontrolled, setUncontrolled] = React.useState(defaultValue);
@@ -185,7 +235,8 @@ export const TagInput = ({
   const tags = value ?? uncontrolled;
   const separator = splitOnSpace ? /[,;\s]+/u : /[,;\r\n\t]+/u;
   const feedback = message || error;
-  const helpId = feedback ? `${uid}-error` : hint ? `${uid}-hint` : undefined;
+  const errorId = `${uid}-error`;
+  const hintId = `${uid}-hint`;
 
   // Keep the editor in view when a paste wraps beyond the last visible row.
   React.useLayoutEffect(() => {
@@ -317,14 +368,9 @@ export const TagInput = ({
   return (
     <div className={cn("min-w-0", className)} data-slot="tag-input">
       {!!label && (
-        <FieldLabel className="mb-2" htmlFor={id ?? uid}>
+        <TagInputLabel htmlFor={fieldId} optional={optional}>
           {label}
-          {optional && (
-            <span className="text-muted-foreground text-xs">
-              {t("optional")}
-            </span>
-          )}
-        </FieldLabel>
+        </TagInputLabel>
       )}
       <InputGroup
         className="h-auto min-h-10 cursor-text gap-2 py-1 ps-1.5 has-disabled:cursor-not-allowed"
@@ -360,14 +406,18 @@ export const TagInput = ({
             </AnimatePresence>
             <m.input
               {...props}
-              aria-describedby={
-                [describedBy, helpId].filter(Boolean).join(" ") || undefined
-              }
+              aria-describedby={descriptionIds({
+                describedBy,
+                error: feedback,
+                errorId,
+                hint,
+                hintId,
+              })}
               aria-invalid={!!feedback || invalid}
               className="placeholder:text-muted-foreground h-7 min-w-0 flex-[1_1_6rem] bg-transparent px-1.5 text-base outline-none disabled:cursor-not-allowed pointer-fine:text-sm"
               data-slot="input-group-control"
               disabled={disabled}
-              id={id ?? uid}
+              id={fieldId}
               layout={reduced ? false : "position"}
               onChange={event => {
                 const text = event.currentTarget.value;
@@ -436,12 +486,12 @@ export const TagInput = ({
       <span aria-live="polite" className="sr-only">
         {notice}
       </span>
-      {!!hint && !feedback && (
-        <FieldDescription className="pt-2" id={helpId}>
-          {hint}
-        </FieldDescription>
-      )}
-      <FieldError id={`${uid}-error`}>{feedback}</FieldError>
+      <TagInputFeedback
+        error={feedback}
+        errorId={errorId}
+        hint={hint}
+        hintId={hintId}
+      />
     </div>
   );
 };

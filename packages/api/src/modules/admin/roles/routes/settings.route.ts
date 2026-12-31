@@ -272,6 +272,8 @@ export const updateRoleSettingsAdminRoute = buildRoute({
         // At its default a setting keeps no row, so a plugin's new default
         // reaches it.
         if (entry.value === definition.default) {
+          // One connection: a transaction runs its queries in order anyway.
+          // react-doctor-disable-next-line react-doctor/async-await-in-loop
           await tx.delete(core_role_settings).where(where);
           continue;
         }

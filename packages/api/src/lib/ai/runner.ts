@@ -260,6 +260,8 @@ export class AiRunner {
             ];
       await this.finishCall(callId, model, first);
       for (const extra of rest) {
+        // One by one, so the ledger keeps the provider's order.
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop
         const extraId = await this.beginCall(model, runId, attempt, startedAt);
         await this.finishCall(extraId, model, extra);
       }

@@ -243,6 +243,8 @@ export const collectEndpoints = (
         const path = [...modulePath, source.name];
         const id = `${source.file}#${source.exportName}`;
 
+        // A few modules deep, and the message below needs the order.
+        // react-doctor-disable-next-line react-doctor/js-set-map-lookups
         if (ancestry.includes(id)) {
           unreadable(
             path,

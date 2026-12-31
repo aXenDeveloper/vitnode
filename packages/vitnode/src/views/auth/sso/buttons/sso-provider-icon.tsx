@@ -30,8 +30,9 @@ export const SSOProviderIcon = ({ provider }: { provider: SSOProvider }) => {
     <span
       aria-hidden
       className="inline-flex size-4 shrink-0 items-center justify-center [&>svg]:size-full"
+      // From the site's SSO config; `ssoIconSource` only lets a lone <svg> without scripts through.
       // oxlint-disable-next-line react/no-danger
-      dangerouslySetInnerHTML={{ __html: provider.icon.markup }}
+      dangerouslySetInnerHTML={{ __html: provider.icon.markup }} // react-doctor-disable-line react-doctor/dangerous-html-sink
     />
   );
 };

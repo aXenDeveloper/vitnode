@@ -200,6 +200,8 @@ export const releaseUserImageHolders = async (
   holders: UserImageHolder[],
 ): Promise<void> => {
   for (const { kind, userId } of holders) {
+    // Events go out one at a time, in order.
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
     await afterImageChange(c, { fileId: null, kind, userId });
   }
 };

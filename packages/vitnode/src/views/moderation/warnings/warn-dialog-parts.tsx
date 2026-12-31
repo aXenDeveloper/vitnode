@@ -13,6 +13,10 @@ import React from "react";
 import { useFormatter, useLocale, useNow, useTranslations } from "use-intl";
 
 import type { ItemAutoFormComponentProps } from "@/components/form/auto-form";
+import type {
+  ProfileStanding,
+  StandingWarning,
+} from "@/views/profile/warnings/standing";
 
 import { Avatar } from "@/components/avatar";
 import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
@@ -229,12 +233,118 @@ export const ReasonPicker = ({
   );
 };
 
-export const MemberPanel = ({ preview }: { preview: WarningPreview }) => {
+const RecentWarningsSkeleton = () => (
+  <div aria-busy="true" className="flex flex-col gap-3">
+    {[0, 1].map(row => (
+      <div className="flex gap-3" key={row}>
+        <Skeleton className="size-8 rounded-full" />
+        <div className="flex flex-1 flex-col gap-1.5">
+          <Skeleton className="h-4 w-4/5" />
+          <Skeleton className="h-3 w-1/2" />
+        </div>
+      </div>
+    ))}
+  </div>
+);
+
+const RecentWarnings = ({
+  now,
+  warnings,
+}: {
+  now: Date;
+  warnings: StandingWarning[];
+}) => {
   const t = useTranslations("core.moderation.warn.dossier");
-  const tCard = useTranslations("core.moderation.profile_card");
   const tWarn = useTranslations("core.moderation.warn");
   const format = useFormatter();
   const locale = useLocale();
+  const recent = warnings.slice(0, RECENT_WARNINGS);
+  const older = warnings.length - recent.length;
+
+  if (recent.length === 0) {
+    return (
+      <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
+        {t("first")}
+      </p>
+    );
+  }
+
+  return (
+    <ol className="flex flex-col gap-3">
+      {recent.map(warning => (
+        <li className="flex gap-3" key={warning.id}>
+          <WarningNode size="sm" warning={warning} />
+          <div className="flex min-w-0 flex-col">
+            <p
+              className={cn(
+                "line-clamp-2 text-sm font-medium text-pretty",
+                warning.status === "revoked"
+                  ? "text-muted-foreground line-through"
+                  : "text-foreground",
+              )}
+            >
+              {reasonTextOf(warning, locale, tWarn("custom_reason"))}
+            </p>
+            <p className="text-muted-foreground text-xs tabular-nums">
+              {tWarn("points", { count: warning.points })} ·{" "}
+              {format.relativeTime(warning.issuedAt, now)}
+            </p>
+          </div>
+        </li>
+      ))}
+      {older > 0 ? (
+        <li className="text-muted-foreground text-xs">
+          {t("older", { count: older })}
+        </li>
+      ) : null}
+    </ol>
+  );
+};
+
+/** Whether the member is suspended now, and until when. */
+const SuspensionLine = ({
+  now,
+  preview,
+  standing,
+}: {
+  now: Date;
+  preview: WarningPreview;
+  standing: null | ProfileStanding;
+}) => {
+  const tCard = useTranslations("core.moderation.profile_card");
+  const format = useFormatter();
+  const suspension = standing?.restrictions.find(
+    restriction => restriction.type === "suspension",
+  );
+  const suspendedUntil = suspension?.endsAt ?? preview.suspendedUntil?.endsAt;
+
+  if (!suspension && !preview.suspendedUntil) {
+    return (
+      <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
+        {tCard("no_restrictions")}
+      </p>
+    );
+  }
+
+  return (
+    <p
+      className={cn(
+        "text-sm leading-relaxed text-pretty",
+        FEEDBACK_TONE_TEXT.destructive,
+      )}
+    >
+      {suspendedUntil
+        ? tCard("suspended_until", {
+            relative: format.relativeTime(new Date(suspendedUntil), now),
+          })
+        : tCard("suspended_indefinitely")}
+    </p>
+  );
+};
+
+export const MemberPanel = ({ preview }: { preview: WarningPreview }) => {
+  const t = useTranslations("core.moderation.warn.dossier");
+  const tCard = useTranslations("core.moderation.profile_card");
   const now = useNow({ updateInterval: 60_000 });
   const headingId = React.useId();
   const { user } = preview;
@@ -243,13 +353,6 @@ export const MemberPanel = ({ preview }: { preview: WarningPreview }) => {
     enabled: preview.permissions.viewWarnings,
   });
   const standing = query.data ? standingFromModcp(query.data) : null;
-  const suspension = standing?.restrictions.find(
-    restriction => restriction.type === "suspension",
-  );
-  const recent = standing?.warnings.slice(0, RECENT_WARNINGS) ?? [];
-  const older = (standing?.warnings.length ?? 0) - recent.length;
-  const suspendedUntil = suspension?.endsAt ?? preview.suspendedUntil?.endsAt;
-  const suspended = !!suspension || !!preview.suspendedUntil;
 
   return (
     <aside
@@ -270,22 +373,7 @@ export const MemberPanel = ({ preview }: { preview: WarningPreview }) => {
         <p className="text-foreground text-2xl font-semibold tabular-nums">
           {tCard("points", { count: preview.points.current })}
         </p>
-        <p
-          className={cn(
-            "text-sm leading-relaxed text-pretty",
-            suspended
-              ? FEEDBACK_TONE_TEXT.destructive
-              : "text-muted-foreground",
-          )}
-        >
-          {suspended
-            ? suspendedUntil
-              ? tCard("suspended_until", {
-                  relative: format.relativeTime(new Date(suspendedUntil), now),
-                })
-              : tCard("suspended_indefinitely")
-            : tCard("no_restrictions")}
-        </p>
+        <SuspensionLine now={now} preview={preview} standing={standing} />
       </div>
 
       <section aria-labelledby={headingId} className="flex flex-col gap-3">
@@ -300,50 +388,9 @@ export const MemberPanel = ({ preview }: { preview: WarningPreview }) => {
             {t("unavailable")}
           </p>
         ) : query.isPending ? (
-          <div aria-busy="true" className="flex flex-col gap-3">
-            {[0, 1].map(row => (
-              <div className="flex gap-3" key={row}>
-                <Skeleton className="size-8 rounded-full" />
-                <div className="flex flex-1 flex-col gap-1.5">
-                  <Skeleton className="h-4 w-4/5" />
-                  <Skeleton className="h-3 w-1/2" />
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : recent.length === 0 ? (
-          <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
-            {t("first")}
-          </p>
+          <RecentWarningsSkeleton />
         ) : (
-          <ol className="flex flex-col gap-3">
-            {recent.map(warning => (
-              <li className="flex gap-3" key={warning.id}>
-                <WarningNode size="sm" warning={warning} />
-                <div className="flex min-w-0 flex-col">
-                  <p
-                    className={cn(
-                      "line-clamp-2 text-sm font-medium text-pretty",
-                      warning.status === "revoked"
-                        ? "text-muted-foreground line-through"
-                        : "text-foreground",
-                    )}
-                  >
-                    {reasonTextOf(warning, locale, tWarn("custom_reason"))}
-                  </p>
-                  <p className="text-muted-foreground text-xs tabular-nums">
-                    {tWarn("points", { count: warning.points })} ·{" "}
-                    {format.relativeTime(warning.issuedAt, now)}
-                  </p>
-                </div>
-              </li>
-            ))}
-            {older > 0 ? (
-              <li className="text-muted-foreground text-xs">
-                {t("older", { count: older })}
-              </li>
-            ) : null}
-          </ol>
+          <RecentWarnings now={now} warnings={standing?.warnings ?? []} />
         )}
       </section>
     </aside>

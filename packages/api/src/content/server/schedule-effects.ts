@@ -28,18 +28,20 @@ const scheduledLocales = async (
   itemId: ContentId,
   row: Record<string, unknown>,
 ): Promise<ContentLocaleInvalidation[]> => {
-  const after = await contentPublicLocaleStates(c, model, itemId, {
-    row,
-  });
-  const before = await contentPublicLocaleStates(c, model, itemId, {
-    row: {
-      ...row,
-      // `publishedAt` only has to be a past instant for the predicate; the real
-      // one is on the row when it was public, and irrelevant when it was not.
-      publishedAt: payload.wasPublic ? (row.publishedAt ?? new Date(0)) : null,
-      status: payload.wasPublic ? "published" : "draft",
-    },
-  });
+  const [after, before] = await Promise.all([
+    contentPublicLocaleStates(c, model, itemId, { row }),
+    contentPublicLocaleStates(c, model, itemId, {
+      row: {
+        ...row,
+        // `publishedAt` only has to be a past instant for the predicate; the real
+        // one is on the row when it was public, and irrelevant when it was not.
+        publishedAt: payload.wasPublic
+          ? (row.publishedAt ?? new Date(0))
+          : null,
+        status: payload.wasPublic ? "published" : "draft",
+      },
+    }),
+  ]);
 
   return contentLocaleInvalidations({
     changed: "shared",

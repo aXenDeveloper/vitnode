@@ -1,4 +1,4 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   type FileConstraints,
   fileFormatLabels,
@@ -7,6 +7,8 @@ import {
 import { formatBytes } from "@vitnode/api/lib/format-bytes";
 import React from "react";
 import { useTranslations } from "use-intl";
+
+import { invalidateFileLists } from "@/lib/file-lists";
 
 import type { FileUploadOptions } from "./file-upload-queue";
 
@@ -36,6 +38,7 @@ export const useFileUpload = <Stored>({
   }, [onStored]);
   React.useLayoutEffect(() => () => controllerRef.current?.abort(), []);
 
+  const queryClient = useQueryClient();
   const upload = useMutation({
     mutationFn: async (chosen: File) => {
       const controller = new AbortController();
@@ -58,6 +61,7 @@ export const useFileUpload = <Stored>({
     onSuccess: stored => {
       setRejected(null);
       commit.current(stored);
+      void invalidateFileLists(queryClient);
     },
   });
 

@@ -186,23 +186,21 @@ export const contentZoneAllowed = ({
   if (explicit === undefined || explicit === BLOCK_WILDCARD) return declared;
   if (declared === BLOCK_WILDCARD) return explicit;
 
-  const entries: BlockAllowedEntry[] = [];
+  const entries = new Set<BlockAllowedEntry>();
 
   for (const wanted of explicit) {
     for (const permitted of declared) {
       const narrowed = narrowedEntry(permitted, wanted);
 
-      if (narrowed !== null && !entries.includes(narrowed)) {
-        entries.push(narrowed);
-      }
+      if (narrowed !== null) entries.add(narrowed);
     }
   }
 
-  if (entries.length === 0) {
+  if (entries.size === 0) {
     throw new BlockError(
       `Content zone ${JSON.stringify(id)} would be edited with no allowed blocks at all. The page allows ${formatBlockAllowed(declared)} and the \`<ContentZone>\` asks for ${formatBlockAllowed(explicit)}, which have nothing in common - a call site may narrow the page's allowlist but never widen it, so the two are intersected. Name a block the page already allows, or widen the page's own \`allowed\`.`,
     );
   }
 
-  return entries;
+  return [...entries];
 };

@@ -109,6 +109,8 @@ export const approveAccess = async (
 
   const added = covered.filter(item => !approved.has(item.fingerprint));
   await tx.save(asGrant(token, existing));
+  // One connection: a transaction runs its queries in order anyway.
+  // react-doctor-disable-next-line react-doctor/async-await-in-loop
   for (const item of added) await tx.allow(item);
 
   return { added, complete: covered.length === items.length };
@@ -167,8 +169,11 @@ export const saveSignInAccess = async (
           },
         }),
     );
-    for (const item of result?.added ?? [])
+    for (const item of result?.added ?? []) {
+      // Events go out one at a time, in order.
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
       await emitAccessChange(c, item, "granted", userId);
+    }
   } catch (error) {
     // oxlint-disable-next-line no-console
     console.warn(
@@ -213,7 +218,10 @@ export const removeMemberAccess = async (
         });
     });
   }
-  for (const item of items)
-    if (approved.has(item.fingerprint))
-      await emitAccessChange(c, item, "revoked", userId);
+  for (const item of items) {
+    if (!approved.has(item.fingerprint)) continue;
+    // Events go out one at a time, in order.
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
+    await emitAccessChange(c, item, "revoked", userId);
+  }
 };

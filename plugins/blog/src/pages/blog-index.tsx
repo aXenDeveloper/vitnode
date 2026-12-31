@@ -1,29 +1,7 @@
-import {
-  ArrowsClockwiseIcon,
-  ArrowLeftIcon,
-  BookmarkSimpleIcon,
-  FolderOpenIcon,
-  NewspaperIcon,
-  WarningIcon,
-} from "@phosphor-icons/react/ssr";
+import { ArrowLeftIcon } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
-import { useRouter } from "@tanstack/react-router";
-import { EmptyList } from "@vitnode/core/components/empty-list";
-import { Button, buttonVariants } from "@vitnode/core/components/ui/button";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@vitnode/core/components/ui/empty";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
-import {
-  ContentAccessRequired,
-  ContentListPagination,
-  useContentViewCounts,
-} from "@vitnode/core/tanstack/content";
+import { useContentViewCounts } from "@vitnode/core/tanstack/content";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { sharedPagePart } from "@vitnode/core/tanstack/view-transitions";
 import React from "react";
@@ -39,41 +17,16 @@ import type {
   BlogPostPage,
 } from "./blog-queries";
 
-import { BlogCategorySwatch, BlogPostCard, BlogPostTile } from "./blog-card";
+import { BlogCategorySwatch, BlogPostTile } from "./blog-card";
 import { BlogCategoryChips, BlogCategorySidebar } from "./blog-categories";
+import { BlogIndexList } from "./blog-index-list";
 import { BLOG_HREF, blogCategoryHref } from "./blog-list";
 import {
   blogViewerCategoriesQueryOptions,
   blogViewerPostsQueryOptions,
 } from "./blog-queries";
-import { blogQueryKeys } from "./post-query";
 
 const TOP_STORIES = 6;
-
-const BlogEmpty = ({
-  action,
-  description,
-  icon,
-  role,
-  title,
-}: {
-  action?: React.ReactNode;
-  description: string;
-  icon: React.ReactNode;
-  role?: "alert";
-  title: string;
-}) => (
-  <Empty className="border" role={role}>
-    <EmptyHeader>
-      <EmptyMedia variant="icon" illustration="article">
-        {icon}
-      </EmptyMedia>
-      <EmptyTitle render={<h2 />}>{title}</EmptyTitle>
-      <EmptyDescription>{description}</EmptyDescription>
-    </EmptyHeader>
-    {action ? <EmptyContent>{action}</EmptyContent> : null}
-  </Empty>
-);
 
 const TopStories = ({
   categories,
@@ -150,20 +103,16 @@ interface BlogIndexProps {
   sidebarTop?: React.ReactNode;
 }
 
-export const BlogIndex = ({
-  beforeList,
+/**
+ * The rendered page, or the signed-in viewer's own version of it once loaded:
+ * a render shared by every reader leaves out what only some may see.
+ */
+const useViewerBlogIndex = ({
   categories: renderedCategories,
-  footer,
-  header,
-  hrefFor,
-  page,
   posts: renderedPosts,
   search,
   selected: renderedSelected,
-  sidebarBottom,
-  sidebarTop,
-}: BlogIndexProps) => {
-  const t = useTranslations("@vitnode/blog.list");
+}: Pick<BlogIndexProps, "categories" | "posts" | "search" | "selected">) => {
   const locale = useLocale();
   const viewerId = useSharedRenderViewerId();
   const isViewerRead = viewerId !== null;
@@ -190,8 +139,123 @@ export const BlogIndex = ({
   const selected = renderedSelected
     ? (categoryById.get(renderedSelected.id) ?? renderedSelected)
     : undefined;
-  const router = useRouter();
-  const [isPending, startTransition] = React.useTransition();
+
+  return { categories, categoryById, posts, selected };
+};
+
+/** The blog's title, or the category's with a way back to every article. */
+const BlogIndexHeader = ({ selected }: { selected?: BlogIndexCategory }) => {
+  const t = useTranslations("@vitnode/blog.list");
+
+  return (
+    <header className="flex min-w-0 flex-col gap-1.5">
+      {selected ? (
+        <HrefLink
+          href={BLOG_HREF}
+          data-page-transition="back"
+          className="text-muted-foreground hover:text-foreground inline-flex min-h-11 w-fit items-center gap-2 text-sm font-medium underline-offset-4 hover:underline"
+        >
+          <ArrowLeftIcon aria-hidden="true" className="size-4 rtl:rotate-180" />
+          {t("all_articles")}
+        </HrefLink>
+      ) : null}
+      <h1 className="text-foreground flex items-center gap-2 text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
+        {selected ? (
+          <BlogCategorySwatch
+            category={selected}
+            className="size-5 rounded-md"
+            {...sharedPagePart("avatar")}
+          />
+        ) : null}
+        <span {...sharedPagePart("title")}>{selected?.name ?? t("title")}</span>
+      </h1>
+      <p className="text-muted-foreground max-w-2xl text-sm leading-relaxed text-pretty">
+        {selected
+          ? selected.access.canRead
+            ? t("article_count", { count: selected.articleCount })
+            : null
+          : t("desc")}
+      </p>
+    </header>
+  );
+};
+
+/** A blog without articles and categories: one narrow column. */
+const EmptyBlogIndex = ({
+  children,
+  footer,
+  header,
+}: Pick<BlogIndexProps, "footer" | "header"> & {
+  children: React.ReactNode;
+}) => {
+  const t = useTranslations("@vitnode/blog.list");
+
+  return (
+    <div className="container mx-auto flex max-w-5xl flex-col gap-6 px-4 py-8 md:gap-8 md:py-12">
+      <header className="flex flex-col gap-2">
+        <h1
+          className="text-foreground text-3xl font-semibold tracking-tight text-balance"
+          {...sharedPagePart("title")}
+        >
+          {t("title")}
+        </h1>
+        <p className="text-muted-foreground leading-relaxed text-pretty">
+          {t("desc")}
+        </p>
+      </header>
+      {header}
+      {children}
+      {footer}
+    </div>
+  );
+};
+
+/** The categories, with the widgets above and below them, from `lg` up. */
+const BlogIndexSidebar = ({
+  bottom,
+  nav,
+  top,
+}: {
+  bottom?: React.ReactNode;
+  /** Left out while the blog has no categories. */
+  nav?: React.ComponentProps<typeof BlogCategorySidebar>;
+  top?: React.ReactNode;
+}) => {
+  if (!nav && top == null && bottom == null) return null;
+
+  return (
+    <aside className="hidden min-w-0 flex-col gap-4 lg:flex">
+      {/* The top widgets scroll away; the categories and the widgets
+          under them stick together, so nothing slides beneath them. */}
+      {top}
+      <div className="sticky top-24 flex flex-col gap-4">
+        {nav ? <BlogCategorySidebar {...nav} /> : null}
+        {bottom}
+      </div>
+    </aside>
+  );
+};
+
+export const BlogIndex = ({
+  beforeList,
+  categories: renderedCategories,
+  footer,
+  header,
+  hrefFor,
+  page,
+  posts: renderedPosts,
+  search,
+  selected: renderedSelected,
+  sidebarBottom,
+  sidebarTop,
+}: BlogIndexProps) => {
+  const t = useTranslations("@vitnode/blog.list");
+  const { categories, categoryById, posts, selected } = useViewerBlogIndex({
+    categories: renderedCategories,
+    posts: renderedPosts,
+    search,
+    selected: renderedSelected,
+  });
   const edges = posts?.edges ?? [];
   // After hydration: the list itself renders once, shared by every reader.
   const viewCounts = useContentViewCounts({
@@ -200,161 +264,42 @@ export const BlogIndex = ({
   });
   const hasTop = !selected && page === 1 && edges.length >= TOP_STORIES;
   const list = hasTop ? edges.slice(TOP_STORIES) : edges;
-  const nav = {
-    categories: categories.items,
-    categoryHref: (category: BlogIndexCategory | undefined) =>
-      category ? blogCategoryHref(category.slug) : BLOG_HREF,
-    selected: selected?.id,
-    total: categories.total,
-  };
+  const nav =
+    categories.items.length > 0
+      ? {
+          categories: categories.items,
+          categoryHref: (category: BlogIndexCategory | undefined) =>
+            category ? blogCategoryHref(category.slug) : BLOG_HREF,
+          selected: selected?.id,
+          total: categories.total,
+        }
+      : undefined;
+  const body = (
+    <BlogIndexList
+      articles={list}
+      categories={categoryById}
+      hrefFor={hrefFor}
+      posts={posts}
+      selected={selected}
+      viewCounts={viewCounts}
+    />
+  );
 
-  const body = () => {
-    // A category the viewer may see but not read lists nothing at all.
-    if (selected && !selected.access.canRead) {
-      return <ContentAccessRequired headingLevel="h3" />;
-    }
-
-    if (!posts) {
-      return (
-        <BlogEmpty
-          action={
-            <Button
-              isLoading={isPending}
-              onClick={() => {
-                startTransition(async () => {
-                  await router.invalidate();
-                });
-              }}
-              variant="outline"
-            >
-              <ArrowsClockwiseIcon aria-hidden="true" />
-              {t("error.retry")}
-            </Button>
-          }
-          description={t("error.desc")}
-          icon={<WarningIcon aria-hidden="true" weight="duotone" />}
-          role="alert"
-          title={t("error.title")}
-        />
-      );
-    }
-
-    if (edges.length === 0) {
-      return selected ? (
-        <BlogEmpty
-          action={
-            <HrefLink
-              className={buttonVariants({ variant: "outline" })}
-              href={BLOG_HREF}
-            >
-              <NewspaperIcon aria-hidden="true" weight="duotone" />
-              {t("no_results.action")}
-            </HrefLink>
-          }
-          description={t("no_results.desc")}
-          icon={<FolderOpenIcon aria-hidden="true" weight="duotone" />}
-          title={t("no_results.title")}
-        />
-      ) : (
-        <EmptyList
-          illustration="article"
-          queryKey={blogQueryKeys.posts}
-          description={t("empty.desc")}
-          icon={<BookmarkSimpleIcon aria-hidden weight="duotone" />}
-          title={t("empty.title")}
-        />
-      );
-    }
-
+  if (posts && !selected && !edges.length && !nav) {
     return (
-      <>
-        {list.length > 0 ? (
-          <ul aria-label={t("articles")} className="flex flex-col gap-4">
-            {list.map(post => (
-              <li key={post.id}>
-                <BlogPostCard
-                  categories={categoryById}
-                  post={post}
-                  viewCount={viewCounts?.get(String(post.id))}
-                />
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        <ContentListPagination
-          hrefFor={hrefFor}
-          label={t("pagination")}
-          pageInfo={posts.pageInfo}
-        />
-      </>
-    );
-  };
-
-  if (posts && !selected && !edges.length && !categories.items.length) {
-    return (
-      <div className="container mx-auto flex max-w-5xl flex-col gap-6 px-4 py-8 md:gap-8 md:py-12">
-        <header className="flex flex-col gap-2">
-          <h1
-            className="text-foreground text-3xl font-semibold tracking-tight text-balance"
-            {...sharedPagePart("title")}
-          >
-            {t("title")}
-          </h1>
-          <p className="text-muted-foreground leading-relaxed text-pretty">
-            {t("desc")}
-          </p>
-        </header>
-        {header}
-        {body()}
-        {footer}
-      </div>
+      <EmptyBlogIndex footer={footer} header={header}>
+        {body}
+      </EmptyBlogIndex>
     );
   }
 
-  const hasCategories = categories.items.length > 0;
-  const hasSidebar =
-    hasCategories || sidebarTop != null || sidebarBottom != null;
-
   return (
     <div className="container mx-auto flex flex-col gap-4 px-4 py-4 sm:py-6">
-      <header className="flex min-w-0 flex-col gap-1.5">
-        {selected ? (
-          <HrefLink
-            href={BLOG_HREF}
-            data-page-transition="back"
-            className="text-muted-foreground hover:text-foreground inline-flex min-h-11 w-fit items-center gap-2 text-sm font-medium underline-offset-4 hover:underline"
-          >
-            <ArrowLeftIcon
-              aria-hidden="true"
-              className="size-4 rtl:rotate-180"
-            />
-            {t("all_articles")}
-          </HrefLink>
-        ) : null}
-        <h1 className="text-foreground flex items-center gap-2 text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
-          {selected ? (
-            <BlogCategorySwatch
-              category={selected}
-              className="size-5 rounded-md"
-              {...sharedPagePart("avatar")}
-            />
-          ) : null}
-          <span {...sharedPagePart("title")}>
-            {selected?.name ?? t("title")}
-          </span>
-        </h1>
-        <p className="text-muted-foreground max-w-2xl text-sm leading-relaxed text-pretty">
-          {selected
-            ? selected.access.canRead
-              ? t("article_count", { count: selected.articleCount })
-              : null
-            : t("desc")}
-        </p>
-      </header>
+      <BlogIndexHeader selected={selected} />
 
       {header}
 
-      {hasCategories ? (
+      {nav ? (
         <div className="lg:hidden">
           <BlogCategoryChips {...nav} />
         </div>
@@ -385,19 +330,9 @@ export const BlogIndex = ({
                 ? t("articles")
                 : t("all_articles")}
           </h2>
-          {body()}
+          {body}
         </section>
-        {hasSidebar ? (
-          <aside className="hidden min-w-0 flex-col gap-4 lg:flex">
-            {/* The top widgets scroll away; the categories and the widgets
-              under them stick together, so nothing slides beneath them. */}
-            {sidebarTop}
-            <div className="sticky top-24 flex flex-col gap-4">
-              {hasCategories ? <BlogCategorySidebar {...nav} /> : null}
-              {sidebarBottom}
-            </div>
-          </aside>
-        ) : null}
+        <BlogIndexSidebar bottom={sidebarBottom} nav={nav} top={sidebarTop} />
       </div>
 
       {footer}

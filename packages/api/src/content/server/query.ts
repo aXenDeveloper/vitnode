@@ -112,11 +112,12 @@ export const buildFilterCondition = ({
   visibility?: boolean;
 }): SQL | undefined => {
   const conditions: SQL[] = [];
+  const allowedNames = allowed && new Set(allowed);
 
   for (const [name, raw] of Object.entries(filters)) {
     if (raw === undefined) continue;
 
-    if (allowed && !allowed.includes(name)) {
+    if (allowed && !allowedNames?.has(name)) {
       throw new ContentEngineError(
         `Filter "${name}" is not in the allowlist. Allowed: ${allowed.length > 0 ? allowed.join(", ") : "(none)"}.`,
         { contentTypeId },
