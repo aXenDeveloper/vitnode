@@ -38,9 +38,13 @@ jobs:
       - name: Pull the local model once
         run: |
           docker run -d -p 127.0.0.1:11434:11434 --name inference --memory 6g ollama/ollama:0.11.10
-          curl --retry 10 --retry-connrefused --retry-delay 2 --fail http://127.0.0.1:11434/
-          docker exec inference ollama pull qwen2.5-coder:1.5b
-      - name: Run three controls and three measured trials
+          for n in {1..30}; do
+            if docker exec inference ollama list >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          docker exec inference ollama list
+          docker exec inference ollama pull qwen2.5-coder:1.5b 2>pull.log || { tail -c 500 pull.log; exit 1; }
+      - name: Run three controls and six measured trials
         run: python3 benchmarks/apps/run.py ${{ matrix.task }}
       - uses: actions/upload-artifact@v7
         if: always()

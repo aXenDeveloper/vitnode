@@ -59,6 +59,7 @@ test("MVP · " + app, async ({browser}) => {
     if (app==="booking") {
       await absent(a,"Add")
       const slot = new Date(Date.now()+86_400_000).toISOString().slice(0,16)
+      await denied(a,{op:"add",slot:new Date(slot+"Z").toISOString()})
       await add(staff,{slot})
       await Promise.all([reload(a),reload(b)])
       const settle = async page => {
@@ -114,6 +115,7 @@ test("MVP · " + app, async ({browser}) => {
     }
     if (app==="courses") {
       await absent(a,"Add")
+      await denied(a,{op:"add",title,body})
       await expect(await add(staff,{title,body})).toContainText(body)
       await reload(a)
       const row=await only(a)

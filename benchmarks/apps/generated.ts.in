@@ -3,9 +3,9 @@
 import {readFileSync} from "node:fs"
 import {sql as template} from "drizzle-orm"
 import {db,sql} from "../adapter"
-import {createBookings,createCourses,createSupport} from "../workflows"
+import {createBookings,createCourses,createSupport,createClassifieds,createFeed} from "../workflows"
 const plan=JSON.parse(readFileSync("plan.json","utf8"))
-const factories={bookings:createBookings,courses:createCourses,support:createSupport}
+const factories={bookings:createBookings,courses:createCourses,support:createSupport,classifieds:createClassifieds,feed:createFeed}
 const workflow=plan.workflow && process.env.STACK==="vit" && Object.hasOwn(factories,plan.workflow)?factories[plan.workflow]("bench"):null
 if(plan.workflow && !workflow)throw Error("Unavailable binding")
 const service=u=>workflow.forUser(db,{id:u.id,manage:u.staff})
