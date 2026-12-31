@@ -65,6 +65,9 @@ describe("encryptPushPayload", () => {
     expect(toBase64Url(a.subarray(0, 16))).not.toBe(
       toBase64Url(b.subarray(0, 16)),
     );
+    expect(toBase64Url(a.subarray(21, 86))).not.toBe(
+      toBase64Url(b.subarray(21, 86)),
+    );
   });
 
   it.each<[string, { auth?: string; p256dh?: string; payload?: string }]>([

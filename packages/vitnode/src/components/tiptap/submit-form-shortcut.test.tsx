@@ -42,6 +42,9 @@ describe("SubmitFormShortcut", () => {
   it("leaves Mod+Enter to the editor when there is no form", () => {
     const current = mountEditor(document.body);
 
-    expect(() => current.commands.keyboardShortcut("Mod-Enter")).not.toThrow();
+    current.commands.keyboardShortcut("Mod-Enter");
+
+    // StarterKit's own Mod+Enter, a hard break.
+    expect(current.getHTML()).toContain("<br>");
   });
 });

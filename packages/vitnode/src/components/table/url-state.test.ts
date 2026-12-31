@@ -147,8 +147,7 @@ describe("sorting", () => {
   });
 
   it("does not move the visitor back to the first page", () => {
-    // Sorting has never reset the cursor, and the API answers a cursor against
-    // the new order rather than the old one.
+    // Sorting keeps the cursor: the API answers it against the new order.
     const next = new URLSearchParams(
       toggleTableOrder("cursor=abc&first=20", {
         column: "name",
@@ -282,7 +281,7 @@ describe("searching", () => {
     expect(next.get("order")).toBe("asc");
   });
 
-  it("encodes the way the URL always has", () => {
+  it("encodes spaces and separators in the term", () => {
     expect(withTableSearch("", "hello world")).toBe("search=hello+world");
     expect(withTableSearch("", "a&b=c")).toBe("search=a%26b%3Dc");
   });

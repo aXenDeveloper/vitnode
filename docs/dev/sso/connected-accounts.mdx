@@ -6,11 +6,11 @@ icon: Link
 
 **Settings → Connected accounts** (`/settings/sso`) is where signed-in members manage their SSO accounts. It appears once at least one [SSO adapter](/docs/dev/sso) is configured, needs no setup and reuses the sign-in redirect URIs.
 
-{/* Image prompt: A settings page titled "Connected accounts" with three grouped lists - "Sign-in accounts" (Google with an email and "Connected Mar 14", Discord, Facebook with a Connect button), "Profile" (Avatar, First name, Last name rows, each with its current value and a "From Google" / "Manual" dropdown) and "Sync" (Google · First name, an "On sign-in" switch and a "Sync now" button), light theme, blue accents. */}
+{/* Image prompt: A settings page titled "Connected accounts" with three grouped lists - "Sign-in options" (Google with an email and "Connected Mar 14", Discord, Facebook with a Connect button), "Profile" (Avatar, First name, Last name rows, each with its current value and a "From Google" / "Manual" dropdown) and "Sync" (Google · First name, an "On sign-in" switch and a "Sync now" button), light theme, blue accents. */}
 
 | Group            | Shown when                             | Contains                                                                                                                       |
 | ---------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Sign-in accounts | Always                                 | Every configured provider with the connected account and date. **Connect**, **Import avatar and name** and **Disconnect**      |
+| Sign-in options  | Always                                 | Every configured provider with the connected account and date. **Connect**, **Import avatar and name** and **Disconnect**      |
 | Profile          | A connected account can supply a field | One row per field: the current value and a dropdown choosing its source (**Manual** or a connected account). Saves immediately |
 | Sync             | A field follows an account             | One row per account with its fields, an **On sign-in** switch and **Sync now**                                                 |
 
@@ -58,7 +58,7 @@ An [account hold](/docs/dev/working-with-users/account-holds) keeps the provider
 
 ## Import now
 
-1. The member picks fields the adapter supports and selects **Continue**. The state carries the `import` intent and the chosen fields.
+1. The member picks fields the adapter supports and selects **Continue to _Provider_**. The state carries the `import` intent and the chosen fields.
 2. After the round trip, VitNode checks it's the **same provider account** (`409 account_mismatch` otherwise) and stores a ten-minute preview of those fields.
 3. `/settings/sso?import={providerId}` shows current and new values. The member confirms a subset, and `POST .../{providerId}/import` applies it once.
 
@@ -148,6 +148,7 @@ Each built-in adapter's `profileFields` lists what it can supply. A provider may
 | [PayPal](/docs/dev/sso/paypal)       | -      | ✓          | ✓         |
 | [Reddit](/docs/dev/sso/reddit)       | ✓      | -          | -         |
 | [Slack](/docs/dev/sso/slack)         | ✓      | ✓          | ✓         |
+| [Steam](/docs/dev/sso/steam)         | -      | -          | -         |
 | [TikTok](/docs/dev/sso/tiktok)       | ✓      | -          | -         |
 | [Twitch](/docs/dev/sso/twitch)       | ✓      | -          | -         |
 | [Twitter (X)](/docs/dev/sso/twitter) | ✓      | -          | -         |

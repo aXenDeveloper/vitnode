@@ -4,7 +4,6 @@ import type { PointerEvent } from "react";
 import {
   KeyboardSensor,
   PointerSensor,
-  TouchSensor,
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
@@ -34,13 +33,13 @@ export class FinePointerSensor extends PointerSensor {
   ];
 }
 
-/** Mouse, long-press touch and keyboard, for a sortable list. */
+/**
+ * Mouse, touch and keyboard, for a sortable list. Give the drag handle
+ * `touch-none`, or a finger scrolls the page instead of dragging.
+ */
 export const useSortableSensors = () =>
   useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(TouchSensor, {
-      activationConstraint: { delay: 200, tolerance: 8 },
-    }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
     }),

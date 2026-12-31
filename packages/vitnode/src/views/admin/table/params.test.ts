@@ -160,7 +160,7 @@ describe("a cursor is shape-checked and nothing more", () => {
   });
 });
 
-describe("the URL as either router hands it over", () => {
+describe("the URL as the router hands it over", () => {
   it("takes the first value of a repeated key", () => {
     // Only one value can reach the API.
     expect(

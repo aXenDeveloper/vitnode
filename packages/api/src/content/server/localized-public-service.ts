@@ -469,7 +469,7 @@ export const createContentLocalizedPublicService = <
         projection,
         resolved,
         slugIn(resolved.fallbackTo.id),
-        { actor: options?.actor, hidden: options?.hidden },
+        { actor: options.actor, hidden: options.hidden },
       );
     },
 

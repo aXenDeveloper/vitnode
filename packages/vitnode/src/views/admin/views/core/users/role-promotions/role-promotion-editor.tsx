@@ -458,12 +458,15 @@ const RolePromotionEditor = ({
     }
     if (roleId === null || !hasUsableConditions(draft)) return;
     // Rules are named after what they do, unless someone named one by hand.
-    const hasOwnName = rule !== undefined && rule.name !== textOf(rule);
+    // Trimmed, as the API saves it: the cut can leave a space at the end.
+    const autoNameOf = (named: AdminPromotionRuleDraft) =>
+      textOf(named).slice(0, NAME_MAX).trim();
+    const hasOwnName = rule !== undefined && rule.name !== autoNameOf(rule);
     const values: AdminPromotionRuleInput = {
       ...draft,
       durationDays:
         draft.action === "remove_secondary" ? null : draft.durationDays,
-      name: hasOwnName ? rule.name : textOf(draft).slice(0, NAME_MAX),
+      name: hasOwnName ? rule.name : autoNameOf(draft),
       roleId,
     };
     startTransition(async () => {

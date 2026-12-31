@@ -58,8 +58,7 @@ packages to cover instead of sweeping the whole monorepo.
 1. **Invoke the skill** with the Skill tool, scoped as above. Follow its own
    instructions fully, including any browser or device checks it asks for.
 2. **Apply every fix it finds** that a code change can make. Don't just list
-   them. Fix the cause, not the symptom. Keep each file you touch within the
-   500-line limit in `AGENTS.md`.
+   them. Fix the cause, not the symptom.
 3. **Verify** before moving on:
    - `bun run lint:fix`, then `bun run lint`: no errors.
    - `bun run test` (or a single file with

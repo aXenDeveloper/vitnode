@@ -38,6 +38,7 @@ import { contentEventDefinitionOf } from "../event-definitions";
 import { contentIdKey } from "../ids";
 import { recordContentEventActivity } from "./activity";
 import { queueContentAutoTranslations } from "./auto-translate-on-write";
+import { logContentFailure } from "./effects-log";
 import { queueContentMentions } from "./mentions";
 import { invalidateContentPages } from "./page-cache";
 import { publishContentRefresh } from "./refresh/publish";
@@ -120,7 +121,7 @@ export const emitContentEvent = async (
         .emit(event, wire, { pluginId: options?.pluginId });
     } catch (error) {
       if (!(error instanceof EventPayloadValidationError)) throw error;
-      await c.get("log")?.error(error.message);
+      await logContentFailure(c, error.message);
 
       return {
         delivered: 0,
@@ -163,11 +164,10 @@ export const emitContentEvent = async (
       definition,
       payload.contentId,
     ).catch(async (error: unknown) => {
-      await c
-        .get("log")
-        ?.error(
-          `[content-approvals] ${definition.id}: pending submissions could not follow the record to its new container (${describeError(error)}).`,
-        );
+      await logContentFailure(
+        c,
+        `[content-approvals] ${definition.id}: pending submissions could not follow the record to its new container (${describeError(error)}).`,
+      );
     });
   }
 
@@ -178,11 +178,10 @@ export const emitContentEvent = async (
       pluginId: options?.pluginId ?? event.pluginId,
       type: definition.id,
     }).catch(async (error: unknown) => {
-      await c
-        .get("log")
-        ?.error(
-          `[reactions] ${definition.id}: reactions of a deleted record were not removed (${describeError(error)}). The daily cleanup will.`,
-        );
+      await logContentFailure(
+        c,
+        `[reactions] ${definition.id}: reactions of a deleted record were not removed (${describeError(error)}). The daily cleanup will.`,
+      );
     });
   }
 

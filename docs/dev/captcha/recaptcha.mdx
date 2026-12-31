@@ -96,7 +96,7 @@ curl http://localhost:3000/api/@vitnode/core/middleware
 | Problem                                          | Cause                                                                                                                  |
 | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
 | `400 Captcha validation failed`                  | A low score or a wrong key look the same. In Google's analytics, a low-scored request is a scoring problem; no request is a key or domain problem |
-| The submit button stays disabled after a failure | `AutoForm` calls `onReset()` after every submission, and v3 has no widget callback to re-enable it. The form needs a remount. Turnstile doesn't have this problem |
+| The submit button never unlocks                  | Google's script didn't load, for example because a content blocker stopped it. The form shows an error toast            |
 | A new key has no effect                          | The API reads `process.env` at start-up. Restart it                                                                    |
 
 ## What VitNode sends and checks

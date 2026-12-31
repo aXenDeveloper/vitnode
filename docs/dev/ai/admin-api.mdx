@@ -45,6 +45,7 @@ export const loadOverview = async () => {
 | `PUT /admin/ai/access/roles`                  | `ai:can_manage`  | A role's allowance and permissions                  |
 | `GET /admin/ai/access/users/{userId}`         | `ai:can_view`    | One member's exception                              |
 | `PUT`, `DELETE /admin/ai/access/users`        | `ai:can_manage`  | A user exception                                    |
+| `GET`, `PUT /admin/ai/content-translation`    | view / manage    | Automatic translation settings and usage            |
 | `GET /admin/ai/history`, `GET …/history/{id}` | `ai:can_view`    | Runs and one run's details                          |
 | `GET /ai/usage`                               | signed in        | The member's own allowance, notices and features    |
 | `GET /ai/history?action=&limit=`              | signed in        | The member's own runs, optionally for one feature   |

@@ -64,12 +64,13 @@ export const TopicJsonLd = ({
     url: canonicalUrl,
   };
 
+  // `<` is escaped so the JSON cannot close the script tag.
+  const html = JSON.stringify(json).replaceAll("<", "\\u003c");
+
   return (
     <script
-      // oxlint-disable-next-line react/no-danger -- JSON-LD has to be raw JSON; `<` is escaped so it cannot close the tag
-      dangerouslySetInnerHTML={{
-        __html: JSON.stringify(json).replaceAll("<", "\\u003c"),
-      }}
+      // oxlint-disable-next-line react/no-danger -- JSON-LD has to be raw JSON
+      dangerouslySetInnerHTML={{ __html: html }}
       type="application/ld+json"
     />
   );

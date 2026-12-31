@@ -200,8 +200,9 @@ const resolveContentAudit = (
   }
 
   const excludeFields = [...(audit?.excludeFields ?? [])];
+  const known = new Set(fieldNames);
   for (const field of excludeFields) {
-    if (!fieldNames.includes(field)) {
+    if (!known.has(field)) {
       throw new ContentEngineError(
         `audit.excludeFields references unknown field "${field}".`,
         { contentTypeId: id },
@@ -665,6 +666,7 @@ export const defineContentType = <
       publicationEnabled,
       editorialEnabled,
       visibilityEnabled,
+      thread !== undefined && thread !== false,
     );
     assertFieldKind(id, name, fieldMap[name]);
     assertField(id, name, fieldMap[name]);
@@ -765,8 +767,6 @@ export const defineContentType = <
     publicationEnabled,
   );
 
-  // Last, because it reads the field partition the other resolvers were checked
-  // against.
   const resolvedLocalization = resolveContentLocalization({
     fields: fieldMap,
     id,
@@ -813,6 +813,7 @@ export const defineContentType = <
       defaultThreadSearch({
         delivery: resolvedDelivery,
         fields: fieldMap,
+        id,
         publicApi: resolvedPublicApi,
         publicWrite: resolvedPublicWrite,
         thread: resolvedThread,

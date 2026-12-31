@@ -124,6 +124,9 @@ export function ExpandedRowDataTable({
       <TableCell className="p-0! whitespace-normal" colSpan={colSpan}>
         <MotionFeatures>
           <m.div
+            // Pushes the rows below down as it opens; a transform would overlap
+            // them. One row at a time, so the layout is cheap.
+            // react-doctor-disable-next-line react-doctor/no-layout-property-animation
             animate={{ height: "auto", opacity: 1 }}
             className="sticky start-0 w-[100cqi] overflow-hidden"
             data-testid="table-expanded-row"

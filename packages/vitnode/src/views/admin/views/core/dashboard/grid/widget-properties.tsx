@@ -99,11 +99,16 @@ const WidgetSettingsSection = ({ widget }: { widget: DashboardWidgetView }) => {
   const { actions, refreshWidget, select } = useDashboardBoard();
   const [isPending, startTransition] = React.useTransition();
   const [form] = React.useState(async () =>
-    actions.loadWidgetSettings(widget.instanceId).catch(() => (
-      <p className="text-destructive text-sm" role="alert">
-        {t("settings.load_error")}
-      </p>
-    )),
+    actions.loadWidgetSettings(widget.instanceId).catch((error: unknown) => {
+      // oxlint-disable-next-line no-console
+      console.error("[dashboard] widget settings could not be loaded", error);
+
+      return (
+        <p className="text-destructive text-sm" role="alert">
+          {t("settings.load_error")}
+        </p>
+      );
+    }),
   );
 
   const save = React.useCallback(

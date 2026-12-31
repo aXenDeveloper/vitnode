@@ -39,7 +39,7 @@ const setup = () => {
   const pending = new Set<Promise<void>>();
 
   const settle = async () => {
-    while (pending.size > 0) await Promise.all([...pending]);
+    while (pending.size > 0) await Promise.all(pending);
   };
 
   const browser = (userId: number) => {
@@ -235,7 +235,7 @@ describe("createContentDocProvider", () => {
     anna.type(text => text.insert(0, "Kept"));
     await settle();
 
-    live.server.documents.resetRecord(room);
+    void live.server.documents.resetRecord(room);
     anna.type(text => text.insert(text.length, " and more"));
     await settle();
 
@@ -328,7 +328,7 @@ describe("createContentDocProvider", () => {
     const anna = annaBrowser.tab("anna-1", "Anna");
     await settle();
 
-    live.server.documents.resetRecord(room);
+    void live.server.documents.resetRecord(room);
     annaBrowser.deliver({ reason: "restored", room, type: "reset" });
     anna.type(text => text.insert(0, "Stale"));
     await settle();

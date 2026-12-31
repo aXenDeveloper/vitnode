@@ -53,7 +53,7 @@ describe("generatePackageMessagesSource", () => {
   it("builds no specifier out of a variable", () => {
     const source = generatePackageMessagesSource([blog, docs]);
 
-    for (const specifier of [...source.matchAll(/await import\((.*?)\)/g)]) {
+    for (const specifier of source.matchAll(/await import\((.*?)\)/g)) {
       expect(specifier[1]).toMatch(/^'[^'+`${}]+\.json'$/);
     }
     // The literal itself, rather than the header - which says all of this in

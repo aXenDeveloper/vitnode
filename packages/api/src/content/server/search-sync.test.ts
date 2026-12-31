@@ -218,8 +218,12 @@ describe("content search lifecycle synchronization", () => {
         row: publishedRow,
       });
 
-      await app.request("/7", { ...json({ views: 1 }), method: "PUT" });
+      const res = await app.request("/7", {
+        ...json({ views: 1 }),
+        method: "PUT",
+      });
 
+      expect(res.status).toBe(200);
       expect(search.index).not.toHaveBeenCalled();
     });
 
@@ -260,11 +264,12 @@ describe("content search lifecycle synchronization", () => {
         row: publishedRow,
       });
 
-      await app.request("/7", {
+      const res = await app.request("/7", {
         ...json({ title: "Hello world" }),
         method: "PUT",
       });
 
+      expect(res.status).toBe(200);
       expect(search.index).not.toHaveBeenCalled();
     });
   });
@@ -302,8 +307,9 @@ describe("content search lifecycle synchronization", () => {
         row: publishedRow,
       });
 
-      await app.request("/7/publish", { method: "POST" });
+      const res = await app.request("/7/publish", { method: "POST" });
 
+      expect(res.status).toBe(200);
       expect(search.index).not.toHaveBeenCalled();
       expect(search.delete).not.toHaveBeenCalled();
     });
@@ -339,8 +345,10 @@ describe("content search lifecycle synchronization", () => {
         row: draftRow,
       });
 
-      await app.request("/7/unpublish", { method: "POST" });
+      const res = await app.request("/7/unpublish", { method: "POST" });
 
+      expect(res.status).toBe(200);
+      expect(search.index).not.toHaveBeenCalled();
       expect(search.delete).not.toHaveBeenCalled();
     });
   });
@@ -495,9 +503,10 @@ describe("content search lifecycle synchronization", () => {
       });
       service.delete.mockResolvedValue({ ...publishedRow, category: 1 });
 
-      await app.request("/7/publish", { method: "POST" });
-      await app.request("/7", { method: "DELETE" });
+      const published = await app.request("/7/publish", { method: "POST" });
+      const deleted = await app.request("/7", { method: "DELETE" });
 
+      expect([published.status, deleted.status]).toEqual([200, 200]);
       expect(search.index).not.toHaveBeenCalled();
       expect(search.delete).not.toHaveBeenCalled();
     });

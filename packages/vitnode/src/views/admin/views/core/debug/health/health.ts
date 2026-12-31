@@ -15,6 +15,7 @@ import type { AdminSiteStatus } from "@/views/admin/views/core/system/site-statu
 import type { AccountDeletionsSummary } from "@/views/admin/views/core/users/deletions/deletions-query";
 
 import { DOCS_URLS } from "@/lib/docs-links";
+import { daysSince } from "@/views/admin/views/core/users/deletions/deletions-query";
 
 import type { DebugQueueSnapshot } from "../debug-query";
 
@@ -274,11 +275,11 @@ const pluginChecks = (
     PluginProblemKind,
     { names: string[]; tone: DebugTone }
   >();
+  const updatesById = new Map(
+    updates?.plugins.map(update => [update.id, update]),
+  );
   for (const plugin of installed.plugins) {
-    const problem = pluginProblem(
-      plugin,
-      updates?.plugins.find(update => update.id === plugin.id),
-    );
+    const problem = pluginProblem(plugin, updatesById.get(plugin.id));
     if (!problem) continue;
     const group = grouped.get(problem.kind) ?? {
       names: [],
@@ -430,9 +431,7 @@ const serviceChecks = (integrations: AdminIntegrations): DebugCheck[] =>
   }));
 
 /** Days before the one-month deadline at which an open request turns amber. */
-const DEADLINE_WARNING_DAYS = 5;
-
-const DAY_MS = 86_400_000;
+export const DEADLINE_WARNING_DAYS = 5;
 
 const deletionChecks = (
   summary: AccountDeletionsSummary,
@@ -456,9 +455,7 @@ const deletionChecks = (
     });
   }
   if (summary.oldestOpenAt) {
-    const days = Math.floor(
-      (now - new Date(summary.oldestOpenAt).getTime()) / DAY_MS,
-    );
+    const days = daysSince(summary.oldestOpenAt, now);
     const late = days >= summary.deadlineDays;
     check(
       "deletions-oldest",
@@ -622,7 +619,7 @@ export const debugHealth = ({
   if (deletions) {
     const now = Date.now();
     const oldest = deletions.oldestOpenAt
-      ? Math.floor((now - new Date(deletions.oldestOpenAt).getTime()) / DAY_MS)
+      ? daysSince(deletions.oldestOpenAt, now)
       : 0;
     areas.push(
       area(

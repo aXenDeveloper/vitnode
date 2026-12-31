@@ -1,7 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { ContentId } from "@vitnode/api/content/ids";
 
-import type { ContentApiTarget } from "@/views/admin/views/content/content-request";
 import type { ContentFormTransport } from "@/views/admin/views/content/form/transport";
 
 import { contentFrontendRegistry } from "@/content/index";
@@ -28,17 +27,10 @@ import {
   saveContentDraftInBrowser,
 } from "@/views/admin/views/content/live/api";
 
-import { contentApiTarget, invalidateContentAfterWrite } from "../query";
+import { invalidateContentAfterWrite } from "../query";
+import { targetFor } from "../target-for";
 
 export { fetchContentItem, fetchContentTranslations };
-
-const targetFor = (contentTypeId: string): ContentApiTarget => {
-  const entry = contentFrontendRegistry().byId(contentTypeId);
-
-  if (!entry) throw new Error(`Unknown content type "${contentTypeId}".`);
-
-  return contentApiTarget(entry.definition, entry.pluginId);
-};
 
 /** Whether this content type's write routes take a version precondition. */
 const isEditorial = (contentTypeId: string): boolean =>

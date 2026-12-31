@@ -32,6 +32,7 @@ import type { PollDraft, PollDraftErrors } from "./poll/poll-draft";
 import {
   draftFromPoll,
   pollErrorKeyOf,
+  pollErrorsOfRejection,
   pollInputOf,
   validatePollDraft,
 } from "./poll/poll-draft";
@@ -54,8 +55,110 @@ export type TopicEditPollOutcome =
   | "removed"
   | "saved";
 
+// A deadline turned on but not filled in yet is a change too, so it is checked.
 const sameInput = (a: PollDraft, b: PollDraft) =>
+  a.hasDeadline === b.hasDeadline &&
   JSON.stringify(pollInputOf(a)) === JSON.stringify(pollInputOf(b));
+
+type SwapFocus = ReturnType<typeof useSwapFocus>;
+
+/** The removed poll's place until the topic is saved, with a way back. */
+const RemovedPoll = ({
+  onUndo,
+  undoRef,
+}: {
+  onUndo: () => void;
+  undoRef: SwapFocus["ref"];
+}) => {
+  const t = useTranslations("@vitnode/forum.polls.edit_form");
+
+  return (
+    <Alert variant="warning">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <AlertDescription className="min-w-0 flex-1 basis-64">
+          {t("removed")}
+        </AlertDescription>
+        <Button
+          onClick={onUndo}
+          ref={undoRef}
+          size="sm"
+          type="button"
+          variant="outline"
+        >
+          <ArrowCounterClockwiseIcon aria-hidden />
+          {t("undo")}
+        </Button>
+      </div>
+    </Alert>
+  );
+};
+
+/** The editor of a poll nobody voted in yet. */
+const EditablePoll = ({
+  draft,
+  errors,
+  frameRef,
+  held,
+  onChange,
+  onRemove,
+  removeRef,
+  settings,
+}: {
+  draft: PollDraft;
+  errors: PollDraftErrors;
+  frameRef: React.Ref<HTMLDivElement>;
+  /** Hidden from readers until its deadline is corrected. */
+  held: boolean;
+  onChange: (next: PollDraft) => void;
+  onRemove: () => void;
+  removeRef: SwapFocus["ref"];
+  settings: ForumPollSettings;
+}) => {
+  const t = useTranslations("@vitnode/forum.polls");
+
+  return (
+    <div className="flex scroll-mt-24 flex-col gap-4" ref={frameRef}>
+      {held ? (
+        <Alert variant="warning">
+          <AlertTitle>{t("manage.held.title")}</AlertTitle>
+          <AlertDescription>{t("manage.held.desc")}</AlertDescription>
+        </Alert>
+      ) : null}
+      <ComposerFrame
+        action={
+          <Button
+            onClick={onRemove}
+            ref={removeRef}
+            size="sm"
+            type="button"
+            variant="ghost"
+          >
+            <TrashIcon aria-hidden weight="duotone" />
+            {t("composer.remove")}
+          </Button>
+        }
+        description={t("edit_form.desc")}
+        icon={ChartBarHorizontalIcon}
+        panelClassName="gap-6 p-4 sm:p-6"
+        title={t("composer.title")}
+      >
+        <React.Suspense
+          fallback={<PollEditorPending count={draft.options.length} />}
+        >
+          <PollEditor
+            allowResultsBeforeVote={settings.resultsBeforeVote}
+            errors={errors}
+            onChange={onChange}
+            value={{
+              ...draft,
+              results: effectivePollResults(draft.results, settings),
+            }}
+          />
+        </React.Suspense>
+      </ComposerFrame>
+    </div>
+  );
+};
 
 /**
  * The topic's poll in its edit form. Before the first vote the author or a
@@ -72,7 +175,6 @@ export const useTopicEditPoll = ({
   settings: ForumPollSettings;
   topicId: number;
 }) => {
-  const t = useTranslations("@vitnode/forum.polls");
   const queryClient = useQueryClient();
   const userId = useSessionQuery().data?.user?.id ?? null;
   const viewerOptions = pollViewerQueryOptions(topicId, userId);
@@ -114,6 +216,10 @@ export const useTopicEditPoll = ({
     });
   };
 
+  const reload = async () => {
+    await queryClient.invalidateQueries({ queryKey: viewerOptions.queryKey });
+  };
+
   const saveChange = async (): Promise<TopicEditPollOutcome> => {
     if (!poll || !changed) return "none";
 
@@ -132,6 +238,7 @@ export const useTopicEditPoll = ({
         return "removed";
       }
       const error = await readForumPollError(res);
+      if (res.status === 409) await reload();
       setErrors({ poll: error?.code ?? "unknown" });
 
       return "failed";
@@ -162,16 +269,22 @@ export const useTopicEditPoll = ({
 
       return next.proposed ? "proposed" : "saved";
     }
+    const rejected = await pollErrorsOfRejection(res);
+    // The line above reads a clone, so it has to run before this one consumes
+    // the body.
+    // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
     const error = await readForumPollError(res);
-    if (error?.code === "version_conflict") {
-      // Someone changed it meanwhile: show theirs, keep nothing stale.
+    if (res.status === 409) {
+      // Someone changed it or voted meanwhile: show theirs, keep nothing stale.
       setEdited(null);
-      await queryClient.invalidateQueries({ queryKey: viewerOptions.queryKey });
+      await reload();
     }
     setErrors(
       error
         ? { [pollErrorKeyOf(error.field)]: error.code }
-        : { poll: "unknown" },
+        : Object.keys(rejected).length > 0
+          ? rejected
+          : { poll: "unknown" },
     );
     frameRef.current?.scrollIntoView({ block: "start" });
 
@@ -198,74 +311,31 @@ export const useTopicEditPoll = ({
       />
     </React.Suspense>
   ) : removed ? (
-    <Alert variant="warning">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-        <AlertDescription className="min-w-0 flex-1 basis-64">
-          {t("edit_form.removed")}
-        </AlertDescription>
-        <Button
-          onClick={() => {
-            swapFocus.request();
-            setRemoved(false);
-          }}
-          ref={swapFocus.ref}
-          size="sm"
-          type="button"
-          variant="outline"
-        >
-          <ArrowCounterClockwiseIcon aria-hidden />
-          {t("edit_form.undo")}
-        </Button>
-      </div>
-    </Alert>
+    <RemovedPoll
+      onUndo={() => {
+        swapFocus.request();
+        setRemoved(false);
+      }}
+      undoRef={swapFocus.ref}
+    />
   ) : draft ? (
-    <div className="flex scroll-mt-24 flex-col gap-4" ref={frameRef}>
-      {state?.viewer?.held ? (
-        <Alert variant="warning">
-          <AlertTitle>{t("manage.held.title")}</AlertTitle>
-          <AlertDescription>{t("manage.held.desc")}</AlertDescription>
-        </Alert>
-      ) : null}
-      <ComposerFrame
-        action={
-          <Button
-            onClick={() => {
-              swapFocus.request();
-              setRemoved(true);
-              setErrors({});
-            }}
-            ref={swapFocus.ref}
-            size="sm"
-            type="button"
-            variant="ghost"
-          >
-            <TrashIcon aria-hidden weight="duotone" />
-            {t("composer.remove")}
-          </Button>
-        }
-        description={t("edit_form.desc")}
-        icon={ChartBarHorizontalIcon}
-        panelClassName="gap-6 p-4 sm:p-6"
-        title={t("composer.title")}
-      >
-        <React.Suspense
-          fallback={<PollEditorPending count={draft.options.length} />}
-        >
-          <PollEditor
-            allowResultsBeforeVote={settings.resultsBeforeVote}
-            errors={errors}
-            onChange={next => {
-              setEdited({ draft: next, version: poll.version });
-              if (Object.keys(errors).length) setErrors({});
-            }}
-            value={{
-              ...draft,
-              results: effectivePollResults(draft.results, settings),
-            }}
-          />
-        </React.Suspense>
-      </ComposerFrame>
-    </div>
+    <EditablePoll
+      draft={draft}
+      errors={errors}
+      frameRef={frameRef}
+      held={!!state?.viewer?.held}
+      onChange={next => {
+        setEdited({ draft: next, version: poll.version });
+        if (Object.keys(errors).length) setErrors({});
+      }}
+      onRemove={() => {
+        swapFocus.request();
+        setRemoved(true);
+        setErrors({});
+      }}
+      removeRef={swapFocus.ref}
+      settings={settings}
+    />
   ) : null;
 
   return { changed, save, section, validate };

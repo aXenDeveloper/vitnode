@@ -105,15 +105,11 @@ describe("a successful upload", () => {
 });
 
 /**
- * Why this suite exists.
- *
- * The first version read the body with `response.json()` and fell back to "The
- * upload failed. Please try again." for anything else. Hono renders an
- * `HTTPException`'s message as **plain text**, so every guard outside the route's
- * own body - the storage adapter, the image pipeline, rate limiting, the admin
- * session gate - arrived as text, failed the JSON parse, and was replaced by a
- * sentence that told the person nothing and invited them to retry a
- * misconfiguration.
+ * Hono renders an `HTTPException`'s message as **plain text**, so every guard
+ * outside the route's own body - the storage adapter, the image pipeline, rate
+ * limiting, the admin session gate - answers with text rather than JSON. That
+ * sentence has to reach the person: a generic "try again" would invite them to
+ * retry a misconfiguration.
  */
 describe("what a refused upload says", () => {
   it("uses the route's own JSON rejection, code included", async () => {
@@ -160,7 +156,6 @@ describe("what a refused upload says", () => {
   });
 
   it("reads a plain-text HTTPException message", async () => {
-    // The case that produced the generic sentence.
     failing("Invalid or corrupt image file", 400);
 
     const error = await rejection();

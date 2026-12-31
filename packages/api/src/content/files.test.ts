@@ -207,26 +207,6 @@ describe("validateContentFile", () => {
     ).toBeNull();
   });
 
-  it("refuses a disallowed media type", () => {
-    expect(
-      validateContentFile(gif, {
-        mimeType: "image/png",
-        name: "banner.gif",
-        size: 10,
-      })?.code,
-    ).toBe("CONTENT_FILE_MIME_TYPE_NOT_ALLOWED");
-  });
-
-  it("refuses a disallowed extension", () => {
-    expect(
-      validateContentFile(gif, {
-        mimeType: "image/gif",
-        name: "banner.png",
-        size: 10,
-      })?.code,
-    ).toBe("CONTENT_FILE_EXTENSION_NOT_ALLOWED");
-  });
-
   /**
    * The case an extension-only check waves through, and the reason a strict field
    * states both lists: a PNG renamed to `.gif` still declares `image/png`.

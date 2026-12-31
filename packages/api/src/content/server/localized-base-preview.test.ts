@@ -149,7 +149,7 @@ describe("the base preview mint on a localized content type", () => {
   });
 
   it("mints a link the public route actually honours", async () => {
-    // The round trip, because the two halves agreeing is the whole fix.
+    // The round trip, because minting and reading have to agree.
     const mint = await mintHarness();
     mint.service.findById.mockResolvedValue(article);
     mint.findByLocale.mockResolvedValue({

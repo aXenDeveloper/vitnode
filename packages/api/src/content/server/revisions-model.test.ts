@@ -30,7 +30,6 @@ const revision = (version: number) => ({
  */
 const harness = ({ total }: { total: number }) => {
   const requested: { limit: number }[] = [];
-  const conditions: unknown[] = [];
 
   // Versions `total` down to 1, which is the order the real index scan gives.
   const all = Array.from({ length: total }, (_, index) =>
@@ -46,7 +45,6 @@ const harness = ({ total }: { total: number }) => {
         leftJoin: () => builder,
         limit: async (value: number) => {
           requested.push({ limit: value });
-          conditions.push(where);
 
           // The cursor is exclusive, so the stub applies it that way too.
           const cursor = cursorOf(where);

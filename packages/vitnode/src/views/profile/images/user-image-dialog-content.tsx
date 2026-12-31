@@ -53,13 +53,13 @@ const messageOf = (error: unknown, fallback: string): string =>
 
 const ActionOption = ({
   description,
-  disabled,
+  disabled = false,
   id,
   label,
   value,
 }: {
   description?: string;
-  disabled: boolean;
+  disabled?: boolean;
   id: string;
   label: string;
   value: UserImageAction;
@@ -126,7 +126,7 @@ export const UserImageDialogContent = ({
   });
 
   const isRemoving = hasImage && action === "remove";
-  const canSubmit = isRemoving ? hasImage : canUpload && crop.source !== null;
+  const canSubmit = isRemoving || (canUpload && crop.source !== null);
 
   return (
     <div className="flex flex-col gap-4">
@@ -149,7 +149,6 @@ export const UserImageDialogContent = ({
 
           <ActionOption
             description={labels.removeDesc}
-            disabled={!hasImage}
             id={`${kind}-action-remove`}
             label={labels.remove}
             value="remove"

@@ -198,17 +198,30 @@ export const useContentListSearchInput = ({
 }) => {
   const [draft, setDraft] = React.useState(value ?? "");
   const [committed, setCommitted] = React.useState(value);
+  // What the field itself last asked the URL for. That term can land after
+  // more typing, which it must not erase.
+  const [requested, setRequested] = React.useState<null | string | undefined>(
+    null,
+  );
 
   // Adjusted during render rather than in an effect, so the field never shows
   // a stale term for a frame after back or forward.
   if (committed !== value) {
     setCommitted(value);
-    if ((value ?? "") !== draft.trim()) setDraft(value ?? "");
+    setRequested(null);
+    if (value !== requested && (value ?? "") !== draft.trim()) {
+      setDraft(value ?? "");
+    }
   }
 
   const debounced = useDebouncedCallback((next: string) => {
+    // The URL replaced the typed term while this waited.
+    if (next !== draft) return;
     const term = next.trim() === "" ? undefined : next.trim();
-    if (term !== value) onCommit(term);
+    if (term !== value) {
+      setRequested(term);
+      onCommit(term);
+    }
   }, delay);
 
   return {

@@ -18,7 +18,6 @@ const fakeRedis = ({
   subscribeResults = [] as (() => Promise<void>)[],
 } = {}) => {
   const listeners = new Map<SubscriberEvent, (() => void)[]>();
-  const published: Promise<number>[] = [];
   const subscribe = vi.fn(
     async () =>
       await (subscribeResults.shift() ?? (async () => new Promise(() => {})))(),
@@ -36,12 +35,7 @@ const fakeRedis = ({
 
   const client = {
     duplicate: () => subscriber,
-    publish: async () => {
-      const task = Promise.resolve(1);
-      published.push(task);
-
-      return await task;
-    },
+    publish: async () => await Promise.resolve(1),
   };
 
   return {
@@ -76,6 +70,7 @@ const settled = <T>(promise: Promise<T>) => {
 };
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.useRealTimers();
 });
 

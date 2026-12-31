@@ -9,10 +9,10 @@ import { blogPostContentType } from "@/content/post";
  *
  * Replies, plus members who follow the article: its `authorId` lists several
  * people, and the `threadReply` preset notifies one author per record, so a
- * new top-level comment notifies only the article's followers. The texts leave out `{title}`: the article's title
- * is localized, so the preset has no single title to pass. The link is the
- * comment's `/blog/comments/:slug` permalink, which redirects to its anchor
- * under the article in the reader's language.
+ * new top-level comment notifies only the article's followers. The texts leave
+ * out `{title}`: the article's title is localized, so the preset has no single
+ * title to pass. The link is the comment's `/blog/comments/:slug` permalink,
+ * which redirects to its anchor under the article in the reader's language.
  */
 export const commentNotifications = buildContentNotifications({
   content: blogCommentContentType,

@@ -200,6 +200,8 @@ export const releaseUserImageHolders = async (
   holders: UserImageHolder[],
 ): Promise<void> => {
   for (const { kind, userId } of holders) {
+    // Events go out one at a time, in order.
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
     await afterImageChange(c, { fileId: null, kind, userId });
   }
 };
@@ -225,8 +227,6 @@ export const setUserImage = async (
     userId: number;
   },
 ): Promise<{ id: number; url: string }> => {
-  const previousId = await currentImageId(c, userId, kind);
-
   const stored = await c.get("storage").upload({
     allowedMimeTypes: [...USER_IMAGE_MIME_TYPES],
     file,
@@ -236,7 +236,10 @@ export const setUserImage = async (
     userId,
   });
 
+  let previousId: null | number;
   try {
+    // After the upload, which takes a while: another one may have finished.
+    previousId = await currentImageId(c, userId, kind);
     const attach = async (db: Omit<Context["var"]["db"], "$client">) =>
       await db
         .update(core_users)
@@ -262,8 +265,8 @@ export const setUserImage = async (
     throw error;
   }
 
-  await discardFile(c, previousId === stored.id ? null : previousId);
   await afterImageChange(c, { fileId: stored.id, kind, userId });
+  await discardFile(c, previousId);
 
   return { id: stored.id, url: stored.url };
 };
@@ -280,6 +283,6 @@ export const removeUserImage = async (
     .set(kind === "avatar" ? { avatarId: null } : { coverId: null })
     .where(eq(core_users.id, userId));
 
-  await discardFile(c, previousId);
   await afterImageChange(c, { fileId: null, kind, userId });
+  await discardFile(c, previousId);
 };

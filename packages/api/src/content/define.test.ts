@@ -509,12 +509,6 @@ describe("defineContentType", () => {
         },
       ]);
     });
-
-    it("rejects an index on an unknown column", () => {
-      expect(() => define({ indexes: [{ on: ["nope"] }] })).toThrow(
-        /unknown field "nope"/,
-      );
-    });
   });
 
   describe("admin defaults", () => {

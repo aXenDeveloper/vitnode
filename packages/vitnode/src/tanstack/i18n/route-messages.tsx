@@ -1,4 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { deepMerge } from "@vitnode/api/lib/i18n/deep-merge";
 import React, { createElement } from "react";
 import { IntlProvider, useMessages } from "use-intl";
 
@@ -60,24 +61,6 @@ export const RouteMessages = ({
   );
 };
 
-/** `extra` laid over `base`, objects merged key by key. Pure. */
-const mergeMessages = (base: unknown, extra: unknown): unknown => {
-  if (
-    !base ||
-    typeof base !== "object" ||
-    !extra ||
-    typeof extra !== "object"
-  ) {
-    return extra ?? base;
-  }
-  const merged: Record<string, unknown> = { ...base };
-  for (const [key, value] of Object.entries(extra)) {
-    merged[key] = mergeMessages(merged[key], value);
-  }
-
-  return merged;
-};
-
 /** Whether `messages` holds `namespace`: `core.reactions` is `messages.core.reactions`. */
 const hasNamespace = (messages: unknown, namespace: string): boolean => {
   let node = messages;
@@ -117,7 +100,7 @@ const LoadedRouteMessages = ({
   const messages = React.useMemo(
     () =>
       inherited
-        ? (mergeMessages(inherited, data.messages) as typeof data.messages)
+        ? deepMerge(inherited as typeof data.messages, data.messages)
         : data.messages,
     [data.messages, inherited],
   );

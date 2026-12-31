@@ -11,8 +11,9 @@ import type { ContentSearchSyncOutcome } from "./search-sync";
 
 import { requireContentId } from "../ids";
 import { contentDeliveryEffects } from "./delivery-effects";
-import { reportContentEventFailures } from "./effects-log";
+import { logContentFailure, reportContentEventFailures } from "./effects-log";
 import { emitContentEvent } from "./emit";
+import { contentPublicStateOf, invalidateContentPages } from "./page-cache";
 import {
   contentSearchAdvancedValues,
   syncContentLocalizedSearch,
@@ -113,7 +114,7 @@ export interface ContentEditorialEffectsOptions {
   scheduleId?: number;
 }
 
-/** What {@link contentEditorialEffects} did; `event` is `null` when nothing changed. */
+/** What {@link contentEditorialEffects} did; `event` is `null` when the record didn't change. */
 export interface ContentEditorialEffectsResult {
   /** The delivery events, for a content type with `delivery`. */
   delivery?: ContentDeliveryEffectsResult;
@@ -136,8 +137,10 @@ export interface ContentEditorialEffectsResult {
  *
  * The generated routes call it after every editorial write; a custom write
  * path through `model.editorialService` must call it too, since the service
- * itself emits nothing. Does nothing when `outcome.changed` is false. Listener
- * failures are logged, never thrown - the write has already committed.
+ * itself emits nothing. Does nothing when `outcome.changed` is false, unless
+ * languages of the record moved without it: those are re-indexed and their
+ * cached pages expired. Listener failures are logged, never thrown - the write
+ * has already committed.
  */
 export const contentEditorialEffects = async (
   c: Context,
@@ -145,7 +148,10 @@ export const contentEditorialEffects = async (
   outcome: ContentEditorialOutcome<AnyContentTypeDefinition>,
   { model, pluginId, scheduledBy, scheduleId }: ContentEditorialEffectsOptions,
 ): Promise<ContentEditorialEffectsResult> => {
-  if (!outcome.changed) return { event: null, search: null };
+  const languagesMoved = (outcome.movedTranslations ?? 0) > 0;
+  if (!outcome.changed && !languagesMoved) {
+    return { event: null, search: null };
+  }
 
   const action = EVENT_ACTION[outcome.operation];
 
@@ -154,8 +160,22 @@ export const contentEditorialEffects = async (
   // ordinary one.
   const announce = async (): Promise<{
     delivery: ContentDeliveryEffectsResult | undefined;
-    event: EventEmitResult;
+    event: EventEmitResult | null;
   }> => {
+    // The record was in this state already, so there is no event to expire
+    // the pages of the languages that just joined it.
+    if (!outcome.changed) {
+      await invalidateContentPages(
+        c,
+        definition,
+        action,
+        { contentId: outcome.row.id },
+        contentPublicStateOf(definition, outcome.row, outcome.row),
+      );
+
+      return { delivery: undefined, event: null };
+    }
+
     const event = await emitContentEvent(
       c,
       definition,
@@ -208,7 +228,7 @@ export const contentEditorialEffects = async (
               // Languages that were still drafts can be published without the
               // base row moving, and those documents are the ones missing from
               // the index.
-              changed: outcome.changed || (outcome.movedTranslations ?? 0) > 0,
+              changed: outcome.changed || languagesMoved,
               changedFields: outcome.changedFields,
               operation: outcome.operation,
               pluginId,
@@ -278,14 +298,10 @@ const warnMissingModel = async (
   c: Context,
   definition: AnyContentTypeDefinition,
 ): Promise<ContentSearchSyncOutcome[]> => {
-  const message = `[content-search] ${definition.id} is localized and searchable, but contentEditorialEffects was called without \`model\`, so no document was written. Pass the content model.`;
-
-  try {
-    await c.get("log").error(message);
-  } catch {
-    // oxlint-disable-next-line no-console
-    console.error(`[VitNode] ${message}`);
-  }
+  await logContentFailure(
+    c,
+    `[content-search] ${definition.id} is localized and searchable, but contentEditorialEffects was called without \`model\`, so no document was written. Pass the content model.`,
+  );
 
   return [];
 };

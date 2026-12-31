@@ -27,14 +27,14 @@ interface ActionReport {
   source: ContentAccessRuleSource;
 }
 
+export type { ContentAccessScopeReport } from "../schemas";
+
 /**
  * One scope's own rules, what it inherits, and every requirement that applies
  * once its ancestors are counted - for the AdminCP, which explains *why* a
  * scope is restricted rather than only listing roles. `null` for a scope that
  * does not exist. Server-only.
  */
-export type { ContentAccessScopeReport } from "../schemas";
-
 export const contentAccessScopeReport = async (
   c: Context,
   family: ContentAccessFamily,

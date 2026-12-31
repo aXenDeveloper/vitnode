@@ -12,8 +12,7 @@ describe("formatLegalDate", () => {
   ])(
     "spells out the date, time and zone in %s for %s",
     (locale, timeZone, expected) => {
-      // Regression: `dateStyle`/`timeStyle` with `timeZoneName` throws a
-      // TypeError, which crashed every page showing an effective date.
+      // `dateStyle`/`timeStyle` together with `timeZoneName` throw a TypeError.
       expect(formatLegalDate(DATE, locale, timeZone)).toMatch(expected);
     },
   );

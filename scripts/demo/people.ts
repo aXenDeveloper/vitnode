@@ -78,19 +78,19 @@ export const DEMO_ROLES: readonly DemoRole[] = [
     key: "pour-over",
     name: { en: "Pour-over Purist", pl: "Purysta przelewów" },
     color: "rgba(37, 99, 235, 0.9)",
-    prefix: "icon:droplets",
+    prefix: "icon:drop",
   },
   {
     key: "reviewer",
     name: { en: "Gear Reviewer", pl: "Recenzent sprzętu" },
     color: "#ca8a04cc",
-    prefix: "icon:scale",
+    prefix: "icon:scales",
   },
   {
     key: "founding",
     name: { en: "Founding Member", pl: "Członek założyciel" },
     color: "oklch(55% 0.15 160)",
-    prefix: "icon:award",
+    prefix: "icon:medal",
   },
   {
     key: "supporter",
@@ -125,7 +125,7 @@ export const DEMO_ROLES: readonly DemoRole[] = [
     key: "restricted",
     name: { en: "Restricted", pl: "Ograniczony" },
     color: "hsl(0 0% 50%)",
-    prefix: "icon:ban",
+    prefix: "icon:prohibit",
   },
 ];
 

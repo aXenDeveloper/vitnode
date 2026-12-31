@@ -234,10 +234,11 @@ describe("a plugin's public content URLs, from web build to API boot", () => {
     };
     const appRoot = installApp({ content: [drifted], exportsContent: true });
 
-    const { generated } = await webBuild(appRoot, { withPage: false }).catch(
-      () => ({ generated: {} }),
-    );
-    const boot = bootChecks(appRoot, generated);
+    await expect(webBuild(appRoot, { withPage: false })).rejects.toMatchObject({
+      code: "content-url-without-page",
+      pattern: "/old/:slug",
+    });
+    const boot = bootChecks(appRoot, {});
 
     expect(boot.separateApi).toThrow(
       expect.objectContaining({ code: "incomplete-content-types" }),

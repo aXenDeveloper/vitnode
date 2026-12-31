@@ -79,7 +79,7 @@ type Fetch = (
 export const withSlowRequestLog = (fetch: Fetch): Fetch => {
   if (!state.timer) {
     state.timer = setInterval(check, CHECK_EVERY_MS)
-    state.timer.unref?.()
+    state.timer.unref()
   }
 
   return async (request, ...rest) => {

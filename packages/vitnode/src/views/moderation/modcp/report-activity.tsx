@@ -472,7 +472,10 @@ const NoteComposer = ({
       const target = event.target as HTMLElement;
       if (
         /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) ||
-        target.isContentEditable
+        target.isContentEditable ||
+        target.closest(
+          '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]',
+        )
       ) {
         return;
       }

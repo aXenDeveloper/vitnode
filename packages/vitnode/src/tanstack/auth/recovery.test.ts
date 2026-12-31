@@ -157,8 +157,8 @@ describe("whether this deployment has password recovery at all", () => {
   });
 
   /**
-   * The fallback config says `isEmail: false`, so reading it as a boolean made
-   * an API outage answer 404 on this route.
+   * The fallback config says `isEmail: false`, so reading it as a boolean would
+   * make an API outage answer 404 on this route.
    */
   it('does not read an unreadable configuration as "disabled"', () => {
     expect(passwordRecoveryAvailability(UNKNOWN_MIDDLEWARE_CONFIG)).toBe(

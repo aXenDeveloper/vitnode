@@ -55,6 +55,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
@@ -285,6 +286,5 @@ describe("what Steam replies", () => {
 
     expect(await statusOf(verify(steamAnswer(returnTo())))).toBe(502);
     expect(timeout).toHaveBeenCalledWith(10_000);
-    timeout.mockRestore();
   });
 });

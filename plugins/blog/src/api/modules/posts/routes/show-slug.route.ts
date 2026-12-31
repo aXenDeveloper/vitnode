@@ -1,6 +1,7 @@
 import { z } from "@hono/zod-openapi";
 import {
   CONTENT_LOCALE_MAX_LENGTH,
+  CONTENT_SERIAL_MAX,
   contentPublicListTag,
 } from "@vitnode/api/content";
 import { createContentAccess } from "@vitnode/api/content/server";
@@ -18,7 +19,12 @@ export const postSlugRoute = buildRoute({
       "The friendly URL of one public article in a locale, for building a comment permalink",
     request: {
       params: z.object({
-        id: z.coerce.number().int().positive().openapi({ example: 1 }),
+        id: z.coerce
+          .number()
+          .int()
+          .positive()
+          .max(CONTENT_SERIAL_MAX)
+          .openapi({ example: 1 }),
       }),
       query: z.object({
         locale: z.string().max(CONTENT_LOCALE_MAX_LENGTH).optional(),

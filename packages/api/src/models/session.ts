@@ -98,8 +98,10 @@ export class SessionModel {
     { identityConfirmed = false }: { identityConfirmed?: boolean } = {},
   ) {
     const token = createRandomToken(64);
-    const device = await new DeviceModel(this.c).getOrCreateDeviceId();
-    const hashedToken = await hashSessionToken(token);
+    const [device, hashedToken] = await Promise.all([
+      new DeviceModel(this.c).getOrCreateDeviceId(),
+      hashSessionToken(token),
+    ]);
 
     await this.c.get("db").transaction(async tx => {
       await lockAccountForSession(this.c, tx, userId);

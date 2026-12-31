@@ -58,6 +58,7 @@ import {
   hostRouteSegments,
   i18nFromLoadedConfig,
   lazyImportSpecifier,
+  PLUGIN_ROUTES_ERROR_PREFIX as ERROR_PREFIX,
   pluginsFromLoadedConfig,
   routeDeclarationsFromRoutesModule,
 } from "../plugin-routes";
@@ -90,8 +91,6 @@ const CORE_BLOCKS_SUBPATH = "widgets/built-in";
 const API_CONFIG_SUBPATH = "config.api";
 
 const CONTENT_TYPES_SUBPATH = "content";
-
-const ERROR_PREFIX = "[VitNode plugin routes]";
 
 /** Where a file-based router keeps an app's own route files, by convention. */
 const DEFAULT_HOST_ROUTES_DIR = join("src", "routes");

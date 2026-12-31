@@ -170,7 +170,8 @@ export const route = defineRoute<TopicEditPageData>({
     const [topic, tagsMax, forums] = await Promise.all([
       loadEditableTopic(params.id),
       loadTopicTagsMax(context.queryClient),
-      // Only for the forum card and the preview's forum: a failure hides them.
+      // For the forum card, the preview's forum and the forum's poll settings. A
+      // failure hides the first two and leaves the poll's rules to the server.
       context.queryClient
         .query(forumsQueryOptions(context.locale))
         .catch((): Forum[] => []),
@@ -306,10 +307,12 @@ const TopicEditForm = ({
   const tForm = useTranslations("@vitnode/forum.topics.form");
   const tPoll = useTranslations("@vitnode/forum.polls.manage");
   const queryClient = useQueryClient();
+  const pollForum = forums.find(item => item.id === record.values.forum);
   const pollEdit = useTopicEditPoll({
-    settings: forumPollSettingsOf(
-      forums.find(item => item.id === record.values.forum)?.metadata,
-    ),
+    // Without the forum the poll keeps its own rule, and the server checks it.
+    settings: pollForum
+      ? forumPollSettingsOf(pollForum.metadata)
+      : { polls: true, resultsBeforeVote: true },
     topicId: record.id,
   });
   const [current, setCurrent] = useState({

@@ -153,7 +153,9 @@ const checkStoredObject = async (
 ): Promise<"changed" | "missing" | null> => {
   const object = await c
     .get("storage")
-    .openFile({ key: file.key, visibility: file.visibility });
+    .openFile({ key: file.key, visibility: file.visibility })
+    // A storage that is down answers like a missing object.
+    .catch(() => null);
   if (!object) return "missing";
 
   const hash = createHash("sha256");

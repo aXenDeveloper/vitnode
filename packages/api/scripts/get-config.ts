@@ -73,11 +73,11 @@ export const findConfigFile = (
             if (found) return found;
           }
         } catch {
-          // Ignore permission errors
+          // A broken symlink: skip it, the config can be elsewhere.
         }
       }
     } catch {
-      // Ignore errors
+      // An unreadable folder: skip it, the config can be elsewhere.
     }
 
     return null;
@@ -86,6 +86,13 @@ export const findConfigFile = (
   return searchRecursively(baseDir, 0);
 };
 
+/**
+ * Loads an app's VitNode config. With `optional`, an app that has no such file
+ * gives `null`.
+ *
+ * @throws ConfigError when the file is missing and not `optional`, or exists
+ * but cannot be loaded.
+ */
 export async function getConfig<T extends ConfigName = "config">(args: {
   baseDir?: string;
   optional: true;
@@ -133,7 +140,6 @@ export async function getConfig<T extends ConfigName = "config">({
     const config = loaded[configVarName];
 
     if (!config) {
-      if (optional) return null;
       throw new ConfigError(
         `Export "${configVarName}" not found in ${configPath}`,
       );
@@ -141,7 +147,6 @@ export async function getConfig<T extends ConfigName = "config">({
 
     return config as ConfigType<T>;
   } catch (error) {
-    if (optional) return null;
     if (error instanceof ConfigError) throw error;
     throw new ConfigError(`Failed to load ${configPath}`, {
       cause: error,

@@ -92,7 +92,12 @@ describe("ContentRenderer", () => {
     );
 
     expect(container.innerHTML).toBe("");
-    render(<ContentRenderer blocks={null} registry={registry} />);
+
+    const absent = render(
+      <ContentRenderer blocks={null} registry={registry} />,
+    );
+
+    expect(absent.container.innerHTML).toBe("");
   });
 
   describe("where the registry comes from", () => {
@@ -305,7 +310,7 @@ describe("ContentRenderer", () => {
       ).toStrictEqual(["Fine"]);
     });
 
-    it("reads a block's fields on every render, in every mode", () => {
+    it("reads a block's fields in production too", () => {
       vi.stubEnv("NODE_ENV", "production");
       const reads = vi.fn();
       const counted = createBlockRegistry([
@@ -634,7 +639,7 @@ describe("structural safety on a public page", () => {
 });
 
 describe("a block array that predates areas", () => {
-  it("renders exactly what it always did, with nothing wrapped around it", () => {
+  it("renders its blocks with nothing wrapped around them", () => {
     const { container } = render(
       <ContentRenderer
         blocks={[instance("First", "01"), instance("Second", "02")]}

@@ -52,7 +52,7 @@ describe("choicesOf", () => {
     });
   });
 
-  it("shows a type switched off by the old on/off flag as disabled everywhere", () => {
+  it("shows a type whose policy is not enabled as disabled everywhere", () => {
     const choices = choicesOf(type({}, { enabled: false }));
 
     expect(choices).toMatchObject({

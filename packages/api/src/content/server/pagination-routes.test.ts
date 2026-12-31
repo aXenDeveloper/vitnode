@@ -1,6 +1,7 @@
 import type { MiddlewareHandler } from "hono";
 
 import { OpenAPIHono } from "@hono/zod-openapi";
+import { HTTPException } from "hono/http-exception";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { adminUser } from "@/tests/admin-user";
@@ -129,11 +130,8 @@ describe("pagination input a list route refuses", () => {
     expect(findMany).not.toHaveBeenCalled();
   });
 
-  it("refuses a legacy numeric cursor on an ordering that is not the identifier", async () => {
-    // A bare number says nothing about where `title` was, so honouring it would
-    // skip rows.
+  it("passes on the 400 of a service that refuses the cursor", async () => {
     const { app } = await harness();
-    const { HTTPException } = await import("hono/http-exception");
     vi.spyOn(articles, "service").mockReturnValue({
       findMany: vi.fn().mockImplementation(() => {
         throw new HTTPException(400, {

@@ -198,6 +198,7 @@ export const ActivityScreen = ({
                 }}
                 filters={tableFilters}
                 resultCount={list.data?.pageInfo.totalCount}
+                staff={staff}
               />
             </div>
             <div className="hidden items-center gap-2 @3xl/activity:flex">

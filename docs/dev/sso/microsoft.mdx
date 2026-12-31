@@ -115,7 +115,7 @@ export const vitNodeApiConfig = buildApiConfig({
 | `clientId`         | `string \| undefined` | Yes      | -        | Application (client) ID                                                     |
 | `clientSecret`     | `string \| undefined` | Yes      | -        | The client secret's Value                                                   |
 | `tenant`           | `string`              | No       | `common` | `common`, `organizations`, `consumers` or a tenant ID (GUID). A domain such as `contoso.com` is refused at startup |
-| `allowedTenantIds` | `string[]`            | No       | -        | Tenant IDs allowed on top of `tenant`; any other tenant gets a `403`        |
+| `allowedTenantIds` | `string[]`            | No       | -        | Narrows `tenant` to these tenant IDs. An account has to fit both, or it gets a `403` |
 
 ## Check the result
 

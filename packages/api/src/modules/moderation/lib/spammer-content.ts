@@ -59,6 +59,10 @@ const hidableSources = (c: Context, userId: number): HidableSource[] =>
     ];
   });
 
+/** Whether any content type a member writes can be hidden. Server-only. */
+export const hasHidableContent = (c: Context, userId: number): boolean =>
+  hidableSources(c, userId).length > 0;
+
 /** How many published records of a member are still on show. Server-only. */
 export const countSpammerContent = async (
   c: Context,

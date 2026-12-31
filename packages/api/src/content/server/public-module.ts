@@ -120,7 +120,8 @@ export const buildContentPublicModule = <
     routes: [],
     modules: [...modules, ...containerModules],
     contentContainers: [...containers],
-    // No `contentTypes` - see the warning above.
+    // Not `contentTypes`: the admin module registers those, and
+    // `validateContentTypes` rejects an id it sees twice.
     publicContentTypes: contentTypes.map(model => model.definition),
   }) as ContentPublicModule<NoInfer<P>, Models, Containers>;
 };

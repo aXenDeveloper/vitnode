@@ -44,11 +44,9 @@ export const TranslationSettings = ({
           disabled={isSaving}
           onCheckedChange={async next => {
             setIsSaving(true);
-            let saved = false;
+            let saved: boolean;
             try {
               saved = await onUpdate(next);
-            } catch {
-              saved = false;
             } finally {
               setIsSaving(false);
             }

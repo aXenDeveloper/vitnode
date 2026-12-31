@@ -14,7 +14,6 @@ import { SITE_OFFLINE_NAMESPACES } from "./load";
 import { siteStatusQueryOptions } from "./query";
 import { SiteOfflineStaffChip } from "./staff-chip";
 
-/** The site status for the signed-in viewer (or a guest). */
 const useViewerSiteStatus = () => {
   const { data: session } = useSessionQuery();
 

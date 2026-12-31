@@ -20,19 +20,19 @@ a plugin in an existing VitNode workspace.
 ### Bun
 
 ```bash
-bun create vitnode-app@latest
+bun create vitnode-app@canary
 ```
 
 ### pnpm
 
 ```bash
-pnpm create vitnode-app@latest
+pnpm create vitnode-app@canary
 ```
 
 ### npm
 
 ```bash
-npm create vitnode-app@latest
+npm create vitnode-app@canary
 ```
 
 Setup asks which first-party plugins to start with (Blog, Forum); each is
@@ -50,23 +50,24 @@ when prompted:
 ### Bun
 
 ```bash
-bun create vitnode-app@latest --plugin
+bun create vitnode-app@canary --plugin
 ```
 
 ### pnpm
 
 ```bash
-pnpm create vitnode-app@latest --plugin
+pnpm create vitnode-app@canary --plugin
 ```
 
 ### npm
 
 ```bash
-npm create vitnode-app@latest -- --plugin
+npm create vitnode-app@canary -- --plugin
 ```
 
-The generator creates the package and adds its workspace dependency. Enable the
-feature by registering it in the host’s `vitnode.config.ts`:
+The generator creates the package, adds its workspace dependency and registers it
+in the app's `vitnode.config.ts` and `vitnode.api.config.ts`. If it reports a
+config it couldn't edit, add the plugin there yourself:
 
 ```ts
 import { myPlugin } from "@acme/my-plugin/config";
@@ -78,7 +79,7 @@ plugins: [myPlugin()];
 
 | Option              | Description                                                                 |
 | ------------------- | --------------------------------------------------------------------------- |
-| `--package-manager` | Choose `npm` or `pnpm` for the generated project.                           |
+| `--package-manager` | Choose `bun`, `pnpm` or `npm` for the generated project.                    |
 | `--oxlint`          | Include Oxlint and Oxfmt configuration.                                     |
 | `--skip-install`    | Skip dependency installation after scaffolding.                             |
 | `--skip-git`        | Skip initializing a git repository (created on `main` after install).       |

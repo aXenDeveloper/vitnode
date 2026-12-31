@@ -43,7 +43,7 @@ describe("contentRowActionIds", () => {
     ]);
   });
 
-  it("offers nothing for a Stage 1 content type with no permissions", () => {
+  it("offers nothing for a plain content type with no permissions", () => {
     expect(contentRowActionIds(nothing)).toEqual([]);
   });
 

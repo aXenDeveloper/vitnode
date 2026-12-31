@@ -74,13 +74,13 @@ const values = useContentFormValues()
 
 const freshness = useTranslationFreshness({
   contentTypeId, // e.g. 'blog.post'
-  fields: ['title', 'content', 'excerpt'],
+  fields: ['title', 'content', 'coverImageAlt'],
   itemId, // undefined while creating
   source: defaultLocale ?? 'en',
   values,
 })
 
-freshness.freshnessOf('pl') // { title: 'fresh', content: 'outdated', excerpt: 'missing' }
+freshness.freshnessOf('pl') // { title: 'fresh', content: 'outdated', coverImageAlt: 'missing' }
 freshness.outdatedFields('pl') // ['content']
 freshness.editedByPerson('pl', 'content') // true when a person changed the AI text
 

@@ -1,9 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 
 import type { ContentEditorialTransport } from "@/views/admin/views/content/actions/editorial-transport";
-import type { ContentApiTarget } from "@/views/admin/views/content/content-request";
 
-import { contentFrontendRegistry } from "@/content/index";
 import {
   cancelContentScheduleInBrowser,
   createContentPreviewInBrowser,
@@ -17,15 +15,8 @@ import {
 } from "@/views/admin/views/content/actions/editorial-api";
 import { invalidateContentSchedules } from "@/views/admin/views/content/lib/invalidate";
 
-import { contentApiTarget, invalidateContentAfterWrite } from "../query";
-
-const targetFor = (contentTypeId: string): ContentApiTarget => {
-  const entry = contentFrontendRegistry().byId(contentTypeId);
-
-  if (!entry) throw new Error(`Unknown content type "${contentTypeId}".`);
-
-  return contentApiTarget(entry.definition, entry.pluginId);
-};
+import { invalidateContentAfterWrite } from "../query";
+import { targetFor } from "../target-for";
 
 export const contentEditorialTransport = (
   queryClient: QueryClient,

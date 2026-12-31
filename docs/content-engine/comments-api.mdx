@@ -42,6 +42,7 @@ const comments = useContentComments({ queryKey, thread, ...actions })
 | `canCommentClosed` | `boolean \| null`                             | No       | The root's `GET /permissions` answer has `canComment` while closed, as for a moderator with `can_comment_closed`. `null` while loading shows a skeleton. Defaults to `false` |
 | `activity`    | `() => Promise<Response>`                           | No       | [`GET /thread/activity`](#timeline) with `root` and the page's `locale`. Shows what happened to the root record between the comments. Warm it with `contentCommentsActivityQueryOptions` |
 | `lastReadAt`  | `string \| null`                                    | No       | When the signed-in reader last read the thread (ISO date), from your own read tracking. Read it before the page marks the thread read and keep it for the visit. Comments by others published after it are unread, and the section draws an **Unread comments** line above the first conversation with one, while sorted **Oldest**. `null` draws no line |
+| `uploadContentType` | `string`                                    | No       | The comment type's `id`. Lets members upload files in the comment editor |
 | `autoTranslate` | `(record) => AutoTranslateItemRequest \| null`   | No       | Inside an `AutoTranslateScope`, each page arrives with its saved translations. See [Automatic translation](/docs/content-engine/auto-translate#comment-threads) |
 
 ### Callback contract
@@ -69,7 +70,7 @@ const comments = useContentComments({ queryKey, thread, ...actions })
 | `trackDraft(id, open)`                         | Marks an edit or reply form open on `id`. A live update that removes that comment keeps it on screen with `removed: true` until the form closes. `useContentCommentItem` calls it for you |
 | `draftIds`                                     | The comments with an edit or reply form open, from `trackDraft`. In a virtual list of your own, keep their rows mounted so the text survives scrolling |
 | `replyCount`, `truncated`                      | Every public comment at any depth, and whether a page held more replies than one answer carries |
-| `permissionsOf(id)`                            | `{ canClose, canComment, canDelete, canEdit, canHide, canReact, canReport, canWarn }`, all `false` until known or after a failed batch                                                                                                                                                    |
+| `permissionsOf(id)`                            | `{ canClose, canComment, canCreate, canDelete, canEdit, canHide, canMove, canReact, canReport, canWarn }`, all `false` until known or after a failed batch                                                                                                                                                    |
 | `canComment`, `canReply(node)`                 | Whether the composer and **Reply** show: signed in, `create` given, `allowed`, not closed (or `canCommentClosed`), and for **Reply** under `maxDepth` and not hidden |
 | `closed`, `closedToViewer`, `closedPending`    | The `closed` option; closed and this visitor may not comment; closed while `canCommentClosed` loads |
 | `commentLocked`                                | Signed in but kept out by `allowed: false` |
@@ -143,11 +144,17 @@ The complete section, used as is by Blog, Newsroom and Forum:
 | `shareTitle`             | The title **Share** sends along, usually the commented record's                                                    |
 | `authorIds`              | Users whose comments get an **Author** badge, such as the article's authors or the topic's starter                 |
 | `points`                 | Shows each comment's points from reactions next to its reaction bar. Off by default                                |
+| `activity(entry)`        | Draws your plugin's own [timeline](#your-own-actions) entries                                                      |
+| `hideTitle`              | Hides the "N comments" heading on screen and keeps it for screen readers                                          |
+| `hideClosedNotice`       | Shows nothing in place of the **Comments are closed** note                                                         |
+| `cardVariant`            | The `Card` variant of each conversation. Leave it out for the plain bordered thread                                |
+| `outlinedIds`            | Comments to outline in green, such as an accepted answer                                                           |
 | `render.author(record)`  | Replaces the author's name                                                                                         |
 | `render.authorMeta(record)` | Adds to the start of the badges after the author's name, such as their role                                        |
 | `render.body(record)`    | Replaces the text                                                                                                  |
 | `render.meta(record)`    | Adds to the end of the badges after the author's name                                                              |
 | `render.actions(record)` | Adds buttons next to **Quote** and **Share**                                                                       |
+| `render.leading(record)` | Adds one button at the start of the row under the comment, for its main action                                     |
 | `id`                     | The section's element id, `comments` by default. `null` when your wrapper carries it, such as one with a scroll margin under a sticky header |
 
 Add the `core.comments` namespace to the route's `messages` to load the section's labels with the page.

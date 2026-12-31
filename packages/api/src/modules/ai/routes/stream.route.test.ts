@@ -139,9 +139,8 @@ describe("POST /stream", () => {
   });
 
   it("cancels the provider call and charges the text already sent when the client goes away", async () => {
-    const { app, ledger } = createApp(
-      streamingModel(["One", " two", " three", " four"]),
-    );
+    const model = streamingModel(["One", " two", " three", " four"]);
+    const { app, ledger } = createApp(model);
 
     const response = await post(app, "/stream", rewrite);
     const reader = response.body?.getReader();
@@ -149,6 +148,7 @@ describe("POST /stream", () => {
     await reader?.cancel("closed the panel");
 
     await expect.poll(() => ledger.runs[0]?.status).toBe("canceled");
+    expect(model.doStreamCalls[0]?.abortSignal?.aborted).toBe(true);
     expect(ledger.spentPoints(USER_ID)).toBeGreaterThan(0n);
   });
 

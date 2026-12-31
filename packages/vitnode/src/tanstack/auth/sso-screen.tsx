@@ -174,7 +174,12 @@ const IntegrationCallback = ({
         provider: providerId,
         state,
         ...(!search.error && search.code ? { code: search.code } : {}),
-      }).catch(() => false);
+      }).catch((error: unknown) => {
+        // oxlint-disable-next-line no-console
+        console.error("[auth] completing the integration failed", error);
+
+        return false;
+      });
       client.removeQueries({ queryKey: INTEGRATION_QUERY_ROOT });
       const outcome = success
         ? "success"

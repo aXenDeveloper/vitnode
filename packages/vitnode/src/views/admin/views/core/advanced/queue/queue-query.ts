@@ -48,11 +48,9 @@ export interface QueueTaskRow {
 
 export type QueuePage = AdminTablePage<QueueTaskRow>;
 
-/** One page of the list, as arguments to whichever fetcher is carrying it. */
 /** How a page is actually fetched. See {@link queueQueryOptions}. */
 export type QueuePageFetcher = (params: QueueParams) => Promise<QueuePage>;
 
-/** One page, over whichever transport the host hands in. */
 export const fetchQueuePage: QueuePageFetcher = async params => {
   const response = await fetcher({
     plugin: manifest.id,

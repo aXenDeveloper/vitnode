@@ -15,7 +15,7 @@ import type { ContentApiRequest } from "../content-request";
 
 import { contentApiFetch } from "../content-request";
 
-/** The shape `contentApiFetch` answers with on the server, read in a browser. */
+/** One content request's answer: the parsed body, or the text of a refusal. */
 export interface ContentFetchResult<TData> {
   data?: TData;
   error?: string;
@@ -37,29 +37,25 @@ export const sendContentApiRequest = async <TSchema extends z.ZodType>(
   request: ContentApiRequest,
   schema?: TSchema,
 ): Promise<ContentFetchResult<z.infer<TSchema>>> => {
-  let response: Response;
+  let payload: unknown;
+  let status: number;
 
   try {
-    response = await contentApiFetch(request);
+    const response = await contentApiFetch(request);
+    status = response.status;
+    if (!response.ok) return { error: await response.text(), status };
+
+    payload = await response.json();
   } catch (error) {
     return unreachableContentResult(error);
   }
 
-  if (!response.ok) {
-    return { error: await response.text(), status: response.status };
-  }
-
-  const payload: unknown = await response.json();
-  if (!schema) {
-    return { data: payload as z.infer<TSchema>, status: response.status };
-  }
+  if (!schema) return { data: payload as z.infer<TSchema>, status };
 
   const parsed = schema.safeParse(payload);
-  if (!parsed.success) {
-    return { error: CONTENT_SCHEMA_MISMATCH, status: response.status };
-  }
+  if (!parsed.success) return { error: CONTENT_SCHEMA_MISMATCH, status };
 
-  return { data: parsed.data, status: response.status };
+  return { data: parsed.data, status };
 };
 
 export const contentWriteSucceeded = (

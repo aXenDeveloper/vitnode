@@ -45,7 +45,7 @@ describe("validateCronSchedule", () => {
 
     it("should validate edge cases", () => {
       expect(validateCronSchedule("59 23 31 12 7")).toBe(true); // Max values
-      expect(validateCronSchedule("0 0 1 1 0")).toBe(true); // Min values (except minute/hour)
+      expect(validateCronSchedule("0 0 1 1 0")).toBe(true); // Min values
     });
   });
 

@@ -93,6 +93,8 @@ export const serializeUpdateManifest = (manifest: UpdateManifest): string => {
 };
 
 const assertValid = (manifest: UpdateManifest): UpdateManifest => {
+  // The manifest is published as JSON, so its JSON form is what gets checked.
+  // react-doctor-disable-next-line react-doctor/no-json-parse-stringify-clone
   const parsed = parseUpdateManifest(JSON.parse(JSON.stringify(manifest)));
   if (!parsed.ok) {
     throw new Error(

@@ -9,6 +9,7 @@ import {
 import type { ContentFormSpec } from "./spec";
 
 import { rawApiFetch } from "../../lib/fetcher/raw";
+import { clampApiMessage } from "../../lib/read-api-error";
 
 export const contentUploadPath = (
   spec: Pick<ContentFormSpec, "permissionModule">,
@@ -42,14 +43,6 @@ export class ContentUploadError extends Error {
   readonly code: string;
   readonly reason: FileRejectionReason | undefined;
 }
-
-/** Long enough for any message the API writes, short enough not to be a page. */
-const MAX_MESSAGE_LENGTH = 400;
-
-const clamp = (value: string): string =>
-  value.length > MAX_MESSAGE_LENGTH
-    ? `${value.slice(0, MAX_MESSAGE_LENGTH).trimEnd()}…`
-    : value;
 
 /**
  * The message when the body said nothing usable. A `413` comes from the platform
@@ -109,7 +102,7 @@ const readRejection = async (
 
         return {
           code,
-          message: clamp(message),
+          message: clampApiMessage(message),
           ...(reason === undefined ? {} : { reason }),
         };
       }
@@ -121,7 +114,7 @@ const readRejection = async (
   const text = raw.trim();
   // An HTML error page comes from a proxy, not the API: don't show its markup.
   if (text !== "" && !text.startsWith("<") && text.length < 2000) {
-    return { ...fallback, message: clamp(text) };
+    return { ...fallback, message: clampApiMessage(text) };
   }
 
   return { ...fallback, message: fromStatus(response.status) };
@@ -168,7 +161,7 @@ export const uploadContentFile = async ({
       code: "HTTP_500",
       message:
         detail !== undefined && detail.trim() !== ""
-          ? clamp(detail.trim())
+          ? clampApiMessage(detail.trim())
           : fromStatus(500),
     });
   }

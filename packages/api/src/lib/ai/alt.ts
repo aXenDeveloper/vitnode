@@ -4,6 +4,7 @@ import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
 import { createHash } from "node:crypto";
 
 import { filesAltUpdatedEvent } from "@/events/files";
+import { describeError } from "@/lib/error-details";
 import { runWithConcurrency } from "@/lib/run-with-concurrency";
 
 import type { EnvVitNode } from "../../middlewares/global.middleware";
@@ -110,7 +111,20 @@ export const enqueueAltAfterUpload = async (
   file: { id: number; mimeType: null | string },
 ): Promise<void> => {
   if (!isAltImage(file.mimeType)) return;
-  await enqueueAltWhenEnabled(c, file.id).catch(() => undefined);
+  try {
+    await enqueueAltWhenEnabled(c, file.id);
+  } catch (error) {
+    // The upload stands: the hourly scan finds the image again.
+    try {
+      await c
+        .get("log")
+        .warn(
+          `[AI] Could not queue alt text for file ${file.id}: ${describeError(error)}`,
+        );
+    } catch {
+      // The logger writes to the same database; nothing more to do.
+    }
+  }
 };
 
 export const detectMissingAlt = async (
@@ -195,6 +209,8 @@ export const detectMissingAlt = async (
       file.fingerprint,
     );
     if (missing.length === 0) continue;
+    // One by one: the batch size counts only the images that were really queued.
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
     if (await enqueueAltGeneration(c, file.id)) enqueued += 1;
   }
 

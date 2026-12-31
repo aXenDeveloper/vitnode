@@ -2,8 +2,6 @@ import type { ForumPollInput, ForumPollVoteBlock } from "@/polls/contract";
 
 import { FORUM_POLL_ERRORS } from "@/polls/contract";
 
-// The poll rules as pure functions: the routes load rows and call these.
-
 /** A poll row, as much of it as the rules read. */
 export interface PollRuleRow {
   allowVoteChange: boolean;

@@ -1,5 +1,5 @@
 import { z } from "@hono/zod-openapi";
-import { eq, max, sql } from "drizzle-orm";
+import { and, eq, max, ne, sql } from "drizzle-orm";
 
 import { buildRoute } from "@/builders";
 import { core_profile_fields } from "@/database/profile-fields";
@@ -147,9 +147,15 @@ export const updateProfileFieldAdminRoute = buildRoute({
           position,
           version: sql`${core_profile_fields.version} + 1`,
         })
-        .where(eq(core_profile_fields.id, id))
+        .where(
+          and(
+            eq(core_profile_fields.id, id),
+            ne(core_profile_fields.status, "archived"),
+          ),
+        )
         .returning({ version: core_profile_fields.version });
-      if (!row) return { error: "not_found" as const };
+      // Only archived fields can be deleted, so a missing row was archived too.
+      if (!row) return { error: "archived" as const };
       await writeAuditLog(
         c,
         {
@@ -175,10 +181,7 @@ export const updateProfileFieldAdminRoute = buildRoute({
     });
 
     if ("error" in updateResult) {
-      return c.json(
-        { error: updateResult.error },
-        updateResult.error === "not_found" ? 404 : 409,
-      );
+      return c.json({ error: updateResult.error }, 409);
     }
     const { version } = updateResult;
     await invalidateProfileFieldPages();

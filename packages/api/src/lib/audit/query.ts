@@ -245,23 +245,26 @@ export const auditFilterConditions = (filters: AuditFilters): SQL[] => {
   return conditions.filter((condition): condition is SQL => !!condition);
 };
 
-const encodeCursor = (createdAt: Date, id: number): string =>
-  Buffer.from(JSON.stringify([createdAt.toISOString(), id])).toString(
-    "base64url",
-  );
+// `createdAt` keeps microseconds and a `Date` only milliseconds, so the cursor
+// carries its `::text`: a rounded one would skip the entries written with it.
+const TIMESTAMP_TEXT =
+  /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z?$/;
 
-const decodeCursor = (cursor: string): { createdAt: Date; id: number } => {
+const encodeCursor = (createdAt: string, id: number): string =>
+  Buffer.from(JSON.stringify([createdAt, id])).toString("base64url");
+
+const decodeCursor = (cursor: string): { createdAt: string; id: number } => {
   try {
     const [createdAt, id] = JSON.parse(
       Buffer.from(cursor, "base64url").toString("utf8"),
     ) as [unknown, unknown];
-    const date = new Date(String(createdAt));
     if (
+      typeof createdAt === "string" &&
+      TIMESTAMP_TEXT.test(createdAt) &&
       typeof id === "number" &&
-      Number.isSafeInteger(id) &&
-      !Number.isNaN(date.getTime())
+      Number.isSafeInteger(id)
     ) {
-      return { createdAt: date, id };
+      return { createdAt, id };
     }
   } catch {
     // Reported below, as every other malformed cursor is.
@@ -406,7 +409,7 @@ export const listAuditLogsWithDetails = async (
   if (cursor) {
     const after = decodeCursor(cursor);
     conditions.push(
-      sql`(${core_audit_logs.createdAt}, ${core_audit_logs.id}) < (${after.createdAt}, ${after.id})`,
+      sql`(${core_audit_logs.createdAt}, ${core_audit_logs.id}) < (${after.createdAt}::timestamp, ${after.id})`,
     );
   }
 
@@ -415,6 +418,7 @@ export const listAuditLogsWithDetails = async (
     .select({
       ...listSelection,
       changes: core_audit_logs.changes,
+      createdAtText: sql<string>`${core_audit_logs.createdAt}::text`,
       metadata: core_audit_logs.metadata,
     })
     .from(core_audit_logs)
@@ -434,7 +438,7 @@ export const listAuditLogsWithDetails = async (
       metadata: row.metadata,
     })),
     pageInfo: {
-      endCursor: last ? encodeCursor(last.createdAt, last.id) : null,
+      endCursor: last ? encodeCursor(last.createdAtText, last.id) : null,
       hasNextPage: rows.length > first,
     },
   };

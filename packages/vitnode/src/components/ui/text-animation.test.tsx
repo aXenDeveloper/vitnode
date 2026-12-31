@@ -9,7 +9,9 @@ it("keeps a headline visible before hydration, including repeated words", () => 
   const root = new DOMParser().parseFromString(html, "text/html");
   const line = root.querySelector('[aria-hidden="true"]');
   expect(line?.textContent).toBe(text);
-  for (const unit of line?.querySelectorAll("span") ?? []) {
+  const units = line?.querySelectorAll("span") ?? [];
+  expect(units.length).toBeGreaterThan(text.length);
+  for (const unit of units) {
     expect(unit.style.opacity).not.toBe("0");
   }
 });

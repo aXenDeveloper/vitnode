@@ -49,9 +49,9 @@ export const createContentInBrowser = async (
 ): Promise<ContentMutationResult> => {
   const result = await send({ body: values, method: "post", target }, zodRow);
 
-  if (!succeeded(result, 201)) return failure(result);
+  if (!succeeded(result, 201) || !result.data) return failure(result);
 
-  return { id: result.data?.id ?? 0 };
+  return { id: result.data.id };
 };
 
 export const editContentInBrowser = async (
@@ -103,14 +103,13 @@ export const createLocalizedContentInBrowser = async (
     zodRow,
   );
 
-  if (!succeeded(result, 201)) return failure(result);
+  if (!succeeded(result, 201) || !result.data) return failure(result);
 
-  const created = result.data?.id ?? 0;
+  const { id } = result.data;
 
   return {
-    id: created,
-    translations: (await listContentTranslationsInBrowser(target, created))
-      .edges,
+    id,
+    translations: (await listContentTranslationsInBrowser(target, id)).edges,
   };
 };
 

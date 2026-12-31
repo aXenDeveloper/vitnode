@@ -196,16 +196,8 @@ describe("contentPermissionFor", () => {
     const registry = registryOf(dialogPost);
     const entry = registry.byId("blog.post");
 
-    expect(entry).toBeDefined();
     expect(
-      contentPermissionFor(
-        entry ?? {
-          definition: dialogPost,
-          pluginId: "",
-          registration: { definition: dialogPost },
-        },
-        CONTENT_PERMISSIONS.view,
-      ),
+      entry && contentPermissionFor(entry, CONTENT_PERMISSIONS.view),
     ).toEqual({
       module: dialogPost.permissionModule,
       permission: "can_view",

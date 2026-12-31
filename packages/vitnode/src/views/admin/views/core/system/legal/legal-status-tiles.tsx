@@ -23,6 +23,8 @@ import type {
   AdminLegalVersion,
 } from "./legal-admin-query";
 
+import { legalRecipientsOf } from "./legal-versions";
+
 type Tone = "draft" | "effective" | "upcoming";
 
 const TONE = {
@@ -41,13 +43,6 @@ const TONE = {
 } satisfies Record<Tone, { icon: PhosphorIcon; tile: string }>;
 
 const DAY_MS = 86_400_000;
-
-const recipientsOf = ({ deliveries }: AdminLegalVersion) =>
-  deliveries.accepted +
-  deliveries.attempted +
-  deliveries.failed +
-  deliveries.queued +
-  deliveries.skipped;
 
 const shareOf = (part: number, total: number) =>
   total > 0 ? Math.round((part / total) * 100) : 0;
@@ -73,8 +68,6 @@ const Meta = ({
 );
 
 const SURFACE = {
-  /** The version members are bound by: the tile the eye should land on. */
-  primary: "bg-card ring-foreground/10 shadow-xs ring-1 p-4",
   default: "bg-card ring-foreground/10 shadow-xs ring-1 p-4",
   /** Work in progress: recessed, so it reads as a workspace, not a state. */
   quiet: "bg-muted/50 ring-foreground/5 ring-1 p-4",
@@ -235,9 +228,9 @@ export const LegalStatusTiles = ({
       info={info}
       label={t("tiles.emails_sent", {
         sent: version.deliveries.accepted,
-        total: recipientsOf(version),
+        total: legalRecipientsOf(version),
       })}
-      share={shareOf(version.deliveries.accepted, recipientsOf(version))}
+      share={shareOf(version.deliveries.accepted, legalRecipientsOf(version))}
     />
   );
 
@@ -254,11 +247,11 @@ export const LegalStatusTiles = ({
                   info={t(`desc_${kind}`)}
                   label={t("tiles.accepted_of", {
                     count: effective.acceptances,
-                    total: recipientsOf(effective),
+                    total: legalRecipientsOf(effective),
                   })}
                   share={shareOf(
                     effective.acceptances,
-                    recipientsOf(effective),
+                    legalRecipientsOf(effective),
                   )}
                 />
               ) : (
@@ -267,7 +260,6 @@ export const LegalStatusTiles = ({
             }
             label={t("tiles.effective")}
             subtitle={t("version_number", { version: effective.version })}
-            surface="primary"
             tone="effective"
           >
             <VersionTitle size="lg" version={effective} />

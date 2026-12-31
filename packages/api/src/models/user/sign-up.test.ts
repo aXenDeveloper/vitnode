@@ -68,7 +68,7 @@ describe("signUp - first user", () => {
     expect(second.roleId).toBe(MEMBER_ROLE);
   });
 
-  it("gives root to only one of two concurrent first sign-ups", async () => {
+  it("gives root to only one of three concurrent first sign-ups", async () => {
     const h = harness();
 
     const users = await Promise.all([

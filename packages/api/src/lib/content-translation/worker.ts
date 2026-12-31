@@ -24,6 +24,7 @@ import {
   contentTranslationFailedEvent,
 } from "../../events/content-translations";
 import { isAiError } from "../ai/errors";
+import { describeError } from "../error-details";
 import { QueueDeferError } from "../queue";
 import {
   CONTENT_TRANSLATE_AI_ACTION,
@@ -214,6 +215,22 @@ const waitForBudget = (periodEnd: Date): Outcome => {
     status: "waiting_budget",
     until: periodEnd < inAnHour ? periodEnd : inAnHour,
   };
+};
+
+const logUnexpected = async (
+  c: Context<EnvVitNode>,
+  job: Job,
+  error: unknown,
+): Promise<void> => {
+  try {
+    await c
+      .get("log")
+      .error(
+        `[Content translation] Job ${job.id} failed unexpectedly: ${describeError(error)}`,
+      );
+  } catch {
+    /* the claimed job still has to be finished */
+  }
 };
 
 const translateJob = async (
@@ -407,6 +424,9 @@ const translateJob = async (
       return retryNow(code);
     }
 
+    // The AI runner logs its own failures.
+    if (!isAiError(error)) await logUnexpected(c, job, error);
+
     const retrying = job.attempts < job.maxAttempts;
 
     return {
@@ -500,6 +520,7 @@ export const processAutoTranslateJobs = async (
     try {
       outcome = await translateJob(c, job);
     } catch (error) {
+      await logUnexpected(c, job, error);
       outcome = {
         kind: "failed",
         reason: error instanceof Error ? error.name : "error",

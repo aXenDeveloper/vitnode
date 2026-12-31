@@ -1,3 +1,5 @@
+// `DocumentScripts` below loads the client JavaScript.
+// react-doctor-disable-next-line react-doctor/tanstack-start-missing-scripts
 import type { QueryClient } from "@tanstack/react-query";
 
 import { createRootRouteWithContext, Outlet, useRouter } from "@tanstack/react-router";

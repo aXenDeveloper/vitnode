@@ -1,10 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { moduleFileVersion, versionedModuleUrl } from "./module-version";
 
 const stats = (size: number, mtimeMs: number) => ({ mtimeMs, size });
 
 describe("the version is a fingerprint, not a clock", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("is the same tag for the same file, however often it is asked", () => {
     const file = stats(1024, 1_700_000_000_000);
 
@@ -14,11 +18,12 @@ describe("the version is a fingerprint, not a clock", () => {
     );
   });
 
-  it("does not move on its own", async () => {
+  it("does not move on its own", () => {
+    vi.useFakeTimers();
     const file = stats(64, 1);
     const before = moduleFileVersion(file);
 
-    await new Promise(resolve => setTimeout(resolve, 5));
+    vi.advanceTimersByTime(60_000);
 
     expect(moduleFileVersion(file)).toBe(before);
   });

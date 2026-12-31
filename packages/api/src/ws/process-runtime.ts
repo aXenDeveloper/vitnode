@@ -292,8 +292,12 @@ export const initRealtimePubSub = (client: CacheClient | null): void => {
         subscribed = true;
         setPubSubState("ready");
       })
-      .catch(() => {
-        // Realtime stays single-instance; local clients still get their messages.
+      .catch((error: unknown) => {
+        // oxlint-disable-next-line no-console
+        console.error(
+          "[VitNode] Realtime could not subscribe to its Redis channel, so WebSocket handshakes answer 503 until the next reconnect:",
+          error,
+        );
       })
       .finally(() => {
         subscribing = false;

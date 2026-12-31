@@ -65,16 +65,11 @@ export const contentContainerFollowRoutes = <P extends string>(
     pluginId,
     readableId: async c => {
       const id = idOf(c);
-      const all = await createContentContainerService(c, {
+      const container = await createContentContainerService(c, {
         definition,
         pluginId,
-      }).list();
-      // A container under one that is gone is gone too.
-      const chain = [
-        ...contentContainerAncestors(all, id),
-        all.find(item => item.id === id),
-      ];
-      if (chain.some(item => item === undefined)) {
+      }).findById(id);
+      if (!container) {
         throw new HTTPException(404, { message: "Container not found." });
       }
       const family = definition.access.enabled
@@ -315,7 +310,9 @@ export const buildContentContainerPublicRoutes = <
       // existed - its slug and id answer the same.
       const container = NUMERIC_ID.test(idOrSlug)
         ? all.find(item => item.id === Number(idOrSlug))
-        : all.find(item => contentContainerSlugs(item).includes(idOrSlug));
+        : // Each container has only its own slugs, one per language.
+          // react-doctor-disable-next-line react-doctor/js-set-map-lookups
+          all.find(item => contentContainerSlugs(item).includes(idOrSlug));
       if (!container) {
         throw new HTTPException(404, { message: "Container not found." });
       }

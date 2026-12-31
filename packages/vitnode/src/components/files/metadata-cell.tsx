@@ -17,7 +17,7 @@ export const MetadataCell = ({
   metadata: Record<string, unknown>;
   title: string;
 }) => {
-  const keys = Object.keys(metadata ?? {});
+  const keys = Object.keys(metadata);
 
   if (keys.length === 0) {
     return <span className="text-muted-foreground">{emptyLabel}</span>;

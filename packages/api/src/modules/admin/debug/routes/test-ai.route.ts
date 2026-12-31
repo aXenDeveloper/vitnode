@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { buildRoute } from "@/builders";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { describeError } from "@/lib/error-details";
 import { jsonBody } from "@/modules/openapi";
 
 const TEST_AI_MAX_OUTPUT_TOKENS = 512;
@@ -53,11 +54,15 @@ export const testAiDebugAdminRoute = buildRoute({
     const { streamText } = await import("@/lib/ai/sdk");
 
     const result = streamText({
+      abortSignal: c.req.raw.signal,
       maxOutputTokens: TEST_AI_MAX_OUTPUT_TOKENS,
       model: c.get("ai").model(model),
       prompt,
       onError: ({ error }) => {
-        void c.get("log").error(`AI test stream failed: ${String(error)}`);
+        void c
+          .get("log")
+          .error(`AI test stream failed: ${describeError(error)}`)
+          .catch(() => undefined);
       },
     });
 

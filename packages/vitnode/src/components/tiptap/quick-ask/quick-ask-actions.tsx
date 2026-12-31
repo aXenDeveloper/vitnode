@@ -280,11 +280,6 @@ export const useQuickAskRun = ({
 
   React.useEffect(() => () => abortRef.current?.abort(), []);
 
-  const reset = React.useCallback(() => {
-    abortRef.current?.abort();
-    setPhase({ kind: "idle" });
-  }, []);
-
   const stop = React.useCallback(() => {
     abortRef.current?.abort();
   }, []);
@@ -338,5 +333,5 @@ export const useQuickAskRun = ({
   const retry = async () =>
     lastRef.current ? await run(lastRef.current) : null;
 
-  return { fail, phase, reset, retry, run, stop };
+  return { fail, phase, retry, run, stop };
 };

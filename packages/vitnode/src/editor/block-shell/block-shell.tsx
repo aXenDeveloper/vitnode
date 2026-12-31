@@ -1,39 +1,22 @@
 import type { ReactElement, ReactNode } from "react";
 
-import {
-  CopyIcon,
-  DotsSixVerticalIcon,
-  PencilIcon,
-  TrashIcon,
-  WarningIcon,
-} from "@phosphor-icons/react/ssr";
-import { isBlockAreaInstance } from "@vitnode/api/blocks/area";
+import { DotsSixVerticalIcon, WarningIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
 import type { AnyBlockInstance } from "../../blocks/types";
+import type { EditorDropIndicator } from "../dnd/context";
+import type { SortableNode } from "../dnd/use-sortable-node";
 import type { EditorNodeRef, EditorZoneState } from "../state/types";
 import type { EditableBlockIssue } from "./issue";
 
 import { useVisualEditorActions, useVisualEditorPreview } from "../context";
 import { useEditorDnd } from "../dnd/context";
 import { useSortableNode } from "../dnd/use-sortable-node";
-import { EditorIconButton } from "../icon-button";
-import {
-  refusesDuplicate,
-  refusesRemoval,
-  zoneCapacity,
-} from "../state/bounds";
 import { zoneRegistry } from "../state/capabilities";
-import { isRepairRemoval } from "../state/repair";
-import {
-  DropIndicator,
-  NODE_ARRIVAL_CLASS,
-  NODE_DESTRUCTIVE_ACTION_CLASS,
-  NodeToolbar,
-} from "../zones/node-chrome";
+import { DropIndicator, NODE_ARRIVAL_CLASS } from "../zones/node-chrome";
 import { editableBlockIssue } from "./issue";
-import { BlockLockButton } from "./lock-button";
+import { blockRefusals, BlockToolbar } from "./toolbar";
 
 const ISSUE_LABELS = {
   "invalid-data": "block.issue.invalid_data",
@@ -58,6 +41,53 @@ export interface EditableBlockShellProps {
   zone: EditorZoneState | undefined;
   zoneId: string;
 }
+
+const isPlacedAt = (
+  indicator: EditorDropIndicator | null,
+  { areaId, nodeId, zoneId }: EditorNodeRef,
+): boolean =>
+  indicator?.nodeId === nodeId &&
+  indicator.zoneId === zoneId &&
+  indicator.areaId === areaId;
+
+/** The block's name: selects it on click and drags it unless it is locked. */
+const BlockGrip = ({
+  activatorProps,
+  dragListeners,
+  locked,
+  name,
+  onSelect,
+  selected,
+}: Pick<SortableNode, "activatorProps" | "dragListeners"> & {
+  locked: boolean;
+  name: string;
+  onSelect: () => void;
+  selected: boolean;
+}): ReactElement => {
+  const t = useTranslations("core.editor");
+
+  return (
+    <button
+      {...(locked ? {} : activatorProps)}
+      {...(locked ? {} : dragListeners)}
+      aria-current={selected}
+      className={cn(
+        "text-muted-foreground hover:text-foreground focus-visible:after:ring-ring flex min-w-0 flex-1 items-center gap-1.5 px-1 text-start text-sm font-medium outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 pointer-coarse:min-h-11",
+        !locked && "cursor-grab active:cursor-grabbing",
+      )}
+      onClick={onSelect}
+      type="button"
+    >
+      {!locked && (
+        <DotsSixVerticalIcon aria-hidden className="size-4 shrink-0" />
+      )}
+      <span aria-hidden className="truncate">
+        {name}
+      </span>
+      <span className="sr-only">{t("block.select", { name })}</span>
+    </button>
+  );
+};
 
 export const EditableBlockShell = ({
   areaId,
@@ -97,28 +127,8 @@ export const EditableBlockShell = ({
     entry,
     instance,
   });
-  const capacity = zoneCapacity(zone);
   const locked = Boolean(instance.locked);
-  const area =
-    areaId === null ? undefined : zone?.nodes.find(node => node.id === areaId);
-  const duplicateRefused = refusesDuplicate(
-    capacity,
-    1,
-    area && isBlockAreaInstance(area) ? area.children.length : null,
-  );
-  const removeRefused =
-    locked ||
-    refusesRemoval(
-      capacity,
-      1,
-      zone !== undefined && isRepairRemoval(zone, instance),
-    );
-  const placed =
-    dropIndicator?.nodeId === instance.id &&
-    dropIndicator.zoneId === zoneId &&
-    dropIndicator.areaId === areaId
-      ? dropIndicator
-      : null;
+  const placed = isPlacedAt(dropIndicator, nodeRef) ? dropIndicator : null;
 
   return (
     <div
@@ -144,72 +154,24 @@ export const EditableBlockShell = ({
           dragging && "opacity-0",
         )}
       >
-        <button
-          {...(locked ? {} : activatorProps)}
-          {...(locked ? {} : dragListeners)}
-          aria-current={selected}
-          className={cn(
-            "text-muted-foreground hover:text-foreground focus-visible:after:ring-ring flex min-w-0 flex-1 items-center gap-1.5 px-1 text-start text-sm font-medium outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 pointer-coarse:min-h-11",
-            !locked && "cursor-grab active:cursor-grabbing",
-          )}
-          onClick={() => {
+        <BlockGrip
+          activatorProps={activatorProps}
+          dragListeners={dragListeners}
+          locked={locked}
+          name={name}
+          onSelect={() => {
             dispatch({ ref: nodeRef, type: "select" });
           }}
-          type="button"
-        >
-          {!locked && (
-            <DotsSixVerticalIcon aria-hidden className="size-4 shrink-0" />
-          )}
-          <span aria-hidden className="truncate">
-            {name}
-          </span>
-          <span className="sr-only">{t("block.select", { name })}</span>
-        </button>
+          selected={selected}
+        />
 
-        <NodeToolbar
-          className={cn(
-            "relative z-10 min-w-0 flex-wrap justify-end p-0.5",
-            !selected && "bg-transparent shadow-none ring-0",
-          )}
-        >
-          {(selected || locked) && (
-            <BlockLockButton locked={locked} name={name} target={nodeRef} />
-          )}
-          {selected ? (
-            <EditorIconButton
-              disabled={duplicateRefused}
-              label={t("block.duplicate", { name })}
-              tooltip={t("duplicate")}
-              onClick={() => dispatch({ ref: nodeRef, type: "duplicate" })}
-            >
-              <CopyIcon aria-hidden weight="duotone" />
-            </EditorIconButton>
-          ) : (
-            !locked && (
-              <EditorIconButton
-                label={t("block.edit", { name })}
-                onClick={() => {
-                  dispatch({ ref: nodeRef, type: "select" });
-                }}
-                tooltip={t("edit")}
-              >
-                <PencilIcon aria-hidden weight="duotone" />
-              </EditorIconButton>
-            )
-          )}
-
-          <EditorIconButton
-            className={NODE_DESTRUCTIVE_ACTION_CLASS}
-            disabled={removeRefused}
-            label={t("block.remove", { name })}
-            onClick={() => {
-              dispatch({ ref: nodeRef, type: "remove" });
-            }}
-            tooltip={t("remove")}
-          >
-            <TrashIcon aria-hidden weight="duotone" />
-          </EditorIconButton>
-        </NodeToolbar>
+        <BlockToolbar
+          locked={locked}
+          name={name}
+          refused={blockRefusals(zone, areaId, instance)}
+          selected={selected}
+          target={nodeRef}
+        />
       </div>
 
       {issue === null ? null : (

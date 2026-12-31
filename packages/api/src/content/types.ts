@@ -1252,11 +1252,6 @@ type ExposableFlatFieldKeys<TFields> = Exclude<
 >;
 
 /**
- * Opts a content type into a generated, read-only public API. Requires
- * `publication: true` and exactly one exposed slug field, both checked at
- * definition time. Nothing is public without this block.
- */
-/**
  * The `field.user()` fields `publicApi.people` may name: top-level and shared.
  * A to-one field is published as a {@link ContentPublicPerson}, a to-many one
  * as an ordered list of them.
@@ -1270,6 +1265,11 @@ export type ContentPublicPersonField<TFields> = string &
       : never;
   }[keyof TFields];
 
+/**
+ * Opts a content type into a generated, read-only public API. Requires
+ * `publication: true` and exactly one exposed slug field, both checked at
+ * definition time. Nothing is public without this block.
+ */
 export interface ContentPublicApiConfig<
   TField extends string = string,
   TPath extends string = string,
@@ -2581,12 +2581,6 @@ export type ContentPublicPeopleName<TDefinition> = TDefinition extends {
   : never;
 
 /**
- * What `defineContentType` records for `publicApi.people`. No people at all is
- * `string`, the same as {@link AnyContentTypeDefinition}, so a definition
- * without people stays comparable with the erased one; it publishes nothing
- * because {@link ContentPublicPeopleName} reads `string` as "none".
- */
-/**
  * What `defineContentType` records for `publicApi.listFields`. No list fields
  * is `string`, which {@link ContentPublicListFieldName} reads as "every exposed
  * field".
@@ -2597,6 +2591,12 @@ export type ContentPublicListFieldsResolved<TListField extends string> = [
   ? string
   : TListField;
 
+/**
+ * What `defineContentType` records for `publicApi.people`. No people at all is
+ * `string`, the same as {@link AnyContentTypeDefinition}, so a definition
+ * without people stays comparable with the erased one; it publishes nothing
+ * because {@link ContentPublicPeopleName} reads `string` as "none".
+ */
 export type ContentPublicPeopleResolved<TPeople extends string> = [
   TPeople,
 ] extends [never]

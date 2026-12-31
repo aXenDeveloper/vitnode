@@ -30,12 +30,6 @@ const translationTable = (model: { translationTable: AnyTable | null }) => {
   return model.translationTable;
 };
 
-const configOf = (table: AnyTable | null) => {
-  if (!table) throw new Error("Expected a generated translation table.");
-
-  return getTableConfig(table);
-};
-
 describe("the base table of a localized content type", () => {
   it("exposes only shared columns through the column map", () => {
     expect(Object.keys(localized.columns).sort()).toEqual([
@@ -83,12 +77,11 @@ describe("a content type without localization", () => {
 
 describe("a second localized content type", () => {
   it("gets its own tables and its own index names", () => {
-    const other = configOf(notes.translationTable);
+    const table = translationTable(notes);
+    const { indexes } = getTableConfig(table);
 
-    expect(getTableName(translationTable(notes))).toBe(
-      "test_localized_notes_translations",
-    );
-    expect(other.indexes.map(item => item.config.name)).toEqual([
+    expect(getTableName(table)).toBe("test_localized_notes_translations");
+    expect(indexes.map(item => item.config.name)).toEqual([
       "test_localized_notes_translations_language_id_idx",
       "test_localized_notes_translations_language_id_slug_key",
     ]);

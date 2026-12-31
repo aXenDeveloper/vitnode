@@ -179,7 +179,7 @@ describe("classifyZoneEntries, reading an area", () => {
     expect(invalid).toStrictEqual([{ index: 1, value: clash }]);
   });
 
-  it("reads a legacy zone of plain blocks exactly as it always did", () => {
+  it("reads a zone that holds no area", () => {
     const [a, b, c] = [block("a"), block("b"), block("c")];
 
     expect(classifyZoneEntries([a, b, c])).toStrictEqual({

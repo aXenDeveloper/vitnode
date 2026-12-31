@@ -187,8 +187,11 @@ export const SortableHeaderTree = ({
       }}
       onDragEnd={({ active, over }) => {
         if (over && projected !== null) {
-          // The drag and its drop animation already moved every row.
-          flip.skipNext();
+          // The drag and its drop animation already moved every row. A drop
+          // back in place changes nothing, so there is no glide to skip.
+          if (over.id !== active.id || projected !== activeRow?.depth) {
+            flip.skipNext();
+          }
           onDrop(String(active.id), String(over.id), projected);
         }
         setDrag(null);

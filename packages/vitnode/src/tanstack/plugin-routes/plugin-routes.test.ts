@@ -96,8 +96,8 @@ describe("withVitNodeRoutes", () => {
 
   /**
    * A second pass is handed the tree the first one mutated, so "no plugin
-   * declares a route" has to take the subtree off. An early return left
-   * `/example` answering until the server was restarted.
+   * declares a route" has to take the subtree off: with an early return the
+   * page would answer until the server was restarted.
    */
   it("takes the plugin subtree off again when the last plugin goes away", () => {
     const tree = appTree();
@@ -388,6 +388,7 @@ describe("a nested plugin subtree", () => {
 
     // `getParentRoute` rather than `parentRoute`, which a route only resolves
     // once a router initialises it - and no router is created here.
+    expect(layout.children).toHaveLength(2);
     for (const child of layout.children ?? []) {
       const parentOf = (child as AnyRoute).options.getParentRoute as
         | (() => AnyRoute)

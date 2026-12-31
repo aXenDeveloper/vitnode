@@ -104,7 +104,7 @@ export const applyContentDeliveryWrite = async ({
       });
     }
 
-    if (slugChanged && previousSlug !== null) {
+    if (slugChanged) {
       const { retired } = await slugHistory.retire(tx, {
         itemId,
         languageId,

@@ -128,6 +128,8 @@ export const notificationsFeedQueryOptions = ({
         unread: filter === "unread",
       }),
     queryKey: [...notificationsListRoot(userId), "feed", filter] as const,
+    // A notification that arrives while the bell is closed only marks it stale.
+    refetchOnMount: true,
     retry: false,
     staleTime: OPERATIONAL_STALE_TIME,
   });

@@ -98,7 +98,7 @@ Confirmation needs an [email adapter](/docs/dev/email#configuring-email-adapters
 
 | Method | Path                                      | Body        | Answers                                                                                       |
 | ------ | ----------------------------------------- | ----------- | --------------------------------------------------------------------------------------------- |
-| `GET`  | `/users/sso/{providerId}/callback`        | -           | `202 { emailRequired: true, email }` when an address must be confirmed                       |
+| `GET`  | `/users/sso/{providerId}/callback`        | -           | `202 { emailRequired: true, email }` when an address must be confirmed. [Steam](/docs/dev/sso/steam) uses `POST` |
 | `POST` | `/users/sso/pending/{providerId}/email`   | `{ email }` | `201`, `400 invalid_pending`, `429 too_many_emails`                                           |
 | `POST` | `/users/sso/pending/{providerId}/confirm` | `{ token }` | `200 { id }` signed in, `409` link offer, `400 invalid_pending` (other browser) or `invalid_link` |
 

@@ -25,8 +25,6 @@ To get started, run the following commands:
 pnpm i
 ```
 
-Open {{START_URLS}} with your browser to see the result.
-
 ## Development
 
 To start the development server, you need to create a `.env` file from the provided `.env.example` file.
@@ -41,6 +39,8 @@ To start the development server, run the following command:
 pnpm dev
 ```
 
+Open {{START_URLS}} with your browser to see the result.
+
 Plugin packages run the TypeScript type checker in watch mode. To save memory,
 start without it with `VITNODE_DEV_TYPECHECK=0 pnpm dev` (one package:
 `vitnode dev --no-typecheck`). Your editor and `pnpm build` still report type
@@ -52,13 +52,12 @@ Two files, and the line between them is one question: may a browser hold this?
 
 | File                           | Holds                                                                                                            |
 | :----------------------------- | :--------------------------------------------------------------------------------------------------------------- |
-| `src/vitnode.config.ts`        | locales, metadata, theme and enabled plugin ids. Plain data, read by the browser, the server and your Vite build |
-| `src/vitnode.server.config.ts` | message loaders. Server only                                                                                     |
+| `src/vitnode.config.ts`        | locales, metadata, theme and enabled plugins. Plain data, read by the browser, the server and your Vite build    |
+| `src/vitnode.server.config.ts` | message loaders, redirects and SEO policy. Server only                                                           |
 
-Add a language to `i18n.locales` in the shared config; register the files that
-translate it in `src/locales/packages.ts` (a package's own translations) or
-`src/locales/app.ts` (your rewordings). `pnpm vitnode i18n create de Deutsch`
-does all three.
+Add a language to `i18n.locales` in the shared config and register the files that
+translate it in `src/locales/app.ts`. `pnpm vitnode i18n create de Deutsch` does
+both. Translations that ship with a plugin load on their own.
 
 `src/start.ts` is one call to `createVitNodeStart`, which installs CSRF
 protection for server functions, canonical locale redirects with the

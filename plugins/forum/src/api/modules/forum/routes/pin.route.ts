@@ -3,6 +3,7 @@ import type { Context } from "hono";
 import { z } from "@hono/zod-openapi";
 import {
   CONTENT_PERMISSIONS,
+  CONTENT_SERIAL_MAX,
   contentPublicListTag,
 } from "@vitnode/api/content";
 import {
@@ -32,7 +33,12 @@ import { writeTopicPin } from "../lib/pins";
 const PRIVATE = { "Cache-Control": "private, no-store" };
 
 const zodParams = z.object({
-  id: z.coerce.number().int().positive().openapi({ example: 1 }),
+  id: z.coerce
+    .number()
+    .int()
+    .positive()
+    .max(CONTENT_SERIAL_MAX)
+    .openapi({ example: 1 }),
 });
 
 const zodPinState = z.object({
@@ -152,16 +158,19 @@ export const updateTopicPinRoute = buildRoute({
     if (!access) throw new HTTPException(404, { message: "Topic not found." });
     if (!access.canPin) throw new HTTPException(403);
 
-    if (access.pinned !== pinned) {
-      await c.get("db").transaction(async tx => {
+    // Two moderators may click at once: only the write that changed it counts.
+    const changed =
+      access.pinned !== pinned &&
+      (await c.get("db").transaction(async tx => {
         if (pinned) {
-          await writeTopicPin(c, tx, { actorId: user.id, topicId: id });
-
-          return;
+          return await writeTopicPin(c, tx, { actorId: user.id, topicId: id });
         }
-        await tx
+        const [removed] = await tx
           .delete(forum_topic_pins)
-          .where(eq(forum_topic_pins.topicId, id));
+          .where(eq(forum_topic_pins.topicId, id))
+          .returning({ topicId: forum_topic_pins.topicId });
+        if (!removed) return false;
+
         // The timeline under the topic's replies; its cache goes with the
         // topics' public list below.
         await recordContentActivity(c, {
@@ -172,8 +181,11 @@ export const updateTopicPinRoute = buildRoute({
           pluginId: manifest.id,
           tx,
         });
-      });
 
+        return true;
+      }));
+
+    if (changed) {
       // Only feeds that include this forum rank its pins. Shared feed
       // pages are tagged with the topics' public list.
       await invalidateForumPins(c, access.forumId);

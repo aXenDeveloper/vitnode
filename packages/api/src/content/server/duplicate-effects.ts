@@ -67,6 +67,8 @@ export const contentDuplicateEffects = async (
     });
 
     for (const translation of input.outcome.translations) {
+      // One language after another, so listeners hear them in order.
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
       await contentTranslationEffects(c, definition, translation, {
         pluginId,
       });
@@ -105,6 +107,8 @@ export const contentDuplicateEffects = async (
     }
 
     for (const translation of input.result.translations) {
+      // One language after another, so listeners hear them in order.
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
       await contentTranslationEffects(
         c,
         definition,

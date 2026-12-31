@@ -1,14 +1,16 @@
 import { z } from "@hono/zod-openapi";
-import { eq } from "drizzle-orm";
 
 import { buildRoute } from "@/builders";
-import { core_users } from "@/database/users";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { removeUserImage, zodUserImageKind } from "@/lib/user-images";
 import { SsoConnectionModel } from "@/models/sso-connection";
 
 import { assertCanEditAdminTarget } from "../lib/assert-edit-user-permission";
-import { userNotFoundResponse } from "../lib/target-user";
+import {
+  findTargetUserId,
+  USER_NOT_FOUND,
+  userNotFoundResponse,
+} from "../lib/target-user";
 
 export const deleteUserImageAdminRoute = buildRoute({
   adminStaffPermission: coreStaffPermissions.admin.users.canEdit,
@@ -35,30 +37,17 @@ export const deleteUserImageAdminRoute = buildRoute({
   handler: async c => {
     const { id, kind } = c.req.valid("param");
 
-    const userId = Number(id);
-    if (!Number.isInteger(userId)) {
-      return c.json({ error: "User not found" }, 404);
-    }
-
-    const [user] = await c
-      .get("db")
-      .select({ id: core_users.id })
-      .from(core_users)
-      .where(eq(core_users.id, userId))
-      .limit(1);
-
-    if (!user) {
-      return c.json({ error: "User not found" }, 404);
-    }
+    const userId = await findTargetUserId(c, id);
+    if (userId === null) return c.json(USER_NOT_FOUND, 404);
 
     await assertCanEditAdminTarget(c, userId);
     if (kind === "avatar") {
       await new SsoConnectionModel(c).clearSourcesAfterManualEdit({
         fields: ["avatar"],
-        userId: user.id,
+        userId,
       });
     }
-    await removeUserImage(c, { kind, userId: user.id });
+    await removeUserImage(c, { kind, userId });
 
     return c.body(null, 200);
   },

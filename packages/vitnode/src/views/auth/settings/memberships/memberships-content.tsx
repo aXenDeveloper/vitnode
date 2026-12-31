@@ -119,7 +119,7 @@ export const MembershipsList = ({
       </SettingsGroup>
     );
   }
-  if (query.isError) return <LoadError query={query} />;
+  if (query.isLoadingError) return <LoadError query={query} />;
 
   return (
     <SettingsGroup section="memberships" title={t("title")}>

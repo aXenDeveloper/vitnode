@@ -733,6 +733,8 @@ export const createContentService = <
         continue;
       }
 
+      // One list, read once per request: only the first locale waits.
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
       const language = await findContentLanguage(c, defaultLocale);
       byDefaultLocale.set(defaultLocale, language?.id ?? null);
     }
@@ -931,6 +933,8 @@ export const createContentService = <
           .where(eq(primaryCursor, id))
           .limit(1)
           .for("update");
+        // Under the row lock above.
+        // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
         const result = await publish(id, { ...options, tx });
         if (result?.changed && before?.publishedAt === null) {
           await recordContentFirstPublication(c, tx, {

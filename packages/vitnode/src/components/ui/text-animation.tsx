@@ -278,7 +278,9 @@ function TextScramble({
       <span aria-hidden="true" className="invisible">
         {text}
       </span>
-      <span aria-hidden="true">{shouldReduceMotion ? text : display}</span>
+      <span aria-hidden="true">
+        {shouldReduceMotion || !glyphs ? text : display}
+      </span>
     </span>
   );
 }

@@ -90,7 +90,7 @@ describe("verifySignedPayload", () => {
 
   it("rejects a signature of the wrong length without throwing", () => {
     // `timingSafeEqual` throws on mismatched lengths, so the guard has to come
-    // first. This is the test that proves it does.
+    // first.
     const [body] = signPayload(SECRET, { id: 7, scope: "preview" }).split(".");
 
     expect(verifySignedPayload(SECRET, `${body}.short`, schema)).toBeNull();

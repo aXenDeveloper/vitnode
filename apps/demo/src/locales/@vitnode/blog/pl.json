@@ -254,15 +254,6 @@
         "retry": "Spróbuj ponownie"
       }
     },
-    "comments": {
-      "article_author": "Autor",
-      "share": {
-        "label": "Udostępnij",
-        "description": "Komentarz od {name}"
-      },
-      "replying_to": "W odpowiedzi: {name}",
-      "removed_comment": "usunięty komentarz"
-    },
     "notifications": {
       "comment_reply": {
         "label": "Komentarze i odpowiedzi",

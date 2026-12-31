@@ -1,6 +1,10 @@
 import { UserPlusIcon, UsersIcon } from "@phosphor-icons/react/ssr";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { queryOptions } from "@tanstack/react-query";
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -117,7 +121,7 @@ export const FollowPrivacySettings = ({ userId }: { userId: number }) => {
     );
   }
 
-  if (query.isError) {
+  if (query.isLoadingError) {
     return (
       <SettingsGroup section="followers" title={t("title")}>
         <li>

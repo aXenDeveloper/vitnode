@@ -20,7 +20,7 @@ import {
 const ID = "example.article";
 
 describe("locale-aware cache tags", () => {
-  it("leaves a locale-less tag byte-identical to what it always was", () => {
+  it("builds a tag without a locale segment when there is no locale", () => {
     expect(contentPublicListTag(ID)).toBe("content:example.article:list");
     expect(contentPublicItemTag(ID, 7)).toBe("content:example.article:item:7");
     expect(contentPublicSlugTag(ID, "hello")).toBe(

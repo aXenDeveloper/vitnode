@@ -43,12 +43,13 @@ const getWebSocketUrl = (): string => {
   return url.toString();
 };
 
-// A separate API always serves `/api/ws`; an app that embeds the API serves it
-// only when its Vite config enables `webSocket` (and mounts the Nitro route).
+// A separate API (`VITNODE_API_URL`) always serves `/api/ws`; an app that embeds
+// the API serves it only when its Vite config enables `webSocket` (and mounts
+// the Nitro route).
 const shouldConnectWebSocket = (): boolean =>
   process.env.VITNODE_EMBEDDED_WEBSOCKET === "true" ||
-  CONFIG.api.pathname !== CONFIG.web.pathname ||
-  CONFIG.api.port !== CONFIG.web.port;
+  (process.env.VITNODE_API_URL !== undefined &&
+    CONFIG.api.host !== CONFIG.web.host);
 
 /**
  * Owns the browser's single WebSocket connection to `/api/ws` for
@@ -130,7 +131,7 @@ export const VitNodeWebSocketProvider = ({
 
     if (manager) {
       manager.send(message);
-    } else {
+    } else if (shouldConnectWebSocket()) {
       pendingSendRef.current.push(message);
     }
   }, []);

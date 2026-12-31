@@ -99,16 +99,15 @@ describe("a generated plugin", () => {
   });
 
   it("builds and passes validation through the real plugin loaders", async () => {
-    const creator = CREATOR_ROOT;
     const { pluginPackageExports, pluginRouteScaffold } = (await import(
       pathToFileURL(
-        join(creator, "src", "plugin", "create", "route-templates.ts"),
+        join(CREATOR_ROOT, "src", "plugin", "create", "route-templates.ts"),
       ).href
     )) as {
       pluginPackageExports: () => Record<string, unknown>;
       pluginRouteScaffold: (name: string) => Record<string, string>;
     };
-    cpSync(join(creator, "copy-of-vitnode-plugin", "root"), source, {
+    cpSync(join(CREATOR_ROOT, "copy-of-vitnode-plugin", "root"), source, {
       recursive: true,
     });
     for (const [file, content] of Object.entries(
@@ -318,8 +317,9 @@ describe("vitnode plugin validate", () => {
       name: "@acme/blog",
     });
 
-    const { output } = await validate("blog");
+    const { error, output } = await validate("blog");
 
+    expect(error).toBeInstanceOf(ValidationError);
     expect(output).toContain('must set "type": "module"');
     expect(output).toContain('"exports" must map');
   });

@@ -32,6 +32,7 @@ import {
   useAutoFormFieldLayout,
 } from "../common/field-layout";
 import { htmlPatternOrUndefined } from "../common/html-pattern";
+import { numberOrUndefined, stringOrUndefined } from "../common/param-values";
 import { AutoFormTip, hasTipContent } from "../common/tip";
 
 const reconcileRowKeys = (previous: number[], length: number): number[] => {
@@ -73,6 +74,115 @@ export interface AutoFormArrayProps extends ItemAutoFormComponentProps {
   showRemoveButton?: boolean;
 }
 
+/** One stable key per row, so the other rows keep their state on a removal. */
+const useRowKeys = (length: number) => {
+  const [storedRowKeys, setStoredRowKeys] = React.useState<number[]>(() =>
+    reconcileRowKeys([], length),
+  );
+  const rowKeys =
+    storedRowKeys.length === length
+      ? storedRowKeys
+      : reconcileRowKeys(storedRowKeys, length);
+
+  if (rowKeys !== storedRowKeys) {
+    setStoredRowKeys(rowKeys);
+  }
+
+  return {
+    removeRowKey: (index: number) => {
+      setStoredRowKeys(previous => previous.filter((_, at) => at !== index));
+    },
+    rowKeys,
+  };
+};
+
+/** One input of one row, with the constraints of its key in the item schema. */
+const ArrayRowField = ({
+  definition,
+  name,
+  params,
+}: {
+  definition: AutoFormArrayField;
+  name: string;
+  params: ReturnType<typeof getNestedParam>;
+}) => (
+  <FormField
+    name={name}
+    render={({ field, fieldState }) => (
+      <Field className={definition.className} data-invalid={fieldState.invalid}>
+        <AutoFormFieldSlot
+          component={definition.component}
+          description={stringOrUndefined(params?.description)}
+          field={field}
+          itemParams={
+            params && "itemParams" in params
+              ? (params.itemParams as InputParams)
+              : undefined
+          }
+          otherProps={{
+            isOptional: false,
+            ["aria-invalid"]: fieldState.invalid,
+            enum: Array.isArray(params?.enum) ? params.enum : undefined,
+            maxLength: numberOrUndefined(params?.maxLength),
+            minLength: numberOrUndefined(params?.minLength),
+            pattern: htmlPatternOrUndefined(params?.pattern),
+            type: stringOrUndefined(params?.type),
+          }}
+        />
+      </Field>
+    )}
+  />
+);
+
+interface ArrayHeadingProps {
+  description: React.ReactNode;
+  label: React.ReactNode;
+  legendId: string;
+  tip: React.ReactNode;
+}
+
+/** The legend and description above the rows, inside the fieldset. */
+const ArrayLegend = ({
+  description,
+  label,
+  legendId,
+  tip,
+}: ArrayHeadingProps) => (
+  <>
+    {!!label &&
+      (hasTipContent(tip) ? (
+        <FieldLegend className="flex items-center gap-2" variant="label">
+          <span id={legendId}>{label}</span>
+          <AutoFormTip labelId={legendId}>{tip}</AutoFormTip>
+        </FieldLegend>
+      ) : (
+        <FieldLegend variant="label">{label}</FieldLegend>
+      ))}
+    {!!description && <FieldDescription>{description}</FieldDescription>}
+  </>
+);
+
+/** The left column of a settings row, outside the fieldset it names. */
+const ArraySplitHeading = ({
+  description,
+  label,
+  legendId,
+  tip,
+}: ArrayHeadingProps) => (
+  <>
+    {!!label && (
+      <div
+        className="flex items-center gap-2 text-sm leading-snug font-medium"
+        data-slot="auto-form-label-row"
+      >
+        <span id={legendId}>{label}</span>
+        <AutoFormTip labelId={legendId}>{tip}</AutoFormTip>
+      </div>
+    )}
+    {!!description && <AutoFormDesc>{description}</AutoFormDesc>}
+  </>
+);
+
 /**
  * A repeatable group of inputs for an `AutoForm` field holding an array of
  * objects (`z.array(z.object(...))`): one row per item, with Add and Remove
@@ -106,23 +216,15 @@ export const AutoFormArray = ({
     return Array.isArray(rows) ? rows.length : 0;
   });
 
-  const [storedRowKeys, setStoredRowKeys] = React.useState<number[]>(() =>
-    reconcileRowKeys([], length),
-  );
-  const rowKeys =
-    storedRowKeys.length === length
-      ? storedRowKeys
-      : reconcileRowKeys(storedRowKeys, length);
-
-  if (rowKeys !== storedRowKeys) {
-    setStoredRowKeys(rowKeys);
-  }
+  const { removeRowKey, rowKeys } = useRowKeys(length);
 
   const maxItems = maxItemsProp ?? otherProps.maxItems;
   const minItems = minItemsProp ?? otherProps.minItems ?? 0;
 
   const canRemove = length > minItems;
   const canAdd = !maxItems || length < maxItems;
+
+  const heading = { description, label, legendId, tip };
 
   const fieldSet = (
     <FieldSet
@@ -131,19 +233,7 @@ export const AutoFormArray = ({
       aria-labelledby={withTip || (isSplit && label) ? legendId : undefined}
       className={cn("gap-4", className)}
     >
-      {!isSplit &&
-        !!label &&
-        (withTip ? (
-          <FieldLegend className="flex items-center gap-2" variant="label">
-            <span id={legendId}>{label}</span>
-            <AutoFormTip labelId={legendId}>{tip}</AutoFormTip>
-          </FieldLegend>
-        ) : (
-          <FieldLegend variant="label">{label}</FieldLegend>
-        ))}
-      {!isSplit && !!description && (
-        <FieldDescription>{description}</FieldDescription>
-      )}
+      {!isSplit && <ArrayLegend {...heading} />}
 
       <FieldGroup className="gap-4">
         {rowKeys.map((rowKey, index) => (
@@ -152,68 +242,25 @@ export const AutoFormArray = ({
             key={rowKey}
             orientation="responsive"
           >
-            {fieldDefinitions.map(fieldDef => {
-              const fieldParams = itemParams
-                ? getNestedParam(itemParams, fieldDef.id)
-                : undefined;
+            {fieldDefinitions.map(fieldDef => (
+              <ArrayRowField
+                definition={fieldDef}
+                key={fieldDef.id}
+                name={`${id}[${index}].${fieldDef.id}`}
+                params={
+                  itemParams
+                    ? getNestedParam(itemParams, fieldDef.id)
+                    : undefined
+                }
+              />
+            ))}
 
-              return (
-                <FormField
-                  key={fieldDef.id}
-                  name={`${id}[${index}].${fieldDef.id}`}
-                  render={({ field, fieldState }) => (
-                    <Field
-                      className={fieldDef.className}
-                      data-invalid={fieldState.invalid}
-                    >
-                      <AutoFormFieldSlot
-                        component={fieldDef.component}
-                        description={
-                          typeof fieldParams?.description === "string"
-                            ? fieldParams.description
-                            : undefined
-                        }
-                        field={field}
-                        itemParams={
-                          fieldParams && "itemParams" in fieldParams
-                            ? (fieldParams.itemParams as InputParams)
-                            : undefined
-                        }
-                        otherProps={{
-                          isOptional: false,
-                          ["aria-invalid"]: fieldState.invalid,
-                          enum: Array.isArray(fieldParams?.enum)
-                            ? fieldParams.enum
-                            : undefined,
-                          maxLength:
-                            typeof fieldParams?.maxLength === "number"
-                              ? fieldParams.maxLength
-                              : undefined,
-                          minLength:
-                            typeof fieldParams?.minLength === "number"
-                              ? fieldParams.minLength
-                              : undefined,
-                          pattern: htmlPatternOrUndefined(fieldParams?.pattern),
-                          type:
-                            typeof fieldParams?.type === "string"
-                              ? fieldParams.type
-                              : undefined,
-                        }}
-                      />
-                    </Field>
-                  )}
-                />
-              );
-            })}
-
-            {canRemove && showRemoveButton && length > 0 && (
+            {canRemove && showRemoveButton && (
               <FieldLegend className="mb-2 flex justify-end">
                 <Button
                   aria-label={t("remove")}
                   onClick={() => {
-                    setStoredRowKeys(previous =>
-                      previous.filter((_, at) => at !== index),
-                    );
+                    removeRowKey(index);
                     removeFormFieldValue(form, id, index);
                   }}
                   size="icon"
@@ -265,16 +312,7 @@ export const AutoFormArray = ({
 
   return (
     <>
-      {!!label && (
-        <div
-          className="flex items-center gap-2 text-sm leading-snug font-medium"
-          data-slot="auto-form-label-row"
-        >
-          <span id={legendId}>{label}</span>
-          <AutoFormTip labelId={legendId}>{tip}</AutoFormTip>
-        </div>
-      )}
-      {!!description && <AutoFormDesc>{description}</AutoFormDesc>}
+      <ArraySplitHeading {...heading} />
       {rows}
     </>
   );

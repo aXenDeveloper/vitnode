@@ -707,6 +707,8 @@ export const seedDemoProfileFields = async ({
             log(`profile fields for ${entry.handle}: ${answerOf(saved)}`);
           }
         }
+      } else {
+        log(`profile fields for ${entry.handle}: ${answerOf(formRes)}`);
       }
     }
 
@@ -729,6 +731,8 @@ export const seedDemoProfileFields = async ({
             log(`staff profile fields for ${entry.handle}: ${answerOf(saved)}`);
           }
         }
+      } else {
+        log(`staff profile fields for ${entry.handle}: ${answerOf(formRes)}`);
       }
     }
   }
@@ -792,6 +796,7 @@ export const cleanupDemoProfileFields = async (
   admin: Client,
   fields: readonly CreatedProfileField[],
   log: (line: string) => void,
+  refuse: (line: string) => void,
 ): Promise<void> => {
   if (fields.length === 0) return;
 
@@ -802,7 +807,7 @@ export const cleanupDemoProfileFields = async (
       { method: "POST" },
     );
     if (!archive.ok && archive.status !== 404 && archive.status !== 409) {
-      log(`profile field ${field.key} archive: ${answerOf(archive)}`);
+      refuse(`profile field ${field.key} archive: ${answerOf(archive)}`);
       continue;
     }
 
@@ -813,7 +818,7 @@ export const cleanupDemoProfileFields = async (
     if (removed.ok || removed.status === 404) {
       deleted++;
     } else {
-      log(`profile field ${field.key} delete: ${answerOf(removed)}`);
+      refuse(`profile field ${field.key} delete: ${answerOf(removed)}`);
     }
   }
 
@@ -825,6 +830,7 @@ export const cleanupDemoProfileCategory = async (
   admin: Client,
   id: number | undefined,
   log: (line: string) => void,
+  refuse: (line: string) => void,
 ): Promise<void> => {
   if (id === undefined) return;
   const removed = await admin.request(
@@ -832,9 +838,7 @@ export const cleanupDemoProfileCategory = async (
     { method: "DELETE" },
   );
   if (removed.ok || removed.status === 404) return;
-  log(
-    removed.status === 409
-      ? "profile field category kept: it has other fields"
-      : `profile field category: ${answerOf(removed)}`,
-  );
+  if (removed.status === 409) {
+    log("profile field category kept: it has other fields");
+  } else refuse(`profile field category: ${answerOf(removed)}`);
 };

@@ -326,7 +326,7 @@
       "author": {
         "guest_mark": "(guest)",
         "guest_name": "{name} (guest)",
-        "deleted": "Deleted user",
+        "deleted": "Deleted member",
         "anonymous": "Anonymous author",
         "unknown": "Unknown author"
       },
@@ -1270,7 +1270,7 @@
         },
         "you_blocked": {
           "title": "You blocked {name}",
-          "desc": "They can’t follow, message or mention you, and their posts are hidden from you."
+          "desc": "They can’t open your profile or mention you, and their posts and comments are collapsed for you."
         }
       },
       "follows": {
@@ -1813,10 +1813,10 @@
           "realNameHidden": "Hidden",
           "personalTitle": "Personal details",
           "personalDesc": "Name, headline, phone and time zone.",
-          "nickname": "Nickname",
+          "nickname": "Username",
           "role": "Role",
           "showRealName": "Show my real name",
-          "showRealNameDesc": "Your name replaces your nickname on your profile. If you haven’t added a name, we’ll keep showing your nickname.",
+          "showRealNameDesc": "Your name replaces your username on your profile. If you haven’t added a name, we’ll keep showing your username.",
           "firstName": "First name",
           "lastName": "Last name",
           "phone": "Phone",
@@ -2662,7 +2662,7 @@
       "report_type": "comment",
       "more_actions": "More actions for the comment by {name}",
       "someone": "this comment",
-      "deleted_user": "Deleted user",
+      "deleted_user": "Deleted member",
       "removed": "This comment was removed.",
       "show_replies": "{count, plural, one {Show # reply} other {Show # replies}}",
       "hide_replies": "{count, plural, one {Hide # reply} other {Hide # replies}}",
@@ -2735,7 +2735,8 @@
         "label": "Sort comments",
         "newest": "Newest",
         "oldest": "Oldest",
-        "top": "Most points"
+        "top": "Most points",
+        "failed": "Couldn’t sort by most points"
       },
       "edits": {
         "trigger": "edited",
@@ -3100,7 +3101,7 @@
         "cancel": "Cancel schedule",
         "cancelled": "Schedule cancelled",
         "success": "{name} scheduled",
-        "overdue": "Overdue - it hasn’t run",
+        "overdue": "Overdue. It hasn’t run.",
         "precision": "Schedules run once a minute, so expect up to a minute of delay. What’s published is the record as it is at that time, not as it is now.",
         "actions": {
           "publish": "Publish",
@@ -3161,6 +3162,16 @@
         },
         "errors": {
           "version_conflict": "Someone else saved this language while you were editing."
+        },
+        "freshness": {
+          "load_error": {
+            "title": "Outdated translations can’t be checked",
+            "desc": "Reload the page to check them again."
+          },
+          "save_error": {
+            "title": "Translation status wasn’t saved",
+            "desc": "Your text is saved. Save again to update the status."
+          }
         }
       },
       "live": {
@@ -3815,7 +3826,7 @@
               "stale_title": "The live version changed",
               "stale_desc": "Someone edited the content after this was submitted. Reject the submission and ask the author to send it again."
             },
-            "own": "This is your own post, so another moderator has to approve it. You can still reject it."
+            "own": "This is your own content, so another moderator has to approve it. You can still reject it."
           },
           "filter_reasons": {
             "filtered_word": "Filtered word: {words}",
@@ -4712,6 +4723,16 @@
           "updated": "Changed a word filter",
           "deleted": "Deleted a word filter"
         },
+        "tag": {
+          "created": "Created a tag",
+          "updated": "Renamed a tag",
+          "options_changed": "Changed a tag’s settings",
+          "approved": "Approved a suggested tag",
+          "rejected": "Rejected a suggested tag",
+          "merged": "Merged a tag into another",
+          "archived": "Archived a tag",
+          "restored": "Restored a tag"
+        },
         "role_promotion": {
           "created": "Created a promotion rule",
           "updated": "Updated a promotion rule",
@@ -4818,7 +4839,7 @@
         "actions": {
           "view": {
             "label": "View",
-            "desc": "See that it exists - its name and description in lists and breadcrumbs."
+            "desc": "See that it exists: its name and description in lists and breadcrumbs."
           },
           "read": {
             "label": "Read",
@@ -5274,6 +5295,7 @@
       "limit_exceeded": "Up to {max, plural, one {# tag} other {# tags}}. Remove some to add others.",
       "count_label": "{count} of {max} tags added",
       "paste_added": "{added, plural, one {Added # tag} other {Added # tags}} from the pasted list.",
+      "paste_error": "Couldn’t look up the pasted tags. Check your connection and paste them again.",
       "paste_partial": "Added {added} from the pasted list. Skipped {skipped, plural, one {# label} other {# labels}} because there’s no such tag or the limit was reached.",
       "list_label": "Tags",
       "open_tag": "Search topics tagged {label}",
@@ -6332,7 +6354,7 @@
           "visibility": "Presence visibility",
           "visible": "Visible to members",
           "hiddenFromPublic": "Hidden from members",
-          "unknown": "Hidden - you need permission to see it"
+          "unknown": "Hidden. You need permission to see it."
         },
         "delete": {
           "title": "Delete account",
@@ -6449,7 +6471,7 @@
       "ai": {
         "title": "AI access",
         "desc": "This member’s own rule, ahead of their roles.",
-        "follows_roles": "No exception - their roles decide.",
+        "follows_roles": "No exception. Their roles decide.",
         "blocked": "Blocked",
         "unlimited": "Unlimited",
         "points_month": "{points} points / month",
@@ -7217,7 +7239,7 @@
         "action": {
           "replace": "Replace",
           "replace_desc": "Saves the post with the match masked.",
-          "moderate": "Send to approval",
+          "moderate": "Send for approval",
           "moderate_desc": "Saves the post, but it waits for a moderator in the approval queue.",
           "reject": "Reject",
           "reject_desc": "Blocks the post and tells the member which words to remove."
@@ -7297,7 +7319,7 @@
           "turned_off": "Filters turned off",
           "action_set": {
             "replace": "Action set to Replace",
-            "moderate": "Action set to Send to approval",
+            "moderate": "Action set to Send for approval",
             "reject": "Action set to Reject"
           },
           "updated_desc": "{count, plural, one {# filter} other {# filters}} updated.",
@@ -9132,7 +9154,8 @@
         },
         "locales": {
           "label": "Languages",
-          "desc": "Posts are translated only from and into these languages."
+          "desc": "Posts are translated only from and into these languages.",
+          "required": "Choose at least one language."
         },
         "budget": {
           "label": "Monthly translation budget",
@@ -9208,7 +9231,7 @@
       "delete": {
         "title": "Delete {reaction}?",
         "desc": "It disappears from every post and comment, and the reputation it gave is taken back. You can’t undo this.",
-        "impact": "{reactions, plural, =0 {Nobody used it yet.} one {It was given # time} other {It was given # times}}{reputation, select, 0 {.} other {, worth {reputation} reputation in total.}}",
+        "impact": "{reactions, plural, =0 {Nobody used it yet} one {It was given # time} other {It was given # times}}{reputation, select, 0 {.} other {, worth {reputation} reputation in total.}}",
         "confirm": "Delete reaction",
         "success": "Reaction deleted",
         "success_desc": "{reaction} is gone. Reputation is being recounted.",
@@ -9269,7 +9292,7 @@
         "role_unlimited": "Unlimited",
         "role_per_day": "per day",
         "role_or": "or",
-        "roles_load_error": "Couldn’t load the roles. Refresh the page to try again.",
+        "roles_load_error": "Couldn’t load the roles. Check your connection and try again.",
         "submit_create": "Add reaction",
         "submit_edit": "Save reaction",
         "created": "Reaction added",
@@ -9405,6 +9428,10 @@
           "empty": "No temporary roles.",
           "view_all": "See all temporary roles",
           "ended_title": "Recently ended",
+          "load_error": {
+            "title": "Couldn’t load temporary roles",
+            "desc": "Check your connection and try again."
+          },
           "after": "Then: {role}",
           "until": "Until {date}"
         }

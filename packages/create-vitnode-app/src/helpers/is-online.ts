@@ -12,7 +12,7 @@ function getProxy(): string | undefined {
 
     return httpsProxy !== "null" ? httpsProxy : undefined;
   } catch {
-    return;
+    return undefined;
   }
 }
 
@@ -28,12 +28,12 @@ export async function getOnline(): Promise<boolean> {
       return false;
     }
 
-    const { hostname } = new URL(proxy);
-    if (!hostname) {
-      return false;
-    }
-
     try {
+      const { hostname } = new URL(proxy);
+      if (!hostname) {
+        return false;
+      }
+
       await lookup(hostname);
 
       return true;

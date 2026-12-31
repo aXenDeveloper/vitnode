@@ -31,6 +31,7 @@ import {
   contentTranslationPublicationColumns,
   publishedCondition,
 } from "../../server/publication";
+import { contentAccessAttachmentSupport } from "./attachments";
 import { contentRecordAccessFlags } from "./decide";
 import { findContentFileOrigins } from "./file-origin";
 import { contentAccessSourceOf } from "./source";
@@ -138,10 +139,7 @@ export const richTextFileIdsOf = (value: unknown): Set<number> => {
     if (!isRecord(node)) return;
     for (const attrs of asList(node.attrs)) {
       if (!isRecord(attrs)) continue;
-      for (const fileId of asList(attrs.fileId)) {
-        const id = positiveId(fileId);
-        if (id !== null) into.add(id);
-      }
+      for (const id of namedFileIdsOf(attrs)) into.add(id);
     }
     for (const child of Object.values(node)) walk(child);
   };
@@ -528,9 +526,7 @@ export const contentUploadVisibility = (
   model: AnyContentModel,
 ): "private" | "public" =>
   contentAccessSourceOf(c, model) !== null &&
-  (
-    c.get("storage") as { supportsPrivateFiles?: () => boolean }
-  ).supportsPrivateFiles?.() === true
+  contentAccessAttachmentSupport(c).privateStorage
     ? "private"
     : "public";
 

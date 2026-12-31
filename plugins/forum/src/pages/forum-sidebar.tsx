@@ -18,7 +18,8 @@ interface SidebarProps {
   currentId: number;
   /** Every forum, for a forum without subforums; empty leaves the list out. */
   directory: Forum[];
-  stats: ReadonlyMap<number, ForumTreeStats>;
+  /** `null` when the counts could not be loaded. */
+  stats: null | ReadonlyMap<number, ForumTreeStats>;
   subforums: Forum[];
 }
 

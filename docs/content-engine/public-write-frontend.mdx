@@ -241,7 +241,7 @@ A new article ends in one of three states. Only a published one has a public pag
 | --- | --- | --- | --- |
 | `"published"` | `null` | `create.status: "published"`, as on newsroom articles | **Article published**, on the article's page |
 | `"draft"` | `null` | `create.status: "draft"` | **Draft saved**. Private, and nobody was asked to review it |
-| `"draft"` | `{ status: "pending" }` | The container's [publishing rules](/docs/content-engine/container-policies) hold new posts. See [Drafts and approval](/docs/content-engine/approvals#drafts-and-approval) | **Sent for approval**. A moderator reviews it first |
+| `"draft"` | `{ status: "pending" }` | The container's [publishing rules](/docs/content-engine/container-policies), a [word filter](/docs/dev/moderation/word-filter) or a [restriction](/docs/dev/moderation/restrictions) holds the post. See [Drafts and approval](/docs/content-engine/approvals#drafts-and-approval) | **Sent for approval**. A moderator reviews it first |
 
 </Step>
 

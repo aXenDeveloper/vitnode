@@ -83,9 +83,8 @@ const disableTransitions = (): (() => void) => {
   document.head.appendChild(css);
 
   return () => {
-    // Force a reflow so the transition-disabling style is fully applied…
+    // Force a reflow so the transition-disabling style applies before it is removed.
     (() => window.getComputedStyle(document.body))();
-    // …then remove it on the next tick.
     setTimeout(() => {
       document.head.removeChild(css);
     }, 1);

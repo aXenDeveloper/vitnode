@@ -237,5 +237,22 @@ export const modcpApprovalQueryOptions = (id: number) =>
     staleTime: 0,
   });
 
+/**
+ * Refetches the queries on screen under `queryKey` and drops the idle rest:
+ * loaders read with `staleTime: "static"` and queries don't refetch on mount,
+ * so one only marked stale would show again as it was.
+ */
+export const refreshModerationQueries = async (
+  queryClient: QueryClient,
+  queryKey: readonly string[],
+): Promise<void> => {
+  queryClient.removeQueries({
+    fetchStatus: "idle",
+    queryKey,
+    type: "inactive",
+  });
+  await queryClient.invalidateQueries({ queryKey, refetchType: "all" });
+};
+
 export const invalidateModcp = async (queryClient: QueryClient) =>
-  await queryClient.invalidateQueries({ queryKey: MODCP_ROOT });
+  await refreshModerationQueries(queryClient, MODCP_ROOT);

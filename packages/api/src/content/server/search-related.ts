@@ -21,7 +21,12 @@ import { contentLocaleRouting } from "./locale-routing";
 import { findContentModel } from "./model";
 import { isContentRowPublic } from "./search-document";
 
-const RELATED_PUBLICATION_COLUMNS = ["status", "publishedAt", "hiddenAt"];
+const RELATED_PUBLICATION_COLUMNS = [
+  "status",
+  "publishedAt",
+  "hiddenAt",
+  "deletedAt",
+];
 const TRANSLATION_STATUS = "__translationStatus";
 const TRANSLATION_PUBLISHED_AT = "__translationPublishedAt";
 

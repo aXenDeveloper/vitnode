@@ -237,6 +237,10 @@ describe("editorial service", () => {
       const set = opsOf(calls, "set")[0] as Record<string, unknown>;
       expect(set.version).toBeDefined();
       expect(set.title).toBe("Changed");
+      // The first `where` is the read before the write.
+      expect(columnsIn(opsOf(calls, "where")[1])).toEqual(
+        expect.arrayContaining(["id", "version"]),
+      );
     });
 
     it("reports a conflict when the version moved", async () => {
@@ -331,6 +335,7 @@ describe("editorial service", () => {
 
       expect(result?.changed).toBe(true);
       expect(result?.version).toBe(3);
+      expect(opsOf(calls, "set")[0]).toHaveProperty("version");
       expect(
         (opsOf(calls, "values")[0] as Record<string, unknown>).operation,
       ).toBe("publish");
@@ -430,7 +435,7 @@ describe("editorial service", () => {
 
       await expect(
         service(c).delete(1, { actor: STAFF, expectedVersion: 6 }),
-      ).rejects.toThrow();
+      ).rejects.toThrow(ContentVersionConflict);
 
       expect(opsOf(calls, "values")).toHaveLength(0);
     });

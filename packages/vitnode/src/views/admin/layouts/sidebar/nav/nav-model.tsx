@@ -108,7 +108,6 @@ export interface AdminNavGroupDeclaration {
   title: AdminNavTitle;
 }
 
-/** One un-translated title, resolved. */
 const resolveTitle = (title: AdminNavTitle, t: AdminNavTranslator): string => {
   if (title.kind === "key") return t(title.key);
   if (title.kind === "container") {

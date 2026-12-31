@@ -54,6 +54,7 @@ export const createWarningReasonAdminRoute = buildRoute({
           position: (lastPosition ?? -1) + 1,
         })
         .returning({ id: core_moderation_warning_reasons.id });
+      await saveReasonWords(tx, row.id, body);
       const label = multiLangAuditLabel(body.title);
       await writeAuditLog(
         c,
@@ -72,7 +73,6 @@ export const createWarningReasonAdminRoute = buildRoute({
     });
     if (!created) return c.json({ error: "limit_reached" }, 409);
 
-    await saveReasonWords(c, created.id, body);
     await c
       .get("events")
       .emit(moderationWarningReasonCreatedEvent, { reasonId: created.id });

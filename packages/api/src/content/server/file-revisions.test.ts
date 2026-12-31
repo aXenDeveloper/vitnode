@@ -23,16 +23,19 @@ const PLUGIN_ID = "@vitnode/example";
 const makeTx = () => {
   const inserts: { table: string; values: unknown }[] = [];
   const deletes: string[] = [];
+  const statements: string[] = [];
 
   const tx = {
     delete: (table: object) => {
       deletes.push(getTableName(table as never));
+      statements.push(`delete ${getTableName(table as never)}`);
 
       return { where: async () => await Promise.resolve(undefined) };
     },
     insert: (table: object) => ({
       values: (values: unknown) => {
         inserts.push({ table: getTableName(table as never), values });
+        statements.push(`insert ${getTableName(table as never)}`);
 
         return {
           returning: async () => await Promise.resolve([{ id: 500 }]),
@@ -41,7 +44,7 @@ const makeTx = () => {
     }),
   } as unknown as ContentDatabase;
 
-  return { deletes, inserts, tx };
+  return { deletes, inserts, statements, tx };
 };
 
 const model = createContentRevisionsModel({
@@ -106,10 +109,12 @@ describe("revision capture", () => {
       testEditorialPostContentType.editorial.revisions.retention + 5,
     );
 
-    expect(pins(harness)).toHaveLength(1);
-    expect(harness.deletes).toEqual([getTableName(core_content_revisions)]);
     // Nothing deletes pins directly - the cascade does it.
-    expect(harness.deletes).not.toContain(getTableName(core_content_file_refs));
+    expect(harness.statements).toEqual([
+      `insert ${getTableName(core_content_revisions)}`,
+      `insert ${getTableName(core_content_file_refs)}`,
+      `delete ${getTableName(core_content_revisions)}`,
+    ]);
   });
 
   it("prunes nothing while the record is inside the retention window", async () => {

@@ -54,6 +54,7 @@ A wrong option stops the app from starting with a `[Content Engine] <id>:` error
 | `duplication`  | `true` \| [`duplication`](/docs/content-engine/reference/admin#duplication) | No    | off        | A **Duplicate** action that copies a record into a new draft                |
 | `move`         | [`move`](/docs/content-engine/reference/admin#move)                      | No       | off        | A **Move** action that files a record under another container or category   |
 | `reports`      | `true` \| [`reports`](/docs/content-engine/reference/moderation#reports) | No       | off        | Readers can report published records to moderators. Needs `publicApi`       |
+| `tags`         | `true` \| `{ max }`                                                     | No       | off        | [Tags](/docs/content-engine/tags) from the shared list, up to 5 per record or `max`. Needs `publicApi` |
 | `thread`       | [`thread`](/docs/content-engine/reference/moderation#thread)             | No       | off        | Replies that answer each other under one root record. Needs `publicApi`     |
 | `close`        | `boolean`                                                                | No       | `false`    | [Close a record](/docs/content-engine/close) to new comments and replies. Needs `publicApi` |
 | `follow`       | `boolean`                                                                | No       | `false`    | Members [follow a record](/docs/content-engine/follows) to hear about new comments and replies. Needs `publicApi` |

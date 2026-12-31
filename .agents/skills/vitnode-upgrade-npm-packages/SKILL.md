@@ -7,8 +7,6 @@ description: A skill that helps users upgrade their npm packages to the latest v
 
 ## Instructions
 
-[Clear, step-by-step guidance for Claude to follow]
-
 1. Open `packages/create-vitnode-app/src/create/package-versions.ts` file and read it.
 2. Run `bun outdated --recursive` to check for outdated packages in every workspace of the monorepo, root included.
 3. Check pre-release dependencies separately - `bun outdated` compares against the `latest` dist-tag only, so it never reports a newer rc/beta/alpha/canary (e.g. `drizzle-orm@1.0.0-rc.4`, `drizzle-kit`, `nitro@3.0.x-beta`).
@@ -30,7 +28,7 @@ description: A skill that helps users upgrade their npm packages to the latest v
 7. Run `bun install` to ensure all dependencies are correctly installed. Bun refuses versions published less than a day ago (`minimumReleaseAge` in `bunfig.toml`); wait instead of lowering it.
 8. If you upgraded Bun, update `packageManager` in the root `package.json`: GitHub Actions read the Bun version from it.
 9. Check new versions of Github Actions workflows and update them if needed. For example, if you upgraded `actions/checkout` to a new version, make sure to update the workflow files accordingly.
-10. Keep updating also /app apps.
+10. Include the apps in `apps/*`.
 11. Check the Docker images and bump their tags. They are not in `package-versions.ts`; keep the same version in every file that uses the image:
     - Postgres: `docker/postgres/Dockerfile`, `apps/api/docker-compose.yml` (the `vitnode-postgres-pl` tag), `packages/create-vitnode-app/copy-of-vitnode-app/docker/docker-compose.yml` and `packages/create-vitnode-app/src/create/create-docker.ts`. Stay on the current major: a new one cannot read the existing data directory, so ask the user first.
     - Redis: the same two `docker-compose.yml` files, `create-docker.ts` and `docs/dev/advanced/redis.mdx`.
@@ -39,4 +37,4 @@ description: A skill that helps users upgrade their npm packages to the latest v
 
 ## Examples
 
-I'm working on a project that uses a monorepo structure with multiple packages. I want to ensure that all my npm packages are up-to-date. I will use the "upgrade-npm-packages" skill to check for outdated packages, upgrade them, and handle any breaking changes appropriately.
+I'm working on a project that uses a monorepo structure with multiple packages. I want to ensure that all my npm packages are up-to-date. I will use the "vitnode-upgrade-npm-packages" skill to check for outdated packages, upgrade them, and handle any breaking changes appropriately.

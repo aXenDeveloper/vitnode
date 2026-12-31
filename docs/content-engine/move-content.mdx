@@ -72,15 +72,15 @@ For a container field the picker shows the tree, starting at the record's contai
 
 ### Move a topic from the site
 
-Moderators with `can_move` see **Move topic** under a topic, next to **Edit** and **Report topic**. The topic page reads `canMove` from `useContentPermissions` and posts the move:
+Moderators with `can_move` find **Move topic** in a topic's **More actions** menu. The topic page reads `canMove` from `useContentPermissions` and posts the move:
 
-```tsx title="plugins/forum/src/pages/topic-move-dialog.tsx (excerpt)"
+```tsx title="plugins/forum/src/pages/forum-queries.ts (excerpt)"
 const res = await fetcher({
   plugin: manifest.id,
   method: "post",
   module: "content/topics",
   path: "/{id}/move",
-  args: { params: { id: topicId }, body: { to: Number(forum) } },
+  args: { params: { id: topicId }, body: { to } },
 });
 ```
 

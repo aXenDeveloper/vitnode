@@ -589,7 +589,10 @@ export const runGenerateRouteCommand = async (
   const modulePath = withAdmin(segments.slice(0, -1), options.admin);
   const idType = parseIdType(options.idType);
 
+  // Prompts: one question at a time.
+  // react-doctor-disable-next-line react-doctor/async-parallel
   const ctx = await start(context, "Generate a route", options);
+  // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
   const method = await pickMethod(context, name, options.method);
   const path = await pickPath(context, name, options.path);
   const isAdmin = isAdminApiPath(`${modulePath.join("/")}${path}`);
@@ -884,7 +887,7 @@ const runContentResource = async (
 
   return finish(context, ctx, options, ui => {
     ui.note(
-      `${result.contentTypeId} is administrative only: staff manage it at /admin/content/${result.adminPath}. It has no public API, member writes or publication workflow.`,
+      `${result.contentTypeId} is administrative only: staff manage it at /admin/${result.adminPath}. It has no public API, member writes or publication workflow.`,
     );
     ui.note(
       `The Content Engine serves its staff routes at ${mountPath(ctx.project, "/admin/content/...")} and guards them with ${result.permissionModule}.can_view, can_create, can_edit and can_delete.`,

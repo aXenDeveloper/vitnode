@@ -69,23 +69,30 @@ const i18nScripts = Object.fromEntries(
 const runScript = (pm: string, script: string) =>
   pm === "npm" ? `npm run ${script} --` : `${pm} run ${script}`;
 
-const i18nRootScripts = (pm: string, appDir: string) =>
+/** Root scripts that run the script of the same name in `appDir`. */
+const appScripts = (pm: string, appDir: string, scripts: readonly string[]) =>
   Object.fromEntries(
-    i18nCommands.map(command => [
-      command,
-      `cd ${appDir} && ${runScript(pm, command)}`,
-    ]),
+    scripts.map(script => [script, `cd ${appDir} && ${runScript(pm, script)}`]),
   );
 
-/** Compose allows only `a-z0-9_-` in `-p`, and a letter or digit first. */
-const composeProjectOf = (appName: string): string =>
-  `${appName}-vitnode-dev`
+/** Compose allows only `a-z0-9_-` in a project name, and a letter or digit first. */
+export const composeProjectOf = (name: string): string =>
+  name
     .toLowerCase()
     .replace(/[^a-z0-9_-]+/g, "-")
     .replace(/^[_-]+/, "");
 
 const dockerDevScript = (appName: string) =>
-  `docker compose -f ./docker-compose.yml -p ${composeProjectOf(appName)} up -d`;
+  `docker compose -f ./docker-compose.yml -p ${composeProjectOf(`${appName}-vitnode-dev`)} up -d`;
+
+// A Cloudflare build is a Worker, not a Node entry: run it in workerd with
+// Wrangler instead. `deploy` is a pnpm built-in, hence the longer names.
+const cloudflareScripts = {
+  preview: "wrangler dev",
+  "deploy:cloudflare": "wrangler deploy",
+  "check:cloudflare":
+    "wrangler deploy --dry-run --outdir .output/wrangler-dry-run",
+};
 
 /**
  * The root of a generated monorepo.
@@ -109,15 +116,18 @@ export const rootScripts = (
   enableDocker: boolean,
   appName: string,
   pm: string,
-  i18nAppDir: string,
+  appDir: string,
+  deploy: DeployTarget = "node",
 ) => ({
   "db:migrate": "turbo db:migrate",
   "db:prepare": "turbo db:prepare",
   "build:plugins": "turbo build:plugins",
   dev: "turbo dev -- --no-db-prepare",
   build: "turbo build",
-  start: "turbo start",
-  ...i18nRootScripts(pm, i18nAppDir),
+  ...(deploy === "cloudflare"
+    ? appScripts(pm, appDir, Object.keys(cloudflareScripts))
+    : { start: "turbo start" }),
+  ...appScripts(pm, appDir, i18nCommands),
   ...withIf(enableOxlint, {
     lint: "turbo lint",
     "lint:fix": "turbo lint:fix",
@@ -139,8 +149,8 @@ export const rootScripts = (
  * `db:prepare` and the app then runs its own - that is safe *because* of
  * `withMigrationLock`: the second run waits for the first, then finds nothing
  * pending. Without that lock two gates in one monorepo race on
- * `CREATE SCHEMA IF NOT EXISTS drizzle` and one of them fails - measured, not
- * theorised. See `@vitnode/api`'s `scripts/prepare-database.ts`.
+ * `CREATE SCHEMA IF NOT EXISTS drizzle` and one of them fails. See
+ * `@vitnode/api`'s `scripts/prepare-database.ts`.
  */
 export const apiScripts = (
   pm: string,
@@ -190,16 +200,7 @@ export const singleAppScripts = (
   dev: viteCommand("dev", runtimeOf(deploy)),
   "dev:email": "email dev --dir src/emails",
   build: viteCommand("build", runtimeOf(deploy)),
-  // A Cloudflare build is a Worker, not a Node entry: run it in workerd with
-  // Wrangler instead. `deploy` is a pnpm built-in, hence the longer names.
-  ...(deploy === "cloudflare"
-    ? {
-        preview: "wrangler dev",
-        "deploy:cloudflare": "wrangler deploy",
-        "check:cloudflare":
-          "wrangler deploy --dry-run --outdir .output/wrangler-dry-run",
-      }
-    : { start: "vitnode start" }),
+  ...(deploy === "cloudflare" ? cloudflareScripts : { start: "vitnode start" }),
   ...i18nScripts,
   ...withIf(oxlint, { ...oxlintScripts, ...formatScripts }),
   ...withIf(docker, { "docker:dev": dockerDevScript(appName) }),
@@ -372,6 +373,7 @@ export const createPackageJSON = async ({
         appName,
         packageManager,
         isSingleApp ? "apps/web" : "apps/api",
+        deploy,
       ),
       devDependencies: {
         ...rootDevDeps(oxlint),

@@ -67,9 +67,9 @@ describe("contentErrorKey", () => {
       expect(contentErrorKey(422)).toBe("not_restorable");
     });
 
-    it("leaves a plain-text 409 on the old message", () => {
-      // A Stage 1-3 route sends no JSON body, and its 409 still means "still
-      // referenced by other content".
+    it("leaves a plain-text 409 on the general conflict message", () => {
+      // Without `editorial` a delete sends no JSON body, and its 409 means
+      // "still referenced by other content".
       expect(contentErrorKey(409, {})).toBe("conflict");
     });
   });

@@ -10,6 +10,7 @@ import { core_users, core_users_forgot_password } from "@/database/users";
 import { isAccountHeld } from "@/lib/account-holds/auth-state";
 import { runAfterResponse } from "@/lib/after-response";
 import { CONFIG } from "@/lib/config";
+import { describeError } from "@/lib/error-details";
 import { assertPasswordSignInEnabled } from "@/lib/password-sign-in";
 import { matchesEmail, pickAccountForEmail } from "@/lib/user-email-lookup";
 import { ForgotPasswordTokenModel } from "@/models/password";
@@ -56,8 +57,12 @@ export const resetPasswordRoute = buildRoute({
     // Run the same response path for every address, including during cooldown.
     runAfterResponse(
       c,
-      issueReset(c, email).catch(async () => {
-        await c.get("log").error("Could not issue a password reset email.");
+      issueReset(c, email).catch(async (error: unknown) => {
+        await c
+          .get("log")
+          .error(
+            `Could not issue a password reset email: ${describeError(error)}`,
+          );
       }),
     );
     return c.text("Email sent", 201);

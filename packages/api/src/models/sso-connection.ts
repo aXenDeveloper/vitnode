@@ -24,7 +24,6 @@ import {
   bindAuthProof,
   lockEligibleAccount,
 } from "@/lib/account-holds/auth-state";
-import { CONFIG } from "@/lib/config";
 import { describeError } from "@/lib/error-details";
 import { profileTextRefusal } from "@/lib/moderation/spam/profile";
 import { skipsWordFilter } from "@/lib/moderation/spam/trust";
@@ -148,6 +147,8 @@ const keepsSignInMethod = ({
 }): boolean =>
   (passwordEnabled && facts.hasPassword) ||
   (passkeysEnabled && facts.passkeys > 0) ||
+  // A site has a handful of providers.
+  // react-doctor-disable-next-line react-doctor/js-set-map-lookups
   facts.otherSsoProviderIds.some(id => configuredProviderIds.includes(id));
 
 const randomState = (intent: SsoConnectionIntent): string =>
@@ -221,7 +222,7 @@ export class SsoConnectionModel {
 
       return "updated";
     } catch (error) {
-      this.warn("avatar import", error);
+      await this.warn("avatar import", error);
 
       return "failed";
     }
@@ -255,6 +256,8 @@ export class SsoConnectionModel {
         results[field] = "not_allowed";
       } else if (account[field] === value) {
         results[field] = "unchanged";
+        // At most two names, and only the changed ones are checked.
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop
       } else if (await this.isRefusedName(account, field, value)) {
         results[field] = "not_allowed";
       } else {
@@ -311,7 +314,7 @@ export class SsoConnectionModel {
       if (error instanceof SSOCancelledError) {
         throw new SsoConnectionError("access_denied", 400);
       }
-      this.warn("provider request", error);
+      await this.warn("provider request", error);
       throw new SsoConnectionError("provider_error", 502);
     }
   }
@@ -376,19 +379,22 @@ export class SsoConnectionModel {
         .filter(
           source =>
             source.providerId === providerId &&
+            // At most three profile fields.
+            // react-doctor-disable-next-line react-doctor/js-set-map-lookups
             supported.includes(source.field),
         )
         .map(source => source.field),
     );
   }
 
-  private warn(step: string, error: unknown) {
-    if (!CONFIG.node_development) return;
-
-    // oxlint-disable-next-line no-console
-    console.warn(
-      `\x1b[34m[VitNode]\x1b[0m \x1b[33mSSO connection ${step} failed:\x1b[0m ${describeError(error)}`,
-    );
+  private async warn(step: string, error: unknown) {
+    try {
+      await this.c
+        .get("log")
+        .warn(`SSO connection ${step} failed: ${describeError(error)}`);
+    } catch {
+      // The logger writes to the same database; nothing more to do.
+    }
   }
 
   async afterSignIn({
@@ -431,7 +437,7 @@ export class SsoConnectionModel {
         trigger: "sign_in",
       });
     } catch (error) {
-      this.warn("sign-in sync", error);
+      await this.warn("sign-in sync", error);
     }
   }
 
@@ -458,6 +464,8 @@ export class SsoConnectionModel {
     await assertCanAuthenticate(this.c, userId);
     if (
       selected.length === 0 ||
+      // At most three profile fields.
+      // react-doctor-disable-next-line react-doctor/js-set-map-lookups
       selected.some(field => !preview.fields.includes(field))
     ) {
       throw new SsoConnectionError("invalid_fields", 400);
@@ -527,6 +535,8 @@ export class SsoConnectionModel {
       bound = uniqueFields(fields);
       if (
         bound.length === 0 ||
+        // At most three profile fields.
+        // react-doctor-disable-next-line react-doctor/js-set-map-lookups
         bound.some(field => !supported.includes(field))
       ) {
         throw new SsoConnectionError("invalid_fields", 400);
@@ -681,6 +691,8 @@ export class SsoConnectionModel {
         userId: user.id,
       });
       const fields = operation.fields.filter(field =>
+        // At most three profile fields.
+        // react-doctor-disable-next-line react-doctor/js-set-map-lookups
         stillSourced.includes(field),
       );
       const results =
@@ -797,7 +809,7 @@ export class SsoConnectionModel {
         userId,
       });
     } catch (error) {
-      this.warn("plugin permission removal", error);
+      await this.warn("plugin permission removal", error);
     }
   }
 
@@ -869,18 +881,18 @@ export class SsoConnectionModel {
     providerId: string;
     userId: number;
   }) {
-    const operation = await this.store.findPreview({
-      now: new Date(),
-      providerId,
-      userId,
-    });
-    const account = await this.store.readAccount(userId);
+    const [operation, account] = await Promise.all([
+      this.store.findPreview({ now: new Date(), providerId, userId }),
+      this.store.readAccount(userId),
+    ]);
     if (!(operation?.preview && account)) {
       throw new SsoConnectionError("preview_not_found", 404);
     }
 
-    const policy = await this.profilePolicy(account);
-    const sources = await this.store.listSources(userId);
+    const [policy, sources] = await Promise.all([
+      this.profilePolicy(account),
+      this.store.listSources(userId),
+    ]);
     const { preview } = operation;
 
     return {

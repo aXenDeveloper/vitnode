@@ -17,13 +17,11 @@ import {
 import type { DashboardMutationResult } from "./dashboard-actions";
 import type { DashboardLayoutItem } from "./types";
 
-/** The read, as arguments to whichever fetcher is carrying it. */
 /** What the layout read resolves to: the stored items, or none. */
 export type DashboardStoredLayout = AdminDashboardWidgetLayoutItem[];
 
 export type DashboardLayoutFetcher = () => Promise<DashboardStoredLayout>;
 
-/** The stored layout, over whichever transport the host hands in. */
 export const fetchDashboardLayout: DashboardLayoutFetcher = async () => {
   const response = await fetcher({
     plugin: manifest.id,

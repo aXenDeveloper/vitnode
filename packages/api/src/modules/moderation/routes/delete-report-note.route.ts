@@ -33,9 +33,12 @@ export const deleteReportNoteRoute = buildRoute({
     }
 
     await c.get("db").transaction(async tx => {
-      await tx
+      const [deleted] = await tx
         .delete(core_moderation_report_events)
-        .where(eq(core_moderation_report_events.id, note.id));
+        .where(eq(core_moderation_report_events.id, note.id))
+        .returning({ id: core_moderation_report_events.id });
+      if (!deleted) throw reportError(404, { error: "note_not_found" });
+
       await appendReportEvent(tx, {
         actorId: moderator.user.id,
         data: { before: note.data.body ?? null, noteId: note.id },

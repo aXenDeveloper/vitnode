@@ -61,7 +61,8 @@ const assertKnownKeys = (
   known: readonly string[],
   hints: Record<string, string> = {},
 ): void => {
-  const unknown = Object.keys(value).find(key => !known.includes(key));
+  const accepted = new Set(known);
+  const unknown = Object.keys(value).find(key => !accepted.has(key));
   if (unknown === undefined) return;
 
   throw new ContentEngineError(
@@ -221,7 +222,7 @@ export const resolvePublicWrite = (
     ["create", "ownership", "update"],
     {
       delete:
-        "publicWrite.delete is not supported. Public deletion is not part of the generated API - records are removed from the AdminCP.",
+        "publicWrite.delete is not an option. The generated delete route follows the author's role and the moderator permissions.",
       permissions:
         "publicWrite.permissions is not an option. Owners edit their own records with `update.own`, and moderators edit any record with the content type's `can_edit` moderator permission, which is registered for you.",
     },

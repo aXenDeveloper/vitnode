@@ -89,6 +89,9 @@ export const listSourceFiles = (root: string) => {
   return files.sort();
 };
 
+const isEntry = (file: string) =>
+  /\.tsx?$/.test(file) && !DECLARATION.test(file);
+
 /**
  * Every module a package build compiles, e.g. `src/routes.ts`: each `.ts` and
  * `.tsx` file under `src` except declarations and tests.
@@ -96,9 +99,6 @@ export const listSourceFiles = (root: string) => {
  * All of them, not only what an `index.ts` imports: the package's wildcard
  * exports make each one public.
  */
-const isEntry = (file: string) =>
-  /\.tsx?$/.test(file) && !DECLARATION.test(file);
-
 export const listPackageEntries = (root: string): string[] =>
   listSourceFiles(root).filter(isEntry);
 
@@ -172,23 +172,6 @@ export const prune = (
 
 const SOURCE_MAP_COMMENT = /\n?\/\/# sourceMappingURL=\S+\s*$/;
 
-/**
- * What VitNode adds on top of tsdown's own output:
- *
- * - Asset imports (`./en.json`, `./styles.css`) stay imports, and the files
- *   themselves are copied next to the compiled module.
- * - Only files whose content changed are written, so an app watching `dist`
- *   reloads for the module that changed - not for every file in the package.
- * - Files under `dist/src` the build no longer produces are deleted after a
- *   successful build, which handles deleted and renamed sources without ever
- *   emptying `dist` first. Nothing outside `dist/src` is touched, and neither
- *   are declarations, which `tsc` writes.
- * - Production builds ship no JavaScript source maps.
- * - A module's source map is on disk before the module that names it, and a
- *   map is deleted only after its module stops naming it. An app's dev server
- *   reads `dist` while the package rebuilds, and a `sourceMappingURL` pointing
- *   at a missing file is a warning on every load.
- */
 const RUNTIME_PROVIDED_IMPORT = /^cloudflare:/;
 
 export const runtimeImportsPlugin: Rolldown.Plugin = {
@@ -226,6 +209,23 @@ const assetStamp = (path: string) => {
   return stat && [stat.ino, stat.size, stat.mtimeMs, stat.ctimeMs].join(":");
 };
 
+/**
+ * What VitNode adds on top of tsdown's own output:
+ *
+ * - Asset imports (`./en.json`, `./styles.css`) stay imports, and the files
+ *   themselves are copied next to the compiled module.
+ * - Only files whose content changed are written, so an app watching `dist`
+ *   reloads for the module that changed - not for every file in the package.
+ * - Files under `dist/src` the build no longer produces are deleted after a
+ *   successful build, which handles deleted and renamed sources without ever
+ *   emptying `dist` first. Nothing outside `dist/src` is touched, and neither
+ *   are declarations, which `tsc` writes.
+ * - Production builds ship no JavaScript source maps.
+ * - A module's source map is on disk before the module that names it, and a
+ *   map is deleted only after its module stops naming it. An app's dev server
+ *   reads `dist` while the package rebuilds, and a `sourceMappingURL` pointing
+ *   at a missing file is a warning on every load.
+ */
 const packageOutputPlugin = ({
   assets,
   root,

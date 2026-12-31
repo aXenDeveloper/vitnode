@@ -79,10 +79,6 @@ export const writeLanguageWords = async (
  * });
  * ```
  */
-// Write mirror of `resolveRoleNames`: persists a `multiLang` field value (the
-// `{ languageCode, value }[]` produced by the form) into `core_languages_words`.
-// The remaining columns - the `(pluginCode, tableName, variable, itemId)` tuple
-// that identifies the field - are supplied here by the backend.
 export const saveLanguageWords = async (
   c: Context,
   args: SaveLanguageWordsArgs,

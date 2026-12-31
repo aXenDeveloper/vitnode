@@ -61,7 +61,7 @@ export const ReactionRolesField = ({
           <Skeleton className="h-10 w-full" />
           <Skeleton className="h-10 w-full" />
         </div>
-      ) : roles.isError ? (
+      ) : !roles.data ? (
         <div className="flex flex-col items-start gap-3" role="alert">
           <p className="text-destructive text-sm">{t("roles_load_error")}</p>
           <Button

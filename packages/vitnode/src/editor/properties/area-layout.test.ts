@@ -2,8 +2,8 @@ import {
   AREA_JUSTIFY_CLASSES,
   areaLayoutClassNames,
   areaLayoutWithDefaults,
+  DEFAULT_AREA_LAYOUT,
 } from "@vitnode/api/blocks/area";
-import { DEFAULT_AREA_LAYOUT } from "@vitnode/api/blocks/area";
 import { describe, expect, it } from "vitest";
 
 import type { BlockAreaInstance } from "../../blocks/types";

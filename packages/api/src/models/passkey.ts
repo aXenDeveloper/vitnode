@@ -23,7 +23,6 @@ import {
 } from "@/lib/account-holds/auth-state";
 import { deleteAuthCookie, setAuthCookie } from "@/lib/auth-cookie";
 import { isStaff } from "@/lib/check-staff-permission";
-import { CONFIG } from "@/lib/config";
 import { describeError } from "@/lib/error-details";
 import {
   passkeyAddedNotification,
@@ -226,12 +225,11 @@ export class PasskeyModel {
       : undefined;
   }
 
-  private warnInDevelopment(ceremony: PasskeyCeremony, error: unknown) {
-    if (!CONFIG.node_development) return;
-
+  /** Console only: guests can fail a sign-in at will, and `c.get("log")` stores a row each time. */
+  private logFailure(ceremony: PasskeyCeremony, error: unknown) {
     // oxlint-disable-next-line no-console
     console.warn(
-      `\x1b[34m[VitNode]\x1b[0m \x1b[33mPasskey ${ceremony} failed:\x1b[0m ${describeError(error)}`,
+      `[VitNode] Passkey ${ceremony} failed: ${describeError(error)}`,
     );
   }
 
@@ -423,7 +421,7 @@ export class PasskeyModel {
       requireUserVerification: true,
       response,
     }).catch((error: unknown) => {
-      this.warnInDevelopment(ceremony, error);
+      this.logFailure(ceremony, error);
 
       return null;
     });
@@ -490,7 +488,7 @@ export class PasskeyModel {
       requireUserVerification: true,
       response,
     }).catch((error: unknown) => {
-      this.warnInDevelopment("registration", error);
+      this.logFailure("registration", error);
 
       return null;
     });

@@ -69,10 +69,9 @@ describe("cronAuthMiddleware", () => {
 
   describe("the built-in default secret", () => {
     it("is refused in production", async () => {
-      // The regression this guards: `CONFIG.cronJobSecret` falls back to a
-      // constant published in this repository, so an install that never set
-      // `CRON_SECRET` would run every registered cron job for anyone who read
-      // the source.
+      // `CONFIG.cronJobSecret` falls back to a constant published in this
+      // repository, so an install that never set `CRON_SECRET` would run every
+      // registered cron job for anyone who read the source.
       const res = await post(
         INSECURE_DEFAULT_CRON_SECRET,
         `Bearer ${INSECURE_DEFAULT_CRON_SECRET}`,
@@ -86,8 +85,8 @@ describe("cronAuthMiddleware", () => {
       "refuses the published placeholder %s in production",
       async secret => {
         // The `.env.example` the scaffolder ships carries its own placeholder,
-        // so recognising only the code fallback left every install that copied
-        // that file and never edited the line just as open.
+        // so recognising only the code fallback would leave every install that
+        // copied that file and never edited the line just as open.
         const res = await post(secret, `Bearer ${secret}`);
 
         expect(res.status).toBe(403);
@@ -107,8 +106,8 @@ describe("cronAuthMiddleware", () => {
 
   describe("header parsing", () => {
     it("does not accept `Bearer` appearing mid-header", async () => {
-      // `authHeader.replace("Bearer ", "")` used to strip the first occurrence
-      // wherever it sat, so this parsed as the secret.
+      // `authHeader.replace("Bearer ", "")` would strip the first occurrence
+      // wherever it sits, so this would parse as the secret.
       const res = await post("s3cret-value", "Basic Bearer s3cret-value");
 
       expect(res.status).toBe(403);

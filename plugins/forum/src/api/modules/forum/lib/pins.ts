@@ -9,7 +9,8 @@ import { manifest } from "@/manifest.gen";
 
 /**
  * Pins a topic and adds the entry to its timeline, in the caller's
- * transaction. Checks no permission, expires no cache and emits nothing.
+ * transaction. `false`, and nothing written, when it was pinned already. Checks
+ * no permission, expires no cache and emits nothing.
  */
 export const writeTopicPin = async (
   c: Context,
@@ -24,11 +25,14 @@ export const writeTopicPin = async (
     at?: Date;
     topicId: number;
   },
-): Promise<void> => {
-  await tx
+): Promise<boolean> => {
+  const [pin] = await tx
     .insert(forum_topic_pins)
     .values({ pinnedAt: at, pinnedById: actorId, topicId })
-    .onConflictDoNothing();
+    .onConflictDoNothing()
+    .returning({ topicId: forum_topic_pins.topicId });
+  if (!pin) return false;
+
   // The timeline under the topic's replies; its cache goes with the topics'
   // public list.
   await recordContentActivity(c, {
@@ -40,4 +44,6 @@ export const writeTopicPin = async (
     pluginId: manifest.id,
     tx,
   });
+
+  return true;
 };

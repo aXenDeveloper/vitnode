@@ -9,8 +9,8 @@ import { AutoFormFieldFrame } from "../common/field-frame";
 
 /**
  * A color picker for an `AutoForm` string field. Stores a CSS color string -
- * the picker writes `hsl(...)`, presets write their own value, and the text
- * box accepts anything typed. Spread the props `AutoForm` passes and add a
+ * the picker writes hex, presets write their own value, and the text box
+ * accepts any readable CSS color. Spread the props `AutoForm` passes and add a
  * `label`.
  */
 export const AutoFormColor = ({

@@ -83,21 +83,23 @@ export const formatPlan = async (
     }
   }
 
-  for (const change of changes) {
-    if (!/\.(?:ts|tsx|mts|cts|js|mjs)$/.test(change.path)) continue;
+  await Promise.all(
+    changes.map(async change => {
+      if (!/\.(?:ts|tsx|mts|cts|js|mjs)$/.test(change.path)) return;
 
-    if (change.before !== null) {
-      const original = await format(change.path, change.before, options);
-      if (original.errors.length > 0 || original.code !== change.before) {
-        continue;
+      if (change.before !== null) {
+        const original = await format(change.path, change.before, options);
+        if (original.errors.length > 0 || original.code !== change.before) {
+          return;
+        }
       }
-    }
 
-    const formatted = await format(change.path, change.after, options);
-    if (formatted.errors.length === 0) {
-      plan.replaceContent(change.path, formatted.code);
-    }
-  }
+      const formatted = await format(change.path, change.after, options);
+      if (formatted.errors.length === 0) {
+        plan.replaceContent(change.path, formatted.code);
+      }
+    }),
+  );
 
   return {};
 };

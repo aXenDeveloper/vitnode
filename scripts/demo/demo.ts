@@ -79,6 +79,7 @@ const REPO_ROOT = resolve(SCRIPT_DIR, "../..");
 /** Pages cached by the SSR page cache, whichever module rendered them. */
 const PAGE_CACHE_PREFIX = "vitnode:page-cache:";
 const HOUR = 3_600_000;
+const DEFAULT_BASE = "http://localhost:3000";
 
 const { values: args } = parseArgs({
   options: {
@@ -86,7 +87,7 @@ const { values: args } = parseArgs({
     "admin-password": { default: "Test123!", type: "string" },
     "allow-remote": { default: false, type: "boolean" },
     api: { type: "string" },
-    base: { default: "http://localhost:3000", type: "string" },
+    base: { default: DEFAULT_BASE, type: "string" },
     cleanup: { type: "string" },
     "database-url": { type: "string" },
     days: { default: "42", type: "string" },
@@ -128,9 +129,7 @@ const resolveApi = async () => {
   apiBase = new URL(
     args.api ??
       (await loadDemoEnv(REPO_ROOT)).VITNODE_API_URL ??
-      (base.origin === "http://localhost:3000"
-        ? "http://localhost:8000"
-        : base.href),
+      (base.origin === DEFAULT_BASE ? "http://localhost:8000" : base.href),
   );
   for (const url of [base, apiBase]) {
     if (
@@ -317,6 +316,10 @@ const activeRuns = async (): Promise<Manifest[]> => {
   return runs.filter(run => run.base === base.origin);
 };
 
+/** The command that cleans up a run on this install: it refuses another `--base`. */
+const cleanupCommand = (runId: string): string =>
+  `bun run demo:seed --cleanup ${runId}${base.origin === DEFAULT_BASE ? "" : ` --base ${base.origin}`}`;
+
 /** Stops before anything is created when an earlier run's content is in the way. */
 const assertNoConflicts = async (admin: Client, modules: DemoModule[]) => {
   const runs = await activeRuns();
@@ -337,7 +340,7 @@ const assertNoConflicts = async (admin: Client, modules: DemoModule[]) => {
       ? `Clean up the earlier demo first, newest run first:\n${runs
           .filter(run => run.runId >= owner)
           .reverse()
-          .map(run => `  bun run demo:seed --cleanup ${run.runId}`)
+          .map(run => `  ${cleanupCommand(run.runId)}`)
           .join("\n")}`
       : "No recorded demo run made them, so rename or delete them in the AdminCP.";
     throw new Error(
@@ -352,6 +355,8 @@ const seed = async () => {
   const unknown = only?.filter(id => !MODULES.some(m => m.id === id)) ?? [];
   if (unknown.length > 0)
     throw new Error(`Unknown module: ${unknown.join(", ")}`);
+  const days = Number(args.days);
+  if (!(days >= 1 && days <= 365)) throw new Error("--days must be 1-365.");
 
   const runId = `demo-${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "")}`;
   const manifest: Manifest = {
@@ -487,8 +492,6 @@ const seed = async () => {
     },
   });
 
-  const days = Number(args.days);
-  if (!(days >= 1 && days <= 365)) throw new Error("--days must be 1-365.");
   const now = new Date();
   const activity = new Map<number, { first: Date; last: Date }>();
 
@@ -571,7 +574,7 @@ const seed = async () => {
 Done. Open ${modules.map(m => `${base.origin}${m.path ?? `/${m.id}`}`).join(" or ")}
 Sign in as any member: <handle>@demo.example.com / ${DEMO_PASSWORD}
   (${DEMO_PEOPLE.map(p => p.handle).join(", ")})
-Remove it again: bun run demo:seed --cleanup ${runId}`);
+Remove it again: ${cleanupCommand(runId)}`);
 };
 
 const backdate = async ({
@@ -688,21 +691,32 @@ const backdate = async ({
 const cleanup = async (which: string) => {
   let runId = which;
   if (which === "last") {
-    const last = (await runFiles()).at(-1);
-    if (!last) throw new Error("No demo run to clean up.");
-    runId = last.replace(/\.json$/, "");
+    const last = (await activeRuns()).at(-1);
+    if (!last) throw new Error(`No demo run to clean up on ${base.origin}.`);
+    runId = last.runId;
   }
   const manifest = JSON.parse(
     await readFile(manifestPath(runId), "utf8"),
   ) as Manifest;
+  // On another install, its ids belong to somebody else's accounts and content.
+  if (manifest.base !== base.origin) {
+    throw new Error(
+      `${runId} filled ${manifest.base}, not ${base.origin}. Run the cleanup with --base ${manifest.base}.`,
+    );
+  }
   const admin = await signInAdmin();
   console.log(`Cleaning up ${runId}`);
+  let refused = 0;
+  const refuse = (line: string) => {
+    refused++;
+    log(line);
+  };
 
   for (const module of [...MODULES].reverse()) {
     const moduleState = manifest.modules[module.id];
     if (!moduleState) continue;
     console.log(`\n${module.id}`);
-    await module.cleanup(admin, moduleState, log);
+    await module.cleanup(admin, moduleState, log, refuse);
   }
 
   const env = await loadDemoEnv(REPO_ROOT);
@@ -725,6 +739,7 @@ const cleanup = async (which: string) => {
 
   // One at a time, with one retry: erasing accounts that replied to and
   // reacted to each other can fail with a 409 when run in parallel.
+  let erased = 0;
   for (const id of manifest.users) {
     const erase = async () =>
       await admin.request(api(CORE_PLUGIN, `/admin/users/${String(id)}`), {
@@ -733,18 +748,40 @@ const cleanup = async (which: string) => {
       });
     let result = await erase();
     if (result.status === 409) result = await erase();
-    if (!result.ok && result.status !== 404) {
-      log(`account ${String(id)}: ${answerOf(result)}`);
+    if (result.ok) erased++;
+    else if (result.status !== 404) {
+      refuse(`account ${String(id)}: ${answerOf(result)}`);
     }
   }
-  log(`accounts deleted: ${String(manifest.users.length)}`);
+  log(`accounts deleted: ${String(erased)}`);
 
   // After the accounts, so few members still hold a demo role.
-  await cleanupDemoProfileFields(admin, manifest.profileFields ?? [], log);
-  await cleanupDemoProfileCategory(admin, manifest.profileCategory, log);
-  await cleanupDemoRoles(admin, manifest.roles ?? [], log);
-  await cleanupDemoWarningReasons(admin, manifest.warningReasons ?? [], log);
-  await cleanupDemoWordFilters(admin, manifest.wordFilters ?? [], log);
+  await cleanupDemoProfileFields(
+    admin,
+    manifest.profileFields ?? [],
+    log,
+    refuse,
+  );
+  await cleanupDemoProfileCategory(
+    admin,
+    manifest.profileCategory,
+    log,
+    refuse,
+  );
+  await cleanupDemoRoles(admin, manifest.roles ?? [], log, refuse);
+  await cleanupDemoWarningReasons(
+    admin,
+    manifest.warningReasons ?? [],
+    log,
+    refuse,
+  );
+  await cleanupDemoWordFilters(admin, manifest.wordFilters ?? [], log, refuse);
+
+  if (refused > 0) {
+    throw new Error(
+      `${runId} is not fully cleaned up: ${String(refused)} removals were refused, see above. Fix the cause, then run it again:\n  ${cleanupCommand(runId)}`,
+    );
+  }
 
   await rename(
     manifestPath(runId),

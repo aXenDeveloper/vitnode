@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { AuthApiRequester } from "./transport-operations";
 
@@ -54,6 +54,10 @@ const answer = <TBody>(status: number, body: TBody) => ({
   status,
 });
 
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 describe("AdminCP passkey sign-in operations", () => {
   it("starts on the AdminCP route, not the public one", async () => {
     const startAdminPasskeySignIn = vi.fn(async () =>
@@ -107,20 +111,16 @@ describe("AdminCP passkey sign-in operations", () => {
 describe("shared session operations", () => {
   it("only reads session JSON after a 200 response", async () => {
     const json = vi.fn(async () => Promise.resolve({ user: null }));
-    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    try {
-      const auth = createAuthOperations(
-        requester({
-          readSession: async () => Promise.resolve({ json, status: 403 }),
-        }),
-      );
-      await expect(auth.readSession()).rejects.toThrow(
-        "The session could not be read.",
-      );
-      expect(json).not.toHaveBeenCalled();
-    } finally {
-      log.mockRestore();
-    }
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const auth = createAuthOperations(
+      requester({
+        readSession: async () => Promise.resolve({ json, status: 403 }),
+      }),
+    );
+    await expect(auth.readSession()).rejects.toThrow(
+      "The session could not be read.",
+    );
+    expect(json).not.toHaveBeenCalled();
   });
 
   it("keeps a denied admin sign-out distinct from a successful user sign-out", async () => {

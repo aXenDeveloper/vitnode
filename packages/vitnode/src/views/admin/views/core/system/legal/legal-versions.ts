@@ -12,6 +12,16 @@ export interface LegalVersionsQuery {
   status?: string;
 }
 
+/** How many members a version's announcement emails were queued for. */
+export const legalRecipientsOf = ({
+  deliveries,
+}: Pick<AdminLegalVersion, "deliveries">) =>
+  deliveries.accepted +
+  deliveries.attempted +
+  deliveries.failed +
+  deliveries.queued +
+  deliveries.skipped;
+
 /**
  * One page of a document's versions for `ContentDataTable`: filtered by
  * status, searched by title or version number (`12` or `v12`), sorted

@@ -9,8 +9,8 @@ import {
 export const ReportReasonLabel = ({ code }: { code: string }) => {
   const locale = useLocale();
   const t = useTranslations("core.moderation");
-  const { data } = useQuery(reportReasonsQueryOptions());
-  if (!data) return "";
+  const { data, isError } = useQuery(reportReasonsQueryOptions());
+  if (!data) return isError ? code : "";
   const reason = data.find(item => item.code === code);
 
   return reason

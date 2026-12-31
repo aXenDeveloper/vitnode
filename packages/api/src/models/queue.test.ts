@@ -1,6 +1,6 @@
 import type { Context } from "hono";
 
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
 import {
@@ -79,6 +79,10 @@ const harness = ({
 };
 
 describe("QueueModel.dispatch", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("stamps the task's plugin, not the requesting plugin's", async () => {
     // The case that makes scheduled publication work at all: a plugin's route
     // dispatches a task core owns. The worker resolves handlers by
@@ -109,7 +113,7 @@ describe("QueueModel.dispatch", () => {
     expect(inserts[0].handle).toBe("transaction");
   });
 
-  it("still reads the registered task's maxAttempts", async () => {
+  it("reads the registered task's maxAttempts", async () => {
     const { c, inserts } = harness({ plugin: "@vitnode/example" });
 
     await new QueueModel(c).dispatch(knownTask, {});
@@ -141,8 +145,6 @@ describe("QueueModel.dispatch", () => {
     await new QueueModel(c).dispatch(coreTask, {});
 
     expect(inserts[0].values.availableAt).toEqual(now);
-
-    vi.useRealTimers();
   });
 
   it("stores the payload's JSON, not the schema's output", async () => {

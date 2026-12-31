@@ -119,7 +119,7 @@ export const contentCloseRoutes = <
         closedAt: closing ? new Date() : null,
         closedBy: closing ? user.id : null,
         // Closing is not an edit: the record keeps its "updated" time.
-        updatedAt: row.updatedAt,
+        updatedAt: sql`${columns.updatedAt}`,
       })
       .where(
         and(
