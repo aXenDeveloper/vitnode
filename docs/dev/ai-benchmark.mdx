@@ -4,6 +4,59 @@ description: Generate screens, server routes and database schemas from blank pro
 icon: Gauge
 ---
 
+## A comic blog with one million posts
+
+> Stwórz mi bloga dla komiksów z komentarzami i reakcjami.
+
+The user asks for a comic blog with comments and reactions. That sentence opens each prompt. The harness appends shared acceptance criteria, including field names, the HTTP contract, accessibility labels and the three required files. The last line describes the selected framework API. All those instructions count toward model usage. A one-sentence chat with no acceptance contract could give different results.
+
+- [Million-post app generation](https://github.com/aXenDeveloper/vitnode/actions/workflows/comics.yml) runs a pinned Qwen 3.5 9B through local Ollama. Each stack gets one fresh call with seed 41, temperature zero, a 12,288-token context, thinking disabled and no repair calls. The request, raw response, model digest, response hash, model time and input and output counters are saved. The evaluator checks the request and response hash before running any code in a disconnected container. Select `derived` or `explicit` to change the last variant's API guide.
+- [Million-post app checks](https://github.com/aXenDeveloper/vitnode/actions/workflows/comic-replay.yml) replays independently authored solutions from a pinned Git snapshot. It counts only the three supplied files with `o200k_base`. No total inference counters are available for these agents. The independent replays and local model generations use different submissions.
+- Each stack starts with PostgreSQL 16, a connection, synthetic test sessions and route wiring. Next.js uses a local Supabase PostgREST client and a locally written button. TanStack Start uses Hono and Drizzle. VitNode uses the PR's modules on the same TanStack host. The benchmark excludes a hosted Supabase installation, a full VitNode site, production sign-in and visual polish. Plugin code owns the layout, selected fields, read access and commands.
+- The harness creates a new database for each accepted schema. It verifies the count and ID range of one million posts. The initial data contains no comments or reactions. Playwright checks guest access, member restrictions, invalid input, publication with an HTTPS image, a new insert between cursor requests, two commenters, the latest ten comments, duplicate simultaneous reactions, changing a reaction and persistence after reload. A local response serves the test image.
+
+A 70% reduction requires the VitNode value to be at most 30% of the smaller control. Compare a variant only if both controls and that variant pass the same checks. A successful measurement job can record a failed app.
+
+### Full local model usage
+
+The final comparison uses one fresh Qwen 3.5 9B request per variant. Both input and output count. No external paid API, cached tokens, hidden reasoning or correction calls were used in these trials. The matched local model comparison ran [four generators](https://github.com/aXenDeveloper/vitnode/actions/runs/53019732734). The final row uses [a separate fresh generation](https://github.com/aXenDeveloper/vitnode/actions/runs/53020717600) with field inference and the same budget. Results include unsuccessful attempts.
+
+| Stack | Input | Output | Total | Model time (s) | Result |
+| --- | ---: | ---: | ---: | ---: | --- |
+| [Next.js + PostgREST](https://github.com/aXenDeveloper/vitnode/actions/runs/53019732734/job/164176067651) | 544 | 2071 | 2615 | 535.7 | Browser failure |
+| [TanStack Start + Hono + Drizzle](https://github.com/aXenDeveloper/vitnode/actions/runs/53019732734/job/164176067663) | 525 | 2502 | 3027 | 758.0 | Browser failure |
+| [VitNode, custom commands](https://github.com/aXenDeveloper/vitnode/actions/runs/53019732734/job/164176067675) | 692 | 1655 | 2347 | 300.9 | Schema rejected |
+| [VitNode, table bindings](https://github.com/aXenDeveloper/vitnode/actions/runs/53020717600/job/164176625900) | 730 | 1442 | 2172 | 397.6 | Schema rejected |
+
+**None of the four raw submissions passed. The 70% goal for total inference tokens remains unverified.** Next.js declared `NextResponse` twice. TanStack rendered zero articles. Both reached a verified million-row database. The custom and inferred VitNode submissions failed schema validation before seeding. The separate explicit-table submission used an unsupported database type (`https`). The difference between the unsuccessful attempts (2,172 and 2,615) is 16.94% of the smaller control's token count. A reduction of 70% at that reference would require at most 784 total tokens. The final VitNode request used 730 input tokens, leaving 54 for all three files. The response alone consumed 1,442. This is a useful constraint for future API and prompt design.
+
+The 4,608-token output limit and shared brevity instruction applied to the five matched calls. The explicit-table variant used 740 input and 1,440 output tokens (2,180 total). The [earlier](https://github.com/aXenDeveloper/vitnode/actions/runs/53017056671) [3,072-token experiments](https://github.com/aXenDeveloper/vitnode/actions/runs/53018420477) consumed 11,740 tokens. Both controls stopped at the length limit and both VitNode schemas failed validation. Across all nine distinct local calls the model consumed 5,547 input and 18,534 output tokens, 24,081 total. Three shared calls appear in two comparison tables and are counted once. Coding agent and CI orchestration costs are outside these counters.
+
+See the archived measurements in `benchmarks/greenfield/comics-report.json` for response hashes, checks, test times and the query plan.
+
+### Independent replay
+
+All four [final projects](https://github.com/aXenDeveloper/vitnode/actions/runs/53020717619) passed on one million posts each. The shared instruction asked agents to minimize tokens and aim for under 1,800 code tokens. Agents received framework-specific references. Application output is [pinned separately](https://github.com/aXenDeveloper/vitnode/tree/50b4fbca7b29474e08a0044c2dd69031e5392d68/outputs).
+
+| Stack | Authored tokens | Test time (s) | GET p50 (ms) | GET p95 (ms) | E2E |
+| --- | ---: | ---: | ---: | ---: | --- |
+| [Next.js + PostgREST](https://github.com/aXenDeveloper/vitnode/actions/runs/53020717619/job/164172993730) | 1019 | 21.42 | 8.68 | 15.05 | Pass |
+| [TanStack Start + Hono + Drizzle](https://github.com/aXenDeveloper/vitnode/actions/runs/53020717619/job/164172993723) | 1051 | 9.99 | 4.58 | 9.13 | Pass |
+| [VitNode, custom commands](https://github.com/aXenDeveloper/vitnode/actions/runs/53020717619/job/164172993777) | 842 | 10.88 | 4.18 | 10.5 | Pass |
+| [VitNode, table bindings](https://github.com/aXenDeveloper/vitnode/actions/runs/53020717619/job/164172993357) | 289 | 12.05 | 6.99 | 11.86 | Pass |
+
+The 289 tokens comprise 103 for the field declaration, 49 for the server rules and 137 for JSX. That is 71.64% less authored code than Next.js and 72.50% less than TanStack. Generated wiring, framework code, context, reasoning, tool calls and repairs are outside this metric. The reduction cannot be applied to a model bill.
+
+The [first submissions with equal guidance](https://github.com/aXenDeveloper/vitnode/actions/runs/53020254986) used 1,009, 1,051, 842 and 402 tokens respectively. Next.js returned 400 to a guest. After one correction it returned 401, adding ten tokens. The final VitNode entry was a fresh submission using inferred storage and input validators. The two other submissions retained their original hashes. The earlier [exploratory replay](https://github.com/aXenDeveloper/vitnode/actions/runs/53019307749) had a special length target only for the last variant. Its 76.34% reduction is sensitive to that difference.
+
+Test time includes a fresh database, application startup and Playwright. Each timing sample covers one local HTTP request and the check of its 20-row JSON response. There are 20 requests per app alternating between the first two pages. Treat these as individual development runs. Machine speed, network and caching vary across runners.
+
+### Database scale check
+
+The separate [PostgreSQL check](https://github.com/aXenDeveloper/vitnode/actions/runs/53020717619/job/164172993818) type-checked the generated Drizzle schema, inserted one million rows and tested foreign keys, link cleanup, duplicate links, per-user predicates, tied sort values and rollback after two writes. It also inserted a 1,001st legacy JSON record. The test compares a cursor after 19,001 matching rows to an offset reference. Fifty warm 25-row reads through Drizzle took 0.330 ms at p50 and 0.587 ms at p95. PostgreSQL used `items_owner_active_score_id_idx` for 26 rows including the lookahead. These numbers exclude HTTP and rendering.
+
+## Earlier experiments
+
 Use the [AI app benchmark](https://github.com/aXenDeveloper/vitnode/actions/workflows/ai-benchmark.yml) to test SQL operations generated for prepared React screens. Each run compares appointment booking, classified ads, course enrollment, private support and social posts.
 
 ## Generate the whole project

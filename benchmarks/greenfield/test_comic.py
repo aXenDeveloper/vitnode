@@ -62,3 +62,39 @@ class ComicProtocol(unittest.TestCase):
             summarize(rows,"metered")
         with self.assertRaises(ValueError):
             summarize(rows[:-1],"metered")
+
+    def test_archived_comic_runs(self):
+        from pathlib import Path
+        data = json.loads(Path(__file__).with_name("comics-report.json").read_text())
+        self.assertEqual(data["target_reduction"], 0.70)
+        for group in ("exploratory", "matched"):
+            batch = data[group]
+            for mode in ("independent", "metered"):
+                rows = batch[mode]
+                summary = summarize(rows, mode)
+                for row in rows:
+                    self.assertRegex(row["sha256"], r"^[a-f0-9]{64}$")
+                    if row["passed"]:
+                        self.assertEqual(row["verified_posts"], data["fixture"])
+                        self.assertEqual(row["http"]["requests"], 20)
+                        self.assertGreaterEqual(row["http"]["p95_ms"], row["http"]["p50_ms"])
+                    if mode == "metered":
+                        self.assertLessEqual(row["usage"]["output"], batch["output_limit"])
+                        self.assertGreater(row["usage"]["model_ms"], 0)
+                for variant in ["vit","short"]:
+                    group_rows = [r for r in rows if r["stack"] in ("next","tan",variant)]
+                    if not all(r["passed"] for r in group_rows):
+                        self.assertIn(f"{variant} unranked", summary)
+        initial = data["matched"]["initial"]
+        self.assertIn("short unranked", summarize(initial["independent"],"independent"))
+        summarize(initial["metered"],"metered")
+        calls = [*data["exploratory"]["metered"], *initial["metered"],
+                 next(x for x in data["matched"]["metered"] if x["stack"] == "short")]
+        self.assertEqual(len({r["job"] for r in calls}), data["inference"]["calls"])
+        for field in ("input", "output", "total", "model_ms"):
+            self.assertEqual(sum(r["usage"][field] for r in calls), data["inference"][field])
+        plan = data["scale"]
+        self.assertEqual(plan["fixture"],data["fixture"])
+        self.assertGreaterEqual(plan["p95_ms"],plan["p50_ms"])
+        self.assertIn("items_owner_active_score_id_idx",json.dumps(plan["plan"]))
+        self.assertNotIn("Seq Scan",json.dumps(plan["plan"]))

@@ -1,0 +1,698 @@
+{
+  "scenario": "Stwórz mi bloga dla komiksów z komentarzami i reakcjami.",
+  "source_encoding": "o200k_base",
+  "target_reduction": 0.7,
+  "postgres": 16,
+  "fixture": 1000000,
+  "exploratory": {
+    "prompt_commit": "a3182e7b1a282799c41564b160e6246eb460cd69",
+    "output_limit": 3072,
+    "source_snapshot": "a3380c67d3568e1d1fcd12965cf03d2872580de6",
+    "replay_commit": "61039963f18a34f0492a6da3840e58b86463d0f3",
+    "independent": [
+      {
+        "stack": "next",
+        "mode": "independent",
+        "passed": true,
+        "verified_posts": 1000000,
+        "sha256": "24e282398e18b4388cfdffdc5c5b245cf6e9d8e72a58271d4167cac3e2b086c7",
+        "source_tokens": {
+          "schema.sql": 319,
+          "app/page.jsx": 896,
+          "app/api/bench/route.js": 591
+        },
+        "test_ms": 22449,
+        "http": {
+          "requests": 20,
+          "p50_ms": 9.27,
+          "p95_ms": 12.72
+        },
+        "run": 53019307749,
+        "job": 164168271339
+      },
+      {
+        "stack": "tan",
+        "mode": "independent",
+        "passed": true,
+        "verified_posts": 1000000,
+        "sha256": "a71c30d9d57578d6874493c6c6c61faddfe69592168fb7cfc811cfd2b24b9e74",
+        "source_tokens": {
+          "schema.sql": 125,
+          "api.js": 757,
+          "page.jsx": 728
+        },
+        "test_ms": 13167,
+        "http": {
+          "requests": 20,
+          "p50_ms": 5.69,
+          "p95_ms": 12.44
+        },
+        "run": 53019307749,
+        "job": 164168271239
+      },
+      {
+        "stack": "vit",
+        "mode": "independent",
+        "passed": true,
+        "verified_posts": 1000000,
+        "sha256": "67e9ba727e82ed58e4e02d9448e779b3ab3acbc16d51d0caf8c5a4ef271040f5",
+        "source_tokens": {
+          "schema.json": 67,
+          "page.jsx": 428,
+          "api.js": 499
+        },
+        "test_ms": 9770,
+        "http": {
+          "requests": 20,
+          "p50_ms": 4.78,
+          "p95_ms": 9.22
+        },
+        "run": 53019307749,
+        "job": 164168271213
+      },
+      {
+        "stack": "short",
+        "mode": "independent",
+        "passed": true,
+        "verified_posts": 1000000,
+        "sha256": "2ebf1dc5a15f7617c9f0229cd822adda03416d938d88b475d854b14086514e96",
+        "source_tokens": {
+          "schema.json": 67,
+          "rules.js": 186,
+          "view.jsx": 128
+        },
+        "test_ms": 9677,
+        "http": {
+          "requests": 20,
+          "p50_ms": 4.23,
+          "p95_ms": 10.72
+        },
+        "run": 53019307749,
+        "job": 164168271415
+      }
+    ],
+    "metered": [
+      {
+        "stack": "next",
+        "mode": "metered",
+        "passed": false,
+        "verified_posts": 0,
+        "sha256": "267336dd0f2f2d7e5f397f77e709e6ea91e56c07c317ff1c8a397abb0210a2bd",
+        "usage": {
+          "stack": "next",
+          "model": "qwen3.5:9b",
+          "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+          "model_ms": 531821,
+          "input": 503,
+          "output": 3072,
+          "cached": 0,
+          "reason": "length",
+          "sha256": "267336dd0f2f2d7e5f397f77e709e6ea91e56c07c317ff1c8a397abb0210a2bd",
+          "total": 3575
+        },
+        "error": "Unterminated string starting at: line 4 column 19 (char 8330)",
+        "run": 53017954500,
+        "job": 164163722306,
+        "generation": 53017056671
+      },
+      {
+        "stack": "tan",
+        "mode": "metered",
+        "passed": false,
+        "verified_posts": 0,
+        "sha256": "4cba825428d3fae050db3fe413e160c15cafc674814c7965b67558aecf69fe26",
+        "usage": {
+          "stack": "tan",
+          "model": "qwen3.5:9b",
+          "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+          "model_ms": 783905,
+          "input": 484,
+          "output": 3072,
+          "cached": 0,
+          "reason": "length",
+          "sha256": "4cba825428d3fae050db3fe413e160c15cafc674814c7965b67558aecf69fe26",
+          "total": 3556
+        },
+        "error": "Unterminated string starting at: line 4 column 15 (char 6443)",
+        "run": 53017954500,
+        "job": 164163721799,
+        "generation": 53017056671
+      },
+      {
+        "stack": "vit",
+        "mode": "metered",
+        "passed": false,
+        "verified_posts": 0,
+        "sha256": "e4ec243ceea455244a005ed37478e94563166ef9651cef2923d65d135433b8f1",
+        "usage": {
+          "stack": "vit",
+          "model": "qwen3.5:9b",
+          "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+          "model_ms": 268921,
+          "input": 631,
+          "output": 1753,
+          "cached": 0,
+          "reason": "stop",
+          "sha256": "e4ec243ceea455244a005ed37478e94563166ef9651cef2923d65d135433b8f1",
+          "total": 2384
+        },
+        "source_tokens": {
+          "schema.json": 157,
+          "api.js": 480,
+          "page.jsx": 879
+        },
+        "error": "TypeError: Unknown table: 0",
+        "run": 53017954500,
+        "job": 164163722142,
+        "generation": 53017056671
+      },
+      {
+        "stack": "short",
+        "mode": "metered",
+        "passed": false,
+        "verified_posts": 0,
+        "sha256": "8e78cac937f0b25d7052d632e792f6c6de4bbbad23a8a04bbd0fa3ac21905b50",
+        "usage": {
+          "stack": "short",
+          "model": "qwen3.5:9b",
+          "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+          "model_ms": 417477,
+          "input": 698,
+          "output": 1527,
+          "cached": 0,
+          "reason": "stop",
+          "sha256": "8e78cac937f0b25d7052d632e792f6c6de4bbbad23a8a04bbd0fa3ac21905b50",
+          "total": 2225
+        },
+        "source_tokens": {
+          "schema.json": 137,
+          "rules.js": 382,
+          "view.jsx": 795
+        },
+        "error": "TypeError: Unknown table: 0",
+        "run": 53019048203,
+        "job": 164167404109,
+        "generation": 53018420477
+      }
+    ]
+  },
+  "scale": {
+    "fixture": 1000000,
+    "page": 25,
+    "skip_reference": 19001,
+    "samples": 50,
+    "p50_ms": 0.33,
+    "p95_ms": 0.587,
+    "plan": {
+      "Plan": {
+        "Node Type": "Limit",
+        "Parallel Aware": false,
+        "Async Capable": false,
+        "Startup Cost": 0.42,
+        "Total Cost": 32.81,
+        "Plan Rows": 26,
+        "Plan Width": 12,
+        "Actual Startup Time": 0.012,
+        "Actual Total Time": 0.034,
+        "Actual Rows": 26,
+        "Actual Loops": 1,
+        "Shared Hit Blocks": 29,
+        "Shared Read Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0,
+        "Local Hit Blocks": 0,
+        "Local Read Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Plans": [
+          {
+            "Node Type": "Index Only Scan",
+            "Parent Relationship": "Outer",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Scan Direction": "Backward",
+            "Index Name": "items_owner_active_score_id_idx",
+            "Relation Name": "items",
+            "Alias": "items",
+            "Startup Cost": 0.42,
+            "Total Cost": 22389.2,
+            "Plan Rows": 17975,
+            "Plan Width": 12,
+            "Actual Startup Time": 0.011,
+            "Actual Total Time": 0.032,
+            "Actual Rows": 26,
+            "Actual Loops": 1,
+            "Index Cond": "((owner = 1) AND (active = true) AND (ROW(score, id) < ROW(6, 701863)))",
+            "Rows Removed by Index Recheck": 0,
+            "Heap Fetches": 26,
+            "Shared Hit Blocks": 29,
+            "Shared Read Blocks": 0,
+            "Shared Dirtied Blocks": 0,
+            "Shared Written Blocks": 0,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Dirtied Blocks": 0,
+            "Local Written Blocks": 0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0
+          }
+        ]
+      },
+      "Planning": {
+        "Shared Hit Blocks": 0,
+        "Shared Read Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0,
+        "Local Hit Blocks": 0,
+        "Local Read Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Temp Written Blocks": 0
+      },
+      "Planning Time": 0.072,
+      "Triggers": [],
+      "Execution Time": 0.046
+    },
+    "run": 53020717619,
+    "job": 164172993818
+  },
+  "matched": {
+    "prompt_commit": "6e9736ba00c3e0e9b1a67e79714965c919e093df",
+    "output_limit": 4608,
+    "generation": 53019732734,
+    "initial": {
+      "source_snapshot": "f5cf9c20a42006a4540e081adc6f0968c13acd09",
+      "replay_commit": "777f2392f0f90287dc231b769b083ce0bd057046",
+      "independent": [
+        {
+          "stack": "next",
+          "mode": "independent",
+          "passed": false,
+          "verified_posts": 1000000,
+          "sha256": "75d835993fb7bc9361a01537e155ab3e1eb329b1e9ff500df664258daf28a62e",
+          "source_tokens": {
+            "schema.sql": 206,
+            "app/api/bench/route.js": 357,
+            "app/page.jsx": 446
+          },
+          "test_ms": 11951,
+          "error": "access: GET as an anonymous visitor returned 400. Expected 401 or 403.",
+          "http": {
+            "requests": 20,
+            "p50_ms": 7.12,
+            "p95_ms": 12.27
+          },
+          "run": 53020254986,
+          "job": 164171427787
+        },
+        {
+          "stack": "tan",
+          "mode": "independent",
+          "passed": true,
+          "verified_posts": 1000000,
+          "sha256": "82b53aecc8dc01e4c7b65baf26607029e959dce14feffd3fcb04946ae48d0542",
+          "source_tokens": {
+            "schema.sql": 86,
+            "page.jsx": 460,
+            "api.js": 505
+          },
+          "test_ms": 11488,
+          "http": {
+            "requests": 20,
+            "p50_ms": 4.84,
+            "p95_ms": 11.37
+          },
+          "run": 53020254986,
+          "job": 164171427277
+        },
+        {
+          "stack": "vit",
+          "mode": "independent",
+          "passed": true,
+          "verified_posts": 1000000,
+          "sha256": "bac991baa36b062bd97f4e46435074fab4b1935c6cfe515196a07b0f25bca3dc",
+          "source_tokens": {
+            "schema.json": 67,
+            "page.jsx": 336,
+            "api.js": 439
+          },
+          "test_ms": 14578,
+          "http": {
+            "requests": 20,
+            "p50_ms": 6.48,
+            "p95_ms": 13.57
+          },
+          "run": 53020254986,
+          "job": 164171427842
+        },
+        {
+          "stack": "short",
+          "mode": "independent",
+          "passed": true,
+          "verified_posts": 1000000,
+          "sha256": "fa3660024fdb351e7433f42203a400e5424ebfe1a3b5ef68b9f602d25bc07e27",
+          "source_tokens": {
+            "schema.json": 67,
+            "rules.js": 195,
+            "view.jsx": 140
+          },
+          "test_ms": 11574,
+          "http": {
+            "requests": 20,
+            "p50_ms": 5.63,
+            "p95_ms": 12.05
+          },
+          "run": 53020254986,
+          "job": 164171427683
+        }
+      ],
+      "generation": 53019732734,
+      "metered": [
+        {
+          "stack": "next",
+          "mode": "metered",
+          "passed": false,
+          "verified_posts": 1000000,
+          "sha256": "7a8271ca9a9c3b68ae0dc185afa1607d0f70d4eea4ecc96b80d49ee8db5cf071",
+          "usage": {
+            "stack": "next",
+            "model": "qwen3.5:9b",
+            "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+            "model_ms": 535719,
+            "input": 544,
+            "output": 2071,
+            "cached": 0,
+            "reason": "stop",
+            "sha256": "7a8271ca9a9c3b68ae0dc185afa1607d0f70d4eea4ecc96b80d49ee8db5cf071",
+            "total": 2615
+          },
+          "source_tokens": {
+            "schema.sql": 297,
+            "app/api/bench/route.js": 767,
+            "app/page.jsx": 764
+          },
+          "test_ms": 27424,
+          "error": "read: duplicate NextResponse declaration prevented compilation",
+          "run": 53019732734,
+          "job": 164176067651
+        },
+        {
+          "stack": "tan",
+          "mode": "metered",
+          "passed": false,
+          "verified_posts": 1000000,
+          "sha256": "809716163df4e2546bf379c53a33a8791e157f5131b3e2bb39cf1c49665c9c3b",
+          "usage": {
+            "stack": "tan",
+            "model": "qwen3.5:9b",
+            "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+            "model_ms": 758043,
+            "input": 525,
+            "output": 2502,
+            "cached": 0,
+            "reason": "stop",
+            "sha256": "809716163df4e2546bf379c53a33a8791e157f5131b3e2bb39cf1c49665c9c3b",
+            "total": 3027
+          },
+          "source_tokens": {
+            "schema.sql": 141,
+            "api.js": 1282,
+            "page.jsx": 796
+          },
+          "test_ms": 23704,
+          "error": "read: expected 20 articles, rendered 0 in 15 seconds",
+          "run": 53019732734,
+          "job": 164176067663
+        },
+        {
+          "stack": "vit",
+          "mode": "metered",
+          "passed": false,
+          "verified_posts": 0,
+          "sha256": "8ac864074788efed8619382180dc8b61090e9c1010df6bf8f9ce08a93a22fac0",
+          "usage": {
+            "stack": "vit",
+            "model": "qwen3.5:9b",
+            "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+            "model_ms": 300942,
+            "input": 692,
+            "output": 1655,
+            "cached": 0,
+            "reason": "stop",
+            "sha256": "8ac864074788efed8619382180dc8b61090e9c1010df6bf8f9ce08a93a22fac0",
+            "total": 2347
+          },
+          "source_tokens": {
+            "schema.json": 99,
+            "api.js": 686,
+            "page.jsx": 623
+          },
+          "error": "relational-schema: Unknown table: 0",
+          "run": 53019732734,
+          "job": 164176067675
+        },
+        {
+          "stack": "short",
+          "mode": "metered",
+          "passed": false,
+          "verified_posts": 0,
+          "sha256": "7d4ed915261cd121fbb6696b3318a7a088a0dff658600acaa7ad0d789fad2e54",
+          "usage": {
+            "stack": "short",
+            "model": "qwen3.5:9b",
+            "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+            "model_ms": 380361,
+            "input": 740,
+            "output": 1440,
+            "cached": 0,
+            "reason": "stop",
+            "sha256": "7d4ed915261cd121fbb6696b3318a7a088a0dff658600acaa7ad0d789fad2e54",
+            "total": 2180
+          },
+          "source_tokens": {
+            "schema.json": 122,
+            "rules.js": 306,
+            "view.jsx": 774
+          },
+          "error": "relational-schema: Unknown field type: https",
+          "run": 53019732734,
+          "job": 164176067626
+        }
+      ]
+    },
+    "source_snapshot": "50b4fbca7b29474e08a0044c2dd69031e5392d68",
+    "replay_commit": "64f2822a0854cfa7f5e3edc2bb5a1e6110bfa143",
+    "derived_prompt_commit": "64f2822a0854cfa7f5e3edc2bb5a1e6110bfa143",
+    "independent": [
+      {
+        "stack": "next",
+        "mode": "independent",
+        "passed": true,
+        "verified_posts": 1000000,
+        "sha256": "913c634159b00d8894627f17855c251221d5042e7705cd116986d04bbbf6592e",
+        "source_tokens": {
+          "schema.sql": 206,
+          "app/api/bench/route.js": 367,
+          "app/page.jsx": 446
+        },
+        "test_ms": 21418,
+        "http": {
+          "requests": 20,
+          "p50_ms": 8.68,
+          "p95_ms": 15.05
+        },
+        "run": 53020717619,
+        "job": 164172993730
+      },
+      {
+        "stack": "tan",
+        "mode": "independent",
+        "passed": true,
+        "verified_posts": 1000000,
+        "sha256": "82b53aecc8dc01e4c7b65baf26607029e959dce14feffd3fcb04946ae48d0542",
+        "source_tokens": {
+          "schema.sql": 86,
+          "page.jsx": 460,
+          "api.js": 505
+        },
+        "test_ms": 9987,
+        "http": {
+          "requests": 20,
+          "p50_ms": 4.58,
+          "p95_ms": 9.13
+        },
+        "run": 53020717619,
+        "job": 164172993723
+      },
+      {
+        "stack": "vit",
+        "mode": "independent",
+        "passed": true,
+        "verified_posts": 1000000,
+        "sha256": "bac991baa36b062bd97f4e46435074fab4b1935c6cfe515196a07b0f25bca3dc",
+        "source_tokens": {
+          "schema.json": 67,
+          "page.jsx": 336,
+          "api.js": 439
+        },
+        "test_ms": 10880,
+        "http": {
+          "requests": 20,
+          "p50_ms": 4.18,
+          "p95_ms": 10.5
+        },
+        "run": 53020717619,
+        "job": 164172993777
+      },
+      {
+        "stack": "short",
+        "mode": "independent",
+        "passed": true,
+        "verified_posts": 1000000,
+        "sha256": "af8e79db59e6c3d4c28e1bf8fedd1150f89759f6354443d65bc9a44fe1769eb2",
+        "source_tokens": {
+          "schema.json": 103,
+          "rules.js": 49,
+          "view.jsx": 137
+        },
+        "test_ms": 12051,
+        "http": {
+          "requests": 20,
+          "p50_ms": 6.99,
+          "p95_ms": 11.86
+        },
+        "run": 53020717619,
+        "job": 164172993357
+      }
+    ],
+    "derived_generation": 53020717600,
+    "metered": [
+      {
+        "stack": "next",
+        "mode": "metered",
+        "passed": false,
+        "verified_posts": 1000000,
+        "sha256": "7a8271ca9a9c3b68ae0dc185afa1607d0f70d4eea4ecc96b80d49ee8db5cf071",
+        "usage": {
+          "stack": "next",
+          "model": "qwen3.5:9b",
+          "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+          "model_ms": 535719,
+          "input": 544,
+          "output": 2071,
+          "cached": 0,
+          "reason": "stop",
+          "sha256": "7a8271ca9a9c3b68ae0dc185afa1607d0f70d4eea4ecc96b80d49ee8db5cf071",
+          "total": 2615
+        },
+        "source_tokens": {
+          "schema.sql": 297,
+          "app/api/bench/route.js": 767,
+          "app/page.jsx": 764
+        },
+        "test_ms": 27424,
+        "error": "read: duplicate NextResponse declaration prevented compilation",
+        "run": 53019732734,
+        "job": 164176067651
+      },
+      {
+        "stack": "tan",
+        "mode": "metered",
+        "passed": false,
+        "verified_posts": 1000000,
+        "sha256": "809716163df4e2546bf379c53a33a8791e157f5131b3e2bb39cf1c49665c9c3b",
+        "usage": {
+          "stack": "tan",
+          "model": "qwen3.5:9b",
+          "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+          "model_ms": 758043,
+          "input": 525,
+          "output": 2502,
+          "cached": 0,
+          "reason": "stop",
+          "sha256": "809716163df4e2546bf379c53a33a8791e157f5131b3e2bb39cf1c49665c9c3b",
+          "total": 3027
+        },
+        "source_tokens": {
+          "schema.sql": 141,
+          "api.js": 1282,
+          "page.jsx": 796
+        },
+        "test_ms": 23704,
+        "error": "read: expected 20 articles, rendered 0 in 15 seconds",
+        "run": 53019732734,
+        "job": 164176067663
+      },
+      {
+        "stack": "vit",
+        "mode": "metered",
+        "passed": false,
+        "verified_posts": 0,
+        "sha256": "8ac864074788efed8619382180dc8b61090e9c1010df6bf8f9ce08a93a22fac0",
+        "usage": {
+          "stack": "vit",
+          "model": "qwen3.5:9b",
+          "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+          "model_ms": 300942,
+          "input": 692,
+          "output": 1655,
+          "cached": 0,
+          "reason": "stop",
+          "sha256": "8ac864074788efed8619382180dc8b61090e9c1010df6bf8f9ce08a93a22fac0",
+          "total": 2347
+        },
+        "source_tokens": {
+          "schema.json": 99,
+          "api.js": 686,
+          "page.jsx": 623
+        },
+        "error": "relational-schema: Unknown table: 0",
+        "run": 53019732734,
+        "job": 164176067675
+      },
+      {
+        "stack": "short",
+        "mode": "metered",
+        "passed": false,
+        "verified_posts": 0,
+        "sha256": "821fbfff2c1a957e8acc14652d78bbc024c89e847d59a690e28319008b3ed840",
+        "usage": {
+          "stack": "short",
+          "model": "qwen3.5:9b",
+          "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+          "model_ms": 397575,
+          "input": 730,
+          "output": 1442,
+          "cached": 0,
+          "reason": "stop",
+          "sha256": "821fbfff2c1a957e8acc14652d78bbc024c89e847d59a690e28319008b3ed840",
+          "total": 2172
+        },
+        "source_tokens": {
+          "schema.json": 234,
+          "rules.js": 69,
+          "view.jsx": 943
+        },
+        "error": "relational-schema: Invalid PostgreSQL identifier: 0",
+        "run": 53020717600,
+        "job": 164176625900
+      }
+    ],
+    "notes": [
+      "Identical shared acceptance brief and brevity target. Stack-specific API instructions are part of the input.",
+      "Initial Next.js guest response corrected from 400 to 401 for independent replay. The final short submission is a separate project using inferred field storage.",
+      "Next.js, TanStack and custom VitNode metered jobs are shared between the explicit and inferred comparisons. Count each generation only once.",
+      "Coding-agent inference counters are unavailable. Independent source totals measure only three authored files."
+    ]
+  },
+  "inference": {
+    "calls": 9,
+    "input": 5547,
+    "output": 18534,
+    "total": 24081,
+    "model_ms": 4374764
+  }
+}
