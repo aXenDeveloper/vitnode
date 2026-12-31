@@ -268,7 +268,7 @@ export const BallotForm = ({
             <label className="flex items-start gap-2 text-sm">
               <Checkbox
                 checked={ballot.consent}
-                onCheckedChange={checked => ballot.setConsent(checked === true)}
+                onCheckedChange={ballot.setConsent}
               />
               {t("vote.consent")}
             </label>
