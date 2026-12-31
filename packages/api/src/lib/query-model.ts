@@ -9,7 +9,9 @@ type Define<User> = Parameters<typeof tableActions<User>>[1];
 type Options<User> = ReturnType<Define<User>>;
 type Tools<User> = Parameters<Define<User>>[0];
 type Relation<User> = ReturnType<Tools<User>["link"]>;
-type WithNames<T> = T extends readonly [unknown, ...infer Rest] ? [names: string, ...Rest] : never;
+type WithNames<T> = T extends readonly [unknown, ...infer Rest]
+  ? [names: string, ...Rest]
+  : never;
 type Create<User> = NonNullable<Options<User>["create"]>[string];
 
 interface ModelOptions<User> extends Omit<Options<User>, "create"> {
@@ -20,10 +22,16 @@ interface ModelOptions<User> extends Omit<Options<User>, "create"> {
 
 interface ModelTools<User> {
   patch: Tools<User>["patch"];
-  link: (name: string, key: string, columns: string, primary?: string) =>
-    Omit<Relation<User>, "append"> & {
-      append: (...args: WithNames<Parameters<Relation<User>["append"]>>) => ReturnType<Relation<User>["append"]>;
-    };
+  link: (
+    name: string,
+    key: string,
+    columns: string,
+    primary?: string,
+  ) => Omit<Relation<User>, "append"> & {
+    append: (
+      ...args: WithNames<Parameters<Relation<User>["append"]>>
+    ) => ReturnType<Relation<User>["append"]>;
+  };
 }
 
 const storage = {
@@ -33,11 +41,22 @@ const storage = {
   flag: "boolean",
   instant: "timestamptz",
 } satisfies Record<Kind, string>;
-const reserved = new Set(["id","op","allowed","prototype","ctid","tableoid","xmin","xmax","cmin","cmax"]);
+const reserved = new Set([
+  "id",
+  "op",
+  "allowed",
+  "prototype",
+  "ctid",
+  "tableoid",
+  "xmin",
+  "xmax",
+  "cmin",
+  "cmax",
+]);
 
 function quote(name: string) {
   identifier(name);
-  if (reserved.has(name) || Object.hasOwn(Object.prototype,name)) {
+  if (reserved.has(name) || Object.hasOwn(Object.prototype, name)) {
     throw new TypeError("Reserved model name");
   }
 
@@ -55,9 +74,15 @@ function columns(spec: string) {
   const nullable = new Set<string>();
   for (const token of words(spec)) {
     const optional = token.endsWith("?");
-    const [name, type = "text", ...rest] = (optional ? token.slice(0,-1) : token).split(":");
+    const [name, type = "text", ...rest] = (
+      optional ? token.slice(0, -1) : token
+    ).split(":");
     quote(name);
-    if (rest.length || !Object.hasOwn(storage, type) || Object.hasOwn(fields,name)) {
+    if (
+      rest.length ||
+      !Object.hasOwn(storage, type) ||
+      Object.hasOwn(fields, name)
+    ) {
       throw new TypeError("Duplicate or unknown model column");
     }
     fields[name] = type as Kind;
@@ -72,7 +97,11 @@ type Columns = ReturnType<typeof columns>;
 function subset(schema: Columns, names: string) {
   const inputs: Fields = {};
   for (const key of words(names)) {
-    if (!Object.hasOwn(schema.fields,key) || Object.hasOwn(inputs,key) || schema.nullable.has(key)) {
+    if (
+      !Object.hasOwn(schema.fields, key) ||
+      Object.hasOwn(inputs, key) ||
+      schema.nullable.has(key)
+    ) {
       throw new TypeError("Expected distinct required model columns");
     }
     inputs[key] = schema.fields[key];
@@ -98,12 +127,20 @@ function keyList(schema: Columns, names: string) {
 }
 
 /** Compile a trusted plugin definition. Migrations are returned, never applied. */
-export function actionModel<User>(name: string, define: (tools: ModelTools<User>) => ModelOptions<User>) {
+export function actionModel<User>(
+  name: string,
+  define: (tools: ModelTools<User>) => ModelOptions<User>,
+) {
   const parent = quote(name);
   const tables = new Set([name]);
   const migration: string[] = [];
   const actions = tableActions<User>(name, tools => {
-    const { columns: extra = "", unique, create = {}, ...options } = define({
+    const {
+      columns: extra = "",
+      unique,
+      create = {},
+      ...options
+    } = define({
       patch: tools.patch,
       link(table, key, spec, primary) {
         const child = quote(table);
@@ -113,7 +150,10 @@ export function actionModel<User>(name: string, define: (tools: ModelTools<User>
           throw new TypeError("Duplicate table or parent column");
         }
         tables.add(table);
-        const parts = [`${fk} integer NOT NULL REFERENCES ${parent} ("id")`, ...definitions(schema)];
+        const parts = [
+          `${fk} integer NOT NULL REFERENCES ${parent} ("id")`,
+          ...definitions(schema),
+        ];
         if (primary === undefined) {
           parts.unshift('"id" serial PRIMARY KEY');
         } else {
@@ -128,8 +168,13 @@ export function actionModel<User>(name: string, define: (tools: ModelTools<User>
         return {
           ...relation,
           latest(column, limit, filter) {
-            if (primary !== undefined || !Object.hasOwn(schema.fields, column)) {
-              throw new TypeError("Expected a declared column and serial child ID");
+            if (
+              primary !== undefined ||
+              !Object.hasOwn(schema.fields, column)
+            ) {
+              throw new TypeError(
+                "Expected a declared column and serial child ID",
+              );
             }
 
             return relation.latest(column, limit, filter);
@@ -148,7 +193,11 @@ export function actionModel<User>(name: string, define: (tools: ModelTools<User>
       const input = columns(spec);
       if (input.nullable.size) throw new TypeError("Inputs must be required");
       for (const [column, kind] of Object.entries(input.fields)) {
-        if (owned.has(column) || (Object.hasOwn(schema.fields, column) && schema.fields[column] !== kind)) {
+        if (
+          owned.has(column) ||
+          (Object.hasOwn(schema.fields, column) &&
+            schema.fields[column] !== kind)
+        ) {
           throw new TypeError("Conflicting input column");
         }
         schema.fields[column] = kind;
@@ -156,7 +205,7 @@ export function actionModel<User>(name: string, define: (tools: ModelTools<User>
       commands[command] = [input.fields, allow, extras];
     }
     const parts = ['"id" serial PRIMARY KEY', ...definitions(schema)];
-    if (unique !== undefined) parts.push(`UNIQUE (${keyList(schema,unique)})`);
+    if (unique !== undefined) parts.push(`UNIQUE (${keyList(schema, unique)})`);
     migration.unshift(`CREATE TABLE ${parent} (${parts.join(", ")});`);
 
     return { ...options, create: commands };

@@ -73,12 +73,9 @@ export function recordView<F extends FieldMap, A extends ActionMap>(
       ? createElement("p", { role: "alert" }, "Request failed")
       : null;
 
-    const rows = resource.rows;
-    if (!rows) return error;
-    const each: ActionProps<Row>["each"] = render =>
-      rows.map(row => createElement(Fragment, {key:row.id}, render(row, resource.controls(row))));
-
-    return createElement(View, { ...resource, each, error, rows });
+    return resource.rows
+      ? createElement(View, { ...resource, error, rows: resource.rows })
+      : error;
   };
 }
 
@@ -168,7 +165,9 @@ type ActionProps<Row> = Omit<
   "rows"
 > & {
   rows: ActionData<Row>["rows"];
-  each: (render: (row: Row & Target, actions: ReactNode) => ReactNode) => ReactNode;
+  each: (
+    render: (row: Row & Target, actions: ReactNode) => ReactNode,
+  ) => ReactNode;
   error: ReactNode;
 };
 
@@ -183,8 +182,17 @@ export function actionView<Row>(
       ? createElement("p", { role: "alert" }, failure)
       : null;
 
-    return resource.rows
-      ? createElement(View, { ...resource, error, rows: resource.rows })
-      : error;
+    const rows = resource.rows;
+    if (!rows) return error;
+    const each: ActionProps<Row>["each"] = render =>
+      rows.map(row =>
+        createElement(
+          Fragment,
+          { key: row.id },
+          render(row, resource.controls(row)),
+        ),
+      );
+
+    return createElement(View, { ...resource, each, error, rows });
   };
 }

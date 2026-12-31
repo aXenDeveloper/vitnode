@@ -8,28 +8,6 @@ permissions:
   contents: read
 
 jobs:
-  format:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      - name: Format and check new code
-        run: |
-          cd packages/api
-          bunx oxlint --type-aware --fix src/lib/query-model{,.test}.ts || true
-          cd ../..
-          bunx oxfmt packages/api/src/lib/query-model{,.test}.ts packages/vitnode/src/hooks/use-records.ts
-          python - <<'PY'
-          from pathlib import Path
-          import json
-          for p in [*Path("packages/api/src/lib").glob("query-model*.ts"),Path("packages/vitnode/src/hooks/use-records.ts")]:
-              print("FORMATTED="+json.dumps([str(p),p.read_text()]))
-          PY
-      - run: |
-          cd packages/api
-          bunx vitest run --project unit src/lib/query-model.test.ts
   replay:
     runs-on: ubuntu-latest
     timeout-minutes: 30
