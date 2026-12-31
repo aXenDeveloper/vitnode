@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{"stage":9,"sha":"eec56d6d1cda149bbe90b6299f394ea1f36a55c8","example":"presets"}]
+        include: [{"stage":10,"sha":"d025a48cad6ebe5ebf968b5593a270736225f680","example":"inspector"}]
     name: Stage ${{ matrix.stage }}
     steps:
       - uses: actions/checkout@v7
