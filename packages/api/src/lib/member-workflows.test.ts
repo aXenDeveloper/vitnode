@@ -6,7 +6,9 @@ import { createMemoryDb } from "@/tests/memory-db";
 
 import {
   createBookings,
+  createClassifieds,
   createCourses,
+  createFeed,
   createSupport,
 } from "./member-workflows";
 
@@ -122,5 +124,54 @@ describe("member workflows", () => {
     expect(await member.list()).toMatchObject([{ id: 22, title: "Mine" }]);
     expect(await other.list()).toHaveLength(20);
     expect(await other.list(20)).toMatchObject([{ id: 21 }]);
+  });
+
+  it("limits approval to staff and removal to owners", async () => {
+    const { forUser } = createClassifieds("market");
+    const db = database();
+    const owner = forUser(db, alice);
+    const viewer = forUser(db, bob);
+    const manager = forUser(db, staff);
+    const item = { op: "add", title: "Lamp", price: 30 };
+    expect(await owner.apply({ ...item, price: -1 })).toBe(false);
+    expect(await owner.apply({ ...item, approved: true })).toBe(false);
+    expect(await owner.apply(item)).toBe(true);
+    expect(await viewer.list()).toEqual([]);
+    expect(await owner.list()).toMatchObject([{ mine: true }]);
+    expect(await manager.list()).toMatchObject([{ approved: false }]);
+    const approve = { op: "approve", id: 1 };
+    expect(await owner.apply(approve)).toBe(false);
+    expect(await manager.apply(approve)).toBe(true);
+    expect(await viewer.list()).toEqual([
+      { id: 1, title: "Lamp", price: 30, mine: false, approved: true },
+    ]);
+    const remove = { op: "remove", id: 1 };
+    expect(await manager.apply(remove)).toBe(false);
+    expect(await owner.apply(remove)).toBe(true);
+    expect(await viewer.list()).toEqual([]);
+  });
+
+  it("counts one vote per member and stops writes after hiding", async () => {
+    const { forUser } = createFeed("stream");
+    const db = database();
+    const poster = forUser(db, alice);
+    const reader = forUser(db, bob);
+    const moderator = forUser(db, staff);
+    expect(await poster.apply({ op: "add", body: "Hi" })).toBe(true);
+    const like = { op: "like", id: 1 };
+    const comment = { op: "comment", id: 1, body: "Welcome" };
+    expect(await reader.apply(like)).toBe(true);
+    expect(await reader.apply(like)).toBe(true);
+    expect(await reader.apply(comment)).toBe(true);
+    expect(await reader.list()).toEqual([
+      { id: 1, body: "Hi", likes: 1, liked: true, comments: ["Welcome"] },
+    ]);
+    expect(await poster.list()).toMatchObject([{ liked: false }]);
+    const hide = { op: "hide", id: 1 };
+    expect(await poster.apply(hide)).toBe(false);
+    expect(await moderator.apply(hide)).toBe(true);
+    expect(await reader.apply(comment)).toBe(false);
+    expect(await poster.apply(like)).toBe(false);
+    expect(await reader.list()).toEqual([]);
   });
 });
