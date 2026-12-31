@@ -154,3 +154,13 @@ The short guide reduced authored source by 73.08% compared with TanStack and 76.
 ### Local inference counters
 
 A separate [VitNode-only generation run](https://github.com/aXenDeveloper/vitnode/actions/runs/53011567284) used the same pinned Qwen 3.5 9B JSON settings. Its ten calls consumed 9,490 input and 7,791 output tokens. The five first attempts used 5,782 tokens. Corrections used another 11,499 tokens. All five applications failed at the initial browser read. Two corrections returned the identical response bytes. The per-call counters, fingerprints and checkpoints are stored in `benchmarks/greenfield/results/records.json`. The controls were not regenerated for this run. No comparison of total usage for working projects can be drawn from it.
+
+The [shorter prompt run](https://github.com/aXenDeveloper/vitnode/actions/runs/53013794413) showed the exact format of a two-map declaration, kept the task separate from the API description and sent concise browser errors to the repair attempt. It ran the five VitNode projects with the same model digest, seed, limits and Playwright assertions. All ten calls are archived in `benchmarks/greenfield/results/brief.json`.
+
+| VitNode run | Input | Output | Total | First attempts | Repairs | Model seconds | E2E |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Original JSON | 16,371 | 16,744 | 33,115 | 11,803 | 21,312 | 4,263.5 | 0/5 |
+| Record modules | 9,490 | 7,791 | 17,281 | 5,782 | 11,499 | 1,954.9 | 0/5 |
+| Shorter prompt | 4,980 | 2,302 | 7,282 | 2,997 | 4,285 | 870.1 | 0/5 |
+
+The shorter prompt used 57.86% fewer tokens than the previous record run. Every project still failed at the initial browser read. These totals describe unsuccessful work. They do not measure the cost of a working application. The local model runs and the coding agents' source replays are separate experiments. The latter have no complete inference counters.
