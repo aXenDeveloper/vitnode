@@ -47,6 +47,7 @@ const generate = (pages: string) =>
       adminPath: "market/listings",
       contentTypeId: "market.listings",
       permissionModule: "listings",
+      publicApi: true,
       publicPath: "listings",
       tableName: "market_listings",
     },

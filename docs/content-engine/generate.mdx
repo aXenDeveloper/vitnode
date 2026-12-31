@@ -4,9 +4,9 @@ description: Scaffold a Content Engine content type with its model, admin module
 icon: MagicWand
 ---
 
-`vitnode g resource <name> --kind content` writes the files that [First content type](/docs/content-engine/create-a-content-type) builds by hand: the definition, model, staff API mount, AdminCP sidebar entry and screen, and labels. Use it to start an AdminCP-only content type; the Content Engine then generates its CRUD routes and permissions.
+`vitnode g resource <name> --kind content` writes the files that [First content type](/docs/content-engine/create-a-content-type) builds by hand: the definition, model, staff API mount, AdminCP sidebar entry and screen, and labels. By default, the content type is AdminCP-only; the Content Engine then generates its CRUD routes and permissions.
 
-The result has no public API, member writes, drafts or ownership rules, because each of those changes who can read or write the records. Add them to the definition later. The generator never writes or applies a migration.
+Add [public pages and member submissions](#generate-public-pages) with explicit options. The generator never writes or applies a migration.
 
 ## Before you begin
 
@@ -19,7 +19,7 @@ The result has no public API, member writes, drafts or ownership rules, because 
 
 ### Preview the content type
 
-In the plugin folder, name the resource and list its fields as `name:type`. Types are `text`, `richText`, `boolean`, `int` and `number`. A `?` after a name makes the field optional. The first required `text` field becomes the title, so the list needs one:
+In the plugin folder, name the resource and list its fields as `name:type`. Types are `text`, `textarea`, `slug`, `richText`, `boolean`, `file[]`, `int` and `number`. A `?` after a name makes the field optional. The first required `text` field becomes the title, so the list needs one:
 
 ```bash
 pnpm vitnode g resource articles --kind content --fields "title:text,body:richText,featured?:boolean" --singular Article --dry-run
@@ -31,7 +31,7 @@ pnpm vitnode g resource articles --kind content --fields "title:text,body:richTe
   ● would create src/api/modules/admin/admin.module.ts  module "admin"; mount articlesContent in the admin module
   ● would create src/admin/nav.tsx  AdminCP sidebar entry
   ● would create src/admin/content.tsx  AdminCP screens, re-using the sidebar list
-  ● would update src/api/builders.ts  bind the Content Engine admin builder
+  ● would update src/api/builders.ts  bind the Content Engine builders
   ● would update src/config.api.ts  register adminModule in buildApiPlugin
   ● would update src/locales/en.json  AdminCP labels for the content type
 
@@ -75,7 +75,7 @@ It also stops, with steps to finish by hand, when `permissionStaff` is an inline
 Run the command without `--dry-run`. The definition it writes:
 
 ```ts title="plugins/site-notes/src/content/articles.ts"
-import { defineContentType, field } from "@vitnode/core/content";
+import { defineContentType, field } from "@vitnode/api/content";
 
 export const articlesContentType = defineContentType({
   id: "sitenotes.articles",
@@ -128,4 +128,41 @@ Run `pnpm vitnode plugin validate` in the plugin: **AdminCP navigation** and **D
 
 `pnpm vitnode inspect routes` lists the generated staff routes, such as `POST /site-notes/admin/content/articles` guarded by `admin articles.can_create`. When you edit an administrator's permissions, the four permissions appear under **Site notes → Articles**.
 
-To add drafts or a public API, follow [Drafts & publishing](/docs/content-engine/publication) and [Public API](/docs/content-engine/public-api), applying their configuration to `articlesContentType`.
+## Generate public pages
+
+For a separate resource, preview a listings section where members can post, edit and comment. Run this in the plugin folder.
+
+```bash
+pnpm vitnode g resource listings --kind content \
+  --fields "title:text,price:number,description:richText" \
+  --ownership --approval --search title --sort price \
+  --reactions --comments --pages list,details,create,edit --tests --dry-run
+```
+
+Read the diff for `src/content/listings.ts`. The public API serves published records and searches titles. The list skips the rich text body. A public resource gets a server-generated `slug` unless you already declared `slug:slug`. Numeric IDs prefix a title slug, while UUID records get a generated token. Site search links to `/listings/{slug}`. Supply that page yourself if you omit `details`.
+
+| Page | URL | Who can use it |
+| --- | --- | --- |
+| `list` | `/listings` | Readers can search and sort published listings |
+| `details` | `/listings/:slug` | Readers can open a published listing. Members can react and comment |
+| `create` | `/listings/create/new` | Members choose a section and submit a listing |
+| `edit` | `/listings/:id/edit` | Authors and permitted moderators can edit a listing |
+
+The `--approval` option generates a sections collection with [publishing rules](/docs/content-engine/container-policies) for new records and edits. The server stamps the author. Comments use the same section rules through their relation to the listing. Without approval, `--public-write` allows new records and edits to go live immediately unless a content filter requires review.
+
+To add a staff-managed gallery, append `,images?:file[]` to the fields. Each gallery accepts up to 10 files of 5 MiB each. Member forms cannot send file IDs, so a required gallery prevents generation of a member create form. Galleries stay out of public responses.
+
+### Verify submissions
+
+1. Remove `--dry-run` and run the command again. Run `pnpm vitest run` in the plugin.
+2. [Build and migrate](#build-and-migrate). Check that the migration adds the listings and comments tables, the foreign key between them, and any file junction tables. Sections use the existing core containers table.
+3. Run `pnpm vitnode plugin validate` in the plugin and `pnpm vitnode inspect routes` in the app. Check for `content/listings`, `content/listings-comments` and `content/listings-sections`. Restart the dev server if it was stopped.
+4. In **AdminCP → Site notes → Listings sections**, create one section. Give a moderator `can_approve` for listings and comments in that section.
+5. Submit a listing as a regular member. Verify that a signed-out reader cannot see it. Approve it in the [moderation queue](/docs/dev/moderation/review-approvals) and reload `/listings`. Submit an edit and check that readers still see the previous version until approval.
+
+## Related
+
+- [Generator options](/docs/dev/cli/generate)
+- [Drafts and publishing](/docs/content-engine/publication)
+- [Public API](/docs/content-engine/public-api)
+- [Approvals](/docs/content-engine/approvals)

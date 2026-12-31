@@ -1,14 +1,15 @@
-import type { CallExpression, ObjectExpression } from "oxc-parser";
+import type { ObjectExpression } from "oxc-parser";
 
-import type { Edit, ParsedSource } from "./ast";
+import type { ParsedSource } from "./ast";
+import type { ContentFeatures } from "./content-features";
 import type { GenerateContext } from "./generators";
 
 import { ConfigError, UserError } from "../errors";
 import {
   editableProperty,
-  locate,
   lookupModule,
   readParsed,
+  readRootContainer,
   specifierFor,
   UnsupportedStructureError,
   withManual,
@@ -22,11 +23,16 @@ import {
   findCalls,
   findConstInit,
   isExported,
+  listImports,
   objectArgument,
   parseSource,
   topLevelNames,
   unwrap,
 } from "./ast";
+import { contentSettings, resolveContentFeatures } from "./content-features";
+import { planLabels } from "./content-labels";
+import { planContentPages } from "./content-pages";
+import { planContentTests } from "./content-tests";
 import {
   ensureBuilders,
   locatePermissionStaff,
@@ -35,8 +41,8 @@ import {
   readAdminPermissions,
   STAFF_PERMISSIONS,
 } from "./generators";
-import { camelCase, humanize } from "./names";
-import { API_BUILDERS } from "./project";
+import { assertSegment, camelCase, humanize } from "./names";
+import { API_BUILDERS, API_CONFIG } from "./project";
 
 export interface ContentField {
   name: string;
@@ -46,22 +52,33 @@ export interface ContentField {
 
 export type ContentFieldType =
   | "boolean"
+  | "file[]"
   | "int"
   | "number"
   | "richText"
-  | "text";
+  | "slug"
+  | "text"
+  | "textarea";
 
 const CONTENT_FIELD_TYPES: Record<
   ContentFieldType,
-  (optional: boolean) => string
+  (optional: boolean, title: string, uuid: boolean) => string
 > = {
   boolean: () => "field.boolean({ defaultValue: false })",
+  "file[]": optional =>
+    `field.file({ multiple: true, maxBytes: 5242880, max: 10${optional ? "" : ", min: 1"} })`,
   int: optional =>
     `field.number({ integer: true${optional ? ", nullable: true" : ", required: true"} })`,
   number: optional =>
     `field.number({ integer: false${optional ? ", nullable: true" : ", required: true"} })`,
   richText: optional =>
     `field.richText({${optional ? " nullable: true" : " required: true"} })`,
+  slug: (_, title, uuid) =>
+    uuid
+      ? "field.slug({ generated: true })"
+      : `field.slug({ source: ${JSON.stringify(title)}, idPrefix: true })`,
+  textarea: optional =>
+    `field.textarea({ maxLength: 4000${optional ? ", nullable: true" : ", required: true"} })`,
   text: optional =>
     `field.text({ maxLength: 200${optional ? ", nullable: true" : ", required: true"} })`,
 };
@@ -86,7 +103,8 @@ export const parseContentFields = (input: string): ContentField[] => {
       }
       if (
         !/^[a-z][A-Za-z0-9]*$/.test(name) ||
-        ["createdAt", "id", "updatedAt"].includes(name)
+        ["createdAt", "id", "updatedAt"].includes(name) ||
+        Object.hasOwn(Object.prototype, name)
       ) {
         throw new UserError(`"${name}" is not a supported field name.`, {
           details: [
@@ -130,7 +148,7 @@ export const parseContentFields = (input: string): ContentField[] => {
   return fields;
 };
 
-export interface ContentResourceOptions {
+export interface ContentResourceOptions extends ContentFeatures {
   fields: readonly ContentField[];
   id?: string;
   idStrategy: "bigint" | "serial" | "uuid";
@@ -142,6 +160,8 @@ export interface ContentResourceResult {
   adminPath: string;
   contentTypeId: string;
   permissionModule: string;
+  publicApi: boolean;
+  publicPath: string;
   tableName: string;
 }
 
@@ -150,7 +170,6 @@ const shortName = (pluginId: string) =>
 
 const NAV = "src/admin/nav.tsx";
 const CONTENT = "src/admin/content.tsx";
-const LOCALE = "src/locales/en.json";
 const RE_EXPORT =
   /^\s*export\s*\{\s*adminNav\s+as\s+adminContent\s*\}\s*from\s*["']\.\/nav["'];?\s*$/;
 
@@ -164,22 +183,24 @@ const CONTENT_ADMIN_PERMISSIONS = [
 const assertContentPermissions = (
   ctx: GenerateContext,
   permissionModule: string,
+  extra: string[] = [],
 ): void => {
+  const required = [...CONTENT_ADMIN_PERMISSIONS, ...extra];
   const declarations = readAdminPermissions(ctx);
-  const lines = CONTENT_ADMIN_PERMISSIONS.map(permission =>
+  const lines = required.map(permission =>
     permission === "can_view"
       ? `    "can_view",`
-      : `    { permission: ${JSON.stringify(permission)}, dependsOn: ["can_view"] },`,
+      : `    { permission: ${JSON.stringify(permission)}, dependsOn: ["${permission === "can_restore" ? "can_edit" : "can_view"}"] },`,
   );
 
   if (declarations.status === "unresolved") {
     throw new UnsupportedStructureError(
       `Cannot tell whether the plugin declares the "${permissionModule}" permission module itself: ${declarations.reason}.`,
       [
-        `The Content Engine adds ${CONTENT_ADMIN_PERMISSIONS.join(", ")} to "${permissionModule}" only when the plugin does not declare that module.`,
+        `The Content Engine adds ${required.join(", ")} to "${permissionModule}" only when the plugin does not declare that module.`,
       ],
       [
-        `Check the admin permissions of the plugin's defineStaffPermissions(manifest, {...}) by hand: they must either have no ${JSON.stringify(permissionModule)} key, or list all four:`,
+        `Check the admin permissions of the plugin's defineStaffPermissions(manifest, {...}) by hand: they must either have no ${JSON.stringify(permissionModule)} key, or list all of these:`,
         `  ${propertyKey(permissionModule)}: [`,
         ...lines,
         "  ],",
@@ -192,7 +213,7 @@ const assertContentPermissions = (
   if (declared === undefined) return;
 
   const have = new Set(declared);
-  const missing = CONTENT_ADMIN_PERMISSIONS.filter(
+  const missing = required.filter(
     permission => !have.has(permission),
   );
   if (missing.length === 0) return;
@@ -203,13 +224,13 @@ const assertContentPermissions = (
     `The plugin declares the permission module "${permissionModule}" without ${missing.join(", ")}.`,
     {
       details: [
-        `The Content Engine adds ${CONTENT_ADMIN_PERMISSIONS.join(", ")} to "${permissionModule}" only when the plugin does not declare it, and ${file} declares it with ${declared.length === 0 ? "no permissions" : declared.join(", ")}.`,
+        `The Content Engine adds ${required.join(", ")} to "${permissionModule}" only when the plugin does not declare it, and ${file} declares it with ${declared.length === 0 ? "no permissions" : declared.join(", ")}.`,
         "The generated staff routes would require permissions nobody can be granted. Nothing was written.",
         `Add the missing ones to admin[${JSON.stringify(permissionModule)}] in ${file}:`,
         ...lines.filter((_, index) =>
-          missing.includes(CONTENT_ADMIN_PERMISSIONS[index] ?? "can_view"),
+          missing.includes(required[index] ?? "can_view"),
         ),
-        `Or remove the ${JSON.stringify(permissionModule)} entry, so the Content Engine declares all four itself.`,
+        `Or remove the ${JSON.stringify(permissionModule)} entry, so the Content Engine declares them itself.`,
       ],
       hint: "Then run the command again.",
     },
@@ -223,12 +244,13 @@ const planAdminNav = (
   ctx: GenerateContext,
   definition: string,
   definitionFile: string,
+  key: "containers" | "contentTypes" = "contentTypes",
 ): void => {
   const { plan, project } = ctx;
   const manual = [
     `Import ${definition} and FileTextIcon (@phosphor-icons/react/ssr) in ${NAV}, and add`,
     `  ${navEntry(definition)}`,
-    'to the contentTypes of its adminNav; src/admin/content.tsx must list it too (export { adminNav as adminContent } from "./nav" does).',
+    `to the ${key} of its adminNav. src/admin/content.tsx must list it too.`,
   ];
 
   const contentSource = plan.read(CONTENT);
@@ -262,7 +284,7 @@ import { manifest } from ${JSON.stringify(specifierFor(project, NAV, "src/manife
 /** The plugin's AdminCP sidebar entries. */
 export const adminNav = {
   pluginId: manifest.id,
-  contentTypes: [${navEntry(definition)}],
+  ${key}: [${navEntry(definition)}],
 } satisfies AdminNavPluginSource;
 `,
       "AdminCP sidebar entry",
@@ -279,7 +301,7 @@ export const adminNav = {
       );
     }
     withManual(manual, () =>
-      editableProperty(parsed, object, "contentTypes", `adminNav in ${NAV}`),
+      editableProperty(parsed, object, key, `adminNav in ${NAV}`),
     );
 
     let source = navSource;
@@ -299,12 +321,12 @@ export const adminNav = {
       findConstInit(parsed.program, "adminNav") ?? object,
     ) as ObjectExpression;
     const property = withManual(manual, () =>
-      editableProperty(parsed, reread, "contentTypes", `adminNav in ${NAV}`),
+      editableProperty(parsed, reread, key, `adminNav in ${NAV}`),
     );
     const list = arrayValue(property);
     if (property !== null && list === null) {
       throw new UnsupportedStructureError(
-        `adminNav.contentTypes in ${NAV} is not an array literal.`,
+        `adminNav.${key} in ${NAV} is not an array literal.`,
         [],
         manual,
       );
@@ -315,7 +337,7 @@ export const adminNav = {
         ? addProperty(
             source,
             reread,
-            `contentTypes: [${navEntry(definition)}]`,
+            `${key}: [${navEntry(definition)}]`,
             "pluginId",
           )
         : appendToArray(source, list, navEntry(definition)),
@@ -334,203 +356,214 @@ export { adminNav as adminContent } from "./nav";
   }
 };
 
-const ensureContentBuilders = (ctx: GenerateContext): void => {
+const ensureContentBuilders = (
+  ctx: GenerateContext,
+  publicApi: boolean,
+): void => {
   const parsed = readParsed(ctx.plan, API_BUILDERS);
-  if (isExported(parsed.program, "buildContentAdminModule")) return;
+  const builders = ["buildContentAdminModule"];
+  if (publicApi) builders.push("buildContentPublicModule");
+  const missing = builders.filter(name => !isExported(parsed.program, name));
+  if (missing.length === 0) return;
 
+  const names = topLevelNames(parsed.program);
+  const binding = names.has("contentBuilders")
+    ? "generatedContentBuilders"
+    : "contentBuilders";
   if (
-    !topLevelNames(parsed.program).has("manifest") ||
-    topLevelNames(parsed.program).has("contentBuilders")
+    !names.has("manifest") ||
+    names.has(binding) ||
+    missing.some(name => names.has(name))
   ) {
     throw new UnsupportedStructureError(
-      `${API_BUILDERS} does not export buildContentAdminModule, and cannot be extended safely.`,
+      `${API_BUILDERS} cannot export ${missing.join(", ")} safely.`,
       [],
       [
         'import { bindContentPlugin } from "@vitnode/api/content/server";',
         "const contentBuilders = bindContentPlugin(manifest);",
-        "export const buildContentAdminModule = contentBuilders.buildContentAdminModule;",
+        ...missing.map(
+          name => `export const ${name} = contentBuilders.${name};`,
+        ),
       ],
     );
   }
 
-  let source = applyEdits(
+  const source = applyEdits(
     parsed.source,
     addNamedImport(parsed, "@vitnode/api/content/server", "bindContentPlugin"),
   );
-  source = `${source.trimEnd()}
-
-const contentBuilders = bindContentPlugin(manifest);
-
-export const buildContentAdminModule = contentBuilders.buildContentAdminModule;
-`;
+  const declarations = missing.map(
+    name => `export const ${name} = ${binding}.${name};`,
+  );
   ctx.plan.update(
     API_BUILDERS,
-    source,
-    "bind the Content Engine admin builder",
+    `${source.trimEnd()}
+
+const ${binding} = bindContentPlugin(manifest);
+
+${declarations.join("\n")}
+`,
+    "bind the Content Engine builders",
   );
 };
 
-const planAdminContentModule = (
+interface Registration {
+  file: string;
+  key: "containers" | "contentTypes";
+  symbol: string;
+}
+
+/** Append to the effective literal, never a shadowed property or dynamic list. */
+const appendRegistration = (
+  parsed: ParsedSource,
+  options: ObjectExpression,
+  key: string,
+  entry: string,
+) => {
+  const property = editableProperty(parsed, options, key, parsed.path);
+  if (property === null) {
+    return addProperty(parsed.source, options, `${key}: [${entry}]`);
+  }
+
+  const list = arrayValue(property);
+  if (
+    list === null ||
+    list.elements.some(item => item?.type === "SpreadElement")
+  ) {
+    throw new UnsupportedStructureError(
+      `Use a literal ${key} array without spreads in ${parsed.path}.`,
+      [],
+    );
+  }
+
+  return appendToArray(parsed.source, list, entry);
+};
+
+const planContentModule = (
   ctx: GenerateContext,
-  model: string,
-  modelFile: string,
+  surface: "admin" | "public",
+  registrations: Registration[],
 ): void => {
   const { plan, project } = ctx;
-  const lookup = lookupModule(plan, project, ["admin"]);
+  const isAdmin = surface === "admin";
+  const builder = isAdmin
+    ? "buildContentAdminModule"
+    : "buildContentPublicModule";
+  const lookup = isAdmin ? lookupModule(plan, project, ["admin"]) : null;
   const admin =
-    lookup.status === "found"
-      ? lookup.module
-      : planModule(ctx, ["admin"], { parents: false });
-  const manual = [
-    `Import ${model} from ${JSON.stringify(specifierFor(project, admin.file, modelFile, true))} in ${admin.file}, and either add it to the contentTypes of its buildContentAdminModule({ contentTypes: [...] })`,
-    `or add buildContentAdminModule({ contentTypes: [${model}] }) to the admin module's modules (buildContentAdminModule comes from ${specifierFor(project, admin.file, API_BUILDERS, true)}).`,
-  ];
-  withManual(manual, () =>
-    editableProperty(
-      admin.parsed,
-      admin.options,
-      "modules",
-      "the admin module",
-    ),
-  );
-
-  let parsed = readParsed(plan, admin.file);
-  let source = parsed.source;
-  for (const [specifier, name] of [
-    [
-      specifierFor(project, admin.file, API_BUILDERS, true),
-      "buildContentAdminModule",
-    ],
-    [specifierFor(project, admin.file, modelFile, true), model],
-  ] as const) {
-    if (name === model && topLevelNames(parsed.program).has(name)) {
-      throw new UserError(`${admin.file} already declares ${name}.`);
-    }
-    source = applyEdits(source, addNamedImport(parsed, specifier, name));
-    parsed = parseSource(admin.file, source);
-  }
-
-  const init = findConstInit(parsed.program, admin.exportName);
-  const call = init === null ? null : unwrap(init);
-  const options = call?.type === "CallExpression" ? objectArgument(call) : null;
-  if (options === null) {
+    lookup === null
+      ? null
+      : lookup.status === "found"
+        ? lookup.module
+        : planModule(ctx, ["admin"], { parents: false });
+  const root = admin ? null : readRootContainer(plan, project);
+  if (
+    root?.entries.some(
+      entry =>
+        entry.kind === "unresolved" ||
+        (entry.kind === "module" && entry.source.name === "content"),
+    )
+  ) {
     throw new UnsupportedStructureError(
-      `The admin module in ${admin.file} could not be read.`,
-      [],
-      manual,
+      "Cannot safely mount a generated public content module.",
+      [
+        "Use direct module references and reserve content for the Content Engine.",
+      ],
     );
   }
 
-  const modulesProperty = withManual(manual, () =>
-    editableProperty(parsed, options, "modules", "the admin module"),
-  );
-  const modules = arrayValue(modulesProperty);
-  if (modulesProperty !== null && modules === null) {
-    throw new UnsupportedStructureError(
-      "The modules of the admin module are not an array literal.",
-      [`At ${locate(parsed, modulesProperty.start)}.`],
-      manual,
-    );
-  }
-  const existing: CallExpression[] =
-    modules === null
-      ? []
-      : findCalls(parsed.program, "buildContentAdminModule").filter(
-          node => node.start >= modules.start && node.end <= modules.end,
-        );
-
-  if (existing.length > 1) {
-    throw new UnsupportedStructureError(
-      `The admin module in ${admin.file} mounts buildContentAdminModule more than once.`,
-      [],
-      [`Add ${model} to the contentTypes of one of them.`],
-    );
-  }
-
-  let edits: Edit[];
-  const first = existing[0];
-  if (first !== undefined) {
-    const argument = objectArgument(first);
-    const contentTypes =
-      argument === null
-        ? null
-        : arrayValue(
-            withManual([`Add ${model} to its contentTypes.`], () =>
-              editableProperty(
-                parsed,
-                argument,
-                "contentTypes",
-                `buildContentAdminModule in ${admin.file}`,
-              ),
+  const file = admin?.file ?? API_CONFIG;
+  let parsed = readParsed(plan, file);
+  const imports = [{ file: API_BUILDERS, symbol: builder }, ...registrations];
+  for (const item of imports) {
+    const specifier = specifierFor(project, file, item.file, true);
+    if (topLevelNames(parsed.program).has(item.symbol)) {
+      if (
+        item.symbol === builder &&
+        listImports(parsed.program).some(
+          info =>
+            info.source === specifier &&
+            info.locals.some(
+              local =>
+                !local.isType &&
+                local.local === builder &&
+                local.imported === builder,
             ),
-          );
-    if (contentTypes === null) {
+        )
+      )
+        continue;
+      throw new UserError(`${file} already declares ${item.symbol}.`);
+    }
+    const source = applyEdits(
+      parsed.source,
+      addNamedImport(parsed, specifier, item.symbol),
+    );
+    parsed = parseSource(file, source);
+  }
+
+  for (const { key, symbol } of registrations) {
+    const init = admin && findConstInit(parsed.program, admin.exportName);
+    const call = admin
+      ? init && unwrap(init)
+      : findCalls(parsed.program, "buildApiPlugin")[0];
+    const options =
+      call?.type === "CallExpression" ? objectArgument(call) : null;
+    if (options === null) {
       throw new UnsupportedStructureError(
-        `buildContentAdminModule in ${admin.file} has no contentTypes array literal.`,
+        `Cannot read the ${surface} module in ${file}.`,
         [],
-        [`Add ${model} to its contentTypes.`],
       );
     }
-    edits = appendToArray(source, contentTypes, model);
-  } else {
-    const entry = `buildContentAdminModule({ contentTypes: [${model}] })`;
-    edits =
-      modules === null
-        ? addProperty(source, options, `modules: [${entry}]`, "routes")
-        : appendToArray(source, modules, entry);
+
+    const modules = arrayValue(
+      editableProperty(parsed, options, "modules", file),
+    );
+    const existing = (modules?.elements ?? []).flatMap(node => {
+      if (!node || node.type === "SpreadElement") return [];
+      const value = unwrap(node);
+
+      return value.type === "CallExpression" &&
+        value.callee.type === "Identifier" &&
+        value.callee.name === builder
+        ? [value]
+        : [];
+    });
+    if (
+      existing.length > 1 ||
+      modules?.elements.some(item => item?.type === "SpreadElement")
+    ) {
+      throw new UnsupportedStructureError(
+        `Use a single ${builder} in a modules array without spreads in ${file}.`,
+        [],
+      );
+    }
+    const first = existing[0];
+    const target = first ? objectArgument(first) : options;
+    if (!target) {
+      throw new UnsupportedStructureError(
+        `Use a literal argument for ${builder} in ${file}.`,
+        [],
+      );
+    }
+
+    const edits = first
+      ? appendRegistration(parsed, target, key, symbol)
+      : appendRegistration(
+          parsed,
+          options,
+          "modules",
+          `${builder}({ ${key}: [${symbol}] })`,
+        );
+    parsed = parseSource(file, applyEdits(parsed.source, edits));
   }
 
   plan.update(
-    admin.file,
-    applyEdits(source, edits),
-    `mount ${model} in the admin module`,
+    file,
+    parsed.source,
+    `mount ${registrations
+      .map(entry => entry.symbol)
+      .join(", ")} in the ${surface} module`,
   );
-};
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-const mergeMissing = (
-  target: Record<string, unknown>,
-  extra: Record<string, unknown>,
-) => {
-  for (const [key, value] of Object.entries(extra)) {
-    const current = target[key];
-    if (current === undefined) target[key] = value;
-    else if (isRecord(current) && isRecord(value)) mergeMissing(current, value);
-  }
-};
-
-const planLabels = (
-  ctx: GenerateContext,
-  labels: Record<string, unknown>,
-): void => {
-  const source = ctx.plan.read(LOCALE);
-  let messages: unknown = null;
-  try {
-    messages = source === null ? null : JSON.parse(source);
-  } catch {
-    messages = null;
-  }
-
-  if (
-    source === null ||
-    !isRecord(messages) ||
-    `${JSON.stringify(messages, null, 2)}\n` !== source
-  ) {
-    ctx.notes.push(
-      `Add these labels to ${LOCALE} by hand (it is missing or not plain two-space JSON):`,
-    );
-    ctx.notes.push(JSON.stringify(labels, null, 2));
-
-    return;
-  }
-
-  const merged = structuredClone(messages);
-  mergeMissing(merged, labels);
-  const next = `${JSON.stringify(merged, null, 2)}\n`;
-  if (next !== source)
-    ctx.plan.update(LOCALE, next, "AdminCP labels for the content type");
 };
 
 export const planContentResource = (
@@ -539,6 +572,8 @@ export const planContentResource = (
   options: ContentResourceOptions,
 ): ContentResourceResult => {
   const { plan, project } = ctx;
+  assertSegment(name, "resource name");
+  const features = resolveContentFeatures(name, options);
   const plugin = shortName(project.id);
   const prefix = plugin.replace(/[^a-z0-9]/g, "");
   const contentTypeId = options.id ?? `${prefix}.${name}`;
@@ -554,7 +589,10 @@ export const planContentResource = (
       hint: "Pass one with --content-id, e.g. --content-id sitenotes.articles.",
     });
   }
-  if (!TABLE_NAME.test(tableName)) {
+  if (
+    !TABLE_NAME.test(tableName) ||
+    tableName.length + (options.comments ? 9 : 0) > 63
+  ) {
     throw new UserError(`"${tableName}" is not a valid table name.`, {
       hint: "Pass one with --table, in snake_case starting with a letter.",
     });
@@ -578,29 +616,89 @@ export const planContentResource = (
   const plural = humanize(name);
   const singular = options.singular ?? plural;
 
-  assertContentPermissions(ctx, permissionModule);
+  const sections = `${camel}Sections`;
+  const sectionFile = `src/content/${name}-sections.ts`;
+  const comment = `${camel}CommentsContentType`;
+  const commentFile = `src/content/${name}-comments.ts`;
+  const extras = [
+    ...(features.publication ? ["can_publish"] : []),
+    ...(features.write ? ["can_restore", "can_hide"] : []),
+  ];
+  assertContentPermissions(ctx, permissionModule, extras);
   ensureBuilders(ctx);
+  ensureContentBuilders(ctx, features.publicApi);
+  const registrations: Registration[] = [
+    { file: modelFile, key: "contentTypes", symbol: model },
+  ];
 
+  if (options.approval) {
+    const sectionId = `${contentTypeId}-sections`;
+    const module = sectionId.replace(/[^a-z0-9]+/g, "_");
+    assertContentPermissions(ctx, module);
+    plan.create(
+      sectionFile,
+      `import { defineContentContainer } from "@vitnode/api/content";
+
+/** Create at least one section in the AdminCP before accepting submissions. */
+export const ${sections} = defineContentContainer({
+  id: "${sectionId}",
+  policies: { defaults: { publish: "approve", edits: "approve" } },
+  publicApi: { path: "${name}-sections", fields: [] },
+  admin: { path: "${adminPath}-sections" },
+});
+`,
+      "sections with moderator review for submissions and edits",
+    );
+    registrations.push({
+      file: sectionFile,
+      key: "containers",
+      symbol: sections,
+    });
+    planLabels(ctx, {
+      [project.id]: {
+        containers: {
+          [`${entity}-sections`]: {
+            desc: "Choose where members can post and which changes need approval.",
+            label: "{count, plural, one {Section} other {Sections}}",
+            title: `${plural} sections`,
+          },
+        },
+      },
+      [`${project.id}:${module}`]: `${plural} sections`,
+    });
+  }
+
+  const fields: ContentField[] = [...options.fields];
+  if (features.publicApi && !fields.some(field => field.type === "slug")) {
+    fields.push({ name: "slug", optional: false, type: "slug" });
+  }
+  const descriptors = fields.map(field => {
+    const helper = CONTENT_FIELD_TYPES[field.type];
+
+    return `    ${field.name}: ${helper(field.optional, title, options.idStrategy === "uuid")},`;
+  });
+  if (features.owner) descriptors.push("    author: field.user(),");
+  if (options.approval) {
+    descriptors.push(
+      `    section: field.container({ definition: ${sections}, required: true }),`,
+    );
+  }
+
+  const sectionImport = options.approval
+    ? `import { ${sections} } from "./${name}-sections";\n`
+    : "";
   plan.create(
     definitionFile,
     `import { defineContentType, field } from "@vitnode/api/content";
-
-/**
- * ${plural}, managed by staff in the AdminCP.
- *
- * Generated as an administrative content type: no public API, no member
- * writes, no publication workflow. Enable those here when you decide who may
- * read and write ${plural.toLowerCase()} - each one changes access to the records.
- *
- * Browser-safe: the server model is \`${model}\` in ${modelFile.replace(/^src\//, "@/").replace(/\.ts$/, "")}.
- */
+${sectionImport}
+/** ${plural}, managed by staff in the AdminCP. */
 export const ${definition} = defineContentType({
   id: ${JSON.stringify(contentTypeId)},
   tableName: ${JSON.stringify(tableName)},
 ${options.idStrategy === "serial" ? "" : `  idStrategy: ${JSON.stringify(options.idStrategy)},\n`}  fields: {
-${options.fields.map(field => `    ${field.name}: ${CONTENT_FIELD_TYPES[field.type](field.optional)},`).join("\n")}
+${descriptors.join("\n")}
   },
-  admin: {
+${contentSettings(name, title, options, features)}  admin: {
     path: ${JSON.stringify(adminPath)},
     titleField: ${JSON.stringify(title)},
     list: {
@@ -612,6 +710,11 @@ ${options.fields.map(field => `    ${field.name}: ${CONTENT_FIELD_TYPES[field.ty
     `content type ${contentTypeId}`,
   );
 
+  const junctions = fields
+    .filter(field => field.type === "file[]")
+    .map(field =>
+      `export const ${tableName}_${field.name} = ${model}.advancedTables.junctions.${field.name};\n`,
+    );
   plan.create(
     modelFile,
     `import { createContentModel } from "@vitnode/api/content/server";
@@ -622,19 +725,116 @@ import { ${definition} } from ${JSON.stringify(specifierFor(project, modelFile, 
 export const ${model} = createContentModel(${definition});
 
 export const ${tableName} = ${model}.table;
-`,
+${junctions.join("")}`,
     `model and table ${tableName}`,
   );
-
-  ensureContentBuilders(ctx);
-  planAdminContentModule(ctx, model, modelFile);
   planAdminNav(ctx, definition, definitionFile);
+  if (options.approval) planAdminNav(ctx, sections, sectionFile, "containers");
+
+  if (options.comments) {
+    const commentsModel = `${camel}CommentsContent`;
+    const commentsModelFile = `src/database/${name}-comments.ts`;
+    const commentsModule = `${permissionModule}_comments`;
+    assertContentPermissions(ctx, commentsModule, [
+      "can_publish",
+      "can_hide",
+      "can_restore",
+    ]);
+
+    plan.create(
+      commentFile,
+      `import { defineContentType, field } from "@vitnode/api/content";
+
+import { ${definition} } from "./${name}";
+
+/** Replies stay under the same record and inherit its visibility. */
+export const ${comment} = defineContentType({
+  id: "${contentTypeId}-comments",
+  tableName: "${tableName}_comments",
+  fields: {
+    slug: field.slug({ generated: true }),
+    body: field.richText({ required: true }),
+    author: field.user(),
+    root: field.relation({
+      target: () => ${definition},
+      required: true,
+      onDelete: "cascade",
+${options.approval ? "      container: true,\n" : ""}    }),
+    parent: field.relation({ self: true, nullable: true, onDelete: "set null" }),
+  },
+  publication: true,
+  editorial: true,
+  visibility: true,
+${options.reactions ? "  reactions: true,\n" : ""}  indexes: [{ on: ["root", "parent", "createdAt"] }],
+  publicApi: {
+    path: "${name}-comments",
+    fields: ["id", "slug", "body", "root", "parent", "publishedAt", "createdAt", "updatedAt"],
+    filterableFields: ["root"],
+    people: ["author"],
+  },
+  publicWrite: {
+    ownership: { field: "author" },
+    create: { fields: ["body", "root", "parent"], status: "${options.approval ? "draft" : "published"}" },
+    update: { fields: ["body"], own: true },
+  },
+  thread: { parent: "parent", root: "root" },
+  admin: { path: "${adminPath}-comments", titleField: "slug" },
+});
+`,
+      `threaded comments for ${name}`,
+    );
+    plan.create(
+      commentsModelFile,
+      `import { createContentModel } from "@vitnode/api/content/server";
+
+import { ${comment} } from "../content/${name}-comments";
+import { ${tableName} } from "./${name}";
+
+export const ${commentsModel} = createContentModel(${comment}, {
+  references: { root: () => ${tableName}.id },
+});
+
+export const ${tableName}_comments = ${commentsModel}.table;
+`,
+      `model and table ${tableName}_comments`,
+    );
+    registrations.push({
+      file: commentsModelFile,
+      key: "contentTypes",
+      symbol: commentsModel,
+    });
+    planAdminNav(ctx, comment, commentFile);
+    planLabels(ctx, {
+      [project.id]: {
+        content: {
+          [`${entity}-comments`]: {
+            desc: `Manage comments on ${plural.toLowerCase()}.`,
+            fields: {
+              author: "Author",
+              body: "Comment",
+              parent: "Reply to",
+              root: singular,
+              slug: "Slug",
+            },
+            label: "{count, plural, one {Comment} other {Comments}}",
+            title: `${plural} comments`,
+          },
+        },
+      },
+      [`${project.id}:${commentsModule}`]: `${plural} comments`,
+    });
+  }
+
+  planContentModule(ctx, "admin", registrations);
+  if (features.publicApi) planContentModule(ctx, "public", registrations);
 
   const fieldLabels = Object.fromEntries([
-    ...options.fields.map(field => [
+    ...fields.map(field => [
       field.name,
       humanize(field.name.replace(/([A-Z])/g, " $1").toLowerCase()),
     ]),
+    ...(features.owner ? [["author", "Author"]] : []),
+    ...(options.approval ? [["section", "Section"]] : []),
     ["updatedAt", "Updated"],
   ]);
   planLabels(ctx, {
@@ -656,5 +856,54 @@ export const ${tableName} = ${model}.table;
     [`${project.id}:${permissionModule}:can_delete`]: `Delete ${plural.toLowerCase()}`,
   });
 
-  return { adminPath, contentTypeId, permissionModule, tableName };
+  const result = {
+    adminPath,
+    contentTypeId,
+    permissionModule,
+    publicApi: features.publicApi,
+    publicPath: name,
+    tableName,
+  };
+  if (features.publicApi) {
+    ctx.notes.push(
+      `Public reads at content/${name} serve published records. Review publicApi.fields before deploying.`,
+    );
+    if (features.create && !options.approval) {
+      ctx.notes.push(
+        "Member submissions publish immediately unless a content filter requires review.",
+      );
+    }
+    if (features.searchable.length > 0 && !features.pages.includes("details")) {
+      ctx.notes.push(
+        `Provide a detail page at /${name}/:slug for search results.`,
+      );
+    }
+  }
+  if (options.approval) {
+    ctx.notes.push(
+      `After migration, create a section at /admin/${adminPath}-sections and grant moderators can_approve for the sections they review.`,
+    );
+  }
+  if (options.tests) {
+    planContentTests(ctx, name, options, features);
+    ctx.notes.push("Run the generated tests with Vitest in the plugin.");
+  }
+  if (features.pages.length > 0) {
+    planContentPages(
+      ctx,
+      name,
+      {
+        ...options,
+        ownership: features.owner,
+        pages: features.pages.join(","),
+        publicApi: true,
+        publication: true,
+        search: features.searchable.join(",") || undefined,
+        sort: features.orderable.join(",") || undefined,
+      },
+      result,
+    );
+  }
+
+  return result;
 };

@@ -1,4 +1,5 @@
 import type { CommandContext, OutputOptions } from "../context";
+import type { ContentFeatures } from "../generate/content-features";
 import type { GenerateContext } from "../generate/generators";
 import type { PermissionRef } from "../generate/names";
 import type { FileChange } from "../generate/plan";
@@ -63,7 +64,8 @@ export interface GenerateRouteOptions extends GenerateCommonOptions {
   target?: string;
 }
 
-export interface GenerateResourceOptions extends GenerateCommonOptions {
+export interface GenerateResourceOptions
+  extends GenerateCommonOptions, ContentFeatures {
   admin?: boolean;
   contentId?: string;
   declarePermission?: boolean;
@@ -722,6 +724,22 @@ export const runGenerateResourceCommand = async (
     );
   }
 
+  if (
+    options.approval ||
+    options.comments ||
+    options.ownership ||
+    options.pages !== undefined ||
+    options.publicApi ||
+    options.publication ||
+    options.publicWrite ||
+    options.reactions ||
+    options.search !== undefined ||
+    options.sort !== undefined ||
+    options.tests
+  ) {
+    throw new UserError("Content features require --kind content.");
+  }
+
   const path = withAdmin(
     parseLogicalPath(options.name, "resource name"),
     options.admin,
@@ -823,6 +841,8 @@ const runContentResource = async (
   if (
     segments.length !== 1 ||
     options.admin ||
+    options.declarePermission ||
+    options.parents ||
     options.permissionModule !== undefined
   ) {
     throw new UserError(
@@ -830,7 +850,7 @@ const runContentResource = async (
       {
         details: [
           "The Content Engine mounts its staff routes under admin/content/ and adds can_view, can_create, can_edit and can_delete itself,",
-          "so --admin, --permission-module and nested names do not apply.",
+          "so --admin, --parents, --declare-permission, --permission-module and nested names do not apply.",
         ],
       },
     );
@@ -852,7 +872,7 @@ const runContentResource = async (
   let fieldsInput = options.fields;
   if (fieldsInput === undefined && context.ui.interactive) {
     fieldsInput = await context.prompter.text(
-      "Fields as name:type, comma-separated (text, richText, boolean, int, number; name?: for optional)",
+      "Fields as name:type, comma-separated (text, textarea, richText, slug, boolean, file[], int, number; name?: for optional)",
       {
         validate: acceptedBy(parseContentFields),
       },
@@ -870,6 +890,7 @@ const runContentResource = async (
   const result = await withManualSteps(
     () =>
       planContentResource(ctx, name, {
+        ...options,
         fields,
         id: options.contentId,
         idStrategy,
@@ -884,7 +905,7 @@ const runContentResource = async (
 
   return finish(context, ctx, options, ui => {
     ui.note(
-      `${result.contentTypeId} is administrative only: staff manage it at /admin/content/${result.adminPath}. It has no public API, member writes or publication workflow.`,
+      `Staff manage ${result.contentTypeId} at /admin/${result.adminPath}.`,
     );
     ui.note(
       `The Content Engine serves its staff routes at ${mountPath(ctx.project, "/admin/content/...")} and guards them with ${result.permissionModule}.can_view, can_create, can_edit and can_delete.`,
@@ -899,6 +920,9 @@ const runContentResource = async (
     );
     ui.line(
       `  3. ${ui.colors.command("vitnode db migrate")} there to apply it.`,
+    );
+    ui.line(
+      `  4. Run ${ui.colors.command("vitnode plugin validate")} in the plugin and ${ui.colors.command("vitnode inspect routes")} in the app.`,
     );
   });
 };

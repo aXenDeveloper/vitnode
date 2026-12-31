@@ -13,6 +13,9 @@ import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import type { AnyContentTypeDefinition } from "../../../src/content/types";
+
+import { contentModeratorPermissionEntries } from "../../../src/content/registry";
 import {
   API_ROOT,
   CREATOR_ROOT,
@@ -35,6 +38,8 @@ interface TasksModule {
 
 let root: string;
 let tasksModule: TasksModule;
+let listings: AnyContentTypeDefinition;
+let comments: AnyContentTypeDefinition;
 
 const write = (path: string, content: string) => {
   mkdirSync(dirname(join(root, path)), { recursive: true });
@@ -208,6 +213,36 @@ beforeAll(async () => {
     "--fields",
     "title:text,body:richText,pinned?:boolean",
   );
+  await generate(
+    "resource",
+    "listings",
+    "--kind",
+    "content",
+    "--fields",
+    "title:text,price:number,description:richText,images?:file[]",
+    "--ownership",
+    "--approval",
+    "--search",
+    "title",
+    "--sort",
+    "price",
+    "--comments",
+    "--reactions",
+    "--pages",
+    "list,details,create,edit",
+    "--tests",
+  );
+  await generate(
+    "resource",
+    "reviews",
+    "--kind",
+    "content",
+    "--fields",
+    "subject:text,slug:slug,summary?:textarea",
+    "--id-type",
+    "uuid",
+    "--public-api",
+  );
   write("src/fetcher-calls.ts", FETCHER_CALLS);
   write("src/permission-refs.ts", PERMISSION_REFS);
 
@@ -216,6 +251,12 @@ beforeAll(async () => {
     interopDefault: false,
     moduleCache: false,
   });
+  ({ listingsContentType: listings } = await jiti.import<{
+    listingsContentType: AnyContentTypeDefinition;
+  }>(join(root, "src/content/listings.ts")));
+  ({ listingsCommentsContentType: comments } = await jiti.import<{
+    listingsCommentsContentType: AnyContentTypeDefinition;
+  }>(join(root, "src/content/listings-comments.ts")));
   ({ tasksModule } = await jiti.import<{ tasksModule: TasksModule }>(
     join(root, "src/api/modules/tasks/tasks.module.ts"),
   ));
@@ -226,6 +267,31 @@ afterAll(() => {
 });
 
 describe("a plugin grown by vitnode generate", () => {
+  it("scopes review to the same sections for listings and their comments", () => {
+    for (const definition of [listings, comments]) {
+      expect(contentModeratorPermissionEntries(definition)).toContainEqual({
+        permission: "can_approve",
+        scope: "notes.listings-sections",
+      });
+      expect(definition.publicWrite.ownerField).toBe("author");
+      expect(definition.publicWrite.update.own).toBe(true);
+    }
+    expect(listings.publicApi.fields).not.toContain("images");
+    expect(listings.publicApi.searchableFields).toEqual(["title"]);
+    expect(listings.publicApi.listFields).not.toContain("description");
+    expect(listings.publicWrite.create.fields).toEqual([
+      "title",
+      "price",
+      "description",
+      "section",
+    ]);
+    const update = listings.schemas.publicWrite.update;
+    expect(update.safeParse({ price: 10 }).success).toBe(true);
+    for (const key of ["author", "status", "images", "section", "slug"]) {
+      expect(update.safeParse({ price: 10, [key]: 1 }).success).toBe(false);
+    }
+  });
+
   it("type checks, typed staff permission refs and fetcher calls included", () => {
     const result = spawnSync(
       join(packageRoot, "node_modules", ".bin", "tsc"),

@@ -18,7 +18,7 @@ import {
   unwrap,
 } from "./ast";
 import { contentFormPage } from "./content-form-page";
-import { planLabels } from "./content-resource";
+import { planLabels } from "./content-labels";
 import { camelCase, humanize } from "./names";
 
 const ROUTES = "src/routes.ts";

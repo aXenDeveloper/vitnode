@@ -383,7 +383,7 @@ const registerGenerateCommands = (program: Command, run: Run) => {
     );
 
   common(generate.command("resource"))
-    .description("Create a module with schemas, a service and CRUD routes")
+    .description("Create an API module or a Content Engine resource")
     .argument("<name>", "module path for the resource, e.g. notes")
     .option("--kind <kind>", "what to generate: api or content")
     .option(
@@ -404,6 +404,35 @@ const registerGenerateCommands = (program: Command, run: Run) => {
       "content: the table name (default: <plugin>_<name>)",
     )
     .option("--singular <label>", "content: singular label, e.g. Article")
+    .option("--publication", "content: add drafts and publication")
+    .option("--public-api", "content: expose published records for reading")
+    .option("--ownership", "content: add an author field")
+    .option(
+      "--public-write",
+      "content: allow members to create and edit their own records",
+    )
+    .option(
+      "--approval",
+      "content: queue member submissions and edits for review by section",
+    )
+    .option(
+      "--search <fields>",
+      "content: public search fields, comma-separated",
+    )
+    .option(
+      "--sort <fields>",
+      "content: orderable public fields, comma-separated",
+    )
+    .option(
+      "--reactions",
+      "content: allow members to react to published records",
+    )
+    .option("--comments", "content: add threaded member comments")
+    .option(
+      "--pages <pages>",
+      "content: public pages from list,details,create,edit",
+    )
+    .option("--tests", "content: generate Vitest tests for the resource")
     .option(
       "--permission-module <module>",
       "admin resources: permission module for can_view, can_create, can_edit and can_delete",

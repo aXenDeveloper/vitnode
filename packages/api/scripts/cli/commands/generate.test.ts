@@ -299,6 +299,51 @@ describe("vitnode generate - registrations", () => {
     );
   });
 
+  it.each([
+    ["title:text", "--pages", "list,browse"],
+    ["title:text", "--pages", "list,list"],
+    ["title:text", "--search", "title"],
+    ["title:text", "--public-api", "--sort", "missing"],
+    ["title:text,rank:int", "--public-api", "--search", "rank"],
+    ["title:text,author:text", "--ownership"],
+    ["title:text,section:int", "--approval"],
+    ["title:text,slug:text", "--public-api"],
+    ["title:text,images:file[]", "--public-write"],
+    ["title:text", "--approval", "--pages", "create,"],
+  ])("rejects unsafe combinations for %s and %s", async (fields, ...flags) => {
+    const before = snapshot();
+    const result = await generate(
+      "resource",
+      "listings",
+      "--kind",
+      "content",
+      "--fields",
+      fields,
+      ...flags,
+    );
+
+    expect(result.code).toBe(2);
+    expect(snapshot()).toEqual(before);
+  });
+
+  it("keeps the whole plan private when the comments model collides", async () => {
+    write("src/database/articles-comments.ts", "// existing model\n");
+    const before = snapshot();
+    const result = await generate(
+      "resource",
+      "articles",
+      "--kind",
+      "content",
+      "--fields",
+      "title:text",
+      "--comments",
+      "--approval",
+    );
+
+    expect(result.code).not.toBe(0);
+    expect(snapshot()).toEqual(before);
+  });
+
   it("mounts a Content Engine resource in the admin module", async () => {
     const { code } = await generate(
       "resource",
@@ -343,6 +388,23 @@ describe("vitnode generate --dry-run", () => {
     ],
     [["resource", "tasks", "--kind", "api", "--fields", "title:string"]],
     [["resource", "articles", "--kind", "content", "--fields", "title:text"]],
+    [
+      [
+        "resource",
+        "listings",
+        "--kind",
+        "content",
+        "--fields",
+        "title:text,price:number,description:richText",
+        "--ownership",
+        "--approval",
+        "--comments",
+        "--reactions",
+        "--search",
+        "title",
+        "--tests",
+      ],
+    ],
   ])(
     "writes nothing and prints the diff the real run applies: %j",
     async argv => {
