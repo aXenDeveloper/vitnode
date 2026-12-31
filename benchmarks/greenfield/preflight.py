@@ -22,12 +22,12 @@ export default new Hono().get('/',async c=>c.json(await drizzle(postgres(process
     "vit": """import {resource,sql} from './host.js'
 import {z} from 'zod'
 export default resource({
-  contract:{input:z.never(),output:z.object({rows:z.array(z.unknown())}).transform(r=>r.rows)},
+  contract:{input:z.strictObject({id:z.int().positive()}),output:z.object({rows:z.array(z.unknown())}).transform(r=>r.rows)},
   select:()=>sql`select * from probe`,
-  change:()=>false
+  change:({user},{id})=>user.staff && sql`insert into probe values (${id}) on conflict do nothing returning id`
 })""",
 }
-test = dict(zip(paths(stack), ["create table probe(id integer);",probe[stack],"export default function Probe(){return null}"]))
+test = dict(zip(paths(stack), ["create table probe(id integer primary key);",probe[stack],"export default function Probe(){return null}"]))
 ok, log = exercise("probe", stack, {**(NEXT if stack=="next" else START), "host.js":HOST[stack], **test}, smoke=True)
 print(json.dumps({"preflight":stack,"ok":ok,"server":log}),flush=True)
 if not ok:

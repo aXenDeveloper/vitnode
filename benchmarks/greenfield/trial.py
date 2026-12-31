@@ -185,7 +185,18 @@ def exercise(task, stack, project, smoke=False):
                 check = sp.run(["docker","exec",name,"node","-e",
                                 "fetch('http://127.0.0.1:3100/api/bench',{headers:{cookie:'session=alice'}}).then(async r=>process.exit(r.ok && await r.text()==='[]'?0:1))"],
                                capture_output=True, timeout=50)
-                return check.returncode == 0, (OUT/"server.log").read_text(errors="replace")[-2600:]
+                if stack == "vit" and check.returncode == 0:
+                    # Independent transport check. Never expose the probe to the model.
+                    check = sp.run(["docker","exec",name,"node","--input-type=module","-e", """
+const url = 'http://127.0.0.1:3100/api/bench'
+for (const [member,id,status] of [['unknown',1,401],['alice',1,409],['staff',0,400],['staff',1,204],['staff',1,409]]) {
+  const response = await fetch(url,{method:'POST',headers:{cookie:'session='+member,'content-type':'application/json'},body:JSON.stringify({id})})
+  if(response.status !== status) throw Error('Expected '+status+', received '+response.status)
+}
+const result = await fetch(url, {headers:{cookie:'session=alice'}})
+if (JSON.stringify(await result.json()) !== '[{"id":1}]') throw Error('Write was not persisted')
+"""], capture_output=True, timeout=50)
+                return check.returncode == 0, ((OUT/"server.log").read_text(errors="replace") + check.stderr.decode(errors="replace"))[-2600:]
             test = sp.run(["docker","run","-i","--rm","--network=container:"+name,*limits,
                            "-e","BENCH_APP="+task,"-e","BENCH_URL=http://127.0.0.1:3100",
                            "--entrypoint","bash","blank","-c",
