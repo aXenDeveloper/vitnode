@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: bd3feb50153fc0d8a216d43bcf777908d8c093fd
+          ref: 459367fc91a40ea18624620b648a4d8bff37ec47
           persist-credentials: false
       - uses: ./.github/actions/setup
       - name: Build the plugin generator
