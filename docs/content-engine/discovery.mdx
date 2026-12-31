@@ -24,3 +24,5 @@ The topic wins because each comment contributes five points. Supply millisecond 
 - `continue` takes a `progress` map keyed by content key with `fraction` and `at`. Only unfinished records qualify. `similar` accepts a map of similarity scores from your provider. No model is called.
 
 Exclude muted keys with `muted`. Keep personal results private. The demo at `/?example=discovery` uses sample signals. On Blog, switch to **Most viewed on this page**. This changes the current page's list only and keeps top stories in place.
+
+On a published article, open **Related articles**. Blog loads one page of readable records from the first category when you expand the section. It excludes hidden records and the current article, compares the full category lists and shows up to three links. The query key includes the viewer and language.

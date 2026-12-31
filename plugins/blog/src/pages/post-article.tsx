@@ -56,6 +56,7 @@ import type { BlogPostDetail } from "./post-query";
 import { BlogCategorySwatch } from "./blog-category-swatch";
 import { BLOG_HREF, blogCategoryHref } from "./blog-list";
 import { postOutline, postReadingMinutes } from "./post-outline";
+import { RelatedArticles } from "./related-articles";
 
 const EDITED_AFTER_MS = 60 * 60 * 1000;
 
@@ -514,6 +515,9 @@ export const BlogArticle = ({
               </CardFooter>
             ) : null}
           </Card>
+          {!hidden && viewCount !== undefined ? (
+            <RelatedArticles item={item} />
+          ) : null}
         </div>
 
         <PostSidebar
