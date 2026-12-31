@@ -141,6 +141,31 @@ export const contentFormPage = (
     return `    ${field.name}: ${validation(field)}.default(${initial}),`;
   });
 
+  const route = edit
+    ? editLoader(page)
+    : sections
+      ? sectionLoader(page)
+      : `
+export const route = definePluginRoute({
+  head: ({ t }) => ({ title: t("${namespace}.pages.create"), robots: "noindex, nofollow" }),
+});
+`;
+  const details = pages.has("details")
+    ? `      if (saved.slug !== null) {
+        await navigate("${path}/" + encodeURIComponent(saved.slug));
+
+        return;
+      }`
+    : "";
+  const afterCreate = pages.has("edit")
+    ? `    await navigate("${path}/" + saved.id + "/edit");`
+    : `    await navigate("${back}");`;
+  const body = edit
+    ? '{loaderData.state === "ready" ? <Form key={loaderData.record.id} record={loaderData.record} /> : <p role="alert">{t(`pages.${loaderData.state}`)}</p>}'
+    : sections
+      ? '{loaderData.length ? <Form sections={loaderData} /> : <p role="status">{t("pages.no_sections")}</p>}'
+      : "<Form />";
+
   return `import { FloppyDiskIcon } from "@phosphor-icons/react/ssr";
 import { AutoForm, type AutoFormOnSubmit } from "@vitnode/core/components/form/auto-form";
 ${[...components].join("\n")}
@@ -156,17 +181,7 @@ import { useTranslations } from "use-intl";
 import { z } from "zod";
 
 import { manifest } from "${manifest}";
-${
-  edit
-    ? editLoader(page)
-    : sections
-      ? sectionLoader(page)
-      : `
-export const route = definePluginRoute({
-  head: ({ t }) => ({ title: t("${namespace}.pages.create"), robots: "noindex, nofollow" }),
-});
-`
-}
+${route}
 const Form = (${edit ? "{ record }: { record: RecordData }" : sections ? "{ sections }: { sections: Data }" : ""}) => {
   const t = useTranslations("${namespace}");
 ${!edit || pages.has("details") ? "  const navigate = useHrefNavigate();" : ""}
@@ -223,13 +238,9 @@ ${edit ? "    setApproval(saved.approval);\n    setValues(input);\n    form.rese
       toast.info(t("pages.draft"), { description: t("pages.private") });
     } else {
       toast.success(t("pages.saved"), { description: input.${title} });
-${pages.has("details") ? `      if (saved.slug !== null) {
-        await navigate("${path}/" + encodeURIComponent(saved.slug));
-
-        return;
-      }` : ""}
+${details}
     }
-${edit ? "" : pages.has("edit") ? `    await navigate("${path}/" + saved.id + "/edit");` : `    await navigate("${back}");`}
+${edit ? "" : afterCreate}
   };
 
   return (
@@ -260,13 +271,7 @@ const Page = (${edit || sections ? "{ loaderData }: PluginRoutePageProps<Data>" 
   return (
     <div className="container mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8">
       <PageTitle back={{ href: "${back}", label: t("pages.back") }} h1={t("pages.${edit ? "edit" : "create"}")} />
-      ${
-        edit
-          ? '{loaderData.state === "ready" ? <Form key={loaderData.record.id} record={loaderData.record} /> : <p role="alert">{t(`pages.${loaderData.state}`)}</p>}'
-          : sections
-            ? '{loaderData.length ? <Form sections={loaderData} /> : <p role="status">{t("pages.no_sections")}</p>}'
-            : "<Form />"
-      }
+      ${body}
     </div>
   );
 };
