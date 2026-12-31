@@ -1,76 +1,117 @@
-name: Prepare VitNode tooling branches
+name: Review consolidated admin screens
 on:
   push:
-    branches: ['verify/tools-286c4bb']
+    branches: [verify/tools-286c4bb]
 permissions:
-  contents: write
+  contents: read
 jobs:
-  assemble:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+  preview:
+    name: Demo ${{ matrix.pr }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
     strategy:
+      max-parallel: 5
       fail-fast: false
       matrix:
-        group: ["upgrade"]
+        include: [{"pr":1128,"sha":"3a0fdc6bad88b09227ff70f7c8084f7b178e7c95"},{"pr":1127,"sha":"e6a57222d7f22c53ebe3333fd05bf35fab9a251d"}]
+    services:
+      postgres:
+        image: postgres:17
+        ports: ['5432:5432']
+        env:
+          POSTGRES_USER: root
+          POSTGRES_PASSWORD: root
+          POSTGRES_DB: vitnode
+        options: --health-cmd "pg_isready -U root -d vitnode" --health-interval 5s --health-timeout 4s --health-retries 12
     env:
-      GROUP: ${{ matrix.group }}
+      POSTGRES_URL: postgresql://root:root@localhost:5432/vitnode
+      VITNODE_WEB_URL: http://localhost:3000
+      VITNODE_API_URL: http://localhost:8000
+      DEMO_PR: ${{ matrix.pr }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
-      - run: |
-          python3 - <<'PY'
-          import os, subprocess as sp, pathlib, sys
-          plans={"upgrade":{"base":"eac8830f91715910aa038669776dd2ef715a07db","branch":"feat/upgrade-guides-286c4bb","title":"feat(cli): plan and verify upgrades with release guides and codemods","docs":["docs/dev/cli/upgrade.mdx","## Options","## Review a multi-release upgrade\n\nRead each release in the plan in order. Check the proposed codemod diff and identify any manual steps or database changes before applying the plan. A release without reviewed guidance still requires a review of its release notes.\n\nIf a required codemod is missing from your CLI, switch to a version that supports it and generate a fresh plan. Run `upgrade verify` after applying the plan. Schedule database migrations and deployment separately."],"patches":[[1025,"efca49d7b77da15c4104047a8b3bc2048dc8a3e8","77e803975bbb31ce3573ec6476c1cea1aa366fd7"],[1027,"77e803975bbb31ce3573ec6476c1cea1aa366fd7","7127a2cd0c6bb04c0cf700292f8da25562efc6e1"]]},"diagnostics":{"base":"286c4bb03bde9de0f47cd682de8b4425a7365822","branch":"feat/plugin-diagnostics-286c4bb","title":"feat(cli): diagnose plugin ownership and version compatibility","docs":["docs/dev/cli/plugins.mdx","## Check version compatibility","## Diagnose a failed plugin check\n\nRun `vitnode plugin validate` first. If the manifest ID or version is stale, rebuild the affected plugin and run the check again. For a route owned by the wrong plugin, follow the reported module path and import the builder bound to that plugin.\n\nOnce validation passes, use `vitnode plugin compatibility --strict` to check the declared version ranges. An incompatible range requires reviewing the dependency versions. Rebuilding the same package cannot change that range."],"patches":[[1071,"5ead57a14c1671c4a86285f9fb8ff34fae424cfe","ee93ab26142f001833b5345f60312af4b51332c8"],[1081,"5ead57a14c1671c4a86285f9fb8ff34fae424cfe","97cadd7cf57866e807b7f8e1659085e6ada10ae2"]]},"jobs":{"base":"286c4bb03bde9de0f47cd682de8b4425a7365822","branch":"feat/queue-permissions-286c4bb","title":"feat(admin): manage background jobs and enforce staff grants","docs":["docs/dev/advanced/queue.mdx","**Debug Panel → Queue** lists","The scheduler and the queue have separate access checks. If a staff member can see the scheduler but cannot open the queue, check the Debug Panel grant and `queue.can_view` first. Adding management or cleanup privileges is unnecessary for inspection."],"patches":[[1083,"5ead57a14c1671c4a86285f9fb8ff34fae424cfe","6922a1c8ed779aca40c28ec1577c3505e62e5a99"],[1084,"5ead57a14c1671c4a86285f9fb8ff34fae424cfe","d7c4adc997af7e0a62b7357e5ba2ccc8cc36cbee"]]}}
-          plan=plans[os.environ["GROUP"]]
-          def run(*a, **kwargs):
-              return sp.run(a,check=True,**kwargs)
-          def git(*a):
-              return sp.check_output(['git',*a],text=True).strip()
-          run('git','checkout','--detach',plan['base'])
-          for n,base,head in plan['patches']:
-              patch=sp.check_output(['git','diff','--binary',base,head,'--','.',':(exclude).github/workflows/publish-upgrade-guides.yml'])
-              result=sp.run(['git','apply','-3','--whitespace=nowarn'],input=patch)
-              if result.returncode:
-                  paths=git('diff','--name-only','--diff-filter=U').splitlines()
-                  if n==1025 and paths==['packages/api/scripts/cli/index.test.ts']:
-                      p=pathlib.Path(paths[0])
-                      prefix,rest=p.read_text().split('<<<<<<< ours\n')
-                      ours,other=rest.split('=======\n')
-                      theirs,suffix=other.split('>>>>>>> theirs\n')
-                      assert 'diagnostics' in ours and 'upgrade <command>' in theirs
-                      p.write_text(prefix+theirs+'        diagnostics          Summarize TypeScript or Vitest errors\n'+suffix)
-                      run('git','add',str(p))
-                      continue
-                  if n==1027 and paths==['scripts/update-manifest/publish-update-manifest.ts']:
-                      p=pathlib.Path(paths[0])
-                      old=git('show',':2:'+str(p))
-                      merged=p.read_text()
-                      start=merged.index('\n',merged.index('run("git", ["commit", "--quiet"'))
-                      end=merged.index('const readSecurityUpdates =',start)
-                      tail=old[old.index('\n',old.index('run("git", ["commit", "--quiet"')):old.index('const readSecurityUpdates =')]
-                      tail=tail.replace('console.log(`Published ${FILE} to ${BRANCH}.`);','console.log(\n        `Published ${changed.map(([name]) => name).join(" and ")} to ${BRANCH}.`,\n      );').replace('Could not publish ${FILE} after','Could not publish to ${BRANCH} after')
-                      merged=merged[:start]+tail+merged[end:]
-                      assert '<<<<<<<' not in merged and 'changed.map' in merged and 'lastError' in merged
-                      p.write_text(merged)
-                      run('git','add',str(p))
-                      continue
-                  for path in paths:
-                      print("CONFLICT",n,path,flush=True)
-                      content=pathlib.Path(path).read_text()
-                      for block in content.split('<<<<<<< ours\n')[1:]:
-                          print(block.split('>>>>>>> theirs')[0][:4000],flush=True)
-                  sys.exit(1)
-          path,anchor,section=plan['docs']
-          p=pathlib.Path(path)
-          s=p.read_text()
-          assert s.count(anchor)==1
-          s=s.replace(anchor,section+'\n\n'+anchor)
-          if os.environ['GROUP']=='jobs':
-              s=s.replace('It needs the `queue → can_view` staff permission.', 'It requires Debug Panel access and the `queue → can_view` staff permission.')
-          p.write_text(s)
-          run('git','add',path)
-          run('git','diff','--cached','--stat')
-          run('git','-c','user.name=github-actions[bot]','-c','user.email=41898282+github-actions[bot]@users.noreply.github.com','commit','-m',plan['title'],'-m','Reapply '+', '.join('#'+str(n)+' ('+head+')' for n,base,head in plan['patches']))
-          run('git','push','origin','HEAD:refs/heads/'+plan['branch'])
-          PY
+          persist-credentials: false
+          ref: ${{ matrix.sha }}
+          path: app
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: app/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Build and migrate the disposable site
+        working-directory: app
+        run: |
+          echo "CRON_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          bun install --frozen-lockfile
+          bun run build:scripts
+          bun run build:plugins
+          bun run db:prepare
+          bun run build > "$RUNNER_TEMP/build.log" 2>&1 || { tail -30 "$RUNNER_TEMP/build.log"; exit 1; }
+      - name: Install browser
+        working-directory: ${{ runner.temp }}
+        run: |
+          npm install --prefix . --ignore-scripts --no-save playwright@1.58.2
+          ./node_modules/.bin/playwright install chromium
+      - name: Check desktop and mobile
+        working-directory: app
+        run: |
+          (cd apps/api && PORT=8000 bun src/index.ts) > "$RUNNER_TEMP/api.log" 2>&1 &
+          PORT=3000 bun apps/demo/.output/server/index.mjs > "$RUNNER_TEMP/demo.log" 2>&1 &
+          for round in {1..45}; do
+            if curl -sf http://localhost:8000/api/@vitnode/core/users/session >/dev/null && curl -s http://localhost:3000/ >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -sS -X POST -H 'Content-Type: application/json' -H 'Origin: http://localhost:3000' -d '{"name":"Alex","email":"test@test.com","password":"Test123!","language":"en"}' http://localhost:8000/api/@vitnode/core/users/sign_up -o /dev/null -w '%{http_code}'
+          if [ "$DEMO_PR" = 1128 ]; then
+            psql "$POSTGRES_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          INSERT INTO core_queue ("pluginId", name, attempts, "availableAt", "lastError", "createdAt") VALUES ('@vitnode/core', 'sendDigest',2, now()+interval '1 hour','SMTP connection timed out',now()-interval '2 hours');
+          SQL
+          fi
+          cd "$RUNNER_TEMP"
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright'
+          const id=Number(process.env.DEMO_PR)
+          const browser=await chromium.launch()
+          const context=await browser.newContext({locale:'en-US',reducedMotion:'reduce'})
+          const page=await context.newPage()
+          page.setDefaultTimeout(12000)
+          const base="http://localhost:3000"
+          const wait=ms=>page.waitForTimeout(ms)
+          for(const isAdmin of [false,true]) {
+            const r=await page.request.post("http://localhost:8000/api/@vitnode/core/users/sign_in",{headers:{origin:base},data:{email:"test@test.com",password:"Test123!",isAdmin}})
+            if(!r.ok())throw Error("Sign-in "+r.status())
+          }
+          const route=id===1127?'/admin/core/system/plugins':'/admin/core/debug/queue'
+          for(const width of [1366,390]) {
+            await page.setViewportSize({width,height:width===390?844:900})
+            await page.goto(base+route)
+            await wait(3000)
+            if(await page.locator("input[type=password]:visible").count()){
+              await page.locator("input[type=email]:visible").first().fill("test@test.com")
+              await page.locator("input[type=password]:visible").first().fill("Test123!")
+              await page.getByRole("button",{name:/^sign in$/i}).first().click()
+              await wait(4000)
+              if(new URL(page.url()).pathname!==route){await page.goto(base+route);await wait(3000)}
+            }
+            console.log("ADMIN",new URL(page.url()).pathname)
+            if(id===1127){
+              const item=page.getByRole("button",{name:/@vitnode\/blog/i}).first()
+              if(await item.getAttribute("aria-expanded")!=="true")await item.click()
+              await page.getByText(/Requirements for the installed version/i).first().scrollIntoViewIfNeeded()
+            }else{
+              const item=page.getByText(/· sendDigest/).first()
+              await item.scrollIntoViewIfNeeded()
+              const row=page.getByRole("row").filter({hasText:"sendDigest"}).first()
+              const btn=row.locator('button[aria-expanded],button').first()
+              if(await btn.isVisible()&&await btn.getAttribute('aria-expanded')!=='true')await btn.click()
+              await item.scrollIntoViewIfNeeded()
+            }
+            await wait(900)
+            const jpg=await page.screenshot({type:'jpeg',quality:87})
+            for(const line of jpg.toString('base64').match(/.{1,4096}/g))console.log('IMG'+width+' '+line)
+            console.log("COMPLETE",width,jpg.length)
+          }
+          await browser.close()
+          JS
