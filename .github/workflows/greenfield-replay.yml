@@ -1,25 +1,11 @@
 name: App output replay
 on:
   workflow_dispatch:
-  pull_request:
-    types: [synchronize]
 
 permissions:
   contents: read
 
 jobs:
-  transport:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      - run: |
-          bunx oxfmt packages/vitnode/src/hooks/use-json-resource.{ts,test.tsx}
-          git diff -- packages/vitnode/src/hooks/use-json-resource.{ts,test.tsx}
-          cd packages/vitnode
-          bunx vitest run --project dom src/hooks/use-json-resource.test.tsx
   replay:
     runs-on: ubuntu-latest
     timeout-minutes: 18

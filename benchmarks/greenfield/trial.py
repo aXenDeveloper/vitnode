@@ -94,7 +94,7 @@ def pack(project):
 
 
 def exercise(task, stack, project, smoke=False):
-    name = "blank-app"
+    name = "blank-app-" + os.urandom(8).hex()
     limits = ["--cap-drop=ALL","--security-opt=no-new-privileges","--pids-limit=512",
               "--memory=7g","--read-only","--tmpfs=/tmp:rw,exec,nosuid,size=4g,mode=1777","--shm-size=512m"]
     cmd = ["docker","run","-i","--name",name,"--network=none",*limits,"blank",stack]

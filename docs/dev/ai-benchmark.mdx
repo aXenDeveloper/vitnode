@@ -80,3 +80,22 @@ The temporary directory contains the full transcripts. This isolates what an age
 [Replay](https://github.com/aXenDeveloper/vitnode/actions/workflows/greenfield-replay.yml) consumes a separate, pinned [output snapshot](https://github.com/aXenDeveloper/vitnode/tree/f89d2469eefd2e70dd58716492504abfc3848504/results). The generation workflow never reads these outputs. Three coding agents each wrote the five projects from the same product briefs, technology-specific constraints and browser acceptance criteria. The fourth set replaces the repeated VitNode fetch logic with the shared hook. The fifth set also maps native form fields through `submit`. Both variants retain the same SQL, server and page markup. Compare them to the original VitNode projects to isolate each change.
 
 Each task starts with a fresh database. Inspect the Playwright logs and the three token counts in the task's `result.json` for SQL, server and page. The counts measure raw source using `o200k_base` and exclude framework wiring and dependency code. They cannot measure agent prompts, reasoning, tool calls or retries. Never combine this metric with the inference counters.
+
+### Reproduce a single run locally
+
+Use a disposable Linux environment with Docker, Python 3 and Git. From the repository root, build the runtime in a temporary directory. Both supplied modules are compiled from the checkout. The command below replays five outputs from one variant. It does not invoke a model.
+
+```bash
+work=$(mktemp -d)
+cp benchmarks/greenfield/{Dockerfile,start.sh} "$work/"
+cp packages/api/src/lib/json-resource.ts "$work/"
+cp packages/vitnode/src/hooks/use-json-resource.ts "$work/"
+docker build -t blank "$work"
+python3 -m venv "$work/venv"
+"$work/venv/bin/pip" install tiktoken==0.12.0
+git fetch https://github.com/aXenDeveloper/vitnode.git f89d2469eefd2e70dd58716492504abfc3848504
+git archive f89d2469eefd2e70dd58716492504abfc3848504 results | tar -xf - -C "$work"
+"$work/venv/bin/python" benchmarks/greenfield/replay.py "$work/results" forms
+```
+
+Choose `next`, `tan`, `vit`, `optimized` or `forms`. Run one variant at a time in a fresh working directory without an existing `greenfield-results` folder. Each run writes the sources, server log, browser log and counts by task under `greenfield-results/`. For a new generation with the pinned model, use the separate Full app generation workflow.
