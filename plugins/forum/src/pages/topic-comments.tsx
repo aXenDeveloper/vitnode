@@ -6,6 +6,7 @@ import type {
 
 import {
   ArrowClockwiseIcon,
+  BookmarkSimpleIcon,
   CheckCircleIcon,
   PushPinIcon,
   PushPinSlashIcon,
@@ -36,6 +37,7 @@ import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { useLocale, useTranslations } from "use-intl";
 import { z } from "zod";
 
+import { zodPrefixLabel } from "@/content/prefix";
 import { commentRef, FORUM_COMMENT_MAX_DEPTH } from "@/content/refs";
 import { manifest } from "@/manifest.gen";
 
@@ -47,6 +49,7 @@ import {
   topicLastReadQueryOptions,
 } from "./forum-queries";
 import { PersonRole } from "./forum-ui";
+import { PrefixBadge } from "./topic-prefix";
 import { useSolutionComments } from "./topic-solution";
 import { useTopicStaff } from "./topic-staff";
 
@@ -159,6 +162,12 @@ export const queryTopicCommentPermissions = async (
   });
 };
 
+/** `data` of a `prefix_changed` entry: the prefixes as they were then. */
+const zodPrefixChange = z.object({
+  from: zodPrefixLabel.nullable(),
+  to: zodPrefixLabel.nullable(),
+});
+
 /**
  * The forum's own entries in the timeline between the replies: pins and the
  * chosen answer, linked to the reply when it is loaded.
@@ -174,6 +183,22 @@ const useTopicActivity = (
     switch (entry.action) {
       case "pinned":
         return { icon: PushPinIcon, text: t("pinned") };
+      case "prefix_changed": {
+        const change = zodPrefixChange.safeParse(entry.data);
+        if (!change.success) return null;
+        const { from, to } = change.data;
+        const badges = {
+          from: () => (from ? <PrefixBadge key="from" prefix={from} /> : null),
+          to: () => (to ? <PrefixBadge key="to" prefix={to} /> : null),
+        };
+        const text = to
+          ? t.rich(from ? "prefix_changed" : "prefix_added", badges)
+          : from
+            ? t.rich("prefix_removed", badges)
+            : null;
+
+        return text ? { icon: BookmarkSimpleIcon, text } : null;
+      }
       case "solution_cleared":
       case "solution_selected": {
         const selected = entry.action === "solution_selected";

@@ -96,6 +96,13 @@ export interface PluginRouteHeadArgs<TData = unknown, TSearch = unknown> {
   t: PluginRouteTranslator;
 }
 
+/** What a plugin route's `loadComponents` is handed. */
+export interface PluginRouteLoadComponentsArgs<TData = unknown> {
+  /** What `load` returned. */
+  loaderData: TData;
+  params: Readonly<Record<string, string>>;
+}
+
 export interface PluginRouteBreadcrumbProps<
   TData = undefined,
   TSearch = unknown,
@@ -152,6 +159,19 @@ export interface PluginRouteOptions<
   load?: (
     args: PluginRouteLoadArgs<TSearch, TContext>,
   ) => Promise<TData> | TData;
+
+  /**
+   * Loads code the page shows in its first render but splits into its own
+   * chunk, such as a section only some records have. Awaited after `load` on
+   * the server, on navigation and before hydration. Without it, React can
+   * replace that section's server HTML with its Suspense fallback while the
+   * chunk downloads. A failure doesn't stop the page: the section's own
+   * boundary handles it. Render the component with `React.use` on a promise
+   * from `trackPromise`, because `React.lazy` suspends once even when loaded.
+   */
+  loadComponents?: (
+    args: PluginRouteLoadComponentsArgs<TData>,
+  ) => Promise<unknown> | undefined;
 
   /** Rendered when this route - or its loader - answers `notFound()`. */
   notFound?: React.ComponentType;
@@ -233,6 +253,7 @@ export interface CheckedPluginRouteOptions {
    * against.
    */
   load?: (args: PluginRouteLoadArgs<unknown, unknown>) => unknown;
+  loadComponents?: (args: PluginRouteLoadComponentsArgs) => unknown;
   notFound?: React.ComponentType;
   parseSearch?: (input: unknown) => unknown;
   prefetch?: PluginRouteOptions<unknown, unknown, unknown>["prefetch"];
@@ -252,6 +273,7 @@ const OPTION_KEYS = [
   "breadcrumb",
   "head",
   "load",
+  "loadComponents",
   "notFound",
   "parseSearch",
   "prefetch",

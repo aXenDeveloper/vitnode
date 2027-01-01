@@ -51,7 +51,7 @@ describe("the tag limit of the topic form", () => {
   ])("lets %s through, like the server", (_label, ids, allowed) => {
     const schema = createTopicFormSchema(
       key => key,
-      { body: emptyRichTextDocument(), tags: [], title: "" },
+      { body: emptyRichTextDocument(), tags: [], title: "", topicAnswers: "" },
       { current: saved, max: 3 },
     );
 

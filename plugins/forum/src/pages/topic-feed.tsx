@@ -66,6 +66,7 @@ import React from "react";
 import { flushSync } from "react-dom";
 import { useTranslations } from "use-intl";
 
+import type { PrefixLabel, PrefixOptions } from "@/content/prefix";
 import type {
   ForumFeedSolutionFilter,
   ForumFeedSort,
@@ -111,6 +112,7 @@ import { feedInfiniteQueryOptions } from "./forum-queries";
 import { FeedCardSkeleton } from "./forum-skeletons";
 import { ForumIcon, PersonAvatar, PersonName, TimeAgo } from "./forum-ui";
 import { TopicPoints } from "./topic-points";
+import { PrefixSelect, TopicPrefix } from "./topic-prefix";
 import { UnreadDot } from "./topic-unread-dot";
 
 const FunnelSimpleLineIcon = lineIcon(FunnelSimpleIcon);
@@ -289,14 +291,40 @@ const FeedPicker = <T extends string>({
   </label>
 );
 
+/**
+ * The prefix a feed link names, also by an earlier slug. One the forum no
+ * longer offers still shows, by its slug, so the filter can be cleared.
+ */
+const shownPrefixOf = (
+  slug: string | undefined,
+  prefixes: PrefixOptions["prefixes"] = [],
+): null | PrefixLabel => {
+  if (!slug) return null;
+
+  return (
+    prefixes.find(
+      prefix => prefix.slug === slug || prefix.aliases.includes(slug),
+    ) ?? {
+      color: null,
+      icon: null,
+      id: 0,
+      name: [{ languageCode: "en", value: slug }],
+      slug,
+    }
+  );
+};
+
 /** A single row of native pickers on phones and tab groups on larger screens. */
 export const FeedSortNav = ({
   hrefFor,
   search,
+  prefixes,
   solutions = false,
 }: {
   hrefFor: FeedHref;
   search: ForumSearch;
+  /** The prefixes the forum offers; the filter shows when there are any. */
+  prefixes?: PrefixOptions["prefixes"];
   /** Whether a forum of this feed takes solutions: shows All, Solved and Unsolved. */
   solutions?: boolean;
 }) => {
@@ -312,7 +340,10 @@ export const FeedSortNav = ({
     search.solution ?? FORUM_FEED_DEFAULT_SOLUTION_FILTER,
   );
   // The filter survives a new sort or range; the sort survives a new filter.
-  const kept = solution === "all" ? {} : { solution };
+  const kept = {
+    prefix: search.prefix,
+    ...(solution === "all" ? {} : { solution }),
+  };
 
   const isTop = isWindowedForumFeedSort(sort);
   const showSolution = solutions || solution !== "all";
@@ -346,6 +377,7 @@ export const FeedSortNav = ({
       hrefFor({
         sort,
         ...(isTop ? { t: range } : {}),
+        prefix: search.prefix,
         ...(next === "all" ? {} : { solution: next }),
       }),
       Math.sign(
@@ -357,6 +389,20 @@ export const FeedSortNav = ({
 
   return (
     <>
+      {prefixes?.length || search.prefix ? (
+        <PrefixSelect
+          label={t("prefix.label")}
+          none={t("prefix.all")}
+          onChange={prefix => {
+            switchFeed(
+              hrefFor({ ...kept, sort, t: range, prefix: prefix?.slug }),
+              0,
+            );
+          }}
+          options={prefixes ?? []}
+          value={shownPrefixOf(search.prefix, prefixes)}
+        />
+      ) : null}
       <div className="@container -mx-1.5 flex flex-wrap items-center gap-1 sm:hidden">
         <FeedPicker
           caption={sort === "views" ? t("sort.views_short") : undefined}
@@ -866,6 +912,7 @@ const FeedCard = ({
   forum,
   loadedAt,
   onMarkRead,
+  prefixHref,
   selectTopic,
   state,
   topic,
@@ -876,6 +923,8 @@ const FeedCard = ({
   /** When the feed loaded the card, for the live updates. */
   loadedAt: number;
   onMarkRead: () => void;
+  /** The topic's forum with only the topics that share its prefix. */
+  prefixHref?: string;
   selectTopic?: (topic: FeedTopic) => React.ReactNode;
   state: TopicReadState;
   topic: FeedTopic;
@@ -946,6 +995,7 @@ const FeedCard = ({
               >
                 {/* Part of the title's first line, so a long title wraps under it. */}
                 {isUnread ? <UnreadDot onPress={onMarkRead} /> : null}
+                <TopicPrefix href={prefixHref} prefix={topic.prefix} />
                 <HrefLink
                   className="underline-offset-4 group-hover:underline focus-visible:outline-none"
                   data-card-link=""
@@ -1232,6 +1282,13 @@ export const TopicFeed = ({
   const t = useTranslations("@vitnode/forum.forums");
   const { feed, fresh, pending, reads, reveal, topics } = state;
   const listRef = React.useRef<HTMLDivElement>(null);
+  const prefixHrefOf = (topic: FeedTopic) => {
+    if (!topic.prefix) return undefined;
+    const search = { prefix: topic.prefix.slug };
+    const forum = forums?.get(topic.forum);
+
+    return forum ? forumHref(forum.slug, search) : hrefFor(search);
+  };
   useFeedEntrance(listRef, JSON.stringify(request));
   const loadedAt = feed.dataUpdatedAt;
   // Cards the loader did not cover - later pages, new topics - ask for their
@@ -1318,6 +1375,7 @@ export const TopicFeed = ({
               onMarkRead={() => {
                 void reads.markRead([topic]);
               }}
+              prefixHref={prefixHrefOf(topic)}
               selectTopic={selectTopic}
               state={reads.stateOf(topic)}
               topic={topic}

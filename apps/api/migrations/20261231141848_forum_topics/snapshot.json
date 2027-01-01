@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b3e19c40-ccf7-464b-8475-6d80fed17a56",
+  "prevIds": [
+    "7aa736f0-2e54-4092-b1b1-4edcfe3c8bc1"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "forum_topics",
+        "prefix"
+      ],
+      "writes": [
+        "s|col|public.forum_topics.prefix",
+        "n|col|public.forum_topics.prefix",
+        "e|col|public.forum_topics.prefix"
+      ],
+      "reads": [
+        "n|tbl|public.forum_topics",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "forum_topics",
+        "topicAnswers"
+      ],
+      "writes": [
+        "s|col|public.forum_topics.topicAnswers",
+        "n|col|public.forum_topics.topicAnswers",
+        "e|col|public.forum_topics.topicAnswers"
+      ],
+      "reads": [
+        "n|tbl|public.forum_topics",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_topics",
+        "name": "prefix",
+        "type": "varchar(32)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_topics",
+        "name": "topicAnswers",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

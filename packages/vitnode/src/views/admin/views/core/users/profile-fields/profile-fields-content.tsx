@@ -434,7 +434,11 @@ export const ProfileFieldsContent = ({
                     ))}
                   </div>
                 </div>
-                <FormFieldsPendingSkeleton className="p-6" rows={5} />
+                <FormFieldsPendingSkeleton
+                  className="p-6"
+                  footer="plain"
+                  rows={5}
+                />
               </div>
             }
           >

@@ -24,6 +24,7 @@ import {
   ContentDuplicateSlugConflict,
   ContentDuplicateUniqueRequired,
   ContentInputError,
+  ContentPublicWriteInputError,
   ContentRevisionNotRestorable,
   ContentScheduleError,
   ContentVersionConflict,
@@ -167,7 +168,8 @@ export const rethrowAsHttpError = (
   if (
     error instanceof ContentFileReferenceError ||
     error instanceof ContentTagAssignmentError ||
-    error instanceof ContentContainerAssignmentError
+    error instanceof ContentContainerAssignmentError ||
+    error instanceof ContentPublicWriteInputError
   ) {
     throw contentFileRejected({
       code: error.code,

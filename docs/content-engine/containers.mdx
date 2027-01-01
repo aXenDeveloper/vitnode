@@ -215,6 +215,45 @@ export const adminNav = {
 } satisfies AdminNavPluginSource
 ```
 
+To replace the generated control of a field in the create and edit form, give the same entry in `admin/content.tsx` a `fields` map: `fields: { prefixes: { component: props => <ForumPrefixField {...props} /> } }`.
+
+A container with many fields can open its form as a settings dialog, like the role editor: a sidebar with search and categories, one row per field and a footer that counts unsaved changes. Add `settings` to the entry in `admin/content.tsx`:
+
+```tsx title="plugins/newsroom/src/admin/content.tsx (excerpt)"
+settings: [
+  {
+    icon: IdentificationCardIcon,
+    id: 'general',
+    sections: [
+      { id: 'identity', fields: ['name', 'slug', 'parentId', 'description'] },
+      { id: 'look', fields: ['icon', 'color'] },
+    ],
+  },
+],
+```
+
+- `name`, `slug` and `parentId` are the built-in fields. `parentId` shows only while creating.
+- A field with `visibleWhen: { field, equals: true }` nests under that switch, so list only the switch.
+- A field you leave out goes to the end of the last section.
+- The row shows the label, the description and the error, so a control from `fields` gets no `label` and renders only itself.
+
+The texts sit beside the field labels in `{pluginId}.containers.{entity}`. Without them, titles are derived from the ids:
+
+```json
+{
+  "descriptions": { "color": "Tints the desk’s icon." },
+  "settings": {
+    "general": {
+      "title": "General",
+      "sections": {
+        "identity": { "title": "Identity" },
+        "look": { "title": "Appearance" }
+      }
+    }
+  }
+}
+```
+
 `admin/content.tsx` needs the same entry. The newsroom's sources hold nothing server-only, so it reuses the object:
 
 ```tsx title="plugins/newsroom/src/admin/content.tsx"
@@ -305,16 +344,17 @@ Open **AdminCP → Newsroom → Desks** (`/admin/newsroom/desks`). Staff need th
 | Action         | What it does                                                                                                                         |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | Drag in the tree | Reorders a desk among its siblings or drops it inside another desk                                                                 |
-| Create, edit   | Opens a sheet with the name, slug, parent and the collection's own fields. A missing slug is derived from the name                   |
+| Create, edit   | Opens a sheet with the name, slug, parent and the collection's own fields, or a dialog with `settings`. A missing slug is derived from the name |
 | Row move menu  | The keyboard version of dragging: **Move up**, **Move down**, **Move to top level** and **Move inside…**                             |
-| Delete         | Asks what happens to the desk's letters. A desk with child desks is refused. See [Safe deletion](/docs/content-engine/container-hierarchy#safe-deletion) |
+| Delete         | Asks whether to move the desk's letters and child desks to another desk, or delete them too. See [Safe deletion](/docs/content-engine/container-hierarchy#safe-deletion) |
 
-The Forum plugin's create sheet, for a collection with `localization`, `icon` and `color`:
+The Forum plugin's create dialog, for a collection with `settings`, `localization`, `icon` and `color`:
 
 <ImgDocs
-  className="*:max-w-full sm:max-w-sm"
+  withoutBackground
+  className="*:max-w-full"
   src={createForum}
-  alt="Create forum sheet with Name Announcements, the slug announcements previewed after localhost:3000/forum/, Place it in set to Top level, and optional Icon, Color and Description"
+  alt="Create forum dialog with a searchable sidebar and the General category: Name Announcements, the slug announcements after /forum/, Place it in set to Top level, a description and the icon picker"
 />
 
 A move that breaks a rule, such as nesting deeper than `maxDepth` or dropping a desk inside its own child, is refused and changes nothing. In a content type's form, a container field becomes a picker with the collection's tree.

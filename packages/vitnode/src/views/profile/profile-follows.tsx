@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "use-intl";
 import { formatShortNumber } from "@/components/ui/short-number";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { CONTENT_FOLLOW_NAMESPACES } from "@/tanstack/follow/follow-button";
+import { FollowersDialog } from "@/tanstack/follow/followers-dialog";
 import {
   MEMBER_FOLLOW_MESSAGES,
   memberFollowConfig,
@@ -13,10 +14,6 @@ import {
 import { RouteMessages } from "@/tanstack/i18n/route-messages";
 
 import { ProfileStat } from "./profile-stats";
-
-const FollowersDialog = React.lazy(
-  async () => await import("@/tanstack/follow/followers-dialog"),
-);
 
 type FollowList = "followers" | "following";
 

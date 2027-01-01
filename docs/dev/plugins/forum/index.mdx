@@ -100,4 +100,29 @@ npm run dev
 
 Open `/forum`. An empty list is normal on a fresh install. Sign in as an administrator and [create a forum](/docs/guides/forum) under **Forum → Forums**.
 
-<ImgDocs className="*:max-w-sm" src={editor} alt="Create forum with a name, slug and parent selector" />
+<ImgDocs withoutBackground className="*:max-w-full" src={editor} alt="Create forum with a name, slug and parent selector" />
+
+## Set up topic templates
+
+Apply the Forum migration for the nullable `forum_topics.topicAnswers` column. Existing topics stay readable.
+
+1. Open **AdminCP → Forum → Forums** and edit a forum. In **Topic form**, under **Custom topic fields**, use **Add field** for questions that apply to every topic, such as the app version.
+2. Choose **Add template**, name it `Bug report` and describe when to use it. Inside that template, add a required **Long text** field for steps to reproduce and a **Yes/no switch** for whether the problem happens every time.
+3. Add a second template called `Feature request`. Ask who would use the feature. Use the arrows to reorder fields, then save the forum.
+4. Start a topic in that forum. Select **Bug report**, enter an app version and switch to **Feature request**. The version stays and the bug questions disappear. Preview the topic to check the answers readers will see.
+
+Leave out templates to show only shared fields. Once you add templates, members must choose one. Each forum can have up to 5 templates with up to 12 fields per topic, including shared fields. Subforums have independent settings. The demo’s **Introductions** forum includes two templates.
+
+### Choose field types
+
+**Short text** allows 200 characters and **Long text** allows 1,000. Both support placeholders, as does **Number**. Use **Date** for a calendar day. For **Single choice**, enter 2–20 distinct options separated by commas. Each option can have up to 80 characters.
+
+A **Yes/no switch** starts off and records both states. Use a required **Confirmation** when the author must actively agree. Help text appears while writing. Labels, options and template descriptions are shared across languages.
+
+### Submit answers through the API
+
+The public forum metadata includes `topicFields`, a JSON string containing either an array of shared questions or an object with `fields` and `templates`. Each template has an `id`, `name`, `description` and `fields`. The serialized configuration has a 16,000-character limit.
+
+Use `JSON.stringify` to encode the answer map as `values.topicAnswers`. Include the selected template ID under `_template` when templates exist. Other keys are field IDs. All values are strings. Dates use `YYYY-MM-DD`, confirmations use `yes`, and switches use `yes` or `no`. Omit unanswered optional questions. The public write service checks the destination, template and answers, including for polls and proposed edits. An update that omits answers leaves them unchanged.
+
+The topic detail API returns saved answers alongside the body. Topic lists omit them. Moving a topic or removing a template or field can hide answers on the page while leaving them in the record and revisions. Only ask for information the topic’s audience may read.

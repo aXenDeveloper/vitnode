@@ -155,7 +155,7 @@ const WidgetSettingsSection = ({ widget }: { widget: DashboardWidgetView }) => {
 
   return (
     <WidgetSettingsDialogContext value={value}>
-      <React.Suspense fallback={<FormFieldsPendingSkeleton />}>
+      <React.Suspense fallback={<FormFieldsPendingSkeleton footer="plain" />}>
         <SettingsForm form={form} />
       </React.Suspense>
     </WidgetSettingsDialogContext>

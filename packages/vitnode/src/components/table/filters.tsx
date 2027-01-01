@@ -4,9 +4,16 @@ import React from "react";
 import { useTranslations } from "use-intl";
 
 import { useAsyncOptions } from "../../hooks/use-async-options";
+import { useIsMobile } from "../../hooks/use-mobile";
 import { OptionsError } from "../options-error";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
+import {
+  type CascaderOption,
+  cascaderSelection,
+  cascaderTintStyle,
+  findCascaderPath,
+} from "../ui/cascader-utils";
 import { Checkbox } from "../ui/checkbox";
 import {
   Command,
@@ -19,8 +26,10 @@ import {
 } from "../ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import { Separator } from "../ui/separator";
+import { Skeleton } from "../ui/skeleton";
 import { SlidingNumber } from "../ui/sliding-number";
 import { Spinner } from "../ui/spinner";
+import { TooltipWithContent } from "../ui/tooltip";
 import { ValueSwap } from "../ui/value-swap";
 import { useDataTableUrl } from "./navigation";
 import {
@@ -28,6 +37,12 @@ import {
   type TableSearch,
   withTableFilter,
 } from "./url-state";
+
+const loadCascader = async () => await import("../ui/cascader");
+
+const LazyCascaderMenu = React.lazy(async () => ({
+  default: (await loadCascader()).CascaderMenu,
+}));
 
 /** One choice in a faceted filter. */
 export interface FilterOption {
@@ -65,6 +80,13 @@ export interface FilterDataTable {
    * read that as no filter.
    */
   single?: { allLabel: string };
+  /**
+   * Choices in a tree instead of `options`, shown as a `Cascader` with
+   * checkboxes, each with its `icon` and `color`. A branch's checkbox selects
+   * the branch and everything below it.
+   * Ignored with `onSearch` and `single`.
+   */
+  tree?: CascaderOption[];
   /** Extra classes for the filter button in an inline toolbar. */
   triggerClassName?: string;
   /** Decorative icon before the inline filter label. Defaults to a simple funnel. */
@@ -104,6 +126,12 @@ export const withFilterSelection = (
         : values,
   });
 
+/** The filter's tree, unless another setting replaces it. */
+export const filterTreeOf = (
+  filter: FilterDataTable,
+): CascaderOption[] | undefined =>
+  filter.onSearch || filter.single ? undefined : filter.tree;
+
 /** The selection after toggling `value`; with `single`, at most that one value. */
 export const nextFilterSelection = (
   selected: readonly string[],
@@ -124,7 +152,13 @@ function FilterSelectionBadges({
 }: {
   count: number;
   /** The selected options, or `null` when their labels aren't known. */
-  options: FilterOption[] | null;
+  options:
+    | (Pick<CascaderOption, "color" | "icon"> &
+        Pick<FilterOption, "label" | "value"> & {
+          /** From the top option down, for one inside another. */
+          path?: string;
+        })[]
+    | null;
 }) {
   const t = useTranslations("core.global");
 
@@ -142,17 +176,104 @@ function FilterSelectionBadges({
           })}
         </Badge>
       ) : (
-        options.map(option => (
-          <Badge
-            className="min-w-0 shrink"
-            key={option.value}
-            variant="secondary"
-          >
-            <span className="truncate">{option.label}</span>
-          </Badge>
-        ))
+        options.map(({ color, icon, label, path, value }) => {
+          const badge = (
+            <Badge
+              className={cn(
+                "min-w-0 shrink",
+                !!color && "text-foreground bg-(--cascader-tint)",
+                !!icon && "ps-1",
+              )}
+              key={value}
+              style={cascaderTintStyle(color)}
+              variant="secondary"
+            >
+              {icon ? (
+                <span
+                  aria-hidden
+                  className="flex size-4 shrink-0 items-center justify-center overflow-hidden *:max-h-full *:max-w-full *:bg-transparent!"
+                >
+                  {icon}
+                </span>
+              ) : null}
+              <span className="truncate">{label}</span>
+            </Badge>
+          );
+
+          return path ? (
+            <TooltipWithContent key={value} text={path}>
+              {badge}
+            </TooltipWithContent>
+          ) : (
+            badge
+          );
+        })
       )}
     </span>
+  );
+}
+
+/**
+ * The list can arrive after the popover opened and focused itself. Touch keeps
+ * the focus there, so the keyboard doesn't cover the list.
+ */
+const focusSearchOnArrival = (menu: HTMLDivElement | null) => {
+  const popup = menu?.closest("[data-slot=popover-content]");
+  if (
+    popup &&
+    popup === document.activeElement &&
+    !window.matchMedia("(pointer: coarse)").matches
+  ) {
+    menu?.querySelector("input")?.focus();
+  }
+};
+
+function TreeFilterMenu({
+  onChange,
+  tree,
+  value,
+}: {
+  onChange: (values: string[]) => void;
+  tree: CascaderOption[];
+  value: string[];
+}) {
+  const t = useTranslations("core.global");
+
+  return (
+    <>
+      <React.Suspense
+        fallback={
+          <div className="flex flex-col gap-2 p-2">
+            <Skeleton className="h-9" />
+            <Skeleton className="h-9" />
+            <Skeleton className="h-9" />
+          </div>
+        }
+      >
+        <div ref={focusSearchOnArrival}>
+          <LazyCascaderMenu
+            includeChildren
+            multiple
+            onValueChange={onChange}
+            options={tree}
+            searchable
+            selectableBranches
+            value={value}
+          />
+        </div>
+      </React.Suspense>
+      <div className="border-t p-1">
+        <Button
+          className="w-full"
+          disabled={value.length === 0}
+          onClick={() => onChange([])}
+          size="sm"
+          variant="ghost"
+        >
+          <XIcon aria-hidden /> {t("clear_filters")}
+        </Button>
+      </div>
+    </>
   );
 }
 
@@ -160,12 +281,14 @@ function FilterItem({ filter }: { filter: FilterDataTable }) {
   const t = useTranslations("core.global");
   const { isPending, navigate, searchParams } = useDataTableUrl();
 
+  const isMobile = useIsMobile();
   const isAsync = Boolean(filter.onSearch);
   const picker = useAsyncOptions(filter.onSearch);
 
   const selected = filterSelectionOf(filter, searchParams);
   const selectedSet = new Set(selected);
   const options = isAsync ? picker.options : (filter.options ?? []);
+  const tree = filterTreeOf(filter);
 
   const handleOpenChange = (open: boolean) => {
     if (open && isAsync) picker.open();
@@ -183,7 +306,19 @@ function FilterItem({ filter }: { filter: FilterDataTable }) {
 
   const selectedStaticOptions = isAsync
     ? null
-    : (filter.options ?? []).filter(option => selectedSet.has(option.value));
+    : tree
+      ? cascaderSelection(tree, selectedSet).map(option => {
+          const path = findCascaderPath(tree, option.value);
+
+          return {
+            ...option,
+            path:
+              path.length > 1
+                ? path.map(({ label }) => label).join(" › ")
+                : undefined,
+          };
+        })
+      : options.filter(option => selectedSet.has(option.value));
 
   return (
     <Popover onOpenChange={handleOpenChange}>
@@ -192,6 +327,8 @@ function FilterItem({ filter }: { filter: FilterDataTable }) {
           <Button
             aria-busy={isPending}
             className={cn("max-w-full", filter.triggerClassName)}
+            onFocus={tree ? () => void loadCascader() : undefined}
+            onPointerEnter={tree ? () => void loadCascader() : undefined}
             variant="outline"
           />
         }
@@ -209,77 +346,91 @@ function FilterItem({ filter }: { filter: FilterDataTable }) {
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="w-max max-w-[min(--spacing(96),var(--available-width))] min-w-56 p-0"
+        className={cn(
+          "max-w-[min(--spacing(96),var(--available-width))] p-0",
+          tree ? "w-80 gap-0 overflow-x-hidden" : "w-max min-w-56",
+        )}
+        // Flipping lines the menu up with the button's far edge, which moves
+        // under the finger as the selection widens the button.
+        collisionAvoidance={isMobile ? { align: "shift" } : undefined}
       >
-        <Command shouldFilter={!isAsync}>
-          <CommandInput
-            onValueChange={isAsync ? picker.search : undefined}
-            placeholder={filter.label}
+        {tree ? (
+          <TreeFilterMenu
+            onChange={applySelection}
+            tree={tree}
+            value={selected}
           />
-          <CommandList>
-            {picker.isSearching && options.length === 0 ? (
-              <div className="flex items-center justify-center py-6">
-                <Spinner />
-              </div>
-            ) : (
-              <>
-                {picker.hasFailed ? (
-                  <OptionsError onRetry={picker.retry} />
-                ) : (
-                  <CommandEmpty>{t("results_not_found")}</CommandEmpty>
-                )}
-                <CommandGroup>
-                  {filter.single ? (
-                    <CommandItem
-                      data-checked={selected.length === 0}
-                      onSelect={() => applySelection([])}
-                      value={filter.single.allLabel}
-                    >
-                      <span>{filter.single.allLabel}</span>
-                    </CommandItem>
-                  ) : null}
-                  {options.map(option => {
-                    const isSelected = selectedSet.has(option.value);
-
-                    return (
+        ) : (
+          <Command shouldFilter={!isAsync}>
+            <CommandInput
+              onValueChange={isAsync ? picker.search : undefined}
+              placeholder={filter.label}
+            />
+            <CommandList>
+              {picker.isSearching && options.length === 0 ? (
+                <div className="flex items-center justify-center py-6">
+                  <Spinner />
+                </div>
+              ) : (
+                <>
+                  {picker.hasFailed ? (
+                    <OptionsError onRetry={picker.retry} />
+                  ) : (
+                    <CommandEmpty>{t("results_not_found")}</CommandEmpty>
+                  )}
+                  <CommandGroup>
+                    {filter.single ? (
                       <CommandItem
-                        data-checked={filter.single ? isSelected : undefined}
-                        key={option.value}
-                        keywords={option.keywords}
-                        onSelect={() => toggle(option.value)}
-                        value={option.value}
+                        data-checked={selected.length === 0}
+                        onSelect={() => applySelection([])}
+                        value={filter.single.allLabel}
                       >
-                        {filter.single ? null : (
-                          <Checkbox
-                            aria-hidden
-                            checked={isSelected}
-                            className="pointer-events-none"
-                            readOnly
-                            tabIndex={-1}
-                          />
-                        )}
-                        <span>{option.label}</span>
+                        <span>{filter.single.allLabel}</span>
                       </CommandItem>
-                    );
-                  })}
-                </CommandGroup>
-              </>
-            )}
-            {selected.length > 0 && !filter.single && (
-              <>
-                <CommandSeparator />
-                <CommandGroup>
-                  <CommandItem
-                    className="justify-center text-center"
-                    onSelect={() => applySelection([])}
-                  >
-                    <XIcon aria-hidden /> {t("clear_filters")}
-                  </CommandItem>
-                </CommandGroup>
-              </>
-            )}
-          </CommandList>
-        </Command>
+                    ) : null}
+                    {options.map(option => {
+                      const isSelected = selectedSet.has(option.value);
+
+                      return (
+                        <CommandItem
+                          data-checked={filter.single ? isSelected : undefined}
+                          key={option.value}
+                          keywords={option.keywords}
+                          onSelect={() => toggle(option.value)}
+                          value={option.value}
+                        >
+                          {filter.single ? null : (
+                            <Checkbox
+                              aria-hidden
+                              checked={isSelected}
+                              className="pointer-events-none"
+                              readOnly
+                              tabIndex={-1}
+                            />
+                          )}
+                          <span>{option.label}</span>
+                        </CommandItem>
+                      );
+                    })}
+                  </CommandGroup>
+                </>
+              )}
+              {selected.length > 0 && !filter.single && (
+                <>
+                  <CommandSeparator />
+                  <CommandGroup>
+                    <CommandItem
+                      className="justify-center text-center"
+                      onSelect={() => applySelection([])}
+                    >
+                      <XIcon aria-hidden /> {t("clear_filters")}
+                    </CommandItem>
+                  </CommandGroup>
+                </>
+              )}
+            </CommandList>
+          </Command>
+        )}
       </PopoverContent>
     </Popover>
   );

@@ -1,5 +1,6 @@
 import type { ContentPermissions } from "@vitnode/core/tanstack/content";
 
+import { useQuery } from "@tanstack/react-query";
 import { ContentTagLinks } from "@vitnode/core/components/tags/tag-links";
 import { sharedPagePart } from "@vitnode/core/tanstack/view-transitions";
 import { useTranslations } from "use-intl";
@@ -16,8 +17,10 @@ import {
   PersonRole,
   TimeAgo,
 } from "./forum-ui";
+import { topicPrefixQueryOptions } from "./prefix-queries";
 import { TopicActionsMenu } from "./topic-actions-menu";
 import { TopicLabels } from "./topic-labels";
+import { TopicPrefix } from "./topic-prefix";
 import { TopicSolutionBadge } from "./topic-solution";
 
 /** Links the post's `<article>` to the page's heading. */
@@ -44,6 +47,8 @@ export const TopicHeader = ({
 }) => {
   const tForums = useTranslations("@vitnode/forum.forums");
   const tNew = useTranslations("@vitnode/forum.topics.new");
+
+  const { data: prefix } = useQuery(topicPrefixQueryOptions(topic.id));
 
   const closed = topic.closedAt !== null;
   return (
@@ -78,6 +83,14 @@ export const TopicHeader = ({
               id={TOPIC_TITLE_ID}
               {...sharedPagePart("title")}
             >
+              <TopicPrefix
+                href={
+                  forum && prefix
+                    ? forumHref(forum.slug, { prefix: prefix.slug })
+                    : undefined
+                }
+                prefix={prefix}
+              />
               {title}
             </h1>
           </div>

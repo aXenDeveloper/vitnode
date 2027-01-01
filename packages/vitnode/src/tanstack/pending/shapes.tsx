@@ -1,7 +1,10 @@
 import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
-import { modalActionsClassName } from "@/components/ui/modal-scrim";
+import {
+  dialogFooterFrameClassName,
+  modalActionsClassName,
+} from "@/components/ui/modal-scrim";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ProfileBackLink } from "@/views/profile/profile-back-link";
 import { SearchTimelineSkeleton } from "@/views/search/search-timeline-skeleton";
@@ -185,11 +188,12 @@ export const FormFieldsPendingSkeleton = ({
   withTabs = false,
 }: Pick<RoutePendingSkeletonProps, "className" | "label" | "rows"> & {
   /**
-   * The form's footer: `"dialog"` for `DialogFooter` (buttons that fill
-   * the line on phones) or `"sheet"` for `AutoFormSheetFooter` (a bar pinned
-   * to the bottom of the sheet). Defaults to `"dialog"`.
+   * The form's footer: `"dialog"` for `DialogFooter` (a band along the
+   * dialog's bottom edge), `"sheet"` for `AutoFormSheetFooter` (a bar pinned
+   * to the bottom of the sheet) or `"plain"` for buttons without either, as
+   * in a card. Defaults to `"dialog"`.
    */
-  footer?: "dialog" | "sheet";
+  footer?: "dialog" | "plain" | "sheet";
   /** Draws a tab bar above the fields, for an `AutoForm` with `tabs`. Defaults to `false`. */
   withTabs?: boolean;
 }) => {
@@ -211,7 +215,9 @@ export const FormFieldsPendingSkeleton = ({
         {withTabs ? <Skeleton className="h-9 w-full max-w-md" /> : null}
         {pendingRowKeys(rows).map(key => (
           <div className="flex flex-col gap-2" key={key}>
-            <Skeleton className="h-4 w-24" />
+            <div className="flex h-5 items-center">
+              <Skeleton className="h-4 w-24" />
+            </div>
             <Skeleton className="h-10 w-full" />
           </div>
         ))}
@@ -226,7 +232,14 @@ export const FormFieldsPendingSkeleton = ({
           <Skeleton className="h-10 w-24" />
         </div>
       ) : (
-        <div aria-hidden="true" className={modalActionsClassName}>
+        <div
+          aria-hidden="true"
+          className={cn(
+            footer === "dialog" && dialogFooterFrameClassName,
+            modalActionsClassName,
+          )}
+          data-slot={footer === "dialog" ? "dialog-footer" : undefined}
+        >
           <Skeleton className="h-10 w-24" />
           <Skeleton className="h-10 w-32" />
         </div>

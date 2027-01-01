@@ -23,6 +23,7 @@ export type {
   PluginRouteHeadArgs,
   PluginRouteLayoutModule,
   PluginRouteLoadArgs,
+  PluginRouteLoadComponentsArgs,
   PluginRouteModule,
   PluginRouteOpenGraph,
   PluginRouteOpenGraphImage,

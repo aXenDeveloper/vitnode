@@ -12,6 +12,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useIdlePrepare } from "@/hooks/use-idle-prepare";
 import { UnreadCountBadge } from "@/views/notifications/unread-count-badge";
 
 import type { HeaderNavIcon } from "./header-nav";
@@ -36,10 +37,6 @@ export interface NavActionView {
   id: string;
   label: string;
 }
-
-// Safari has no `requestIdleCallback`.
-const IDLE_FALLBACK_MS = 1500;
-const IDLE_TIMEOUT_MS = 4000;
 
 const PanelFallback = () => (
   <div className="flex flex-col gap-2 p-3">
@@ -166,24 +163,10 @@ export const NavActionTab = ({
   const [open, setOpen] = React.useState<boolean | null>(null);
   const visible = status !== null;
 
-  // A tap gives no hover warning, so prepare once the page is idle: the panel
-  // then opens without suspending and can focus its input inside the tap.
-  React.useEffect(() => {
-    // The bottom bar stays mounted behind sm:hidden on desktop. Its actions
-    // still prepare on focus or press if the viewport later narrows.
-    if (isPreview || !visible || !window.matchMedia("(width < 40rem)").matches)
-      return;
-    if (typeof window.requestIdleCallback !== "function") {
-      const timer = window.setTimeout(prepare, IDLE_FALLBACK_MS);
-
-      return () => window.clearTimeout(timer);
-    }
-    const handle = window.requestIdleCallback(prepare, {
-      timeout: IDLE_TIMEOUT_MS,
-    });
-
-    return () => window.cancelIdleCallback(handle);
-  }, [isPreview, prepare, visible]);
+  // The panel then opens without suspending and can focus its input inside the
+  // tap. The bar stays mounted behind sm:hidden on desktop, where its actions
+  // still prepare on focus or press if the viewport later narrows.
+  useIdlePrepare(prepare, !isPreview && visible);
 
   if (!status) return null;
   const count = status.count ?? 0;

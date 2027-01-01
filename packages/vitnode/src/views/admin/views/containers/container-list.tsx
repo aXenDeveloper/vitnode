@@ -195,7 +195,6 @@ export const ContainerList = ({
                   <AnimatePresence initial={false}>
                     {visible.map(record => {
                       const isActive = record.id === activeId;
-                      const slug = containerSlugIn(record, locale);
 
                       return (
                         <SortableContainerRow
@@ -222,12 +221,11 @@ export const ContainerList = ({
                           key={record.id}
                           movesOf={movesOf}
                           permissions={permissions}
-                          slug={slug}
                           publicHref={containerPublicHref({
                             definition,
                             locale,
                             routing,
-                            slug,
+                            slug: containerSlugIn(record, locale),
                           })}
                         />
                       );

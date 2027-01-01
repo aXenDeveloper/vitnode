@@ -15,6 +15,14 @@ export const forumContainers = defineContentContainer({
       maxLength: 500,
       nullable: true,
     }),
+    // The prefixes topics here may have, in order; see `forumPrefixIds`.
+    prefixes: field.textarea({ maxLength: 1000, nullable: true }),
+    prefixRequired: field.boolean({ defaultValue: false }),
+    topicFields: field.textarea({
+      questions: true,
+      nullable: true,
+      maxLength: 16000,
+    }),
     icon: field.icon({ nullable: true }),
     // Tints the forum's icon tile on the public pages.
     color: field.color({ nullable: true }),
@@ -90,6 +98,7 @@ export const forumContainers = defineContentContainer({
     path: "forums",
     fields: [
       "description",
+      "topicFields",
       "icon",
       "color",
       "polls",

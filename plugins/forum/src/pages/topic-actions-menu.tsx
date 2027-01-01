@@ -5,6 +5,7 @@ import {
   PencilIcon,
   TrashIcon,
 } from "@phosphor-icons/react/ssr";
+import { useQuery } from "@tanstack/react-query";
 import { useAuthorAttributionName } from "@vitnode/core/components/author-attribution";
 import { ConfirmActionAlertDialog } from "@vitnode/core/components/confirm-action/confirm-action-alert-dialog";
 import { Button, buttonVariants } from "@vitnode/core/components/ui/button";
@@ -23,6 +24,11 @@ import type { ForumAttribution, ForumPerson } from "./forum-data";
 
 import { FORUM_HREF, forumHref, topicEditHref } from "./forum-links";
 import { useTopicPermissions } from "./forum-permissions";
+import {
+  prefixChoicesOf,
+  topicPrefixQueryOptions,
+  usePrefixOptions,
+} from "./prefix-queries";
 import { topicTarget } from "./topic-data";
 import { TopicHidePrompt, useTopicHidePrompt } from "./topic-hide-prompt";
 import { hasTopicMenuItems, TopicMenuItems } from "./topic-menu-items";
@@ -30,6 +36,10 @@ import { useTopicActions } from "./use-topic-actions";
 
 const TopicMoveDialog = lazy(async () => ({
   default: (await import("./topic-move-dialog")).TopicMoveDialog,
+}));
+
+const TopicPrefixDialog = lazy(async () => ({
+  default: (await import("./topic-prefix-dialog")).TopicPrefixDialog,
 }));
 
 interface MenuProps {
@@ -137,6 +147,7 @@ const MoreActions = ({
     hideMutation,
     pinMutation,
     pinned,
+    prefixMutation,
   } = useTopicActions(topicId, {
     afterDelete: forumSlug ? forumHref(forumSlug) : FORUM_HREF,
   });
@@ -146,7 +157,15 @@ const MoreActions = ({
   const [moveOpen, setMoveOpen] = useState(false);
   const { openFromMenu, ...hidePrompt } = useTopicHidePrompt(menuRef);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const can = { ...permissions, canPin };
+  const [prefixOpen, setPrefixOpen] = useState(false);
+  const { data: prefix = null } = useQuery(topicPrefixQueryOptions(topicId));
+  // `canPin` is the moderator's grant to edit topics in this forum.
+  const choices = prefixChoicesOf(
+    usePrefixOptions({ enabled: canPin }),
+    forumId,
+  );
+  const canSetPrefix = canPin && (choices.usable.length > 0 || prefix !== null);
+  const can = { ...permissions, canPin, canSetPrefix };
   if (!hasTopicMenuItems(can)) return null;
 
   const asksToHide = can.canHide && !hidden;
@@ -197,6 +216,9 @@ const MoreActions = ({
               pin: () => {
                 pinMutation.mutate(!pinned);
               },
+              prefix: () => {
+                setPrefixOpen(true);
+              },
               report: () => {
                 setReportOpen(true);
               },
@@ -210,8 +232,27 @@ const MoreActions = ({
             currentForumId={forumId}
             onOpenChange={setMoveOpen}
             open={moveOpen}
+            prefixes={[prefix?.id ?? null]}
             title={title}
             topicId={topicId}
+          />
+        </Suspense>
+      ) : null}
+      {canSetPrefix ? (
+        <Suspense fallback={null}>
+          <TopicPrefixDialog
+            choices={choices}
+            current={prefix}
+            onOpenChange={setPrefixOpen}
+            onSave={async next => {
+              // A failure keeps the dialog open; its toast says why.
+              await prefixMutation.mutateAsync(next).then(
+                () => setPrefixOpen(false),
+                () => undefined,
+              );
+            }}
+            open={prefixOpen}
+            title={title}
           />
         </Suspense>
       ) : null}

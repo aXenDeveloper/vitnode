@@ -1484,6 +1484,7 @@ export const buildContentRoutes = <
             id,
             pluginId,
             to,
+            values: body.values,
             transact: async write =>
               await writeContentAsAdmin(
                 c,

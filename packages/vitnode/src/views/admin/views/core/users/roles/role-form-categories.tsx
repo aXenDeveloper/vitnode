@@ -13,9 +13,8 @@ import { Link } from "@tanstack/react-router";
 import { SANCTION_TYPES } from "@vitnode/api/lib/moderation/warnings";
 import { EDITOR_UPLOAD_KINDS } from "@vitnode/api/lib/shared/editor-uploads";
 
+import type { SettingsEditorCategory } from "@/components/settings-editor/layout";
 import type { AdminAiRoleAccess } from "@/views/admin/views/core/ai/ai-query";
-
-import type { RoleSettingsCategory } from "./role-settings-layout";
 
 import { aiGrantId, aiLimitId } from "./role-ai-fields";
 import { EDITOR_UPLOAD_FIELD_IDS } from "./role-form-schema";
@@ -36,11 +35,11 @@ export const roleSettingsCategories = ({
   ai: AdminAiRoleAccess | undefined;
   hasAccounts: boolean;
   hasReactions: boolean;
-  pluginCategories: RoleSettingsCategory[];
+  pluginCategories: SettingsEditorCategory[];
   /** The role whose restrictions can be set, or `null` to leave them out. */
   sanctionedRoleId: null | number;
   t: ReturnType<typeof useTranslations<"admin.role">>;
-}): RoleSettingsCategory[] => [
+}): SettingsEditorCategory[] => [
   {
     icon: IdentificationCardIcon,
     id: "general",

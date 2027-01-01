@@ -4,6 +4,7 @@ import React from "react";
 
 import { AutoHeight } from "./auto-height";
 import { popupMotionClassName, popupSurfaceClassName } from "./menu-styles";
+import { PopupExit } from "./popup-exit";
 
 /**
  * Connects one `HoverCard` to triggers rendered anywhere else in the tree, so
@@ -84,6 +85,7 @@ function HoverCardContent({
   React.ComponentProps<typeof PreviewCardPrimitive.Popup>) {
   return (
     <PreviewCardPrimitive.Portal>
+      <PopupExit />
       <PreviewCardPrimitive.Positioner
         align={align}
         alignOffset={alignOffset}

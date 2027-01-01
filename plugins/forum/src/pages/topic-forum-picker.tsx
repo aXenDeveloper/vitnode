@@ -1,8 +1,6 @@
 import type { ItemAutoFormComponentProps } from "@vitnode/core/components/form/auto-form";
-import type { CascaderOption } from "@vitnode/core/components/ui/cascader";
 
 import { CheckIcon } from "@phosphor-icons/react/ssr";
-import { parseContentContainerColor } from "@vitnode/api/content/containers/color";
 import { AutoFormCascader } from "@vitnode/core/components/form/fields/cascader";
 import { cn } from "cn";
 import React from "react";
@@ -11,7 +9,9 @@ import { useTranslations } from "use-intl";
 import type { Forum } from "./forum-data";
 import type { TopicDestination } from "./topic-destinations";
 
+import { forumOptions } from "./forum-options";
 import { ForumIcon } from "./forum-ui";
+import { ForumFold } from "./topic-composer-ui";
 import { useSimilarTopics } from "./topic-similar";
 
 /** A forum's icon and name on one line; the name truncates. */
@@ -27,51 +27,37 @@ export const ForumLabel = ({ forum }: { forum: Forum }) => (
 );
 
 /**
- * The forums as cascader options, siblings in their manual order: each with
- * its icon, its color for the row's tint and its description.
- */
-const forumOptions = (forums: TopicDestination[]) => {
-  const byParent = Map.groupBy(forums, forum => forum.parentId);
-  const options = (parentId: null | number): CascaderOption[] =>
-    (byParent.get(parentId) ?? [])
-      .sort((a, b) => a.position - b.position)
-      .map(forum => {
-        const children = options(forum.id);
-
-        return {
-          children: children.length > 0 ? children : undefined,
-          color: parseContentContainerColor(forum.metadata.color),
-          description: forum.metadata.description,
-          icon: (
-            <ForumIcon
-              className="size-7 rounded-md text-sm [&_svg]:size-3.5"
-              color={forum.metadata.color}
-              icon={forum.metadata.icon}
-            />
-          ),
-          label: forum.label ?? forum.name,
-          value: String(forum.id),
-        };
-      });
-  return options(null);
-};
-
-/**
  * A forum field: a drill-down picker through the forum tree with search, where
  * a forum with subforums can be chosen too ("Post in Gear"), the chosen forum
  * in its color on the trigger.
  */
 export const ForumCascader = ({
   branchLabel,
+  className,
   forums,
   ...props
 }: ItemAutoFormComponentProps & {
   /** The row that picks a forum with subforums; "Post in {forum}" by default. */
   branchLabel?: (forum: string) => string;
+  className?: string;
   forums: TopicDestination[];
 }) => {
   const t = useTranslations("@vitnode/forum.topics.form.forum");
-  const options = React.useMemo(() => forumOptions(forums), [forums]);
+  const options = React.useMemo(
+    () =>
+      forumOptions(
+        forums.map(({ id, label, metadata, name, parentId, position }) => ({
+          color: metadata.color,
+          description: metadata.description,
+          icon: metadata.icon,
+          id,
+          name: label ?? name,
+          parentId,
+          position,
+        })),
+      ),
+    [forums],
+  );
 
   return (
     <AutoFormCascader
@@ -81,6 +67,7 @@ export const ForumCascader = ({
           ? branchLabel(option.label)
           : t("post_in", { forum: option.label })
       }
+      className={className}
       display="stacked"
       label={t("label")}
       options={options}
@@ -164,7 +151,12 @@ export const TopicForumField = ({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-2">
-        <ForumCascader {...props} forums={forums} />
+        {/* As tall empty as with a forum under its parent's name. */}
+        <ForumCascader
+          {...props}
+          className="*:min-h-14.5 md:*:min-h-13.5"
+          forums={forums}
+        />
       </div>
       {/* Always one row tall, chips or not, so results arriving or clearing
           never push the description and the frames below. */}
@@ -194,7 +186,11 @@ export const TopicForumField = ({
         )}
       </div>
 
-      <ForumDescription forum={selected} />
+      <ForumFold gap="3">
+        {selected?.metadata.description ? (
+          <ForumDescription forum={selected} />
+        ) : null}
+      </ForumFold>
     </div>
   );
 };

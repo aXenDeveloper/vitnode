@@ -13,17 +13,77 @@
           "solutions": "Best answers",
           "polls": "Polls",
           "pollResultsBeforeVote": "Show results before voting",
-          "redirectUrl": "Redirect URL (https://… or /path)",
+          "redirectUrl": "Redirect URL",
           "pollQuestionsMax": "Maximum questions per poll",
           "pollOptionsMax": "Maximum choices per question",
           "pollMinimumDays": "Minimum account age in days to vote",
-          "pollMinimumPosts": "Minimum published posts to vote"
+          "pollMinimumPosts": "Minimum published posts to vote",
+          "prefixes": "Topic prefixes",
+          "topicFields": "Custom topic fields",
+          "prefixRequired": "New topics need a prefix"
+        },
+        "descriptions": {
+          "description": "Shown under the forum’s name.",
+          "icon": "Shown beside the forum’s name.",
+          "color": "Tints the forum’s icon.",
+          "redirectUrl": "Sends visitors to this address instead of the forum, like https://… or /path.",
+          "prefixes": "Members see them in this order. Create and edit them in Forum → Prefixes.",
+          "prefixRequired": "Members pick a prefix before they can post a topic.",
+          "solutions": "The topic starter marks the reply that answered their question.",
+          "topicFields": "Questions members answer when they start a topic here.",
+          "polls": "Members can add a poll to a new topic.",
+          "pollMinimumDays": "0 lets new accounts vote right away.",
+          "pollMinimumPosts": "0 lets members vote before their first post.",
+          "pollResultsBeforeVote": "Polls here can show results to people who haven’t voted."
         },
         "enums": {
           "solutions": {
-            "inherit": "Same as the parent forum (off for a top-level forum)",
-            "enabled": "On: topic starters mark the reply that answered their question",
+            "inherit": "Same as the parent (off at the top level)",
+            "enabled": "On",
             "disabled": "Off"
+          }
+        },
+        "settings": {
+          "general": {
+            "title": "General",
+            "sections": {
+              "identity": {
+                "title": "Identity"
+              },
+              "look": {
+                "title": "Appearance"
+              },
+              "redirect": {
+                "title": "Redirect"
+              }
+            }
+          },
+          "topics": {
+            "title": "Topics",
+            "sections": {
+              "prefixes": {
+                "title": "Prefixes"
+              },
+              "answers": {
+                "title": "Answers"
+              }
+            }
+          },
+          "form": {
+            "title": "Topic form",
+            "sections": {
+              "questions": {
+                "title": "Extra questions"
+              }
+            }
+          },
+          "polls": {
+            "title": "Polls",
+            "sections": {
+              "new_topics": {
+                "title": "In new topics"
+              }
+            }
           }
         }
       }
@@ -42,7 +102,9 @@
           "publishedAt": "Published",
           "updatedAt": "Updated",
           "createdAt": "Created",
-          "poll": "Poll"
+          "poll": "Poll",
+          "prefix": "Prefix",
+          "topicAnswers": "Topic details"
         }
       },
       "comment": {
@@ -119,7 +181,9 @@
           "new_member_link": "New members can’t post links yet. Remove the link, or post again once you’ve been here a little longer.",
           "posting_restricted": "Staff stopped you from posting and editing. What you wrote is still here, so copy it if you need it.",
           "approval_required": "Someone else has to publish this for you. Ask a moderator.",
-          "too_many_tags": "Too many tags. Use up to {words}, then post again."
+          "too_many_tags": "Too many tags. Use up to {words}, then post again.",
+          "prefix_unavailable": "This prefix is no longer available. Choose another prefix or remove it.",
+          "prefix_required": "Topics in this forum need a prefix. Choose one."
         },
         "filtered": "Some of what you wrote isn’t allowed here. Change it and try again."
       },
@@ -185,7 +249,11 @@
           "title": "No unsolved topics",
           "desc": "Forums that take answers have no open questions. Show all topics, or ask something new."
         },
-        "show_all": "Show all topics"
+        "show_all": "Show all topics",
+        "prefix": {
+          "label": "Filter by prefix",
+          "all": "All prefixes"
+        }
       },
       "replies": {
         "view_more": "{count, plural, one {View # more reply} other {View # more replies}}",
@@ -217,14 +285,16 @@
           "close": "Close",
           "reopen": "Reopen",
           "move": "Move",
-          "delete": "Delete"
+          "delete": "Delete",
+          "prefix": "Change prefix"
         },
         "confirm": {
           "pin": "Pin {count, plural, one {# topic} other {# topics}}?",
           "unpin": "Unpin {count, plural, one {# topic} other {# topics}}?",
           "close": "Close {count, plural, one {# topic} other {# topics}}?",
           "reopen": "Reopen {count, plural, one {# topic} other {# topics}}?",
-          "delete": "Delete {count, plural, one {# topic} other {# topics}}?"
+          "delete": "Delete {count, plural, one {# topic} other {# topics}}?",
+          "prefix": "Change the prefix of {count, plural, one {# topic} other {# topics}}?"
         },
         "desc": {
           "pin": "Pinned topics stay at the top of their forum.",
@@ -232,7 +302,8 @@
           "close": "Members can’t reply to closed topics.",
           "reopen": "Members can reply again where the forum allows it.",
           "move": "The new forum decides who can read what you moved.",
-          "delete": "This deletes {count, plural, one {the topic and all its replies} other {the topics and all their replies}} for everyone. You can’t undo this."
+          "delete": "This deletes {count, plural, one {the topic and all its replies} other {the topics and all their replies}} for everyone. You can’t undo this.",
+          "prefix": "Readers see the change right away."
         },
         "done": {
           "pin": "{count, plural, one {# topic} other {# topics}} pinned",
@@ -240,7 +311,8 @@
           "close": "{count, plural, one {# topic} other {# topics}} closed",
           "reopen": "{count, plural, one {# topic} other {# topics}} reopened",
           "move": "{count, plural, one {# topic} other {# topics}} moved",
-          "delete": "{count, plural, one {# topic} other {# topics}} deleted"
+          "delete": "{count, plural, one {# topic} other {# topics}} deleted",
+          "prefix": "{count, plural, one {Prefix of # topic changed} other {Prefix of # topics changed}}"
         },
         "deleted_desc": "{count, plural, one {It’s gone from the forum, with all its replies.} other {They’re gone from the forum, with all their replies.}}",
         "delete_failed": {
@@ -254,7 +326,8 @@
           "unpin": "{count, plural, one {Unpin topic} other {Unpin topics}}",
           "close": "{count, plural, one {Close topic} other {Close topics}}",
           "reopen": "{count, plural, one {Reopen topic} other {Reopen topics}}",
-          "delete": "{count, plural, one {Delete topic} other {Delete topics}}"
+          "delete": "{count, plural, one {Delete topic} other {Delete topics}}",
+          "prefix": "Change prefix"
         }
       },
       "redirect": "Go to {destination}"
@@ -285,6 +358,11 @@
         },
         "tags": {
           "max": "Use up to {max, plural, one {# tag} other {# tags}}."
+        },
+        "prefix": {
+          "label": "Topic prefix",
+          "none": "No prefix",
+          "choose": "Choose a prefix"
         }
       },
       "new": {
@@ -314,7 +392,8 @@
           "body": "Message written",
           "done": "done",
           "todo": "to do",
-          "poll": "Poll with 1 to 5 questions and at least 2 choices each"
+          "poll": "Poll with 1 to 5 questions and at least 2 choices each",
+          "prefix": "Prefix chosen"
         },
         "similar": {
           "label": "Similar topics",
@@ -475,6 +554,25 @@
           "details": "Details",
           "details_title": "About this topic",
           "details_desc": "The forum, points, replies and people in this topic."
+        },
+        "change_prefix": "Change prefix",
+        "prefix": {
+          "changed": {
+            "title": "Prefix changed",
+            "desc": "The topic has the prefix “{name}” now."
+          },
+          "removed": {
+            "title": "Prefix removed",
+            "desc": "The topic has no prefix now."
+          },
+          "waiting": {
+            "title": "Prefix sent for review",
+            "desc": "A moderator has to approve the change first."
+          },
+          "failed": {
+            "title": "Couldn’t change the prefix",
+            "desc": "Nothing changed. The forum may offer other prefixes now: reload the page and try again."
+          }
         }
       },
       "move": {
@@ -492,7 +590,14 @@
         "bulk_title": "Move {count, plural, one {# topic} other {# topics}}",
         "bulk_desc": "Choose a new forum. Its reading permissions will apply to the selected topics.",
         "unchanged_desc": "It’s already in that forum.",
-        "failed_title": "Couldn’t move the topic"
+        "failed_title": "Couldn’t move the topic",
+        "prefix": {
+          "label": "Prefix in the new forum",
+          "none": "No prefix",
+          "desc": "The new forum doesn’t offer the topic’s current prefix. Without a new one, it’s removed.",
+          "required_desc": "Topics in the new forum need a prefix.",
+          "missing": "Choose a prefix the new forum offers."
+        }
       },
       "activity": {
         "pinned": "pinned this",
@@ -501,7 +606,10 @@
         "answer_unmarked": "unmarked the answer",
         "answer_marked_reply": "marked <link>{name}’s reply</link> as the answer",
         "answer_unmarked_reply": "unmarked <link>{name}’s reply</link> as the answer",
-        "deleted_user": "a deleted user"
+        "deleted_user": "a deleted user",
+        "prefix_added": "added the prefix <to></to>",
+        "prefix_changed": "changed the prefix from <from></from> to <to></to>",
+        "prefix_removed": "removed the prefix <from></from>"
       },
       "solution": {
         "badge": "Answer",
@@ -543,6 +651,26 @@
           "forbidden": "You can’t change this topic’s answer anymore. The topic may be closed, or answers may be off in this forum.",
           "unknown": "Nothing changed. Try again in a moment."
         }
+      },
+      "custom": {
+        "title": "Topic details",
+        "visibility": "Everyone who can read this topic can see your answers. Required fields have an asterisk.",
+        "invalid": "Check the template selection and complete the required fields.",
+        "stale": "The topic form changed. Your pending answers are still in review. Check the fields or contact a moderator before saving.",
+        "choose": "Choose an option",
+        "confirmed": "Yes",
+        "template": "Topic template",
+        "off": "No"
+      },
+      "prefix": {
+        "title": "Change prefix",
+        "desc": "Choose the prefix of “{title}”.",
+        "bulk_desc": "Choose the prefix of {count, plural, one {# topic} other {# topics}}. It replaces the ones they have.",
+        "label": "Prefix",
+        "none": "No prefix",
+        "choose": "Choose a prefix",
+        "save": "Save prefix",
+        "cancel": "Cancel"
       }
     },
     "comments": {
@@ -593,6 +721,12 @@
           "selected": "Marked a topic’s answer",
           "replaced": "Replaced a topic’s answer",
           "cleared": "Unmarked a topic’s answer"
+        },
+        "prefix": {
+          "created": "Created a topic prefix",
+          "updated": "Edited a topic prefix",
+          "merged": "Merged a topic prefix",
+          "deleted": "Deleted a topic prefix"
         }
       }
     },
@@ -888,6 +1022,104 @@
           "desc": "Vote in polls of topics they can read."
         }
       }
+    },
+    "admin": {
+      "nav": {
+        "prefixes": "Prefixes"
+      },
+      "prefixes": {
+        "title": "Prefixes",
+        "desc": "Short labels members put before a topic’s title, such as Question or Guide. All forums share this list, and each forum chooses which ones it offers.",
+        "create": "Create prefix",
+        "search": "Search prefixes…",
+        "columns": {
+          "prefix": "Prefix",
+          "forums": "Forums",
+          "topics": "Topics",
+          "updated_at": "Updated"
+        },
+        "filters": {
+          "forum": "Forum"
+        },
+        "topics": "{count, plural, one {# topic} other {# topics}}",
+        "no_forums": "No forums yet",
+        "more_forums": "and {count} more",
+        "fewer_forums": "Show less",
+        "roles_only": "Only {roles}",
+        "roles_none": "Nobody: its roles were deleted",
+        "actions": {
+          "label": "Actions for “{name}”",
+          "edit": "Edit prefix",
+          "merge": "Merge prefix",
+          "delete": "Delete prefix"
+        },
+        "empty": {
+          "title": "No prefixes yet",
+          "desc": "Create one, then choose the forums that offer it.",
+          "filtered_title": "No prefixes found",
+          "filtered": "Change the search or the filters."
+        },
+        "form": {
+          "create_title": "Create prefix",
+          "edit_title": "Edit prefix",
+          "desc": "Topics show changes to the name, icon and color right away.",
+          "preview": "Preview",
+          "preview_name": "Prefix",
+          "preview_title": "How a topic title looks",
+          "name": "Name",
+          "name_required": "Enter a name in the site’s default language.",
+          "duplicate": "Another prefix has this name. Choose a different one.",
+          "icon": "Emoji or icon",
+          "color": "Color",
+          "forums": "Forums",
+          "forums_placeholder": "Choose forums…",
+          "forums_tip": "Members can choose the prefix for topics in these forums. Set the order in each forum’s settings.",
+          "forum_full": "One of these forums already has 50 prefixes. Remove one there first.",
+          "access": "Who can choose it",
+          "access_everyone": "Everyone",
+          "access_roles": "Only some roles",
+          "access_tip": "Moderators who can edit topics in a forum can always choose it. Everyone sees the prefix and can filter by it.",
+          "roles": "Roles",
+          "roles_placeholder": "Choose roles…",
+          "roles_required": "Choose at least one role.",
+          "submit_create": "Create prefix",
+          "submit_save": "Save changes",
+          "created": "Prefix created",
+          "created_desc": "“{name}” is ready to use in the forums you chose.",
+          "saved": "Prefix saved",
+          "saved_desc": "Topics with “{name}” show it the new way.",
+          "error": "Couldn’t save the prefix",
+          "error_desc": "Nothing changed. Reload the page and try again."
+        },
+        "merge": {
+          "title": "Merge “{name}” into another prefix",
+          "desc": "{count, plural, =0 {No topics have this prefix.} one {# topic gets the prefix you choose.} other {# topics get the prefix you choose.}} Its forums offer that one instead, and links to it keep working. You can’t undo this.",
+          "label": "Merge into",
+          "choose": "Choose a prefix",
+          "submit": "Merge prefix",
+          "cancel": "Cancel",
+          "success": "Prefix merged",
+          "success_desc": "“{source}” is now “{target}”.",
+          "error": "Couldn’t merge the prefix",
+          "error_desc": "One of them may have changed. Reload the page and try again."
+        },
+        "delete": {
+          "title": "Delete “{name}”?",
+          "desc": "{count, plural, =0 {No topics have it.} one {# topic stays, but without a prefix.} other {# topics stay, but without a prefix.}} Forums stop offering it, and you can’t undo this.",
+          "confirm": "Delete prefix",
+          "success": "Prefix deleted",
+          "success_desc": "“{name}” is gone from every forum.",
+          "error": "Couldn’t delete the prefix",
+          "error_desc": "Nothing changed. Reload the page and try again."
+        },
+        "forum_field": {
+          "add": "Add a prefix…",
+          "remove": "Remove “{name}”",
+          "none": "There are no prefixes yet.",
+          "create": "Create a prefix",
+          "no_access": "You don’t have permission to view prefixes. Ask an administrator for access."
+        }
+      }
     }
   },
   "@vitnode/forum:topic": "Topics",
@@ -927,5 +1159,11 @@
   "@vitnode/forum:solutions": "Answers",
   "@vitnode/forum:solutions:can_manage_solutions": "Mark and unmark topic answers",
   "@vitnode/forum:polls": "Polls",
-  "@vitnode/forum:polls:can_manage": "Close and hide polls"
+  "@vitnode/forum:polls:can_manage": "Close and hide polls",
+  "@vitnode/forum:prefixes": "Topic prefixes",
+  "@vitnode/forum:prefixes:can_view": "View prefixes",
+  "@vitnode/forum:prefixes:can_create": "Create prefixes",
+  "@vitnode/forum:prefixes:can_edit": "Edit prefixes and choose their forums",
+  "@vitnode/forum:prefixes:can_merge": "Merge prefixes",
+  "@vitnode/forum:prefixes:can_delete": "Delete prefixes"
 }

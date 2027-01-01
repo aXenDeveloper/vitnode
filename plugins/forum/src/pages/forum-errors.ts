@@ -7,6 +7,8 @@ import { invalidateSession } from "@vitnode/core/tanstack/auth";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
+import { PREFIX_REQUIRED } from "@/content/prefix";
+
 type FormApi = Parameters<typeof setFormFieldError>[0];
 
 const ISSUE_MESSAGE_KEYS = {
@@ -25,6 +27,7 @@ const ISSUE_MESSAGE_KEYS = {
 
 const FIELD_ISSUE_MESSAGE_KEYS = {
   forum: "issues.forum_unavailable",
+  prefix: "issues.prefix_unavailable",
   parent: "issues.parent_unavailable",
   topic: "issues.topic_unavailable",
 } as const;
@@ -85,6 +88,9 @@ export const useForumRejection = (formFields: readonly string[]) => {
     if (isKnownIssueCode(code) && code !== "unavailable") {
       // `message` is what the text names: the words to remove, or the limit.
       return t(ISSUE_MESSAGE_KEYS[code], { words: message });
+    }
+    if (field === "prefix" && message === PREFIX_REQUIRED) {
+      return t("issues.prefix_required");
     }
     if (isPlacementField(field)) return t(FIELD_ISSUE_MESSAGE_KEYS[field]);
 

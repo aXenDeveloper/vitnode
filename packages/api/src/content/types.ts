@@ -155,6 +155,8 @@ export interface ContentTextareaField<
   ai?: ContentFieldAiAssist;
   defaultValue: TDefault;
   kind: "textarea";
+  questions?: boolean;
+  answersFor?: string;
   localized: TLocalized;
   maxLength?: number;
   minLength?: number;
@@ -1122,6 +1124,11 @@ export interface ContentMoveInput<TField extends string = string> {
    * content type.
    */
   field: TField;
+  /**
+   * Fields a move may change in the same write, such as a label only some
+   * containers offer. Sent as `values` beside `to`.
+   */
+  with?: readonly string[];
 }
 
 /** `true` when `move` names a field, as a literal the event map can gate on. */
@@ -1137,6 +1144,8 @@ export interface ResolvedContentMoveConfig<TEnabled extends boolean = boolean> {
    * one target it was moved to.
    */
   multiple: boolean;
+  /** Fields a move may change in the same write. */
+  with: readonly string[];
 }
 
 /** Options for `autoTranslate`. */

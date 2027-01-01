@@ -293,3 +293,12 @@ export const questionErrors = (
     }),
   );
 };
+
+/** Whether the editor sums up its settings in a line, being unlike a new poll's. */
+export const hasChangedSettings = (draft: PollDraft): boolean =>
+  (draft.hasDeadline && !!draft.closesAt) ||
+  !!draft.opensAt ||
+  draft.results !== "after_vote" ||
+  draft.allowVoteChange ||
+  !!draft.publicVotes ||
+  !!draft.shuffle;

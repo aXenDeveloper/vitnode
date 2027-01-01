@@ -8,6 +8,11 @@ import type { AdminAiRoleAccess } from "@/views/admin/views/core/ai/ai-query";
 
 import { AiActionIcon } from "@/components/ai/action-icon";
 import {
+  SettingNumberField,
+  SettingSelectField,
+  SettingSwitchField,
+} from "@/components/settings-editor/row";
+import {
   type AiActionTranslate,
   withTranslatedAiActionText,
 } from "@/lib/ai/action-text";
@@ -19,11 +24,6 @@ import {
 import type { AdminRoleAiValues } from "./role-form-content";
 
 import { nullableInt } from "./role-form-schema";
-import {
-  RoleNumberField,
-  RoleSelectField,
-  RoleSwitchField,
-} from "./role-settings-row";
 
 const AI_GRANTS = ["default", "allow", "deny"] as const;
 type AiGrantChoice = (typeof AI_GRANTS)[number];
@@ -109,7 +109,7 @@ export const aiFields = (
     children: [
       {
         component: (props: ItemAutoFormComponentProps) => (
-          <RoleNumberField
+          <SettingNumberField
             {...props}
             description={t("form.ai.monthly_points_desc")}
             label={t("form.ai.monthly_points")}
@@ -122,7 +122,7 @@ export const aiFields = (
       },
     ],
     component: (props: ItemAutoFormComponentProps) => (
-      <RoleSwitchField
+      <SettingSwitchField
         {...props}
         description={t("form.ai.unlimited_desc")}
         label={t("form.ai.unlimited")}
@@ -141,7 +141,7 @@ export const aiFields = (
       children: [
         {
           component: (props: ItemAutoFormComponentProps) => (
-            <RoleNumberField
+            <SettingNumberField
               {...props}
               label={t("form.ai.daily_limit")}
               min={0}
@@ -153,7 +153,7 @@ export const aiFields = (
         },
       ],
       component: (props: ItemAutoFormComponentProps) => (
-        <RoleSelectField
+        <SettingSelectField
           {...props}
           description={actions.map(action => action.description).join(" ")}
           items={[

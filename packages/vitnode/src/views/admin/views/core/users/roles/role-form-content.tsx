@@ -18,6 +18,7 @@ import type { AdminRoleReactions } from "@/views/admin/views/core/reactions/reac
 import type { AdminMutationResult } from "@/views/admin/views/core/shared/admin-mutation";
 
 import { AutoForm } from "@/components/form/auto-form";
+import { SettingsEditorLayout } from "@/components/settings-editor/layout";
 import { useAdminStaffPermission } from "@/components/staff-permission/provider";
 import { useDialog } from "@/components/ui/dialog";
 import { useAdminIdentity } from "@/tanstack/admin/identity";
@@ -53,7 +54,6 @@ import {
   roleReactionsValuesOf,
 } from "./role-reactions-fields";
 import { RoleSanctions } from "./role-sanctions";
-import { RoleSettingsLayout } from "./role-settings-layout";
 
 export {
   ROLE_DEFAULT_AVATAR_SIZE_KB,
@@ -252,8 +252,10 @@ export const AdminRoleFormContent = ({
       ]}
       formSchema={formSchema}
       layout={rendered => (
-        <RoleSettingsLayout
+        <SettingsEditorLayout
           categories={categories}
+          label={t("settings.nav")}
+          noResultsHint={t("settings.no_results_hint")}
           // Beside the form, not in it: a restriction is sent on its own.
           rendered={
             sanctionedRoleId === null

@@ -80,6 +80,17 @@ Saving the state a topic already has emits nothing. `forumId` is the forum the t
 
 Use them to write an audit trail, tell the author their topic was pinned, or announce a pinned topic in a chat channel.
 
+Changes to the [prefix list](/docs/guides/forum/topics#set-up-prefixes) in the AdminCP have their own events too:
+
+| Event | Payload | Fires when |
+| --- | --- | --- |
+| `forum.prefix.created` | `{ actorId, prefixId, slug }` | An administrator creates a prefix |
+| `forum.prefix.updated` | `{ actorId, prefixId, slug }` | A prefix or its forums are edited |
+| `forum.prefix.merged` | `{ actorId, prefixId, slug, targetId, topicCount }` | A prefix is merged into `targetId`, which its topics have from then on |
+| `forum.prefix.deleted` | `{ actorId, prefixId, slug, topicCount }` | A prefix is deleted. `topicCount` topics had it and have none from then on |
+
+Setting a topic's prefix emits `content.forum.topic.updated` with `prefix` in `changedFields`. A merge or a delete doesn't emit it for each topic.
+
 A topic's [solution](/docs/guides/forum/solutions) is kept beside it the same way, with two events:
 
 ```ts

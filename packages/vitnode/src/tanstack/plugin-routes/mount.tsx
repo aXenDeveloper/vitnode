@@ -8,7 +8,7 @@ import {
   useRouter,
 } from "@tanstack/react-router";
 
-import type { PluginRouteArea } from "@/routing";
+import type { CheckedPluginRouteOptions, PluginRouteArea } from "@/routing";
 
 import { PLUGIN_ROUTE_AREAS } from "@/routing";
 
@@ -104,6 +104,24 @@ const pluginRouteBeforeLoad = (spec: PluginRouteSpec) => {
   };
 };
 
+// The router awaits `head` after the loader and before hydrating, the one step
+// every kind of render shares.
+const loadRouteComponents = async (
+  route: CheckedPluginRouteOptions,
+  loaderData: Partial<PluginRouteLoaderData> | undefined,
+  match: { params: Readonly<Record<string, string>>; status?: string },
+): Promise<void> => {
+  if (!route.loadComponents || match.status !== "success") return;
+  try {
+    await route.loadComponents({
+      loaderData: loaderData?.data,
+      params: match.params,
+    });
+  } catch {
+    // The page still renders; the component's own boundary retries or reports.
+  }
+};
+
 const pluginRouteHead =
   (spec: PluginRouteSpec, pageHead: PluginRoutePageHead) =>
   async ({
@@ -120,10 +138,13 @@ const pluginRouteHead =
     // would still download the module and messages on a hover.
     if (match.status === "pending") return {};
     const { route } = await spec.module();
+    const envelope = (loaderData ?? {}) as Partial<PluginRouteLoaderData>;
+    await loadRouteComponents(route, envelope, {
+      params,
+      status: match.status,
+    });
 
     if (!route.head) return {};
-
-    const envelope = (loaderData ?? {}) as Partial<PluginRouteLoaderData>;
 
     const head = normalizePluginRouteHead(
       route.head({

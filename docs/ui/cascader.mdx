@@ -1,6 +1,6 @@
 ---
 title: Cascader
-description: Pick one option from a tree, one level at a time, such as a continent, then a country, then a city.
+description: Pick one or several options from a tree, one level at a time, such as a continent, then a country, then a city.
 icon: TreeStructure
 ---
 
@@ -14,17 +14,32 @@ icon: TreeStructure
       type: 'CascaderOption[]',
       required: true,
     },
+    multiple: {
+      description:
+        'Picks any number of options with checkboxes. The value is then a string array.',
+      type: 'boolean',
+      default: 'false',
+    },
+    maxVisibleChips: {
+      description:
+        'With multiple, how many picked options the trigger names before "+2 more".',
+      type: 'number',
+      default: '5',
+    },
     value: {
-      description: 'Picked option value (controlled).',
-      type: 'string | null',
+      description:
+        'Picked option value (controlled). With multiple, an array of values.',
+      type: 'string | null | string[]',
     },
     defaultValue: {
-      description: 'Starting value when uncontrolled.',
-      type: 'string | null',
+      description:
+        'Starting value when uncontrolled. With multiple, an array of values.',
+      type: 'string | null | string[]',
       default: 'null',
     },
     onValueChange: {
-      description: 'Called with the leaf value and its full path.',
+      description:
+        'Called with the leaf value and its full path. With multiple, called with every picked value and their options.',
       type: '(value: string | null, path: CascaderOption[]) => void',
     },
     searchable: {
@@ -240,6 +255,35 @@ Options without a color use the default highlight.
 With `selectableBranches`, the row that picks an open branch reads "Choose
 Brewing" by default; set your own text with `branchLabel`.
 
+## Several options
+
+Add `multiple` when people can pick more than one, such as the forums that offer a prefix. Use an array in the schema:
+
+```tsx
+const formSchema = z.object({
+  forums: z.array(z.string()).default([]),
+})
+
+<AutoFormCascader
+  {...props}
+  label="Forums"
+  multiple
+  options={forums}
+  searchable
+  selectableBranches
+/>
+```
+
+Each row has a checkbox, and the list stays open while people pick. A branch opens when they choose its row and is picked with its checkbox. Inside it, the first row picks everything in that branch. The trigger shows the picks as chips with their `icon` and `color`, each with a button that removes it.
+
+| | A branch's checkbox |
+| :-- | :-- |
+| With `selectableBranches` | Picks the branch itself, separately from its children. The row says how many of them are picked. |
+| With `selectableBranches` and `includeChildren` | Picks the branch and everything below it, and shows a dash while only some are picked. |
+| Without it | Picks every leaf below the branch, and shows a dash while only some are picked. |
+
+`onValueChange` receives every picked value, then the options they belong to. `branchLabel` and `display` are only for a single choice.
+
 ## Columns
 
 By default a branch **replaces the list** with its children, with a back button
@@ -266,5 +310,7 @@ levels immediately.
   <kbd>Escape</kbd> closes.
 - Branches announce whether they're open, and the picked path is marked
   selected.
+- With `multiple`, <kbd>Space</kbd> picks the row and <kbd>Enter</kbd> opens a
+  branch. Each row announces whether it's checked.
 - `AutoFormCascader` labels the field; a standalone `Cascader` needs
   `aria-labelledby`.

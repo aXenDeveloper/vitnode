@@ -16,6 +16,11 @@ import { topicPageRoute, topicViewerRoute } from "./routes/page-data.route";
 import { topicPinRoute, updateTopicPinRoute } from "./routes/pin.route";
 import { pollRoutes } from "./routes/polls.route";
 import {
+  prefixOptionsRoute,
+  topicPrefixRoute,
+  updateTopicPrefixRoute,
+} from "./routes/prefixes.route";
+import {
   markAllReadRoute,
   markTopicsReadRoute,
   topicLastReadRoute,
@@ -46,6 +51,9 @@ export const forumModule = buildModule({
     topicViewerRoute,
     topicPinRoute,
     updateTopicPinRoute,
+    prefixOptionsRoute,
+    topicPrefixRoute,
+    updateTopicPrefixRoute,
     topicStaffRoute,
     topicSolutionRoute,
     topicSolutionControlsRoute,

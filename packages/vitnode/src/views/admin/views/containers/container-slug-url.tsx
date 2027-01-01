@@ -142,9 +142,12 @@ const containerSlugUrlParts = ({
 export const ContainerSlugUrlAddons = ({
   definition,
   locale,
+  pathOnly = false,
 }: {
   definition: AnyContentContainerDefinition;
   locale?: string;
+  /** Leaves the host to the tooltip, for an input too narrow for both. */
+  pathOnly?: boolean;
 }) => {
   const parts = containerSlugUrlParts({
     definition,
@@ -160,7 +163,7 @@ export const ContainerSlugUrlAddons = ({
         className="max-w-1/2 min-w-0 gap-0 pe-0 font-normal"
         title={`${parts.host}${parts.path}`}
       >
-        <span className="truncate">{parts.host}</span>
+        {pathOnly ? null : <span className="truncate">{parts.host}</span>}
         <span className="shrink-0">{parts.path}</span>
       </InputGroupAddon>
       {parts.suffix === "" ? null : (

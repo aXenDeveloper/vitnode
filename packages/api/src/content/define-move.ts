@@ -10,7 +10,7 @@ import { ContentEngineError } from "./errors";
  * Resolves `move` on a content type: the one field that files a record under
  * something - a `field.container()` (a forum) or a `field.relation()` to
  * another content type (a blog category). Moving rewrites that field and
- * nothing else, so a relation that only follows its parent (`container: true`,
+ * the ones listed in `with`, so a relation that only follows its parent (`container: true`,
  * a comment under a topic) or points at its own type (`self`, a reply under a
  * reply) is not a place a record can be moved to.
  */
@@ -21,7 +21,7 @@ export const resolveMove = (
   fields: ContentFieldMap,
 ): ResolvedContentMoveConfig => {
   if (move === undefined || move === false) {
-    return { enabled: false, field: null, multiple: false };
+    return { enabled: false, field: null, multiple: false, with: [] };
   }
 
   if (
@@ -36,10 +36,12 @@ export const resolveMove = (
     );
   }
 
-  const unknown = Object.keys(move).find(key => key !== "field");
+  const unknown = Object.keys(move).find(
+    key => key !== "field" && key !== "with",
+  );
   if (unknown !== undefined) {
     throw new ContentEngineError(
-      `move.${unknown} is not an option. move accepts: field.`,
+      `move.${unknown} is not an option. move accepts: field, with.`,
       { contentTypeId: id },
     );
   }
@@ -53,8 +55,17 @@ export const resolveMove = (
     );
   }
 
+  const alongside = (move as ContentMoveInput).with ?? [];
+  const missing = alongside.find(field => field === name || !fields[field]);
+  if (missing !== undefined) {
+    throw new ContentEngineError(
+      `move.with "${missing}" is not another field of this content type.`,
+      { contentTypeId: id },
+    );
+  }
+
   if (descriptor.kind === "container") {
-    return { enabled: true, field: name, multiple: false };
+    return { enabled: true, field: name, multiple: false, with: alongside };
   }
 
   if (descriptor.kind !== "relation") {
@@ -78,5 +89,10 @@ export const resolveMove = (
     );
   }
 
-  return { enabled: true, field: name, multiple: descriptor.multiple };
+  return {
+    enabled: true,
+    field: name,
+    multiple: descriptor.multiple,
+    with: alongside,
+  };
 };

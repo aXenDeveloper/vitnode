@@ -2,6 +2,8 @@ import { ListIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
+import { useIdlePrepare } from "@/hooks/use-idle-prepare";
+
 import type { HeaderNavItem, MobileNavBarItem } from "../header-nav";
 
 import { bottomBarLinks, isHeaderNavAction } from "../header-nav";
@@ -78,6 +80,7 @@ const MenuTab = ({
   open: boolean | null;
 }) => {
   const t = useTranslations("core.global.mobile_nav");
+  useIdlePrepare(prepareMobileNavDrawer);
 
   return (
     <>

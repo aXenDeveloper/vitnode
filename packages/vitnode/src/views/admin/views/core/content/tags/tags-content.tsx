@@ -19,6 +19,7 @@ import { useFormatter, useLocale, useNow, useTranslations } from "use-intl";
 import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
+import { DateFormat } from "@/components/date-format";
 import { roleOptionName } from "@/components/form/fields/roles";
 import { ContentDataTable } from "@/components/table/content";
 import { useDataTableUrl } from "@/components/table/navigation";
@@ -364,6 +365,12 @@ export const TagsContent = ({
             cell: ({ row }) => <UsageCell tag={row} />,
             className: "w-48",
             header: t("columns.usage"),
+          },
+          {
+            accessorKey: "updatedAt",
+            cell: ({ row }) => <DateFormat date={row.updatedAt} />,
+            className: "text-muted-foreground w-36",
+            header: t("columns.updated_at"),
           },
           {
             align: "right",

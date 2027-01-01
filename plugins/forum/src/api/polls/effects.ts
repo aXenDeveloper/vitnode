@@ -7,7 +7,10 @@ import { invalidatePageCacheTags } from "@vitnode/api/lib/page-cache";
 import { commentRef, topicRef } from "@/content/refs";
 import { FORUM_POLL_LIVE_KEY } from "@/polls/read-contract";
 
-/** What a topic page's cached HTML holds of a poll: its descriptor only. */
+/**
+ * What a topic page's cached HTML holds of a poll: its descriptor only, with
+ * the totals once it is closed.
+ */
 export const pollPageCacheTag = (topicId: number): string =>
   `forum-poll:${topicId}`;
 

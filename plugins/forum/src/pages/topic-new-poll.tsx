@@ -135,9 +135,7 @@ export const NewTopicPollSection = ({
                   </AlertDescription>
                 </Alert>
               )}
-              <React.Suspense
-                fallback={<PollEditorPending count={poll.options.length} />}
-              >
+              <React.Suspense fallback={<PollEditorPending draft={poll} />}>
                 <PollEditor
                   allowResultsBeforeVote={settings.resultsBeforeVote}
                   questionsMax={settings.questionsMax}

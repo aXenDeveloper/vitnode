@@ -102,7 +102,11 @@ const PollTotals = ({
   );
 };
 
-/** When the poll closes, or when it closed. */
+/**
+ * When the poll closes, or when it closed. Server and browser can word the
+ * same date differently, so its text sits alone in an element that keeps the
+ * server's, like `DateFormat`.
+ */
 const PollDeadline = ({ poll }: { poll: ForumPollDescriptor }) => {
   const t = useTranslations("@vitnode/forum.polls");
   const format = useFormatter();
@@ -120,12 +124,14 @@ const PollDeadline = ({ poll }: { poll: ForumPollDescriptor }) => {
       ) : (
         <ClockIcon aria-hidden className="size-4 shrink-0" weight="duotone" />
       )}
-      {t(poll.closedAt ? "rules.closed" : "rules.closes", {
-        date: format.dateTime(new Date(deadline), {
-          dateStyle: "medium",
-          timeStyle: "short",
-        }),
-      })}
+      <span suppressHydrationWarning>
+        {t(poll.closedAt ? "rules.closed" : "rules.closes", {
+          date: format.dateTime(new Date(deadline), {
+            dateStyle: "medium",
+            timeStyle: "short",
+          }),
+        })}
+      </span>
     </span>
   );
 };
@@ -153,7 +159,7 @@ export const PollSummary = ({
         <span>{t("results.your_vote")}</span>
       ) : null}
       {poll.opensAt && viewer.voteBlock === "scheduled" ? (
-        <span>
+        <span suppressHydrationWarning>
           {t("rules.opens", {
             date: format.dateTime(new Date(poll.opensAt), {
               dateStyle: "medium",
@@ -226,7 +232,9 @@ const unexplainedBlockOf = (
   poll: ForumPollDescriptor,
   { voteBlock }: ForumPollViewer,
 ): ForumPollViewer["voteBlock"] =>
-  voteBlock === "already_voted" || (voteBlock === "closed" && poll.closedAt)
+  voteBlock === "already_voted" ||
+  // Signing in doesn't open a closed poll.
+  (poll.closedAt && (voteBlock === "closed" || voteBlock === "sign_in"))
     ? null
     : voteBlock;
 

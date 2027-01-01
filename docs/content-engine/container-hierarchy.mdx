@@ -41,7 +41,7 @@ Both sibling lists are renumbered, so positions never have gaps. A move is refus
 
 ## Safe deletion
 
-A container with child containers is never deleted: the delete fails with `hasChildren` (409). A container that still holds records fails with `hasContent` (409), unless `content` says what happens to them:
+A container with child containers fails with `hasChildren` (409), unless [`includeChildren`](#delete-a-container-with-children) is set. A container that still holds records fails with `hasContent` (409), unless `content` says what happens to them:
 
 | `content`                      | What happens                                                                                                                                                                                                            | Staff permission also needed      |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
@@ -49,11 +49,29 @@ A container with child containers is never deleted: the delete fails with `hasCh
 | `{ action: "move", targetId }` | Every record is re-filed in `targetId`, in the same transaction as the delete. Search documents and caches follow. A `targetId` that is the container itself, outside the collection or a link (its `redirectField` is set) fails with `invalidTarget` (400) | `can_edit` on each content type   |
 | `{ action: "delete" }`         | Every record is deleted one by one, with the revision, `deleted` event and search cleanup of a single AdminCP delete. Records attached by a cascading relation, such as a topic's comments, go with them                | `can_delete` on each content type |
 
-- Moving records is a structural change: it records no revision on them.
+- Moving records is a structural change: it records no revision on them, and `guardWrite` doesn't run. To clear a value the new container doesn't allow, pass `beforeRefile(c, tx, { from, to, table, columns })` to `createContentModel`. It runs in the delete's transaction, while the records are still in `from`.
 - Deleting records is not one transaction. If it fails part way, the container keeps what is left; run the delete again to finish.
-- In the AdminCP, deleting a container that holds records asks which of the two to do. Deleting the records asks the admin to type the container's name first.
-- The dialog reads `GET /{id}/usage` on the collection's admin module: `{ items: [{ contentTypeId, pluginId, count }] }`, the records filed directly in the container per content type.
+- In the AdminCP, deleting a container that holds records or child containers asks which of the two to do, and includes the children. Deleting asks the admin to type the container's name first.
+- The dialog reads `GET /{id}/usage` on the collection's admin module: `{ items: [{ contentTypeId, pluginId, count }] }`, the records filed directly in the container per content type. Add `?includeChildren=true` to count every container below it too.
 - `parentId` and every `field.container()` column are foreign keys with `ON DELETE RESTRICT`, so a racing request can never orphan a desk or a letter.
+
+### Delete a container with children
+
+Pass `includeChildren: true` with `content` to apply the same choice to the containers inside:
+
+| `content.action` | What happens to the children |
+| ---------------- | ---------------------------- |
+| `move`           | They go last under `targetId`, with their own children and records. Anything that inherits access or publishing rules takes them from the new parent. Staff also need the collection's `can_edit` |
+| `delete`         | Every container below is deleted with all its records |
+
+```ts
+await desks.delete(politicsId, {
+  content: { action: 'move', targetId: worldId },
+  includeChildren: true
+})
+```
+
+A `targetId` inside the deleted container fails with `cycle` (400), and one that would nest the children too deep fails with `maxDepth` (400). Each moved child emits `content.container.moved`, and each deleted container emits `content.container.deleted`, children first.
 
 ## Slugs
 
@@ -140,8 +158,8 @@ A refused write throws a `ContentContainerError` with `code`, `status` (400, 404
 | `createIn(tx, input, options)` | `Promise<{ record, maintenance }>` | Creates one with its access and publishing rules in your transaction, without an event. See [Import containers](/docs/content-engine/historical-containers) |
 | `update(id, input)`        | `Promise<Record>`           | `{ name?, slug?, metadata? }`. `metadata` is a partial patch, validated against the definition                  |
 | `move(id, input)`          | `Promise<Record>`           | `{ parentId, position }`, as described in [Moves and reorders](#moves-and-reorders)                             |
-| `delete(id, { content? })` | `Promise<void>`             | Deletes a container, moving or deleting its records when `content` says so. See [Safe deletion](#safe-deletion) |
-| `usage(id)`                | `Promise<Usage[]>`          | `{ contentTypeId, pluginId, count }` for each content type with records filed directly in `id`                  |
+| `delete(id, { content?, includeChildren? })` | `Promise<void>` | Deletes a container, moving or deleting its records, and with `includeChildren` its children, when `content` says so. See [Safe deletion](#safe-deletion) |
+| `usage(id)`                | `Promise<Usage[]>`          | `{ contentTypeId, pluginId, count }` for each content type with records filed directly in `id`, or also below it with `{ includeChildren: true }`                  |
 | `toPublic(record)`         | `PublicRecord`              | Drops every metadata field not in `publicApi.fields`                                                            |
 
 A record is `{ id, parentId, name, slug, position, depth, metadata, createdAt, updatedAt }`, with `metadata` typed from the definition's fields. `ContentContainerRecord<typeof deskContainers>` and `ContentContainerPublicRecord<typeof deskContainers>` from `@vitnode/core/content` name those types.

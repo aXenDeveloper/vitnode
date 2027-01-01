@@ -39,6 +39,14 @@ Or a `field.relation()` to another content type, like the blog article's `catego
 move: { field: "categoryId" },
 ```
 
+To change other fields in the same write, name them in `with`. Forum does this for a prefix the new forum may not offer:
+
+```ts title="plugins/forum/src/content/topic.ts"
+move: { field: "forum", with: ["prefix"] },
+```
+
+Send them as `values` beside `to`. To check or adjust a move, or any other write from the site, pass `guardWrite` to `createContentModel`. It runs in the write's transaction and refuses it by throwing `ContentPublicWriteInputError`.
+
 A relation with `container: true`, such as a comment's topic, or one to its own content type can't be the move field: `defineContentType` throws.
 
 `move` adds no column, so nothing needs migrating. Run `bun run build:plugins`, or restart `bun run dev`, to register the routes and the `can_move` permission.

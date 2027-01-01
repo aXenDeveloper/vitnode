@@ -21,6 +21,7 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
+import { PopupExit } from "@/components/ui/popup-exit";
 
 import { fieldGroupClassName } from "./field-styles";
 import { glideHighlightFrom } from "./glide-highlight";
@@ -287,6 +288,7 @@ function ComboboxContent({
 
   return (
     <ComboboxPrimitive.Portal>
+      <PopupExit />
       <ComboboxPrimitive.Positioner
         align={align}
         alignOffset={alignOffset}

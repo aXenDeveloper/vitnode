@@ -54,7 +54,27 @@ export const pollQuestions = <Question, Poll extends Question>(
   poll: Poll & { additionalQuestions?: readonly Question[] },
 ): Question[] => [poll, ...(poll.additionalQuestions ?? [])];
 
-/** A poll's public descriptor: the same for every reader, never any count. */
+/** Aggregate totals; never a voter. */
+export const zodForumPollResults = z.object({
+  /** Distinct members who voted. */
+  voters: z.number(),
+  /** Every chosen option over every ballot. */
+  selections: z.number(),
+  options: z.array(
+    z.object({
+      id: z.number(),
+      votes: z.number(),
+      points: z.number().optional(),
+    }),
+  ),
+});
+
+export type ForumPollResultsData = z.infer<typeof zodForumPollResults>;
+
+/**
+ * A poll's public descriptor: the same for every reader. No count while the
+ * poll is open.
+ */
 export const zodForumPollDescriptor = zodQuestionDescriptor.extend({
   title: z.string().optional(),
   description: z.string().optional(),
@@ -69,6 +89,11 @@ export const zodForumPollDescriptor = zodQuestionDescriptor.extend({
   results: z.enum(FORUM_POLL_RESULTS),
   closesAt: z.string().nullable(),
   closedAt: z.string().nullable(),
+  /**
+   * The totals of a closed poll, which everyone who may read the topic sees.
+   * Only in the shared descriptor, for the topic page's cached HTML.
+   */
+  finalResults: zodForumPollResults.optional(),
   /** Whether at least one ballot exists: the poll's rules are frozen. */
   locked: z.boolean(),
   version: z.number(),
@@ -91,23 +116,6 @@ export const FORUM_POLL_VOTE_BLOCKS = [
   "already_voted",
 ] as const;
 export type ForumPollVoteBlock = (typeof FORUM_POLL_VOTE_BLOCKS)[number];
-
-/** Aggregate totals; never a voter. */
-export const zodForumPollResults = z.object({
-  /** Distinct members who voted. */
-  voters: z.number(),
-  /** Every chosen option over every ballot. */
-  selections: z.number(),
-  options: z.array(
-    z.object({
-      id: z.number(),
-      votes: z.number(),
-      points: z.number().optional(),
-    }),
-  ),
-});
-
-export type ForumPollResultsData = z.infer<typeof zodForumPollResults>;
 
 /** What the signed-in viewer sees of a poll: private, never cached. */
 export const zodForumPollViewer = z.object({
@@ -167,6 +175,31 @@ export const zodForumPollViewer = z.object({
 });
 
 export type ForumPollViewer = z.infer<typeof zodForumPollViewer>;
+
+/**
+ * What anyone sees of a closed poll, from its shared descriptor: the totals
+ * and nothing of a member. `null` for an open poll, whose totals and ballot
+ * depend on the viewer.
+ */
+export const closedPollViewer = (
+  poll: ForumPollDescriptor,
+): ForumPollViewer | null =>
+  poll.closedAt && poll.finalResults
+    ? {
+        ballot: null,
+        canClose: false,
+        canEdit: false,
+        canModerate: false,
+        canReviewProposal: false,
+        canVote: false,
+        held: false,
+        proposal: null,
+        results: poll.finalResults,
+        resultsHiddenUntil: null,
+        suppressed: false,
+        voteBlock: "closed",
+      }
+    : null;
 
 /** The poll as a topic page reads it. */
 export const zodForumPollState = z.object({

@@ -56,8 +56,7 @@ import {
 import { ReactionIcon } from "./reaction-icon";
 import { ReactionPeek } from "./reaction-peek";
 import { ReactionPicker } from "./reaction-picker";
-
-const WhoReactedSheet = React.lazy(async () => await import("./who-reacted"));
+import { WhoReactedSheet } from "./who-reacted-sheet";
 
 /** The message namespaces the reaction bar renders with. */
 export const REACTIONS_NAMESPACES = ["core.global", "core.reactions"] as const;
@@ -536,22 +535,20 @@ const ReactionBarItems = ({
         </Button>
       ) : null}
       {who ? (
-        <React.Suspense fallback={null}>
-          <WhoReactedSheet
-            catalog={catalog.items}
-            counts={summary.counts}
-            initialFilter={who.filter}
-            onOpenChange={open => {
-              if (!open) onWhoChange({ ...who, open: false });
-            }}
-            onOpenChangeComplete={open => {
-              if (!open) onWhoChange(null);
-            }}
-            open={who.open}
-            target={target}
-            total={summary.total}
-          />
-        </React.Suspense>
+        <WhoReactedSheet
+          catalog={catalog.items}
+          counts={summary.counts}
+          initialFilter={who.filter}
+          onOpenChange={open => {
+            if (!open) onWhoChange({ ...who, open: false });
+          }}
+          onOpenChangeComplete={open => {
+            if (!open) onWhoChange(null);
+          }}
+          open={who.open}
+          target={target}
+          total={summary.total}
+        />
       ) : null}
     </MotionFeatures>
   );

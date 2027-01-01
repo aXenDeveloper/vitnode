@@ -21,6 +21,7 @@ import {
   CONTENT_CONTAINER_ICON_MAX_LENGTH,
   contentContainerIconFields,
 } from "@vitnode/api/content/containers/icon";
+import { validQuestions } from "@vitnode/api/content/containers/questions";
 import { planContentContainerCreate } from "@vitnode/api/content/containers/tree";
 import {
   getLangValue,
@@ -39,6 +40,7 @@ import type {
   ContentFormFieldSpec,
   ContentFormSpec,
 } from "@/content/admin/spec";
+import type { ContentContainerFrontendRegistration } from "@/lib/plugin";
 
 import { AutoForm, setFormFieldError } from "@/components/form/auto-form";
 import { AutoFormSheetFooter } from "@/components/form/auto-form-sheet-footer";
@@ -46,6 +48,7 @@ import { AutoFormColor } from "@/components/form/fields/color";
 import { AutoFormInput } from "@/components/form/fields/input";
 import { MultiLangDefaultLanguageContext } from "@/components/form/fields/multi-lang-default-language";
 import { useLanguages } from "@/components/languages-provider";
+import { SettingsEditorLayout } from "@/components/settings-editor/layout";
 import { useDialog } from "@/components/ui/dialog";
 import { useFormApi } from "@/components/ui/form";
 import {
@@ -65,6 +68,7 @@ import type {
   ContentContainerMutationResult,
   ContentContainerWriteBody,
 } from "./container-request";
+import type { ContainerFormItem } from "./container-settings";
 
 import { contentNounArgs } from "../content/content-labels";
 import { AutoFormContainerIcon } from "./container-icon-field";
@@ -73,7 +77,9 @@ import {
   AutoFormContainerSelect,
   containerSelectOptions,
 } from "./container-select";
+import { containerSettingsForm } from "./container-settings";
 import { ContainerSlugUrlAddons } from "./container-slug-url";
+import { QuestionEditor } from "./question-editor";
 
 export interface ContentContainerSaveArgs {
   body: ContentContainerWriteBody;
@@ -93,7 +99,11 @@ export type ContentContainerIconUpload = (args: {
 export interface ContentContainerFormProps {
   container?: AdminContentContainer;
   definition: AnyContentContainerDefinition;
-  labels: Pick<ContentContainerLabels, "labelEnum" | "labelField" | "singular">;
+  fields?: ContentContainerFrontendRegistration["fields"];
+  labels: Pick<
+    ContentContainerLabels,
+    "describeField" | "labelEnum" | "labelField" | "labelSettings" | "singular"
+  >;
   onSave: ContentContainerSave;
   onSaved?: () => void;
   onUploadIcon: ContentContainerIconUpload;
@@ -101,6 +111,8 @@ export interface ContentContainerFormProps {
   pluginId: string;
   records: readonly AdminContentContainer[];
   rules: ContentContainerTreeRules;
+  /** Lays the form out as a settings dialog instead of a sheet. */
+  settings?: ContentContainerFrontendRegistration["settings"];
 }
 
 const SLUG_ERRORS: ReadonlySet<string> = new Set(["slugEmpty", "slugTaken"]);
@@ -167,7 +179,6 @@ const ContainerNameField = ({
   ...props
 }: ItemAutoFormComponentProps & {
   isLocalized: boolean;
-  label: string;
   lockedSlugs: ReadonlySet<string>;
 }) => {
   const { form } = useFormApi();
@@ -461,6 +472,7 @@ const containerBodyOf = ({
 export const ContentContainerFormContent = ({
   container,
   definition,
+  fields,
   labels,
   onSave,
   onSaved,
@@ -469,6 +481,7 @@ export const ContentContainerFormContent = ({
   pluginId,
   records,
   rules,
+  settings,
 }: ContentContainerFormProps) => {
   const t = useTranslations("core.containers");
   const tError = useTranslations("core.global.errors");
@@ -551,6 +564,16 @@ export const ContentContainerFormContent = ({
     if (isUploading) return;
 
     const record = values as Record<string, unknown>;
+    for (const [name, descriptor] of Object.entries(definition.fields)) {
+      if (
+        descriptor.kind === "textarea" &&
+        descriptor.questions &&
+        !validQuestions(record[name])
+      ) {
+        setFormFieldError(form, name, t("questions.invalid"));
+        return;
+      }
+    }
     const body = containerBodyOf({
       colorFields,
       defaultLocale,
@@ -593,122 +616,201 @@ export const ContentContainerFormContent = ({
     onSaved?.();
   };
 
-  const metadataFields = spec.fields.map(fieldSpec => ({
-    component: (props: ItemAutoFormComponentProps) => (
-      <ContentField loadOptions={noOptions} spec={fieldSpec} {...props} />
-    ),
-    id: fieldSpec.name,
-  }));
-
-  const iconFormFields = iconFields.map(([name, descriptor]) => ({
-    component: (props: ItemAutoFormComponentProps) => (
-      <AutoFormContainerIcon
-        field={props.field}
-        isOptional={!descriptor.required}
-        label={labels.labelField(name)}
-        maxBytes={descriptor.maxBytes}
-        onUpload={async file => await uploadIcon({ field: name, file })}
-      />
-    ),
-    id: name,
-  }));
-
-  const colorFormFields = colorFields.map(([name, descriptor]) => ({
-    component: (props: ItemAutoFormComponentProps) => (
-      <AutoFormColor
-        {...props}
-        allowRemoveColor={!descriptor.required}
-        description={descriptor.description}
-        label={labels.labelField(name)}
-        otherProps={{ ...props.otherProps, isOptional: !descriptor.required }}
-      />
-    ),
-    id: name,
-  }));
-
-  const detailNames = [
-    ...iconFields.map(([name]) => name),
-    ...colorFields.map(([name]) => name),
-    ...spec.fields.map(fieldSpec => fieldSpec.name),
+  const items: ContainerFormItem[] = [
+    {
+      control: (props, label) => (
+        <ContainerNameField
+          {...props}
+          isLocalized={isLocalized}
+          label={label}
+          lockedSlugs={lockedSlugs}
+        />
+      ),
+      id: "name",
+      label: t("form.name"),
+      localized: isLocalized,
+    },
+    {
+      control: (props, label) => (
+        <AutoFormInput
+          {...props}
+          autoComplete="off"
+          description={label === undefined ? undefined : t("form.slugDesc")}
+          label={label}
+          multiLang={isLocalized}
+          spellCheck={false}
+        >
+          {definition.delivery.enabled
+            ? language => (
+                <ContainerSlugUrlAddons
+                  definition={definition}
+                  locale={language}
+                  pathOnly={label === undefined}
+                />
+              )
+            : undefined}
+        </AutoFormInput>
+      ),
+      description: t("form.slugDesc"),
+      id: "slug",
+      label: t("form.slug"),
+      localized: isLocalized,
+    },
+    ...(showParent
+      ? [
+          {
+            control: (props: ItemAutoFormComponentProps, label?: string) => (
+              <AutoFormContainerSelect
+                {...props}
+                label={label}
+                options={[
+                  { depth: 1, id: null, label: t("form.parentRoot") },
+                  ...containerSelectOptions(parents).map(option => ({
+                    ...option,
+                    depth: option.depth + 1,
+                  })),
+                ]}
+              />
+            ),
+            id: "parentId",
+            label: t("form.parent"),
+          },
+        ]
+      : []),
   ];
+
+  const detailItems: ContainerFormItem[] = [
+    ...iconFields.map(([name, descriptor]) => ({
+      control: (props: ItemAutoFormComponentProps, label?: string) => (
+        <AutoFormContainerIcon
+          compact={label === undefined}
+          field={props.field}
+          isOptional={!descriptor.required}
+          label={label}
+          maxBytes={descriptor.maxBytes}
+          onUpload={async file => await uploadIcon({ field: name, file })}
+        />
+      ),
+      id: name,
+      label: labels.labelField(name),
+      size: "tall" as const,
+    })),
+    ...colorFields.map(([name, descriptor]) => ({
+      control: (props: ItemAutoFormComponentProps, label?: string) => (
+        <AutoFormColor
+          {...props}
+          allowRemoveColor={!descriptor.required}
+          description={label === undefined ? undefined : descriptor.description}
+          label={label}
+          otherProps={{ ...props.otherProps, isOptional: !descriptor.required }}
+        />
+      ),
+      description: descriptor.description,
+      id: name,
+      label: labels.labelField(name),
+    })),
+    ...spec.fields.map((fieldSpec): ContainerFormItem => {
+      const { name } = fieldSpec;
+      const custom = fields?.[name];
+      const descriptor = definition.fields[name];
+      const isQuestions =
+        descriptor.kind === "textarea" && descriptor.questions === true;
+
+      return {
+        control: (props, label): React.ReactNode => {
+          if (custom) return custom.component({ ...props, label });
+          if (isQuestions) {
+            return <QuestionEditor field={props.field} label={label} />;
+          }
+
+          return (
+            <ContentField
+              loadOptions={noOptions}
+              spec={
+                label === undefined
+                  ? { ...fieldSpec, label: "", visibleWhen: undefined }
+                  : fieldSpec
+              }
+              {...props}
+            />
+          );
+        },
+        description: fieldSpec.description,
+        id: name,
+        isCustom: custom !== undefined,
+        label: fieldSpec.label,
+        localized: fieldSpec.localized,
+        size:
+          isQuestions && !custom
+            ? "block"
+            : custom || fieldSpec.kind === "textarea"
+              ? "tall"
+              : undefined,
+        spec: fieldSpec,
+      };
+    }),
+  ];
+
+  const submitLabel = t(
+    isEdit ? "edit.submit" : "create.submit",
+    contentNounArgs(labels.singular),
+  );
+
+  if (settings) {
+    const editor = containerSettingsForm({
+      items: [...items, ...detailItems],
+      labels,
+      settings,
+    });
+
+    return (
+      <MultiLangDefaultLanguageContext value={defaultLocale}>
+        <AutoForm
+          // The layout's footer sits flush under the scrolling body.
+          className="gap-0"
+          fields={editor.fields}
+          formSchema={formSchema}
+          layout={rendered => (
+            <SettingsEditorLayout
+              categories={editor.categories}
+              label={t("settings.nav")}
+              noResultsHint={t("settings.no_results_hint")}
+              rendered={rendered}
+              searchText={editor.searchText}
+              submitDisabled={isUploading}
+              submitLabel={submitLabel}
+            />
+          )}
+          onSubmit={onSubmit}
+        />
+      </MultiLangDefaultLanguageContext>
+    );
+  }
 
   return (
     <MultiLangDefaultLanguageContext value={defaultLocale}>
       <AutoForm
         className="flex min-h-0 flex-1 flex-col gap-0"
-        fields={[
-          {
-            component: props => (
-              <ContainerNameField
-                {...props}
-                isLocalized={isLocalized}
-                label={t("form.name")}
-                lockedSlugs={lockedSlugs}
-              />
-            ),
-            id: "name",
-          },
-          {
-            component: props => (
-              <AutoFormInput
-                {...props}
-                autoComplete="off"
-                description={t("form.slugDesc")}
-                label={t("form.slug")}
-                multiLang={isLocalized}
-                spellCheck={false}
-              >
-                {definition.delivery.enabled
-                  ? language => (
-                      <ContainerSlugUrlAddons
-                        definition={definition}
-                        locale={language}
-                      />
-                    )
-                  : undefined}
-              </AutoFormInput>
-            ),
-            id: "slug",
-          },
-          ...(showParent
-            ? [
-                {
-                  component: (props: ItemAutoFormComponentProps) => (
-                    <AutoFormContainerSelect
-                      {...props}
-                      label={t("form.parent")}
-                      options={[
-                        { depth: 1, id: null, label: t("form.parentRoot") },
-                        ...containerSelectOptions(parents).map(option => ({
-                          ...option,
-                          depth: option.depth + 1,
-                        })),
-                      ]}
-                    />
-                  ),
-                  id: "parentId",
-                },
-              ]
-            : []),
-          ...iconFormFields,
-          ...colorFormFields,
-          ...metadataFields,
-        ]}
+        fields={[...items, ...detailItems].map(({ control, id, label }) => ({
+          component: (props: ItemAutoFormComponentProps): React.ReactNode =>
+            control(props, label),
+          id,
+        }))}
         formSchema={formSchema}
         layout={rendered => (
           <>
             <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-5">
-              {rendered.name}
-              {rendered.slug}
-              {showParent ? rendered.parentId : null}
-              {detailNames.length > 0 ? (
+              {items.map(({ id }) => (
+                <React.Fragment key={id}>{rendered[id]}</React.Fragment>
+              ))}
+              {detailItems.length > 0 ? (
                 <section
                   aria-label={t("form.fields")}
                   className="flex flex-col gap-5 border-t pt-5"
                 >
-                  {detailNames.map(name => (
-                    <div className="flex flex-col gap-2" key={name}>
-                      {rendered[name]}
+                  {detailItems.map(({ id }) => (
+                    <div className="flex flex-col gap-2" key={id}>
+                      {rendered[id]}
                     </div>
                   ))}
                 </section>
@@ -716,10 +818,7 @@ export const ContentContainerFormContent = ({
             </div>
             <AutoFormSheetFooter
               disabled={isUploading}
-              submitLabel={t(
-                isEdit ? "edit.submit" : "create.submit",
-                contentNounArgs(labels.singular),
-              )}
+              submitLabel={submitLabel}
             />
           </>
         )}

@@ -2,7 +2,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
 import { toast } from "sonner";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
+
+import type { PrefixLabel } from "@/content/prefix";
+
+import { prefixName } from "@/content/prefix";
 
 import {
   deleteTopic,
@@ -15,6 +19,7 @@ import {
   topicPinnedQueryOptions,
   topicPinQueryOptions,
 } from "./forum-queries";
+import { saveTopicPrefix } from "./prefix-queries";
 
 /**
  * The moderator actions of the topic's **More actions** menu: whether the
@@ -27,6 +32,7 @@ export const useTopicActions = (
   { afterDelete }: { afterDelete: string },
 ) => {
   const t = useTranslations("@vitnode/forum.topics.detail");
+  const locale = useLocale();
   const queryClient = useQueryClient();
   const user = useSessionQuery().data?.user;
   const router = useRouter();
@@ -122,6 +128,26 @@ export const useTopicActions = (
     },
   });
 
+  const prefixMutation = useMutation({
+    mutationFn: async (prefix: null | PrefixLabel) =>
+      await saveTopicPrefix(topicId, prefix?.id ?? null),
+    onError: () => {
+      toast.error(t("prefix.failed.title"), {
+        description: t("prefix.failed.desc"),
+      });
+    },
+    onSuccess: async ({ waiting }, prefix) => {
+      await invalidateForumTopics(queryClient);
+      await router.invalidate();
+      const done = waiting ? "waiting" : prefix ? "changed" : "removed";
+      toast.success(t(`prefix.${done}.title`), {
+        description: t(`prefix.${done}.desc`, {
+          name: prefix ? prefixName(prefix, locale) : "",
+        }),
+      });
+    },
+  });
+
   return {
     canPin: pin.data?.canPin === true,
     closeMutation,
@@ -129,5 +155,6 @@ export const useTopicActions = (
     hideMutation,
     pinMutation,
     pinned: pin.data?.pinned === true,
+    prefixMutation,
   };
 };

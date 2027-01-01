@@ -13,6 +13,7 @@ import {
   menuShortcutClassName,
 } from "./menu-styles";
 import { MovingHighlight } from "./moving-highlight";
+import { PopupExit } from "./popup-exit";
 
 const triggerSelector = '[data-slot="menubar-trigger"]:not([data-disabled])';
 
@@ -160,6 +161,7 @@ function MenubarContent({
   React.ComponentProps<typeof MenuPrimitive.Popup>) {
   return (
     <MenuPrimitive.Portal>
+      <PopupExit />
       <MenuPrimitive.Positioner
         align={align}
         alignOffset={alignOffset}

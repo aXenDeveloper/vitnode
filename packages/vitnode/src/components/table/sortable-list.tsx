@@ -18,6 +18,8 @@ interface SortableRecord {
 }
 
 interface SortableListProps<T extends SortableRecord> {
+  /** See {@link ReorderProviderDataTable}. Defaults to `true`. */
+  autoScroll?: boolean;
   itemClassName: string;
   items: T[];
   labelOf: (item: T) => string;
@@ -105,6 +107,7 @@ const panelCollision: CollisionDetection = ({
 
 /** A sortable list of records with keyboard and touch drag handles. Loaded on its own, since it brings dnd-kit. */
 const SortableList = <T extends SortableRecord>({
+  autoScroll,
   itemClassName,
   labelOf,
   onMove,
@@ -112,6 +115,7 @@ const SortableList = <T extends SortableRecord>({
   items,
 }: SortableListProps<T>) => (
   <ReorderProviderDataTable
+    autoScroll={autoScroll}
     collisionDetection={panelCollision}
     ids={items.map(({ id }) => id)}
     labelOf={id => {

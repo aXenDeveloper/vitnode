@@ -18,9 +18,9 @@ import { useFormApi } from "@/components/ui/form";
 import { SlidingNumber } from "@/components/ui/sliding-number";
 import { ValueSwap } from "@/components/ui/value-swap";
 
-import { RoleSearchMatch, sameValue } from "./role-settings-row";
+import { SettingSearchMatch, sameValue } from "./row";
 
-export interface RoleSettingsSection {
+export interface SettingsEditorSection {
   description?: React.ReactNode;
   /** AutoForm field ids, in display order. */
   fields: string[];
@@ -29,14 +29,14 @@ export interface RoleSettingsSection {
   title: string;
 }
 
-export interface RoleSettingsCategory {
+export interface SettingsEditorCategory {
   icon: PhosphorIcon;
   id: string;
   label: string;
-  sections: RoleSettingsSection[];
+  sections: SettingsEditorSection[];
 }
 
-const anchorOf = (id: string) => `role-settings-${id}`;
+const anchorOf = (id: string) => `settings-editor-${id}`;
 
 /** Field ids whose value differs from the one the form opened with. */
 const useChangedFields = (ids: string[]) => {
@@ -217,7 +217,7 @@ const NavPill = ({
     <span
       aria-hidden
       className={cn(
-        "pointer-events-none absolute inset-x-1 top-0 hidden rounded-md opacity-0 transition-opacity ease-[cubic-bezier(0.645,0.045,0.355,1)] motion-reduce:transition-opacity! @xl/role-editor:block",
+        "pointer-events-none absolute inset-x-1 top-0 hidden rounded-md opacity-0 transition-opacity ease-[cubic-bezier(0.645,0.045,0.355,1)] motion-reduce:transition-opacity! @xl/settings-editor:block",
         className,
       )}
       ref={ref}
@@ -226,7 +226,7 @@ const NavPill = ({
 };
 
 const NavDot = ({ count }: { count: number }) => {
-  const t = useTranslations("admin.role.settings");
+  const t = useTranslations("admin.settings_editor");
 
   return (
     <span
@@ -240,12 +240,14 @@ const NavDot = ({ count }: { count: number }) => {
 
 const Footer = ({
   changedCount,
+  submitDisabled,
   submitLabel,
 }: {
   changedCount: number;
+  submitDisabled: boolean;
   submitLabel: React.ReactNode;
 }) => {
-  const t = useTranslations("admin.role.settings");
+  const t = useTranslations("admin.settings_editor");
   const { form } = useFormApi();
   const isSubmitting = useSelector(form.store, state => state.isSubmitting);
   const isDirty = changedCount > 0;
@@ -284,7 +286,7 @@ const Footer = ({
           <ArrowCounterClockwiseIcon aria-hidden />
           <span className="max-[24rem]:sr-only">{t("discard")}</span>
         </Button>
-        <AutoFormSubmitButton disabled={!isDirty}>
+        <AutoFormSubmitButton disabled={!isDirty || submitDisabled}>
           {submitLabel}
         </AutoFormSubmitButton>
       </div>
@@ -296,26 +298,35 @@ const matches = (text: React.ReactNode, query: string) =>
   typeof text === "string" && text.toLowerCase().includes(query);
 
 /**
- * The role editor's body, as an `AutoForm` `layout`: a sidebar with search
+ * A settings editor's body, as an `AutoForm` `layout`: a sidebar with search
  * and the categories, every category in one long scroll that the sidebar
  * follows, each section a card of rows, and a footer with the count of
  * unsaved changes, Discard and Submit. Search keeps only the rows whose text
  * matches and marks the match.
  */
-export const RoleSettingsLayout = ({
+export const SettingsEditorLayout = ({
   categories,
+  label,
+  noResultsHint,
   rendered,
   searchText,
+  submitDisabled = false,
   submitLabel,
 }: {
-  categories: RoleSettingsCategory[];
+  categories: SettingsEditorCategory[];
+  /** Names the sidebar for screen readers, such as "Role settings". */
+  label: string;
+  /** What to try when no setting matches the search. */
+  noResultsHint: string;
   /** AutoForm's rendered fields, by id. Hidden fields are absent. */
   rendered: Record<string, React.ReactNode>;
   /** The words each field can be found by: its label, description and nested fields. */
   searchText: Record<string, string[]>;
+  /** Blocks saving for now, e.g. while a file uploads. */
+  submitDisabled?: boolean;
   submitLabel: React.ReactNode;
 }) => {
-  const t = useTranslations("admin.role.settings");
+  const t = useTranslations("admin.settings_editor");
   const [query, setQuery] = React.useState("");
   const [pane, setPane] = React.useState<HTMLDivElement | null>(null);
   const [hovered, setHovered] = React.useState<null | string>(null);
@@ -325,7 +336,7 @@ export const RoleSettingsLayout = ({
   const order = categories.map(category => category.id);
   const { active, scrollTo } = useScrollSpy(pane, order, !isSearching);
 
-  const idsOf = (sections: RoleSettingsSection[]) =>
+  const idsOf = (sections: SettingsEditorSection[]) =>
     sections.flatMap(section => [...section.fields, ...(section.nested ?? [])]);
   const allFields = idsOf(categories.flatMap(category => category.sections));
   const changed = new Set(useChangedFields(allFields));
@@ -357,9 +368,9 @@ export const RoleSettingsLayout = ({
 
   return (
     <SettingsSearchContext value={trimmed}>
-      <div className="@container/role-editor">
-        <div className="grid h-[min(42rem,calc(100dvh-min(6rem,12dvh)-9.5rem))] grid-rows-[auto_minmax(0,1fr)] @xl/role-editor:grid-cols-[13rem_minmax(0,1fr)] @xl/role-editor:grid-rows-1 @3xl/role-editor:grid-cols-[16rem_minmax(0,1fr)]">
-          <aside className="bg-muted/50 flex min-h-0 min-w-0 flex-col gap-3 border-b p-3 @xl/role-editor:border-e @xl/role-editor:border-b-0 dark:bg-black/15">
+      <div className="@container/settings-editor">
+        <div className="grid h-[min(42rem,calc(100dvh-min(6rem,12dvh)-9.5rem))] grid-rows-[auto_minmax(0,1fr)] @xl/settings-editor:grid-cols-[13rem_minmax(0,1fr)] @xl/settings-editor:grid-rows-1 @3xl/settings-editor:grid-cols-[16rem_minmax(0,1fr)]">
+          <aside className="bg-muted/50 flex min-h-0 min-w-0 flex-col gap-3 border-b p-3 @xl/settings-editor:border-e @xl/settings-editor:border-b-0 dark:bg-black/15">
             <SettingsSearchInput
               label={t("search")}
               onValueChange={setQuery}
@@ -367,8 +378,8 @@ export const RoleSettingsLayout = ({
             />
 
             <nav
-              aria-label={t("nav")}
-              className="relative -m-1 flex min-h-0 gap-1 overflow-x-auto p-1 @xl/role-editor:flex-col @xl/role-editor:overflow-x-hidden @xl/role-editor:overflow-y-auto"
+              aria-label={label}
+              className="relative -m-1 flex min-h-0 gap-1 overflow-x-auto p-1 @xl/settings-editor:flex-col @xl/settings-editor:overflow-x-hidden @xl/settings-editor:overflow-y-auto"
               onPointerLeave={() => {
                 setHovered(null);
               }}
@@ -400,9 +411,9 @@ export const RoleSettingsLayout = ({
                   <button
                     aria-current={isActive ? "location" : undefined}
                     className={cn(
-                      "text-foreground/75 hover:text-foreground focus-visible:ring-ring/50 @max-xl/role-editor:hover:bg-muted relative flex shrink-0 items-center gap-3 rounded-md px-3 py-2 text-start text-sm transition-[color,scale] duration-150 ease-out outline-none focus-visible:ring-3 motion-safe:active:scale-[0.97] pointer-coarse:py-3",
+                      "text-foreground/75 hover:text-foreground focus-visible:ring-ring/50 @max-xl/settings-editor:hover:bg-muted relative flex shrink-0 items-center gap-3 rounded-md px-3 py-2 text-start text-sm transition-[color,scale] duration-150 ease-out outline-none focus-visible:ring-3 motion-safe:active:scale-[0.97] pointer-coarse:py-3",
                       isActive &&
-                        "text-foreground @max-xl/role-editor:bg-muted",
+                        "text-foreground @max-xl/settings-editor:bg-muted",
                     )}
                     data-nav={category.id}
                     key={category.id}
@@ -484,12 +495,12 @@ export const RoleSettingsLayout = ({
                               )}
                             </p>
                           )}
-                          <div className="@container/role-row mt-3">
-                            <div className="bg-card flex flex-col divide-y rounded-xl border px-4 shadow-xs @xl/role-row:px-5">
+                          <div className="@container/setting-row mt-3">
+                            <div className="bg-card flex flex-col divide-y rounded-xl border px-4 shadow-xs @xl/setting-row:px-5">
                               {section.fields.map(({ id, match }) => (
-                                <RoleSearchMatch key={id} value={match}>
+                                <SettingSearchMatch key={id} value={match}>
                                   {rendered[id]}
-                                </RoleSearchMatch>
+                                </SettingSearchMatch>
                               ))}
                             </div>
                           </div>
@@ -501,14 +512,18 @@ export const RoleSettingsLayout = ({
               </div>
             ) : (
               <SettingsNoResults
-                description={t("no_results.desc")}
-                title={t("no_results.title", { query: query.trim() })}
+                description={noResultsHint}
+                title={t("no_results", { query: query.trim() })}
               />
             )}
           </div>
         </div>
       </div>
-      <Footer changedCount={changed.size} submitLabel={submitLabel} />
+      <Footer
+        changedCount={changed.size}
+        submitDisabled={submitDisabled}
+        submitLabel={submitLabel}
+      />
     </SettingsSearchContext>
   );
 };

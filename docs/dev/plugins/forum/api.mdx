@@ -36,6 +36,22 @@ const feed = await res.json()
 
 Each topic has its first public comment in `replies.first` and its two latest in `replies.latest`. Fetch a single topic for the full body.
 
+## Filter by prefix
+
+Pass the slug of a prefix in the feed query, such as `prefix: 'guide'`. It filters before ranking and pagination. A slug the prefix had before a rename or merge works too, and an unknown one finds no topics.
+
+Feed rows have `prefix` as `{ id, name, slug, icon, color }` or `null`. `name` has one entry per language, `icon` is `emoji:📅` or `icon:question`, and `color` is the id of a color preset.
+
+| Route | Who | What it does |
+| --- | --- | --- |
+| `GET /prefixes` | Anyone | The prefixes of every forum the viewer can read, which of them they may choose (`usable`) and whether a new topic needs one (`required`) |
+| `GET /topics/{id}/prefix` | Anyone who may read the topic | The topic's prefix, ready for a badge |
+| `PUT /topics/{id}/prefix` | Whoever may edit the topic | Sets a prefix by its id, or removes it with `null` |
+
+Topics store the prefix's id. Include `prefix` in topic create and edit values, omit it on an edit to leave it untouched, or send `null` to clear it. Moving a topic takes it as `values: { prefix }` beside `to`. Every write checks the id against the destination forum and the member's roles. A refusal names the `prefix` field, with `prefix_required` as its message when the forum needs one.
+
+Apply the Forum migration for the `forum_prefixes` table and the `forum_topics.prefix` column. Existing topics start without a prefix. An importer creates the prefixes first and sets their ids on topics, separately from `tags`.
+
 ## Pin a topic
 
 Call this from a moderator action with the selected topic ID. The moderator needs **Edit topics** in that forum.
@@ -229,7 +245,7 @@ const res = await fetcher({
 
 | Route                             | Who                                                            | What it does                                                                                                                                                            |
 | --------------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /topics/{id}/poll`           | Anyone who may read the topic                                  | The question, choices and rules. Never a count, so topic pages can cache it                                                                                             |
+| `GET /topics/{id}/poll`           | Anyone who may read the topic                                  | The question, choices and rules, so topic pages can cache it. No count while the poll is open; a closed poll adds its totals as `finalResults`                                                                                             |
 | `GET /topics/{id}/poll/viewer`    | Anyone                                                         | The poll with the viewer's `ballot`, `canVote`, `voteBlock` and the `results` they may see; `poll` and `viewer` are `null` when they see no poll. Private, never cached |
 | `PUT /topics/{id}/poll/vote`      | Members with **Vote in polls**                                          | Casts or replaces the ballot                                                                                                                                            |
 | `PATCH /topics/{id}/poll`         | Author or topic moderator                                      | Changes the poll before the first ballot, with `expectedVersion`                                                                                                        |

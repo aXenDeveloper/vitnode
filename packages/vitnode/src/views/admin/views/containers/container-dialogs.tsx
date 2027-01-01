@@ -1,13 +1,18 @@
 import type { ContentLabelTranslator } from "@vitnode/api/content/admin/labels";
-import type { ContentContainerContentDisposal } from "@vitnode/api/content/containers/types";
+import type {
+  AnyContentContainerDefinition,
+  ContentContainerContentDisposal,
+} from "@vitnode/api/content/containers/types";
 
 import { ArrowClockwiseIcon, TrashIcon } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { contentNouns } from "@vitnode/api/content/admin/labels";
+import { contentContainerSubtreeIds } from "@vitnode/api/content/containers/tree";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
+import { SettingsEditorDialogContent } from "@/components/settings-editor/dialog";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -38,7 +43,6 @@ import type {
   ContentContainerApiTarget,
   ContentContainerMutationResult,
 } from "./container-request";
-import type { ContainerSelectOption } from "./container-select";
 
 import { contentNounArgs } from "../content/content-labels";
 import { containerLabel } from "./container-display";
@@ -94,7 +98,8 @@ const ContainerSheetFrame = ({
   </Dialog>
 );
 
-export const ContentContainerSheet = ({
+/** The create and edit form: a side sheet, or a dialog for a container with `settings`. */
+export const ContentContainerFormOverlay = ({
   container,
   formKey,
   mode,
@@ -108,23 +113,36 @@ export const ContentContainerSheet = ({
   const t = useTranslations("core.containers");
   const isEdit = mode === "edit";
   const noun = contentNounArgs(form.labels.singular);
+  const title = t(isEdit ? "edit.title" : "create.title", noun);
+  const desc =
+    isEdit && container ? containerLabel(container) : t("create.desc", noun);
+  const content =
+    isEdit && !container ? null : (
+      <ContentContainerFormContent
+        container={isEdit ? container : undefined}
+        key={formKey}
+        {...form}
+      />
+    );
+
+  if (form.settings) {
+    return (
+      <Dialog onOpenChange={onOpenChange} open={open}>
+        <SettingsEditorDialogContent description={desc} title={title}>
+          {content}
+        </SettingsEditorDialogContent>
+      </Dialog>
+    );
+  }
 
   return (
     <ContainerSheetFrame
-      desc={
-        isEdit && container ? containerLabel(container) : t("create.desc", noun)
-      }
+      desc={desc}
       onOpenChange={onOpenChange}
       open={open}
-      title={t(isEdit ? "edit.title" : "create.title", noun)}
+      title={title}
     >
-      {isEdit && !container ? null : (
-        <ContentContainerFormContent
-          container={isEdit ? container : undefined}
-          key={formKey}
-          {...form}
-        />
-      )}
+      {content}
     </ContainerSheetFrame>
   );
 };
@@ -163,11 +181,29 @@ const ContentContainerDeleteForm = React.lazy(async () =>
   })),
 );
 
-const UsageList = ({ usage }: { usage: AdminContentContainerUsage[] }) => {
+const UsageList = ({
+  nested,
+  plural,
+  usage,
+}: {
+  /** How many containers are inside, at any depth. */
+  nested: number;
+  plural: string;
+  usage: AdminContentContainerUsage[];
+}) => {
   const tRoot = useTranslations();
+  const t = useTranslations("core.containers.delete.content");
 
   return (
     <ul className="bg-muted/50 flex flex-col gap-1 rounded-md p-3 text-sm leading-relaxed">
+      {nested > 0 ? (
+        <li className="flex items-center justify-between gap-4">
+          <span className="truncate">
+            {t("nested", contentNounArgs(plural))}
+          </span>
+          <span className="font-medium tabular-nums">{nested}</span>
+        </li>
+      ) : null}
       {usage.map(entry => (
         <li
           className="flex items-center justify-between gap-4"
@@ -200,41 +236,74 @@ const DeletePending = ({ label }: { label: string }) => (
   </div>
 );
 
+/** What is inside a container, and where that can move when it is deleted. */
+const deleteScope = (
+  container: AdminContentContainer,
+  records: readonly AdminContentContainer[],
+  { hierarchy, redirectField }: AnyContentContainerDefinition,
+) => {
+  const subtree = contentContainerSubtreeIds(records, container.id);
+  const levelsBelow =
+    Math.max(
+      container.depth,
+      ...records.flatMap(({ depth, id }) => (subtree.has(id) ? [depth] : [])),
+    ) - container.depth;
+
+  return {
+    nested: subtree.size - 1,
+    targets: records.filter(
+      ({ depth, id, metadata }) =>
+        !subtree.has(id) &&
+        // One with a redirect is only a link, so nothing can be filed in it.
+        (redirectField === undefined || !metadata[redirectField]) &&
+        (levelsBelow === 0 || depth + levelsBelow <= hierarchy.maxDepth),
+    ),
+  };
+};
+
 const DeleteBody = ({
-  childCount,
   container,
-  definitionId,
+  definition,
+  icon,
   onDelete,
   onOpenChange,
+  plural,
+  records,
   singular,
   target,
-  targets,
 }: {
-  childCount: number;
   container: AdminContentContainer;
-  definitionId: string;
+  definition: AnyContentContainerDefinition;
+  icon?: React.ReactNode;
   onDelete: (
     id: number,
     content?: ContentContainerContentDisposal,
   ) => Promise<ContentContainerMutationResult<null>>;
   onOpenChange: (open: boolean) => void;
+  plural: string;
+  /** The whole collection, in tree order. */
+  records: readonly AdminContentContainer[];
   singular: string;
   target: ContentContainerApiTarget;
-  /** Every container that can hold content, in tree order, as move targets. */
-  targets: readonly ContainerSelectOption[];
 }) => {
   const t = useTranslations("core.containers");
   const name = containerLabel(container);
   const [isPending, startTransition] = React.useTransition();
-  const [refusal, setRefusal] = React.useState<null | string>(() =>
-    childCount > 0 ? t("errors.hasChildren") : null,
+  const [refusal, setRefusal] = React.useState<null | string>(null);
+  // As it was on opening: once deleted, the list changes before this closes.
+  const [{ nested, targets }] = React.useState(() =>
+    deleteScope(container, records, definition),
   );
   const refusalId = React.useId();
-  const usage = useQuery({
-    ...contentContainerUsageQuery({ definitionId, id: container.id, target }),
-    enabled: childCount === 0,
-  });
-  const holdsContent = (usage.data?.length ?? 0) > 0;
+  const usage = useQuery(
+    contentContainerUsageQuery({
+      definitionId: definition.id,
+      id: container.id,
+      target,
+    }),
+  );
+  const holdsContent =
+    usage.data !== undefined && (nested > 0 || usage.data.length > 0);
 
   const remove = async (content?: ContentContainerContentDisposal) => {
     const result = await onDelete(container.id, content);
@@ -253,7 +322,7 @@ const DeleteBody = ({
         : undefined;
     toast.success(t("delete.success", { name: singular }), {
       description: moveTarget
-        ? t("delete.movedDesc", { name, target: moveTarget.label })
+        ? t("delete.movedDesc", { name, target: containerLabel(moveTarget) })
         : content?.action === "delete"
           ? t("delete.deletedContentDesc", { name })
           : t("delete.successDesc", { name }),
@@ -278,11 +347,11 @@ const DeleteBody = ({
   ) : null;
 
   const body = (() => {
-    if (childCount === 0 && usage.isPending) {
+    if (usage.isPending) {
       return <DeletePending label={t("delete.content.checking")} />;
     }
 
-    if (childCount === 0 && usage.isLoadingError) {
+    if (usage.isLoadingError) {
       const forbidden =
         isAdminRequestError(usage.error) && usage.error.status === 403;
 
@@ -315,15 +384,17 @@ const DeleteBody = ({
     if (holdsContent) {
       return (
         <>
-          <UsageList usage={usage.data ?? []} />
+          <UsageList nested={nested} plural={plural} usage={usage.data} />
           {refusalAlert}
           <React.Suspense
             fallback={<DeletePending label={t("delete.content.checking")} />}
           >
             <ContentContainerDeleteForm
+              hasNested={nested > 0}
+              icon={icon}
               name={name}
               onSubmit={remove}
-              targets={targets.filter(option => option.id !== container.id)}
+              targets={targets}
             />
           </React.Suspense>
         </>
@@ -353,7 +424,7 @@ const DeleteBody = ({
           <AlertDialogCancel>{t("delete.cancel")}</AlertDialogCancel>
           <Button
             aria-describedby={refusal ? refusalId : undefined}
-            disabled={childCount > 0 || !usage.data}
+            disabled={!usage.data}
             isLoading={isPending}
             onClick={onConfirm}
             type="button"

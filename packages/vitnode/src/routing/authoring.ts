@@ -4,6 +4,7 @@ import type {
   PluginRouteHead,
   PluginRouteHeadArgs,
   PluginRouteLoadArgs,
+  PluginRouteLoadComponentsArgs,
   PluginRouteOptions,
 } from "./module";
 
@@ -18,7 +19,7 @@ type UnknownLoaderData =
  */
 export type AuthoredPluginRouteOptions<TData, TSearch, TContext> = Omit<
   PluginRouteOptions<TData, TSearch, TContext>,
-  "breadcrumb" | "head" | "load"
+  "breadcrumb" | "head" | "load" | "loadComponents"
 > & {
   breadcrumb?: PluginRouteBreadcrumbDeclaration<TData, NoInfer<TSearch>>;
   head?: (
@@ -27,6 +28,9 @@ export type AuthoredPluginRouteOptions<TData, TSearch, TContext> = Omit<
   load?: (
     args: PluginRouteLoadArgs<NoInfer<TSearch>, TContext>,
   ) => Promise<TData> | TData;
+  loadComponents?: (
+    args: PluginRouteLoadComponentsArgs<NoInfer<TData>>,
+  ) => Promise<unknown> | undefined;
 };
 
 /**

@@ -13,12 +13,13 @@ import {
   TreeStructureIcon,
   XCircleIcon,
 } from "@phosphor-icons/react/ssr";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { zodContentTagChoice } from "@vitnode/api/content/tags/schema";
 import {
   AutoForm,
   type AutoFormOnSubmit,
   AutoFormSubmitButton,
+  setFormFieldError,
 } from "@vitnode/core/components/form/auto-form";
 import {
   Alert,
@@ -61,6 +62,11 @@ import {
 import { forumsQueryOptions, invalidateForumTopics } from "./forum-queries";
 import { BackLink, forumPageCrumbs, RefusedState } from "./forum-ui";
 import {
+  loadPrefixOptions,
+  topicPrefixQueryOptions,
+  usePrefixOptions,
+} from "./prefix-queries";
+import {
   BodyField,
   isBodyReady,
   isTitleReady,
@@ -73,17 +79,22 @@ import {
 } from "./topic-composer";
 import { ComposerFrame } from "./topic-composer-ui";
 import { useTopicEditPoll } from "./topic-edit-poll";
+import { topicEditValues } from "./topic-edit-values";
+import { asksNoQuestions, TopicFields } from "./topic-fields";
 import {
   createTopicFormSchema,
   TOPIC_FORM_FIELDS,
   type TopicFormSchema,
 } from "./topic-form";
+import { hasNoPrefixChoice, TopicPrefixChoice } from "./topic-prefix-choice";
 import { ForumCard } from "./topic-rail";
 import { loadTopicTagsMax } from "./topic-tag-limit";
 
 const zodProposedValues = z
   .object({
     body: zodRichTextDocument.optional(),
+    prefix: z.number().nullable().optional(),
+    topicAnswers: z.string().nullish(),
     tags: z.array(zodContentTagChoice).optional(),
     title: z.string().optional(),
   })
@@ -175,6 +186,10 @@ export const route = defineRoute<TopicEditPageData>({
       context.queryClient
         .query(forumsQueryOptions(context.locale))
         .catch((): Forum[] => []),
+      loadPrefixOptions(context.queryClient),
+      context.queryClient
+        .query(topicPrefixQueryOptions(Number(params.id)))
+        .catch(() => null),
     ]);
 
     return { forums, tagsMax, topic };
@@ -208,6 +223,14 @@ const formValuesOf = (record: EditableTopic): TopicFormValues => {
 
   return {
     body: proposed.body ?? record.values.body,
+    prefix:
+      proposed.prefix === undefined
+        ? (record.values.prefix ?? null)
+        : proposed.prefix,
+    topicAnswers:
+      (proposed.topicAnswers === undefined
+        ? record.values.topicAnswers
+        : proposed.topicAnswers) ?? "",
     // A pending edit shows the tags it proposes, like its title and body.
     tags: proposed.tags ?? record.values.tags,
     title: proposed.title ?? record.values.title,
@@ -317,6 +340,7 @@ const TopicEditForm = ({
   });
   const [current, setCurrent] = useState({
     approval: record.approval,
+    storedAnswers: record.values.topicAnswers,
     slug: record.slug,
     status: record.status,
     tags: record.values.tags,
@@ -345,6 +369,20 @@ const TopicEditForm = ({
       return;
     }
 
+    const patch = topicEditValues(values, {
+      config: pollForum?.metadata.topicFields,
+      initialAnswers: defaults.topicAnswers,
+      storedAnswers: current.storedAnswers,
+    });
+    if (patch === "stale") {
+      // The forum may no longer render an answers field at all.
+      toast.error(t("custom.stale"));
+      return;
+    }
+    if (patch === "invalid") {
+      setFormFieldError(form, "topicAnswers", t("custom.invalid"));
+      return;
+    }
     const updated = await write.submit(
       form,
       async expectedVersion =>
@@ -356,7 +394,7 @@ const TopicEditForm = ({
           args: {
             params: { id: record.id },
             body: {
-              values: { ...values, tags: values.tags.map(tag => tag.id) },
+              values: patch,
               expectedVersion,
             },
           },
@@ -366,12 +404,20 @@ const TopicEditForm = ({
 
     setCurrent({
       approval: updated.approval,
+      storedAnswers: updated.values.topicAnswers,
       slug: updated.slug,
       status: updated.status,
       tags: updated.values.tags,
     });
-    setDefaults(values);
-    form.reset(values);
+    const saved = {
+      ...values,
+      topicAnswers:
+        "topicAnswers" in patch
+          ? (patch.topicAnswers ?? "")
+          : values.topicAnswers,
+    };
+    setDefaults(saved);
+    form.reset(saved);
     await invalidateForumTopics(queryClient);
 
     if (updated.approval?.status === "pending") {
@@ -407,6 +453,8 @@ const TopicEditForm = ({
   };
 
   const forumId = record.values.forum;
+  const prefixes = usePrefixOptions();
+  const { data: savedPrefix } = useQuery(topicPrefixQueryOptions(record.id));
   const trail = forumTrail(forums, forumId);
   const forum = trail.at(-1);
   const published = current.slug !== null && current.status === "published";
@@ -416,7 +464,31 @@ const TopicEditForm = ({
     <div className="container mx-auto flex flex-col px-4 py-8 md:py-10">
       <AutoForm
         fields={[
+          {
+            id: "prefix",
+            component: props => (
+              <TopicPrefixChoice
+                {...props}
+                forumId={forumId}
+                options={prefixes}
+                saved={savedPrefix}
+              />
+            ),
+            hidden: ({ prefix }) =>
+              !savedPrefix && hasNoPrefixChoice(prefix, prefixes, forumId),
+          },
           { id: "title", component: props => <TitleField {...props} /> },
+          {
+            id: "topicAnswers",
+            component: props => (
+              <TopicFields
+                field={props.field}
+                forums={forums}
+                forumId={forumId}
+              />
+            ),
+            hidden: () => asksNoQuestions(forums, forumId),
+          },
           { id: "body", component: props => <BodyField {...props} /> },
           {
             id: "tags",
@@ -469,7 +541,9 @@ const TopicEditForm = ({
                   panelClassName="gap-6 p-4 sm:p-6"
                   title={t("new.frames.topic")}
                 >
+                  {fields.prefix}
                   {fields.title}
+                  {fields.topicAnswers}
                   {fields.body}
                   {fields.tags}
                 </ComposerFrame>

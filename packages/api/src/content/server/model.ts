@@ -24,6 +24,7 @@ import type {
   ContentTranslationColumnName,
   ContentTranslationTableFor,
 } from "./types";
+import type { ContentRefileHook, ContentWriteGuard } from "./write-guard";
 
 import { ContentEngineError } from "../errors";
 import { contentTagLimitFor, withContentTagLimit } from "../tags/server/limit";
@@ -64,9 +65,13 @@ export interface ContentModel<TDefinition extends AnyContentTypeDefinition> {
 
   /** Generated junction and repeatable child tables. Export them for Drizzle Kit. */
   advancedTables: ContentAdvancedTables;
+  /** The plugin's own step before a deleted container's records move. */
+  beforeRefile: ContentRefileHook | undefined;
   /** Column name -> Drizzle column, for filters, ordering and custom queries. */
   columns: Record<ContentColumnName<TDefinition>, PgColumn>;
   definition: TDefinition;
+  /** The plugin's own rule for writes from the site and for moves. */
+  guardWrite: ContentWriteGuard | undefined;
 
   /** Canonical URLs, redirects, alternates and sitemap entries. Needs `delivery`. */
   deliveryService:
@@ -199,6 +204,13 @@ export const createContentModel = <
 >(
   definition: TDefinition,
   options: {
+    /**
+     * Adjusts the records of a deleted container before they are filed in
+     * another one; see {@link ContentRefileHook}.
+     */
+    beforeRefile?: ContentRefileHook;
+    /** Checks writes from the site and moves; see {@link ContentWriteGuard}. */
+    guardWrite?: ContentWriteGuard;
     moderationScope?: ContentModerationScope<ContentColumnName<TDefinition>>;
     references?: ContentReferences<TDefinition["fields"]>;
   } = {},
@@ -332,8 +344,10 @@ export const createContentModel = <
   const model: ContentModel<TDefinition> = {
     advanced,
     advancedTables,
+    beforeRefile: options.beforeRefile,
     columns,
     definition,
+    guardWrite: options.guardWrite,
     // Reads `model` lazily: the delivery service needs `publicService`, the
     // table and the translation table, all assigned by the time a request calls
     // this.

@@ -253,7 +253,9 @@ export const RestrictMemberButton = ({
             icon={ShieldSlashIcon}
             title={t("title", { name: standing.user.name })}
           >
-            <React.Suspense fallback={<FormFieldsPendingSkeleton />}>
+            <React.Suspense
+              fallback={<FormFieldsPendingSkeleton footer="plain" />}
+            >
               {mounted ? <RestrictMemberForm user={mounted} /> : null}
             </React.Suspense>
           </ModerationDialogCard>

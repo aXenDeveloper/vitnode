@@ -5,13 +5,15 @@ export const modalScrimClassName = `${modalScrimSurfaceClassName} transition-opa
 
 // Keep the panel and backdrop in sync. The gentler exit curve keeps the fade
 // visible through the short close, even when the opening is interrupted.
+// `starting:` covers a dialog whose code arrives after the click: it mounts
+// already open, and Base UI then sets no `data-starting-style`.
 const dialogFadeClassName =
-  "ease-fluid duration-(--motion-dialog-enter) data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-(--motion-dialog-exit) data-ending-style:ease-(--motion-ease-exit)";
+  "ease-fluid duration-(--motion-dialog-enter) data-starting-style:opacity-0 starting:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-(--motion-dialog-exit) data-ending-style:ease-(--motion-ease-exit)";
 
 export const dialogScrimClassName = `${modalScrimSurfaceClassName} transition-opacity ${dialogFadeClassName}`;
 
 // Matching endpoints let the browser reverse scale and opacity together.
-export const dialogPopupMotionClassName = `${dialogFadeClassName} transition-[opacity,translate,scale] data-starting-style:scale-96 data-ending-style:scale-96 motion-reduce:transition-opacity motion-reduce:data-ending-style:scale-100 motion-reduce:data-starting-style:scale-100`;
+export const dialogPopupMotionClassName = `${dialogFadeClassName} transition-[opacity,translate,scale] data-starting-style:scale-96 starting:scale-96 data-ending-style:scale-96 motion-reduce:transition-opacity motion-reduce:data-ending-style:scale-100 motion-reduce:data-starting-style:scale-100 motion-reduce:starting:scale-100`;
 
 export const dialogFrameClassName =
   "bg-popover text-popover-foreground ring-muted inset-ring-border rounded-md shadow-xl ring-4 outline-none inset-ring";

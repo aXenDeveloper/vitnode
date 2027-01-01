@@ -3,11 +3,71 @@
     "containers": {
       "forums": {
         "fields": {
-          "redirectUrl": "Adres przekierowania (https://… lub /ścieżka)",
+          "redirectUrl": "Adres przekierowania",
           "pollQuestionsMax": "Maksymalna liczba pytań w ankiecie",
           "pollOptionsMax": "Maksymalna liczba odpowiedzi na pytanie",
           "pollMinimumDays": "Minimalny wiek konta w dniach do głosowania",
-          "pollMinimumPosts": "Minimalna liczba postów do głosowania"
+          "pollMinimumPosts": "Minimalna liczba postów do głosowania",
+          "prefixes": "Prefiksy tematów",
+          "topicFields": "Własne pola tematów",
+          "prefixRequired": "Nowe tematy wymagają prefiksu"
+        },
+        "descriptions": {
+          "description": "Widoczny pod nazwą forum.",
+          "icon": "Widoczna obok nazwy forum.",
+          "color": "Barwi ikonę forum.",
+          "redirectUrl": "Przenosi odwiedzających pod ten adres zamiast na forum, np. https://… lub /ścieżka.",
+          "prefixes": "W tej kolejności widać je przy pisaniu tematu. Tworzysz je i edytujesz w Forum → Prefiksy.",
+          "prefixRequired": "Bez wybranego prefiksu nie można opublikować tematu.",
+          "solutions": "Autor tematu oznacza odpowiedź, która rozwiązała jego problem.",
+          "topicFields": "Pytania, na które odpowiada autor nowego tematu na tym forum.",
+          "polls": "Do nowego tematu można dodać ankietę.",
+          "pollMinimumDays": "0 pozwala głosować od razu po założeniu konta.",
+          "pollMinimumPosts": "0 pozwala głosować przed napisaniem pierwszego posta.",
+          "pollResultsBeforeVote": "Ankiety na tym forum mogą pokazywać wyniki osobom, które jeszcze nie głosowały."
+        },
+        "settings": {
+          "general": {
+            "title": "Ogólne",
+            "sections": {
+              "identity": {
+                "title": "Tożsamość"
+              },
+              "look": {
+                "title": "Wygląd"
+              },
+              "redirect": {
+                "title": "Przekierowanie"
+              }
+            }
+          },
+          "topics": {
+            "title": "Tematy",
+            "sections": {
+              "prefixes": {
+                "title": "Prefiksy"
+              },
+              "answers": {
+                "title": "Odpowiedzi"
+              }
+            }
+          },
+          "form": {
+            "title": "Formularz tematu",
+            "sections": {
+              "questions": {
+                "title": "Dodatkowe pytania"
+              }
+            }
+          },
+          "polls": {
+            "title": "Ankiety",
+            "sections": {
+              "new_topics": {
+                "title": "W nowych tematach"
+              }
+            }
+          }
         }
       }
     },
@@ -16,15 +76,107 @@
         "mark_all_read": {
           "failed": "Nie udało się oznaczyć wszystkich tematów jako przeczytanych"
         },
-        "mark_read_failed": "Nie udało się oznaczyć tematu jako przeczytanego"
+        "mark_read_failed": "Nie udało się oznaczyć tematu jako przeczytanego",
+        "prefix": {
+          "label": "Filtruj według prefiksu",
+          "all": "Wszystkie prefiksy"
+        }
       },
-      "redirect": "Przejdź do {destination}"
+      "redirect": "Przejdź do {destination}",
+      "errors": {
+        "issues": {
+          "prefix_unavailable": "Ten prefiks nie jest już dostępny. Wybierz inny lub usuń go.",
+          "prefix_required": "Tematy na tym forum wymagają prefiksu. Wybierz jeden."
+        }
+      },
+      "bulk": {
+        "action": {
+          "prefix": "Zmień prefiks"
+        },
+        "confirm": {
+          "prefix": "Zmienić prefiks {count, plural, one {# tematu} other {# tematów}}?"
+        },
+        "desc": {
+          "prefix": "Zmianę widać od razu."
+        },
+        "done": {
+          "prefix": "{count, plural, one {Zmieniono prefiks # tematu} other {Zmieniono prefiks # tematów}}"
+        },
+        "submit": {
+          "prefix": "Zmień prefiks"
+        }
+      }
     },
     "topics": {
       "detail": {
         "staff_badge": "Zespół",
         "staff_failed": "Nie udało się sprawdzić, kto należy do zespołu, więc może brakować niektórych oznaczeń.",
-        "staff_retry": "Spróbuj ponownie"
+        "staff_retry": "Spróbuj ponownie",
+        "change_prefix": "Zmień prefiks",
+        "prefix": {
+          "changed": {
+            "title": "Prefiks zmieniony",
+            "desc": "Temat ma teraz prefiks „{name}”."
+          },
+          "removed": {
+            "title": "Prefiks usunięty",
+            "desc": "Temat nie ma już prefiksu."
+          },
+          "waiting": {
+            "title": "Prefiks wysłany do sprawdzenia",
+            "desc": "Zmianę musi najpierw zatwierdzić moderator."
+          },
+          "failed": {
+            "title": "Nie udało się zmienić prefiksu",
+            "desc": "Nic się nie zmieniło. Forum może teraz oferować inne prefiksy: odśwież stronę i spróbuj ponownie."
+          }
+        }
+      },
+      "form": {
+        "prefix": {
+          "label": "Prefiks tematu",
+          "none": "Bez prefiksu",
+          "choose": "Wybierz prefiks"
+        }
+      },
+      "custom": {
+        "title": "Szczegóły tematu",
+        "visibility": "Odpowiedzi zobaczy każdy, kto może przeczytać ten temat. Gwiazdka oznacza pola wymagane.",
+        "invalid": "Sprawdź wybór szablonu i uzupełnij wymagane pola.",
+        "stale": "Formularz tematu się zmienił. Twoje odpowiedzi nadal czekają na zatwierdzenie. Sprawdź pola lub skontaktuj się z moderatorem przed zapisem.",
+        "choose": "Wybierz opcję",
+        "confirmed": "Tak",
+        "template": "Szablon tematu",
+        "off": "Nie"
+      },
+      "new": {
+        "checks": {
+          "prefix": "Wybrany prefiks"
+        }
+      },
+      "prefix": {
+        "title": "Zmień prefiks",
+        "desc": "Wybierz prefiks tematu „{title}”.",
+        "bulk_desc": "Wybierz prefiks dla {count, plural, one {# tematu} other {# tematów}}. Zastąpi dotychczasowe.",
+        "label": "Prefiks",
+        "none": "Bez prefiksu",
+        "choose": "Wybierz prefiks",
+        "save": "Zapisz prefiks",
+        "cancel": "Anuluj"
+      },
+      "move": {
+        "prefix": {
+          "label": "Prefiks na nowym forum",
+          "none": "Bez prefiksu",
+          "desc": "Nowe forum nie oferuje obecnego prefiksu tematu. Jeśli nie wybierzesz innego, prefiks zniknie.",
+          "required_desc": "Tematy na nowym forum wymagają prefiksu.",
+          "missing": "Wybierz prefiks, który oferuje nowe forum."
+        }
+      },
+      "activity": {
+        "prefix_added": "dodaje prefiks <to></to>",
+        "prefix_changed": "zmienia prefiks z <from></from> na <to></to>",
+        "prefix_removed": "usuwa prefiks <from></from>"
       }
     },
     "polls": {
@@ -136,6 +288,128 @@
           "done_desc": "Zachowano wszystkie głosy."
         }
       }
+    },
+    "content": {
+      "topic": {
+        "fields": {
+          "prefix": "Prefiks",
+          "topicAnswers": "Szczegóły tematu"
+        }
+      }
+    },
+    "admin": {
+      "nav": {
+        "prefixes": "Prefiksy"
+      },
+      "prefixes": {
+        "title": "Prefiksy",
+        "desc": "Krótkie etykiety przed tytułem tematu, na przykład Pytanie albo Poradnik. Lista jest wspólna, a każde forum wybiera z niej swoje.",
+        "create": "Utwórz prefiks",
+        "search": "Szukaj prefiksów…",
+        "columns": {
+          "prefix": "Prefiks",
+          "forums": "Fora",
+          "topics": "Tematy",
+          "updated_at": "Zaktualizowany"
+        },
+        "filters": {
+          "forum": "Forum"
+        },
+        "topics": "{count, plural, one {# temat} few {# tematy} many {# tematów} other {# tematu}}",
+        "no_forums": "Jeszcze na żadnym forum",
+        "more_forums": "i jeszcze {count}",
+        "fewer_forums": "Pokaż mniej",
+        "roles_only": "Tylko {roles}",
+        "roles_none": "Nikt: role zostały usunięte",
+        "actions": {
+          "label": "Akcje prefiksu „{name}”",
+          "edit": "Edytuj prefiks",
+          "merge": "Scal prefiks",
+          "delete": "Usuń prefiks"
+        },
+        "empty": {
+          "title": "Nie ma jeszcze prefiksów",
+          "desc": "Utwórz pierwszy i wybierz fora, na których będzie dostępny.",
+          "filtered_title": "Nie znaleziono prefiksów",
+          "filtered": "Zmień wyszukiwanie albo filtry."
+        },
+        "form": {
+          "create_title": "Utwórz prefiks",
+          "edit_title": "Edytuj prefiks",
+          "desc": "Zmianę nazwy, ikony i koloru od razu widać w tematach.",
+          "preview": "Podgląd",
+          "preview_name": "Prefiks",
+          "preview_title": "Tak wygląda tytuł tematu",
+          "name": "Nazwa",
+          "name_required": "Wpisz nazwę w domyślnym języku strony.",
+          "duplicate": "Inny prefiks ma już tę nazwę. Wybierz inną.",
+          "icon": "Emoji lub ikona",
+          "color": "Kolor",
+          "forums": "Fora",
+          "forums_placeholder": "Wybierz fora…",
+          "forums_tip": "Na tych forach można wybrać prefiks dla tematu. Kolejność ustawisz w ustawieniach każdego forum.",
+          "forum_full": "Jedno z tych forów ma już 50 prefiksów. Najpierw usuń tam któryś.",
+          "access": "Kto może go wybrać",
+          "access_everyone": "Wszyscy",
+          "access_roles": "Tylko niektóre role",
+          "access_tip": "Moderatorzy, którzy mogą edytować tematy na forum, zawsze mogą go wybrać. Prefiks widzi każdy i każdy może po nim filtrować.",
+          "roles": "Role",
+          "roles_placeholder": "Wybierz role…",
+          "roles_required": "Wybierz co najmniej jedną rolę.",
+          "submit_create": "Utwórz prefiks",
+          "submit_save": "Zapisz zmiany",
+          "created": "Prefiks utworzony",
+          "created_desc": "„{name}” jest gotowy do użycia na wybranych forach.",
+          "saved": "Prefiks zapisany",
+          "saved_desc": "Tematy z prefiksem „{name}” pokazują go już po zmianie.",
+          "error": "Nie udało się zapisać prefiksu",
+          "error_desc": "Nic się nie zmieniło. Odśwież stronę i spróbuj ponownie."
+        },
+        "merge": {
+          "title": "Scal „{name}” z innym prefiksem",
+          "desc": "{count, plural, =0 {Żaden temat nie ma tego prefiksu.} one {# temat dostanie wybrany prefiks.} few {# tematy dostaną wybrany prefiks.} many {# tematów dostanie wybrany prefiks.} other {# tematu dostanie wybrany prefiks.}} Fora będą oferować wybrany prefiks zamiast tego, a linki nadal będą działać. Tego nie da się cofnąć.",
+          "label": "Scal z",
+          "choose": "Wybierz prefiks",
+          "submit": "Scal prefiks",
+          "cancel": "Anuluj",
+          "success": "Prefiks scalony",
+          "success_desc": "„{source}” to teraz „{target}”.",
+          "error": "Nie udało się scalić prefiksu",
+          "error_desc": "Któryś z nich mógł się zmienić. Odśwież stronę i spróbuj ponownie."
+        },
+        "delete": {
+          "title": "Usunąć „{name}”?",
+          "desc": "{count, plural, =0 {Żaden temat go nie ma.} one {# temat zostanie, ale bez prefiksu.} few {# tematy zostaną, ale bez prefiksu.} many {# tematów zostanie, ale bez prefiksu.} other {# tematu zostanie, ale bez prefiksu.}} Fora przestaną go oferować i nie da się tego cofnąć.",
+          "confirm": "Usuń prefiks",
+          "success": "Prefiks usunięty",
+          "success_desc": "„{name}” zniknął ze wszystkich forów.",
+          "error": "Nie udało się usunąć prefiksu",
+          "error_desc": "Nic się nie zmieniło. Odśwież stronę i spróbuj ponownie."
+        },
+        "forum_field": {
+          "add": "Dodaj prefiks…",
+          "remove": "Usuń „{name}”",
+          "none": "Nie ma jeszcze prefiksów.",
+          "create": "Utwórz prefiks",
+          "no_access": "Nie masz uprawnień do wyświetlania prefiksów. Poproś administratora o dostęp."
+        }
+      }
+    },
+    "audit": {
+      "actions": {
+        "prefix": {
+          "created": "Utworzenie prefiksu tematów",
+          "updated": "Edycja prefiksu tematów",
+          "merged": "Scalenie prefiksu tematów",
+          "deleted": "Usunięcie prefiksu tematów"
+        }
+      }
     }
-  }
+  },
+  "@vitnode/forum:prefixes": "Prefiksy tematów",
+  "@vitnode/forum:prefixes:can_view": "Przeglądanie prefiksów",
+  "@vitnode/forum:prefixes:can_create": "Tworzenie prefiksów",
+  "@vitnode/forum:prefixes:can_edit": "Edycja prefiksów i wybór ich forów",
+  "@vitnode/forum:prefixes:can_merge": "Scalanie prefiksów",
+  "@vitnode/forum:prefixes:can_delete": "Usuwanie prefiksów"
 }

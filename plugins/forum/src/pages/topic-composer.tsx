@@ -37,8 +37,17 @@ import { topicRef } from "@/content/refs";
 
 import type { Forum } from "./forum-data";
 
-import { CheckMark, ComposerFrame, ProgressMeter } from "./topic-composer-ui";
+import { usePrefixOptions } from "./prefix-queries";
+import { TopicAnswers } from "./topic-answers";
+import {
+  CheckMark,
+  ComposerFrame,
+  ForumFold,
+  ProgressMeter,
+} from "./topic-composer-ui";
+import { topicAnswersFor } from "./topic-fields";
 import { ForumLabel } from "./topic-forum-picker";
+import { TopicPrefix } from "./topic-prefix";
 
 const ListChecksLineIcon = lineIcon(ListChecksIcon);
 
@@ -46,7 +55,9 @@ export const TITLE_MAX = 200;
 
 interface TopicDraft {
   body?: RichTextDocument;
+  topicAnswers?: string;
   forum?: string;
+  prefix?: null | number;
   tags?: ContentTagChoice[];
   title?: string;
 }
@@ -201,13 +212,15 @@ export const TagsField = ({
 
 /** A checklist frame: a progress bar over rows that tick as they are met. */
 export const ReadyFrame = ({
-  rows,
+  rows: allRows,
   title,
 }: {
-  rows: { id: string; label: string; ok: boolean }[];
+  /** A `hidden` row does not count; its space folds open once it applies. */
+  rows: { hidden?: boolean; id: string; label: string; ok: boolean }[];
   title: string;
 }) => {
   const t = useTranslations("@vitnode/forum.topics.new.checks");
+  const rows = allRows.filter(row => !row.hidden);
   const done = rows.filter(row => row.ok).length;
 
   return (
@@ -223,22 +236,25 @@ export const ReadyFrame = ({
     >
       <ProgressMeter done={done} total={rows.length} />
       <ul className="flex flex-col gap-2.5">
-        {rows.map(row => (
-          <li
-            className="flex items-center gap-2.5 text-sm leading-relaxed"
-            key={row.id}
-          >
-            <CheckMark ok={row.ok} />
-            <span
-              className={cn(
-                "transition-colors duration-200",
-                row.ok ? "text-muted-foreground" : "text-foreground",
-              )}
-            >
-              {row.label}
-            </span>
-            <span className="sr-only">{row.ok ? t("done") : t("todo")}</span>
-          </li>
+        {allRows.map(row => (
+          <ForumFold gap="2.5" key={row.id} render={<li />}>
+            {row.hidden ? null : (
+              <div className="flex items-center gap-2.5 text-sm leading-relaxed">
+                <CheckMark ok={row.ok} />
+                <span
+                  className={cn(
+                    "transition-colors duration-200",
+                    row.ok ? "text-muted-foreground" : "text-foreground",
+                  )}
+                >
+                  {row.label}
+                </span>
+                <span className="sr-only">
+                  {row.ok ? t("done") : t("todo")}
+                </span>
+              </div>
+            )}
+          </ForumFold>
         ))}
       </ul>
     </ComposerFrame>
@@ -260,7 +276,7 @@ export const PreviewDialog = ({
   forums: Forum[];
 }) => {
   const t = useTranslations("@vitnode/forum.topics.new.preview");
-  const { body, forum, tags, title } = useDraft();
+  const { body, forum, prefix, tags, title, topicAnswers } = useDraft();
   const shownTags = (tags ?? []).filter(tag => !tag.pending);
   const selectedId = forumId === undefined ? forum : String(forumId);
   const selected = React.useMemo(
@@ -268,6 +284,9 @@ export const PreviewDialog = ({
     [forums, selectedId],
   );
   const shownTitle = title?.trim() ?? "";
+  const shownPrefix = usePrefixOptions()?.prefixes.find(
+    item => item.id === prefix,
+  );
 
   return (
     <Dialog>
@@ -281,6 +300,7 @@ export const PreviewDialog = ({
             {selected ? <ForumLabel forum={selected} /> : t("no_forum")}
           </DialogDescription>
           <DialogTitle className="text-2xl font-semibold tracking-tight text-balance break-words">
+            <TopicPrefix prefix={shownPrefix} />
             {shownTitle === "" ? t("untitled") : shownTitle}
           </DialogTitle>
           {shownTags.length > 0 ? (
@@ -303,6 +323,12 @@ export const PreviewDialog = ({
             </ul>
           ) : null}
         </DialogHeader>
+        <TopicAnswers
+          config={selected?.metadata.topicFields}
+          raw={
+            topicAnswersFor(selected?.metadata.topicFields, topicAnswers).value
+          }
+        />
         {isBodyReady(body) ? (
           <RichTextContent
             className="text-foreground leading-relaxed text-pretty"

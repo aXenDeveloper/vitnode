@@ -18,10 +18,12 @@ export const contentContainerI18nKeys = (
   return {
     base,
     desc: `${base}.desc`,
+    description: (field: string) => `${base}.descriptions.${field}`,
     enumValue: (field: string, value: string) =>
       `${base}.enums.${field}.${value}`,
     field: (field: string) => `${base}.fields.${field}`,
     label: `${base}.label`,
+    settings: (path: string) => `${base}.settings.${path}`,
     title: `${base}.title`,
   };
 };
@@ -51,8 +53,15 @@ export const contentContainerNouns = (
 
 export interface ContentContainerLabels {
   desc: string | undefined;
+  /** A field's help text, from `descriptions.{field}`. */
+  describeField: (name: string) => string | undefined;
   labelEnum: (field: string, value: string) => string;
   labelField: (name: string) => string;
+  /**
+   * The name of a settings category (`general`) or of a section in one
+   * (`general.sections.identity`), from `settings.{path}`.
+   */
+  labelSettings: (path: string) => string;
   plural: string;
   singular: string;
   title: string;
@@ -67,6 +76,11 @@ export const contentContainerLabelsFrom = (
 
   return {
     desc: t.has(keys.desc) ? t(keys.desc) : undefined,
+    describeField: name => {
+      const key = keys.description(name);
+
+      return t.has(key) ? t(key) : undefined;
+    },
     labelEnum: (field, value) => {
       const key = keys.enumValue(field, value);
 
@@ -76,6 +90,13 @@ export const contentContainerLabelsFrom = (
       const key = keys.field(name);
 
       return t.has(key) ? t(key) : humanizeFieldName(name);
+    },
+    labelSettings: path => {
+      const key = keys.settings(`${path}.title`);
+
+      return t.has(key)
+        ? t(key)
+        : humanizeFieldName(path.slice(path.lastIndexOf(".") + 1));
     },
     ...contentContainerNouns(definition, pluginId, t),
   };

@@ -32,12 +32,18 @@ const SETTLE_EASING = "cubic-bezier(0.25, 1, 0.5, 1)";
 
 /** The drag-and-drop context for one page of sortable rows. */
 export function ReorderProviderDataTable({
+  autoScroll = true,
   children,
   collisionDetection = closestCenter,
   ids,
   labelOf,
   onMove,
 }: {
+  /**
+   * Scrolls what the list is in while a row is held near its edge. Turn it
+   * off for a short list in a long form, which would scroll out of sight.
+   */
+  autoScroll?: boolean;
   children: React.ReactNode;
   /** Override for lists whose items have substantially different heights. */
   collisionDetection?: CollisionDetection;
@@ -76,6 +82,7 @@ export function ReorderProviderDataTable({
         container: announcementContainer ?? undefined,
         screenReaderInstructions: { draggable: t("reorder_instructions") },
       }}
+      autoScroll={autoScroll}
       collisionDetection={collisionDetection}
       id={contextId}
       modifiers={[restrictToVerticalAxis, restrictToParentElement]}

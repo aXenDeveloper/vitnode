@@ -27,12 +27,15 @@ const ACCEPTED_TYPES: ReadonlySet<string> = new Set(
 );
 
 export const AutoFormContainerIcon = ({
+  compact = false,
   field,
   isOptional,
   label,
   maxBytes,
   onUpload,
 }: Pick<ItemAutoFormComponentProps, "field" | "label"> & {
+  /** A one-row drop target, for a settings row. */
+  compact?: boolean;
   isOptional: boolean;
   maxBytes: number;
   onUpload: (file: File) => Promise<ContentContainerIconUploadResult>;
@@ -136,6 +139,7 @@ export const AutoFormContainerIcon = ({
         <div className="flex flex-col gap-2">
           <FileDropzone
             accept={CONTENT_CONTAINER_ICON_MIME_TYPES.join(",")}
+            compact={compact}
             constraints={{
               allowedMimeTypes: CONTENT_CONTAINER_ICON_MIME_TYPES,
               maxBytes,

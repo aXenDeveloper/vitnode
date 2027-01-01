@@ -80,6 +80,39 @@ toolbar and `FiltersPanelDataTable` under it, both from
 `@vitnode/core/components/table/filters-panel`, inside your
 `DataTableNavigationProvider`.
 
+## Tree options
+
+For choices that sit inside each other, such as forums or categories, pass
+`tree` instead of `options`. It takes the same options as the
+[Cascader](/docs/ui/cascader) and shows them with checkboxes, each with its
+`icon` and `color`. People can search every level. A branch's checkbox picks the
+branch and everything inside it, and the button then shows just the
+branch, with its icon and color.
+
+```tsx
+filters={[
+  {
+    id: 'category',
+    label: 'Category',
+    tree: [
+      {
+        value: '1',
+        label: 'Coffee',
+        icon: <CoffeeIcon aria-hidden weight="duotone" />,
+        color: '#b45309',
+        children: [
+          { value: '2', label: 'Beans' },
+          { value: '3', label: 'Grinders' },
+        ],
+      },
+    ],
+  },
+]}
+```
+
+The URL holds every picked value, so picking Coffee gives `?category=1,2,3` and
+your query only has to match the listed ids.
+
 ## Async options
 
 For long lists, pass `onSearch` instead of `options`. It runs when the
@@ -157,6 +190,11 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
       description:
         'Async source, called on open and as the user types. Replaces `options`. Throw to show an error with a **Try again** button.',
       type: '(search: string) => Promise<FilterOption[]>',
+    },
+    tree: {
+      description:
+        'Options in a tree, shown as a Cascader with checkboxes. Replaces `options`. Ignored with `onSearch` or `single`.',
+      type: 'CascaderOption[]',
     },
     single: {
       description:

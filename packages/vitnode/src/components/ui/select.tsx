@@ -3,6 +3,7 @@ import { CaretDownIcon, CaretUpIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
 
+import { PopupExit } from "@/components/ui/popup-exit";
 import { ValueSwap, valueSwapKey } from "@/components/ui/value-swap";
 
 import { fieldControlClassName } from "./field-styles";
@@ -151,6 +152,7 @@ function SelectContent({
   React.ComponentProps<typeof SelectPrimitive.Popup>) {
   return (
     <SelectPrimitive.Portal>
+      <PopupExit />
       <SelectPrimitive.Positioner
         align={align}
         alignItemWithTrigger={alignItemWithTrigger}

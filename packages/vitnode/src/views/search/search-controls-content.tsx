@@ -26,6 +26,7 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
+import { useIdlePrepare } from "@/hooks/use-idle-prepare";
 
 import type { SearchFeedVariant } from "./search-feed-content";
 import type {
@@ -174,6 +175,7 @@ export const SearchControlsContent = ({
   const locale = useLocale();
   const global = useTranslations("core.global");
   const [open, setOpen] = React.useState<boolean | null>(null);
+  useIdlePrepare(prepareFilters);
   const triggerRef = React.useRef<HTMLButtonElement>(null);
   const id = React.useId();
   const [term, setTerm] = React.useState(defaultParams.search ?? "");

@@ -5,6 +5,7 @@ import { useTranslations } from "use-intl";
 import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useIdlePrepare } from "@/hooks/use-idle-prepare";
 
 import type { HeaderNavItem } from "../header-nav";
 import type { UserHeaderState } from "../user/user-header-model";
@@ -28,6 +29,7 @@ export const MobileUserMenuContent = (props: MobileUserMenuProps) => {
   const triggerRef = React.useRef<HTMLButtonElement>(null);
   const id = React.useId();
   const { state } = props;
+  useIdlePrepare(prepareMenu);
 
   if (state.status === "loading") {
     return <Skeleton className="size-9 rounded-full" />;

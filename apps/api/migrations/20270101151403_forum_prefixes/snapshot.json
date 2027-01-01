@@ -1,0 +1,551 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7ad45b60-244c-4796-8504-c3425d7372c8",
+  "prevIds": [
+    "b3e19c40-ccf7-464b-8475-6d80fed17a56"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "forum_prefix_aliases"
+      ],
+      "writes": [
+        "s|tbl|public.forum_prefix_aliases",
+        "n|tbl|public.forum_prefix_aliases",
+        "e|tbl|public.forum_prefix_aliases",
+        "n|rel|public.forum_prefix_aliases",
+        "n|type|public.forum_prefix_aliases",
+        "n|rel|public.forum_prefix_aliases_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "forum_prefixes"
+      ],
+      "writes": [
+        "s|tbl|public.forum_prefixes",
+        "n|tbl|public.forum_prefixes",
+        "e|tbl|public.forum_prefixes",
+        "n|rel|public.forum_prefixes",
+        "n|type|public.forum_prefixes",
+        "n|rel|public.forum_prefixes_pkey",
+        "n|rel|public.forum_prefixes_slug_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "forum_topics",
+        "prefix"
+      ],
+      "writes": [
+        "s|colprop|public.forum_topics.prefix.type",
+        "s|colprop|public.forum_topics.prefix.default"
+      ],
+      "reads": [
+        "n|tbl|public.forum_topics",
+        "n|sch|public",
+        "n|col|public.forum_topics.prefix"
+      ],
+      "sqlHash": "7fb26b9ca4fcb88c"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "forum_prefix_aliases",
+        "forum_prefix_aliases_prefix_idx"
+      ],
+      "writes": [
+        "s|idx|public.forum_prefix_aliases_prefix_idx",
+        "n|idx|public.forum_prefix_aliases_prefix_idx",
+        "e|idx|public.forum_prefix_aliases_prefix_idx",
+        "n|rel|public.forum_prefix_aliases_prefix_idx"
+      ],
+      "reads": [
+        "n|tbl|public.forum_prefix_aliases",
+        "n|sch|public",
+        "n|col|public.forum_prefix_aliases.prefixId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "forum_prefixes",
+        "forum_prefixes_merged_into_idx"
+      ],
+      "writes": [
+        "s|idx|public.forum_prefixes_merged_into_idx",
+        "n|idx|public.forum_prefixes_merged_into_idx",
+        "e|idx|public.forum_prefixes_merged_into_idx",
+        "n|rel|public.forum_prefixes_merged_into_idx"
+      ],
+      "reads": [
+        "n|tbl|public.forum_prefixes",
+        "n|sch|public",
+        "n|col|public.forum_prefixes.mergedIntoId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "forum_topics",
+        "forum_topics_prefix_published_at_idx"
+      ],
+      "writes": [
+        "s|idx|public.forum_topics_prefix_published_at_idx",
+        "n|idx|public.forum_topics_prefix_published_at_idx",
+        "e|idx|public.forum_topics_prefix_published_at_idx",
+        "n|rel|public.forum_topics_prefix_published_at_idx"
+      ],
+      "reads": [
+        "n|tbl|public.forum_topics",
+        "n|sch|public",
+        "n|col|public.forum_topics.prefix",
+        "n|col|public.forum_topics.publishedAt"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "forum_prefix_aliases"
+      ],
+      "writes": [
+        "s|fk|public.forum_prefix_aliases.forum_prefix_aliases_prefixId_forum_prefixes_id_fkey",
+        "n|fk|public.forum_prefix_aliases.forum_prefix_aliases_prefixId_forum_prefixes_id_fkey",
+        "e|fk|public.forum_prefix_aliases.forum_prefix_aliases_prefixId_forum_prefixes_id_fkey",
+        "n|con|public.forum_prefix_aliases.forum_prefix_aliases_prefixId_forum_prefixes_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.forum_prefix_aliases",
+        "n|sch|public",
+        "n|tbl|public.forum_prefixes",
+        "n|sch|public",
+        "n|col|public.forum_prefix_aliases.prefixId",
+        "n|col|public.forum_prefixes.id",
+        "e|uniqueness|public.forum_prefixes.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "forum_prefixes"
+      ],
+      "writes": [
+        "s|fk|public.forum_prefixes.forum_prefixes_mergedIntoId_forum_prefixes_id_fkey",
+        "n|fk|public.forum_prefixes.forum_prefixes_mergedIntoId_forum_prefixes_id_fkey",
+        "e|fk|public.forum_prefixes.forum_prefixes_mergedIntoId_forum_prefixes_id_fkey",
+        "n|con|public.forum_prefixes.forum_prefixes_mergedIntoId_forum_prefixes_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.forum_prefixes",
+        "n|sch|public",
+        "n|tbl|public.forum_prefixes",
+        "n|sch|public",
+        "n|col|public.forum_prefixes.mergedIntoId",
+        "n|col|public.forum_prefixes.id",
+        "e|uniqueness|public.forum_prefixes.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "forum_prefix_aliases",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "forum_prefixes",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_prefix_aliases",
+        "name": "slug",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_prefix_aliases",
+        "name": "prefixId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_prefixes",
+        "name": "id",
+        "type": "serial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_prefixes",
+        "name": "name",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_prefixes",
+        "name": "slug",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_prefixes",
+        "name": "icon",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_prefixes",
+        "name": "color",
+        "type": "varchar(32)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_prefixes",
+        "name": "roleIds",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 1,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_prefixes",
+        "name": "status",
+        "type": "varchar(16)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'active'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_prefixes",
+        "name": "mergedIntoId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_prefixes",
+        "name": "createdAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_prefixes",
+        "name": "updatedAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_prefix_aliases",
+        "name": "forum_prefix_aliases_prefix_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "prefixId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_prefixes",
+        "name": "forum_prefixes_merged_into_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "mergedIntoId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_topics",
+        "name": "forum_topics_prefix_published_at_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "prefix",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "publishedAt",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_prefix_aliases",
+        "name": "forum_prefix_aliases_prefixId_forum_prefixes_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "prefixId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "forum_prefixes",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_prefixes",
+        "name": "forum_prefixes_mergedIntoId_forum_prefixes_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "mergedIntoId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "forum_prefixes",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_prefix_aliases",
+        "name": "forum_prefix_aliases_pkey",
+        "columns": [
+          "slug"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_prefixes",
+        "name": "forum_prefixes_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_prefixes",
+        "name": "forum_prefixes_slug_key",
+        "nameExplicit": false,
+        "columns": [
+          "slug"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"forum_topics\",\"prefix\"]",
+      "set": {
+        "type": "integer"
+      }
+    }
+  ]
+}

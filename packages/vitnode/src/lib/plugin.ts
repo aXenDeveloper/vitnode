@@ -1,3 +1,4 @@
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import type { AnyContentContainerDefinition } from "@vitnode/api/content/containers/types";
 import type { ContentId } from "@vitnode/api/content/ids";
 import type {
@@ -106,12 +107,49 @@ export type AdminNavContentType = Pick<
   "definition" | "icon"
 >;
 
+/** One sidebar category of a container's settings dialog. */
+export interface ContentContainerSettingsCategory {
+  /** A Phosphor icon component, such as `ChatsIcon`. */
+  icon: PhosphorIcon;
+  /** Titled by `{pluginId}.containers.{entity}.settings.{id}.title`. */
+  id: string;
+  sections: {
+    /**
+     * Field names in display order: the definition's own, plus `name`, `slug`
+     * and `parentId` (shown while creating).
+     */
+    fields: string[];
+    /** Titled by `{pluginId}.containers.{entity}.settings.{category}.sections.{id}.title`. */
+    id: string;
+  }[];
+}
+
 /** A content container the AdminCP lists in the plugin's sidebar group. */
 export interface ContentContainerFrontendRegistration {
   /** The same definition the plugin registers on its API. */
   definition: AnyContentContainerDefinition;
+  /**
+   * Replaces the generated control of a field in the create and edit form, by
+   * the field's name. Set it in `admin/content`, which loads with the screen.
+   * `props.label` is absent in the `settings` dialog, whose row shows the
+   * label, the description and the error itself: render only the control there.
+   */
+  fields?: Record<
+    string,
+    { component: (props: ItemAutoFormComponentProps) => React.ReactNode }
+  >;
   /** Sidebar icon. */
   icon?: React.ReactNode;
+  /**
+   * Opens the create and edit form as a settings dialog, with a searchable
+   * sidebar of these categories, instead of a side sheet. Use it once the
+   * container has too many fields for one short list. A field shown by a
+   * switch (`visibleWhen` with `equals: true`) nests under that switch by
+   * itself; any other field left out ends up in the last section. Row
+   * descriptions come from `{pluginId}.containers.{entity}.descriptions.{field}`.
+   * Set it in `admin/content`, like `fields`.
+   */
+  settings?: ContentContainerSettingsCategory[];
 }
 
 /**

@@ -69,6 +69,7 @@ export const topicPageRoute = buildRoute({
         `${base}/content/comments/thread/activity?${new URLSearchParams({ root: String(id), locale })}`,
       ),
       readPagePart(c, `${base}/forum/topics/${id}/solution`),
+      readPagePart(c, `${base}/forum/topics/${id}/prefix`),
       stats === "1" ? readPagePart(c, `${base}/forum/stats/forums`) : null,
       layout === "1"
         ? readPagePart(

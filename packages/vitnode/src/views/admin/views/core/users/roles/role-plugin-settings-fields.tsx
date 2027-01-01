@@ -2,19 +2,19 @@ import { PuzzlePieceIcon } from "@phosphor-icons/react/ssr";
 import { z } from "zod";
 
 import type { ItemAutoFormComponentProps } from "@/components/form/auto-form";
+import type { SettingsEditorCategory } from "@/components/settings-editor/layout";
+
+import {
+  SettingNumberField,
+  SettingSelectField,
+  SettingSwitchField,
+} from "@/components/settings-editor/row";
 
 import type {
   AdminRolePluginSetting,
   AdminRolePluginSettingInput,
   AdminRolePluginSettings,
 } from "./role-plugin-settings-query";
-import type { RoleSettingsCategory } from "./role-settings-layout";
-
-import {
-  RoleNumberField,
-  RoleSelectField,
-  RoleSwitchField,
-} from "./role-settings-row";
 
 /** A translator over the whole message tree, for keys plugins own. */
 export interface RolePluginTranslator {
@@ -102,7 +102,11 @@ export const rolePluginSettingsForm = ({
 
     if (setting.type === "boolean") {
       return (props: ItemAutoFormComponentProps) => (
-        <RoleSwitchField {...props} description={description} label={label} />
+        <SettingSwitchField
+          {...props}
+          description={description}
+          label={label}
+        />
       );
     }
     if (setting.type === "select") {
@@ -112,7 +116,7 @@ export const rolePluginSettingsForm = ({
       }));
 
       return (props: ItemAutoFormComponentProps) => (
-        <RoleSelectField
+        <SettingSelectField
           {...props}
           description={description}
           items={items}
@@ -123,7 +127,7 @@ export const rolePluginSettingsForm = ({
     const min = setting.min ?? 0;
 
     return (props: ItemAutoFormComponentProps) => (
-      <RoleNumberField
+      <SettingNumberField
         {...props}
         description={description}
         label={label}
@@ -138,7 +142,7 @@ export const rolePluginSettingsForm = ({
     );
   };
 
-  const categories: RoleSettingsCategory[] = plugins.map(
+  const categories: SettingsEditorCategory[] = plugins.map(
     ({ groups, pluginId }, pluginIndex) => ({
       icon: PuzzlePieceIcon,
       id: `plugin-${pluginIndex}`,

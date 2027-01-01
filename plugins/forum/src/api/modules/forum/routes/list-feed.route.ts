@@ -10,11 +10,18 @@ import {
   richTextMediaOf,
   zodRichTextMedia,
 } from "@vitnode/api/content/rich-text";
+import { setPageCacheTags } from "@vitnode/api/lib/page-cache";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
 import { buildRoute } from "@/api/builders";
 import { loadPollTopicIds } from "@/api/polls/service";
+import {
+  findPrefixIdBySlug,
+  loadPrefixLabels,
+  PREFIXES_CACHE_TAG,
+} from "@/api/prefixes/labels";
+import { PREFIX_SLUG_MAX, zodPrefixLabel } from "@/content/prefix";
 import { forum_topic_pins } from "@/database/pins";
 import { topicContent } from "@/database/topics";
 import { TOPIC_EXCERPT_LENGTH } from "@/feed-excerpts";
@@ -89,6 +96,17 @@ export const forumFeedRoute = buildRoute({
           .min(1)
           .max(FORUM_FEED_MAX_PAGES)
           .default(1),
+        prefix: z
+          .string()
+          .trim()
+          .min(1)
+          .max(PREFIX_SLUG_MAX)
+          .optional()
+          .openapi({
+            description:
+              "Only topics with this prefix, by its slug. An earlier slug works too.",
+            example: "question",
+          }),
         solution: z
           .enum(FORUM_FEED_SOLUTION_FILTERS)
           .default(FORUM_FEED_DEFAULT_SOLUTION_FILTER)
@@ -125,6 +143,7 @@ export const forumFeedRoute = buildRoute({
               /** Has a poll its readers see. */
               poll: z.boolean(),
               points: z.number(),
+              prefix: zodPrefixLabel.nullable(),
               publishedAt: z.string().nullable(),
               /** The first reply, and the newest ones (newest last). */
               replies: zodTopicReplies,
@@ -153,8 +172,21 @@ export const forumFeedRoute = buildRoute({
     },
   },
   handler: async c => {
-    const { children, forumId, latestOnly, page, solution, sort, t } =
-      c.req.valid("query");
+    const {
+      children,
+      forumId,
+      latestOnly,
+      page,
+      prefix: prefixSlug,
+      solution,
+      sort,
+      t,
+    } = c.req.valid("query");
+    setPageCacheTags(c, [PREFIXES_CACHE_TAG]);
+    // No prefix has id 0, so an unknown slug finds no topics.
+    const prefix = prefixSlug
+      ? ((await findPrefixIdBySlug(c.get("db"), prefixSlug)) ?? 0)
+      : undefined;
     const service = topicContent.publicService?.(c);
     if (!service?.findManyByIds) {
       throw new HTTPException(500, { message: "Topics have no public API." });
@@ -191,6 +223,7 @@ export const forumFeedRoute = buildRoute({
             .where(
               and(
                 publicTopic(),
+                prefix === undefined ? undefined : eq(topics.prefix, prefix),
                 feedSolutionCondition(c.get("db"), solution, solutionForums),
                 forumIds ? inArray(topics.forum, forumIds) : undefined,
                 allowed ? inArray(topics.forum, [...allowed]) : undefined,
@@ -223,6 +256,7 @@ export const forumFeedRoute = buildRoute({
       const ranked = await loadFeedRanking(c, {
         forumIds,
         limit: feedRankingLimit(page, forumIds, allowed),
+        prefix,
         solution,
         solutionForumIds: solutionForums,
         sort,
@@ -251,6 +285,10 @@ export const forumFeedRoute = buildRoute({
       loadPollTopicIds(c.get("db"), ids),
     ]);
     const rows = new Map(found.map(row => [row.id, row]));
+    const labels = await loadPrefixLabels(
+      c.get("db"),
+      found.map(row => row.prefix),
+    );
 
     return c.json(
       {
@@ -262,7 +300,12 @@ export const forumFeedRoute = buildRoute({
           : {}),
         items: slice.flatMap(item => {
           const row = rows.get(item.id);
-          if (!row || row.forum !== item.forum) return [];
+          if (
+            !row ||
+            row.forum !== item.forum ||
+            (prefix !== undefined && row.prefix !== prefix)
+          )
+            return [];
 
           return [
             {
@@ -278,6 +321,7 @@ export const forumFeedRoute = buildRoute({
               pinned: item.pinned,
               poll: polls.has(row.id),
               points: item.points,
+              prefix: labels.get(row.prefix ?? 0) ?? null,
               publishedAt: iso(row.publishedAt),
               replies: replies.get(row.id) ?? { first: null, latest: [] },
               slug: row.slug,

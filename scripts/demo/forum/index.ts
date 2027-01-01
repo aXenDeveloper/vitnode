@@ -33,6 +33,9 @@ import { demoViewCount, setDemoViews } from "../lib/views";
 import { defineDemoModule } from "../types";
 import { issueDemoWarning } from "../warnings";
 import { DEMO_FORUMS, DEMO_TOPICS } from "./conversations";
+import { castDemoBallot, demoPollInput } from "./polls";
+import { cleanupDemoPrefixes, seedDemoPrefixes } from "./prefixes";
+import { seedDemoReplyTemplates } from "./reply-templates";
 import {
   backdateDemoTags,
   cleanupDemoTagRole,
@@ -43,6 +46,7 @@ import {
   reviewDemoSuggestions,
   seedDemoVocabulary,
 } from "./tags";
+import { demoTopicAnswers } from "./topic-forms";
 
 const FORUM_PLUGIN = "@vitnode/forum";
 const FORUMS_ADMIN = api(FORUM_PLUGIN, "/admin/content/forum_forums");
@@ -56,6 +60,12 @@ const roleSettingsPath = (roleId: number) =>
 const POLL_SETTING_KEYS = ["polls.start", "polls.vote"] as const;
 const TOPIC_TYPE = "forum.topic";
 const COMMENT_TYPE = "forum.comment";
+
+/** The moderator log entry of a merge or split, by its timeline entry on the original topic. */
+const AUDITED_ACTIVITY: Partial<Record<string, string>> = {
+  merged_into: "topic.merged",
+  split_to: "topic.split",
+};
 
 /** The timeline the data's `daysAgo` values are written for. */
 const DATA_DAYS = 42;
@@ -91,6 +101,8 @@ interface ForumState {
    * cleanup can put them back. `null` when the run changed nothing.
    */
   pollGrants?: null | PollGrant[];
+  /** The topic prefixes the run created. Missing in runs from before them. */
+  prefixes?: number[];
   /**
    * The default role's editor upload kinds before the run added `video`, so
    * cleanup can put them back. `null` when the run changed nothing.
@@ -112,8 +124,11 @@ interface ForumState {
     follows: { at: string; topicId: number; userId: number }[];
     forumsAt: null | string;
     hidden: TopicStamp[];
-    /** A topic's poll, dated with it, and when each member voted. */
-    polls: (TopicStamp & { ballots: { at: string; userId: number }[] })[];
+    /** A topic's poll, dated with it, when each member voted, and when staff closed it. */
+    polls: (TopicStamp & {
+      ballots: { at: string; userId: number }[];
+      closedAt?: string;
+    })[];
     reactions: {
       at: string;
       id: number;
@@ -164,7 +179,7 @@ const newPost = (
 export const forumDemo = defineDemoModule<ForumState>({
   id: "forum",
   description:
-    "Forum tree with subforums and forums that link to the blog and another site, conversations over weeks with nested replies, photos, GIFs, an uploaded video, reactions, follows, edited posts, best answers marked by starters and a moderator, a poll members vote in, topic tags with recommended and team-only tags and members' suggestions (approved, merged and waiting), closed topics, a reported spam topic that staff warn about and hide, a warning for a heated reply, topics written in Polish and in English with saved translations into the other language, and posts the word filters mask, hold for approval or refuse",
+    "Forum tree with subforums and forums that link to the blog and another site, conversations over weeks with nested replies, photos, GIFs, an uploaded video, reactions, follows, edited posts, best answers marked by starters and a moderator, topic prefixes, templates and custom fields, polls of every kind (several questions, ranked, public votes, open and hidden results, scheduled and closed), topics staff merge, split and rename, shared reply templates, topic tags with recommended and team-only tags and members' suggestions (approved, merged and waiting), closed topics, a reported spam topic that staff warn about and hide, a warning for a heated reply, topics written in Polish and in English with saved translations into the other language, and posts the word filters mask, hold for approval or refuse",
   initialState: () => ({
     forums: [],
     pollGrants: null,
@@ -227,7 +242,13 @@ export const forumDemo = defineDemoModule<ForumState>({
               description: forum.description,
               icon: forum.icon,
               ...(forum.redirectUrl ? { redirectUrl: forum.redirectUrl } : {}),
+              ...(forum.resultsBeforeVote
+                ? { pollResultsBeforeVote: true }
+                : {}),
               ...(forum.solutions ? { solutions: forum.solutions } : {}),
+              ...(forum.topicForm
+                ? { topicFields: JSON.stringify(forum.topicForm) }
+                : {}),
             },
             translations: {
               pl: {
@@ -252,6 +273,19 @@ export const forumDemo = defineDemoModule<ForumState>({
       now.getTime() - (oldest * scale * 24 + 20) * HOUR,
     ).toISOString();
     log(`forums: ${String(state.forums.length)}`);
+    const prefixIds = await seedDemoPrefixes(
+      context,
+      DEMO_FORUMS,
+      forumIds,
+      (state.prefixes ??= []),
+    );
+    const prefixIdOf = (name: string) => {
+      const id = prefixIds.get(name);
+      if (id === undefined) throw new Error(`No demo prefix "${name}".`);
+
+      return id;
+    };
+    const hasModerationTools = await seedDemoReplyTemplates(context, forumIds);
     const tags = (state.tags ??= initialDemoTagsState());
     const vocabulary = await seedDemoVocabulary(
       context,
@@ -467,15 +501,35 @@ export const forumDemo = defineDemoModule<ForumState>({
       return edits.length;
     };
 
+    /** The topics posted so far, by their title in the data. */
+    const topicIds = new Map<string, number>();
+    const threads: { replies: number; stamp: PostStamp }[] = [];
+
+    /** Merges or splits a topic as staff, with every reply as it is now. */
+    const restructure = async (
+      topicId: number,
+      change: Record<string, unknown>,
+    ) => {
+      const staff = member("staff").client;
+      const path = `${FORUM_TOPICS}/${String(topicId)}/restructure`;
+      const { expected } = await staff.send<{ expected: unknown }>(path);
+
+      return await staff.send<{ count: number; destinationId: number }>(path, {
+        body: { ...change, expected },
+        method: "POST",
+      });
+    };
+
     /**
      * What staff do to a topic later (`moderation` in the data): pin, unpin,
-     * move, retag and retitle it through the API, in order. Moves and edits
-     * leave a revision, dated with the topic's edits.
+     * move, retag, retitle, merge and split it through the API, in order.
+     * Moves and edits leave a revision, dated with the topic's edits.
      */
     const moderate = async (
       post: Post,
       steps: DemoModeration[] | undefined,
       threadEnd: Date,
+      replies: readonly (null | Post)[],
     ) => {
       if (!steps) return 0;
       const staff = member("staff");
@@ -500,6 +554,18 @@ export const forumDemo = defineDemoModule<ForumState>({
           post.stamp.edits.push(at.toISOString());
         };
         switch (step.action) {
+          case "merge": {
+            const destinationId = topicIds.get(step.into);
+            if (destinationId === undefined) {
+              throw new Error(`No older topic "${step.into}" to merge into.`);
+            }
+            await restructure(post.id, { action: "merge", destinationId });
+            timeline.closed.push({ at: at.toISOString(), topicId: post.id });
+            recordActivity(post.id, "merged_into", at);
+            recordActivity(post.id, "closed", at);
+            recordActivity(destinationId, "merged_from", at);
+            break;
+          }
           case "move": {
             const to = forumIds.get(step.to);
             if (to === undefined) {
@@ -524,6 +590,12 @@ export const forumDemo = defineDemoModule<ForumState>({
             recordActivity(post.id, pinned ? "pinned" : "unpinned", at);
             break;
           }
+          case "prefix":
+            await edit({
+              prefix: step.prefix === null ? null : prefixIdOf(step.prefix),
+            });
+            recordActivity(post.id, "prefix_changed", at);
+            break;
           case "retag":
             await edit({ tags: demoTagIds(vocabulary, step.tags) });
             recordActivity(post.id, "tags_changed", at);
@@ -532,6 +604,31 @@ export const forumDemo = defineDemoModule<ForumState>({
             await edit({ title: step.title });
             recordActivity(post.id, "renamed", at);
             break;
+          case "split": {
+            const roots = step.replies.map(index => replies[index]?.id);
+            const { count, destinationId } = await restructure(post.id, {
+              action: "split",
+              introduction: step.introduction,
+              roots,
+              title: step.title,
+            });
+            const created = newPost("topic", "staff", step.introduction, at);
+            created.id = destinationId;
+            created.stamp.id = destinationId;
+            timeline.topics.push(created.stamp);
+            // Recorded at once, so cleanup finds it even if the run stops here.
+            await context.save();
+            threads.push({ replies: count, stamp: created.stamp });
+            timeline.follows.push({
+              at: at.toISOString(),
+              topicId: destinationId,
+              userId: staff.id,
+            });
+            recordActivity(post.id, "split_to", at);
+            recordActivity(destinationId, "split_from", at);
+            await translate(created, step.translation);
+            break;
+          }
         }
         context.activity(staff.id, at);
       }
@@ -540,8 +637,13 @@ export const forumDemo = defineDemoModule<ForumState>({
     };
 
     const reason = await reportReason(context);
-    const topics = [...DEMO_TOPICS].sort((a, b) => b.daysAgo - a.daysAgo);
-    const threads: { replies: number; stamp: PostStamp }[] = [];
+    const topics = DEMO_TOPICS.filter(
+      ({ moderation }) =>
+        hasModerationTools ||
+        !moderation?.some(
+          ({ action }) => action === "merge" || action === "split",
+        ),
+    ).sort((a, b) => b.daysAgo - a.daysAgo);
 
     for (const topic of topics) {
       const author = member(topic.by);
@@ -581,6 +683,10 @@ export const forumDemo = defineDemoModule<ForumState>({
           const values = {
             body: await documentOf(topicPost, author, attempt.text),
             forum: forumId,
+            ...(topic.prefix ? { prefix: prefixIdOf(topic.prefix) } : {}),
+            ...(topic.form
+              ? { topicAnswers: demoTopicAnswers(topic.form, topicAt) }
+              : {}),
             tags: tagIds,
             title: attempt.title,
           };
@@ -590,46 +696,12 @@ export const forumDemo = defineDemoModule<ForumState>({
               method: "POST",
             });
           }
-          const { poll } = topic;
-          const maxChoices = poll.maxChoices ?? 1;
 
           // A topic with a poll is started through the forum, in one write.
           return await author.client.request<WrittenRecord>(
             `${FORUM_TOPICS}/poll`,
             {
-              body: {
-                topic: { values },
-                poll: {
-                  allowVoteChange: poll.allowVoteChange ?? false,
-                  closesAt:
-                    poll.closesInDays === undefined
-                      ? null
-                      : new Date(
-                          now.getTime() + poll.closesInDays * 24 * HOUR,
-                        ).toISOString(),
-                  maxChoices,
-                  mode: maxChoices > 1 ? "multiple" : "single",
-                  options: poll.options.map(label => ({ label })),
-                  question: poll.question,
-                  ...(poll.followUp && {
-                    title: "Plan our next tasting",
-                    description:
-                      "Pick the coffees and tell us when you can make it.",
-                    additionalQuestions: [
-                      {
-                        question: poll.followUp.question,
-                        options: poll.followUp.options.map(label => ({
-                          label,
-                        })),
-                        mode: "single",
-                        maxChoices: 1,
-                        optional: true,
-                      },
-                    ],
-                  }),
-                  results: poll.results ?? "after_vote",
-                },
-              },
+              body: { poll: demoPollInput(topic.poll, now), topic: { values } },
               method: "POST",
             },
           );
@@ -649,6 +721,7 @@ export const forumDemo = defineDemoModule<ForumState>({
       topicPost.id = created.id;
       topicPost.stamp.id = created.id;
       topicPost.version = created.version ?? 1;
+      topicIds.set(topic.title, created.id);
       timeline.topics.push(topicPost.stamp);
       // Recorded at once, so cleanup finds it even if the run stops here.
       await context.save();
@@ -758,42 +831,17 @@ export const forumDemo = defineDemoModule<ForumState>({
       }
 
       if (topic.poll) {
+        const { closedAfter, publicVotes, votes } = topic.poll;
         const ballots: { at: string; userId: number }[] = [];
-        const pollPath = `${FORUM_TOPICS}/${String(created.id)}/poll`;
-        for (const [handle, picks] of Object.entries(topic.poll.votes)) {
+        const path = `${FORUM_TOPICS}/${String(created.id)}/poll`;
+        for (const [handle, picks] of Object.entries(votes)) {
           const voter = member(handle);
-          const state = await voter.client.send<{
-            poll: null | {
-              options: { id: number }[];
-              version: number;
-              additionalQuestions?: { options: { id: number }[] }[];
-            };
-            viewer: null | { ballot: null | { revision: number } };
-          }>(`${pollPath}/viewer`);
-          if (!state.poll) {
-            throw new Error(`"${topic.title}" has no poll to vote in.`);
-          }
-          const { options, version } = state.poll;
-          const days = state.poll.additionalQuestions?.[0]?.options;
-          const day = days?.[ballots.length % days.length];
-          await voter.client.send(`${pollPath}/vote`, {
-            body: {
-              expectedRevision: state.viewer?.ballot?.revision ?? 0,
-              optionIds: [
-                ...picks.map(index => {
-                  const option = options[index];
-                  if (!option) {
-                    throw new Error(
-                      `@${handle} votes for choice ${String(index)} of "${topic.title}", which has ${String(options.length)}.`,
-                    );
-                  }
-                  return option.id;
-                }),
-                ...(day ? [day.id] : []),
-              ],
-              pollVersion: version,
-            },
-            method: "PUT",
+          await castDemoBallot({
+            path,
+            picks,
+            publicVotes,
+            topicTitle: topic.title,
+            voter,
           });
           // Most vote in the first day, the rest over the next two.
           const at = within(topicAt, random() < 0.7 ? 24 : 72);
@@ -801,9 +849,18 @@ export const forumDemo = defineDemoModule<ForumState>({
           context.activity(voter.id, at);
           counts.votes++;
         }
+        let closedAt: string | undefined;
+        if (closedAfter !== undefined) {
+          const staff = member("staff");
+          await staff.client.send(`${path}/close`, { method: "POST" });
+          const at = clamp(new Date(topicAt.getTime() + closedAfter * HOUR));
+          closedAt = at.toISOString();
+          context.activity(staff.id, at);
+        }
         timeline.polls.push({
           at: topicAt.toISOString(),
           ballots,
+          closedAt,
           topicId: created.id,
         });
         counts.polls++;
@@ -836,6 +893,7 @@ export const forumDemo = defineDemoModule<ForumState>({
         topicPost,
         topic.moderation,
         threadEnd,
+        replies,
       );
 
       await translate(topicPost, topic.translation);
@@ -1008,7 +1066,7 @@ export const forumDemo = defineDemoModule<ForumState>({
     await context.save();
 
     log(
-      `${String(topics.length)} topics, ${String(counts.replies)} replies, ${String(counts.images)} photos${context.images.linked ? " (linked by URL)" : ""}, ${String(counts.videos)} videos${context.videos.linked ? " (linked by URL)" : ""}, ${String(counts.edits)} edits, ${String(counts.translations)} translations, ${String(counts.answers)} answers, ${String(counts.closed)} closed, ${String(counts.moderation)} staff tidy-ups (pins, moves, titles, tags), ${String(counts.hidden)} hidden, ${String(counts.polls)} polls with ${String(counts.votes)} votes, ${String(counts.reactions)} reactions, ${String(counts.follows)} extra follows, ${String(counts.reports)} reports, ${String(counts.warnings)} warnings; word filter: ${String(counts.filterRefused)} refused, ${String(counts.filterHeld)} left in the queue, ${String(counts.filterApproved)} held and approved`,
+      `${String(topics.length)} topics, ${String(counts.replies)} replies, ${String(counts.images)} photos${context.images.linked ? " (linked by URL)" : ""}, ${String(counts.videos)} videos${context.videos.linked ? " (linked by URL)" : ""}, ${String(counts.edits)} edits, ${String(counts.translations)} translations, ${String(counts.answers)} answers, ${String(counts.closed)} closed, ${String(counts.moderation)} staff tidy-ups (pins, moves, titles, tags, merges, splits), ${String(counts.hidden)} hidden, ${String(counts.polls)} polls with ${String(counts.votes)} votes, ${String(counts.reactions)} reactions, ${String(counts.follows)} extra follows, ${String(counts.reports)} reports, ${String(counts.warnings)} warnings; word filter: ${String(counts.filterRefused)} refused, ${String(counts.filterHeld)} left in the queue, ${String(counts.filterApproved)} held and approved`,
     );
   },
 
@@ -1060,6 +1118,12 @@ export const forumDemo = defineDemoModule<ForumState>({
         `update core_content_revisions set "createdAt" = $1::timestamp where "contentTypeId" = $2 and "itemId" = $3 and operation in ('create', 'publish')`,
         [post.at, type, String(post.id)],
       );
+      // Edit and title history skip revisions dated before the publish date
+      // in their own snapshot.
+      await sql(
+        `update core_content_revisions set snapshot = jsonb_set(snapshot, '{publication,publishedAt}', to_jsonb($1::text)) where "contentTypeId" = $2 and "itemId" = $3 and snapshot #>> '{publication,publishedAt}' is not null`,
+        [post.at, type, String(post.id)],
+      );
       await backdatePostRecords(sql, type, post);
     }
 
@@ -1103,7 +1167,7 @@ export const forumDemo = defineDemoModule<ForumState>({
         at,
       );
     }
-    for (const { at, ballots, topicId } of timeline.polls) {
+    for (const { at, ballots, closedAt, topicId } of timeline.polls) {
       await sql(
         `update forum_polls set "createdAt" = $1::timestamp, "updatedAt" = $1::timestamp where "topicId" = $2`,
         [at, topicId],
@@ -1114,6 +1178,16 @@ export const forumDemo = defineDemoModule<ForumState>({
           [ballot.at, topicId, ballot.userId],
         );
       }
+      if (closedAt) {
+        await sql(
+          `update forum_polls set "closedAt" = $1::timestamp, "updatedAt" = $1::timestamp where "topicId" = $2`,
+          [closedAt, topicId],
+        );
+        await sql(
+          `update core_audit_logs a set "createdAt" = $1::timestamp from forum_polls p where p."topicId" = $2 and a."pluginId" = $3 and a.action = 'poll.closed' and a."targetId" = p.id::text`,
+          [closedAt, topicId, FORUM_PLUGIN],
+        );
+      }
     }
     for (const { at, topicId } of timeline.closed) {
       await sql(
@@ -1122,6 +1196,14 @@ export const forumDemo = defineDemoModule<ForumState>({
       );
     }
     await backdateTopicActivity(sql, timeline.activity ?? []);
+    for (const { action, at, topicId } of timeline.activity ?? []) {
+      const audited = AUDITED_ACTIVITY[action];
+      if (!audited) continue;
+      await sql(
+        `update core_audit_logs set "createdAt" = $1::timestamp where "pluginId" = $2 and action = $3 and "targetId" = $4`,
+        [at, FORUM_PLUGIN, audited, String(topicId)],
+      );
+    }
     // With the revision and moderator log entry the hide wrote.
     for (const { at, topicId } of timeline.hidden) {
       await sql(
@@ -1170,6 +1252,7 @@ export const forumDemo = defineDemoModule<ForumState>({
       }
     }
     log(`forums deleted: ${String(forums.length)}`);
+    await cleanupDemoPrefixes(admin, state.prefixes ?? [], log, refuse);
     if (state.tags) await cleanupDemoTagRole(admin, state.tags, refuse);
 
     if (state.pollGrants) {
