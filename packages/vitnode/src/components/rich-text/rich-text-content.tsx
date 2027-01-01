@@ -21,6 +21,7 @@ import { RICH_TEXT_SPOILER_NODE } from "@vitnode/api/content/rich-text/spoiler";
 import { cn } from "cn";
 import React from "react";
 
+import { useEditorConfig } from "@/components/editor-provider";
 import { CodeBlock } from "@/components/ui/code-block";
 import {
   isCodeTooLongToStyle,
@@ -39,6 +40,7 @@ import {
   RestrictedUpload,
 } from "./deleted-upload";
 import { GiphyGif } from "./giphy-gif";
+import { LinkPreview } from "./link-preview";
 import { RichTextMentionLink } from "./mention";
 import { Spoiler } from "./spoiler";
 
@@ -248,10 +250,45 @@ const renderNode = (
 
   if (isRestrictedUploadNode(node)) return <RestrictedUpload key={key} />;
 
+  if (
+    node.type === "paragraph" &&
+    node.content?.length === 1 &&
+    node.content[0].type === "text"
+  ) {
+    const link = node.content[0].marks?.find(mark => mark.type === "link");
+    const mode = link?.attrs?.presentation;
+    const href = link?.attrs?.href;
+    if ((mode === "card" || mode === "embed") && typeof href === "string") {
+      return (
+        <LinkPreview embed={mode === "embed"} href={href} key={key}>
+          {children}
+        </LinkPreview>
+      );
+    }
+  }
+
   if (node.type === "mention") {
     const mention = richTextMentionOf(node);
 
     return mention ? <RichTextMentionLink key={key} mention={mention} /> : null;
+  }
+
+  if (node.type === "blockquote" && typeof node.attrs?.author === "string") {
+    const quote = richTextNodeElement(node);
+    if (
+      quote &&
+      ((node.content?.length ?? 0) > 3 ||
+        JSON.stringify(node.content ?? []).length > 1200)
+    ) {
+      return (
+        <details key={key} className="my-3">
+          <summary className="cursor-pointer text-sm font-medium">
+            {node.attrs.author.slice(0, 120)} · …
+          </summary>
+          {renderElement(quote, children)}
+        </details>
+      );
+    }
   }
 
   if (node.type === "codeBlock") {
@@ -350,6 +387,7 @@ export const RichTextContent = ({
   nodes,
   zoomImages = true,
 }: RichTextContentProps) => {
+  const { contributions } = useEditorConfig();
   if (!content || typeof content !== "object") return null;
 
   const rendered = (
@@ -358,8 +396,26 @@ export const RichTextContent = ({
         content,
         0,
         {
-          marks,
-          nodes,
+          marks: contributions?.length
+            ? {
+                ...Object.fromEntries(
+                  contributions.flatMap(item =>
+                    Object.entries(item.marks ?? {}),
+                  ),
+                ),
+                ...marks,
+              }
+            : marks,
+          nodes: contributions?.length
+            ? {
+                ...Object.fromEntries(
+                  contributions.flatMap(item =>
+                    Object.entries(item.nodes ?? {}),
+                  ),
+                ),
+                ...nodes,
+              }
+            : nodes,
           plainCode: isCodeTooLongToStyle(codesOf(content)),
           zoomImages,
         },

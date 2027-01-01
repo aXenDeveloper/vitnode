@@ -9,6 +9,7 @@ import { Color, FontSize, TextStyle } from "@tiptap/extension-text-style";
 import { Typography } from "@tiptap/extension-typography";
 import { Youtube } from "@tiptap/extension-youtube";
 import { Placeholder } from "@tiptap/extensions";
+import { Extension } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 
 import type { EditorEmojiSection } from "@/components/editor-provider";
@@ -25,13 +26,20 @@ import { EditorImage } from "./image/image";
 import { createEditorMention } from "./mention/mention";
 import { Panel } from "./panel";
 import { QuickAsk } from "./quick-ask/extension";
+import { QuoteAttribution } from "./quote-attribution";
 import { EditorSpoiler } from "./spoiler/spoiler";
 import { SubmitFormShortcut } from "./submit-form-shortcut";
 import { TrailingParagraph } from "./trailing-paragraph";
+import {
+  Abbreviation,
+  ParagraphRhythm,
+  Subscript,
+  Superscript,
+} from "./typography-tools";
 import { EditorUploads } from "./uploads/extension";
 import { EditorVideo } from "./video/video";
 
-export const SUPPORTED_HEADINGS_LEVELS = [1, 2, 3, 4] as const;
+export const SUPPORTED_HEADINGS_LEVELS = [1, 2, 3, 4, 5, 6] as const;
 
 const mentionsOff = () => false;
 
@@ -80,6 +88,10 @@ export const createTipTapExtensions = ({
   Color,
   FontSize,
   Typography,
+  Subscript,
+  Superscript,
+  Abbreviation,
+  ParagraphRhythm,
   Placeholder.configure({
     // An empty code block has a header, which the text would cover.
     placeholder: ({ node }) =>
@@ -89,6 +101,24 @@ export const createTipTapExtensions = ({
     HTMLAttributes: {
       class: "tiptap-audio",
     },
+  }),
+  Extension.create({
+    name: "linkPresentation",
+    addGlobalAttributes: () => [
+      {
+        types: ["link"],
+        attributes: {
+          presentation: {
+            default: null,
+            parseHTML: el => el.getAttribute("data-presentation"),
+            renderHTML: attrs =>
+              attrs.presentation === "card" || attrs.presentation === "embed"
+                ? { "data-presentation": attrs.presentation }
+                : {},
+          },
+        },
+      },
+    ],
   }),
   // Pasting a YouTube link embeds it. Readers get the sandboxed
   // youtube-nocookie iframe the server renders from the video id.
@@ -118,6 +148,7 @@ export const createTipTapExtensions = ({
   TaskItem.configure({ nested: true }),
   Panel,
   EditorSpoiler,
+  QuoteAttribution,
   QuickAsk,
   SubmitFormShortcut,
 ];

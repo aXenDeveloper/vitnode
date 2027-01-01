@@ -95,12 +95,18 @@ export const DEMO_ARTICLES: DemoArticle[] = [
     title: "Welcome to Brew Notes, the community blog",
     text: `The forum is where we talk. This blog is where we **slow down**: longer guides, honest gear tests, stories from farms and roasteries, and interviews with the people who make this place what it is.
 
+Even the water matters. We track what dissolves in H~2~O as carefully as the beans we buy.
+
 ## What you will find here
 
 - **Guides** that start from zero and end somewhere useful
 - **Gear reviews** where we buy the thing, use it for a month, and say what we actually think
 - **Origins**: where the beans come from, and who grows them
 - **Community** stories, starting with the members who post the best photos
+
+## Behind this site
+
+https://github.com/aXenDeveloper/vitnode
 
 ## Who writes it
 
@@ -266,7 +272,7 @@ dose 18.0 g  ->  yield 35.8 g  in 34 s   a bit dry finish  -> coarser
 [ ] Taste side by side with a friend
 [ ] Write down the recipe on the bag
 
-> Taste is the only measurement that matters. Everything else just helps you get there faster.
+> [by:My first café manager] Taste is the only measurement that matters. Everything else just helps you get there faster.
 >
 > My first café manager, every single morning
 
@@ -335,7 +341,7 @@ dose 18.0 g  ->  yield 35.8 g  in 34 s   a bit dry finish  -> coarser
 [ ] Porównaj je obok siebie z kimś znajomym
 [ ] Zapisz przepis na paczce
 
-> Smak to jedyny pomiar, który się liczy. Cała reszta tylko pomaga szybciej do niego dojść.
+> [by:Szefowa mojej pierwszej kawiarni] Smak to jedyny pomiar, który się liczy. Cała reszta tylko pomaga szybciej do niego dojść.
 >
 > Szefowa mojej pierwszej kawiarni, każdego ranka
 

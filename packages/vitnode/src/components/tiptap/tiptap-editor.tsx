@@ -18,6 +18,8 @@ import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
+import type { EditorScope } from "@/components/editor-profiles";
+
 import { useEditorConfig } from "@/components/editor-provider";
 import { useFormPendingUpload } from "@/components/ui/form";
 
@@ -77,6 +79,7 @@ export type TipTapEditorBaseProps = Omit<
   React.ComponentProps<"div">,
   "defaultValue" | "onChange"
 > & {
+  profile?: EditorScope;
   disableScroll?: boolean;
   extensions?: Extensions;
   /**
@@ -198,6 +201,7 @@ export const TipTapEditor = (props: TipTapEditorProps) => {
     disableScroll,
     extensions,
     format: _format,
+    profile,
     mentions = true,
     placeholder,
     undoRedo,
@@ -211,7 +215,7 @@ export const TipTapEditor = (props: TipTapEditorProps) => {
     ...rest
   } = props;
   const t = useTranslations("core.global.editor");
-  const { emojis, images } = useEditorConfig();
+  const { contributions, emojis, images } = useEditorConfig();
   const emojiItems = React.useMemo(() => editorEmojiItems(emojis), [emojis]);
   const placeholderText = placeholder ?? t("placeholder");
   const invalid = rest["aria-invalid"];
@@ -226,6 +230,15 @@ export const TipTapEditor = (props: TipTapEditorProps) => {
     typeof uploads === "object" ? uploads : {};
   const uploadSession = uploads ? (uploadOptions.session ?? "member") : null;
   const uploadContentType = uploadOptions.contentType;
+  const scope =
+    profile ??
+    (/comment|reply/.test(uploadContentType ?? "")
+      ? "reply"
+      : uploadContentType?.includes("topic")
+        ? "topic"
+        : /blog|article/.test(uploadContentType ?? "")
+          ? "article"
+          : "default");
   const sessionUploadKinds = useSessionUploadKinds();
   const uploadKinds = editorUploadKindsOf(uploadOptions, sessionUploadKinds);
   const allowsRemoteImages = images?.remote === true;
@@ -281,9 +294,11 @@ export const TipTapEditor = (props: TipTapEditorProps) => {
         placeholder: placeholderText,
         undoRedo,
       }),
+      ...(contributions ?? []).flatMap(item => item.extensions?.() ?? []),
       ...(extensions ?? []),
     ],
     [
+      contributions,
       emojis,
       extensions,
       liveMentions,
@@ -413,7 +428,7 @@ export const TipTapEditor = (props: TipTapEditorProps) => {
         <EditorReusableUploadsContext
           value={reusableUploads ?? NO_REUSABLE_UPLOADS}
         >
-          <TipTapToolbar editor={editor} />
+          <TipTapToolbar editor={editor} scope={scope} />
           <div className={editorPanelClass}>
             <ReusableUploadsBar editor={editor} />
             <TipTapDragHandle editor={editor} />

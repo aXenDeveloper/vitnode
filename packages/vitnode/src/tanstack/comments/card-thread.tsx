@@ -376,6 +376,22 @@ const selectedLines = (container: Element | null) => {
     .filter(line => line !== "");
 };
 
+// Preserve the writer's visible name and an origin-relative permalink across topics.
+const sourceOfQuote = (entry: Entry) => {
+  if (!entry.anchorId) return null;
+  try {
+    const link = new URL(
+      permalinkOf(entry.thread.display, entry.anchorId),
+      window.location.href,
+    );
+    if (link.origin !== window.location.origin) return null;
+
+    return link.pathname + link.hash;
+  } catch {
+    return null;
+  }
+};
+
 const quoteDocument = (entry: Entry): RichTextDocument => {
   const lines = selectedLines(
     document.querySelector(`[data-comment-body="${entry.anchorId}"]`),
@@ -389,7 +405,23 @@ const quoteDocument = (entry: Entry): RichTextDocument => {
       : (entry.body?.content ?? []);
 
   return {
-    content: [{ content: quoted, type: "blockquote" }, { type: "paragraph" }],
+    content: [
+      {
+        attrs: {
+          author: entry.authorName.slice(0, 120),
+          avatar: entry.author?.avatarUrl ?? null,
+          quotedAt: commentDate(entry.record),
+          source: sourceOfQuote(entry),
+        },
+        content: quoted.map(node =>
+          node.type === "blockquote"
+            ? { type: "paragraph", content: [{ type: "text", text: "…" }] }
+            : node,
+        ),
+        type: "blockquote",
+      },
+      { type: "paragraph" },
+    ],
     type: "doc",
   };
 };

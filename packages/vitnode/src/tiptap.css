@@ -10,7 +10,9 @@
   h1,
   h2,
   h3,
-  h4 {
+  h4,
+  h5,
+  h6 {
     @apply [&:not(:first-child)]:mt-6;
   }
 
@@ -30,6 +32,20 @@
     @apply text-xl font-semibold tracking-tight text-balance;
   }
 
+  h5 {
+    @apply text-lg font-semibold;
+  }
+
+  h6 {
+    @apply text-base font-semibold;
+  }
+
+  abbr[title] {
+    cursor: help;
+    text-decoration: underline dotted;
+    text-underline-offset: 0.2em;
+  }
+
   ul,
   ol {
     @apply my-4 ms-6;
@@ -45,6 +61,16 @@
 
   a {
     @apply text-primary font-medium underline underline-offset-4 hover:no-underline;
+  }
+
+  .ProseMirror & blockquote[data-quote-author]::before,
+  &.ProseMirror blockquote[data-quote-author]::before {
+    content: attr(data-quote-author);
+    @apply block text-sm font-medium not-italic;
+  }
+
+  img.tiptap-quote-avatar {
+    @apply me-2 inline-block size-6 rounded-full object-cover;
   }
 
   blockquote {

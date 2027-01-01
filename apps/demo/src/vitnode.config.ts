@@ -3,6 +3,7 @@ import {
   CompassIcon,
   NewspaperIcon,
 } from '@phosphor-icons/react/ssr'
+import { createElement } from 'react'
 import { blogPlugin } from '@vitnode/blog/config'
 import { LogoVitNodeBrand } from '@vitnode/core/components/logo-vitnode'
 import { buildConfig } from '@vitnode/core/vitnode.config'
@@ -17,12 +18,33 @@ export const vitNodeConfig = buildConfig({
       {
         emojis: [
           {
+            name: 'brewnotes',
+            src: '/emoji/brew.svg',
+            tags: ['coffee', 'kawa'],
+          },
+          {
             name: 'vitnode',
             src: '/logo_vitnode_icon.svg',
             tags: ['logo', 'brand'],
           },
         ],
         label: 'VitNode',
+      },
+    ],
+    contributions: [
+      {
+        id: 'coffee.ratio',
+        action: ({ editor }) =>
+          createElement(
+            'button',
+            {
+              type: 'button',
+              className: 'rounded px-2 py-1 text-sm hover:text-foreground',
+              onClick: () =>
+                editor.chain().focus().insertContent('18 g / 300 ml').run(),
+            },
+            '18 g / 300 ml',
+          ),
       },
     ],
     // Off until the key is set. The browser calls GIPHY itself, so it's public.

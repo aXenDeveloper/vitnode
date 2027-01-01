@@ -17,6 +17,7 @@ import type { VitNodeSeoConfig } from "./tanstack/seo/types";
 import type { VitNodeWebAppConfig } from "./tanstack/site-settings/web-app";
 import type { DocumentSecurity } from "./tanstack/start/document-headers";
 
+import { collectEditorContributions } from "./lib/editor-contributions";
 import { assertNavigationConfig } from "./lib/navigation";
 
 export type {
@@ -162,8 +163,15 @@ export function buildConfig<const AppLocales extends LocaleConfig[]>(
 ): VitNodeConfig<AppLocales> {
   assertNavigationConfig(args.navigation);
 
+  const contributions = collectEditorContributions(
+    args.plugins,
+    args.editor?.contributions,
+  );
   const config = {
     ...args,
+    ...(contributions.length
+      ? { editor: { ...args.editor, contributions } }
+      : {}),
     i18n: {
       ...args.i18n,
       localePrefix: args.i18n.localePrefix ?? "as-needed",

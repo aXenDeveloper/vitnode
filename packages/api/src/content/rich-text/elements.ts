@@ -140,7 +140,18 @@ const alignStyle = (
 ): Record<string, string> | undefined => {
   const align = sanitizeRichTextAlign(attrs?.textAlign);
 
-  return align === null ? undefined : { textAlign: align };
+  const style: Record<string, string> = {};
+  if (align !== null) style.textAlign = align;
+  const indent = attrs?.indent;
+  if (typeof indent === "number" && [1, 2, 3, 4].includes(indent)) {
+    style.marginInlineStart = `${indent * 2}em`;
+  }
+  const spacing = attrs?.lineHeight;
+  if (typeof spacing === "string" && ["1.25", "1.5", "2"].includes(spacing)) {
+    style.lineHeight = spacing;
+  }
+
+  return Object.keys(style).length ? style : undefined;
 };
 
 const withStyle = (
@@ -534,8 +545,67 @@ export const richTextNodeElement = (
         tag: "audio",
       };
     }
-    case "blockquote":
-      return { children: [RICH_TEXT_SLOT], tag: "blockquote" };
+    case "blockquote": {
+      const by = node.attrs?.author;
+      if (typeof by !== "string" || !by.trim()) {
+        return { children: [RICH_TEXT_SLOT], tag: "blockquote" };
+      }
+      const author = by.trim().slice(0, 120);
+      const avatar = sanitizeRichTextSrc(node.attrs?.avatar);
+      const photo =
+        avatar &&
+        avatar.length <= 1024 &&
+        /^(?:https:\/\/|\/(?![\\/]))/.test(avatar)
+          ? avatar
+          : null;
+      const source = node.attrs?.source;
+      const href =
+        typeof source === "string" &&
+        /^\/(?!\/)/.test(source) &&
+        source.length <= 1024 &&
+        !/[\\\s]/.test(source) &&
+        !source.includes(String.fromCharCode(0))
+          ? source
+          : null;
+      const date = node.attrs?.quotedAt;
+      const stamp =
+        typeof date === "string" && /^\d{4}-\d{2}-\d{2}T/.test(date)
+          ? date.slice(0, 10)
+          : "";
+      const label = stamp ? `${author} · ${stamp}` : author;
+
+      return {
+        attrs: {
+          "data-quote-author": author,
+          ...(photo ? { "data-quote-avatar": photo } : {}),
+          ...(href ? { "data-quote-source": href } : {}),
+          ...(stamp ? { "data-quote-date": date as string } : {}),
+        },
+        children: [
+          ...(photo
+            ? [
+                {
+                  attrs: {
+                    alt: "",
+                    class: "tiptap-quote-avatar",
+                    height: 24,
+                    loading: "lazy",
+                    referrerpolicy: "no-referrer",
+                    src: photo,
+                    width: 24,
+                  },
+                  tag: "img",
+                },
+              ]
+            : []),
+          href
+            ? { tag: "a", attrs: { href }, children: [label] }
+            : { tag: "cite", children: [label] },
+          RICH_TEXT_SLOT,
+        ],
+        tag: "blockquote",
+      };
+    }
     case "bulletList":
       return {
         attrs: { class: "list-disc" },
@@ -812,6 +882,17 @@ export const richTextMarkElement = (
           : { href },
       children: [RICH_TEXT_SLOT],
       tag: "a",
+    };
+  }
+
+  if (mark.type === "abbreviation") {
+    const title = mark.attrs?.title;
+    if (typeof title !== "string" || !title.trim()) return null;
+
+    return {
+      attrs: { title: title.trim().slice(0, 240) },
+      children: [RICH_TEXT_SLOT],
+      tag: "abbr",
     };
   }
 

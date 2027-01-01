@@ -8,6 +8,12 @@ import { ImgDocs } from '@/components/fumadocs/img'
 import attachments from './editor-attachments.webp'
 import imageSettings from './editor-image-settings.webp'
 
+## Set up the writing experience
+
+Use **AdminCP → System → General** to choose which tools members see in each editor and to publish emoji packs. For example, give replies a compact toolbar and leave the article toolbar expanded. Open a new reply as a member to check the result. A toolbar profile controls visibility only. Enforce access rules where content is saved and read.
+
+Use a plugin when the editor needs a new action or a custom reader. Test the saved post with the plugin disabled as well as enabled. A standalone link should still give the reader a destination when a preview cannot load.
+
 ## Preview
 
 The toolbar stays above the document as you scroll. On narrow screens, swipe
@@ -92,6 +98,8 @@ Type <kbd>/</kbd> for blocks or <kbd>:</kbd> for emoji.
 
 ## Usage
 
+[Register tools and renderers from a plugin](/docs/ui/editor-2) or use the editor directly as shown below.
+
 import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 
 <Tabs items={['Auto Form', 'Manual']}>
@@ -138,9 +146,11 @@ const [content, setContent] = useState('<p>Hello World! 🌎️</p>')
 
 ## Toolbar
 
+[Configure toolbar profiles](/docs/ui/editor-7) to reorder or hide controls by surface and primary role. The default profile includes these actions.
+
 The toolbar stays one row, even in a narrow form, with the rest in menus:
 
-- **Text style**: paragraph or heading 1–4.
+- **Text style**: paragraph or heading 1–6. See [spacing, abbreviations and the format brush](/docs/ui/editor-3).
 - **Bold**, **italic** and **…**: underline, strikethrough, inline code,
   alignment, _Clear formatting_.
 - **Text color**, **lists** (bulleted, numbered, task), **link**, **emoji**,
@@ -184,6 +194,8 @@ For members with AI access, the popover also lists AI actions, and text that
 matches nothing runs as an AI request. See [Quick Ask](/docs/dev/ai/quick-ask).
 
 ## Emoji
+
+Administrators can [publish emoji packs](/docs/ui/editor-6) from General settings. The site configuration below supplies the defaults.
 
 Type <kbd>:</kbd> and a few letters (`:rocket`) for suggestions, or use the
 toolbar picker. Add custom emoji for every editor in `vitnode.config.ts`:
@@ -352,6 +364,8 @@ Save it with `saveLanguageWords`. See
 [Auto Form - Multi-language fields](/docs/ui/auto-form#multi-language-fields).
 
 ## YouTube videos
+
+For other sites, [choose a standalone card or an opt-in embed](/docs/ui/editor-4).
 
 Paste a YouTube link into the editor, or into **+ Insert → YouTube video**. It accepts `youtube.com` (`watch`, `shorts`, `live`, `embed`) and `youtu.be` links, and keeps a start time such as `t=45`.
 
@@ -596,6 +610,8 @@ It renders as `<figure class="tiptap-video">` with `<video controls playsinline 
 After [the file is deleted](#when-a-file-is-deleted), the node keeps its `name` (or `alt`) and layout but has `"deleted": true`, `"src": null` and `"fileId": null`. `RichTextContent` renders the translated placeholder; `richTextToHtml` leaves it out.
 
 ## Rendering content
+
+[Quoting a reply](/docs/ui/editor-5) preserves the visible author and source link in the document.
 
 <Preview name="editor-content" />
 

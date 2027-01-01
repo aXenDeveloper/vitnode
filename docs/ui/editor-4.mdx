@@ -1,0 +1,10 @@
+---
+title: Link cards and embeds
+description: Choose how a standalone HTTPS link appears in a post.
+---
+
+Select a link in its own paragraph, open **Link** and select **Card** or **Embed**. The editor keeps a normal link. Publish the post to see the card. The demo's welcome article shows a repository card. Inline links keep their original appearance.
+
+For supported Spotify, Vimeo, SoundCloud, Instagram, TikTok and CodePen URLs the reader can load a sandboxed player. The link stays available if the player requires additional permissions. Other sites display the host and path. No preview server requests arbitrary URLs.
+
+Pass trusted resolvers in `editor.linkProviders`. A resolver receives a URL and returns `{ title, description?, frame? }` or undefined. Use preloaded public metadata only. Gate player hosts through `editor.allowFrame` and the site's frame policy. For example, return false until the reader consents. Each frame also requires a click. HTML-only readers get an ordinary link.

@@ -1,7 +1,7 @@
 import { CheckIcon, LinkBreakIcon, LinkIcon } from "@phosphor-icons/react/ssr";
 import { useEditorState } from "@tiptap/react";
 import React from "react";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,6 +19,8 @@ export const LinkAction = () => {
   const t = useTranslations("core.global.editor.link");
   const { editor } = useToolbarEditor();
   const inputId = React.useId();
+  const pl = useLocale().startsWith("pl");
+  const [mode, setMode] = React.useState("link");
   const [open, setOpen] = React.useState(false);
   const [href, setHref] = React.useState("");
   const isLink = useEditorState({
@@ -28,6 +30,8 @@ export const LinkAction = () => {
 
   const onOpenChange = (next: boolean) => {
     if (next) {
+      const selected: unknown = editor.getAttributes("link").presentation;
+      setMode(selected === "card" || selected === "embed" ? selected : "link");
       const current: unknown = editor.getAttributes("link").href;
       setHref(typeof current === "string" ? current : "");
     }
@@ -37,8 +41,28 @@ export const LinkAction = () => {
   const save = () => {
     const trimmed = href.trim();
     const chain = editor.chain().focus().extendMarkRange("link");
-    if (trimmed) chain.setLink({ href: trimmed }).run();
-    else chain.unsetLink().run();
+    if (trimmed && !/^https?:\/\//i.test(trimmed)) return;
+    if (!trimmed) chain.unsetLink().run();
+    else {
+      const attrs = {
+        href: trimmed,
+        presentation: mode === "link" ? null : mode,
+      };
+      if (editor.state.selection.empty && !isLink) {
+        chain
+          .insertContent({
+            type: "text",
+            text: trimmed,
+            marks: [{ type: "link", attrs }],
+          })
+          // unsetLink extends an empty selection and strips the URL just inserted.
+          .unsetMark("link")
+          .setMeta("preventAutolink", true)
+          .run();
+      } else {
+        chain.setLink(attrs).updateAttributes("link", attrs).run();
+      }
+    }
     setOpen(false);
   };
 
@@ -83,9 +107,29 @@ export const LinkAction = () => {
             onChange={event => setHref(event.target.value)}
             placeholder="https://"
             spellCheck={false}
+            pattern="https?://.+"
             type="url"
             value={href}
           />
+          <label className="grid gap-1 text-sm">
+            {pl ? "Wyświetl jako" : "Display as"}
+            <select
+              className="text-foreground rounded px-2 py-1"
+              value={mode}
+              onChange={event => setMode(event.target.value)}
+            >
+              <option value="link">Link</option>
+              <option value="card">{pl ? "Karta" : "Card"}</option>
+              <option value="embed">{pl ? "Osadzone media" : "Embed"}</option>
+            </select>
+          </label>
+          {mode !== "link" && (
+            <p className="text-muted-foreground text-xs">
+              {pl
+                ? "Umieść link HTTPS w osobnym akapicie."
+                : "Use an HTTPS link on its own line."}
+            </p>
+          )}
           <div className="flex items-center justify-end gap-2">
             {isLink && (
               <Button onClick={remove} size="sm" type="button" variant="ghost">

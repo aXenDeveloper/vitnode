@@ -298,6 +298,42 @@ const zodXHandleOverride = z
   })
   .transform(handle => (handle === "" ? null : handle));
 
+export const EDITOR_TOOLS = [
+  "headings",
+  "bold",
+  "italic",
+  "more",
+  "color",
+  "lists",
+  "link",
+  "emoji",
+  "gif",
+  "table",
+  "code",
+  "insert",
+] as const;
+
+export const zodEditorProfiles = z
+  .array(
+    z.strictObject({
+      scope: z.enum(["default", "topic", "reply", "article", "signature"]),
+      role: z.number().int().positive().nullable(),
+      tools: z
+        .array(z.enum(EDITOR_TOOLS))
+        .min(1)
+        .max(EDITOR_TOOLS.length)
+        .refine(items => new Set(items).size === items.length),
+    }),
+  )
+  .max(32)
+  .refine(
+    rows =>
+      new Set(rows.map(row => row.scope + ":" + String(row.role))).size ===
+      rows.length,
+  );
+
+export type EditorProfiles = z.output<typeof zodEditorProfiles>;
+
 const zodHexColor = z.string().transform((value, ctx) => {
   const color = normalizeHexColor(value);
   if (color === null) {
@@ -308,6 +344,45 @@ const zodHexColor = z.string().transform((value, ctx) => {
 
   return color;
 });
+
+/** Published emoji artwork must be a same-site asset or an HTTPS resource. */
+const emojiSource = z
+  .string()
+  .max(512)
+  .refine(value => {
+    if (/[\\\s]/.test(value)) return false;
+    try {
+      const url = new URL(value, "https://local.invalid");
+      if (url.username || url.password) return false;
+      return /^\/(?!\/)/.test(value)
+        ? url.origin === "https://local.invalid"
+        : value.startsWith("https://") && url.protocol === "https:";
+    } catch {
+      return false;
+    }
+  });
+
+export const zodEditorEmojiPacks = z
+  .array(
+    z.strictObject({
+      label: z.string().trim().min(1).max(64),
+      emojis: z
+        .array(
+          z.strictObject({
+            name: z.string().regex(/^[a-z0-9][a-z0-9_-]{0,39}$/),
+            src: emojiSource,
+            tags: z.array(z.string().trim().min(1).max(32)).max(8).optional(),
+          }),
+        )
+        .min(1)
+        .max(64),
+    }),
+  )
+  .max(12)
+  .refine(packs => {
+    const names = packs.flatMap(pack => pack.emojis.map(item => item.name));
+    return new Set(names).size === names.length && names.length <= 256;
+  });
 
 const zodFileId = z.number().int().positive();
 
@@ -324,6 +399,7 @@ export const zodSiteSocialImageOverride = z.discriminatedUnion("mode", [
  * Strict: the hard caps apply to every value that is sent.
  */
 export const zodSiteSettingsOverridesInput = z.strictObject({
+  emojiPacks: zodEditorEmojiPacks.optional(),
   siteName: zodSiteNameOverride.optional(),
   shortName: optionalTextOverride("shortName").optional(),
   homeTitle: optionalTextOverride("homeTitle").optional(),
@@ -333,6 +409,7 @@ export const zodSiteSettingsOverridesInput = z.strictObject({
   logoDark: z.strictObject({ fileId: zodFileId }).optional(),
   favicon: z.strictObject({ fileId: zodFileId }).optional(),
   socialImage: zodSiteSocialImageOverride.optional(),
+  editorProfiles: zodEditorProfiles.optional(),
   themeColor: zodHexColor.optional(),
   backgroundColor: zodHexColor.optional(),
   appIcon: z
@@ -351,6 +428,7 @@ export type SiteSettingsOverrides = z.output<
  * every page.
  */
 export const zodStoredSiteSettingsOverrides = z.object({
+  emojiPacks: zodEditorEmojiPacks.optional(),
   siteName: zodStoredText.optional(),
   shortName: zodStoredText.nullable().optional(),
   homeTitle: zodStoredText.nullable().optional(),
@@ -360,6 +438,7 @@ export const zodStoredSiteSettingsOverrides = z.object({
   logoDark: z.object({ fileId: zodFileId }).optional(),
   favicon: z.object({ fileId: zodFileId }).optional(),
   socialImage: zodSiteSocialImageOverride.optional(),
+  editorProfiles: zodEditorProfiles.optional(),
   themeColor: z.string().regex(HEX_COLOR_PATTERN).optional(),
   backgroundColor: z.string().regex(HEX_COLOR_PATTERN).optional(),
   appIcon: z
@@ -405,6 +484,7 @@ export type PublicSiteImage = z.output<typeof zodPublicSiteImage>;
 export const zodPublicSiteSettings = z.object({
   /** Changes with every save; `"0"` before the first one. */
   version: z.string(),
+  emojiPacks: zodEditorEmojiPacks.optional(),
   siteName: zodStoredText.optional(),
   shortName: zodStoredText.nullable().optional(),
   homeTitle: zodStoredText.nullable().optional(),
@@ -420,6 +500,7 @@ export const zodPublicSiteSettings = z.object({
       z.object({ image: zodPublicSiteImage, mode: z.literal("image") }),
     ])
     .optional(),
+  editorProfiles: zodEditorProfiles.optional(),
   themeColor: z.string().optional(),
   backgroundColor: z.string().optional(),
   appIcon: z

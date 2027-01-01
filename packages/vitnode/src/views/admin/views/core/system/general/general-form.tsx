@@ -7,7 +7,10 @@ import {
   ShareNetworkIcon,
 } from "@phosphor-icons/react/ssr";
 import { useSelector } from "@tanstack/react-form";
-import { SITE_SETTINGS_LIMITS } from "@vitnode/api/lib/site-settings";
+import {
+  SITE_SETTINGS_LIMITS,
+  zodEditorEmojiPacks,
+} from "@vitnode/api/lib/site-settings";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -32,6 +35,10 @@ import {
 import { useFormApi } from "@/components/ui/form";
 import { PageTitle } from "@/components/ui/page-title";
 import { adminErrorBodyOf } from "@/views/admin/views/core/shared/admin-mutation";
+import {
+  editorProfileDefaults,
+  EditorProfilesField,
+} from "@/views/admin/views/core/system/general/editor-profiles-field";
 import { getVitNodeConfig } from "@/vitnode.config";
 
 import type { GeneralFormIssue, GeneralFormValues } from "./general-model";
@@ -47,6 +54,7 @@ import {
   RevisionedFooter,
   useRevisionedDraft,
 } from "../shared/revisioned-draft";
+import { EmojiPacksField } from "./emoji-packs-field";
 import { useGeneralFields } from "./general-fields";
 import {
   draftPublicSettings,
@@ -310,6 +318,9 @@ export const GeneralSettingsForm = ({
 
   const formSchema = z
     .object({
+      emojiPacks: zodEditorEmojiPacks
+        .nullable()
+        .default(base.overrides.emojiPacks ?? null),
       siteName: inheritableTranslated.default(initial.siteName),
       shortName: inheritableTranslated.default(initial.shortName),
       homeTitle: inheritableTranslated.default(initial.homeTitle),
@@ -324,6 +335,7 @@ export const GeneralSettingsForm = ({
         })
         .default(initial.socialImage),
       twitterSite: inheritable.default(initial.twitterSite),
+      editorProfiles: editorProfileDefaults(base.overrides.editorProfiles),
       themeColor: inheritable.default(initial.themeColor),
       backgroundColor: inheritable.default(initial.backgroundColor),
       appIcon: z
@@ -349,6 +361,7 @@ export const GeneralSettingsForm = ({
     formApi,
   ) => {
     const overrides = overridesOfFormValues(values);
+    if (values.emojiPacks) overrides.emojiPacks = values.emojiPacks;
     const result = await saveAdminSiteSettings({
       overrides,
       revision: base.revision,
@@ -414,6 +427,7 @@ export const GeneralSettingsForm = ({
 
                 <RevisionAlert draft={draft} namespace="admin.system.general" />
 
+                <EditorProfilesField />
                 {SECTIONS.map(({ fields, icon, id }) => (
                   <Section
                     icon={icon}
@@ -436,6 +450,7 @@ export const GeneralSettingsForm = ({
                   />
                 ))}
 
+                <EmojiPacksField />
                 <RevisionedFooter
                   draft={draft}
                   namespace="admin.system.general"

@@ -56,7 +56,7 @@ export const videoRefsOf = (source: string): { key: string; label: string }[] =>
 
 const LINK = /^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/;
 const INLINE =
-  /(\[[^\]]+\]\(https?:\/\/[^)\s]+\)|\*\*[^*]+\*\*|~~[^~]+~~|\+\+[^+]+\+\+|\*[^*\s][^*]*\*|`[^`]+`|@[a-z][a-z0-9_]*)/g;
+  /(H~2~O|\[[^\]]+\]\(https?:\/\/[^)\s]+\)|\*\*[^*]+\*\*|~~[^~]+~~|\+\+[^+]+\+\+|\*[^*\s][^*]*\*|`[^`]+`|@[a-z][a-z0-9_]*)/g;
 
 const marked = (text: string, type: string): Node => ({
   marks: [{ type }],
@@ -68,7 +68,13 @@ const inline = (text: string, mention: MentionResolver): Node[] =>
   text
     .split(INLINE)
     .filter(part => part !== "")
-    .map(part => {
+    .flatMap((part): Node[] | Node => {
+      if (part === "H~2~O")
+        return [
+          { type: "text", text: "H" },
+          marked("2", "subscript"),
+          { type: "text", text: "O" },
+        ];
       const link = LINK.exec(part);
       if (link) {
         return {
@@ -155,13 +161,31 @@ const block = (text: string, mention: MentionResolver): Node => {
     };
   }
   if (every(/^> ?/)) {
+    const author = lines[0]?.match(/^> \[by:([^\]]+)\]/)?.[1];
+    if (author) lines[0] = lines[0].replace(/^> \[by:[^\]]+\] */, "> ");
+
     return {
+      ...(author ? { attrs: { author } } : {}),
       content: lines
         .map(line => line.replace(/^> ?/, ""))
         .join("\n")
         .split(/\n\s*\n/)
         .map(part => paragraph(part.trim(), mention)),
       type: "blockquote",
+    };
+  }
+  if (text === "https://github.com/aXenDeveloper/vitnode") {
+    return {
+      content: [
+        {
+          type: "text",
+          text,
+          marks: [
+            { type: "link", attrs: { href: text, presentation: "card" } },
+          ],
+        },
+      ],
+      type: "paragraph",
     };
   }
   if (text === "---") return { type: "horizontalRule" };

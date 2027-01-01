@@ -14,8 +14,9 @@ import { RouteMessages } from "../i18n/route-messages";
 import { phosphorIconCollectorOf } from "../icons/ssr";
 import { NavigationProgress } from "../pending/navigation-progress";
 import { RealtimeListeners } from "../realtime/realtime-listeners";
-import { useSiteLogoComponent } from "../site-settings/hooks";
+import { useSiteLogoComponent, useSiteSettings } from "../site-settings/hooks";
 import { PageTransitions } from "../view-transitions/page-transitions";
+import { EditorProfileHost } from "./editor-profile-host";
 
 /**
  * Everything VitNode's UI needs above the app: `core.global` messages, theme,
@@ -38,6 +39,8 @@ export const VitNodeRootProviders = ({
 }) => {
   const router = useRouter();
   const logo = useSiteLogoComponent(config.logo);
+  const packs = useSiteSettings()?.emojiPacks;
+  const editor = packs ? { ...config.editor, emojis: packs } : config.editor;
 
   return (
     <PhosphorIconCollectorContext.Provider
@@ -45,14 +48,19 @@ export const VitNodeRootProviders = ({
     >
       <CSPProvider nonce={router.options.ssr?.nonce}>
         <RouteMessages>
-          <VitNodeProviders config={{ ...config, logo }} toaster={toaster}>
+          <VitNodeProviders
+            config={{ ...config, editor, logo }}
+            toaster={toaster}
+          >
             <VitNodeWebSocketProvider>
               <RealtimeListeners />
               <RememberUrlLocale />
               <NavigationProgress />
               <PageTransitions />
               <IdentityConfirmationHost />
-              <UserPreviewProvider>{children}</UserPreviewProvider>
+              <EditorProfileHost>
+                <UserPreviewProvider>{children}</UserPreviewProvider>
+              </EditorProfileHost>
             </VitNodeWebSocketProvider>
           </VitNodeProviders>
         </RouteMessages>

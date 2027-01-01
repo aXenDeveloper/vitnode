@@ -302,6 +302,7 @@ export const projectPublicSiteSettings = async (
 
   return {
     version: String(stored.revision),
+    ...(overrides.emojiPacks ? { emojiPacks: overrides.emojiPacks } : {}),
     ...(overrides.siteName === undefined
       ? {}
       : { siteName: overrides.siteName }),
@@ -321,6 +322,9 @@ export const projectPublicSiteSettings = async (
     ...(logoDark ? { logoDark } : {}),
     ...(favicon ? { favicon } : {}),
     ...(socialImage ? { socialImage } : {}),
+    ...(overrides.editorProfiles
+      ? { editorProfiles: overrides.editorProfiles }
+      : {}),
     ...(overrides.themeColor ? { themeColor: overrides.themeColor } : {}),
     ...(overrides.backgroundColor
       ? { backgroundColor: overrides.backgroundColor }
@@ -454,6 +458,7 @@ const canonical = (overrides: SiteSettingsSavedOverrides): string =>
 
 /** The overrides as the audit log records them: one entry per setting. */
 const auditView = (overrides: SiteSettingsSavedOverrides) => ({
+  emojiPacks: overrides.emojiPacks ?? null,
   appIcon: overrides.appIcon ?? null,
   backgroundColor: overrides.backgroundColor ?? null,
   description: overrides.description ?? null,
@@ -464,6 +469,7 @@ const auditView = (overrides: SiteSettingsSavedOverrides) => ({
   shortName: overrides.shortName ?? null,
   siteName: overrides.siteName ?? null,
   socialImage: overrides.socialImage ?? null,
+  editorProfiles: overrides.editorProfiles ?? null,
   themeColor: overrides.themeColor ?? null,
   twitterSite: overrides.twitterSite ?? null,
   /** Which settings are overridden, so a reset to config is recorded. */
