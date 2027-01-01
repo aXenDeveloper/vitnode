@@ -122,3 +122,46 @@ export const forumPollEventDefinitions = [
   forumPollClosedEvent,
   forumPollSuppressedEvent,
 ] as const;
+
+const zodPrefixPayload = z.object({
+  /** The administrator who made the change. */
+  actorId: z.number().int().positive().nullable(),
+  prefixId: z.number().int().positive(),
+  slug: z.string(),
+});
+
+/** An administrator created a topic prefix. Emitted after the write. */
+export const forumPrefixCreatedEvent = defineEvent({
+  name: "forum.prefix.created",
+  payload: zodPrefixPayload,
+});
+
+/** A prefix was edited, or its forums changed. */
+export const forumPrefixUpdatedEvent = defineEvent({
+  name: "forum.prefix.updated",
+  payload: zodPrefixPayload,
+});
+
+/** A prefix was merged into another one, which its topics have from now on. */
+export const forumPrefixMergedEvent = defineEvent({
+  name: "forum.prefix.merged",
+  payload: zodPrefixPayload.extend({
+    targetId: z.number().int().positive(),
+    topicCount: z.number().int().nonnegative(),
+  }),
+});
+
+/** A prefix was deleted; the topics that had it have none from now on. */
+export const forumPrefixDeletedEvent = defineEvent({
+  name: "forum.prefix.deleted",
+  payload: zodPrefixPayload.extend({
+    topicCount: z.number().int().nonnegative(),
+  }),
+});
+
+export const forumPrefixEventDefinitions = [
+  forumPrefixCreatedEvent,
+  forumPrefixUpdatedEvent,
+  forumPrefixMergedEvent,
+  forumPrefixDeletedEvent,
+];

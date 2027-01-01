@@ -48,7 +48,12 @@ import { forumColor } from "./forum-cover";
 import { FORUM_HREF, topicHref } from "./forum-links";
 import { useTopicPermissions } from "./forum-permissions";
 import { HiddenTopicPoll } from "./poll/hidden-topic-poll";
-import { TopicPollPending } from "./poll/topic-poll-pending";
+import {
+  LazyTopicPoll,
+  loadPollManage,
+  loadTopicPoll,
+} from "./poll/lazy-topic-poll";
+import { TopicAnswers } from "./topic-answers";
 import { TopicComments } from "./topic-comments";
 import { loadTopic, topicTarget } from "./topic-data";
 import { TopicFollowButton } from "./topic-follow-button";
@@ -60,15 +65,22 @@ import {
   TopicSolutionSummary,
 } from "./topic-solution";
 
-// Only topics with a poll load its code.
-const TopicPoll = React.lazy(async () => await import("./poll/topic-poll"));
-
 export const route = defineRoute<TopicPageData, TopicSearch>({
   load: async ({ context, params }) =>
     await loadTopic(context.queryClient, {
       locale: context.locale,
       slug: params.slug,
     }),
+
+  // Hydration must find the poll's code loaded, or React replaces the server's
+  // poll with its placeholder.
+  loadComponents: async ({ loaderData }) => {
+    if (loaderData.accessRequired || !loaderData.hasPoll) return;
+    await Promise.all([
+      loadTopicPoll(),
+      loaderData.managesPoll ? loadPollManage() : undefined,
+    ]);
+  },
 
   head: ({ loaderData, t }) =>
     !loaderData || loaderData.accessRequired
@@ -267,6 +279,10 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
                 authorId={topic.author?.id}
                 className="rounded-lg border border-dashed px-4"
               >
+                <TopicAnswers
+                  config={forumMetadata?.topicFields}
+                  raw={topic.topicAnswers}
+                />
                 <RichTextContent
                   className="text-foreground leading-relaxed text-pretty"
                   content={translation.values.body}
@@ -274,17 +290,14 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
                 <AutoTranslateNote translation={translation} />
 
                 {loaderData.poll ? (
-                  <React.Suspense
-                    fallback={<TopicPollPending poll={loaderData.poll} />}
-                  >
-                    <TopicPoll
-                      allowResultsBeforeVote={
-                        forumPollSettingsOf(forumMetadata).resultsBeforeVote
-                      }
-                      initial={loaderData.poll}
-                      topicId={topic.id}
-                    />
-                  </React.Suspense>
+                  <LazyTopicPoll
+                    allowResultsBeforeVote={
+                      forumPollSettingsOf(forumMetadata).resultsBeforeVote
+                    }
+                    initial={loaderData.poll}
+                    pending={loaderData.poll}
+                    topicId={topic.id}
+                  />
                 ) : (
                   <HiddenTopicPoll
                     allowResultsBeforeVote={

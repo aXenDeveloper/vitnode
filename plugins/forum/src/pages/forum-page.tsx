@@ -6,6 +6,7 @@ import {
   MagnifyingGlassMinusIcon,
   NotePencilIcon,
 } from "@phosphor-icons/react/ssr";
+import { useQuery } from "@tanstack/react-query";
 import { redirect } from "@tanstack/react-router";
 import {
   BreadcrumbItem,
@@ -66,6 +67,7 @@ import {
 } from "./forum-queries";
 import { forumRedirect } from "./forum-redirect";
 import { ForumSidebar } from "./forum-sidebar";
+import { forumPrefixesQueryOptions } from "./prefix-queries";
 import { canStartTopic } from "./topic-destinations";
 import { FeedSortNav, TopicFeed, useTopicFeed } from "./topic-feed";
 
@@ -108,6 +110,12 @@ const loadForum = async (
       : queryClient.query(forumsQueryOptions(locale)).catch(() => []),
     // Never throws: without a layout the page renders without its zones.
     loadPageWidgets(queryClient, forumPage),
+    // The prefix filter above the feed; without it the feed still works.
+    canRead
+      ? queryClient
+          .query(forumPrefixesQueryOptions(container.id))
+          .catch(() => null)
+      : null,
   ]);
 
   // A list of only this forum leads nowhere.
@@ -302,6 +310,7 @@ const ForumTopics = ({ page }: { page: ForumPageData }) => {
   const { container, children, search } = page;
   const request = { ...search, forumId: container.id };
   const feed = useTopicFeed(request);
+  const { data: prefixes } = useQuery(forumPrefixesQueryOptions(container.id));
   const t = useTranslations("@vitnode/forum.forums");
   const hrefFor = (next: ForumSearch) => forumHref(container.slug, next);
   return (
@@ -318,6 +327,7 @@ const ForumTopics = ({ page }: { page: ForumPageData }) => {
               <div className="min-w-0 max-sm:w-full sm:pt-1">
                 <FeedSortNav
                   hrefFor={hrefFor}
+                  prefixes={prefixes?.prefixes}
                   search={search}
                   solutions={feed.solutions}
                 />

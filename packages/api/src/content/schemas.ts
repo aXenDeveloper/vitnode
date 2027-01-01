@@ -49,6 +49,7 @@ import {
   CONTENT_VISIBILITY_FILTERS,
   isFilterableFieldKind,
 } from "./const";
+import { validQuestions } from "./containers/questions";
 import { DISABLED_PUBLIC_WRITE } from "./define-public-write";
 import { zodContentFileDescriptor } from "./files";
 import { CONTENT_SERIAL_MAX, contentIdSchema, parseContentId } from "./ids";
@@ -347,6 +348,12 @@ const baseInputSchema = (
   fieldValue: ContentFieldDescriptor,
   owner: ContentIdStrategy = "serial",
 ): z.ZodType => {
+  if (fieldValue.kind === "textarea" && fieldValue.questions) {
+    return textSchema(fieldValue).refine(
+      validQuestions,
+      "Give each field a name and each choice at least two distinct options.",
+    );
+  }
   if (fieldValue.kind === "dateTime") return z.iso.datetime();
   if (fieldValue.kind === "richText") {
     return createRichTextDocumentSchema({

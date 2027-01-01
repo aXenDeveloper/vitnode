@@ -21,6 +21,7 @@ import {
 } from "@/views/admin/views/core/system/legal/legal-admin-query";
 import { LegalEditor } from "@/views/admin/views/core/system/legal/legal-editor";
 import { LegalStatusTiles } from "@/views/admin/views/core/system/legal/legal-status-tiles";
+import { LegalVersionSheet } from "@/views/admin/views/core/system/legal/legal-version-sheet";
 import { LegalVersionsTable } from "@/views/admin/views/core/system/legal/legal-versions-table";
 
 import type { AdminTableNavigate } from "../table-search";
@@ -41,12 +42,6 @@ import {
   adminLegalVersionsSearchFrom,
   adminLegalVersionsSearchParams,
 } from "./route-search";
-
-const LegalVersionSheet = React.lazy(async () => ({
-  default: (
-    await import("@/views/admin/views/core/system/legal/legal-version-sheet")
-  ).LegalVersionSheet,
-}));
 
 const LegalLayout = ({
   children,
@@ -193,19 +188,17 @@ const LegalDocumentTab = ({
         </DataTableNavigationProvider>
       </section>
       {opened === null ? null : (
-        <React.Suspense fallback={null}>
-          <LegalVersionSheet
-            kind={kind}
-            onClose={() => {
-              setSheetOpen(false);
-            }}
-            onClosed={() => {
-              setOpened(null);
-            }}
-            open={sheetOpen}
-            version={opened}
-          />
-        </React.Suspense>
+        <LegalVersionSheet
+          kind={kind}
+          onClose={() => {
+            setSheetOpen(false);
+          }}
+          onClosed={() => {
+            setOpened(null);
+          }}
+          open={sheetOpen}
+          version={opened}
+        />
       )}
     </div>
   );

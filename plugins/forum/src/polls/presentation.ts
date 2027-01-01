@@ -6,12 +6,15 @@ import type {
 
 import { pollQuestions } from "./read-contract";
 
-/** Stable while a member changes selections, and across reloads. */
+/**
+ * Stable while a member changes selections, and across reloads. A closed poll
+ * keeps its author's order, the one the shared HTML shows everyone.
+ */
 export const ballotOrder = (
   poll: ForumPollDescriptor,
   userId: number | null,
 ): ForumPollDescriptor => {
-  if (!poll.shuffle || userId === null) return poll;
+  if (!poll.shuffle || poll.closedAt || userId === null) return poll;
   const reorder = (question: ForumPollQuestion) => {
     let seed =
       Math.imul(userId + 1, 2654435761) ^ poll.id ^ question.options[0].id;

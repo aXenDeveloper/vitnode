@@ -20,24 +20,24 @@ import type {
 import { AutoFormColor } from "@/components/form/fields/color";
 import { AutoFormEmojiIcon } from "@/components/form/fields/emoji-icon";
 import { AutoFormInput } from "@/components/form/fields/input";
+import {
+  MULTI_LANG_INLINE_CLASS_NAME,
+  SettingControlField,
+  SettingNumberField,
+  SettingSelectField,
+  SettingSwitchField,
+} from "@/components/settings-editor/row";
 
 import {
   EDITOR_UPLOAD_FIELD_IDS,
   ROLE_IMAGE_SIZE_MAX_KB,
 } from "./role-form-schema";
-import {
-  MULTI_LANG_INLINE_CLASS_NAME,
-  RoleControlField,
-  RoleNumberField,
-  RoleSelectField,
-  RoleSwitchField,
-} from "./role-settings-row";
 
 /** A switch row with a fixed label, for the role form's many on/off settings. */
 const switchField =
   (label: string, description?: string) =>
   (props: ItemAutoFormComponentProps) => (
-    <RoleSwitchField {...props} description={description} label={label} />
+    <SettingSwitchField {...props} description={description} label={label} />
   );
 
 /** The rows every role has; AI, reactions and plugins add theirs after these. */
@@ -51,7 +51,7 @@ export const roleFormFields = ({
   [
     {
       component: props => (
-        <RoleControlField
+        <SettingControlField
           control={<AutoFormInput {...props} multiLang />}
           controlClassName={MULTI_LANG_INLINE_CLASS_NAME}
           label={t("form.name")}
@@ -61,7 +61,7 @@ export const roleFormFields = ({
     },
     {
       component: props => (
-        <RoleControlField
+        <SettingControlField
           control={<AutoFormColor allowRemoveColor {...props} />}
           label={t("form.color")}
         />
@@ -70,7 +70,7 @@ export const roleFormFields = ({
     },
     {
       component: props => (
-        <RoleControlField
+        <SettingControlField
           control={<AutoFormEmojiIcon allowRemove {...props} description="" />}
           description={t("form.prefix_desc")}
           label={t("form.prefix")}
@@ -89,7 +89,7 @@ export const roleFormFields = ({
         })),
         {
           component: props => (
-            <RoleNumberField
+            <SettingNumberField
               {...props}
               label={t("form.upload.max_storage_for_submit")}
               min={0}
@@ -101,7 +101,7 @@ export const roleFormFields = ({
         },
         {
           component: props => (
-            <RoleNumberField
+            <SettingNumberField
               {...props}
               label={t("form.upload.total_max_storage")}
               min={0}
@@ -122,7 +122,7 @@ export const roleFormFields = ({
       children: [
         {
           component: props => (
-            <RoleNumberField
+            <SettingNumberField
               {...props}
               label={t("form.edit_own_content.minutes")}
               max={ROLE_EDIT_OWN_CONTENT_MAX_MINUTES}
@@ -154,7 +154,7 @@ export const roleFormFields = ({
       children: [
         {
           component: props => (
-            <RoleNumberField
+            <SettingNumberField
               {...props}
               label={t("form.mentions.max_per_item")}
               max={ROLE_MAX_MENTIONS_PER_ITEM}
@@ -175,7 +175,7 @@ export const roleFormFields = ({
     },
     {
       component: props => (
-        <RoleSelectField
+        <SettingSelectField
           {...props}
           description={t("form.new_member_links.desc")}
           items={NEW_MEMBER_LINK_POLICIES.map(value => ({
@@ -210,7 +210,7 @@ export const roleFormFields = ({
     },
     {
       component: props => (
-        <RoleNumberField
+        <SettingNumberField
           {...props}
           label={t("form.member_follows.max_following")}
           max={ROLE_MAX_FOLLOWING}
@@ -258,7 +258,7 @@ export const roleFormFields = ({
       children: [
         {
           component: props => (
-            <RoleNumberField
+            <SettingNumberField
               {...props}
               label={t("form.images.avatar.max_size")}
               max={ROLE_IMAGE_SIZE_MAX_KB}
@@ -276,7 +276,7 @@ export const roleFormFields = ({
       children: [
         {
           component: props => (
-            <RoleNumberField
+            <SettingNumberField
               {...props}
               label={t("form.images.cover.max_size")}
               max={ROLE_IMAGE_SIZE_MAX_KB}

@@ -23,6 +23,42 @@ To ask readers a question, choose **Add poll** before posting. See [Add a poll t
 
 If you see **Sent for approval**, check `/forum/me/pending`. To edit a published topic, open **More topic actions → Edit** while your editing window is open.
 
+## Choose a topic prefix
+
+Select a forum under **Where it goes**. If it offers prefixes, choose one above the title, such as **Question** or **Guide**. Some forums ask for one before you can post. The prefix shows as a colored badge before the title in the feed and on the topic. It uses no tag slots and leaves the topic address unchanged.
+
+Select a badge to see that forum's topics with the same prefix, or use **Filter by prefix** above the sort options. Copy the address to share the filtered list. Choose **All prefixes** to clear the filter.
+
+Moderators who can edit topics change a prefix without opening the editor: choose **More actions → Change prefix** on a topic, or select several topics in the forum first. When they move a topic to a forum that doesn't offer its prefix, the **Move topic** dialog asks for a new one. Without one, the prefix is removed. The topic's timeline shows each change. When you delete a forum and move its topics, a prefix the new forum doesn't offer is removed too, without a timeline entry.
+
+## Set up prefixes
+
+All forums share one list of prefixes in **AdminCP → Forum → Prefixes**.
+
+1. Choose **Create prefix**. Enter a name for each language, up to 32 characters.
+2. Pick an emoji or icon and a color, if you want them. The preview shows the badge in the light and dark theme.
+3. Under **Forums**, choose where members can use it. To limit who can choose it, switch **Who can choose it** to **Only some roles**. Moderators who can edit topics in the forum can always choose it.
+4. Choose **Create prefix**, then start a topic in one of those forums to check it.
+
+Editing a prefix changes its badge on every topic at once. After a rename, shared links with the old name keep working.
+
+To order the prefixes of one forum, edit it in **AdminCP → Forum → Forums** and drag them under **Topic prefixes**. Turn on **New topics need a prefix** there to ask for one. Older topics without a prefix stay as they are.
+
+| To stop using a prefix | What happens |
+| --- | --- |
+| **Merge prefix** | Its topics, forums and links go to another prefix. You can't undo this. |
+| **Delete prefix** | Removes it for good. Its topics stay, without a prefix. You can't undo this. |
+
+Administrators need the **Topic prefixes** staff permissions for this page.
+
+## Choose a topic template
+
+After choosing a forum, look for **Topic details** below the title. If the forum offers templates, pick the one that matches your topic. For example, **Bug report** might ask for steps to reproduce a problem, while **Feature request** might ask who would benefit.
+
+Complete the fields marked with an asterisk. A switch that’s off displays **No**. Changing templates keeps shared answers and clears the previous template’s questions. Use **Preview** to check the result. You can also update the answers when editing a topic.
+
+Answers share the topic's audience. Never enter private contact details or credentials. Changing the destination removes unrelated answers from the submitted topic.
+
 ## Tag a topic
 
 Under **Tags**, type part of a tag's name and pick it from the list with the mouse, or with the arrow keys and <kbd>Enter</kbd>. The counter above the field shows how many you have and how many fit, 5 on most sites. Remove a tag with its **×** button. Pasting a comma-separated list adds every name that is in the list.
@@ -56,3 +92,7 @@ Between the replies, a topic shows what happened to it and who did it: closed or
 ## Comments
 
 Choose **Write a reply** beneath a comment. Replies stay with their parent when you sort by **Newest** or **Most points**. Select **edited** to see a comment's history.
+
+## Use prefixes with templates
+
+For a support forum, offer **Question** and **Bug** as prefixes, then add a **Bug report** template with steps to reproduce and the affected version. Select the prefix to group related conversations in the feed. Choose the template separately to collect those details. Selecting a prefix does not answer required questions.

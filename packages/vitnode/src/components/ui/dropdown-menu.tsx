@@ -11,6 +11,7 @@ import {
   menuSeparatorClassName,
   menuShortcutClassName,
 } from "./menu-styles";
+import { PopupExit } from "./popup-exit";
 
 /** A Base UI menu opened from a trigger button. */
 function DropdownMenu({
@@ -106,6 +107,7 @@ const MenuPopup = ({
   ...props
 }: DropdownMenuContentProps & { submenu?: boolean }) => (
   <MenuPrimitive.Portal>
+    <PopupExit />
     <MenuPrimitive.Positioner
       align={align}
       alignOffset={alignOffset}

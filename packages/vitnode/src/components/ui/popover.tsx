@@ -3,6 +3,7 @@ import { cn } from "cn";
 import React from "react";
 
 import { popupMotionClassName, popupSurfaceClassName } from "./menu-styles";
+import { PopupExit } from "./popup-exit";
 
 /** A non-modal floating panel anchored to its trigger (Base UI `Popover`). */
 function Popover({
@@ -29,19 +30,27 @@ function PopoverContent({
   align = "center",
   alignOffset = 0,
   anchor,
+  collisionAvoidance,
   ...props
 }: Pick<
   React.ComponentProps<typeof PopoverPrimitive.Positioner>,
-  "align" | "alignOffset" | "anchor" | "side" | "sideOffset"
+  | "align"
+  | "alignOffset"
+  | "anchor"
+  | "collisionAvoidance"
+  | "side"
+  | "sideOffset"
 > &
   React.ComponentProps<typeof PopoverPrimitive.Popup>) {
   return (
     <PopoverPrimitive.Portal>
+      <PopupExit />
       <PopoverPrimitive.Positioner
         align={align}
         alignOffset={alignOffset}
         anchor={anchor}
         className="isolate z-50"
+        collisionAvoidance={collisionAvoidance}
         side={side}
         sideOffset={sideOffset}
       >

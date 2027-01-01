@@ -128,6 +128,7 @@ const rankTopics = async (
   {
     forumIds,
     limit,
+    prefix,
     solution,
     solutionForumIds,
     sort,
@@ -146,7 +147,7 @@ const rankTopics = async (
   // Restrict both aggregates to the same eligible topics. Newest-first
   // needs no engagement data to rank, so even the candidate set is bounded.
   // Leave global, all-time aggregates alone to avoid a redundant semi-join.
-  const filtered = solution !== "all";
+  const filtered = prefix !== undefined || solution !== "all";
   const scoped = pinsFirst || windowed || filtered || sort === "new";
   const candidates = db
     .select({
@@ -160,6 +161,7 @@ const rankTopics = async (
     .where(
       and(
         publicTopic(),
+        prefix === undefined ? undefined : eq(source.prefix, prefix),
         feedSolutionCondition(db, solution, solutionForumIds),
         pinsFirst ? inArray(source.forum, forumIds) : undefined,
         windowed
@@ -296,6 +298,8 @@ const feedScopeKey = async (
 interface FeedRankingOptions {
   forumIds: null | number[];
   limit: number;
+  /** Only topics with this prefix. */
+  prefix?: number;
   /** Applied before ranking and paging; see `ForumFeedSolutionFilter`. */
   solution: ForumFeedSolutionFilter;
   /** The forums that take solutions, resolved for this request. */
@@ -328,7 +332,7 @@ export const loadFeedRanking = async (
       bucket,
       options.sort,
       window,
-      scope,
+      options.prefix !== undefined ? `${scope}:${options.prefix}` : scope,
       // A forum turning solutions on or off changes both subsets at once.
       options.solution === "all"
         ? "all"

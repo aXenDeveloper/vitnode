@@ -3,6 +3,7 @@ import {
   FeedPendingSkeleton,
   FormPendingSkeleton,
   RoutePendingSkeleton,
+  TablePendingSkeleton,
 } from "@vitnode/core/tanstack/pending";
 
 import {
@@ -15,6 +16,7 @@ import {
   ForumPendingSkeleton,
   ForumsPendingSkeleton,
 } from "./pages/forum-skeletons";
+import { prefixesSearch } from "./pages/prefixes/prefixes-search";
 
 /**
  * Public reads render the same for everybody - anything that depends on who is
@@ -110,5 +112,13 @@ export const routes = definePluginRoutes([
     component: lazy(() => import("./pages/comment-redirect-page")),
     messages: ["@vitnode/forum.comments"],
     pendingComponent: RoutePendingSkeleton,
+  }),
+
+  page("/admin/forum/prefixes", {
+    area: "admin",
+    component: lazy(() => import("./pages/prefixes/prefixes-page")),
+    messages: ["@vitnode/forum.admin.prefixes", "core.global"],
+    pendingComponent: TablePendingSkeleton,
+    search: prefixesSearch,
   }),
 ]);

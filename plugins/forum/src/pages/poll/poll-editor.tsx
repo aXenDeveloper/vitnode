@@ -3,7 +3,7 @@ import { lazyDrawer } from "@vitnode/core/components/lazy-drawer";
 import { MotionFeatures } from "@vitnode/core/components/motion-features";
 import { Button } from "@vitnode/core/components/ui/button";
 import { cn } from "cn";
-import { AnimatePresence, useIsPresent } from "motion/react";
+import { AnimatePresence, PresenceContext, useIsPresent } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
 import { toast } from "sonner";
@@ -14,6 +14,7 @@ import { FORUM_POLL_LIMITS } from "@/polls/contract";
 import {
   draftQuestions,
   emptyQuestion,
+  hasChangedSettings,
   patchQuestion,
   type PollDraft,
   type PollDraftErrors,
@@ -42,10 +43,15 @@ interface PollEditorProps {
 
 const QuestionReveal = ({ children }: { children: React.ReactNode }) => {
   const present = useIsPresent();
+  // Only a question added later opens its space; those the editor starts with
+  // are there from the first frame.
+  const added = React.use(PresenceContext)?.initial !== false;
+
   return (
     <m.div
       className={cn(
-        "-mx-2 grid grid-cols-1 overflow-clip px-2 motion-safe:transition-[grid-template-rows] motion-safe:starting:grid-rows-[0fr]",
+        "-mx-2 grid grid-cols-1 overflow-clip px-2 motion-safe:transition-[grid-template-rows]",
+        added && "motion-safe:starting:grid-rows-[0fr]",
         present
           ? "grid-rows-[1fr] duration-200 ease-out"
           : "grid-rows-[0fr] duration-150 ease-in-out",
@@ -67,6 +73,7 @@ const SettingsSummary = ({ value }: { value: PollDraft }) => {
   const format = usePollDate();
   const closes = value.hasDeadline ? format(value.closesAt) : null;
   const opens = value.opensAt ? format(value.opensAt) : null;
+  if (!hasChangedSettings(value)) return null;
   const parts = [
     opens && t("rules.opens", { date: opens }),
     closes && t("rules.closes", { date: closes }),
@@ -75,7 +82,6 @@ const SettingsSummary = ({ value }: { value: PollDraft }) => {
     value.publicVotes && t("rules.public_votes"),
     value.shuffle && t("rules.shuffled"),
   ].filter(Boolean);
-  if (parts.length === 0) return null;
 
   return (
     <p className="text-muted-foreground text-sm leading-relaxed">

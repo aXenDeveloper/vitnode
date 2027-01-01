@@ -107,6 +107,8 @@ const zodContainerDeleteBody = z.object({
       }),
     ])
     .optional(),
+  /** Applies `content` to the containers inside too, instead of refusing. */
+  includeChildren: z.boolean().optional(),
 });
 
 const idParams = z.object({
@@ -251,8 +253,13 @@ export const buildContentContainerAdminRoutes = <
     route: {
       method: "get",
       path: "/{id}/usage",
-      description: `Count the records filed directly in a container of ${definition.id}, per content type (Admin only)`,
-      request: { params: idParams },
+      description: `Count the records filed directly in a container of ${definition.id}, per content type. \`includeChildren=true\` also counts every container below it (Admin only)`,
+      request: {
+        params: idParams,
+        query: z.object({
+          includeChildren: z.enum(["true", "false"]).optional(),
+        }),
+      },
       responses: {
         200: json(
           z.object({ items: z.array(zodContentContainerUsage) }),
@@ -264,7 +271,10 @@ export const buildContentContainerAdminRoutes = <
     },
     handler: async c => {
       const { id } = c.req.valid("param");
-      const items = await service(c).usage(id).catch(containerError);
+      const { includeChildren } = c.req.valid("query");
+      const items = await service(c)
+        .usage(id, { includeChildren: includeChildren === "true" })
+        .catch(containerError);
 
       return c.json({ items }, 200);
     },
@@ -277,7 +287,7 @@ export const buildContentContainerAdminRoutes = <
     route: {
       method: "delete",
       path: "/{id}",
-      description: `Delete a container without children from ${definition.id}. One that holds content needs \`content\`: move it to another container (needs edit permission on each content type) or delete it with the container (needs delete permission) (Admin only)`,
+      description: `Delete a container from ${definition.id}. One that holds content needs \`content\`: move it to another container (needs edit permission on each content type) or delete it with the container (needs delete permission). One with children also needs \`includeChildren\`, which moves them to the same target (needs edit permission on the collection) or deletes them with all their content (Admin only)`,
       request: {
         params: idParams,
         body: {
@@ -287,7 +297,9 @@ export const buildContentContainerAdminRoutes = <
       },
       responses: {
         204: { description: "Container deleted" },
-        400: errorResponse("The move target is not another container here"),
+        400: errorResponse(
+          "The move target is not another container here, or is inside the deleted one or too deep",
+        ),
         403: { description: "Access Denied" },
         404: errorResponse("No such container in this collection"),
         409: errorResponse("The container still has children or content"),
@@ -303,15 +315,15 @@ export const buildContentContainerAdminRoutes = <
       if (!body.success) {
         return c.json(contentContainerInputRefusal(body.error), 400);
       }
-      const { content } = body.data;
+      const { content, includeChildren } = body.data;
 
       if (content) {
         const permission =
           content.action === "move"
             ? CONTENT_PERMISSIONS.edit
             : CONTENT_PERMISSIONS.delete;
-        const allowed = await Promise.all(
-          contentContainerReferencingModels(c, definition.id).map(
+        const allowed = await Promise.all([
+          ...contentContainerReferencingModels(c, definition.id).map(
             async entry =>
               await checkStaffPermission(c, {
                 module: contentDefinitionOf(entry.model).permissionModule,
@@ -320,13 +332,26 @@ export const buildContentContainerAdminRoutes = <
                 type: "admin",
               }),
           ),
-        );
+          // Moving the containers inside is an edit of the collection.
+          ...(includeChildren && content.action === "move"
+            ? [
+                checkStaffPermission(c, {
+                  module: definition.admin.permissionModule,
+                  permission,
+                  plugin: pluginId,
+                  type: "admin",
+                }),
+              ]
+            : []),
+        ]);
         if (!allowed.every(Boolean)) {
           throw new HTTPException(403, { message: "Access Denied" });
         }
       }
 
-      await service(c).delete(id, { content }).catch(containerError);
+      await service(c)
+        .delete(id, { content, includeChildren })
+        .catch(containerError);
 
       return c.body(null, 204);
     },

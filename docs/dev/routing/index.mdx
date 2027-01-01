@@ -51,7 +51,7 @@ export default AboutPage
 
 | In `routes.ts` (read before the page loads) | In the page module's `route` (loaded with the page) |
 | :-- | :-- |
-| `component`, `messages`, `area`, `requires`, `search`, `cache`, `preload`, `pendingComponent` | `prefetch`, `load`, `head`, `breadcrumb`, `notFound`, `parseSearch` |
+| `component`, `messages`, `area`, `requires`, `search`, `cache`, `preload`, `pendingComponent` | `prefetch`, `load`, `loadComponents`, `head`, `breadcrumb`, `notFound`, `parseSearch` |
 
 - `messages` lists dotted paths into your plugin's message tree, such as `site-notes.notes`. Use the narrowest branch the page renders; see [Namespaces](/docs/dev/i18n/namespaces).
 - Paths use `:param` for a dynamic segment and a trailing `*` for a catch-all. VitNode converts them to TanStack Start's `$param` spelling.

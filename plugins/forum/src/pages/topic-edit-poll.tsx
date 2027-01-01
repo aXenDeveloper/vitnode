@@ -140,9 +140,7 @@ const EditablePoll = ({
         panelClassName="gap-6 p-4 sm:p-6"
         title={t("composer.title")}
       >
-        <React.Suspense
-          fallback={<PollEditorPending count={draft.options.length} />}
-        >
+        <React.Suspense fallback={<PollEditorPending draft={draft} />}>
           <PollEditor
             allowResultsBeforeVote={settings.resultsBeforeVote}
             questionsMax={settings.questionsMax}

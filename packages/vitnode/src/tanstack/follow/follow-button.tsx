@@ -54,6 +54,7 @@ import { LOGIN_PATH, returnToFor } from "../auth/redirects";
 import { useSessionQuery } from "../auth/session-query";
 import { RouteMessages } from "../i18n/route-messages";
 import { FollowToggle, useFollowBeat } from "./follow-toggle";
+import { FollowersDialog } from "./followers-dialog";
 import {
   contentFollowersQueryOptions,
   contentFollowQueryKey,
@@ -61,10 +62,6 @@ import {
   ContentFollowRequestError,
   readContentFollowResponse,
 } from "./query";
-
-const FollowersDialog = React.lazy(
-  async () => await import("./followers-dialog"),
-);
 
 /** The message namespaces the follow control renders with. */
 export const CONTENT_FOLLOW_NAMESPACES = [
@@ -738,16 +735,14 @@ const SignedInFollowButton = ({
         </FollowOptions>
       </ButtonGroup>
       {followersMounted ? (
-        <React.Suspense fallback={null}>
-          <FollowersDialog
-            config={config}
-            followerCount={count}
-            messages={messages}
-            onOpenChange={setFollowersOpen}
-            open={followersOpen}
-            userId={userId}
-          />
-        </React.Suspense>
+        <FollowersDialog
+          config={config}
+          followerCount={count}
+          messages={messages}
+          onOpenChange={setFollowersOpen}
+          open={followersOpen}
+          userId={userId}
+        />
       ) : null}
     </>
   );

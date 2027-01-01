@@ -1,4 +1,5 @@
 import type {
+  ContentContainerContentDisposal,
   ContentContainerErrorCode,
   ContentContainerOrderingMode,
 } from "./types";
@@ -315,24 +316,55 @@ export const planContentContainerMove = (
   return { ok: true, placements };
 };
 
+/**
+ * Plans a delete. A container with children is refused unless `nested` says
+ * what happens to them: `move` puts them last under the target with their own
+ * subtrees, `delete` takes the whole subtree along.
+ */
 export const planContentContainerDelete = (
   rows: readonly ContentContainerTreeRow[],
   id: number,
+  nested?: {
+    disposal: ContentContainerContentDisposal;
+    rules: ContentContainerTreeRules;
+  },
 ): ContentContainerPlan<{ shifted: ContentContainerPlacement[] }> => {
   const node = rows.find(row => row.id === id);
   if (!node) return { code: "notFound", ok: false };
-  if (rows.some(row => row.parentId === id)) {
-    return { code: "hasChildren", ok: false };
+
+  const remaining = rows.filter(row => row.id !== id);
+  const closeGap = () =>
+    renumber(siblingsByPosition(remaining, node.parentId), node.parentId);
+  const children = siblingsByPosition(rows, id);
+  if (children.length === 0) return { ok: true, shifted: closeGap() };
+  if (!nested) return { code: "hasChildren", ok: false };
+  if (nested.disposal.action === "delete") {
+    return { ok: true, shifted: closeGap() };
   }
+
+  const { targetId } = nested.disposal;
+  if (!rows.some(row => row.id === targetId)) {
+    return { code: "invalidTarget", ok: false };
+  }
+  if (contentContainerSubtreeIds(rows, id).has(targetId)) {
+    return { code: "cycle", ok: false };
+  }
+  const problem = checkParent(
+    rows,
+    targetId,
+    nested.rules,
+    subtreeHeight(rows, id) - 1,
+  );
+  if (problem) return { code: problem, ok: false };
 
   return {
     ok: true,
-    shifted: renumber(
-      siblingsByPosition(
-        rows.filter(row => row.id !== id),
-        node.parentId,
+    shifted: [
+      ...renumber(
+        [...siblingsByPosition(remaining, targetId), ...children],
+        targetId,
       ),
-      node.parentId,
-    ),
+      ...(node.parentId === targetId ? [] : closeGap()),
+    ],
   };
 };

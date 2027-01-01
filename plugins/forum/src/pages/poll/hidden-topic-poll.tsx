@@ -1,11 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
-import React from "react";
 
+import { LazyTopicPoll } from "./lazy-topic-poll";
 import { mayHaveHiddenPoll, pollViewerQueryOptions } from "./poll-queries";
-import { TopicPollPending } from "./topic-poll-pending";
-
-const TopicPoll = React.lazy(async () => await import("./topic-poll"));
 
 /**
  * A poll readers don't see - hidden by a moderator, or held because its
@@ -29,12 +26,11 @@ export const HiddenTopicPoll = ({
   if (!data?.poll) return null;
 
   return (
-    <React.Suspense fallback={<TopicPollPending poll={data.poll} />}>
-      <TopicPoll
-        allowResultsBeforeVote={allowResultsBeforeVote}
-        initial={null}
-        topicId={topicId}
-      />
-    </React.Suspense>
+    <LazyTopicPoll
+      allowResultsBeforeVote={allowResultsBeforeVote}
+      initial={null}
+      pending={data.poll}
+      topicId={topicId}
+    />
   );
 };

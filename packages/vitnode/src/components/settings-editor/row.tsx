@@ -33,7 +33,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 
 /** The matching label or description for a parent row or one of its children. */
-export const RoleSearchMatch = React.createContext<string | undefined>(
+export const SettingSearchMatch = React.createContext<string | undefined>(
   undefined,
 );
 
@@ -79,6 +79,7 @@ const ChangeBar = ({ on }: { on: boolean }) => (
  * it, indented. A changed value draws the amber bar beside the row.
  */
 const SettingRow = ({
+  align = "center",
   children,
   control,
   description,
@@ -89,7 +90,10 @@ const SettingRow = ({
   nested,
   nestedIndent = true,
   nestedOpen = false,
+  stacked = false,
 }: {
+  /** Where the text sits beside a tall control. Defaults to `center`. */
+  align?: "center" | "start";
   children?: React.ReactNode;
   control: React.ReactNode;
   description?: React.ReactNode;
@@ -106,11 +110,13 @@ const SettingRow = ({
   nestedIndent?: boolean;
   /** Whether the `nested` panel is expanded. */
   nestedOpen?: boolean;
+  /** Keeps the control under the text, at the row's full width. */
+  stacked?: boolean;
 }) => {
-  const t = useTranslations("admin.role.settings");
+  const t = useTranslations("admin.settings_editor");
   const { name } = useFormField();
   const changed = useFieldChanged(name);
-  const match = React.use(RoleSearchMatch);
+  const match = React.use(SettingSearchMatch);
   const showNestedMatch =
     nested &&
     !nestedOpen &&
@@ -122,8 +128,18 @@ const SettingRow = ({
     <div className="flex flex-col">
       <div
         className={cn(
-          "relative flex gap-3 py-4 @xl/role-row:items-center @xl/role-row:gap-8",
-          inline ? "flex-row items-center" : "flex-col @xl/role-row:flex-row",
+          "relative flex gap-3 py-4",
+          stacked
+            ? "flex-col"
+            : [
+                "@xl/setting-row:gap-8",
+                align === "start"
+                  ? "@xl/setting-row:items-start"
+                  : "@xl/setting-row:items-center",
+                inline
+                  ? "flex-row items-center"
+                  : "flex-col @xl/setting-row:flex-row",
+              ],
         )}
       >
         <ChangeBar on={changed} />
@@ -155,9 +171,13 @@ const SettingRow = ({
             )}
           </div>
         </div>
-        <div className="flex shrink-0 items-center @xl/role-row:justify-end">
-          {control}
-        </div>
+        {stacked ? (
+          control
+        ) : (
+          <div className="flex shrink-0 items-center @xl/setting-row:justify-end">
+            {control}
+          </div>
+        )}
       </div>
       {children}
       {message && <FormMessage className="pb-3" />}
@@ -165,7 +185,7 @@ const SettingRow = ({
         // The negative horizontal bleed keeps the row's change bar and
         // focus rings unclipped while the panel animates.
         <Collapsible open={nestedOpen}>
-          <CollapsibleContent className="group/nested ease-fluid -mx-4 h-(--collapsible-panel-height) overflow-hidden px-4 transition-[height,opacity] duration-200 data-ending-style:h-0 data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-none @xl/role-row:-mx-5 @xl/role-row:px-5">
+          <CollapsibleContent className="group/nested ease-fluid -mx-4 h-(--collapsible-panel-height) overflow-hidden px-4 transition-[height,opacity] duration-200 data-ending-style:h-0 data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-none @xl/setting-row:-mx-5 @xl/setting-row:px-5">
             <div className="border-t">
               <div
                 className={cn(
@@ -193,7 +213,7 @@ type RowFieldProps = ItemAutoFormComponentProps & {
  * A switch row; its `children` (nested fields) expand while the switch matches
  * `openWhen` (default `true`).
  */
-export const RoleSwitchField = ({
+export const SettingSwitchField = ({
   children,
   description,
   field,
@@ -233,30 +253,31 @@ export const RoleSwitchField = ({
  * A number row. With `unlimitedLabel` the value is nullable: the checkbox
  * stores `null` and the number comes back when it is unticked.
  */
-export const RoleNumberField = ({
+export const SettingNumberField = ({
   description,
   field,
   label,
   max,
   min,
-  resumeValue,
+  resumeValue = min ?? 0,
   step = 1,
   unitLabel,
   unlimitedLabel,
 }: RowFieldProps & {
   max?: number;
-  min: number;
+  min?: number;
   /** The number restored when "unlimited" is unticked with no earlier value. */
   resumeValue?: number;
   step?: number;
-  unitLabel: string;
+  /** Shown after the number; leave it out when the label names the unit. */
+  unitLabel?: string;
   unlimitedLabel?: string;
 }) => {
   const { formItemId } = useFormField();
   const checkboxId = React.useId();
   const isUnlimited = field.value === null;
   const lastNumber = React.useRef(
-    typeof field.value === "number" ? field.value : (resumeValue ?? min),
+    typeof field.value === "number" ? field.value : resumeValue,
   );
 
   return (
@@ -286,7 +307,7 @@ export const RoleNumberField = ({
             min={min}
             name={field.name}
             onValueChange={value => {
-              const next = value ?? min;
+              const next = value ?? min ?? 0;
               lastNumber.current = next;
               field.onChange(next);
             }}
@@ -301,9 +322,11 @@ export const RoleNumberField = ({
               <NumberFieldIncrement />
             </NumberFieldGroup>
           </NumberField>
-          <span className="text-muted-foreground text-sm whitespace-nowrap">
-            {unitLabel}
-          </span>
+          {!!unitLabel && (
+            <span className="text-muted-foreground text-sm whitespace-nowrap">
+              {unitLabel}
+            </span>
+          )}
         </div>
       }
       description={description}
@@ -317,21 +340,28 @@ export const RoleNumberField = ({
  * A row around any AutoForm control rendered without its own label, such as
  * `AutoFormInput`, `AutoFormColor` or `AutoFormEmojiIcon`.
  */
-export const RoleControlField = ({
+export const SettingControlField = ({
+  align,
   control,
   controlClassName,
   description,
   label,
+  message = false,
 }: Pick<RowFieldProps, "description" | "label"> & {
+  /** `start` keeps the label at the top of a tall control. */
+  align?: "center" | "start";
   control: React.ReactNode;
   /** Arranges the control's own parts, e.g. a language picker beside the input. */
   controlClassName?: string;
+  /** Turn it on for a control that does not render the field's error itself. */
+  message?: boolean;
 }) => (
   <SettingRow
+    align={align}
     control={
       <div
         className={cn(
-          "w-full @xl/role-row:w-64 @2xl/role-row:w-80",
+          "w-full @xl/setting-row:w-64 @2xl/setting-row:w-80",
           controlClassName,
         )}
       >
@@ -341,19 +371,40 @@ export const RoleControlField = ({
     description={description}
     inline={false}
     label={label}
-    message={false}
+    message={message}
   />
 );
 
 /**
- * For a multi-language input: the language picker sits on the input's line,
- * before it, instead of hanging above it; the input takes the rest.
+ * A row for a control too large for the right edge, such as a list editor: it
+ * sits under the label, at the card's full width.
+ */
+export const SettingBlockField = ({
+  control,
+  description,
+  label,
+}: Pick<RowFieldProps, "description" | "label"> & {
+  control: React.ReactNode;
+}) => (
+  <SettingRow
+    control={<div className="min-w-0">{control}</div>}
+    description={description}
+    label={label}
+    message={false}
+    stacked
+  />
+);
+
+/**
+ * For a multi-language input or textarea: the language picker sits on the
+ * input's line, before it, instead of hanging above it; the input takes the
+ * rest.
  */
 export const MULTI_LANG_INLINE_CLASS_NAME =
-  "flex flex-wrap items-center gap-2 *:data-[slot=auto-form-multi-lang-label]:shrink-0 [&_[data-slot=auto-form-multi-lang-label]>div]:ms-0 [&_[data-slot=auto-form-multi-lang-label]>div]:my-0 *:data-[slot=input]:min-w-0 *:data-[slot=input]:flex-1 *:data-[slot=field-error]:basis-full *:data-[slot=auto-form-desc]:basis-full @xl/role-row:w-72 @2xl/role-row:w-96";
+  "flex flex-wrap items-center gap-2 *:data-[slot=auto-form-multi-lang-label]:shrink-0 [&_[data-slot=auto-form-multi-lang-label]>div]:ms-0 [&_[data-slot=auto-form-multi-lang-label]>div]:my-0 *:data-[slot=input]:min-w-0 *:data-[slot=input]:flex-1 *:data-[slot=input-group]:min-w-0 *:data-[slot=input-group]:flex-1 *:data-[slot=textarea]:min-w-0 *:data-[slot=textarea]:flex-1 *:data-[slot=field-error]:basis-full *:data-[slot=auto-form-desc]:basis-full @xl/setting-row:w-72 @2xl/setting-row:w-96";
 
 /** A quiet select row; `children` (nested fields) show while `isOpenWhen` holds. */
-export const RoleSelectField = ({
+export const SettingSelectField = ({
   children,
   description,
   field,
@@ -381,7 +432,7 @@ export const RoleSelectField = ({
         >
           <FormControl>
             <SelectTrigger
-              className="border-transparent bg-transparent shadow-none @max-xl/role-row:-ms-2.5 dark:bg-transparent"
+              className="border-transparent bg-transparent shadow-none @max-xl/setting-row:-ms-2.5 dark:bg-transparent"
               onBlur={field.onBlur}
             >
               <SelectValue />

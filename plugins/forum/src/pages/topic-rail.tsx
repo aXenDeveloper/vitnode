@@ -20,6 +20,7 @@ import { ContainerIcon } from "@vitnode/core/components/ui/container-icon";
 import { SlidingNumber } from "@vitnode/core/components/ui/sliding-number";
 import { UserPreview } from "@vitnode/core/components/user-preview";
 import { contentTarget } from "@vitnode/core/content";
+import { useIdlePrepare } from "@vitnode/core/hooks/use-idle-prepare";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { ReactionPoints } from "@vitnode/core/tanstack/reactions";
 import { sharedItemPart } from "@vitnode/core/tanstack/view-transitions";
@@ -463,6 +464,7 @@ export const TopicDetails = ({
 }: TopicRailProps & { className?: string }) => {
   const t = useTranslations("@vitnode/forum.topics.detail");
   const [open, setOpen] = useState<boolean | null>(null);
+  useIdlePrepare(prepareDetails);
   const id = useId();
   const finalFocus = useRef<HTMLElement>(null);
 

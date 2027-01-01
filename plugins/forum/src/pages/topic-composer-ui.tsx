@@ -1,4 +1,5 @@
 import { CheckIcon } from "@phosphor-icons/react/ssr";
+import { AutoHeight } from "@vitnode/core/components/ui/auto-height";
 import {
   Card,
   CardAction,
@@ -7,6 +8,10 @@ import {
   CardPanel,
   CardTitle,
 } from "@vitnode/core/components/ui/card";
+import {
+  Collapsible,
+  CollapsibleContent,
+} from "@vitnode/core/components/ui/collapsible";
 import { cn } from "cn";
 import React from "react";
 
@@ -65,6 +70,62 @@ export const ComposerFrame = ({
       </CardPanel>
     </Card>
   );
+};
+
+/** The `gap-*` of the column a fold sits in. */
+const FOLD_GAPS = {
+  "2.5": { content: "pb-2.5", root: "-mb-2.5" },
+  "3": { content: "pb-3", root: "-mb-3" },
+  "6": { content: "pb-6", root: "-mb-6" },
+} as const;
+
+/**
+ * A part of the composer only some forums show, in a column with `gap`. Its
+ * space opens and closes instead of popping in, and follows its height when
+ * another forum shows it differently. Without `children` the last ones stay
+ * until it has closed.
+ */
+export const ForumFold = ({
+  children,
+  gap,
+  render,
+}: {
+  children: React.ReactNode;
+  gap: keyof typeof FOLD_GAPS;
+  render?: React.ReactElement;
+}) => {
+  const [shown, setShown] = React.useState(children);
+  if (children && children !== shown) setShown(children);
+
+  return (
+    // Takes back the column's gap, which the content carries while it is open.
+    <Collapsible
+      aria-hidden={!children}
+      className={FOLD_GAPS[gap].root}
+      open={!!children}
+      render={render}
+    >
+      <CollapsibleContent className="-mx-1 grid grid-cols-1 grid-rows-[1fr] transition-[grid-template-rows,opacity] duration-250 ease-in-out data-ending-style:grid-rows-[0fr] data-ending-style:opacity-0 data-ending-style:duration-200 data-starting-style:grid-rows-[0fr] data-starting-style:opacity-0 motion-reduce:transition-opacity motion-reduce:duration-150">
+        <div className="min-h-0 min-w-0 overflow-hidden">
+          <AutoHeight>
+            {/* Room for focus rings, which the fold would cut off. */}
+            <div className={cn("px-1", FOLD_GAPS[gap].content)}>{shown}</div>
+          </AutoHeight>
+        </div>
+      </CollapsibleContent>
+    </Collapsible>
+  );
+};
+
+/**
+ * The forum a folding field shows: the chosen one, or the last one that had the
+ * field while it closes.
+ */
+export const useFoldForum = (forumId: number, hasField: boolean): number => {
+  const [last, setLast] = React.useState(forumId);
+  if (hasField && last !== forumId) setLast(forumId);
+
+  return hasField ? forumId : last;
 };
 
 /** A thin bar filled to `done / total`, green once everything is done. */

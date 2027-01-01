@@ -30,7 +30,7 @@ icon: ShieldStar
       default: 'Select an option',
     },
     searchPlaceholder: {
-      description: 'Placeholder inside the search box.',
+      description: 'Placeholder inside the search box of a single picker.',
       type: 'string',
       default: 'Search…',
     },
@@ -125,8 +125,9 @@ const formSchema = z.object({ roleIds: z.array(z.number()).min(1) })
 />
 ```
 
-The value is an array of ids, shown as removable chips. Picking a chosen role
-again removes it.
+The value is an array of ids, shown as removable chips in the field people
+search in. The list stays open between picks, and picking a chosen role again
+removes it.
 
   </Tab>
 </Tabs>

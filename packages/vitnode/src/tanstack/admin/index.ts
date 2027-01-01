@@ -6,6 +6,8 @@ export {
   useAdminBreadcrumb,
 } from "./breadcrumb";
 export { defaultAdminTransport } from "./default-transport";
+export type { AdminIdentity } from "./identity";
+export { adminIdentityOf, useAdminIdentity } from "./identity";
 export * from "./intl";
 export type { AdminNavModule } from "./layout-route";
 export { adminLayoutRoute } from "./layout-route";
@@ -35,6 +37,7 @@ export type { AdminSignInRouteProps } from "./sign-in-screen";
 export { AdminSignInRouteContent } from "./sign-in-screen";
 export * from "./state";
 
+export { useTableNavigation } from "./table-navigation";
 export type {
   AdminTableContract,
   AdminTableNavigate,

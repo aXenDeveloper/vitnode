@@ -8,7 +8,10 @@ import type { ItemAutoFormComponentProps } from "@/components/form/auto-form";
 import type { AdminRoleReactionsInput } from "@/views/admin/views/core/reactions/reactions-mutations";
 import type { AdminRoleReactions } from "@/views/admin/views/core/reactions/reactions-query";
 
-import { RoleNumberField, RoleSwitchField } from "./role-settings-row";
+import {
+  SettingNumberField,
+  SettingSwitchField,
+} from "@/components/settings-editor/row";
 
 /** The Reactions tab's part of the role form schema. */
 export const roleReactionsShape = (
@@ -62,7 +65,7 @@ export const roleReactionsFields = (
     children: [
       {
         component: (props: ItemAutoFormComponentProps) => (
-          <RoleSwitchField
+          <SettingSwitchField
             {...props}
             description={t("form.reactions.allow_own_desc")}
             label={t("form.reactions.allow_own")}
@@ -72,7 +75,7 @@ export const roleReactionsFields = (
       },
       {
         component: (props: ItemAutoFormComponentProps) => (
-          <RoleNumberField
+          <SettingNumberField
             {...props}
             description={t("form.reactions.per_item_desc")}
             label={t("form.reactions.per_item")}
@@ -87,7 +90,7 @@ export const roleReactionsFields = (
       },
       {
         component: (props: ItemAutoFormComponentProps) => (
-          <RoleNumberField
+          <SettingNumberField
             {...props}
             description={t("form.reactions.per_day_desc")}
             label={t("form.reactions.per_day")}
@@ -102,7 +105,7 @@ export const roleReactionsFields = (
       },
     ],
     component: (props: ItemAutoFormComponentProps) => (
-      <RoleSwitchField
+      <SettingSwitchField
         {...props}
         description={t.rich("form.reactions.per_reaction_note", {
           link: chunks => (

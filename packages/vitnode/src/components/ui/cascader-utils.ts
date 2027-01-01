@@ -21,6 +21,14 @@ export interface CascaderOption {
   value: string;
 }
 
+/** An option's color as the soft `--cascader-tint` behind its row or chip. */
+export const cascaderTintStyle = (color: null | string | undefined) =>
+  color
+    ? ({
+        "--cascader-tint": `color-mix(in oklch, ${color} 14%, transparent)`,
+      } as React.CSSProperties)
+    : undefined;
+
 export type CascaderLevel = number | string;
 
 export const isCascaderBranch = (option: CascaderOption) =>
@@ -40,6 +48,67 @@ export const findCascaderPath = (
   }
 
   return [];
+};
+
+/** A branch is `"mixed"` while only some of what it holds is selected. */
+export type CascaderCheck = "mixed" | boolean;
+
+/**
+ * The values that can be selected at `option` and below it: its leaves, and
+ * with `includeBranches` the branches too. Nothing below a disabled option.
+ */
+export const cascaderChoices = (
+  option: CascaderOption,
+  includeBranches: boolean,
+): string[] => {
+  if (option.disabled) return [];
+  if (!option.children?.length) return [option.value];
+
+  return [
+    ...(includeBranches ? [option.value] : []),
+    ...option.children.flatMap(child =>
+      cascaderChoices(child, includeBranches),
+    ),
+  ];
+};
+
+export const cascaderCheck = (
+  choices: readonly string[],
+  selected: ReadonlySet<string>,
+): CascaderCheck => {
+  const count = choices.filter(value => selected.has(value)).length;
+  if (count === 0) return false;
+
+  return count === choices.length ? true : "mixed";
+};
+
+/** The selected options, with one branch in place of everything it holds. */
+export const cascaderSelection = (
+  options: readonly CascaderOption[],
+  selected: ReadonlySet<string>,
+): CascaderOption[] =>
+  options.flatMap(option => {
+    const check = cascaderCheck(cascaderChoices(option, true), selected);
+    if (check !== "mixed") return check ? [option] : [];
+
+    return [
+      ...(selected.has(option.value) ? [option] : []),
+      ...cascaderSelection(option.children ?? [], selected),
+    ];
+  });
+
+/** Selects all of `choices`, or none of them once all are selected. */
+export const toggleCascaderChoices = (
+  values: readonly string[],
+  choices: readonly string[],
+): string[] => {
+  const selected = new Set(values);
+  if (cascaderCheck(choices, selected) !== true) {
+    return [...new Set([...values, ...choices])];
+  }
+  const removed = new Set(choices);
+
+  return values.filter(value => !removed.has(value));
 };
 
 const normalizeLabel = (label: string) =>
@@ -149,6 +218,8 @@ interface CascaderKeyboardContext {
   ) => void;
   option: CascaderOption;
   searchable: boolean;
+  /** Set where Space selects, so Enter is free to open a branch. */
+  toggle?: () => void;
 }
 
 const moveWithinLevel = (
@@ -217,6 +288,12 @@ export const handleCascaderOptionKeyDown = (
 ) => {
   const panel = panelOf(event.currentTarget);
 
+  if (event.key === " " && context.toggle) {
+    event.preventDefault();
+    context.toggle();
+
+    return;
+  }
   if (!moveWithinLevel(event, panel, context)) {
     moveAcrossLevels(event, panel, context);
   }

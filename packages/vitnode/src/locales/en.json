@@ -1159,7 +1159,8 @@
           "indefinite": "Your posts, replies and edits show up after a moderator approves them."
         },
         "status": "See your account status"
-      }
+      },
+      "select_branch": "Everything in {label}"
     },
     "profile": {
       "title": "{name} (@{nameCode})",
@@ -3229,6 +3230,34 @@
       "saved_desc": "It’s in the list now."
     },
     "containers": {
+      "questions": {
+        "add": "Add field",
+        "remove": "Remove",
+        "label": "Field {number} label",
+        "required": "Required",
+        "type": "Field type",
+        "text": "Short text",
+        "paragraph": "Long text",
+        "number": "Number",
+        "choice": "Single choice",
+        "date": "Date",
+        "checkbox": "Confirmation",
+        "options": "Choices separated by commas",
+        "visibility": "Answers are visible to everyone who can read the post. Do not ask for private information.",
+        "invalid": "Give templates unique names and label each field. Lists need 2–20 distinct choices of up to 80 characters each.",
+        "switch": "Yes/no switch",
+        "hint": "Help text (optional)",
+        "placeholder": "Placeholder (optional)",
+        "up": "Move field {number} up",
+        "down": "Move field {number} down",
+        "shared": "Fields for all topics",
+        "templates": "Add up to 5 templates for members to choose from. Each can include up to 12 fields, counting the shared ones.",
+        "name": "Template name",
+        "description": "Short description (optional)",
+        "remove_template": "Remove template",
+        "add_template": "Add template",
+        "too_large": "The last change didn’t fit. Shorten the form and try again."
+      },
       "list": {
         "label": "{name} tree",
         "search": "Search {noun}…",
@@ -3322,6 +3351,10 @@
         "success": "{name} updated",
         "successDesc": "Your changes to “{name}” are saved."
       },
+      "settings": {
+        "nav": "Settings",
+        "no_results_hint": "Try a shorter word, or another name for it."
+      },
       "delete": {
         "title": "Delete “{name}”?",
         "desc": "This permanently deletes the {noun}. You can’t undo this.",
@@ -3336,14 +3369,18 @@
           "intro": "“{name}” still holds content. Choose what happens to it first.",
           "checking": "Checking what’s filed here…",
           "loadError": "Couldn’t check what’s filed here.",
+          "nested": "Nested {noun}",
           "retry": "Try again",
           "action": "What happens to the content",
           "move": "Move it",
           "moveDesc": "Everything keeps its history and lands where you pick.",
+          "moveNestedDesc": "Everything nested in it moves too, and nothing loses its history. What inherits access or publishing rules takes them from the new place.",
           "noTargets": "There’s nowhere else to move it. Create another one first.",
           "delete": "Delete it",
           "deleteDesc": "Permanently deletes it with “{name}”, along with anything attached to it. You can’t undo this.",
+          "deleteNestedDesc": "Permanently deletes “{name}”, everything nested in it and all their content. You can’t undo this.",
           "target": "Move to",
+          "targetPlaceholder": "Choose where it goes",
           "targetRequired": "Pick where the content goes.",
           "confirmName": "Type <b>{name}</b> to confirm",
           "confirmNameInvalid": "Type the name exactly as shown.",
@@ -6772,17 +6809,8 @@
         }
       },
       "settings": {
-        "search": "Search settings",
         "nav": "Role settings",
-        "unsaved_mark": "unsaved change",
-        "unsaved_count": "{count, plural, one {# unsaved change} other {# unsaved changes}}",
-        "unsaved_suffix": "{count, plural, one {unsaved change} other {unsaved changes}}",
-        "no_changes": "No unsaved changes",
-        "discard": "Discard changes",
-        "no_results": {
-          "title": "No settings match “{query}”",
-          "desc": "Try a shorter word, like “upload” or “mention”."
-        },
+        "no_results_hint": "Try a shorter word, like “upload” or “mention”.",
         "categories": {
           "general": "General",
           "posting": "Posting",
@@ -6895,6 +6923,15 @@
           "generic": "Try again in a moment."
         }
       }
+    },
+    "settings_editor": {
+      "search": "Search settings",
+      "unsaved_mark": "unsaved change",
+      "unsaved_count": "{count, plural, one {# unsaved change} other {# unsaved changes}}",
+      "unsaved_suffix": "{count, plural, one {unsaved change} other {unsaved changes}}",
+      "no_changes": "No unsaved changes",
+      "discard": "Discard changes",
+      "no_results": "No settings match “{query}”"
     },
     "staff": {
       "title": "Staff",
@@ -9702,7 +9739,8 @@
         "columns": {
           "tag": "Tag",
           "status": "Status",
-          "usage": "Used on"
+          "usage": "Used on",
+          "updated_at": "Updated"
         },
         "filters": {
           "status": "Status"

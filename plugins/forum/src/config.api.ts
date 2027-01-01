@@ -2,10 +2,14 @@ import type { ApiPluginContract } from "@vitnode/api/lib/plugin";
 
 import { buildApiPlugin } from "@vitnode/api/lib/plugin";
 
-import { forumAuditActions } from "@/api/audit-actions";
+import {
+  forumAuditActions,
+  forumPrefixAuditActions,
+} from "@/api/audit-actions";
 import { buildContentPublicModule } from "@/api/builders";
 import {
   forumPollEventDefinitions,
+  forumPrefixEventDefinitions,
   forumTopicPinnedEvent,
   forumTopicSolutionClearedEvent,
   forumTopicSolutionSelectedEvent,
@@ -68,7 +72,11 @@ export interface ForumApiPluginOptions {
 export const forumApiPlugin = ({ topicTagsMax }: ForumApiPluginOptions = {}) =>
   buildApiPlugin({
     manifest,
-    auditActions: [...forumAuditActions, ...forumPollAuditActions],
+    auditActions: [
+      ...forumAuditActions,
+      ...forumPrefixAuditActions,
+      ...forumPollAuditActions,
+    ],
     contentMaintenance: [forumStatsMaintenance, forumPollMaintenance],
     contentNotifications: [commentNotifications, topicNotifications],
     contentTagLimits:
@@ -85,6 +93,7 @@ export const forumApiPlugin = ({ topicTagsMax }: ForumApiPluginOptions = {}) =>
       forumTopicSolutionSelectedEvent,
       forumTopicSolutionClearedEvent,
       ...forumPollEventDefinitions,
+      ...forumPrefixEventDefinitions,
     ],
     messages,
     notificationTypes: [forumSolutionNotification],

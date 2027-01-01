@@ -1,12 +1,24 @@
-import { XIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
+import { OptionsError } from "@/components/options-error";
 import { RoleFormat } from "@/components/role-format";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import {
+  Combobox,
+  ComboboxChip,
+  ComboboxChipList,
+  ComboboxChips,
+  ComboboxChipsInput,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxItem,
+  ComboboxList,
+  useComboboxAnchor,
+} from "@/components/ui/combobox";
 import { FormControl } from "@/components/ui/form";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useAsyncOptions } from "@/hooks/use-async-options";
 
 import type { ItemAutoFormComponentProps } from "../auto-form";
 import type { RoleOption, RoleSearch } from "./roles";
@@ -45,10 +57,99 @@ export type AutoFormRolesProps = ItemAutoFormComponentProps & {
   selected?: RoleOption[];
 };
 
+const isSameRole = (one: RoleOption, other: RoleOption) => one.id === other.id;
+
+/** The chosen roles as chips in the field people search in. */
+const RolesCombobox = ({
+  disabled,
+  ids,
+  known,
+  onBlur,
+  onChange,
+  placeholder,
+  search,
+}: {
+  disabled?: boolean;
+  ids: number[];
+  known: Record<number, RoleOption>;
+  onBlur: () => void;
+  onChange: (roles: RoleOption[]) => void;
+  placeholder: string;
+  search: RoleSearch;
+}) => {
+  const t = useTranslations("core.global");
+  const locale = useLocale();
+  const anchor = useComboboxAnchor();
+  const found = useAsyncOptions(search);
+  const nameOf = (role: RoleOption) => roleOptionName(role, locale);
+
+  return (
+    <Combobox<RoleOption, true>
+      autoHighlight
+      disabled={disabled}
+      // The server has already searched.
+      filter={null}
+      isItemEqualToValue={isSameRole}
+      items={found.options}
+      itemToStringLabel={nameOf}
+      multiple
+      onInputValueChange={value => {
+        void found.search(value);
+      }}
+      onOpenChange={open => {
+        if (open) found.open();
+      }}
+      onValueChange={onChange}
+      value={ids.map(id => known[id] ?? { color: null, id, name: [] })}
+    >
+      <ComboboxChips ref={anchor}>
+        <ComboboxChipList>
+          {ids.map(id => (
+            <ComboboxChip
+              key={id}
+              label={known[id] ? nameOf(known[id]) : String(id)}
+            >
+              <RoleLabel id={id} role={known[id]} />
+            </ComboboxChip>
+          ))}
+        </ComboboxChipList>
+        <FormControl>
+          <ComboboxChipsInput
+            disabled={disabled}
+            onBlur={onBlur}
+            placeholder={ids.length === 0 ? placeholder : undefined}
+          />
+        </FormControl>
+      </ComboboxChips>
+      <ComboboxContent anchor={anchor}>
+        {found.hasFailed ? (
+          <OptionsError onRetry={found.retry} />
+        ) : found.isSearching && found.options.length === 0 ? (
+          <div aria-busy="true" className="flex flex-col gap-2 p-2">
+            <Skeleton className="h-6 rounded-sm" />
+            <Skeleton className="h-6 rounded-sm" />
+          </div>
+        ) : (
+          <>
+            <ComboboxEmpty>{t("results_not_found")}</ComboboxEmpty>
+            <ComboboxList>
+              {(role: RoleOption) => (
+                <ComboboxItem key={role.id} value={role}>
+                  <RoleLabel id={role.id} role={role} />
+                </ComboboxItem>
+              )}
+            </ComboboxList>
+          </>
+        )}
+      </ComboboxContent>
+    </Combobox>
+  );
+};
+
 /**
  * A role picker for an `AutoForm` field that stores a role id (or `null`), or
- * an array of ids with `multiple`. Spread the props `AutoForm` passes and add a
- * `label`.
+ * an array of ids with `multiple`, which shows the chosen roles as chips in
+ * the field. Spread the props `AutoForm` passes and add a `label`.
  */
 export const AutoFormRoles = ({
   description,
@@ -66,69 +167,19 @@ export const AutoFormRoles = ({
   tip,
 }: AutoFormRolesProps) => {
   const t = useTranslations("core.global");
-  const locale = useLocale();
   const [known, setKnown] = React.useState<Record<number, RoleOption>>(() =>
     Object.fromEntries(selected.map(role => [role.id, role])),
   );
-
-  const ids: number[] = multiple
-    ? Array.isArray(field.value)
-      ? (field.value as number[])
-      : []
-    : typeof field.value === "number"
-      ? [field.value]
-      : [];
-
+  const remember = (roles: RoleOption[]) => {
+    setKnown(seen => ({
+      ...seen,
+      ...Object.fromEntries(roles.map(role => [role.id, role])),
+    }));
+  };
   const excludedIds = new Set(excludeIds);
-
-  const nameOf = (id: number): string => {
-    const role = known[id];
-
-    return role ? roleOptionName(role, locale) : String(id);
-  };
-
-  const remove = (id: number) => {
-    field.onChange(multiple ? ids.filter(item => item !== id) : null);
-  };
-
-  const picker = (
-    <FormControl>
-      <AsyncPicker<RoleOption>
-        disabled={disabled}
-        invalid={otherProps["aria-invalid"]}
-        onSelect={option => {
-          setKnown(seen => ({ ...seen, [option.id]: option }));
-
-          if (!multiple) {
-            field.onChange(option.id);
-
-            return;
-          }
-
-          field.onChange(
-            ids.includes(option.id)
-              ? ids.filter(item => item !== option.id)
-              : [...ids, option.id],
-          );
-        }}
-        renderOption={option => <RoleLabel id={option.id} role={option} />}
-        search={async value =>
-          (await search(value)).filter(role => !excludedIds.has(role.id))
-        }
-        searchPlaceholder={searchPlaceholder}
-        selectedIds={ids}
-        trigger={
-          !multiple && ids.length > 0 ? (
-            <RoleLabel id={ids[0]} role={known[ids[0]]} />
-          ) : (
-            <span className="text-muted-foreground truncate">
-              {placeholder ?? t("select_option")}
-            </span>
-          )
-        }
-      />
-    </FormControl>
-  );
+  const searchAllowed: RoleSearch = async value =>
+    (await search(value)).filter(role => !excludedIds.has(role.id));
+  const roleId = typeof field.value === "number" ? field.value : null;
 
   return (
     <AutoFormFieldFrame
@@ -138,32 +189,44 @@ export const AutoFormRoles = ({
       labelRight={labelRight}
       tip={tip}
     >
-      {multiple && ids.length > 0 && (
-        <ul className="flex flex-wrap gap-2">
-          {ids.map(id => (
-            <li key={id}>
-              <Badge className="gap-1 overflow-visible pe-1" variant="outline">
-                <RoleLabel id={id} role={known[id]} />
-                <Button
-                  aria-label={t("remove_named", { name: nameOf(id) })}
-                  className="relative size-5 after:absolute after:-inset-1"
-                  disabled={disabled}
-                  onClick={() => {
-                    remove(id);
-                  }}
-                  size="icon"
-                  type="button"
-                  variant="ghost"
-                >
-                  <XIcon aria-hidden />
-                </Button>
-              </Badge>
-            </li>
-          ))}
-        </ul>
+      {multiple ? (
+        <RolesCombobox
+          disabled={disabled}
+          ids={Array.isArray(field.value) ? (field.value as number[]) : []}
+          known={known}
+          onBlur={field.onBlur}
+          onChange={roles => {
+            remember(roles);
+            field.onChange(roles.map(role => role.id));
+          }}
+          placeholder={placeholder ?? searchPlaceholder ?? t("select_options")}
+          search={searchAllowed}
+        />
+      ) : (
+        <FormControl>
+          <AsyncPicker<RoleOption>
+            disabled={disabled}
+            invalid={otherProps["aria-invalid"]}
+            onSelect={role => {
+              remember([role]);
+              field.onChange(role.id);
+            }}
+            renderOption={role => <RoleLabel id={role.id} role={role} />}
+            search={searchAllowed}
+            searchPlaceholder={searchPlaceholder}
+            selectedIds={roleId === null ? [] : [roleId]}
+            trigger={
+              roleId === null ? (
+                <span className="text-muted-foreground truncate">
+                  {placeholder ?? t("select_option")}
+                </span>
+              ) : (
+                <RoleLabel id={roleId} role={known[roleId]} />
+              )
+            }
+          />
+        </FormControl>
       )}
-
-      {picker}
     </AutoFormFieldFrame>
   );
 };

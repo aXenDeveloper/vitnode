@@ -107,7 +107,7 @@ const NoteSettingsForm = lazy(async () => import('./note-settings-form'))
 
 | Prop       | Type                              | Default    | Description |
 | :--------- | :-------------------------------- | :--------- | :---------- |
-| `footer`   | `'dialog' \| 'sheet'`            | `'dialog'` | `'dialog'` mimics `DialogFooter` (buttons stack full-width on phones), `'sheet'` mimics `AutoFormSheetFooter` (a bar pinned to the bottom) |
+| `footer`   | `'dialog' \| 'sheet' \| 'plain'` | `'dialog'` | `'dialog'` mimics `DialogFooter` (a band along the dialog's bottom edge), `'sheet'` mimics `AutoFormSheetFooter` (a bar pinned to the bottom), `'plain'` is for buttons without either, as in a card |
 | `withTabs` | `boolean`                         | `false`    | Draws a tab bar above the fields, for an `AutoForm` with `tabs` |
 | `rows`     | `number`                          | `3`        | Number of field placeholders |
 

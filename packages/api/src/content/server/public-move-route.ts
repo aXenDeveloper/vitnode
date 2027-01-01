@@ -128,6 +128,7 @@ export const contentPublicMoveRoute = <
         id,
         pluginId,
         to,
+        values: body.values,
         // The checks above read the record before the write. Here neither the
         // author's sanctions nor the container it leaves can change anymore.
         transact: async write =>

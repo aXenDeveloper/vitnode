@@ -13,6 +13,10 @@ import type { NotificationsFeedFilter } from "./notifications-query";
 
 import { MarkAllReadConfirm } from "./mark-all-read-confirm";
 import {
+  notificationsFeedFrameClassName,
+  notificationsPanelClassName,
+} from "./notifications-panel-frame";
+import {
   NOTIFICATION_SETTINGS_HREF,
   NOTIFICATIONS_FEED_FILTERS,
 } from "./notifications-query";
@@ -52,11 +56,7 @@ export const NotificationsPanelContent = ({
 
   return (
     <div
-      className={cn(
-        "bg-muted flex min-h-0 flex-col gap-1 p-1",
-        surface === "drawer" &&
-          "flex-1 px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)]",
-      )}
+      className={notificationsPanelClassName(surface)}
       data-page-transition="fade"
     >
       <TooltipGroup>
@@ -109,12 +109,7 @@ export const NotificationsPanelContent = ({
             ))}
           </TabsList>
 
-          <div
-            className={cn(
-              "bg-popover ring-border relative overflow-hidden rounded-lg shadow-xs ring-1",
-              surface === "drawer" ? "h-[60dvh]" : "h-112 max-h-[60dvh]",
-            )}
-          >
+          <div className={notificationsFeedFrameClassName(surface)}>
             {NOTIFICATIONS_FEED_FILTERS.map(value => (
               <TabsContent className="h-full" key={value} value={value}>
                 {renderFeed(value)}

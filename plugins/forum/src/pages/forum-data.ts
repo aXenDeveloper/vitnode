@@ -7,6 +7,7 @@ import { zodContentPublicPerson } from "@vitnode/core/content";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { z } from "zod";
 
+import { zodPrefixLabel } from "@/content/prefix";
 import { manifest } from "@/manifest.gen";
 
 export const fetchForums = async (locale: string) => {
@@ -139,6 +140,7 @@ export const zodFeedTopic = z.object({
   slug: z.string(),
   /** Has a public solution. */
   solved: z.boolean().catch(false),
+  prefix: zodPrefixLabel.nullable().catch(null),
   tags: z.array(zodContentTagSummary).catch([]),
   title: z.string(),
   viewCount: z.number(),

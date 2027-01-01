@@ -92,6 +92,7 @@ const read = async <TSchema extends z.ZodType>(
     description: string;
     params?: Record<string, number>;
     path: string;
+    query?: Record<string, string>;
     schema: TSchema;
     signal?: AbortSignal;
   },
@@ -214,6 +215,7 @@ export const moveContentContainer = async (
 /**
  * Deletes a container. `content` says what happens to the records still filed
  * in it; without it, a container that holds any is refused with `hasContent`.
+ * The containers inside share its fate: moved to the same target, or deleted.
  */
 export const deleteContentContainer = async (
   target: ContentContainerApiTarget,
@@ -221,7 +223,7 @@ export const deleteContentContainer = async (
   content?: ContentContainerContentDisposal,
 ): Promise<ContentContainerMutationResult<null>> =>
   await send(target, {
-    ...(content ? { body: { content } } : {}),
+    ...(content ? { body: { content, includeChildren: true } } : {}),
     method: "delete",
     params: { id },
     path: "/{id}",
@@ -241,7 +243,7 @@ export type AdminContentContainerUsage = z.infer<
   typeof usageSchema
 >["items"][number];
 
-/** The records filed directly in a container, per content type that has any. */
+/** The records in a container and every one below it, per content type that has any. */
 export const fetchContentContainerUsage = async (
   target: ContentContainerApiTarget,
   id: number,
@@ -251,6 +253,7 @@ export const fetchContentContainerUsage = async (
     description: `the content of container ${String(id)} in ${describe(target)}`,
     params: { id },
     path: "/{id}/usage",
+    query: { includeChildren: "true" },
     schema: usageSchema,
     signal,
   });

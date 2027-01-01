@@ -37,9 +37,11 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 import type { AdminContentContainer } from "./container-request";
 
+import { IconAction } from "../core/shared/icon-action";
 import { containerLabel } from "./container-display";
 import { containerGuideLevels } from "./container-select";
 
@@ -80,11 +82,13 @@ const IndentGuides = ({ depth }: { depth: number }) =>
     />
   ));
 
-const ContainerGlyph = ({
+export const ContainerGlyph = ({
+  className,
   glyph,
   icon,
   tint,
 }: {
+  className?: string;
   glyph?: null | string;
   icon?: React.ReactNode;
   tint?: null | string;
@@ -93,7 +97,10 @@ const ContainerGlyph = ({
   return (
     <span
       aria-hidden
-      className="bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md sm:size-9 [&_svg]:size-4.5"
+      className={cn(
+        "bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md sm:size-9 [&_svg]:size-4.5",
+        className,
+      )}
       style={
         tint && !image
           ? {
@@ -121,7 +128,10 @@ interface ContainerRowMenuProps {
   publicHref?: null | string;
 }
 
-const ContainerRowMenu = (props: ContainerRowMenuProps) => {
+const ContainerRowMenu = ({
+  className,
+  ...props
+}: ContainerRowMenuProps & { className?: string }) => {
   const t = useTranslations("core.containers.list");
   const name = containerLabel(props.container);
   return (
@@ -130,7 +140,7 @@ const ContainerRowMenu = (props: ContainerRowMenuProps) => {
         render={
           <Button
             aria-label={t("actions", { name })}
-            className="max-sm:order-2 pointer-coarse:size-11"
+            className={cn("max-sm:order-2 pointer-coarse:size-11", className)}
             size="icon-sm"
             variant="ghost"
           />
@@ -151,9 +161,12 @@ const ContainerEditMenuItems = ({
   canAddChild,
   canEdit,
   id,
+  isMobile,
 }: Pick<ContainerRowMenuProps, "actions" | "canAddChild"> & {
   canEdit: boolean;
   id: number;
+  /** Adds what `ContainerRowQuickActions` shows on wider screens. */
+  isMobile: boolean;
 }) => {
   const t = useTranslations("core.containers.list");
   const tPolicies = useTranslations("core.containers.policies");
@@ -162,7 +175,7 @@ const ContainerEditMenuItems = ({
 
   return (
     <>
-      {canEdit ? (
+      {canEdit && isMobile ? (
         <DropdownMenuItem
           onClick={() => {
             actions.onEdit(id);
@@ -182,7 +195,7 @@ const ContainerEditMenuItems = ({
           {tPolicies("action")}
         </DropdownMenuItem>
       ) : null}
-      {canEdit && onAccess ? (
+      {canEdit && isMobile && onAccess ? (
         <DropdownMenuItem
           onClick={() => {
             onAccess(id);
@@ -296,7 +309,9 @@ const ContainerRowMenuItems = ({
   const t = useTranslations("core.containers.list");
   const { id } = container;
   const moves = movesOf(container);
-  const showEdits = canEdit || canAddChild;
+  const isMobile = useIsMobile();
+  const showEdits =
+    canAddChild || (canEdit && (isMobile || !!actions.onPolicies));
   const showMoves = hasContainerMoves(moves);
 
   return (
@@ -324,6 +339,7 @@ const ContainerRowMenuItems = ({
         canAddChild={canAddChild}
         canEdit={canEdit}
         id={id}
+        isMobile={isMobile}
       />
 
       {showMoves ? (
@@ -446,37 +462,46 @@ const ContainerRowLabel = ({
   );
 };
 
-/** The slug, as a link when the container has a public page. */
-const ContainerRowAddress = ({
+/** Edit and Edit access beside the row's menu; on phones only the menu has them. */
+const ContainerRowQuickActions = ({
+  actions: { onAccess, onEdit },
+  id,
   name,
-  publicHref,
-  slug,
 }: {
+  actions: ContainerRowActions;
+  id: number;
   name: string;
-  publicHref?: null | string;
-  slug: string;
 }) => {
   const t = useTranslations("core.containers.list");
+  const tAccess = useTranslations("core.access.admin");
 
-  return publicHref ? (
-    <a
-      className="text-muted-foreground hover:text-foreground focus-visible:outline-ring hidden min-h-11 max-w-1/4 items-center gap-1.5 rounded-sm px-2 font-mono text-xs underline-offset-4 hover:underline sm:flex"
-      href={publicHref}
-      rel="noopener noreferrer"
-      target="_blank"
-    >
-      <span className="sr-only">
-        {t("viewOnSite")} {name}
-      </span>
-      <span className="truncate">
-        <SettingsHighlight text={slug} />
-      </span>
-      <NewTabIndicator />
-    </a>
-  ) : (
-    <span className="text-muted-foreground hidden max-w-1/4 truncate px-2 font-mono text-xs sm:block">
-      <SettingsHighlight text={slug} />
-    </span>
+  return (
+    <div className="flex items-center gap-1 max-md:hidden">
+      <IconAction
+        aria-label={`${t("edit")}: ${name}`}
+        className="pointer-coarse:size-11"
+        onClick={() => {
+          onEdit(id);
+        }}
+        size="icon-sm"
+        tooltip={t("edit")}
+      >
+        <PencilIcon aria-hidden weight="duotone" />
+      </IconAction>
+      {onAccess ? (
+        <IconAction
+          aria-label={`${tAccess("action")}: ${name}`}
+          className="pointer-coarse:size-11"
+          onClick={() => {
+            onAccess(id);
+          }}
+          size="icon-sm"
+          tooltip={tAccess("action")}
+        >
+          <LockIcon aria-hidden weight="duotone" />
+        </IconAction>
+      ) : null}
+    </div>
   );
 };
 
@@ -527,7 +552,6 @@ export const SortableContainerRow = ({
   movesOf,
   permissions,
   publicHref,
-  slug,
 }: {
   actions: ContainerRowActions;
   canAddChild: boolean;
@@ -542,7 +566,6 @@ export const SortableContainerRow = ({
   isInvalidDrop: boolean;
   movesOf: ContainerRowMenuProps["movesOf"];
   permissions: ContainerRowPermissions;
-  slug: string;
   /** The container's public page, when the collection has one. */
   publicHref?: null | string;
 }) => {
@@ -576,12 +599,13 @@ export const SortableContainerRow = ({
   );
   const labelClass =
     "grid min-h-11 min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 px-1 py-2.5 text-start sm:gap-y-0.5 sm:px-2 sm:[&>span:first-child]:row-span-2";
-  const showMenu =
+  // Without any of these the menu holds only what wider screens show beside it.
+  const hasMoreActions =
     !!publicHref ||
-    permissions.canEdit ||
     permissions.canDelete ||
     canAddChild ||
-    permissions.canMove;
+    permissions.canMove ||
+    (permissions.canEdit && !!actions.onPolicies);
 
   return (
     <li
@@ -651,16 +675,19 @@ export const SortableContainerRow = ({
               <span className={labelClass}>{label}</span>
             )}
 
-            <ContainerRowAddress
-              name={name}
-              publicHref={publicHref}
-              slug={slug}
-            />
+            {permissions.canEdit ? (
+              <ContainerRowQuickActions
+                actions={actions}
+                id={container.id}
+                name={name}
+              />
+            ) : null}
 
-            {showMenu ? (
+            {hasMoreActions || permissions.canEdit ? (
               <ContainerRowMenu
                 actions={actions}
                 canAddChild={canAddChild}
+                className={hasMoreActions ? undefined : "md:hidden"}
                 container={container}
                 movesOf={movesOf}
                 permissions={permissions}

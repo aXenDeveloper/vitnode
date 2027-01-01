@@ -144,9 +144,7 @@ const EditPollDialog = ({
           <DialogTitle>{t("edit.title")}</DialogTitle>
           <DialogDescription>{t("edit.desc")}</DialogDescription>
         </DialogHeader>
-        <React.Suspense
-          fallback={<PollEditorPending count={draft.options.length} />}
-        >
+        <React.Suspense fallback={<PollEditorPending draft={draft} />}>
           <PollEditor
             allowResultsBeforeVote={allowResultsBeforeVote}
             errors={errors}
@@ -371,7 +369,12 @@ const PollManage = ({
   state: ForumPollState;
   topicId: number;
 }) => {
-  const [editing, setEditing] = React.useState(false);
+  // Stays after closing, for the exit animation. Each opening has its own key,
+  // so an abandoned draft doesn't come back.
+  const [editor, setEditor] = React.useState<null | {
+    key: number;
+    open: boolean;
+  }>(null);
   const { busy, run } = usePollAction({ onChange, topicId });
   const { poll, viewer } = state;
   if (!poll || !viewer) return null;
@@ -393,7 +396,7 @@ const PollManage = ({
         <ManageDisclosure action={action} suppressed={viewer.suppressed}>
           <PollActions
             onEdit={() => {
-              setEditing(true);
+              setEditor(last => ({ key: (last?.key ?? 0) + 1, open: true }));
             }}
             poll={poll}
             viewer={viewer}
@@ -404,12 +407,15 @@ const PollManage = ({
         action
       )}
 
-      {editing ? (
+      {editor ? (
         <EditPollDialog
           allowResultsBeforeVote={allowResultsBeforeVote}
           onChange={onChange}
-          onOpenChange={setEditing}
-          open={editing}
+          key={editor.key}
+          onOpenChange={open => {
+            setEditor(last => last && { ...last, open });
+          }}
+          open={editor.open}
           state={state}
           topicId={topicId}
         />

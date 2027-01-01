@@ -633,3 +633,10 @@ export {
   contentEditorialWriteEffects,
   contentPlainWriteEffects,
 } from "./write-effects";
+export type {
+  ContentGuardedWrite,
+  ContentGuardResult,
+  ContentRefile,
+  ContentRefileHook,
+  ContentWriteGuard,
+} from "./write-guard";

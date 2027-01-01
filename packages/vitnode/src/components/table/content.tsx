@@ -28,6 +28,7 @@ import {
 import { FiltersDataTable } from "./filters";
 import { FiltersPanelDataTable, FiltersPanelToggle } from "./filters-panel";
 import { GroupHeadingRowDataTable, groupRowsDataTable } from "./group";
+import { useHeightGlideDataTable } from "./height-motion";
 import { useDataTableUrl } from "./navigation";
 import { PaginationDataTable } from "./pagination";
 import {
@@ -164,7 +165,15 @@ const ToolbarDataTable = ({
           <SearchDataTable searchPlaceholder={searchPlaceholder} />
         </div>
       )}
-      {filters && filters.length > 0 && <FiltersDataTable filters={filters} />}
+      {filters && filters.length > 0 && (
+        // One scrolling row of their own on phones: a filter that grows with
+        // its selection would wrap and push the table down.
+        <div className="min-w-0 max-sm:-mx-4 max-sm:-my-1 max-sm:basis-[calc(100%+--spacing(8))] max-sm:overflow-x-auto max-sm:overscroll-x-contain sm:contents">
+          <div className="flex gap-2 max-sm:w-max max-sm:px-4 max-sm:py-1 sm:contents">
+            <FiltersDataTable filters={filters} />
+          </div>
+        </div>
+      )}
     </div>
   );
 };
@@ -219,6 +228,10 @@ export function ContentDataTable<T extends DataTableTMin>({
   const enteringRowIds = useEnteringRowIdsDataTable(rowIds);
   const tableRef = React.useRef<HTMLTableElement>(null);
   useColumnGlideDataTable(tableRef, rows);
+  const panelRef = React.useRef<HTMLDivElement>(null);
+  useHeightGlideDataTable(panelRef, rows);
+  const footerRef = React.useRef<HTMLDivElement>(null);
+  useHeightGlideDataTable(footerRef, rows);
   const expansion = useRowExpansionDataTable({
     defaultExpanded: expandable?.defaultExpanded,
     rowIds,
@@ -360,7 +373,7 @@ export function ContentDataTable<T extends DataTableTMin>({
 
       {/* The table scrolls, never the page: `<main>` has `min-width: auto`, so
           only a grid track with a definite width lets `overflow-x-auto` work. */}
-      <div className={tablePanelClassName}>
+      <div className={tablePanelClassName} ref={panelRef}>
         <div
           className={expandable || rows.length === 0 ? "@container" : undefined}
         >
@@ -382,13 +395,16 @@ export function ContentDataTable<T extends DataTableTMin>({
         </div>
       </div>
 
-      {bulkActions && bulkActionsPlacement === "footer" ? (
-        <BulkActionsFooterDataTable actions={bulkActions}>
-          {pagination}
-        </BulkActionsFooterDataTable>
-      ) : (
-        pagination
-      )}
+      {/* The pager can take a line of its own, and loses it on a single page. */}
+      <div ref={footerRef}>
+        {bulkActions && bulkActionsPlacement === "footer" ? (
+          <BulkActionsFooterDataTable actions={bulkActions}>
+            {pagination}
+          </BulkActionsFooterDataTable>
+        ) : (
+          pagination
+        )}
+      </div>
     </div>
   );
 

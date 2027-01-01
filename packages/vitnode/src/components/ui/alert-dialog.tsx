@@ -16,6 +16,7 @@ import {
   framedPopupClassName,
   modalActionsClassName,
 } from "@/components/ui/modal-scrim";
+import { PopupExit } from "@/components/ui/popup-exit";
 
 const AlertDialogContext = React.createContext<{
   open: boolean;
@@ -126,6 +127,7 @@ function AlertDialogContent({
 
   return (
     <AlertDialogPortal>
+      <PopupExit />
       <AlertDialogOverlay />
       <AlertDialogPrimitive.Popup
         className={cn(

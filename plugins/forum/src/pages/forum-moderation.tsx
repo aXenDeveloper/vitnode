@@ -1,5 +1,6 @@
 import {
   ArrowClockwiseIcon,
+  BookmarkSimpleIcon,
   FolderOpenIcon,
   LockIcon,
   LockOpenIcon,
@@ -10,6 +11,7 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { ConfirmActionAlertDialog } from "@vitnode/core/components/confirm-action/confirm-action-alert-dialog";
+import { lazyDrawer } from "@vitnode/core/components/lazy-drawer";
 import {
   BulkActionsDataTable,
   SelectionProviderDataTable,
@@ -27,9 +29,12 @@ import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
+import type { PrefixOptions } from "@/content/prefix";
+
 import { manifest } from "@/manifest.gen";
 
 import type { FeedTopic } from "./forum-data";
+import type { PrefixChoices } from "./prefix-queries";
 
 import {
   deleteTopic,
@@ -38,10 +43,20 @@ import {
   saveTopicClosed,
   saveTopicPin,
 } from "./forum-queries";
+import {
+  needsNewPrefix,
+  prefixChoicesOf,
+  saveTopicPrefix,
+  usePrefixOptions,
+} from "./prefix-queries";
 
-const MoveDialog = React.lazy(async () => ({
-  default: (await import("./topic-move-dialog")).TopicMoveDialog,
-}));
+const { Drawer: MoveDialog, prepare: prepareMove } = lazyDrawer(
+  async () => (await import("./topic-move-dialog")).TopicMoveDialog,
+);
+
+const { Drawer: PrefixDialog, prepare: preparePrefix } = lazyDrawer(
+  async () => (await import("./topic-prefix-dialog")).TopicPrefixDialog,
+);
 
 const loadGrants = async (forumId: number) => {
   const response = await fetcher({
@@ -133,6 +148,16 @@ const ModeratedFeed = ({
   const t = useTranslations("@vitnode/forum.forums.bulk");
   const selection = useDataTableSelection();
   const [busy, setBusy] = React.useState(false);
+  // Outside the bar, which goes as soon as an action clears the selection, and
+  // kept after closing, so the dialog can animate away. Each opening has its
+  // own key, so the last choice doesn't come back.
+  const [dialog, setDialog] = React.useState<null | {
+    action: Action;
+    key: number;
+    open: boolean;
+    topics: FeedTopic[];
+  }>(null);
+
   return (
     <>
       {children({
@@ -167,8 +192,14 @@ const ModeratedFeed = ({
             <TopicActions
               busy={busy}
               grants={grants}
-              onRefresh={onRefresh}
-              setBusy={setBusy}
+              onAction={(action, selected) => {
+                setDialog(last => ({
+                  action,
+                  key: (last?.key ?? 0) + 1,
+                  open: true,
+                  topics: selected,
+                }));
+              }}
               topics={topics.filter(topic => selection.isSelected(topic.id))}
             />
           }
@@ -176,53 +207,107 @@ const ModeratedFeed = ({
           disabled={busy}
         />
       ) : null}
+      {dialog ? (
+        <TopicActionDialog
+          action={dialog.action}
+          busy={busy}
+          key={dialog.key}
+          onClose={() => {
+            setDialog(last => last && { ...last, open: false });
+          }}
+          onRefresh={onRefresh}
+          open={dialog.open}
+          setBusy={setBusy}
+          topics={dialog.topics}
+        />
+      ) : null}
     </>
   );
 };
 
-type Action = "close" | "delete" | "move" | "pin" | "reopen" | "unpin";
+type Action =
+  | "close"
+  | "delete"
+  | "move"
+  | "pin"
+  | "prefix"
+  | "reopen"
+  | "unpin";
 const icons = {
   pin: PushPinIcon,
   unpin: PushPinSlashIcon,
   close: LockIcon,
   reopen: LockOpenIcon,
   move: FolderOpenIcon,
+  prefix: BookmarkSimpleIcon,
   delete: TrashIcon,
 };
 
-const TopicActions = ({
-  topics,
-  grants,
-  busy,
-  setBusy,
+/** The prefixes every one of these topics can have, whatever its forum. */
+const commonChoices = (
+  options: PrefixOptions | undefined,
+  topics: readonly FeedTopic[],
+): PrefixChoices => {
+  const [first, ...rest] = [...new Set(topics.map(topic => topic.forum))].map(
+    forumId => prefixChoicesOf(options, forumId),
+  );
+  if (!first) return { offered: [], required: false, usable: [] };
+
+  return {
+    offered: first.offered,
+    required: first.required || rest.some(forum => forum.required),
+    usable: first.usable.filter(prefix =>
+      rest.every(forum => forum.usable.some(item => item.id === prefix.id)),
+    ),
+  };
+};
+
+/** Runs one action on `topics` and tells how it went. */
+const useBulkSubmit = ({
   onRefresh,
+  setBusy,
+  topics,
 }: {
-  busy: boolean;
-  grants: Grants;
   onRefresh: () => void;
   setBusy: (next: boolean) => void;
   topics: FeedTopic[];
 }) => {
   const t = useTranslations("@vitnode/forum.forums.bulk");
-  const [moving, setMoving] = React.useState(false);
+  const options = usePrefixOptions();
   const { deselect } = useDataTableSelection();
   const queryClient = useQueryClient();
   const router = useRouter();
-  if (!topics.length) return null;
 
   // One request per topic, four at a time, so each is authorized and emits its
   // own events. Topics that fail stay selected for a retry.
-  const submit = async (action: Action, to?: number) => {
+  // `prefix` is the one to set, or the one topics get where theirs is not
+  // offered when they move.
+  return async (
+    action: Action,
+    { prefix, to }: { prefix?: null | number; to?: number } = {},
+  ) => {
     setBusy(true);
     const done: number[] = [];
     const write = async (topic: FeedTopic) => {
       if (action === "move") {
         if (to === undefined) throw new Error("Missing destination");
+        const current = topic.prefix?.id ?? null;
+        const replaces = needsNewPrefix(prefixChoicesOf(options, to), current);
         if (
           topic.forum !== to &&
-          (await moveTopic(topic.id, to)).status !== 200
+          (
+            await moveTopic(
+              topic.id,
+              to,
+              replaces && prefix ? prefix : undefined,
+            )
+          ).status !== 200
         )
           throw new Error("Move failed");
+      } else if (action === "prefix") {
+        if ((topic.prefix?.id ?? null) !== prefix) {
+          await saveTopicPrefix(topic.id, prefix ?? null);
+        }
       } else if (action === "delete") {
         await deleteTopic(topic.id);
       } else if (action === "pin" || action === "unpin") {
@@ -262,20 +347,50 @@ const TopicActions = ({
       setBusy(false);
     }
   };
+};
+
+/** The selection bar's buttons, for what every selected topic allows. */
+const TopicActions = ({
+  topics,
+  grants,
+  busy,
+  onAction,
+}: {
+  busy: boolean;
+  grants: Grants;
+  onAction: (action: Action, topics: FeedTopic[]) => void;
+  topics: FeedTopic[];
+}) => {
+  const t = useTranslations("@vitnode/forum.forums.bulk");
+  const options = usePrefixOptions();
+  const hasSelection = topics.length > 0;
+  // Selecting a topic comes before any dialog, which then opens at once.
+  React.useEffect(() => {
+    if (!hasSelection) return;
+    prepareMove();
+    preparePrefix();
+  }, [hasSelection]);
+  if (!hasSelection) return null;
 
   const pin = topics.every(topic => grants.get(topic.forum)?.canPin);
   const close = topics.every(topic => grants.get(topic.forum)?.canClose);
   const move = topics.every(topic => grants.get(topic.forum)?.canMove);
   const remove = topics.every(topic => grants.get(topic.forum)?.canDelete);
+  // Editing topics is the same grant as pinning them.
+  const setsPrefix = pin && commonChoices(options, topics).usable.length > 0;
   const button = (action: Action) => {
     const Icon = icons[action];
     const label = t(`action.${action}`);
-    const trigger = (
+
+    return (
       <Button
+        aria-haspopup="dialog"
         aria-label={label}
         className="max-sm:size-11 max-sm:px-0"
         disabled={busy}
-        onClick={action === "move" ? () => setMoving(true) : undefined}
+        onClick={() => {
+          onAction(action, topics);
+        }}
         size="sm"
         variant={action === "delete" ? "destructive" : "ghost"}
       >
@@ -286,23 +401,6 @@ const TopicActions = ({
           <ActionSwapText value={action}>{label}</ActionSwapText>
         </span>
       </Button>
-    );
-    return action === "move" ? (
-      trigger
-    ) : (
-      <ConfirmActionAlertDialog
-        description={t(`desc.${action}`, { count: topics.length })}
-        icon={<Icon aria-hidden weight="duotone" />}
-        onSubmit={async ({ onClose }) => {
-          await submit(action);
-          onClose();
-        }}
-        submitVariant={action === "delete" ? "destructive" : "default"}
-        textSubmit={t(`submit.${action}`, { count: topics.length })}
-        title={t(`confirm.${action}`, { count: topics.length })}
-      >
-        {trigger}
-      </ConfirmActionAlertDialog>
     );
   };
 
@@ -315,24 +413,87 @@ const TopicActions = ({
         ? button(topics.every(topic => topic.closed) ? "reopen" : "close")
         : null}
       {move ? button("move") : null}
+      {setsPrefix ? button("prefix") : null}
       {remove ? button("delete") : null}
       {!pin && !close && !move && !remove ? (
         <span className="text-muted-foreground px-2 text-sm">{t("mixed")}</span>
       ) : null}
-      {moving ? (
-        <React.Suspense fallback={null}>
-          <MoveDialog
-            bulk={{
-              count: topics.length,
-              submit: async to => await submit("move", to),
-            }}
-            onOpenChange={open => {
-              if (!busy) setMoving(open);
-            }}
-            open
-          />
-        </React.Suspense>
-      ) : null}
     </>
+  );
+};
+
+/** Asks what an action needs, then runs it on the topics it was opened for. */
+const TopicActionDialog = ({
+  action,
+  busy,
+  onClose,
+  onRefresh,
+  open,
+  setBusy,
+  topics,
+}: {
+  action: Action;
+  busy: boolean;
+  onClose: () => void;
+  onRefresh: () => void;
+  open: boolean;
+  setBusy: (next: boolean) => void;
+  topics: FeedTopic[];
+}) => {
+  const t = useTranslations("@vitnode/forum.forums.bulk");
+  const options = usePrefixOptions();
+  const submit = useBulkSubmit({ onRefresh, setBusy, topics });
+  const count = topics.length;
+  const onOpenChange = (next: boolean) => {
+    if (!next && !busy) onClose();
+  };
+
+  if (action === "move") {
+    return (
+      <MoveDialog
+        bulk={{
+          count,
+          submit: async (to, prefix) => {
+            await submit("move", { prefix, to });
+            onClose();
+          },
+        }}
+        onOpenChange={onOpenChange}
+        open={open}
+        prefixes={topics.map(topic => topic.prefix?.id ?? null)}
+      />
+    );
+  }
+  if (action === "prefix") {
+    return (
+      <PrefixDialog
+        choices={commonChoices(options, topics)}
+        count={count}
+        current={null}
+        onOpenChange={onOpenChange}
+        onSave={async prefix => {
+          await submit("prefix", { prefix: prefix?.id ?? null });
+          onClose();
+        }}
+        open={open}
+      />
+    );
+  }
+  const Icon = icons[action];
+
+  return (
+    <ConfirmActionAlertDialog
+      description={t(`desc.${action}`, { count })}
+      icon={<Icon aria-hidden weight="duotone" />}
+      onOpenChange={onOpenChange}
+      onSubmit={async () => {
+        await submit(action);
+        onClose();
+      }}
+      open={open}
+      submitVariant={action === "delete" ? "destructive" : "default"}
+      textSubmit={t(`submit.${action}`, { count })}
+      title={t(`confirm.${action}`, { count })}
+    />
   );
 };

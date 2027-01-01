@@ -10,6 +10,7 @@ import {
   modalActionsClassName,
   modalScrimClassName,
 } from "@/components/ui/modal-scrim";
+import { PopupExit } from "@/components/ui/popup-exit";
 
 /**
  * A panel that slides in from a screen edge (Base UI `Dialog`). Use it for
@@ -69,6 +70,7 @@ function SheetContent({
 
   return (
     <SheetPortal keepMounted={keepMounted}>
+      <PopupExit />
       <SheetOverlay />
       <SheetPrimitive.Popup
         className={cn(

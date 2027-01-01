@@ -28,6 +28,7 @@ import type { AnyContentModel, ContentModel } from "./model";
 import type { ContentPublicWriteActor } from "./public-write-authorization";
 import type { ContentDatabase } from "./service";
 
+import { core_content_containers } from "../../database/content-containers";
 import { core_files } from "../../database/files";
 import { resolveEditorUploadPolicy } from "../../lib/editor-upload-policy";
 import { formatBytes } from "../../lib/format-bytes";
@@ -62,6 +63,7 @@ import {
   ContentContainerAssignmentError,
   contentContainerSourceOf,
 } from "../containers/association";
+import { validAnswers } from "../containers/questions";
 import {
   canModerateContent,
   effectiveContentPolicy,
@@ -687,6 +689,39 @@ export const createContentPublicWriteService = <
     });
   };
 
+  /** Check against the authorized destination in the write transaction, including polls and proposed edits. */
+  const checkContainerAnswers = async (
+    tx: ContentDatabase,
+    container: ContentRecordContainer | null,
+    values: Record<string, unknown>,
+    operation: "create" | "update",
+  ) => {
+    const checks = publicWrite[operation].fields.flatMap(name => {
+      const field = definition.fields[name];
+      if (field?.kind !== "textarea" || !field.answersFor) return [];
+      if (operation === "update" && !Object.hasOwn(values, name)) return [];
+      return [{ name, key: field.answersFor }];
+    });
+    if (!checks.length) return;
+    const [row] = container
+      ? await tx
+          .select({ metadata: core_content_containers.metadata })
+          .from(core_content_containers)
+          .where(eq(core_content_containers.id, container.container.id))
+          .limit(1)
+          .for("share")
+      : [];
+    for (const { name, key } of checks) {
+      if (!row || !validAnswers(row.metadata[key], values[name])) {
+        throw new ContentPublicWriteInputError({
+          contentTypeId,
+          field: name,
+          message: "Check the fields for this destination and try again.",
+        });
+      }
+    }
+  };
+
   const asInputError = async <T>(run: () => Promise<T>): Promise<T> => {
     try {
       return await run();
@@ -707,6 +742,14 @@ export const createContentPublicWriteService = <
   };
 
   const lockSelection = (): Record<string, PgColumn> => ({
+    // The guard compares what the write changes with these.
+    ...(model.guardWrite
+      ? Object.fromEntries(
+          publicWrite.update.fields.flatMap(name =>
+            columns[name] ? [[name, columns[name]]] : [],
+          ),
+        )
+      : {}),
     createdAt: columns.createdAt,
     id: columns.id,
     publishedAt: columns.publishedAt,
@@ -983,6 +1026,13 @@ export const createContentPublicWriteService = <
           async () =>
             await resolveContentWriteContainer(c, tx, definition, parsed),
         );
+        await checkContainerAnswers(tx, container, parsed, "create");
+        await model.guardWrite?.(c, tx, {
+          container,
+          current: null,
+          operation: "create",
+          values: parsed,
+        });
         const resolved = await resolveContentPublicationPolicy({
           actor,
           c,
@@ -1282,6 +1332,13 @@ export const createContentPublicWriteService = <
           await contentAccessScopesForValues(c, accessModel, values),
         );
 
+        await checkContainerAnswers(tx, authorized.container, values, "update");
+        const guarded = await model.guardWrite?.(c, tx, {
+          container: access.container,
+          current: access.row,
+          operation: "update",
+          values,
+        });
         if (await needsReview(access)) {
           return { kind: "proposal" as const, ...(await propose(tx, access)) };
         }
@@ -1295,6 +1352,7 @@ export const createContentPublicWriteService = <
           ? outcome
           : await model.service(c).update(id, values as never, { tx });
         if (!updated) throw deny("notFound");
+        await guarded?.afterWrite?.();
 
         return {
           kind: "applied" as const,

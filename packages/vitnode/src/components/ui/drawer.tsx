@@ -3,6 +3,7 @@ import { cn } from "cn";
 import React from "react";
 
 import { modalScrimClassName } from "@/components/ui/modal-scrim";
+import { PopupExit } from "@/components/ui/popup-exit";
 
 type DrawerDirection = "bottom" | "left" | "right" | "top";
 
@@ -132,6 +133,7 @@ function DrawerContent({
 }) {
   return (
     <DrawerPortal>
+      <PopupExit />
       <DrawerOverlay />
       <DrawerPrimitive.Viewport className="fixed inset-0 z-50 flex">
         <DrawerPrimitive.Popup

@@ -10,6 +10,8 @@ import { CONTENT_PERMISSIONS } from "@vitnode/api/content/const";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
+import type { ContentContainerFrontendRegistration } from "@/lib/plugin";
+
 import { useAdminStaffPermission } from "@/components/staff-permission/provider";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { PageTitle } from "@/components/ui/page-title";
@@ -31,14 +33,13 @@ import { contentNounArgs } from "../content/content-labels";
 import {
   ContentContainerDeleteDialog,
   ContentContainerPoliciesSheet,
-  ContentContainerSheet,
+  ContentContainerFormOverlay,
 } from "./container-dialogs";
 import { containerLabel } from "./container-display";
 import { ContainerList } from "./container-list";
 import { ContainerListState } from "./container-list-state";
 import { invalidateContentContainers } from "./container-query";
 import { contentContainerApiTarget } from "./container-request";
-import { containerSelectOptions } from "./container-select";
 import { containerPublicHref } from "./container-slug-url";
 import { rootContainerMove, shiftContainerMove } from "./container-tree";
 import { useContainerTree } from "./use-container-tree";
@@ -46,6 +47,8 @@ import { useContainerTree } from "./use-container-tree";
 export interface ContentContainerManagerProps {
   definition: AnyContentContainerDefinition;
   error?: unknown;
+  /** Controls the plugin supplies for its own fields. */
+  fields?: ContentContainerFrontendRegistration["fields"];
   icon?: React.ReactNode;
   isPending: boolean;
   labels: ContentContainerLabels;
@@ -64,6 +67,8 @@ export interface ContentContainerManagerProps {
   onUploadIcon: ContentContainerIconUpload;
   pluginId: string;
   records: AdminContentContainer[] | undefined;
+  /** Opens the create and edit form as a settings dialog. */
+  settings?: ContentContainerFrontendRegistration["settings"];
 }
 
 const useOverlay = () => {
@@ -136,6 +141,7 @@ const ContainerAccessDialog = ({
 export const ContentContainerManager = ({
   definition,
   error,
+  fields,
   icon,
   isPending,
   labels,
@@ -147,6 +153,7 @@ export const ContentContainerManager = ({
   onUploadIcon,
   pluginId,
   records,
+  settings,
 }: ContentContainerManagerProps) => {
   const t = useTranslations("core.containers");
   const tGlobal = useTranslations("core.global");
@@ -177,18 +184,6 @@ export const ContentContainerManager = ({
     rules,
     toggle,
   } = tree;
-  const { redirectField } = definition;
-  // A container with a redirect is only a link, so nothing can be filed in it.
-  const deleteTargets = React.useMemo(
-    () =>
-      containerSelectOptions(
-        (records ?? []).filter(
-          record =>
-            redirectField === undefined || !record.metadata[redirectField],
-        ),
-      ),
-    [records, redirectField],
-  );
 
   const sheet = useOverlay();
   const [sheetMode, setSheetMode] = React.useState<"create" | "edit">("create");
@@ -261,7 +256,6 @@ export const ContentContainerManager = ({
     </a>
   ) : null;
 
-  const deletingContainer = recordOf(deleting.id);
   const total = records === undefined ? undefined : ordered.length;
   const titleCreateButton = total ? createButton : null;
 
@@ -294,9 +288,10 @@ export const ContentContainerManager = ({
         />
       </ContainerListState>
 
-      <ContentContainerSheet
+      <ContentContainerFormOverlay
         container={recordOf(sheet.id)}
         definition={definition}
+        fields={fields}
         formKey={sheet.session}
         labels={labels}
         mode={sheetMode}
@@ -308,6 +303,7 @@ export const ContentContainerManager = ({
         pluginId={pluginId}
         records={ordered}
         rules={rules}
+        settings={settings}
       />
 
       {definition.policies.enabled && onSavePolicies ? (
@@ -337,17 +333,16 @@ export const ContentContainerManager = ({
       ) : null}
 
       <ContentContainerDeleteDialog
-        childCount={
-          deletingContainer ? (childCounts.get(deletingContainer.id) ?? 0) : 0
-        }
-        container={deletingContainer}
-        definitionId={definition.id}
+        container={recordOf(deleting.id)}
+        definition={definition}
+        icon={icon}
         onDelete={onDelete}
         onOpenChange={deleting.setOpen}
         open={deleting.isOpen}
+        plural={labels.plural}
+        records={ordered}
         singular={labels.singular}
         target={contentContainerApiTarget({ definition, pluginId })}
-        targets={deleteTargets}
       />
     </>
   );

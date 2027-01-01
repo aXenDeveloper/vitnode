@@ -36,7 +36,7 @@ Every run first creates the twelve members, their roles, custom profile fields, 
 
 | Module  | What it fills                                                              |
 | :------ | :------------------------------------------------------------------------- |
-| `forum` | Forums, two of them [links to another page](/docs/guides/forum#link-a-forum-to-another-page), topics and replies with formatted text, photos, [GIFs](/docs/ui/editor#gifs) and YouTube videos, plus reactions, follows, edits, reports and warnings. Two topics are written in Polish |
+| `forum` | Forums, two of them [links to another page](/docs/guides/forum#link-a-forum-to-another-page), topics and replies with formatted text, photos, [GIFs](/docs/ui/editor#gifs) and YouTube videos, [prefixes and templates](#prefixes-and-topic-templates), [polls](#polls), [topics staff merged and split](#moderated-topics), plus reactions, follows, edits, reports and warnings. Two topics are written in Polish |
 | `blog`  | Categories, articles and comments, some of them in Polish too              |
 | `roles` | [Temporary roles and promotion rules](#temporary-roles-and-promotions)     |
 | `legal` | Versions of the Terms of Service and Privacy Policy, and who accepted them |
@@ -177,6 +177,54 @@ When you add a post, give the topic, reply or comment a `translation`:
 ```
 
 `text` is the whole post after its edits. A topic also takes a `title`. For an article, use `pl` in `scripts/demo/blog/articles.ts`.
+
+## Prefixes and topic templates
+
+The demo fills **AdminCP → Forum → Prefixes** with 12 [prefixes](/docs/guides/forum/topics#set-up-prefixes), enough for a second page. They have emoji, icons or neither, and English and Polish names. Only the Community Team can choose **Official**, no topic has **Solved**, and new topics in Grinders need a prefix. Filter a forum by one to see it on its own.
+
+Two forums ask questions in a new topic. Together they use every [field type](/docs/dev/plugins/forum#choose-field-types):
+
+| Forum | Template | Example topic |
+| :-- | :-- | :-- |
+| Introductions | **Introduce yourself** | **Hello from Lisbon - complete beginner** |
+| Introductions | **Show your setup** | **My coffee corner, held together with tape** |
+| Grinders | **Buying advice** | **Upgrading from a blade grinder on a student budget** |
+| Grinders | **Report a problem** | **Hand grinder squeaks after cleaning: how to fix it** |
+
+Questions and answers stay in English on the Polish site. The prefixes are in `scripts/demo/forum/prefixes.ts` and the templates in `topic-forms.ts`. When you add a topic to one of these forums, give it a `form` with a template and its required answers.
+
+## Polls
+
+Each poll topic uses different settings, so you can open one of them to see that state:
+
+| Topic | Forum | What the poll shows |
+| :-- | :-- | :-- |
+| **Next meetup: what should we taste?** | Announcements | Up to two choices, then an optional question. Votes can change, and it closes in 6 days |
+| **Community survey: how do you brew?** | Announcements | Five questions on one ballot, three of them optional |
+| **Pick our next brewing challenge** | Announcements | Closed by staff, with the final results |
+| **Group buy: rank the four finalists** | Beans & roasting | A ranking with points |
+| **Blind test: which cup is the expensive one?** | Pour-over & filter | Results hidden until it closes |
+| **Bring-and-share table at the meetup: who brings what?** | Off-topic | Public votes, with names under each choice |
+| **Milk in filter coffee?** | Off-topic | Results open to everyone, shuffled choices and no changing your vote |
+| **Latte art throwdown: voting opens soon** | Espresso | Opens in 2 days, so nobody has voted |
+
+Opening and closing times count from the moment you run the script. Sign in as `deals@demo.example.com` to vote yourself: that account hasn't voted in any poll. Questions and choices stay in English on the Polish site.
+
+The polls are in `scripts/demo/forum/poll-topics.ts`, except the meetup one in `conversations.ts`. [Polls](/docs/guides/forum/polls) describes every setting.
+
+## Moderated topics
+
+Sign in as the administrator to see what staff did, and the tools they used:
+
+| Topic | Forum | What it shows |
+| :-- | :-- | :-- |
+| **Sour V60, what am I doing wrong?** | Pour-over & filter | [Merged](/docs/guides/forum/moderation#merge-related-discussions) into **Why does my pour-over taste sour and empty?**. It's closed, links there, and its replies moved |
+| **Which kettle do you use?** | Machines | One conversation [split](/docs/guides/forum/moderation#split-a-discussion) into **What temperature for green tea?** |
+| **Hand grinder squeaks after cleaning: how to fix it** | Grinders | [Title history](/docs/guides/forum/topics#review-title-changes) with 3 changes, by its author and staff |
+
+The Espresso, Pour-over & filter, Grinders and Machines forums also have [reply templates](/docs/guides/forum/topics#reuse-a-moderator-reply). Choose **Reply templates** while you write a comment there.
+
+The topics are in `scripts/demo/forum/moderation-topics.ts`, and the templates in `reply-templates.ts`.
 
 ## Temporary roles and promotions
 

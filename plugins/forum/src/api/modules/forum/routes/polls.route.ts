@@ -63,6 +63,7 @@ import {
   loadBallot,
   loadPoll,
   loadPollOptions,
+  loadPollResults,
   loadPollTopic,
   ownerMayClose,
   pollSettingsValues,
@@ -406,17 +407,17 @@ export const createTopicWithPollRoute = buildRoute({
 });
 
 /**
- * A topic's poll as everyone sees it: the question, choices and rules, never
- * a count or a voter - safe for the shared HTML of a topic page, which is
- * tagged with it. `poll: null` when the topic has none, or the viewer may not
- * see it.
+ * A topic's poll as everyone sees it: the question, choices and rules, and the
+ * totals once it is closed. Never a voter, nor a count while it is open - safe
+ * for the shared HTML of a topic page, which is tagged with it. `poll: null`
+ * when the topic has none, or the viewer may not see it.
  */
 export const topicPollRoute = buildRoute({
   route: {
     method: "get",
     path: "/topics/{id}/poll",
     description:
-      "A topic's poll as every reader sees it: question, choices and rules, never a count",
+      "A topic's poll as every reader sees it: question, choices and rules, with the totals once it is closed",
     request: { params: zodParams },
     responses: {
       200: json(
@@ -454,10 +455,14 @@ export const topicPollRoute = buildRoute({
       results: effectivePollResults(poll.results, settings),
     };
 
-    return c.json(
-      { poll: toPollDescriptor(shown, options, locked, new Date()) },
-      200,
-    );
+    const descriptor = toPollDescriptor(shown, options, locked, new Date());
+    // Nobody votes in a closed poll and everyone sees its totals, so they are
+    // safe in shared HTML. Reopening it expires that HTML.
+    const finalResults = descriptor.closedAt
+      ? await loadPollResults(db, poll, options)
+      : undefined;
+
+    return c.json({ poll: { ...descriptor, finalResults } }, 200);
   },
 });
 

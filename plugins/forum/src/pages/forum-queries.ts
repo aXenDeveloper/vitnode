@@ -20,6 +20,7 @@ import { manifest } from "@/manifest.gen";
 import type { ForumSearch } from "./forum-links";
 
 import { fetchForums, fetchForumStats, zodFeedTopic } from "./forum-data";
+import { prefixKeys } from "./prefix-queries";
 
 const FORUM_TREE_STALE_TIME = RECORD_STALE_TIME;
 
@@ -114,6 +115,7 @@ export const fetchFeedPage = async (
           : { forumId: request.forumId, children: "1" as const }),
         ...(latestOnly ? { latestOnly: "1" as const } : {}),
         page,
+        prefix: request.prefix,
         solution: request.solution ?? FORUM_FEED_DEFAULT_SOLUTION_FILTER,
         sort: request.sort ?? FORUM_FEED_DEFAULT_SORT,
         t: request.t ?? FORUM_FEED_DEFAULT_TOP_WINDOW,
@@ -148,6 +150,7 @@ export const feedInfiniteQueryOptions = (request: FeedRequest) => {
       ? { t: request.t ?? FORUM_FEED_DEFAULT_TOP_WINDOW }
       : {}),
     // Part of the key, like the sort: each subset is its own feed.
+    ...(request.prefix ? { prefix: request.prefix } : {}),
     ...(request.solution ? { solution: request.solution } : {}),
   };
 
@@ -484,6 +487,7 @@ export const invalidateForumTopics = async (
     }),
     queryClient.invalidateQueries({ queryKey: forumQueryKeys.topicLists() }),
     queryClient.invalidateQueries({ queryKey: forumQueryKeys.forumStats() }),
+    queryClient.invalidateQueries({ queryKey: prefixKeys.all() }),
   ]);
 };
 
@@ -550,13 +554,21 @@ export const deleteTopic = async (topicId: number) => {
 };
 
 /** Move one topic through the Content Engine, which also checks the destination. */
-export const moveTopic = async (topicId: number, to: number) => {
+export const moveTopic = async (
+  topicId: number,
+  to: number,
+  /** Leave out to keep the prefix where the new forum offers it too. */
+  prefix?: number,
+) => {
   const res = await fetcher({
     plugin: manifest.id,
     method: "post",
     module: "content/topics",
     path: "/{id}/move",
-    args: { params: { id: topicId }, body: { to } },
+    args: {
+      params: { id: topicId },
+      body: { to, ...(prefix === undefined ? {} : { values: { prefix } }) },
+    },
   });
   return {
     status: res.status,

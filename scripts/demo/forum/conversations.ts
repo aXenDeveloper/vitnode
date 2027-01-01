@@ -3,13 +3,22 @@
  * help threads whose best answers get marked, a debate that gets heated and
  * then closed, recipes, a weekly thread and one spam post the members report.
  * Staff warn the spammer and the member who crossed the line in the debate,
- * and hide the spam. Two topics are written in Polish. Every post with
+ * and hide the spam. Topics that show off a kind of poll are in
+ * `poll-topics.ts`, and the ones staff merge, split and rename in
+ * `moderation-topics.ts`. Two topics are written in Polish. Every post with
  * text carries a translation into the other language. Some posts run into the word
  * filters (`filters.ts`): words masked, posts held for approval, spam refused. Posts use the Markdown-like
  * syntax of `lib/rich-text.ts`; `@handle` mentions a member from `people.ts`.
  */
+import type { QuestionForm } from "../../../packages/api/src/content/containers/questions";
 import type { DemoTranslation } from "../lib/translations";
 import type { DemoWarning } from "../warnings";
+import type { DemoPoll } from "./polls";
+import type { DemoTopicForm } from "./topic-forms";
+
+import { DEMO_MODERATION_TOPICS } from "./moderation-topics";
+import { DEMO_POLL_TOPICS } from "./poll-topics";
+import { GRINDERS_FORM, INTRODUCTIONS_FORM } from "./topic-forms";
 
 export type DemoReaction =
   | "disagree"
@@ -35,16 +44,27 @@ export interface DemoForum {
   key: string;
   name: string;
   namePl: string;
+  /** Names from `prefixes.ts` a topic here may have, in order. */
+  prefixes?: string[];
+  /** A new topic here needs one of them. */
+  prefixRequired?: boolean;
   /**
    * Makes the forum a link: a site path or an `https://` address. It refuses
    * topics, so none of `DEMO_TOPICS` may name it.
    */
   redirectUrl?: string;
+  /** Lets polls here show their results to readers who have not voted. */
+  resultsBeforeVote?: boolean;
   /**
    * Lets topic starters mark a best answer here. Unset forums inherit from
    * their parent, and the top level defaults to off.
    */
   solutions?: "disabled" | "enabled";
+  /**
+   * Questions its topics answer. With templates every topic posted here needs
+   * a `form`, and staff cannot split a topic here.
+   */
+  topicForm?: QuestionForm;
 }
 
 /**
@@ -112,22 +132,6 @@ export interface DemoAnswer {
   reply: number;
 }
 
-/** A poll started with the topic, and the members who vote in it. */
-export interface DemoPoll {
-  followUp?: { question: string; options: string[] };
-  allowVoteChange?: boolean;
-  /** Days from now it closes; a real deadline, never backdated. Unset: none. */
-  closesInDays?: number;
-  /** Most choices per vote. Unset: a single-choice poll. */
-  maxChoices?: number;
-  options: string[];
-  question: string;
-  /** Unset: after the member votes. */
-  results?: "after_close" | "after_vote" | "always";
-  /** Each voter's chosen options, by index, in the order they vote. */
-  votes: Record<string, number[]>;
-}
-
 /**
  * Something staff do to a topic after it is posted, `after` hours later
  * (`"end"`: once the thread has gone quiet). Each one shows in the timeline
@@ -149,7 +153,26 @@ export type DemoModeration =
       /** Keys of `DEMO_TAGS`: the whole new list. */
       tags: string[];
     })
-  | (DemoModerationStep & { action: "retitle"; title: string });
+  | (DemoModerationStep & { action: "prefix"; prefix: null | string })
+  | (DemoModerationStep & { action: "retitle"; title: string })
+  | (DemoModerationStep & {
+      action: "merge";
+      /**
+       * Title in the data of an older, open topic in the same forum. It gets
+       * all the replies, and this topic closes. Not for a topic with a poll,
+       * an answer or replies waiting for approval.
+       */
+      into: string;
+    })
+  | (DemoModerationStep & {
+      action: "split";
+      /** Plain text of the new topic, which staff write. */
+      introduction: string;
+      /** Indexes of top-level replies; the answers under them move along. */
+      replies: number[];
+      title: string;
+      translation: DemoTranslation;
+    });
 
 export interface DemoTopic {
   /** Marked as the best answer, before any close or hide. */
@@ -167,6 +190,8 @@ export interface DemoTopic {
   filtered?: DemoFiltered;
   /** Members who follow without replying. */
   followers?: string[];
+  /** Answers to the forum's `topicForm`. */
+  form?: DemoTopicForm;
   forum: string;
   /**
    * Staff hide it from the site with this reason, this many hours after the
@@ -176,6 +201,8 @@ export interface DemoTopic {
   /** What staff do to it later, in order; see {@link DemoModeration}. */
   moderation?: DemoModeration[];
   poll?: DemoPoll;
+  /** One of the forum's `prefixes`. */
+  prefix?: string;
   react?: DemoReactions;
   replies: DemoReply[];
   /** Members who report the topic to the moderators. */
@@ -208,6 +235,7 @@ export const DEMO_FORUMS: DemoForum[] = [
     children: [
       {
         key: "announcements",
+        prefixes: ["Official", "Event", "Survey"],
         name: "Announcements",
         namePl: "Ogłoszenia",
         description: "Updates, rules and events from the team.",
@@ -217,6 +245,7 @@ export const DEMO_FORUMS: DemoForum[] = [
       },
       {
         key: "introductions",
+        topicForm: INTRODUCTIONS_FORM,
         name: "Introductions",
         namePl: "Przedstaw się",
         description: "New here? Tell us what you brew and how you got into it.",
@@ -239,6 +268,7 @@ export const DEMO_FORUMS: DemoForum[] = [
     children: [
       {
         key: "espresso",
+        prefixes: ["Question", "Guide", "Recipe"],
         name: "Espresso",
         namePl: "Espresso",
         description: "Dialing in, puck prep, milk drinks and latte art.",
@@ -248,6 +278,7 @@ export const DEMO_FORUMS: DemoForum[] = [
       },
       {
         key: "filter",
+        prefixes: ["Question", "Guide", "Recipe"],
         name: "Pour-over & filter",
         namePl: "Przelew i filtr",
         description: "V60, Chemex, AeroPress, batch brewers and friends.",
@@ -257,6 +288,7 @@ export const DEMO_FORUMS: DemoForum[] = [
       },
       {
         key: "coldbrew",
+        prefixes: ["Question", "Guide", "Recipe"],
         name: "Cold brew",
         namePl: "Cold brew",
         description: "Slow, cold and great in summer.",
@@ -278,6 +310,9 @@ export const DEMO_FORUMS: DemoForum[] = [
     children: [
       {
         key: "grinders",
+        prefixes: ["Question", "Problem", "Guide"],
+        prefixRequired: true,
+        topicForm: GRINDERS_FORM,
         name: "Grinders",
         namePl: "Młynki",
         description: "Burrs, retention, upgrades and maintenance.",
@@ -287,6 +322,7 @@ export const DEMO_FORUMS: DemoForum[] = [
       },
       {
         key: "machines",
+        prefixes: ["Question", "Problem", "Guide"],
         name: "Machines",
         namePl: "Ekspresy",
         description: "Espresso machines, kettles and their care.",
@@ -298,6 +334,7 @@ export const DEMO_FORUMS: DemoForum[] = [
   },
   {
     key: "beans",
+    prefixes: ["Discussion", "Tasting notes"],
     name: "Beans & roasting",
     namePl: "Ziarna i palenie",
     description:
@@ -308,6 +345,7 @@ export const DEMO_FORUMS: DemoForum[] = [
     children: [
       {
         key: "roasting",
+        prefixes: ["Roast log", "Deal"],
         name: "Home roasting",
         namePl: "Palenie w domu",
         description: "Popcorn poppers to drum roasters: logs, profiles, smoke.",
@@ -335,6 +373,8 @@ export const DEMO_FORUMS: DemoForum[] = [
     descriptionPl: "Wszystko inne. Bądźmy mili.",
     icon: "emoji:💬",
     color: "hsl(272, 53%, 51%)",
+    // For the milk poll in `poll-topics.ts`.
+    resultsBeforeVote: true,
   },
   {
     key: "blog",
@@ -445,6 +485,7 @@ Miłej lektury i dzięki, że tu jesteście.`,
     forum: "announcements",
     by: "staff",
     title: "Community guidelines",
+    prefix: "Official",
     tags: ["announcement"],
     moderation: [{ action: "pin", after: 0.5 }],
     daysAgo: 41.8,
@@ -517,6 +558,7 @@ Masz pytania o zasady? Odpowiedz tutaj.
     forum: "announcements",
     by: "staff",
     title: "Meetup recap: our first community coffee morning",
+    prefix: "Event",
     tags: ["announcement", "meetups"],
     daysAgo: 7,
     text: `Thank you to everyone who came on Saturday! Fourteen of us took over the back room of the café downstairs, and it turned into a three-hour tasting session.
@@ -637,6 +679,7 @@ Za miesiąc powtarzamy. Napisz w odpowiedzi, która sobota ci pasuje i czy chces
     forum: "announcements",
     by: "staff",
     title: "Next meetup: what should we taste?",
+    prefix: "Event",
     tags: ["announcement", "meetups"],
     // On top while members vote, taken down once the thread goes quiet.
     moderation: [
@@ -655,11 +698,9 @@ Vote for up to **two**. You can change your vote until the poll closes, and we w
 Możesz zagłosować na najwyżej **dwie** opcje. Głos da się zmienić do końca ankiety, a plan ułożymy pod zwycięzców.`,
     },
     poll: {
+      title: "Plan our next tasting",
+      description: "Pick the coffees and tell us when you can make it.",
       question: "What should we taste at the next meetup?",
-      followUp: {
-        question: "Which day works best for you?",
-        options: ["Saturday", "Sunday", "Either day"],
-      },
       options: [
         "Blind espresso round two",
         "Light roast pour-over flight",
@@ -667,20 +708,28 @@ Możesz zagłosować na najwyżej **dwie** opcje. Głos da się zmienić do koń
         "Grinder showdown, same beans",
       ],
       maxChoices: 2,
+      additionalQuestions: [
+        {
+          question: "Which day works best for you?",
+          options: ["Saturday", "Sunday", "Either day"],
+          optional: true,
+        },
+      ],
       allowVoteChange: true,
       closesInDays: 6,
       votes: {
-        maya: [0, 3],
-        tomasz: [1, 3],
-        ines: [0],
-        dev: [3],
-        sofia: [0, 1],
-        jonas: [2, 3],
-        priya: [0, 3],
-        leo: [3],
-        hana: [1, 2],
-        oliver: [0, 1],
-        nadia: [3],
+        maya: [[0, 3], [0]],
+        tomasz: [[1, 3], [1]],
+        ines: [[0], [2]],
+        dev: [[3], [0]],
+        sofia: [[0, 1], [1]],
+        jonas: [[2, 3], [2]],
+        priya: [[0, 3], [0]],
+        leo: [[3], [1]],
+        // Skips the optional question.
+        hana: [[1, 2], []],
+        oliver: [[0, 1], [0]],
+        nadia: [[3], [1]],
       },
     },
     react: { like: 4, love: 2 },
@@ -899,6 +948,7 @@ Tego będę używać bardzo często.`,
     forum: "introductions",
     by: "ines",
     title: "Hello from Lisbon - complete beginner",
+    form: { template: "hello", answers: { beginner: "yes" } },
     tags: ["beginner"],
     daysAgo: 38,
     text: `Hi all! I'm Inês. I've been drinking café from the pastelaria downstairs for years, and this month I finally bought a small espresso machine for home.
@@ -964,6 +1014,10 @@ Na razie każde espresso albo leje się strumieniem, albo jest kwaśne, a czasem
     forum: "introductions",
     by: "hana",
     title: "Long-time lurker, finally saying hello",
+    form: {
+      template: "hello",
+      answers: { beginner: "no", method: "Pour-over" },
+    },
     daysAgo: 33.5,
     text: `I have been reading this forum since it opened, without an account. Mostly pour-over, a Kalita and a hand grinder. I learned more here than from any video.
 
@@ -1002,10 +1056,44 @@ Pora wyjść z ukrycia i podziękować.`,
     ],
   },
 
+  // The other Introductions template: "Show your setup".
+  {
+    forum: "introductions",
+    by: "dev",
+    title: "My coffee corner, held together with tape",
+    form: {
+      template: "tour",
+      answers: {
+        method: "Pour-over",
+        setup: "Popcorn popper, hand grinder, V60 and a kitchen scale",
+      },
+    },
+    tags: ["home-setup"],
+    daysAgo: 25,
+    text: "Everything here is second-hand or fixed at least once. The popper roasts, the scale beeps when it feels like it, and the coffee is still better than at my office.",
+    translation: {
+      locale: "pl",
+      title: "Mój kącik kawowy trzyma się na taśmie",
+      text: `Wszystko tu jest z drugiej ręki albo choć raz naprawiane. Maszynka do popcornu pali kawę, waga pika, kiedy ma ochotę, a kawa i tak jest lepsza niż w biurze.`,
+    },
+    react: { love: 3, haha: 3 },
+    replies: [
+      {
+        by: "maya",
+        text: "The best setups always have tape somewhere.",
+        translation: {
+          locale: "pl",
+          text: `W najlepszych zestawach zawsze jest gdzieś taśma.`,
+        },
+        react: { like: 3 },
+      },
+    ],
+  },
   {
     forum: "introductions",
     by: "priya",
     title: "Hi from Bangalore - moka pot person, espresso-curious",
+    form: { template: "hello", answers: { beginner: "yes", method: "Other" } },
     tags: ["beginner", "espresso"],
     daysAgo: 31,
     text: `Hi all! Priya here. I grew up with filter coffee made in a steel South Indian filter, and for the last few years my daily brew has been a moka pot.
@@ -1066,6 +1154,7 @@ Właśnie kupiłam pierwszy ekspres (mały, z jednym bojlerem), więc szykujcie 
     forum: "espresso",
     by: "priya",
     title: "Shots running way too fast, even at the finest setting",
+    prefix: "Question",
     tags: ["espresso", "grinders", "beginner"],
     answer: { reply: 0 },
     daysAgo: 30,
@@ -1197,6 +1286,7 @@ Edycja: niektóre sitka ciśnieniowe wyglądają z góry normalnie, a pod spodem
     forum: "espresso",
     by: "oliver",
     title: "Is a bottomless portafilter worth it, or just a toy?",
+    prefix: "Question",
     tags: ["espresso", "home-setup"],
     daysAgo: 26,
     text: `Everyone online seems to own a bottomless portafilter. As far as I can tell it makes a nice video and sprays coffee on your counter.
@@ -1384,6 +1474,7 @@ Co w końcu pomogło: mniej pianki, niż myślałam, i nalewanie **bliżej** pow
     forum: "espresso",
     by: "maya",
     title: "Dialing in a new bag - my espresso routine, step by step",
+    prefix: "Guide",
     tags: ["espresso", "recipes"],
     daysAgo: 12,
     text: `Every new bag goes through the same routine, and it saves me a lot of sink shots. Sharing it since a few of you asked.
@@ -1491,6 +1582,7 @@ Odcinek o proporcjach z tej serii najjaśniej tłumaczy, dlaczego krok 3 jest wa
     forum: "espresso",
     by: "sofia",
     title: "Milk steaming: the videos that finally made it click",
+    prefix: "Guide",
     tags: ["milk", "latte-art"],
     daysAgo: 8,
     followers: ["leo", "oliver"],
@@ -1591,6 +1683,7 @@ A ten świetnie pokazuje krok po kroku, jak trzymać dzbanek:
     forum: "filter",
     by: "tomasz",
     title: "My everyday V60 recipe after a year of tweaking",
+    prefix: "Recipe",
     tags: ["recipes"],
     suggestTags: ["Pourover"],
     daysAgo: 24,
@@ -1699,6 +1792,7 @@ Zaczynałem od tego filmu. Z czasem zmieniłem proporcję i dolewki, ale preinfu
     forum: "filter",
     by: "leo",
     title: "Why does my pour-over taste sour and empty?",
+    prefix: "Question",
     tags: ["pour-over", "beginner"],
     answer: { reply: 0 },
     daysAgo: 21,
@@ -1896,6 +1990,7 @@ AeroPress i French press robiłem według tych dwóch technik i obie biją na g�
     forum: "filter",
     by: "tomasz",
     title: "Brew ratio cheat sheet - every method, one table",
+    prefix: "Guide",
     tags: ["recipes", "pour-over", "espresso", "cold-brew"],
     // Popular enough that staff keep it on top of Filter.
     moderation: [{ action: "pin", after: 30 }],
@@ -2176,6 +2271,7 @@ tds = 1.38  # trust me
     forum: "coldbrew",
     by: "jonas",
     title: "Cold brew concentrate ratio for summer?",
+    prefix: "Question",
     tags: ["cold-brew", "recipes"],
     answer: { reply: 0 },
     daysAgo: 9,
@@ -2374,6 +2470,11 @@ Werdykt: mrożony przelew do czarnej, cold brew do mleka. Oba zostają na stałe
     forum: "grinders",
     by: "leo",
     title: "Upgrading from a blade grinder on a student budget",
+    form: {
+      template: "buying",
+      answers: { brew: "Filter", budget: "80", used: "yes" },
+    },
+    prefix: "Question",
     tags: ["grinders", "buying-advice", "beginner"],
     answer: { reply: 0 },
     daysAgo: 16,
@@ -2440,6 +2541,11 @@ Robię głównie przelewy i AeroPress. Na młynek do espresso na razie mnie nie 
     forum: "grinders",
     by: "oliver",
     title: "A grinder for the home office - does quiet matter?",
+    form: {
+      template: "buying",
+      answers: { brew: "Filter", budget: "250", used: "no" },
+    },
+    prefix: "Question",
     tags: ["grinders", "home-setup"],
     daysAgo: 2,
     followers: ["jonas", "priya"],
@@ -2521,6 +2627,7 @@ Czy warto dopłacić do cichszego, czy to tylko marketing? Ręczny to jakaś opc
     forum: "machines",
     by: "ines",
     title: "How often should I descale, and with what?",
+    prefix: "Question",
     tags: ["maintenance", "home-setup"],
     // @ines never came back to mark it, so a moderator did.
     answer: { reply: 0, byStaff: true, after: 30 },
@@ -2579,6 +2686,7 @@ Jak często, zależy od wody. Użyj odkamieniacza na bazie kwasku cytrynowego, a
     forum: "machines",
     by: "nadia",
     title: "Buyer's checklist: your first espresso machine",
+    prefix: "Guide",
     tags: ["buying-advice", "espresso", "beginner"],
     daysAgo: 20,
     text: `This question comes up every week, so here's a checklist to go through before you buy. Bookmark it, print it, argue with it.
@@ -2715,6 +2823,7 @@ Potwierdzam. Mój nie mieści się pod szafkami, więc co rano go wysuwam.`,
     forum: "roasting",
     by: "dev",
     title: "First roast with a popcorn popper - notes",
+    prefix: "Roast log",
     tags: ["roast-logs", "beans"],
     daysAgo: 11,
     text: `Did my first roast this weekend with a hot-air popcorn popper on the balcony.
@@ -2799,6 +2908,7 @@ Po dwóch dniach odpoczynku zaparzyłem ją jako przelew. Żywa i trochę trawia
     forum: "roasting",
     by: "dev",
     title: "Roast log #3: first batch on a drum roaster",
+    prefix: "Roast log",
     tags: ["roast-logs", "beans"],
     suggestTags: ["Drum roaster"],
     daysAgo: 5,
@@ -3011,6 +3121,7 @@ Edycja: z małej palarni dwie ulice dalej. Palą w poniedziałki, więc chodzę 
     forum: "beans",
     by: "hana",
     title: "My first cupping - notes from a beginner",
+    prefix: "Tasting notes",
     tags: ["beans", "beginner"],
     daysAgo: 10,
     followers: ["maya", "priya", "dev"],
@@ -3108,6 +3219,7 @@ Moja ulubiona to Kenia, która naprawdę smakowała mandarynkami. Wychodząc, ku
     forum: "beans",
     by: "oliver",
     title: "Unpopular opinion: light roasts are overrated",
+    prefix: "Discussion",
     tags: ["light-roast", "dark-roast", "beans"],
     // Ended on a good note; staff close it before round two, then open it
     // again the next day once everyone has cooled down.
@@ -3253,6 +3365,7 @@ Odwołuję ~~połowę~~ jedną czwartą tego, co napisałem.`,
     forum: "filter",
     by: "tomasz",
     title: "Twarda woda z kranu: dzbanek filtrujący czy butelkowana?",
+    prefix: "Question",
     tags: ["pour-over", "recipes"],
     answer: { reply: 0 },
     daysAgo: 9,
@@ -3347,6 +3460,7 @@ What works for you day to day?`,
     forum: "announcements",
     by: "staff",
     title: "Spotkanie w Warszawie - kto wpada?",
+    prefix: "Event",
     tags: ["announcement", "meetups"],
     daysAgo: 4,
     followers: ["sofia"],
@@ -3644,6 +3758,7 @@ Odwiedź nasz sklep i zamów teraz, darmowa dostawa, najlepsze okazje każdego d
     forum: "espresso",
     by: "jonas",
     title: "Is a hand grinder enough for espresso?",
+    prefix: "Question",
     tags: ["espresso"],
     moderation: [
       { action: "move", to: "grinders", after: 1.5 },
@@ -3713,6 +3828,7 @@ Odwiedź nasz sklep i zamów teraz, darmowa dostawa, najlepsze okazje każdego d
     forum: "roasting",
     by: "sofia",
     title: "Our local roaster gave the forum a discount",
+    prefix: "Deal",
     tags: ["beans"],
     daysAgo: 5.5,
     text: `Talked to the folks at Hill Street Roasters on Saturday. They offered everyone here 10% off whole beans for a month, promo code **FORUM10** at the counter.
@@ -3786,6 +3902,7 @@ Po szczegóły napisz do mnie na Telegramie.`,
     by: "hana",
     // A vague title that staff make searchable.
     title: "cold brew help pls",
+    prefix: "Question",
     tags: ["cold-brew", "beginner"],
     moderation: [
       {
@@ -3793,6 +3910,7 @@ Po szczegóły napisz do mnie na Telegramie.`,
         title: "Cold brew ratio for a 1 litre jar?",
         after: 2,
       },
+      { action: "prefix", prefix: "Recipe", after: 3 },
     ],
     answer: { reply: 0 },
     daysAgo: 3.5,
@@ -3850,4 +3968,6 @@ Po szczegóły napisz do mnie na Telegramie.`,
       },
     ],
   },
+  ...DEMO_MODERATION_TOPICS,
+  ...DEMO_POLL_TOPICS,
 ];

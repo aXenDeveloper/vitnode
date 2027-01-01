@@ -70,6 +70,11 @@ import {
 } from "./poll/poll-draft";
 import { pollGrantsQueryOptions } from "./poll/poll-queries";
 import {
+  loadPrefixOptions,
+  prefixChoicesOf,
+  usePrefixOptions,
+} from "./prefix-queries";
+import {
   BodyField,
   isBodyReady,
   isTitleReady,
@@ -80,8 +85,9 @@ import {
   TitleField,
   useDraft,
 } from "./topic-composer";
-import { ComposerFrame } from "./topic-composer-ui";
+import { ComposerFrame, ForumFold, useFoldForum } from "./topic-composer-ui";
 import { canStartTopic, topicDestinations } from "./topic-destinations";
+import { asksNoQuestions, TopicFields, topicAnswersFor } from "./topic-fields";
 import {
   createTopicCreateFormSchema,
   TOPIC_FORM_FIELDS,
@@ -93,6 +99,7 @@ import {
   NewTopicPollSection,
   pollSettingsOfForum,
 } from "./topic-new-poll";
+import { hasNoPrefixChoice, TopicPrefixChoice } from "./topic-prefix-choice";
 import { TopicSimilarDropdown } from "./topic-similar";
 import { loadTopicTagsMax } from "./topic-tag-limit";
 
@@ -112,6 +119,7 @@ export const route = defineRoute<TopicNewData, TopicNewSearch>({
     const [forums, tagsMax] = await Promise.all([
       context.queryClient.query(forumsQueryOptions(context.locale)),
       loadTopicTagsMax(context.queryClient),
+      loadPrefixOptions(context.queryClient),
       // Never throws: without a layout the page renders without its zones.
       loadPageWidgets(context.queryClient, forumNewTopicPage),
     ]);
@@ -141,27 +149,59 @@ const TitleWithSimilar = ({
   </TopicSimilarDropdown>
 );
 
-const NewTopicReadyFrame = ({ poll }: { poll: null | PollDraft }) => {
+const NewTopicReadyFrame = ({
+  forums,
+  poll,
+}: {
+  forums: Forum[];
+  poll: null | PollDraft;
+}) => {
   const t = useTranslations("@vitnode/forum.topics.new");
-  const { body, forum, title } = useDraft();
+  const { body, forum, prefix, title, topicAnswers } = useDraft();
+  const { required } = prefixChoicesOf(usePrefixOptions(), Number(forum));
+  const custom = useTranslations("@vitnode/forum.topics.custom");
+  const config = forums.find(item => String(item.id) === forum)?.metadata
+    .topicFields;
 
   return (
     <ReadyFrame
       rows={[
         { id: "forum", label: t("checks.forum"), ok: !!forum },
+        {
+          hidden: !required,
+          id: "prefix",
+          label: t("checks.prefix"),
+          ok: !!prefix,
+        },
         { id: "title", label: t("checks.title"), ok: isTitleReady(title) },
         { id: "body", label: t("checks.body"), ok: isBodyReady(body) },
-        ...(poll
-          ? [
-              {
-                id: "poll",
-                label: t("checks.poll"),
-                ok: Object.keys(validatePollDraft(poll)).length === 0,
-              },
-            ]
-          : []),
+        {
+          hidden: !config,
+          id: "details",
+          label: custom("title"),
+          ok: !!config && topicAnswersFor(config, topicAnswers).valid,
+        },
+        {
+          hidden: !poll,
+          id: "poll",
+          label: t("checks.poll"),
+          ok: !!poll && Object.keys(validatePollDraft(poll)).length === 0,
+        },
       ]}
       title={t("frames.ready")}
+    />
+  );
+};
+
+const LiveTopicFields = (
+  props: ItemAutoFormComponentProps & { forums: Forum[] },
+) => {
+  const forumId = Number(useDraft().forum);
+
+  return (
+    <TopicFields
+      {...props}
+      forumId={useFoldForum(forumId, !asksNoQuestions(props.forums, forumId))}
     />
   );
 };
@@ -237,6 +277,7 @@ const TopicNewPage = ({
   const queryClient = useQueryClient();
   const navigate = useHrefNavigate();
   const user = useSessionQuery().data?.user;
+  const prefixes = usePrefixOptions();
   // Kept here, outside the form, so a failed submit keeps everything typed.
   const [poll, setPoll] = useState<null | PollDraft>(null);
   const [pollErrors, setPollErrors] = useState<PollDraftErrors>({});
@@ -271,8 +312,21 @@ const TopicNewPage = ({
     { forum, tags, ...values },
     form,
   ) => {
+    const answers = topicAnswersFor(
+      forums.find(item => String(item.id) === forum)?.metadata.topicFields,
+      values.topicAnswers,
+    );
+    if (!answers.valid) {
+      setFormFieldError(form, "topicAnswers", t("custom.invalid"));
+      return;
+    }
+    if (!values.prefix && prefixChoicesOf(prefixes, Number(forum)).required) {
+      setFormFieldError(form, "prefix", tErrors("issues.prefix_required"));
+      return;
+    }
     const topicValues = {
       ...values,
+      topicAnswers: answers.value,
       forum: Number(forum),
       tags: tags.map(tag => tag.id),
     };
@@ -403,12 +457,27 @@ const TopicNewPage = ({
         <AutoForm
           aria-busy={isLeaving}
           fields={[
+            {
+              id: "prefix",
+              component: props => (
+                <TopicPrefixChoice {...props} options={prefixes} />
+              ),
+              hidden: ({ forum, prefix }) =>
+                hasNoPrefixChoice(prefix, prefixes, Number(forum)),
+            },
             { id: "title", component: props => <TitleField {...props} /> },
             {
               id: "forum",
               component: props => (
                 <LiveForumField {...props} forums={destinations} />
               ),
+            },
+            {
+              id: "topicAnswers",
+              component: props => (
+                <LiveTopicFields {...props} forums={forums} />
+              ),
+              hidden: ({ forum }) => asksNoQuestions(forums, Number(forum)),
             },
             { id: "body", component: props => <BodyField {...props} /> },
             {
@@ -448,9 +517,11 @@ const TopicNewPage = ({
                     panelClassName="gap-6 p-4 sm:p-6"
                     title={t("new.frames.topic")}
                   >
+                    <ForumFold gap="6">{fields.prefix}</ForumFold>
                     <TitleWithSimilar forums={forums}>
                       {fields.title}
                     </TitleWithSimilar>
+                    <ForumFold gap="6">{fields.topicAnswers}</ForumFold>
                     {fields.body}
                     {fields.tags}
                   </ComposerFrame>
@@ -468,7 +539,7 @@ const TopicNewPage = ({
                   >
                     {fields.forum}
                   </ComposerFrame>
-                  <NewTopicReadyFrame poll={poll} />
+                  <NewTopicReadyFrame forums={forums} poll={poll} />
                   <PageWidgetsZone
                     className="flex flex-col gap-4"
                     id={FORUM_NEW_TOPIC_ZONE_IDS.sidebarBottom}

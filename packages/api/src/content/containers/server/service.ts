@@ -148,7 +148,7 @@ export const contentContainerReferencingModels = (
   });
 };
 
-/** How many records of one content type a container holds directly. */
+/** How many records of one content type a container holds. */
 export interface ContentContainerUsage {
   contentTypeId: string;
   count: number;
@@ -277,12 +277,18 @@ export interface ContentContainerService<
     options: ContentContainerCreateInOptions,
   ) => Promise<ContentContainerCreateInResult<TDefinition>>;
   /**
-   * Deletes a container without children. One that still holds content is
-   * refused with `hasContent` unless `content` says what to do with it.
+   * Deletes a container. One that still holds content is refused with
+   * `hasContent` unless `content` says what to do with it, and one with
+   * children with `hasChildren` unless `includeChildren` applies `content` to
+   * them too: `move` puts them under the target with everything in them,
+   * `delete` deletes every container below and all their content.
    */
   delete: (
     id: number,
-    options?: { content?: ContentContainerContentDisposal },
+    options?: {
+      content?: ContentContainerContentDisposal;
+      includeChildren?: boolean;
+    },
   ) => Promise<void>;
   descendantIds: (id: number) => Promise<null | number[]>;
   findById: (id: number) => Promise<ContentContainerRecord<TDefinition> | null>;
@@ -307,8 +313,14 @@ export interface ContentContainerService<
     id: number,
     overrides: unknown,
   ) => Promise<ContentContainerPolicyReport>;
-  /** The records filed directly in a container, per content type that has any. */
-  usage: (id: number) => Promise<ContentContainerUsage[]>;
+  /**
+   * The records filed directly in a container, per content type that has any.
+   * `includeChildren` also counts those in every container below it.
+   */
+  usage: (
+    id: number,
+    options?: { includeChildren?: boolean },
+  ) => Promise<ContentContainerUsage[]>;
 }
 
 export interface ContentContainerPolicyReport {
@@ -728,6 +740,12 @@ export const createContentContainerService = <
     for (const entry of referencing) {
       // One transaction: its connection runs one statement at a time.
       // react-doctor-disable-next-line react-doctor/async-await-in-loop
+      await entry.model.beforeRefile?.(c, tx, {
+        columns: entry.model.columns as Record<string, PgColumn>,
+        from: id,
+        table: entry.table,
+        to: targetId,
+      });
       const rows = (await tx
         .update(entry.table)
         .set({ [entry.field]: targetId })
@@ -768,12 +786,14 @@ export const createContentContainerService = <
   };
 
   /**
-   * Deletes every record filed directly in `id`, a page at a time, through
+   * Deletes every record filed directly in `ids`, a page at a time, through
    * {@link deleteContentRecord} so each one leaves no search document, live
    * room or revision gap behind. Not one transaction: a failure part way
-   * leaves the container with whatever is left, and a retry carries on.
+   * leaves the containers with whatever is left, and a retry carries on.
    */
-  const deleteContainedContent = async (id: number): Promise<void> => {
+  const deleteContainedContent = async (
+    ids: readonly number[],
+  ): Promise<void> => {
     for (const entry of referencing) {
       const primary = (entry.model.columns as Record<string, PgColumn>).id;
 
@@ -782,7 +802,7 @@ export const createContentContainerService = <
           .get("db")
           .select({ id: primary })
           .from(entry.table)
-          .where(eq(entry.column, id))
+          .where(inArray(entry.column, [...ids]))
           .limit(CONTENT_DELETE_BATCH)) as { id: ContentId }[];
         if (page.length === 0) break;
 
@@ -1028,23 +1048,32 @@ export const createContentContainerService = <
       });
     },
 
-    delete: async (id, { content } = {}) => {
+    delete: async (id, { content, includeChildren = false } = {}) => {
       const target = content?.action === "move" ? content.targetId : null;
+      const nested =
+        content && includeChildren ? { disposal: content, rules } : undefined;
+      // Children first, so their events come before their parent's.
+      const removedIds = (rows: readonly ContainerRow[]): number[] =>
+        nested?.disposal.action === "delete"
+          ? [...contentContainerSubtreeIds(rows, id)].reverse()
+          : [id];
 
       if (content?.action === "delete") {
         // Checked before a record goes: a refusal later would leave the
         // container empty.
-        const plan = planContentContainerDelete(await readAll(c.get("db")), id);
+        const rows = await readAll(c.get("db"));
+        const plan = planContentContainerDelete(rows, id, nested);
         if (!plan.ok) refuse(plan.code);
 
-        await deleteContainedContent(id);
+        await deleteContainedContent(removedIds(rows));
       }
 
       const removed = await c.get("db").transaction(async tx => {
         await lock(tx);
         const rows = await readAll(tx);
-        const plan = planContentContainerDelete(rows, id);
+        const plan = planContentContainerDelete(rows, id, nested);
         if (!plan.ok) return refuse(plan.code);
+        const ids = removedIds(rows);
 
         let moved: MovedContainerContent[] = [];
         let targetRow: ContainerRow | undefined;
@@ -1058,34 +1087,42 @@ export const createContentContainerService = <
 
           moved = await moveContainedContent(tx, id, target);
         }
-        if (await inUse(tx, [id])) refuse("hasContent");
+        if (await inUse(tx, ids)) refuse("hasContent");
 
-        const row =
-          rows.find(candidate => candidate.id === id) ?? refuse("notFound");
-        await tx
-          .delete(core_content_containers)
-          .where(
-            and(
-              eq(core_content_containers.id, id),
-              eq(core_content_containers.definitionId, definitionId),
-            ),
-          );
-        await deleteContentAccessRules(tx, definitionId, [String(id)]);
+        const byId = new Map(rows.map(row => [row.id, row]));
+        const isOwn = and(
+          inArray(core_content_containers.id, ids),
+          eq(core_content_containers.definitionId, definitionId),
+        );
+        // `parentId` restricts deletes: children leave for the target first,
+        // and a subtree that goes as a whole lets go of its parents.
+        await applyPlacements(tx, plan.shifted);
+        if (ids.length > 1) {
+          await tx
+            .update(core_content_containers)
+            .set({ parentId: null })
+            .where(isOwn);
+        }
+        await tx.delete(core_content_containers).where(isOwn);
+        await deleteContentAccessRules(tx, definitionId, ids.map(String));
         // Its follows go with it, like a deleted record's.
         await tx
           .delete(core_content_follows)
           .where(
             and(
               eq(core_content_follows.contentTypeId, definitionId),
-              eq(core_content_follows.itemId, String(id)),
+              inArray(core_content_follows.itemId, ids.map(String)),
             ),
           );
-        await applyPlacements(tx, plan.shifted);
+        const gone = new Set(ids);
 
         return {
           moved,
-          row,
-          stillUsed: iconsInUse(rows.filter(candidate => candidate.id !== id)),
+          movedChildren: plan.shifted.filter(
+            placement => byId.get(placement.id)?.parentId === id,
+          ),
+          rows: ids.flatMap(removedId => byId.get(removedId) ?? []),
+          stillUsed: iconsInUse(rows.filter(row => !gone.has(row.id))),
           targetRow,
         };
       });
@@ -1109,17 +1146,34 @@ export const createContentContainerService = <
           containerType: definitionId,
         });
       }
-      await c.get("events").emit(contentContainerDeletedEvent, {
-        definitionId,
-        pluginId,
-        containerId: removed.row.id,
-        parentId: removed.row.parentId,
-      });
+      for (const child of removed.movedChildren) {
+        // In order, each after the one before.
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop
+        await c.get("events").emit(contentContainerMovedEvent, {
+          definitionId,
+          pluginId,
+          containerId: child.id,
+          fromParentId: id,
+          parentId: child.parentId,
+          position: child.position,
+        });
+      }
+      for (const row of removed.rows) {
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop
+        await c.get("events").emit(contentContainerDeletedEvent, {
+          definitionId,
+          pluginId,
+          containerId: row.id,
+          parentId: row.parentId,
+        });
+      }
       // Last: a storage failure must not leave stale caches behind.
       await discardContentContainerIcons(
         c,
         iconScope,
-        contentContainerIconImages(definition, removed.row.metadata),
+        removed.rows.flatMap(row =>
+          contentContainerIconImages(definition, row.metadata),
+        ),
         removed.stillUsed,
       );
     },
@@ -1151,9 +1205,12 @@ export const createContentContainerService = <
 
     list: async () => ordered(await readAll(c.get("db"))),
 
-    usage: async id => {
+    usage: async (id, { includeChildren = false } = {}) => {
       const rows = await readAll(c.get("db"));
       if (!rows.some(row => row.id === id)) refuse("notFound");
+      const ids = includeChildren
+        ? [...contentContainerSubtreeIds(rows, id)]
+        : [id];
 
       const counts = await Promise.all(
         referencing.map(async ({ column, model, pluginId: owner, table }) => {
@@ -1161,7 +1218,7 @@ export const createContentContainerService = <
             .get("db")
             .select({ count: count() })
             .from(table)
-            .where(eq(column, id));
+            .where(inArray(column, ids));
 
           return {
             contentTypeId: contentDefinitionOf(model).id,

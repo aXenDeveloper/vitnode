@@ -72,6 +72,7 @@ export const ADMIN_ROLES_NAMESPACES = [
   "admin.global",
   "admin.role",
   "admin.role_automation",
+  "admin.settings_editor",
   "ai_actions",
   "core.global",
 ] as const;

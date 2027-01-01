@@ -118,6 +118,7 @@ const ContentContainerScreenBody = ({
     <ContentContainerManager
       definition={entry.definition}
       error={query.error}
+      fields={entry.registration.fields}
       icon={entry.registration.icon}
       isPending={query.isPending}
       labels={labels}
@@ -126,6 +127,7 @@ const ContentContainerScreenBody = ({
       }}
       pluginId={entry.pluginId}
       records={records}
+      settings={entry.registration.settings}
       {...mutations}
     />
   );

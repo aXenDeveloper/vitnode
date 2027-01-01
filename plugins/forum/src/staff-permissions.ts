@@ -10,6 +10,15 @@ import { manifest } from "@/manifest.gen";
  * ballot. Who starts and votes in polls is a role setting (`role-settings.ts`).
  */
 export const staffPermissions = defineStaffPermissions(manifest, {
+  admin: {
+    prefixes: [
+      "can_view",
+      { permission: "can_create", dependsOn: ["can_view"] },
+      { permission: "can_edit", dependsOn: ["can_view"] },
+      { permission: "can_merge", dependsOn: ["can_view"] },
+      { permission: "can_delete", dependsOn: ["can_view"] },
+    ],
+  },
   moderator: {
     widgets: ["can_edit"],
     // Choose, replace or clear the best answer of any topic in the forums the

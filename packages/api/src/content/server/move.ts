@@ -13,7 +13,7 @@ import {
   canModerateContent,
   resolveContentRowContainer,
 } from "../containers/server/policy";
-import { ContentEngineError } from "../errors";
+import { ContentEngineError, ContentPublicWriteInputError } from "../errors";
 import { parseContentId } from "../ids";
 import { resolveContentActor } from "./actor";
 import { withContentMoveAudit } from "./audit";
@@ -36,6 +36,8 @@ export type ContentMoveTarget = number | string;
 export const zodContentMoveBody = z.strictObject({
   expectedVersion: z.number().int().positive().optional(),
   to: z.union([z.number().int().positive(), z.string().trim().min(1)]),
+  /** Fields of the definition's `move.with` to change in the same write. */
+  values: z.record(z.string(), z.unknown()).optional(),
 });
 
 export interface ContentMoveResult {
@@ -131,7 +133,9 @@ export const moveContentRecord = async (
     id,
     pluginId,
     to,
-    transact = async write => await write(),
+    transact = async write =>
+      await c.get("db").transaction(async tx => await write(tx)),
+    values: alongside = {},
   }: {
     expectedVersion?: number;
     id: ContentId;
@@ -139,8 +143,10 @@ export const moveContentRecord = async (
     to: ContentMoveTarget;
     /** Runs the write in a transaction that also decides whether it may happen. */
     transact?: <TResult>(
-      write: (tx?: ContentDatabase) => Promise<TResult>,
+      write: (tx: ContentDatabase) => Promise<TResult>,
     ) => Promise<TResult>;
+    /** Changed along with the move: fields of `move.with` only. */
+    values?: Record<string, unknown>;
   },
 ): Promise<ContentMoveResult | null> => {
   const { definition } = model;
@@ -157,7 +163,39 @@ export const moveContentRecord = async (
   const from = await readContentMoveSource(c, model, current);
   if (sameTargets(from, to)) return { changed: false, from, row: current };
 
-  const values = { [name]: definition.move.multiple ? [to] : to };
+  const target = { [name]: definition.move.multiple ? [to] : to };
+  /** What the move writes, once the plugin's own rule let it through. */
+  const guard = async (tx: ContentDatabase) => {
+    const allowed = new Set(definition.move.with);
+    const refused = Object.keys(alongside).find(key => !allowed.has(key));
+    if (refused !== undefined) {
+      throw new ContentPublicWriteInputError({
+        contentTypeId: definition.id,
+        field: refused,
+        message: "This field cannot change with a move.",
+      });
+    }
+    const values: Record<string, unknown> = {
+      ...(Object.keys(alongside).length > 0
+        ? definition.schemas.update.parse(alongside)
+        : {}),
+      ...target,
+    };
+    const result = await model.guardWrite?.(c, tx, {
+      container: await resolveContentRowContainer(c, tx, definition, {
+        ...current,
+        ...target,
+      }),
+      current,
+      operation: "move",
+      values,
+    });
+
+    return {
+      afterWrite: result?.afterWrite,
+      values: { ...values, ...result?.values },
+    };
+  };
   const actor = resolveContentActor(c);
 
   const row = await withContentMoveAudit(
@@ -169,20 +207,21 @@ export const moveContentRecord = async (
         const outcome = await withHttpErrors(
           "update",
           async () =>
-            await transact(
-              async tx =>
-                await model
-                  .editorialService?.(c, { pluginId })
-                  .update(id as never, values as never, {
-                    actor,
-                    expectedVersion:
-                      expectedVersion ??
-                      (typeof current.version === "number"
-                        ? current.version
-                        : 1),
-                    tx,
-                  }),
-            ),
+            await transact(async tx => {
+              const { afterWrite, values } = await guard(tx);
+              const updated = await model
+                .editorialService?.(c, { pluginId })
+                .update(id, values as never, {
+                  actor,
+                  expectedVersion:
+                    expectedVersion ??
+                    (typeof current.version === "number" ? current.version : 1),
+                  tx,
+                });
+              if (updated) await afterWrite?.();
+
+              return updated;
+            }),
           { contentTypeId: definition.id, itemId: id, structured: true },
         );
         if (!outcome) return null;
@@ -198,10 +237,15 @@ export const moveContentRecord = async (
       const result = await withHttpErrors(
         "update",
         async () =>
-          await transact(
-            async tx =>
-              await service.update(id as never, values as never, { tx }),
-          ),
+          await transact(async tx => {
+            const { afterWrite, values } = await guard(tx);
+            const updated = await service.update(id, values as never, {
+              tx,
+            });
+            if (updated) await afterWrite?.();
+
+            return updated;
+          }),
       );
       if (!result) return null;
 

@@ -15,6 +15,7 @@ import type { AdminMutationResult } from "@/views/admin/views/core/shared/admin-
 import { DateFormat } from "@/components/date-format";
 import { RoleFormat } from "@/components/role-format";
 import { resolveRoleName } from "@/components/role-name";
+import { SettingsEditorDialogContent } from "@/components/settings-editor/dialog";
 import { useAdminStaffPermission } from "@/components/staff-permission/provider";
 import { ContentDataTable } from "@/components/table/content";
 import {
@@ -29,15 +30,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { isAdminConfirmationCancelled } from "@/views/admin/views/core/shared/admin-mutation";
 import { ADMIN_ROLE_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
@@ -61,28 +54,6 @@ import {
 } from "./role-deletion-impact";
 import { roleDeletionErrorKey } from "./roles-mutations";
 import { ADMIN_ROLES_DEFAULT_ORDER } from "./roles-query";
-
-// The role editor brings its own sidebar, scroll and footer, edge to edge.
-const ROLE_DIALOG_CLASS_NAME = "gap-0 overflow-hidden p-0 sm:max-w-5xl";
-
-/** Shaped like the role editor's body and footer, so nothing moves when it loads. */
-const RoleSettingsPending = () => (
-  <div aria-busy className="@container/role-editor flex flex-col">
-    <div className="grid h-[min(42rem,calc(100dvh-min(6rem,12dvh)-9.5rem))] @xl/role-editor:grid-cols-[13rem_minmax(0,1fr)] @3xl/role-editor:grid-cols-[16rem_minmax(0,1fr)]">
-      <div className="bg-muted/50 hidden flex-col gap-2 overflow-hidden border-e p-3 @xl/role-editor:flex dark:bg-black/15">
-        <Skeleton className="h-9 w-full" />
-        {Array.from({ length: 6 }, (_, index) => (
-          <Skeleton className="h-9 w-full" key={index} />
-        ))}
-      </div>
-      <div className="flex flex-col gap-4 p-6">
-        <Skeleton className="h-7 w-40" />
-        <Skeleton className="h-48 w-full rounded-xl" />
-      </div>
-    </div>
-    <div className="bg-muted/40 h-15 border-t" />
-  </div>
-);
 
 const AdminRoleFormDialogContent = React.lazy(async () =>
   import("./role-form-content").then(module => ({
@@ -249,23 +220,17 @@ const EditRoleAction = ({
         <PencilIcon aria-hidden weight="duotone" />
       </IconDialogTrigger>
 
-      <DialogContent className={ROLE_DIALOG_CLASS_NAME}>
-        <DialogHeader className="border-b px-6 py-4 pe-14">
-          <DialogTitle>{t("title")}</DialogTitle>
-          <DialogDescription className="truncate">
-            {resolveRoleName(role, locale)}
-          </DialogDescription>
-        </DialogHeader>
-
-        <React.Suspense fallback={<RoleSettingsPending />}>
-          <AdminRoleFormDialogContent
-            aiAccessQuery={aiAccessQuery}
-            data={role}
-            onSave={onSave}
-            onSaved={onSaved}
-          />
-        </React.Suspense>
-      </DialogContent>
+      <SettingsEditorDialogContent
+        description={resolveRoleName(role, locale)}
+        title={t("title")}
+      >
+        <AdminRoleFormDialogContent
+          aiAccessQuery={aiAccessQuery}
+          data={role}
+          onSave={onSave}
+          onSaved={onSaved}
+        />
+      </SettingsEditorDialogContent>
     </Dialog>
   );
 };
@@ -342,20 +307,13 @@ export const CreateRoleAction = ({
         {t("title")}
       </DialogTrigger>
 
-      <DialogContent className={ROLE_DIALOG_CLASS_NAME}>
-        <DialogHeader className="border-b px-6 py-4 pe-14">
-          <DialogTitle>{t("title")}</DialogTitle>
-          <DialogDescription>{t("desc")}</DialogDescription>
-        </DialogHeader>
-
-        <React.Suspense fallback={<RoleSettingsPending />}>
-          <AdminRoleFormDialogContent
-            aiAccessQuery={aiAccessQuery}
-            onSave={onSave}
-            onSaved={onSaved}
-          />
-        </React.Suspense>
-      </DialogContent>
+      <SettingsEditorDialogContent description={t("desc")} title={t("title")}>
+        <AdminRoleFormDialogContent
+          aiAccessQuery={aiAccessQuery}
+          onSave={onSave}
+          onSaved={onSaved}
+        />
+      </SettingsEditorDialogContent>
     </Dialog>
   );
 };

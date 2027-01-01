@@ -3,6 +3,7 @@ import {
   CaretRightIcon,
   CheckIcon,
   MagnifyingGlassIcon,
+  XIcon,
 } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { AnimatePresence, useIsPresent, useReducedMotion } from "motion/react";
@@ -15,9 +16,12 @@ import { useIsMobile } from "@/hooks/use-mobile";
 
 import { AutoHeight } from "./auto-height";
 import {
+  cascaderCheck,
+  cascaderChoices,
   cascaderColumns,
   type CascaderLevel,
   type CascaderOption,
+  cascaderTintStyle,
   findCascaderPath,
   focusOption,
   handleCascaderOptionKeyDown,
@@ -25,7 +29,9 @@ import {
   isRtl,
   panelOf,
   searchCascader,
+  toggleCascaderChoices,
 } from "./cascader-utils";
+import { CheckboxVisual } from "./checkbox";
 import { Input } from "./input";
 import { menuRowClassName, menuSeparatorClassName } from "./menu-styles";
 import { PickerClear, PickerTrigger } from "./picker-trigger";
@@ -51,26 +57,12 @@ const PresentColumn = (props: React.ComponentProps<typeof m.div>) => {
   return <m.div inert={!isPresent} {...props} />;
 };
 
-interface CascaderProps {
+interface CascaderBaseProps {
   "aria-describedby"?: string;
   "aria-invalid"?: boolean;
   "aria-labelledby"?: string;
-  /**
-   * With `selectableBranches`, the label of the row that chooses an open
-   * branch itself, e.g. `option => \`Post in ${option.label}\``. Defaults to
-   * "Choose {label}".
-   */
-  branchLabel?: (option: CascaderOption) => React.ReactNode;
   className?: string;
-  /** The selected leaf's `value` when uncontrolled. Defaults to `null`. */
-  defaultValue?: null | string;
   disabled?: boolean;
-  /**
-   * How the trigger shows the choice: `"inline"` (default) joins the path
-   * with `separator`; `"stacked"` puts the ancestors in a small line above the
-   * chosen option's label and icon.
-   */
-  display?: "inline" | "stacked";
   /**
    * Opens a branch on `"click"` (default) or `"hover"`; hover only applies to
    * the columns layout.
@@ -82,11 +74,6 @@ interface CascaderProps {
    * level side by side. Phones always use drill.
    */
   layout?: "columns" | "drill";
-  /**
-   * Called with the chosen leaf's `value` (or `null` when cleared) and the path
-   * of options leading to it.
-   */
-  onValueChange?: (value: null | string, path: CascaderOption[]) => void;
   /** The option tree. */
   options: CascaderOption[];
   /** Shown on the trigger while nothing is selected. */
@@ -97,9 +84,9 @@ interface CascaderProps {
    */
   searchable?: boolean;
   /**
-   * Lets an option with children be chosen too, not only leaves: an open
-   * branch starts with a row that chooses it, and search finds branches.
-   * Defaults to `false`.
+   * Lets an option with children be chosen too, not only leaves, and search
+   * finds it. An open branch then starts with a row that chooses it; with
+   * `multiple` its own checkbox does. Defaults to `false`.
    */
   selectableBranches?: boolean;
   /**
@@ -108,62 +95,131 @@ interface CascaderProps {
   separator?: string;
   /** Shows a button that clears the selection. Defaults to `false`. */
   showClear?: boolean;
+}
+
+interface CascaderSingleProps extends CascaderBaseProps {
+  /**
+   * With `selectableBranches`, the label of the row that chooses an open
+   * branch itself, e.g. `option => \`Post in ${option.label}\``. Defaults to
+   * "Choose {label}".
+   */
+  branchLabel?: (option: CascaderOption) => React.ReactNode;
+  /** The selected leaf's `value` when uncontrolled. Defaults to `null`. */
+  defaultValue?: null | string;
+  /**
+   * How the trigger shows the choice: `"inline"` (default) joins the path
+   * with `separator`; `"stacked"` puts the ancestors in a small line above the
+   * chosen option's label and icon.
+   */
+  display?: "inline" | "stacked";
+  multiple?: false;
+  /**
+   * Called with the chosen leaf's `value` (or `null` when cleared) and the path
+   * of options leading to it.
+   */
+  onValueChange?: (value: null | string, path: CascaderOption[]) => void;
   /** The selected leaf's `value` when controlled; `null` for none. */
   value?: null | string;
 }
 
-const useCascaderValue = ({
-  defaultValue,
-  onValueChange,
-  options,
-  value: valueProp,
-}: Pick<CascaderProps, "onValueChange" | "options" | "value"> & {
-  defaultValue: null | string;
-}) => {
-  const [uncontrolledValue, setUncontrolledValue] =
-    React.useState(defaultValue);
-  const value = valueProp === undefined ? uncontrolledValue : valueProp;
+interface CascaderMultipleProps extends CascaderBaseProps {
+  /** The selected values when uncontrolled. Defaults to none. */
+  defaultValue?: readonly string[];
+  /**
+   * With `selectableBranches`, a branch's checkbox selects everything below it
+   * too, for filters where a branch stands for all it holds. Defaults to
+   * `false`: the branch alone.
+   */
+  includeChildren?: boolean;
+  /** How many chosen options the trigger names before "+2 more". Defaults to 5. */
+  maxVisibleChips?: number;
+  /**
+   * Any number of options, each row with a checkbox, and the list stays open.
+   * Without `selectableBranches`, a branch's checkbox selects every leaf below
+   * it and shows a dash while only some are.
+   */
+  multiple: true;
+  /** Called with every selected value, and the options they belong to. */
+  onValueChange?: (values: string[], options: CascaderOption[]) => void;
+  /** The selected values when controlled. */
+  value?: readonly string[];
+}
+
+/** One value, or several with `multiple`. */
+export type CascaderProps = CascaderMultipleProps | CascaderSingleProps;
+
+/** The props both kinds share, with the value always as a list. */
+const selectionOf = (props: CascaderProps) =>
+  props.multiple
+    ? {
+        controlled: props.value,
+        initial: props.defaultValue ?? [],
+        notify: (values: string[]) => {
+          props.onValueChange?.(
+            values,
+            values.flatMap(
+              value => findCascaderPath(props.options, value).at(-1) ?? [],
+            ),
+          );
+        },
+      }
+    : {
+        controlled:
+          props.value === undefined
+            ? undefined
+            : props.value === null
+              ? []
+              : [props.value],
+        initial:
+          typeof props.defaultValue === "string" ? [props.defaultValue] : [],
+        notify: (values: string[], path: CascaderOption[]) => {
+          props.onValueChange?.(values[0] ?? null, path);
+        },
+      };
+
+const useCascaderValue = (props: CascaderProps) => {
+  const { controlled, initial, notify } = selectionOf(props);
+  const { multiple = false, options } = props;
+  const [uncontrolled, setUncontrolled] =
+    React.useState<readonly string[]>(initial);
+  const values = controlled ?? uncontrolled;
+  const single = multiple ? undefined : values[0];
   const selectedPath = React.useMemo(
-    () => (value === null ? [] : findCascaderPath(options, value)),
-    [options, value],
+    () => (single === undefined ? [] : findCascaderPath(options, single)),
+    [options, single],
   );
 
   const commit = (path: CascaderOption[]) => {
-    const leaf = path.at(-1) ?? null;
-    setUncontrolledValue(leaf?.value ?? null);
-    onValueChange?.(leaf?.value ?? null, path);
+    const leaf = path.at(-1);
+    const next = leaf ? [leaf.value] : [];
+    setUncontrolled(next);
+    notify(next, path);
+  };
+  const toggle = (choices: readonly string[]) => {
+    const next = toggleCascaderChoices(values, choices);
+    setUncontrolled(next);
+    notify(next, []);
   };
 
-  return { commit, selectedPath, value };
+  return { commit, selectedPath, toggle, values };
 };
 
-const useCascader = ({
-  branchLabel,
-  expandTrigger,
-  isDrill,
-  options,
-  placeholder,
-  searchable,
-  selectableBranches,
-  separator,
-  ...valueOptions
-}: Pick<
-  CascaderProps,
-  "branchLabel" | "onValueChange" | "options" | "placeholder" | "value"
-> & {
-  defaultValue: null | string;
-  expandTrigger: "click" | "hover";
-  isDrill: boolean;
-  searchable: boolean;
-  selectableBranches: boolean;
-  separator: string;
-}) => {
+const useCascader = (props: CascaderProps, isDrill: boolean) => {
+  const {
+    expandTrigger = "click",
+    multiple = false,
+    options,
+    placeholder,
+    searchable = false,
+    selectableBranches = false,
+    separator = " / ",
+  } = props;
+  const branchLabel = props.multiple ? undefined : props.branchLabel;
+  const includeChildren =
+    !selectableBranches || Boolean(props.multiple && props.includeChildren);
   const listboxBaseId = React.useId();
   const shouldReduceMotion = useReducedMotion();
-  const { commit, selectedPath, value } = useCascaderValue({
-    options,
-    ...valueOptions,
-  });
+  const { commit, selectedPath, toggle, values } = useCascaderValue(props);
   const [open, setOpen] = React.useState(false);
   const [activePath, setActivePath] = React.useState<string[]>([]);
   // Do not move the focused row underneath a keyboard user.
@@ -245,7 +301,8 @@ const useCascader = ({
       return;
     }
 
-    commitAndClose(pathTo(level, option));
+    if (multiple) toggle([option.value]);
+    else commitAndClose(pathTo(level, option));
   };
 
   return {
@@ -260,7 +317,9 @@ const useCascader = ({
     expandTrigger,
     goBack,
     handleOpenChange,
+    includeChildren,
     isDrill,
+    multiple,
     onKeyboard: () => {
       keyboard.current = true;
     },
@@ -279,11 +338,14 @@ const useCascader = ({
     searchable,
     selectableBranches,
     selectedPath,
-    selectedValues: new Set(selectedPath.map(option => option.value)),
+    selectedValues: new Set(
+      multiple ? values : selectedPath.map(option => option.value),
+    ),
     separator,
     setQuery,
+    toggle,
     transition: direction ? PANEL_TRANSITION : { duration: 0 },
-    value,
+    values,
   };
 };
 
@@ -368,13 +430,6 @@ const GlideListbox = ({
 };
 
 /** Tints an option's row with its own color. */
-const tintStyle = (color: null | string | undefined) =>
-  color
-    ? ({
-        "--cascader-tint": `color-mix(in oklch, ${color} 14%, transparent)`,
-      } as React.CSSProperties)
-    : undefined;
-
 const CascaderOptionLabel = ({
   description,
   icon,
@@ -410,19 +465,33 @@ const CascaderOptionLabel = ({
   </>
 );
 
-/** A branch's child count and chevron, or a check on the chosen leaf. */
+/** A branch's count and chevron, or a check on the one chosen leaf. */
 const CascaderOptionEnd = ({
   count,
   isSelected,
+  selectedBelow = 0,
 }: {
   /** Set only on a branch row. */
   count?: number;
   isSelected: boolean;
+  /** How many options below a branch are selected, with `multiple`. */
+  selectedBelow?: number;
 }) => {
+  const t = useTranslations("core.global");
+
   if (count !== undefined) {
     return (
       <span className="text-muted-foreground flex shrink-0 items-center gap-0.5 text-xs tabular-nums">
-        <span aria-hidden>{count}</span>
+        {selectedBelow > 0 ? (
+          <span className="bg-primary/10 text-foreground rounded-full px-1.5 py-0.5 font-medium">
+            {t.rich("selected_count", {
+              count: selectedBelow,
+              number: (chunks): React.ReactNode => chunks,
+            })}
+          </span>
+        ) : (
+          <span aria-hidden>{count}</span>
+        )}
         <CaretRightIcon aria-hidden className="size-4 rtl:rotate-180" />
       </span>
     );
@@ -450,7 +519,7 @@ const cascaderOptionState = (
     isBranch,
     isSelected: inColumn
       ? cascader.selectedValues.has(option.value)
-      : option.value === cascader.value,
+      : cascader.values.includes(option.value),
     opensOnHover:
       cascader.expandTrigger === "hover" && isBranch && !cascader.isDrill,
   };
@@ -467,8 +536,39 @@ const cascaderOptionClassName = (option: CascaderOption, chosen: boolean) =>
     chosen && "font-medium",
   );
 
+/** What a row's checkbox selects, its state, and what is selected below it. */
+const cascaderRowChoices = (
+  {
+    includeChildren,
+    multiple,
+    selectableBranches,
+    selectedValues,
+  }: CascaderController,
+  option: CascaderOption,
+  choices: readonly string[] | undefined,
+) => {
+  if (!multiple) return null;
+  const isBranch = isCascaderBranch(option);
+  const own =
+    choices ??
+    (isBranch && includeChildren
+      ? cascaderChoices(option, selectableBranches)
+      : [option.value]);
+
+  return {
+    check: cascaderCheck(own, selectedValues),
+    choices: own,
+    selectedBelow: isBranch
+      ? cascaderChoices(option, selectableBranches).filter(
+          value => value !== option.value && selectedValues.has(value),
+        ).length
+      : 0,
+  };
+};
+
 const CascaderOptionItem = ({
   cascader,
+  choices,
   chooses = false,
   isTabStop,
   label,
@@ -477,6 +577,8 @@ const CascaderOptionItem = ({
   option,
 }: {
   cascader: CascaderController;
+  /** With `multiple`, what the row selects when it is not just itself. */
+  choices?: readonly string[];
   /** The row that chooses an open branch itself, not one that opens it. */
   chooses?: boolean;
   isTabStop: boolean;
@@ -491,22 +593,40 @@ const CascaderOptionItem = ({
     level,
     chooses,
   );
+  const row = cascaderRowChoices(cascader, option, choices);
+  const toggle = row
+    ? () => {
+        cascader.toggle(row.choices);
+      }
+    : undefined;
+  const isChosen = row ? row.check !== false : isSelected;
 
   return (
     <button
+      aria-checked={row?.check}
       aria-controls={
         isActive && !cascader.isDrill && typeof level === "number"
           ? cascader.columnId(level + 1)
           : undefined
       }
       aria-current={isActive || undefined}
-      aria-selected={isSelected}
-      className={cascaderOptionClassName(option, isSelected && !isBranch)}
-      data-active={isActive || (isSelected && !isBranch)}
+      aria-selected={row ? row.check === true : isSelected}
+      className={cascaderOptionClassName(option, isChosen && !isBranch)}
+      data-active={isActive || (!row && isSelected && !isBranch)}
       data-cascader-level={level}
       disabled={option.disabled}
       onClick={event => {
-        onSelect(panelOf(event.currentTarget));
+        // A branch opens, unless its checkbox was hit.
+        if (
+          toggle &&
+          (!isBranch ||
+            (event.target instanceof Element &&
+              event.target.closest("[data-cascader-check]")))
+        ) {
+          toggle();
+        } else {
+          onSelect(panelOf(event.currentTarget));
+        }
       }}
       onKeyDown={event => {
         handleCascaderOptionKeyDown(event, {
@@ -516,7 +636,12 @@ const CascaderOptionItem = ({
           openBranch: cascader.openBranch,
           option,
           searchable: cascader.searchable,
+          toggle,
         });
+      }}
+      onKeyUp={event => {
+        // Firefox would still click on the key's release.
+        if (toggle && event.key === " ") event.preventDefault();
       }}
       onMouseEnter={event => {
         if (opensOnHover && typeof level === "number" && !isActive) {
@@ -529,10 +654,19 @@ const CascaderOptionItem = ({
         }
       }}
       role="option"
-      style={tintStyle(option.color)}
+      style={cascaderTintStyle(option.color)}
       tabIndex={isTabStop ? 0 : -1}
       type="button"
     >
+      {row ? (
+        // As tall as the row and up to its edge, so it is easy to hit.
+        <span
+          className="-my-1.5 -ms-2.5 flex items-center self-stretch ps-2.5 pe-1 pointer-coarse:pe-2"
+          data-cascader-check=""
+        >
+          <CheckboxVisual checked={row.check} />
+        </span>
+      ) : null}
       <CascaderOptionLabel
         description={chooses ? undefined : option.description}
         icon={option.icon}
@@ -541,7 +675,8 @@ const CascaderOptionItem = ({
       />
       <CascaderOptionEnd
         count={isBranch ? (option.children?.length ?? 0) : undefined}
-        isSelected={isSelected}
+        isSelected={!row && isSelected}
+        selectedBelow={row?.selectedBelow}
       />
     </button>
   );
@@ -563,7 +698,8 @@ const CascaderColumn = ({
   const parent = cascader.columns[level - 1]?.find(
     node => node.value === cascader.activePath[level - 1],
   );
-  const choosableParent = cascader.selectableBranches ? parent : undefined;
+  const choosableParent =
+    cascader.multiple || cascader.selectableBranches ? parent : undefined;
   const firstEnabled = column.find(option => !option.disabled);
 
   return (
@@ -574,6 +710,7 @@ const CascaderColumn = ({
           : parent?.label
       }
       className={listClassName}
+      aria-multiselectable={cascader.multiple || undefined}
       id={cascader.columnId(level)}
       role="listbox"
     >
@@ -581,11 +718,18 @@ const CascaderColumn = ({
         <>
           <CascaderOptionItem
             cascader={cascader}
+            choices={
+              cascader.multiple
+                ? cascaderChoices(choosableParent, cascader.selectableBranches)
+                : undefined
+            }
             chooses
             isTabStop
             label={
-              cascader.branchLabel?.(choosableParent) ??
-              t("choose_branch", { label: choosableParent.label })
+              cascader.multiple
+                ? t("select_branch", { label: choosableParent.label })
+                : (cascader.branchLabel?.(choosableParent) ??
+                  t("choose_branch", { label: choosableParent.label }))
             }
             level={level}
             onSelect={() => {
@@ -593,7 +737,12 @@ const CascaderColumn = ({
                 cascader.pathTo(level - 1, choosableParent),
               );
             }}
-            option={{ ...choosableParent, children: undefined }}
+            option={{
+              ...choosableParent,
+              children: undefined,
+              // The header above already shows it.
+              icon: cascader.multiple ? undefined : choosableParent.icon,
+            }}
           />
           <span
             aria-hidden
@@ -645,6 +794,7 @@ const CascaderSearchResults = ({
   return (
     <GlideListbox
       aria-label={t("search_placeholder")}
+      aria-multiselectable={cascader.multiple || undefined}
       className={cn(listClassName, !cascader.isDrill && "w-80")}
       role="listbox"
     >
@@ -833,6 +983,18 @@ const CascaderPanel = ({ cascader }: { cascader: CascaderController }) => {
   );
 };
 
+const CascaderBody = ({ cascader }: { cascader: CascaderController }) => (
+  <div
+    data-slot="cascader-panel"
+    onKeyDownCapture={cascader.onKeyboard}
+    onPointerDownCapture={cascader.onPointer}
+    onPointerOverCapture={cascader.onPointer}
+  >
+    {cascader.searchable && <CascaderSearchInput cascader={cascader} />}
+    <CascaderPanel cascader={cascader} />
+  </div>
+);
+
 /** The trigger's text: the full path inline, or the leaf under its trail when stacked. */
 const CascaderValue = ({
   cascader,
@@ -884,9 +1046,103 @@ const CascaderValue = ({
           {labels.at(-1)}
         </>
       ) : (
-        (cascader.placeholder ?? t("select_option"))
+        (cascader.placeholder ??
+        t(cascader.multiple ? "select_options" : "select_option"))
       )}
     </span>
+  );
+};
+
+/** Keeps keyboard focus in the field once the focused chip is gone. */
+const focusAfterRemoval = (button: HTMLButtonElement) => {
+  const field = button.closest("[data-slot=cascader]");
+  const buttons = [
+    ...(field?.querySelectorAll<HTMLButtonElement>("[data-cascader-remove]") ??
+      []),
+  ];
+  const position = buttons.indexOf(button);
+  const target =
+    buttons[position + 1] ??
+    buttons[position - 1] ??
+    field?.querySelector<HTMLButtonElement>("[data-slot=popover-trigger]");
+
+  target?.focus();
+};
+
+/**
+ * The chosen options as chips in their colors, the rest as a count. They lie
+ * over the trigger and let clicks through, so only a chip's own button doesn't
+ * open the panel.
+ */
+const CascaderChips = ({
+  disabled,
+  max,
+  onRemove,
+  options,
+  reserveClear,
+}: {
+  disabled: boolean;
+  max: number;
+  onRemove: (value: string) => void;
+  options: CascaderOption[];
+  reserveClear: boolean;
+}) => {
+  const t = useTranslations("core.global");
+  const hidden = options.length - max;
+
+  return (
+    <div
+      className={cn(
+        "pointer-events-none relative flex min-h-10 min-w-0 flex-wrap items-center gap-1.5 py-1.25 ps-1.5 pe-9",
+        reserveClear && "pe-16",
+        disabled && "opacity-60",
+      )}
+      data-slot="cascader-value"
+    >
+      {options.slice(0, max).map(({ color, icon, label, value }) => (
+        <span
+          className={cn(
+            "text-foreground flex h-7 max-w-full min-w-0 items-center gap-1.5 rounded-md px-2 text-sm font-medium pointer-coarse:h-9",
+            color ? "bg-(--cascader-tint)" : "bg-muted",
+            !!icon && "ps-1",
+            !disabled && "pe-1",
+          )}
+          key={value}
+          style={cascaderTintStyle(color)}
+        >
+          {icon ? (
+            <span
+              aria-hidden
+              className="flex size-5 shrink-0 items-center justify-center overflow-hidden *:max-h-full *:max-w-full"
+            >
+              {icon}
+            </span>
+          ) : null}
+          <span aria-hidden className="truncate">
+            {label}
+          </span>
+          {disabled ? null : (
+            <button
+              aria-label={t("remove_named", { name: label })}
+              className="text-muted-foreground hover:bg-foreground/10 hover:text-foreground focus-visible:outline-ring active:bg-foreground/15 pointer-events-auto flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-sm focus-visible:outline-2 pointer-coarse:size-7"
+              data-cascader-remove
+              onClick={event => {
+                focusAfterRemoval(event.currentTarget);
+                onRemove(value);
+              }}
+              type="button"
+            >
+              <XIcon aria-hidden className="size-3.5" />
+            </button>
+          )}
+        </span>
+      ))}
+      {hidden > 0 ? (
+        <span aria-hidden className="text-muted-foreground text-sm">
+          {t("more_count", { count: hidden })}
+        </span>
+      ) : null}
+    </div>
   );
 };
 
@@ -896,21 +1152,27 @@ const CascaderTrigger = ({
   "aria-labelledby": ariaLabelledBy,
   cascader,
   className,
+  chosenOptions,
   disabled,
   display,
   id,
+  maxVisibleChips,
   showClear,
 }: Pick<
-  CascaderProps,
+  CascaderBaseProps,
   "aria-describedby" | "aria-invalid" | "aria-labelledby" | "className" | "id"
 > & {
   cascader: CascaderController;
+  /** Every chosen option, with `multiple`. */
+  chosenOptions: CascaderOption[];
   disabled: boolean;
   display: "inline" | "stacked";
+  maxVisibleChips: number;
   showClear: boolean;
 }) => {
   const t = useTranslations("core.global");
-  const hasValue = cascader.selectedPath.length > 0;
+  const hasChips = chosenOptions.length > 0;
+  const hasValue = cascader.selectedPath.length > 0 || hasChips;
   const chosen = cascader.selectedPath.at(-1);
   const stacked = display === "stacked" && hasValue;
   const canClear = showClear && hasValue && !disabled;
@@ -923,6 +1185,7 @@ const CascaderTrigger = ({
         aria-labelledby={ariaLabelledBy}
         className={cn(
           stacked && "h-auto min-h-11 py-1.5 ps-2",
+          hasChips && "absolute inset-0 h-full",
           // The chosen option's color washes in from the start edge.
           chosen?.color &&
             "bg-[linear-gradient(to_right,var(--cascader-tint),transparent_70%)] hover:border-(--cascader-edge) rtl:bg-[linear-gradient(to_left,var(--cascader-tint),transparent_70%)]",
@@ -932,7 +1195,7 @@ const CascaderTrigger = ({
         style={
           chosen?.color
             ? ({
-                ...tintStyle(chosen.color),
+                ...cascaderTintStyle(chosen.color),
                 "--cascader-edge": `color-mix(in oklch, ${chosen.color} 40%, var(--border))`,
               } as React.CSSProperties)
             : undefined
@@ -943,12 +1206,27 @@ const CascaderTrigger = ({
             {chosen.icon}
           </span>
         ) : null}
-        <CascaderValue
-          cascader={cascader}
-          reserveClear={canClear}
-          stacked={stacked}
-        />
+        {hasChips ? (
+          <span className="sr-only">
+            {chosenOptions.map(option => option.label).join(", ")}
+          </span>
+        ) : (
+          <CascaderValue
+            cascader={cascader}
+            reserveClear={canClear}
+            stacked={stacked}
+          />
+        )}
       </PickerTrigger>
+      {hasChips ? (
+        <CascaderChips
+          disabled={disabled}
+          max={maxVisibleChips}
+          onRemove={value => cascader.toggle([value])}
+          options={chosenOptions}
+          reserveClear={canClear}
+        />
+      ) : null}
       {canClear && (
         <PickerClear label={t("clear")} onClear={() => cascader.commit([])} />
       )}
@@ -957,10 +1235,11 @@ const CascaderTrigger = ({
 };
 
 /**
- * A popover picker for one option in a tree, controlled (`value`) or
- * uncontrolled (`defaultValue`). Only leaves can be chosen unless
- * `selectableBranches` is set; options may carry an `icon`, a `color` that
- * tints their row (and the trigger while chosen), and a `description`.
+ * A popover picker for an option in a tree, or several with `multiple`,
+ * controlled (`value`) or uncontrolled (`defaultValue`). Only leaves can be
+ * chosen unless `selectableBranches` is set; options may carry an `icon`, a
+ * `color` that tints their row (and the trigger while chosen), and a
+ * `description`.
  *
  * @example
  * ```tsx
@@ -974,49 +1253,42 @@ const CascaderTrigger = ({
  *   selectableBranches
  *   value={forum}
  * />
+ *
+ * <Cascader multiple onValueChange={setForums} options={forums} value={chosen} />
  * ```
  */
-const Cascader = ({
-  branchLabel,
-  defaultValue = null,
-  disabled = false,
-  display = "inline",
-  expandTrigger = "click",
-  layout = "drill",
-  onValueChange,
-  options,
-  placeholder,
-  searchable = false,
-  selectableBranches = false,
-  separator = " / ",
-  showClear = false,
-  value,
-  ...triggerProps
-}: CascaderProps) => {
+const Cascader = (props: CascaderProps) => {
+  const {
+    className,
+    disabled = false,
+    id,
+    layout = "drill",
+    options,
+    showClear = false,
+  } = props;
   const isMobile = useIsMobile();
   const isDrill = isMobile || layout === "drill";
-  const cascader = useCascader({
-    branchLabel,
-    defaultValue,
-    expandTrigger,
-    isDrill,
-    onValueChange,
-    options,
-    placeholder,
-    searchable,
-    selectableBranches,
-    separator,
-    value,
-  });
+  const cascader = useCascader(props, isDrill);
+  const chosenOptions = cascader.multiple
+    ? cascader.values.flatMap(
+        value => findCascaderPath(options, value).at(-1) ?? [],
+      )
+    : [];
 
   return (
     <Popover onOpenChange={cascader.handleOpenChange} open={cascader.open}>
       <CascaderTrigger
+        aria-describedby={props["aria-describedby"]}
+        aria-invalid={props["aria-invalid"]}
+        aria-labelledby={props["aria-labelledby"]}
         cascader={cascader}
+        chosenOptions={chosenOptions}
+        className={className}
         disabled={disabled}
-        display={display}
+        display={props.multiple ? "inline" : (props.display ?? "inline")}
+        id={id}
+        maxVisibleChips={props.multiple ? (props.maxVisibleChips ?? 5) : 0}
         showClear={showClear}
-        {...triggerProps}
       />
       <PopoverContent
         align="start"
@@ -1025,18 +1297,15 @@ const Cascader = ({
           isDrill && "w-(--anchor-width)",
         )}
       >
-        <div
-          data-slot="cascader-panel"
-          onKeyDownCapture={cascader.onKeyboard}
-          onPointerDownCapture={cascader.onPointer}
-          onPointerOverCapture={cascader.onPointer}
-        >
-          {searchable && <CascaderSearchInput cascader={cascader} />}
-          <CascaderPanel cascader={cascader} />
-        </div>
+        <CascaderBody cascader={cascader} />
       </PopoverContent>
     </Popover>
   );
 };
 
-export { Cascader };
+/** The cascader's list alone, one level at a time, to put in your own popup. */
+const CascaderMenu = (props: CascaderProps) => (
+  <CascaderBody cascader={useCascader(props, true)} />
+);
+
+export { Cascader, CascaderMenu };

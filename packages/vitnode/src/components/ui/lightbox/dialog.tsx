@@ -232,7 +232,7 @@ export const LightboxDialog = ({
             className={cn(
               "reduced-transparency:bg-black fixed inset-0 z-50 bg-black/90",
               !morph &&
-                "transition-opacity duration-(--motion-dialog-enter) ease-out data-ending-style:opacity-0 data-ending-style:duration-(--motion-dialog-exit) data-starting-style:opacity-0",
+                "transition-opacity duration-(--motion-dialog-enter) ease-out data-ending-style:opacity-0 data-ending-style:duration-(--motion-dialog-exit) data-starting-style:opacity-0 starting:opacity-0",
             )}
             data-slot="lightbox-backdrop"
             ref={backdropRef}
@@ -242,7 +242,7 @@ export const LightboxDialog = ({
             className={cn(
               "fixed inset-0 z-50 text-white outline-none",
               !morph &&
-                "transition-[opacity,scale] duration-(--motion-dialog-enter) ease-[cubic-bezier(0.32,0.72,0,1)] data-ending-style:scale-98 data-ending-style:opacity-0 data-ending-style:duration-(--motion-dialog-exit) data-starting-style:scale-97 data-starting-style:opacity-0 motion-reduce:data-ending-style:scale-100 motion-reduce:data-starting-style:scale-100",
+                "transition-[opacity,scale] duration-(--motion-dialog-enter) ease-[cubic-bezier(0.32,0.72,0,1)] data-ending-style:scale-98 data-ending-style:opacity-0 data-ending-style:duration-(--motion-dialog-exit) data-starting-style:scale-97 data-starting-style:opacity-0 motion-reduce:data-ending-style:scale-100 motion-reduce:data-starting-style:scale-100 starting:scale-97 starting:opacity-0 motion-reduce:starting:scale-100",
             )}
             data-slot="lightbox"
             onKeyDown={event => {

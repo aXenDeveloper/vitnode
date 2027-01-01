@@ -4,8 +4,8 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 
-const GLIDE_MS = 240;
-const GLIDE_EASING = "cubic-bezier(0.4, 0, 0.2, 1)";
+export const GLIDE_MS = 240;
+export const GLIDE_EASING = "cubic-bezier(0.4, 0, 0.2, 1)";
 
 const cellsOf = (row: Element) =>
   Array.from(row.querySelectorAll<HTMLElement>(":scope > th, :scope > td"));

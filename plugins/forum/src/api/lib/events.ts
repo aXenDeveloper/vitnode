@@ -59,7 +59,12 @@ export const forumStatsEventListeners = [
       // title and slug are part of the cached statistics.
       if (
         !payload.changedFields.some(
-          field => field === "forum" || field === "title" || field === "slug",
+          field =>
+            field === "forum" ||
+            field === "title" ||
+            field === "slug" ||
+            // Not counted, but rankings filtered by prefix share the stamp.
+            field === "prefix",
         )
       )
         return;

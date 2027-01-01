@@ -21,22 +21,16 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
-import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { UserFormat } from "@/components/user-format";
 import { UserPreview, UserPreviewProvider } from "@/components/user-preview";
 
 import type { ReactionCatalogItem } from "./query";
+import type { WhoReactedProps } from "./who-reacted-pending";
 
 import { reactionTitle, whoReactedQueryOptions } from "./query";
 import { ReactionIcon } from "./reaction-icon";
+import { WhoReactedSkeleton } from "./who-reacted-pending";
 
 const ALL = "__all";
 
@@ -106,17 +100,6 @@ const WhoReactedFilter = ({
     </ToggleGroup>
   );
 };
-
-const WhoReactedSkeleton = () => (
-  <ul aria-hidden="true" className="flex flex-col gap-1 px-2">
-    {Array.from({ length: 5 }, (_, index) => (
-      <li className="flex items-center gap-3 py-1.5" key={index}>
-        <Skeleton className="size-8 rounded-full" />
-        <Skeleton className="h-4 w-32" />
-      </li>
-    ))}
-  </ul>
-);
 
 const WhoReactedLoadError = ({ query }: { query: WhoReactedQuery }) => {
   const t = useTranslations("core.reactions");
@@ -269,63 +252,38 @@ const WhoReactedBody = ({
   return <WhoReactedList byCode={byCode} edges={edges} query={query} />;
 };
 
-/** Who reacted to one item, filterable by reaction. Lazy-loaded by `ReactionBar`. */
-const WhoReactedSheet = ({
+/** What a {@link WhoReactedSheet} holds: the filter and the members. */
+const WhoReacted = ({
   catalog,
   counts,
   initialFilter,
-  onOpenChange,
-  onOpenChangeComplete,
-  open,
   target,
   total,
-}: {
-  catalog: ReactionCatalogItem[];
-  counts: { code: string; count: number }[];
-  initialFilter?: null | string;
-  onOpenChange: (open: boolean) => void;
-  /** Runs once the open or close animation ends; unmount the sheet here. */
-  onOpenChangeComplete: (open: boolean) => void;
-  open: boolean;
-  target: ContentTarget;
-  total: number;
-}) => {
-  const t = useTranslations("core.reactions");
+}: WhoReactedProps) => {
   const [filter, setFilter] = React.useState<string>(initialFilter ?? ALL);
   const query = useWhoReacted(target, filter === ALL ? null : filter);
   const byCode = new Map(catalog.map(item => [item.code, item]));
 
   return (
-    <Sheet
-      onOpenChange={onOpenChange}
-      onOpenChangeComplete={onOpenChangeComplete}
-      open={open}
-    >
-      <SheetContent className="flex flex-col gap-0 p-0 data-[side=right]:w-full">
-        <SheetHeader className="border-b p-4">
-          <SheetTitle>{t("who.title")}</SheetTitle>
-          <SheetDescription>{t("who.desc", { count: total })}</SheetDescription>
-        </SheetHeader>
+    <>
+      <div className="border-b px-4 py-2">
+        <WhoReactedFilter
+          byCode={byCode}
+          counts={counts}
+          filter={filter}
+          onFilterChange={setFilter}
+          total={total}
+        />
+      </div>
 
-        <div className="border-b px-4 py-2">
-          <WhoReactedFilter
-            byCode={byCode}
-            counts={counts}
-            filter={filter}
-            onFilterChange={setFilter}
-            total={total}
-          />
-        </div>
-
-        <div
-          aria-busy={query.isFetching}
-          className="flex min-h-0 flex-1 flex-col overflow-y-auto p-2"
-        >
-          <WhoReactedBody byCode={byCode} query={query} />
-        </div>
-      </SheetContent>
-    </Sheet>
+      <div
+        aria-busy={query.isFetching}
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto p-2"
+      >
+        <WhoReactedBody byCode={byCode} query={query} />
+      </div>
+    </>
   );
 };
 
-export default WhoReactedSheet;
+export default WhoReacted;

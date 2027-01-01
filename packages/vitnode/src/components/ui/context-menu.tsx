@@ -11,6 +11,7 @@ import {
   menuSeparatorClassName,
   menuShortcutClassName,
 } from "./menu-styles";
+import { PopupExit } from "./popup-exit";
 
 // A contextmenu event has detail 0 even for a mouse. Base UI consequently
 // marks pointer opens as instant clicks, just like keyboard activations.
@@ -214,6 +215,7 @@ function ContextMenuContent({
 }: ContentProps) {
   return (
     <ContextMenuPrimitive.Portal>
+      <PopupExit />
       <ContextMenuPrimitive.Positioner
         align={align}
         alignOffset={alignOffset}

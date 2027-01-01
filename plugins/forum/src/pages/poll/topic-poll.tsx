@@ -28,7 +28,11 @@ import type {
 } from "@/polls/contract";
 
 import { pollCsv } from "@/polls/presentation";
+import { closedPollViewer } from "@/polls/read-contract";
 
+import type * as PollManageModule from "./poll-manage";
+
+import { hasPollControls, loadPollManage } from "./lazy-topic-poll";
 import { forumPollKeys } from "./poll-queries";
 import {
   type Ballot,
@@ -40,7 +44,7 @@ import { PollPendingRows, TopicPollFrame } from "./topic-poll-pending";
 import { PollSummary } from "./topic-poll-response";
 import { useTopicPollState } from "./use-topic-poll-state";
 
-const PollManage = React.lazy(async () => import("./poll-manage"));
+type PollManageProps = React.ComponentProps<typeof PollManageModule.default>;
 
 interface RetryProps {
   isRetrying: boolean;
@@ -193,20 +197,18 @@ const PollBody = ({
   isPending,
   poll,
   retry,
-  state,
+  viewer,
 }: {
   action: React.ReactNode;
   ballot: Ballot;
   isPending: boolean;
   poll: ForumPollDescriptor;
   retry: RetryProps;
-  state: ForumPollState | null | undefined;
+  viewer: ForumPollViewer | null;
 }) => {
-  if (isPending) return <PollPendingRows poll={poll} />;
-  // A failed refresh keeps the ballot; only a failed first load has no state.
-  if (!state) return <PollLoadError {...retry} />;
-  const { viewer } = state;
-  if (!viewer) return null;
+  if (!viewer && isPending) return <PollPendingRows poll={poll} />;
+  // A failed refresh keeps the ballot, and a closed poll its totals.
+  if (!viewer) return <PollLoadError {...retry} />;
 
   return (
     <>
@@ -216,6 +218,12 @@ const PollBody = ({
       ) : null}
     </>
   );
+};
+
+const PollManage = (props: PollManageProps) => {
+  const { default: Manage } = React.use(loadPollManage());
+
+  return <Manage {...props} />;
 };
 
 /** Manage poll. What it changes shows at once, here and in the topic's page. */
@@ -252,14 +260,6 @@ const PollControls = ({
   );
 };
 
-/** Whether Manage poll has anything to show to the viewer. */
-const hasPollControls = (viewer: ForumPollViewer) =>
-  viewer.canEdit ||
-  viewer.canClose ||
-  viewer.canModerate ||
-  viewer.held ||
-  viewer.proposal !== null;
-
 /**
  * A topic's poll: the rules, the ballot while the member may vote, and the
  * totals their rules allow. `initial` is the descriptor from the topic page's
@@ -282,7 +282,6 @@ const TopicPoll = ({
   const ballot = useBallot({ ...pollState, topicId });
   const { poll, query, queryKey } = pollState;
   const state = query.data;
-  const viewer = state?.viewer ?? null;
   const retry: RetryProps = {
     isRetrying: query.isFetching,
     onRetry: () => {
@@ -296,6 +295,9 @@ const TopicPoll = ({
     ) : null;
   }
 
+  // Until the viewer's own state lands, a closed poll shows what anyone sees.
+  const viewer =
+    state === undefined ? closedPollViewer(poll) : (state?.viewer ?? null);
   const manages = viewer !== null && hasPollControls(viewer);
   const changeVote = ballot.canChange ? (
     <ChangeVoteButton onClick={ballot.startChange} />
@@ -313,14 +315,14 @@ const TopicPoll = ({
         ) : null
       }
     >
-      {query.isRefetchError && state ? <PollRefreshError {...retry} /> : null}
+      {query.isError && viewer ? <PollRefreshError {...retry} /> : null}
       <PollBody
         action={manages ? null : changeVote}
         ballot={ballot}
         isPending={query.isPending}
         poll={poll}
         retry={retry}
-        state={state}
+        viewer={viewer}
       />
       {/* Announces a saved vote once; the toast is not read by every reader. */}
       <p aria-live="polite" className="sr-only" role="status">

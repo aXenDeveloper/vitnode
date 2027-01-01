@@ -1,6 +1,7 @@
 import type { ContentPermissions } from "@vitnode/core/tanstack/content";
 
 import {
+  BookmarkSimpleIcon,
   EyeIcon,
   EyeSlashIcon,
   FlagIcon,
@@ -20,10 +21,10 @@ import { useTranslations } from "use-intl";
 type TopicMenuAccess = Pick<
   ContentPermissions,
   "canClose" | "canDelete" | "canHide" | "canMove" | "canReport"
-> & { canPin: boolean };
+> & { canPin: boolean; canSetPrefix: boolean };
 
 const canManageTopic = (can: TopicMenuAccess) =>
-  can.canPin || can.canClose || can.canMove;
+  can.canPin || can.canClose || can.canMove || can.canSetPrefix;
 
 /** Whether the menu has any item for the viewer. */
 export const hasTopicMenuItems = (can: TopicMenuAccess) =>
@@ -40,13 +41,14 @@ interface TopicMenuItemsProps {
     hide: () => void;
     move: () => void;
     pin: () => void;
+    prefix: () => void;
     report: () => void;
   };
 }
 
-/** Pin or Unpin, Close or Reopen, and Move. */
+/** Pin or Unpin, Close or Reopen, Move and Change prefix. */
 const ManageItems = ({
-  can: { canClose, canMove, canPin },
+  can: { canClose, canMove, canPin, canSetPrefix },
   is: { closed, pinned },
   on,
 }: TopicMenuItemsProps) => {
@@ -78,6 +80,12 @@ const ManageItems = ({
         <DropdownMenuItem onClick={on.move}>
           <FolderOpenIcon aria-hidden="true" weight="duotone" />
           {t("move")}
+        </DropdownMenuItem>
+      ) : null}
+      {canSetPrefix ? (
+        <DropdownMenuItem onClick={on.prefix}>
+          <BookmarkSimpleIcon aria-hidden="true" weight="duotone" />
+          {t("change_prefix")}
         </DropdownMenuItem>
       ) : null}
     </>

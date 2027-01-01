@@ -1,14 +1,22 @@
-import React from "react";
 import { useTranslations } from "use-intl";
 
 import type { NavItemActionStatus } from "@/lib/nav-items";
 
+import { lazyDrawer } from "@/components/lazy-drawer";
 import { defineNavItem } from "@/lib/nav-items";
 import { NavActionHeaderButton } from "@/views/layouts/theme/header/nav-action";
 import { RingingBellIcon } from "@/views/layouts/theme/header/ringing-icon";
 import { useNotificationState } from "@/views/notifications/notification-state-store";
+import { NotificationsPanelPending } from "@/views/notifications/notifications-panel-frame";
 
 import { useSessionQuery } from "../auth/session-query";
+
+const { Drawer: NotificationsPanel, prepare: preparePanel } = lazyDrawer(
+  async () => (await import("./bell")).default,
+  NotificationsPanelPending,
+);
+
+const useNotificationsPrepare = () => preparePanel;
 
 /**
  * The notifications item's status: hidden for guests, otherwise the unread
@@ -41,7 +49,8 @@ export const notificationsNavItem = defineNavItem({
   title: "core.global.nav_items.notifications",
   icon: RingingBellIcon,
   action: {
-    panel: React.lazy(async () => await import("./bell")),
+    panel: NotificationsPanel,
+    usePrepare: useNotificationsPrepare,
     useStatus: useNotificationsNavStatus,
   },
 });

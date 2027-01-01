@@ -15,6 +15,7 @@ import {
   framedPopupClassName,
   modalActionsClassName,
 } from "./modal-scrim";
+import { PopupExit } from "./popup-exit";
 
 /** Shared dialog options with VitNode's boolean open handler. */
 export type DialogProps = Omit<
@@ -24,6 +25,13 @@ export type DialogProps = Omit<
   children?: React.ReactNode;
   onOpenChange?: (open: boolean) => void;
 };
+
+/** Escape puts a row picked up with the keyboard back; the dialog stays. */
+const isSorting = ({ event }: { event: Event }) =>
+  event.target instanceof Element &&
+  event.target.matches(
+    '[aria-roledescription="sortable"][aria-pressed="true"]',
+  );
 
 /**
  * Shell prompts have no persistent edits to protect. Keep
@@ -45,6 +53,14 @@ export const DialogSurface = ({
 
           return;
         }
+      }
+
+      if (!open && details.reason === "escape-key" && isSorting(details)) {
+        details.cancel();
+        // The list still has to hear it, to put the row back.
+        details.allowPropagation();
+
+        return;
       }
 
       if (!open && onDirtyClose) {
@@ -132,6 +148,7 @@ function DialogContent({
 
   return (
     <DialogPortal>
+      <PopupExit />
       <DialogOverlay className={overlayClassName} />
       <DialogPrimitive.Popup
         className={cn(

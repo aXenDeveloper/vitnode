@@ -181,7 +181,9 @@ const PlaceHoldDialog = ({
                 icon={REASON_ICONS[reason]}
                 title={t(`reasons.${reason}.place_title`)}
               />
-              <React.Suspense fallback={<FormFieldsPendingSkeleton />}>
+              <React.Suspense
+                fallback={<FormFieldsPendingSkeleton footer="plain" />}
+              >
                 <UserHoldForm onSaved={onSaved} reason={reason} user={user} />
               </React.Suspense>
             </>

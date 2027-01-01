@@ -19,6 +19,7 @@ import { intlQueryOptions } from "../../i18n/query";
 import { requireAdminPermission } from "../screen";
 
 export const ADMIN_CONTAINERS_NAMESPACES = [
+  "admin.settings_editor",
   "core.global",
   "core.access",
   "core.containers",

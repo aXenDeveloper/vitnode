@@ -9,6 +9,8 @@ import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
+import type { CascaderOption } from "../ui/cascader-utils";
+
 import { OptionsError } from "../options-error";
 import { Button } from "../ui/button";
 import { Label } from "../ui/label";
@@ -19,16 +21,22 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../ui/select";
+import { Skeleton } from "../ui/skeleton";
 import { SlidingNumber } from "../ui/sliding-number";
 import {
   type FilterDataTable,
   type FilterOption,
   filterSelectionOf,
+  filterTreeOf,
   withFilterSelection,
 } from "./filters";
 import { useDataTableUrl } from "./navigation";
 
 const ALL = "__all__";
+
+const LazyCascader = React.lazy(async () => ({
+  default: (await import("../ui/cascader")).Cascader,
+}));
 
 /** How many of `filters` have a value in the URL - for the toggle's badge. */
 export const activeFiltersCount = (
@@ -115,6 +123,41 @@ const useFieldOptions = (
     retry:
       remote.isError && !remote.data ? () => void remote.refetch() : undefined,
   };
+};
+
+const TreeFilterField = ({
+  filter,
+  onChange,
+  tree,
+  value,
+}: {
+  filter: FilterDataTable;
+  onChange: (values: string[]) => void;
+  tree: CascaderOption[];
+  value: string[];
+}) => {
+  const t = useTranslations("core.global.filters_panel");
+  const id = React.useId();
+
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <Label htmlFor={id}>{filter.label}</Label>
+      <React.Suspense fallback={<Skeleton className="h-10" />}>
+        <LazyCascader
+          id={id}
+          includeChildren
+          maxVisibleChips={2}
+          multiple
+          onValueChange={onChange}
+          options={tree}
+          placeholder={t("all")}
+          searchable
+          selectableBranches
+          value={value}
+        />
+      </React.Suspense>
+    </div>
+  );
 };
 
 const FilterField = ({
@@ -267,16 +310,22 @@ export const FiltersPanelDataTable = ({
           }}
         >
           <div className="grid grid-cols-1 gap-3 @sm:grid-cols-2 @4xl:grid-cols-4">
-            {filters.map(filter => (
-              <FilterField
-                filter={filter}
-                key={filter.id}
-                onChange={values => {
+            {filters.map(filter => {
+              const tree = filterTreeOf(filter);
+              const field = {
+                filter,
+                onChange: (values: string[]) => {
                   setDraft(current => ({ ...current, [filter.id]: values }));
-                }}
-                value={draft[filter.id] ?? []}
-              />
-            ))}
+                },
+                value: draft[filter.id] ?? [],
+              };
+
+              return tree ? (
+                <TreeFilterField key={filter.id} tree={tree} {...field} />
+              ) : (
+                <FilterField key={filter.id} {...field} />
+              );
+            })}
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2">
             <Button

@@ -1,9 +1,13 @@
 import type { AdminNavPluginSource } from "@vitnode/core/lib/plugin";
 
-import { TreeStructureIcon } from "@phosphor-icons/react/ssr";
+import {
+  BookmarkSimpleIcon,
+  TreeStructureIcon,
+} from "@phosphor-icons/react/ssr";
 
 import { forumContainers } from "@/content/forums";
 import { manifest } from "@/manifest.gen";
+import { staffPermissions } from "@/staff-permissions";
 
 export const forumForumsNav = {
   definition: forumContainers,
@@ -13,4 +17,14 @@ export const forumForumsNav = {
 export const adminNav = {
   pluginId: manifest.id,
   containers: [forumForumsNav],
+  admin: {
+    nav: [
+      {
+        id: "prefixes",
+        href: "/admin/forum/prefixes",
+        icon: <BookmarkSimpleIcon aria-hidden weight="duotone" />,
+        permission: staffPermissions.admin.prefixes.canView,
+      },
+    ],
+  },
 } satisfies AdminNavPluginSource;
