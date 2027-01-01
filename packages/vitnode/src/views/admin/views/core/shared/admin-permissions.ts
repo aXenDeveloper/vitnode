@@ -10,6 +10,7 @@ export const ADMIN_USER_PERMISSIONS = {
   edit: admin.users.canEdit,
   editAdmin: admin.users.canEditAdmin,
   manageHolds: admin.users.canManageHolds,
+  previewMerge: admin.users.canPreviewMerge,
   resetMfa: admin.users.canResetMfa,
   view: admin.users.canView,
   viewHiddenPresence: admin.users.canViewHiddenPresence,

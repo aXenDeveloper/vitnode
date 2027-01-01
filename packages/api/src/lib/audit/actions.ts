@@ -119,6 +119,7 @@ export const CORE_AUDIT_ACTIONS = defineAuditActions([
   { action: "user.device_revoked", targetType: "user" },
   { action: "user.devices_revoked", targetType: "user" },
   { action: "user.deleted", targetType: "user" },
+  { action: "user.merge_previewed", targetType: "user" },
   { action: "user.deletion_scheduled", targetType: "user" },
   { action: "user.deletion_cancelled", targetType: "user" },
   { action: "user.role_granted", targetType: "user" },

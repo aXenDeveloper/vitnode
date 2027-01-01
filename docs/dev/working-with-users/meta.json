@@ -25,6 +25,7 @@
     "presence",
     "presence-in-plugins",
     "blocks",
+    "merge-preview",
     "account-deletion",
     "account-holds",
     "personal-data",

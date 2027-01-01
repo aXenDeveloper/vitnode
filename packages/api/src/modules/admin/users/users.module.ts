@@ -17,6 +17,7 @@ import {
 import { deleteUserImageAdminRoute } from "./routes/image-delete.route";
 import { uploadUserImageAdminRoute } from "./routes/image-upload.route";
 import { listUsersAdminRoute } from "./routes/list.route";
+import { previewAccountMergeAdminRoute } from "./routes/merge-preview.route";
 import { resetUserMfaAdminRoute } from "./routes/mfa-reset.route";
 import { userMfaAdminRoute } from "./routes/mfa.route";
 import { updateUserNotificationPreferencesAdminRoute } from "./routes/notification-preferences-update.route";
@@ -52,6 +53,7 @@ export const usersAdminModule = buildModule({
     listUsersAdminRoute,
     createUserAdminRoute,
     showUserAdminRoute,
+    previewAccountMergeAdminRoute,
     presenceUserAdminRoute,
     timelineUserAdminRoute,
     updateUserAdminRoute,
