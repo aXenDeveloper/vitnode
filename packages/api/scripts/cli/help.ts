@@ -31,6 +31,10 @@ export const PUBLIC_COMMANDS = [
     description: "List, install, check or update skills for coding agents",
     name: "skills <command>",
   },
+  {
+    description: "Check, plan, apply or verify a VitNode upgrade",
+    name: "upgrade <command>",
+  },
   { description: "Generate a migration", name: "db generate" },
   { description: "Run pending migrations", name: "db migrate" },
   { description: "Push schema changes (development)", name: "db push" },

@@ -1,0 +1,144 @@
+---
+title: Deploy an upgrade
+description: Take a VitNode upgrade with a database migration from a branch to production. Review the SQL, rehearse it on a copy, deploy, check health and recover.
+icon: RocketLaunch
+---
+
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
+import { ImgDocs } from '@/components/fumadocs/img'
+import installed from './admin-plugin-updates.webp'
+
+`vitnode upgrade` never changes a database or a server. This page covers what comes after it: a migration that people reviewed and rehearsed, and a deployment you can recover from.
+
+| Stage     | Who or what     | Ends with                                             |
+| --------- | --------------- | ----------------------------------------------------- |
+| Prepare   | Your branch     | A committed migration                                 |
+| Review    | A person        | Known data impact and order of deployment             |
+| Rehearse  | A disposable copy of the database | The migration applied, and the app works |
+| Deploy    | Your pipeline   | The migration applied once, then the new version      |
+| Verify    | You             | Healthy answers and a tested feature                  |
+
+## Prepare the migration
+
+In the app that owns the database, the one with `drizzle.config.ts`, build your own plugins first. Migrations come from their build output. Then generate:
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Generate the migration">
+
+```bash tab="bun"
+bun run vitnode db generate --name vitnode-upgrade
+```
+
+```bash tab="pnpm"
+pnpm vitnode db generate --name vitnode-upgrade
+```
+
+```bash tab="npm"
+npx vitnode db generate --name vitnode-upgrade
+```
+
+</Tabs>
+
+If it asks whether something was renamed, find out before you answer. A rename keeps the data and a new column doesn't.
+
+## Review the SQL
+
+- **Data:** does it drop or convert anything? Is there a backfill or a copy first?
+- **`NOT NULL`:** a new required column needs a default or a backfill when the table has rows.
+- **Locks:** a new index or a rewritten table can block writes. Check the table's size in production.
+- **Order:** the old version runs for a moment after the migration. If it can't work with the new schema, split the change into two releases.
+
+Never edit or delete a migration that was applied anywhere. Generate another one.
+
+## Rehearse it
+
+Restore a recent backup into a disposable database. This also proves that the backup can be restored. Set `POSTGRES_URL` for each command, and read the host it prints before you go on:
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Rehearse the migration">
+
+```bash tab="bun"
+export POSTGRES_URL="postgresql://<user>:<password>@localhost:5432/vitnode_rehearsal"
+bun run vitnode db status
+bun run vitnode db migrate --yes
+bun run vitnode db status
+```
+
+```bash tab="pnpm"
+export POSTGRES_URL="postgresql://<user>:<password>@localhost:5432/vitnode_rehearsal"
+pnpm vitnode db status
+pnpm vitnode db migrate --yes
+pnpm vitnode db status
+```
+
+```bash tab="npm"
+export POSTGRES_URL="postgresql://<user>:<password>@localhost:5432/vitnode_rehearsal"
+npx vitnode db status
+npx vitnode db migrate --yes
+npx vitnode db status
+```
+
+</Tabs>
+
+The last status shows `Pending 0`. Start the new version against this database, sign in and try the features the upgrade touches. Note how long the migration took.
+
+`db migrate` also adds seed data an installation needs, such as languages, roles and permissions, even when no migration is pending.
+
+## Deploy
+
+1. Make a backup, and know who can restore it.
+2. Let your pipeline run `vitnode db migrate --yes` once, from one runner, with the production `POSTGRES_URL`. It applies only committed migrations.
+3. Start the new version.
+
+A Cloudflare Worker can't run migrations. Run them from CI, or from another trusted computer that reaches the database.
+
+<Callout type="warn" title="Commands to keep away from production">
+  Don't use `db push`, `db:prepare`, `db:migrate` or `vitnode dev` there. They
+  write a migration or change the schema without a review. See [Database
+  commands](/docs/dev/cli/database#the-scripts-in-a-generated-app).
+</Callout>
+
+## Check the result
+
+```bash
+curl -i https://<your-api>/api/health
+curl -i https://<your-api>/api/health/ready
+```
+
+`/api/health` says that the process runs. For `/api/health/ready`, read the body too:
+
+| Answer            | Meaning                                          |
+| ----------------- | ------------------------------------------------ |
+| `200`, `ok`       | The database and Redis answer                    |
+| `200`, `degraded` | The site runs, but Redis doesn't answer          |
+| `503`             | The database doesn't answer                      |
+
+Then open a page, sign in and use one feature the upgrade changed.
+
+**AdminCP → Core → System → Plugins** shows the versions that run now:
+
+<ImgDocs withoutBackground className="*:max-w-full" src={installed} alt="Plugins in AdminCP with the running version of VitNode and of each plugin" />
+
+## Recover
+
+| What happened                                   | What to do                                                                                      |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| The migration failed                            | Nothing was applied: all pending migrations share one transaction. The old version keeps running. Fix the cause and rehearse again |
+| The new version fails, and the old one works with the new schema | Start the previous build again. The migration stays                            |
+| The new version fails, and the old one doesn't work with the new schema | Fix it with a new migration and release                                  |
+| Data was lost or changed wrongly                | Stop writes, then restore the tested backup. Everything written since is gone, so a person decides |
+
+Starting old code again never brings data back.
+
+## Checklist
+
+- [ ] The migration is committed, and a person read its SQL
+- [ ] The rehearsal ended with `Pending 0`, and the app worked
+- [ ] The old version works with the new schema, or there is a maintenance window
+- [ ] The backup is recent, and someone restored it
+- [ ] One runner applies the migration, before the new version starts
+- [ ] You know who decides about a restore
+
+## Related
+
+- [Upgrade VitNode](/docs/dev/updates/upgrade)
+- [Database commands](/docs/dev/cli/database)
+- [Health checks](/docs/dev/deployments/health-checks)

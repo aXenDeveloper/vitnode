@@ -3,8 +3,8 @@ import type { Ui } from "./ui";
 
 import { unifiedDiff } from "../generate/diff";
 
-export const printDiff = (ui: Ui, change: FileChange): void => {
-  for (const line of unifiedDiff(change.path, change.before, change.after)) {
+export const printDiffLines = (ui: Ui, lines: readonly string[]): void => {
+  for (const line of lines) {
     if (ui.mode === "plain") ui.line(line);
     else if (line.startsWith("+++") || line.startsWith("---"))
       ui.line(ui.colors.bold(line));
@@ -13,6 +13,13 @@ export const printDiff = (ui: Ui, change: FileChange): void => {
     else if (line.startsWith("-")) ui.line(ui.colors.error(line));
     else ui.line(line);
   }
+};
+
+export const printDiff = (
+  ui: Ui,
+  { after, before, path }: FileChange,
+): void => {
+  printDiffLines(ui, unifiedDiff(path, before, after));
 };
 
 /** One line per file: what happened to it, or would. */
