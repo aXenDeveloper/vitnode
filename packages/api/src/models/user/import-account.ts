@@ -38,6 +38,8 @@ import {
 import {
   type AccountDatabase,
   insertAccount,
+  insertAccounts,
+  type TakenIdentity,
   lockSignUps,
 } from "./insert-account";
 
@@ -298,6 +300,42 @@ const assertLanguage = async (
   });
 };
 
+type CheckedAccount = ReturnType<typeof parseAccount>;
+
+const valuesOf = ({
+  birthday,
+  email,
+  hashedPassword,
+  language,
+  secondaryRoleIds: _secondaryRoleIds,
+  timeZone,
+  totp,
+  ...account
+}: CheckedAccount): typeof core_users.$inferInsert => {
+  return {
+    ...account,
+    avatarColor: generateAvatarColor(account.name),
+    birthday: birthday ? birthdayOf(birthday) : null,
+    email: canonicalizeEmail(email),
+    // In the insert itself, so the account never exists without it.
+    mfaRotationState: totp ? "required" : null,
+    nameCode: removeSpecialCharacters(account.name),
+    password: hashedPassword,
+    timeZone: timeZone ?? null,
+    ...(language === undefined ? {} : { language }),
+  };
+};
+
+const refuseTaken = ({ kind, userIds }: TakenIdentity): never => {
+  throw new AccountImportError(
+    `${kind}_taken`,
+    kind === "email"
+      ? "Another account has this address or another spelling of it."
+      : "Another account has this name or the same name code.",
+    { field: kind, userIds },
+  );
+};
+
 /**
  * Creates an account from another system inside the caller's transaction, with
  * its join date, all its roles and its stored password. For trusted server
@@ -360,51 +398,25 @@ export const insertImportedAccount = async (
       "Pass the transaction, not the database.",
     );
   }
-  const {
-    birthday,
-    email,
-    hashedPassword,
-    language,
-    secondaryRoleIds,
-    timeZone,
-    totp,
-    ...account
-  } = parseAccount(input);
+  const parsed = parseAccount(input);
+  const { language, roleId: primary, secondaryRoleIds, totp } = parsed;
 
   // Before the roles, so two imports never hold them while they wait.
   await lockSignUps(tx);
   await assertAdministrator(tx);
   await assertRoles(tx, {
-    primary: account.roleId,
+    primary,
     secondary: secondaryRoleIds,
   });
   await assertLanguage(c, tx, language);
   const totpKey = totp ? await requireImportedTotpKey(tx) : null;
 
-  const result = await insertAccount(tx, {
-    ...account,
-    avatarColor: generateAvatarColor(account.name),
-    birthday: birthday ? birthdayOf(birthday) : null,
-    email: canonicalizeEmail(email),
-    // In the insert itself, so the account never exists without it.
-    mfaRotationState: totp ? "required" : null,
-    nameCode: removeSpecialCharacters(account.name),
-    password: hashedPassword,
-    timeZone: timeZone ?? null,
-    ...(language === undefined ? {} : { language }),
-  }).catch((error: unknown) => {
-    throw withoutRow(error);
-  });
-  if ("taken" in result) {
-    const { kind, userIds } = result.taken;
-    throw new AccountImportError(
-      `${kind}_taken`,
-      kind === "email"
-        ? "Another account has this address or another spelling of it."
-        : "Another account has this name or the same name code.",
-      { field: kind, userIds },
-    );
-  }
+  const result = await insertAccount(tx, valuesOf(parsed)).catch(
+    (error: unknown) => {
+      throw withoutRow(error);
+    },
+  );
+  if ("taken" in result) return refuseTaken(result.taken);
 
   const userId = result.account.id;
   if (secondaryRoleIds.length > 0) {
@@ -422,4 +434,106 @@ export const insertImportedAccount = async (
     },
     userId,
   };
+};
+
+/**
+ * Create up to 1,000 accounts under one sign-up lock. Server-only.
+ * Results follow input order. Add mappings, holds and restrictions in the
+ * same transaction. Call each afterCommit only after the commit succeeds.
+ * Use short batches because new registrations wait for the transaction.
+ *
+ * @throws {AccountImportError} A validation error refuses the batch.
+ * Roll back the transaction on any failure, including a failed authenticator.
+ *
+ * @example
+ * ```ts
+ * const created = await insertImportedAccounts(c, tx, members);
+ * ```
+ */
+export const insertImportedAccounts = async (
+  c: Context,
+  tx: AccountDatabase,
+  inputs: readonly ImportedAccount[],
+): Promise<ImportedAccountResult[]> => {
+  if (!("rollback" in tx)) {
+    throw new AccountImportError(
+      "transaction_required",
+      "Pass the transaction, not the database.",
+    );
+  }
+  if (!Array.isArray(inputs) || inputs.length > 1000) {
+    throw new AccountImportError("invalid", "Pass up to 1,000 accounts.");
+  }
+  if (!inputs.length) return [];
+
+  const accounts = Array.from(inputs, parseAccount);
+  const values = accounts.map(valuesOf);
+  for (const field of ["email", "name", "nameCode"] as const) {
+    if (new Set(values.map(row => row[field])).size !== values.length) {
+      throw new AccountImportError(
+        "invalid",
+        "Two accounts in the batch share an identity.",
+        { field: field === "email" ? field : "name" },
+      );
+    }
+  }
+
+  await lockSignUps(tx);
+  await assertAdministrator(tx);
+  const roles = new Set<string>();
+  const languages = new Set<string | undefined>();
+  for (const { language, roleId: primary, secondaryRoleIds } of accounts) {
+    const key = JSON.stringify([primary, ...secondaryRoleIds]);
+    if (!roles.has(key)) {
+      // The shared locks last until the transaction ends.
+      await assertRoles(tx, { primary, secondary: secondaryRoleIds });
+      roles.add(key);
+    }
+    if (!languages.has(language)) {
+      await assertLanguage(c, tx, language);
+      languages.add(language);
+    }
+  }
+  const key = accounts.some(account => account.totp)
+    ? await requireImportedTotpKey(tx)
+    : null;
+
+  const result = await insertAccounts(tx, values).catch((error: unknown) => {
+    throw withoutRow(error);
+  });
+  if ("taken" in result) return refuseTaken(result.taken);
+
+  const created = values.map(({ email }) => {
+    const userId = result.ids.get(email);
+    if (!userId) throw new Error("Missing account in the insert result.");
+
+    return {
+      afterCommit: () => {
+        forgetUserRoles(c);
+      },
+      userId,
+    };
+  });
+  const secondary = accounts.flatMap((account, index) =>
+    account.secondaryRoleIds.map(id => ({
+      roleId: id,
+      userId: created[index].userId,
+    })),
+  );
+  if (secondary.length) {
+    await tx
+      .insert(core_users_secondary_roles)
+      .values(secondary)
+      .catch((error: unknown) => {
+        throw withoutRow(error);
+      });
+  }
+  if (key) {
+    for (const [index, { totp }] of accounts.entries()) {
+      if (!totp) continue;
+      await insertImportedTotp(tx, { key, totp, userId: created[index].userId });
+    }
+  }
+
+  return created;
 };
