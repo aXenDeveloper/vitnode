@@ -1,12 +1,13 @@
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { Context } from "hono";
 
-import { eq } from "drizzle-orm";
+import { inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import type { ContentId } from "../ids";
 import type { ContentDatabase } from "./service";
 
+import { core_content_views } from "../../database/content-views";
 import { importInputIssue } from "../../lib/import-input";
 import { contentIdKey, parseContentId } from "../ids";
 import { contentDefinitionOf, findContentModel } from "./model";
@@ -125,12 +126,18 @@ const parseInput = (input: HistoricalViews): HistoricalViews => {
   );
 };
 
-/** The record's id, once it is sure that the record exists and stays until the commit. */
-const lockTarget = async (
+/** Validate and lock every distinct target before claiming any source row. */
+const lockTargets = async (
   c: Context,
   tx: ContentDatabase,
-  { contentTypeId, itemId }: HistoricalViews,
-): Promise<ContentId> => {
+  inputs: HistoricalViews[],
+): Promise<ContentId[]> => {
+  const { contentTypeId } = inputs[0];
+  if (inputs.some(input => input.contentTypeId !== contentTypeId)) {
+    throw new ContentViewsImportError("invalid", "Pass one content type.", {
+      field: "contentTypeId",
+    });
+  }
   const model = findContentModel(
     c.get("core")?.contentModels ?? [],
     contentTypeId,
@@ -143,35 +150,42 @@ const lockTarget = async (
       { field: "contentTypeId" },
     );
   }
-  const id = parseContentId(definition.idStrategy, itemId);
-  if (id === null) {
-    throw new ContentViewsImportError(
-      "invalid",
-      '"itemId" isn\'t an id of it.',
-      {
-        field: "itemId",
-      },
-    );
+  const ids = inputs.map(({ itemId }) => {
+    const id = parseContentId(definition.idStrategy, itemId);
+    if (id === null) {
+      throw new ContentViewsImportError(
+        "invalid",
+        '"itemId" isn\'t an id of it.',
+        { field: "itemId" },
+      );
+    }
+
+    return id;
+  });
+  if (new Set(ids).size !== ids.length) {
+    throw new ContentViewsImportError("invalid", "A record is named twice.", {
+      field: "itemId",
+    });
   }
 
   const table: PgTable = model.table;
   const columns = model.columns as Record<string, PgColumn>;
-  const [row] = (await tx
+  const rows = (await tx
     .select({
       id: columns.id,
       ...(columns.deletedAt ? { deletedAt: columns.deletedAt } : {}),
     })
     .from(table)
-    .where(eq(columns.id, id))
+    .where(inArray(columns.id, ids))
     // Its deletion removes the count too, so it has to wait for this one.
     .for("key share")) as { deletedAt?: Date | null; id: ContentId }[];
-  if (!row || row.deletedAt) {
+  if (rows.length !== ids.length || rows.some(row => row.deletedAt)) {
     throw new ContentViewsImportError("target_unknown", "No such record.", {
       field: "itemId",
     });
   }
 
-  return id;
+  return ids;
 };
 
 /**
@@ -233,7 +247,7 @@ export const insertHistoricalViews = async (
   }
   const parsed = parseInput(input);
   const { claim, contentTypeId, views } = parsed;
-  const itemId = await lockTarget(c, tx, parsed);
+  const [itemId] = await lockTargets(c, tx, [parsed]);
   const readCount = async (): Promise<number> =>
     (await readContentViewCounts(tx, { contentTypeId, itemIds: [itemId] })).get(
       contentIdKey(itemId),
@@ -272,4 +286,103 @@ export const insertHistoricalViews = async (
       : await addContentViews(tx, { contentTypeId, itemId }, views);
 
   return { before: count - views, count, status: "imported" };
+};
+
+/**
+ * Import up to 1,000 totals for distinct records of one content type.
+ * Uses the same claim contract as {@link insertHistoricalViews}. All targets
+ * are checked before the first claim. Return values follow input order.
+ *
+ * @throws {ContentViewsImportError} Roll back the batch on any error.
+ *
+ * @example
+ * ```ts
+ * const results = await insertHistoricalViewsBatch(c, tx, totals);
+ * ```
+ */
+export const insertHistoricalViewsBatch = async (
+  c: Context,
+  tx: ContentDatabase,
+  inputs: readonly HistoricalViews[],
+): Promise<HistoricalViewsResult[]> => {
+  if (!("rollback" in tx)) {
+    throw new ContentViewsImportError(
+      "transaction_required",
+      "Pass the transaction, not the database.",
+    );
+  }
+  if (!Array.isArray(inputs) || inputs.length > 1000) {
+    throw new ContentViewsImportError("invalid", "Pass up to 1,000 totals.");
+  }
+  if (!inputs.length) return [];
+
+  const totals = Array.from(inputs, parseInput);
+  const { contentTypeId } = totals[0];
+  const itemIds = await lockTargets(c, tx, totals);
+  const keys = itemIds.map(id => contentIdKey(id));
+  const read = async () =>
+    await readContentViewCounts(tx, { contentTypeId, itemIds });
+  const before = await read();
+  for (const [index, { views }] of totals.entries()) {
+    if ((before.get(keys[index]) ?? 0) + views > COUNT_MAX) {
+      throw new ContentViewsImportError(
+        "total_too_large",
+        "The record's count would be too high.",
+        { field: "views" },
+      );
+    }
+  }
+
+  const claimed = new Set<string>();
+  for (const [index, { claim }] of totals.entries()) {
+    // Callbacks share this transaction and may depend on the previous claim.
+    const added: unknown = await claim(tx);
+    if (typeof added !== "boolean") {
+      throw new ContentViewsImportError("invalid", "Expected a boolean.", {
+        field: "claim",
+      });
+    }
+    if (added) claimed.add(keys[index]);
+  }
+
+  const t = core_content_views;
+  const updatedAt = new Date();
+  const values = totals.flatMap(({ views }, index) => {
+    const itemId = keys[index];
+
+    return claimed.has(itemId) && views > 0
+      ? [{ contentTypeId, count: views, itemId, updatedAt }]
+      : [];
+  });
+  // A claim can wait for a concurrent import. Read unchanged counts again.
+  const counts = values.length === totals.length ? before : await read();
+  if (values.length) {
+    const rows = await tx
+      .insert(t)
+      .values(values)
+      .onConflictDoUpdate({
+        target: [t.contentTypeId, t.itemId],
+        set: {
+          count: sql`${t.count} + excluded."count"`,
+          updatedAt,
+        },
+      })
+      .returning({ count: t.count, itemId: t.itemId });
+    if (rows.length !== values.length) {
+      throw new Error("Missing view count in the insert result.");
+    }
+    for (const row of rows) counts.set(row.itemId, row.count);
+  }
+
+  return totals.map(({ views }, index): HistoricalViewsResult => {
+    const key = keys[index];
+    const count = counts.get(key) ?? 0;
+    if (claimed.has(key)) {
+      return { before: count - views, count, status: "imported" };
+    }
+
+    return count < views
+      ? { count, reason: "lower", status: "conflict" }
+      : { count, status: "unchanged" };
+  });
 };

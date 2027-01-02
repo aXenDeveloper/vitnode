@@ -15,6 +15,7 @@ import { field } from "../fields";
 import {
   HISTORICAL_VIEWS_MAX,
   insertHistoricalViews,
+  insertHistoricalViewsBatch,
 } from "./historical-views";
 import { createContentModel } from "./model";
 import { incrementContentViews } from "./views";
@@ -51,7 +52,10 @@ const setUp = () => {
   const memory = createMemoryDb([
     [
       articles.table,
-      [{ id: ARTICLE, slug: "a", status: "published", title: "Article" }],
+      [
+        { id: ARTICLE, slug: "a", status: "published", title: "Article" },
+        { id: 8, slug: "b", status: "published", title: "Another" },
+      ],
     ],
   ]);
   const values: Record<string, unknown> = {
@@ -234,6 +238,48 @@ describe("a total that is refused", () => {
 
     await expect(run(totalOf(5))).rejects.toMatchObject({
       code: "target_unknown",
+    });
+    expect(claims()).toEqual([]);
+  });
+});
+
+describe("insertHistoricalViewsBatch", () => {
+  it("adds each total once and keeps local views", async () => {
+    const { c, claims, db, totalOf, view } = setUp();
+    await view();
+    const run = async () =>
+      await db.transaction(
+        async tx =>
+          await insertHistoricalViewsBatch(c, tx, [
+            { ...totalOf(20, "topic:2"), itemId: 8 },
+            totalOf(10),
+          ]),
+      );
+
+    await expect(run()).resolves.toEqual([
+      { before: 0, count: 20, status: "imported" },
+      { before: 1, count: 11, status: "imported" },
+    ]);
+    await expect(run()).resolves.toEqual([
+      { count: 20, status: "unchanged" },
+      { count: 11, status: "unchanged" },
+    ]);
+    expect(claims()).toHaveLength(2);
+  });
+
+  it("checks all targets before the first claim", async () => {
+    const { c, claims, db, totalOf } = setUp();
+    await db.transaction(async tx => {
+      const run = async (itemId: number | string) =>
+        await insertHistoricalViewsBatch(c, tx, [
+          totalOf(5),
+          { ...totalOf(20, "topic:2"), itemId },
+        ]);
+
+      await expect(run(999)).rejects.toMatchObject({ code: "target_unknown" });
+      await expect(run(String(ARTICLE))).rejects.toMatchObject({
+        code: "invalid",
+      });
     });
     expect(claims()).toEqual([]);
   });
