@@ -30,7 +30,10 @@ import {
 import type { AccountImportError, ImportedAccount } from "./import-account";
 
 import { PasswordModel } from "../password";
-import { insertImportedAccount } from "./import-account";
+import {
+  insertImportedAccount,
+  insertImportedAccounts,
+} from "./import-account";
 import { signUp } from "./sign-up";
 
 const JOINED = new Date("2011-03-05T18:20:31.457Z");
@@ -571,4 +574,50 @@ it("passes another database failure on, without the row but with its code", asyn
     expect(`${message}${stack}${JSON.stringify(error)}`).not.toContain(secret);
   }
   expect(world.snapshot()).toEqual(before);
+});
+
+describe("insertImportedAccounts", () => {
+  const other = (overrides: Partial<ImportedAccount> = {}) =>
+    account({ email: "other@example.com", name: "Other", ...overrides });
+
+  it("maps IDs to the original order and keeps secondary roles", async () => {
+    const world = createImportMembersWorld();
+    const [first, second] = await world.transaction(
+      async tx =>
+        await insertImportedAccounts(world.c, tx, [
+          other({ secondaryRoleIds: [ROLE.WRITER] }),
+          account({ email: "Jan.Kowalski+old@GoogleMail.com" }),
+        ]),
+    );
+    first.afterCommit();
+    second.afterCommit();
+    expect(rowOf(world, first.userId)?.name).toBe("Other");
+    expect(rowOf(world, second.userId)?.email).toBe("jankowalski@gmail.com");
+    expect(world.rows(core_users_secondary_roles)).toContainEqual(
+      expect.objectContaining({ roleId: ROLE.WRITER, userId: first.userId }),
+    );
+  });
+
+  it("refuses a staff role or a taken address before inserting", async () => {
+    const world = createImportMembersWorld();
+    const before = world.rows(core_users);
+    await world.transaction(async tx => {
+      const run = async (last: ImportedAccount) =>
+        await insertImportedAccounts(world.c, tx, [account(), last]);
+
+      await expect(run(other({ roleId: ROLE.ADMIN }))).rejects.toMatchObject({
+        code: "role_not_allowed",
+      });
+      await expect(
+        run(other({ email: "member@example.com" })),
+      ).rejects.toMatchObject({ code: "email_taken" });
+      await expect(
+        insertImportedAccounts(world.c, tx, [
+          account({ email: "jan.k@gmail.com" }),
+          other({ email: "jank+two@googlemail.com" }),
+        ]),
+      ).rejects.toMatchObject({ code: "invalid" });
+    });
+    expect(world.rows(core_users)).toEqual(before);
+  });
 });

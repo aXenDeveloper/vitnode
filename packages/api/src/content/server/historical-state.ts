@@ -273,14 +273,17 @@ export const resolveContentHistoricalState = (
 export const lockContentHistoricalUsers = async (
   tx: ContentDatabase,
   definition: AnyContentTypeDefinition,
-  { columns }: ResolvedContentHistoricalState,
+  state: ResolvedContentHistoricalState | ResolvedContentHistoricalState[],
 ): Promise<void> => {
-  const named = (
-    [
-      ["hidden.by", columns.hiddenBy],
-      ["closed.by", columns.closedBy],
-    ] as const
-  ).flatMap(([field, id]) => (typeof id === "number" ? [{ field, id }] : []));
+  const states = Array.isArray(state) ? state : [state];
+  const named = states.flatMap(({ columns }) =>
+    (
+      [
+        ["hidden.by", columns.hiddenBy],
+        ["closed.by", columns.closedBy],
+      ] as const
+    ).flatMap(([field, id]) => (typeof id === "number" ? [{ field, id }] : [])),
+  );
   if (named.length === 0) return;
 
   const rows = await tx

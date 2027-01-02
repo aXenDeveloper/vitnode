@@ -1,0 +1,1 @@
+CREATE INDEX "core_queue_name_status_idx" ON "core_queue" ("name","status");

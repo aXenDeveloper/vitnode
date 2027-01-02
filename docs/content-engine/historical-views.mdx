@@ -66,6 +66,17 @@ The topic now shows its old views together with those counted here:
   withoutBackground
 />
 
+## Import a batch
+
+Import `insertHistoricalViewsBatch` from `@vitnode/api/content/server`. Pass up to 1,000 distinct records of one content type. Each total uses its own `claim` callback, just like the single total above.
+
+```ts title="Inside the transaction in import-views.ts"
+const results = await insertHistoricalViewsBatch(c, tx, totals)
+return results.filter(result => result.status === "conflict")
+```
+
+All targets are checked before the first claim. Roll back the transaction on any error. Results follow input order. For a repeat with the same totals and mapping, expect `unchanged` on each record.
+
 ## Why a repeat is safe
 
 A record has one count, which doesn't say where its views came from. So VitNode can't tell an imported total from ordinary views. Your table can.

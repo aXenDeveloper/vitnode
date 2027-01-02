@@ -1,9 +1,12 @@
 import type { Context } from "hono";
 
-import { eq, or, sql } from "drizzle-orm";
+import { eq, inArray, or, sql } from "drizzle-orm";
 
 import { core_users } from "@/database/users";
-import { findAccountsOfMailbox } from "@/lib/user-email-lookup";
+import {
+  findAccountsOfMailbox,
+  findAccountsOfMailboxes,
+} from "@/lib/user-email-lookup";
 
 /** The database or an open transaction. */
 export type AccountDatabase = Omit<Context["var"]["db"], "$client">;
@@ -76,4 +79,38 @@ export const insertAccount = async (
   const [other] = await tx.insert(core_users).values(values).returning();
 
   return { account: other };
+};
+
+/**
+ * Insert a checked batch with distinct canonical addresses, names and codes.
+ * Hold the sign-up lock. A concurrent rename can still win the unique index,
+ * in which case the whole statement fails and the caller rolls back.
+ */
+export const insertAccounts = async (
+  tx: AccountDatabase,
+  values: NewAccount[],
+): Promise<{ ids: Map<string, number> } | { taken: TakenIdentity }> => {
+  const emails = values.map(value => value.email);
+  const existing = await findAccountsOfMailboxes(tx, emails);
+  if (existing.length) {
+    return { taken: { kind: "email", userIds: existing.map(row => row.id) } };
+  }
+  const names = values.map(value => value.name);
+  const codes = values.map(value => value.nameCode);
+  const named = await tx
+    .select({ id: core_users.id })
+    .from(core_users)
+    .where(
+      or(inArray(core_users.name, names), inArray(core_users.nameCode, codes)),
+    );
+  if (named.length) {
+    return { taken: { kind: "name", userIds: named.map(row => row.id) } };
+  }
+
+  const rows = await tx
+    .insert(core_users)
+    .values(values)
+    .returning({ email: core_users.email, id: core_users.id });
+
+  return { ids: new Map(rows.map(row => [row.email, row.id])) };
 };

@@ -631,3 +631,93 @@ describe("no request can write a historical state", () => {
     });
   });
 });
+
+describe("historical record batches", () => {
+  it("keeps revisions and maintenance with each row", async () => {
+    await withImportWorld(async world => {
+      const topics = await world.topics.createHistoricalBatch(
+        [
+          { state: PUBLIC, values: topicValues },
+          {
+            state: PUBLIC,
+            values: { ...topicValues, title: "Another topic" },
+          },
+        ],
+        { actor },
+      );
+      expect(topics.map(item => item.row.title)).toEqual([
+        "Old topic",
+        "Another topic",
+      ]);
+      const replies = await world.db.transaction(async tx => {
+        const tables: unknown[] = [];
+        // PostgreSQL may return rows in another order.
+        const reversed = new Proxy(tx, {
+          get(target, key) {
+            if (key !== "insert") return Reflect.get(target, key) as unknown;
+
+            return (table: typeof importReplies.table) => {
+              tables.push(table);
+              const builder = target.insert(table);
+              if (table !== importReplies.table) return builder;
+
+              return {
+                values: (values: (typeof table.$inferInsert)[]) => ({
+                  returning: async () =>
+                    (await builder.values(values).returning()).toReversed(),
+                }),
+              };
+            };
+          },
+        });
+        const imported = await world.replies.createHistoricalBatch(
+          topics.map(({ row }) => ({
+            state: PUBLIC,
+            values: { body: mentioning([]), topic: row.id },
+          })),
+          { actor, tx: reversed },
+        );
+        for (const table of [
+          importReplies.table,
+          core_content_revisions,
+          core_audit_logs,
+        ]) {
+          expect(tables.filter(value => value === table)).toHaveLength(1);
+        }
+
+        return imported;
+      });
+      expect(replies.map(item => item.row.topic)).toEqual(
+        topics.map(item => item.row.id),
+      );
+      const results = [...topics, ...replies];
+      const revisions = world.rows(core_content_revisions);
+      expect(revisions).toHaveLength(4);
+      for (const { maintenance, revisionId, row } of results) {
+        const revision = revisions.find(value => value.id === revisionId);
+        expect(revision).toMatchObject({
+          itemId: String(row.id),
+          snapshot: { historical: true },
+          version: 1,
+        });
+        expect(maintenance.itemId).toBe(String(row.id));
+      }
+      expect(world.rows(core_audit_logs).map(row => row.revisionId)).toEqual(
+        results.map(result => result.revisionId),
+      );
+      expect(world.queued()).toEqual([]);
+    });
+  });
+
+  it("rolls back earlier rows when the batch fails", async () => {
+    await withImportWorld(async world => {
+      const entry = { state: PUBLIC, values: topicValues };
+      await expect(
+        world.topics.createHistoricalBatch([entry, entry], { actor }),
+      ).rejects.toThrow();
+      expect(world.rows(importTopics.table)).toEqual([]);
+      expect(world.rows(core_content_revisions)).toEqual([]);
+      expect(world.rows(core_audit_logs)).toEqual([]);
+    });
+  });
+});

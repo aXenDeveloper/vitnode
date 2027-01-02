@@ -33,6 +33,9 @@ export const core_queue = camelCase.table.withRLS(
   }),
   t => [
     index("core_queue_status_available_at_idx").on(t.status, t.availableAt),
+    // Search checks active rebuilds before and after every historical batch.
+    // Avoid visiting all unrelated pending jobs as an import fills the queue.
+    index("core_queue_name_status_idx").on(t.name, t.status),
     index("core_queue_created_at_id_idx").on(t.createdAt, t.id),
     // Retention sweep. Only finished tasks carry `completedAt`, so the partial
     // index stays a small slice of the table however long the queue gets.

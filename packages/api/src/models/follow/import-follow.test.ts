@@ -45,6 +45,7 @@ import type {
 
 import {
   insertImportedContentFollow,
+  insertImportedContentFollows,
   insertImportedMemberFollow,
 } from "./import-follow";
 
@@ -73,6 +74,7 @@ type Transaction = Parameters<typeof insertImportedContentFollow>[1];
 const importTopic = async (
   { topics }: ImportWorld,
   state: object = { createdAt: OLD, publishedAt: OLD },
+  title = "Old topic",
 ) =>
   (
     await topics.createHistorical(
@@ -80,7 +82,7 @@ const importTopic = async (
         author: AUTHOR,
         board: IMPORT_BOARD,
         body: mentioning([]),
-        title: "Old topic",
+        title,
       },
       { actor, state: { createdAt: OLD, ...state } },
     )
@@ -529,6 +531,11 @@ describe("a follow that is refused", () => {
             ...wrong,
           }),
         ).rejects.toMatchObject({ code, field });
+        await expect(
+          insertImportedContentFollows(world.c, tx, [
+            { ...followsTopic(itemId), ...wrong },
+          ]),
+        ).rejects.toMatchObject({ code, field });
         expect(world.rows(core_content_follows)).toEqual(before);
         await expect(
           insertImportedContentFollow(world.c, tx, followsTopic(itemId)),
@@ -738,5 +745,77 @@ it("doesn't touch ordinary follows", async () => {
     expect(
       world.rows(core_content_follows).map(({ deliverFrom }) => deliverFrom),
     ).toEqual(expect.not.arrayContaining([expect.any(Date)]));
+  });
+});
+
+describe("insertImportedContentFollows", () => {
+  it("keeps the input order across types, conflicts and replays", async () => {
+    await withImportWorld(async world => {
+      const itemId = await importTopic(world);
+      const topic = followsTopic(itemId);
+      const board = followsTopic(IMPORT_BOARD, {
+        contentTypeId: importBoards.id,
+      });
+      const missing = followsTopic(itemId, {
+        mapping: "replay",
+        userId: WATCHER,
+      });
+      const run = async (rows: ImportedContentFollow[]) =>
+        await world.db.transaction(
+          async tx => await insertImportedContentFollows(world.c, tx, rows),
+        );
+
+      await expect(run([topic, missing, board])).resolves.toMatchObject([
+        { status: "imported", unavailable: [] },
+        { reason: "missing", status: "conflict" },
+        { status: "imported" },
+      ]);
+      tick();
+      await expect(
+        run([{ ...board, anonymous: true }, topic]),
+      ).resolves.toEqual([
+        { reason: "following", status: "conflict" },
+        { status: "unchanged" },
+      ]);
+      expect(
+        world.rows(core_content_follows).filter(isOf(NEWCOMER)),
+      ).toMatchObject([
+        { deliverFrom: NOW, followedAt: OLD },
+        { deliverFrom: NOW, followedAt: OLD },
+      ]);
+      expect(world.queued()).toEqual([]);
+    });
+  });
+
+  it("checks the entire batch before inserting any row", async () => {
+    await withImportWorld(async world => {
+      const itemId = await importTopic(world);
+      const first = followsTopic(itemId);
+      const hidden = await importTopic(
+        world,
+        { hidden: { at: OLD, by: null }, publishedAt: OLD },
+        "Hidden topic",
+      );
+      await world.db.transaction(async tx => {
+        const run = async (last: ImportedContentFollow) =>
+          await insertImportedContentFollows(world.c, tx, [first, last]);
+
+        await expect(run(followsTopic(hidden))).rejects.toMatchObject({
+          code: "target_unreadable",
+        });
+        await expect(
+          run({ ...first, itemId: String(itemId) }),
+        ).rejects.toMatchObject({ code: "invalid" });
+        await expect(run({ ...first, userId: 999 })).rejects.toMatchObject({
+          code: "member_unknown",
+        });
+        await expect(
+          insertImportedContentFollows(world.c, tx, []),
+        ).resolves.toEqual([]);
+      });
+      expect(world.rows(core_content_follows).filter(isOf(NEWCOMER))).toEqual(
+        [],
+      );
+    });
   });
 });

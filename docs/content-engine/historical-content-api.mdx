@@ -12,6 +12,7 @@ Import them from `@vitnode/api/content/server`. No form, public API, editor or r
 
 ```ts
 model.editorialService(c, { pluginId }).createHistorical(values, { actor, state, tx? })
+model.editorialService(c, { pluginId }).createHistoricalBatch([{ values, state }], { actor, tx? })
 model.editorialService(c, { pluginId }).updateHistorical(id, values, { actor, expectedRevisionId, tx })
 resolveContentAttachmentNode(c, tx, fileId)
 setContentHistoricalAttribution(c, tx, target, attribution, options?)
@@ -29,6 +30,7 @@ runContentHistoricalMaintenance(c, items)
 | Function | Returns | Behavior |
 | --- | --- | --- |
 | `createHistorical` | `ContentHistoricalOutcome` | Creates a record with its [original dates](#original-dates-and-state), quietly |
+| `createHistoricalBatch` | `ContentHistoricalOutcome[]` | Creates up to 500 records in one transaction, in input order |
 | `updateHistorical` | `ContentHistoricalUpdateResult` | [Corrects](/docs/content-engine/historical-corrections) an imported record that nobody has touched since |
 | `resolveContentAttachmentNode` | `ContentAttachmentNodeResult` | Builds the [attachment node](#confirmed-attachments) of a private file |
 | `setContentHistoricalAttribution` | `ContentAttributionResult` | Stores, changes or (with `null`) removes the attribution of a record whose user field is empty |
@@ -94,6 +96,19 @@ export const newsroom_letters_file_bindings =
 - It always creates. Keep your own list of what you imported.
 
 It returns `{ row, revisionId, maintenance }`. `maintenance` is plain JSON without any text or names. Store it, and let go of `row` in a long import. A content type without `editorial` has the method on `model.service(c)`, where `revisionId` is `null`.
+
+### Import several records together
+
+For topics or replies of the same content type, use `createHistoricalBatch` on the editorial service. Each entry takes the same `values` and `state` as a single create. The batch shares the work of checking moderators and storing revisions, file references and audit entries. Replies without a parent can share a single insert when they use generated slugs and have no collections. Nested replies keep their individual placement checks.
+
+```ts title="Inside the import transaction"
+const results = await replies.createHistoricalBatch(
+  entries.map(({ values, state }) => ({ values, state })),
+  { actor, tx },
+)
+```
+
+Save each result's ID and maintenance work alongside the source record at the same index. Roll back the whole transaction on any failure. A repeat creates new records, so consult your mapping before retrying. After committing, run the [remaining work](#remaining-work) for every result.
 
 ### What stays quiet
 
@@ -291,6 +306,10 @@ A conflict is returned, not thrown, so check for it. Its `reason` says why:
 A `locale` that isn't an installed language throws `ContentLanguageError`.
 
 ## Remaining work
+
+Pass several maintenance items together when possible. The worker also groups small search jobs for the same content type that arrive together, up to 100 records. Each job keeps its own result. VitNode checks for a queued rebuild before and after each group, even after a previous group succeeded.
+
+Apply the database migration for `core_queue_name_status_idx` before a large import. The index lets PostgreSQL find active rebuilds by task name and status without reading unrelated pending jobs.
 
 `maintenance.work` lists what a new record, container or rule still needs:
 

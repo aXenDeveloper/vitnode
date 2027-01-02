@@ -70,6 +70,66 @@ export interface ContentRevisionPage {
 export const CONTENT_REVISIONS_DEFAULT_PAGE_SIZE = 25;
 export const CONTENT_REVISIONS_MAX_PAGE_SIZE = 100;
 
+const revisionValues = <TSnapshot>(
+  input: ContentRevisionCaptureInput<TSnapshot>,
+  contentTypeId: string,
+  pluginId: string,
+  languageId: null | number,
+) => ({
+  actorType: input.actor.type,
+  actorUserId: input.actor.userId,
+  changedFields: [...input.changedFields],
+  contentTypeId,
+  itemId: contentIdKey(input.itemId),
+  languageId,
+  operation: input.operation,
+  pluginId,
+  restoredFromRevisionId: input.restoredFromRevisionId ?? null,
+  snapshot: input.snapshot as ContentAnyRevisionSnapshot,
+  version: input.version,
+});
+
+/**
+ * Initial revisions of distinct, newly inserted records. There is no older
+ * version to prune. Match by record id even if RETURNING reorders rows.
+ */
+export const captureInitialRevisions = async (
+  tx: ContentDatabase,
+  contentTypeId: string,
+  pluginId: string,
+  inputs: ContentRevisionCaptureInput[],
+): Promise<number[]> => {
+  if (!inputs.length) return [];
+  const t = core_content_revisions;
+  const rows = await tx
+    .insert(t)
+    .values(
+      inputs.map(input => revisionValues(input, contentTypeId, pluginId, null)),
+    )
+    .returning({ id: t.id, itemId: t.itemId });
+
+  const ids = new Map(rows.map(row => [row.itemId, row.id]));
+  const revisionIds = inputs.map(input => {
+    const id = ids.get(contentIdKey(input.itemId));
+    if (id === undefined) throw new Error("Missing initial revision.");
+
+    return id;
+  });
+  const pins = inputs.flatMap((input, index) =>
+    [...new Set(input.fileIds ?? [])].map(fileId => ({
+      fileId,
+      revisionId: revisionIds[index],
+    })),
+  );
+  for (let start = 0; start < pins.length; start += 5000) {
+    await tx
+      .insert(core_content_file_refs)
+      .values(pins.slice(start, start + 5000));
+  }
+
+  return revisionIds;
+};
+
 export const createContentRevisionsModel = <
   TSnapshot = ContentRevisionSnapshot,
 >({
@@ -117,19 +177,7 @@ export const createContentRevisionsModel = <
     capture: async (tx, input) => {
       const [row] = await tx
         .insert(core_content_revisions)
-        .values({
-          actorType: input.actor.type,
-          actorUserId: input.actor.userId,
-          changedFields: [...input.changedFields],
-          contentTypeId,
-          itemId: contentIdKey(input.itemId),
-          languageId,
-          operation: input.operation,
-          pluginId,
-          restoredFromRevisionId: input.restoredFromRevisionId ?? null,
-          snapshot: input.snapshot as ContentAnyRevisionSnapshot,
-          version: input.version,
-        })
+        .values(revisionValues(input, contentTypeId, pluginId, languageId))
         .returning({ id: core_content_revisions.id });
 
       // Before the prune, and in the same transaction: the pins are what stop a

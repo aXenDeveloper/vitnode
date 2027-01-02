@@ -96,6 +96,34 @@ The topic then shows **Following** to that member, with the delivery you stored:
 
 For a forum, pass `contentTypeId: "forum.forums"` and the forum's id. For a member, call `insertImportedMemberFollow` with `followerId` and `followingId` instead of `contentTypeId`, `itemId` and `userId`.
 
+## Import a batch
+
+Call `insertImportedContentFollows` with up to 1,000 distinct follows of records or containers. Each combination of member, content type and item ID must be unique. For example, `42` and `"42"` refer to the same numeric ID.
+
+In the transaction above, read your mappings for the batch first. Pass `"new"` or `"replay"` on each follow, then store the outcomes in the same transaction. The function checks each member's access and returns results in input order.
+
+```ts title="plugins/archive/src/lib/check-follows.ts"
+import type { Context } from "hono";
+
+import {
+  type ImportedContentFollow,
+  insertImportedContentFollows,
+} from "@vitnode/api/models/follow/import-follow";
+
+export const writeFollows = async (
+  c: Context,
+  tx: Parameters<typeof insertImportedContentFollows>[1],
+  follows: readonly ImportedContentFollow[],
+) => {
+  const results = await insertImportedContentFollows(c, tx, follows);
+  const conflicts = results.filter(result => result.status === "conflict");
+
+  return { conflicts, results };
+};
+```
+
+Check the conflicts before marking the batch complete. A `FollowImportError` rejects the batch before insertion. Retry smaller groups to locate a refusal. Roll back the transaction on a database error.
+
 ## Values
 
 | Name | Type | Description |

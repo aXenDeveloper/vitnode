@@ -69,6 +69,33 @@ export const findAccountsOfMailbox = async (
   return rows.filter(row => canonicalizeEmail(row.email) === canonical);
 };
 
+/** All earlier spellings of the requested mailboxes, in one indexed read. */
+export const findAccountsOfMailboxes = async (
+  db: Pick<Context["var"]["db"], "select">,
+  emails: readonly string[],
+): Promise<{ email: string; id: number }[]> => {
+  if (!emails.length) return [];
+
+  const wanted = new Set(emails.map(canonicalizeEmail));
+  const keys = new Set<string>();
+  for (const address of wanted) {
+    if (emailAliasDomains(address).length) {
+      keys.add(address.slice(0, address.lastIndexOf("@")).replaceAll(".", ""));
+    }
+  }
+  const exact = inArray(core_users.email, emails.flatMap(emailAliases));
+  const rows = await db
+    .select({ email: core_users.email, id: core_users.id })
+    .from(core_users)
+    .where(
+      keys.size
+        ? or(exact, inArray(emailMailboxKey(core_users.email), [...keys]))
+        : exact,
+    );
+
+  return rows.filter(row => wanted.has(canonicalizeEmail(row.email)));
+};
+
 /**
  * The account that the owner of `email` most likely means: the one stored under
  * the address as typed, else under its canonical form, else the only one stored

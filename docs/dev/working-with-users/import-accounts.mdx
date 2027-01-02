@@ -101,6 +101,25 @@ The profile then shows the original join date and every role:
 
 Sign-ups and other imports wait from this call until your transaction ends. Import one account per transaction, or a few, and do slow work such as file downloads outside it.
 
+## Import a batch
+
+For a group of new accounts, import `insertImportedAccounts` from `@vitnode/api/models/user/import-account`. Pass up to 1,000 accounts with distinct mailboxes, names and name codes. Start with small batches because registrations wait until you commit.
+
+The example below assumes you claimed the source rows in the same transaction. Each result corresponds to the input at the same index.
+
+```ts title="Inside the transaction in import-member.ts"
+const created = await insertImportedAccounts(c, tx, members.map(row => row.account))
+for (const [index, result] of created.entries()) {
+  await tx
+    .update(archive_members)
+    .set({ userId: result.userId })
+    .where(eq(archive_members.sourceId, members[index].sourceId))
+}
+return created
+```
+
+Add holds and restrictions before returning. Roll back the entire transaction if any operation fails. After a successful commit, call `afterCommit()` on every result. Check that each source ID now maps to a different user ID before starting the next batch.
+
 ## Account fields
 
 | Name | Type | Description |

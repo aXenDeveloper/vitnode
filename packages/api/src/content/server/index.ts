@@ -247,6 +247,7 @@ export {
   ContentViewsImportError,
   HISTORICAL_VIEWS_MAX,
   insertHistoricalViews,
+  insertHistoricalViewsBatch,
 } from "./historical-views";
 export type {
   ContentViewsImportErrorCode,

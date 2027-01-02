@@ -91,6 +91,31 @@ export const decideContentAccessForScopes = async (
     await contentAccessRequirementsForScopes(c, scopes, action),
   );
 
+/**
+ * Load each access family once for this group of records. Keep decisions
+ * separate even when two members follow the same record.
+ */
+export const readableAccessGroups = async <T>(
+  c: Context,
+  groups: ReadonlyMap<T, readonly ContentAccessScopeRef[]>,
+  actorOf: (key: T) => ContentAccessActor,
+  requireView: boolean,
+): Promise<boolean> => {
+  const requirements = await loadFamilies(c, groups.values());
+  for (const [key, refs] of groups) {
+    const actor = actorOf(key);
+    const rules = refs.map(requirements);
+    const allowed = (action: ContentAccessAction) =>
+      decideContentAccess(
+        actor,
+        rules.flatMap(resolve => resolve(action)),
+      ).allowed;
+    if (!allowed("read") || (requireView && !allowed("view"))) return false;
+  }
+
+  return true;
+};
+
 /** Every flag for one set of scopes. */
 export const contentAccessFlagsForScopes = async (
   c: Context,

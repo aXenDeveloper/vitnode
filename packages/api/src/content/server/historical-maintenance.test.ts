@@ -767,6 +767,29 @@ describe("what is reported for each record", () => {
     ...stored: { maintenance: ContentHistoricalMaintenance }[]
   ) => stored.map(({ maintenance }) => ({ ...maintenance, work: [work] }));
 
+  it("groups searches and checks rebuilds again later", async () => {
+    const { bulkIndex, site } = open();
+
+    await site.script(async world => {
+      const first = only("search", await importTopic(world, "First"));
+      const next = only("search", await importTopic(world, "Next"));
+      const run = async (items: ContentHistoricalMaintenance[]) =>
+        await runContentHistoricalMaintenance(world.c, items);
+      const results = await Promise.all([run(first), run(next), run(first)]);
+      for (const result of results) {
+        expect(outcomes(result)).toEqual([["search", "completed", null]]);
+      }
+      expect(bulkIndex).toHaveBeenCalledTimes(1);
+      expect(bulkIndex.mock.calls[0][1]).toHaveLength(2);
+
+      await queueSearchRebuild(world.c);
+      expect(outcomes(await run(first))).toEqual([
+        ["search", "unresolved", "rebuildActive"],
+      ]);
+      expect(bulkIndex).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it("is never completed for a document that is older than the record", async () => {
     const { bulkIndex, site } = open();
 

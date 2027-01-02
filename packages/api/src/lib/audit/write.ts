@@ -141,22 +141,11 @@ const validate = (entry: AuditPendingEntry): void => {
   }
 };
 
-/**
- * Resolves context, applies the active {@link withAuditContext} frames,
- * sanitizes and writes one entry. Inside `tx` the entry commits or rolls back
- * with the caller's change; a failed insert throws, so a critical operation
- * cannot commit without its entry.
- *
- * Internal to core: plugins call `c.get("audit").record()`.
- *
- * @returns The new entry's id, or `null` when a frame dropped it.
- */
-export const writeAuditLog = async (
+const auditValues = async (
   c: Context,
   input: AuditWriteInput,
-  tx?: AuditDatabase,
-): Promise<null | number> => {
-  const db = tx ?? c.get("db");
+  db: AuditDatabase,
+): Promise<null | typeof core_audit_logs.$inferInsert> => {
   const frames = auditContextFrames(c);
   const framed = <TKey extends "actor" | "area">(key: TKey) =>
     frames.find(frame => frame[key] !== undefined)?.[key];
@@ -204,40 +193,76 @@ export const writeAuditLog = async (
 
   validate(entry);
 
+  return {
+    action: entry.action,
+    actorId: entry.actor.userId,
+    actorName: await actorName(c, db, entry.actor),
+    actorType: entry.actor.type,
+    area: entry.area,
+    changes: sanitizeAuditChanges(entry.changes),
+    contentTypeId: entry.contentTypeId,
+    correlationId: auditCorrelationId(c),
+    // The address of whoever acted. A system entry has nobody behind it, and
+    // the address of the cron caller would only be noise with a privacy cost.
+    ipAddress:
+      entry.actor.type === "system" ? null : (c.get("ipAddress") ?? null),
+    metadata: sanitizeAuditMetadata(entry.metadata),
+    pluginId: entry.pluginId,
+    revisionId: entry.revisionId,
+    scopeFamily: entry.scope
+      ? cut(entry.scope.family, AUDIT_SCOPE_FAMILY_MAX_LENGTH)
+      : null,
+    scopeId: entry.scope
+      ? cut(entry.scope.id, AUDIT_SCOPE_ID_MAX_LENGTH)
+      : null,
+    targetId:
+      entry.target.id === null
+        ? null
+        : cut(entry.target.id, AUDIT_TARGET_ID_MAX_LENGTH),
+    targetLabel:
+      entry.target.label === null
+        ? null
+        : cut(entry.target.label, AUDIT_TARGET_LABEL_MAX_LENGTH),
+    targetType: entry.target.type,
+  };
+};
+
+/** Apply the same frames, validation and redaction to every row before writing. */
+export const writeAuditBatch = async (
+  c: Context,
+  tx: AuditDatabase,
+  inputs: AuditWriteInput[],
+): Promise<void> => {
+  const values: (typeof core_audit_logs.$inferInsert)[] = [];
+  for (const input of inputs) {
+    // Context interceptors may depend on the order.
+    const row = await auditValues(c, input, tx);
+    if (row) values.push(row);
+  }
+  if (values.length) await tx.insert(core_audit_logs).values(values);
+};
+
+/**
+ * Resolves context, applies the active {@link withAuditContext} frames,
+ * sanitizes and writes one entry. Inside `tx` the entry commits or rolls back
+ * with the caller's change; a failed insert throws, so a critical operation
+ * cannot commit without its entry.
+ *
+ * Internal to core: plugins call `c.get("audit").record()`.
+ *
+ * @returns The new entry's id, or `null` when a frame dropped it.
+ */
+export const writeAuditLog = async (
+  c: Context,
+  input: AuditWriteInput,
+  tx?: AuditDatabase,
+): Promise<null | number> => {
+  const db = tx ?? c.get("db");
+  const values = await auditValues(c, input, db);
+  if (!values) return null;
   const [row] = await db
     .insert(core_audit_logs)
-    .values({
-      action: entry.action,
-      actorId: entry.actor.userId,
-      actorName: await actorName(c, db, entry.actor),
-      actorType: entry.actor.type,
-      area: entry.area,
-      changes: sanitizeAuditChanges(entry.changes),
-      contentTypeId: entry.contentTypeId,
-      correlationId: auditCorrelationId(c),
-      // The address of whoever acted. A system entry has nobody behind it, and
-      // the address of the cron caller would only be noise with a privacy cost.
-      ipAddress:
-        entry.actor.type === "system" ? null : (c.get("ipAddress") ?? null),
-      metadata: sanitizeAuditMetadata(entry.metadata),
-      pluginId: entry.pluginId,
-      revisionId: entry.revisionId,
-      scopeFamily: entry.scope
-        ? cut(entry.scope.family, AUDIT_SCOPE_FAMILY_MAX_LENGTH)
-        : null,
-      scopeId: entry.scope
-        ? cut(entry.scope.id, AUDIT_SCOPE_ID_MAX_LENGTH)
-        : null,
-      targetId:
-        entry.target.id === null
-          ? null
-          : cut(entry.target.id, AUDIT_TARGET_ID_MAX_LENGTH),
-      targetLabel:
-        entry.target.label === null
-          ? null
-          : cut(entry.target.label, AUDIT_TARGET_LABEL_MAX_LENGTH),
-      targetType: entry.target.type,
-    })
+    .values(values)
     .returning({ id: core_audit_logs.id });
 
   return row?.id ?? null;

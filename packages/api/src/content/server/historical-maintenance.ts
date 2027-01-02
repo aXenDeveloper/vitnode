@@ -284,6 +284,56 @@ const indexRecords = async (
   return problems;
 };
 
+interface PendingSearch {
+  ids: Set<ContentId>;
+  result: Promise<Problems>;
+}
+
+const waiting = new WeakMap<
+  Context,
+  Map<RegisteredContentModel, PendingSearch>
+>();
+
+/**
+ * Combine small jobs picked up together by the same worker. Close a group
+ * before the first database read. A later commit must never join an index
+ * pass that may already have read the record. No rebuild status is cached.
+ */
+const scheduleSearch = async (
+  c: Context,
+  entry: RegisteredContentModel,
+  ids: readonly ContentId[],
+): Promise<Problems> => {
+  const groups =
+    waiting.get(c) ?? new Map<RegisteredContentModel, PendingSearch>();
+  waiting.set(c, groups);
+  const open = groups.get(entry);
+  let result: Promise<Problems>;
+  const limit = CONTENT_HISTORICAL_MAINTENANCE_BATCH;
+  if (open && open.ids.size + ids.length <= limit) {
+    for (const id of ids) open.ids.add(id);
+    result = open.result;
+  } else {
+    const batch = new Set(ids);
+    result = Promise.resolve().then(async () => {
+      if (groups.get(entry)?.ids === batch) groups.delete(entry);
+
+      return await indexRecords(c, entry, [...batch]);
+    });
+    groups.set(entry, { ids: batch, result });
+  }
+
+  const problems = await result;
+  const own: Problems = new Map();
+  for (const id of ids) {
+    const key = contentIdKey(id);
+    const code = problems.get(key);
+    if (code) own.set(key, code);
+  }
+
+  return own;
+};
+
 /** What a public read of each record depends on now. A deleted one is absent. */
 const loadPublicStates = async (
   c: Context,
@@ -567,7 +617,7 @@ export const runContentHistoricalMaintenance = async (
         start,
         start + CONTENT_HISTORICAL_MAINTENANCE_BATCH,
       );
-      const run = work === "search" ? indexRecords : refreshPublicReads;
+      const run = work === "search" ? scheduleSearch : refreshPublicReads;
       let found: Problems;
       try {
         // One batch at a time bounds what an import loads and expires at once.
