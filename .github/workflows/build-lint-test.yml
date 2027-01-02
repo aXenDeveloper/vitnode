@@ -23,12 +23,6 @@ jobs:
       - name: Setup
         uses: ./.github/actions/setup
 
-      - name: Inspect import formatting
-        run: |
-          bunx oxfmt "packages/api/src/**/*.ts" "plugins/forum/src/api/history/follows.test.ts"
-          git diff -- packages/api/src plugins/forum/src/api/history/follows.test.ts
-          git restore -- packages/api/src plugins/forum/src/api/history/follows.test.ts
-
       - name: Build Scripts
         run: bun run build:scripts
 
@@ -75,7 +69,6 @@ jobs:
       # Also covers what no build checks: the `vitnode` CLI in
       # `packages/api/scripts`, and the tests.
       - name: Check types
-        if: success() || failure()
         run: bunx turbo run typecheck --only --continue
 
   test:

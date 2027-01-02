@@ -650,13 +650,14 @@ describe("historical record batches", () => {
         "Another topic",
       ]);
       const replies = await world.db.transaction(async tx => {
-        const insert = vi.spyOn(tx, "insert");
+        const tables: unknown[] = [];
         // PostgreSQL may return rows in another order.
         const reversed = new Proxy(tx, {
           get(target, key) {
             if (key !== "insert") return Reflect.get(target, key) as unknown;
 
             return (table: typeof importReplies.table) => {
+              tables.push(table);
               const builder = target.insert(table);
               if (table !== importReplies.table) return builder;
 
@@ -676,7 +677,6 @@ describe("historical record batches", () => {
           })),
           { actor, tx: reversed },
         );
-        const tables = insert.mock.calls.map(([table]) => table);
         for (const table of [
           importReplies.table,
           core_content_revisions,
