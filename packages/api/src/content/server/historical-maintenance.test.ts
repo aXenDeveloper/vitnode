@@ -780,7 +780,7 @@ describe("what is reported for each record", () => {
         expect(outcomes(result)).toEqual([["search", "completed", null]]);
       }
       expect(bulkIndex).toHaveBeenCalledTimes(1);
-      expect(bulkIndex.mock.calls[0][0]).toHaveLength(2);
+      expect(bulkIndex.mock.calls[0][1]).toHaveLength(2);
 
       await queueSearchRebuild(world.c);
       expect(outcomes(await run(first))).toEqual([
