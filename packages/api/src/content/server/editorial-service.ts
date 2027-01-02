@@ -129,7 +129,7 @@ import {
   findContentHistoricalConflict,
   refreshContentHistoricalSubmission,
 } from "./historical-update";
-import { insertContentRecord } from "./insert-record";
+import { insertContentRecord, insertHistoricalRecords } from "./insert-record";
 import { contentLocaleRouting } from "./locale-routing";
 import {
   contentNotificationActorId,
@@ -1456,10 +1456,17 @@ export const createContentEditorialService = <
       }
       if (!entries.length) return [];
 
-      const prepared = Array.from(entries, ({ state, values }) => ({
+      const prepare = ({
+        state,
+        values,
+      }: {
+        state: ContentHistoricalCreateOptions["state"];
+        values: unknown;
+      }) => ({
         historical: resolveContentHistoricalState(c, definition, state),
         parsed: schemas.create.parse(values) as Record<string, unknown>,
-      }));
+      });
+      const prepared = Array.from(entries, prepare);
 
       return await transact({ actor, tx }, async database => {
         await lockContentHistoricalUsers(
@@ -1468,23 +1475,25 @@ export const createContentEditorialService = <
           prepared.map(entry => entry.historical),
         );
 
-        // Preserve the order of slug reservations and reply placement checks.
-        // Generated ids must come from each insert, never from RETURNING order.
-        const inserted: {
-          historical: ResolvedContentHistoricalState;
-          itemId: ContentId;
-          row: Record<string, unknown>;
-          version: number;
-        }[] = [];
-        for (const { historical, parsed } of prepared) {
-          const { itemId, row } = await insertContentRecord(
-            c,
-            database,
-            { ...recordOptions, systemValues: historical.columns },
+        const rows = await insertHistoricalRecords(
+          c,
+          database,
+          recordOptions,
+          prepared.map(({ historical, parsed }) => ({
             parsed,
-          );
-          await applyDelivery(database, { after: row, before: null, itemId });
-          inserted.push({ historical, itemId, row, version: versionOf(row) });
+            systemValues: historical.columns,
+          })),
+        );
+        const inserted = rows.map(({ itemId, row }, index) => ({
+          historical: prepared[index].historical,
+          itemId,
+          row,
+          version: versionOf(row),
+        }));
+        if (deliveryEnabled) {
+          for (const { itemId, row } of inserted) {
+            await applyDelivery(database, { after: row, before: null, itemId });
+          }
         }
 
         const collections = await store?.loadMany(

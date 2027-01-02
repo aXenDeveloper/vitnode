@@ -99,7 +99,7 @@ It returns `{ row, revisionId, maintenance }`. `maintenance` is plain JSON witho
 
 ### Import several records together
 
-For topics or replies of the same content type, use `createHistoricalBatch` on the editorial service. Each entry takes the same `values` and `state` as a single create. The batch shares the work of checking moderators and storing revisions, file references and audit entries.
+For topics or replies of the same content type, use `createHistoricalBatch` on the editorial service. Each entry takes the same `values` and `state` as a single create. The batch shares the work of checking moderators and storing revisions, file references and audit entries. Replies without a parent can share a single insert when they use generated slugs and have no collections. Nested replies keep their individual placement checks.
 
 ```ts title="Inside the import transaction"
 const results = await replies.createHistoricalBatch(

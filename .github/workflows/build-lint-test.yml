@@ -66,6 +66,13 @@ jobs:
       - name: Run lint
         run: bunx turbo run lint --only --continue && bun run format:check
 
+      - name: Show formatting differences after a lint failure
+        if: failure()
+        run: |
+          bunx oxfmt "packages/api/src/**/*.ts"
+          git diff -- packages/api/src
+          bunx turbo run typecheck --only --continue --filter=@vitnode/api
+
       # Also covers what no build checks: the `vitnode` CLI in
       # `packages/api/scripts`, and the tests.
       - name: Check types

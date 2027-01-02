@@ -649,16 +649,44 @@ describe("historical record batches", () => {
         "Old topic",
         "Another topic",
       ]);
-      const replies = await world.db.transaction(
-        async tx =>
-          await world.replies.createHistoricalBatch(
-            topics.map(({ row }) => ({
-              state: PUBLIC,
-              values: { body: mentioning([]), topic: row.id },
-            })),
-            { actor, tx },
-          ),
-      );
+      const replies = await world.db.transaction(async tx => {
+        const insert = vi.spyOn(tx, "insert");
+        // PostgreSQL may return rows in another order.
+        const reversed = new Proxy(tx, {
+          get(target, key) {
+            if (key !== "insert") return Reflect.get(target, key) as unknown;
+
+            return (table: typeof importReplies.table) => {
+              const builder = target.insert(table);
+              if (table !== importReplies.table) return builder;
+
+              return {
+                values: (values: (typeof table.$inferInsert)[]) => ({
+                  returning: async () =>
+                    (await builder.values(values).returning()).toReversed(),
+                }),
+              };
+            };
+          },
+        });
+        const imported = await world.replies.createHistoricalBatch(
+          topics.map(({ row }) => ({
+            state: PUBLIC,
+            values: { body: mentioning([]), topic: row.id },
+          })),
+          { actor, tx: reversed },
+        );
+        const tables = insert.mock.calls.map(([table]) => table);
+        for (const table of [
+          importReplies.table,
+          core_content_revisions,
+          core_audit_logs,
+        ]) {
+          expect(tables.filter(value => value === table)).toHaveLength(1);
+        }
+
+        return imported;
+      });
       expect(replies.map(item => item.row.topic)).toEqual(
         topics.map(item => item.row.id),
       );
