@@ -1,0 +1,114 @@
+---
+title: AI benchmark
+description: How many tokens, how much time and how much money a coding agent needs to build a site with VitNode and without it, measured on a forum, a bakery and a shop plugin.
+icon: Gauge
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import bakery from './ai-benchmark-bakery.webp'
+import forum from './ai-benchmark-forum.webp'
+import shop from './ai-benchmark-shop.webp'
+
+On three example sites, a coding agent wrote 88% fewer tokens with VitNode than without it. It cost 79% less and took 67% less time, and the finished sites passed the same checks.
+
+These are the medians of three runs per site, added up over the three sites and their follow-up requests:
+
+| Metric | From scratch | VitNode | Saved |
+| --- | ---: | ---: | ---: |
+| Tokens the agent writes | 280,316 | 32,283 | 88% |
+| Lines of code | 11,461 | 457 | 96% |
+| Cost | $5.04 | $1.07 | 79% |
+| Time | 39 min 0 s | 12 min 57 s | 67% |
+| All tokens, with cached input | 8.66M | 2.08M | 76% |
+
+An agent sends the whole conversation again with every step, mostly from a much cheaper cache. That is why all tokens together fall less than the tokens it writes.
+
+<Callout type="warn">
+VitNode was improved while watching agents build exactly these three sites. Expect less for other requests: see [Sites we didn't prepare for](#sites-we-didnt-prepare-for).
+</Callout>
+
+## What was built
+
+Each agent started in an empty folder with a PostgreSQL database and one plain sentence. The other requests followed in the same conversation.
+
+| Request | Written tokens | Cost | Time | All tokens |
+| --- | ---: | ---: | ---: | ---: |
+| **Forum, all three requests** | **−85%** | **−74%** | **−54%** | **−72%** |
+| Generate me a forum for Apex Legends with topics, comments and reactions | −92% | −86% | −70% | −83% |
+| Add a moderator role and permissions to manage the forum | −85% | −59% | −62% | −59% |
+| Add a looking for group board… until it has 3 people | −74% | −65% | −23% | −61% |
+| **Bakery, all three requests** | **−88%** | **−79%** | **−74%** | **−76%** |
+| Generate me a page for my bakery with a blog | −94% | −87% | −84% | −82% |
+| Add comments to the blog | −49% | −23% | −7% | −71% |
+| Let customers pre-order cakes for pickup, and let me manage the orders | −81% | −72% | −47% | −69% |
+| **Gift shop plugin, all three requests** | **−91%** | **−82%** | **−70%** | **−79%** |
+| Make me a website for my gift shop. Build the shop itself as a plugin in its own package… | −90% | −80% | −77% | −75% |
+| Add discount codes to the shop, with a percentage and an end date | −84% | −69% | −53% | −70% |
+| Let customers rate and review the products they bought | −94% | −86% | −74% | −83% |
+
+Some follow-ups were partly done before anybody asked: two of the three VitNode shops had reviews from the first request, and blog comments come with the plugin. The totals per site are the fairer number.
+
+VitNode's [blog](/docs/dev/plugins/blog) and [forum](/docs/dev/plugins/forum) plugins did the common parts, and the agent wrote only what they don't cover. Nobody told it which plugins to take:
+
+| Site | Plugins | Written by the agent |
+| --- | --- | --- |
+| Forum | `@vitnode/forum` | Looking for group board, an [app feature](/docs/dev/features) |
+| Bakery | `@vitnode/blog` | Cake pre-orders, an app feature |
+| Gift shop | None | The shop, a plugin in `plugins/shop` |
+
+<ImgDocs alt="Home page of the generated Apex Legends forum at desktop and phone width: a dark hero with the title Squad up in the Outlands and the squad finder below it" src={forum} />
+
+<ImgDocs alt="Home page of the generated bakery at desktop and phone width: a drawn loaf of bread, links to cake pre-orders and the journal, and the first cakes" src={bakery} />
+
+<ImgDocs alt="Shop page of the generated gift shop plugin at desktop and phone width: categories, a cart button and products with ratings and prices" src={shop} />
+
+## Do the sites work?
+
+A second agent opened every finished site in a real browser without being told how it was made. It registered members, posted, moderated and ordered, and tried what should be refused.
+
+| Site | Checks | From scratch | VitNode |
+| --- | ---: | --- | --- |
+| Forum | 17 | 16, 17, 16 | 17, 17, 17 |
+| Bakery | 12 | 12, 12, 12 | 12, 12, 12 |
+| Gift shop plugin | 14 | 14, 14, 14 | 14, 14, 14 |
+
+A script also read the code of every gift shop. In all six, the shop is a package of its own that imports nothing from the site, and the discount codes and reviews were added to that package.
+
+## Sites we didn't prepare for
+
+VitNode was also tried on six requests it hadn't been prepared for, on earlier versions. These are the first tries, one VitNode run each:
+
+| Site | Written tokens | All tokens |
+| --- | ---: | ---: |
+| Recipes with a cooking contest | −37% | 1.1 times as many |
+| Animal shelter with adoptions | −30% | 3.3 times as many |
+| Neighbourhood site with groups | −40% | 2.5 times as many |
+| Hair salon with appointments | −44% | 1.4 times as many |
+| Youth football club | −10% | 3.8 times as many |
+| Gym with a class schedule | −69% | 1.6 times as many |
+
+The gift shop started the same way: its first try wrote 3% fewer tokens and cost 52% more. We then fixed what slowed the agents down. Later runs of the first five sites wrote 59% to 85% fewer tokens, but those fixes were made for them. How much the current version saves on a new request hasn't been measured.
+
+VitNode saves most when a plugin or an app feature covers the request. It saves least when the agent has to find out whether VitNode can do something.
+
+## How it was measured
+
+- **The same start for both.** Both groups got the same model, effort, tools, database and prompt. The VitNode group got one more line: ``Use VitNode. Start with `bun create vitnode-app@canary --help`.``
+- **Everything counts.** The numbers hold every model call of the session, with the mistakes, builds and checks.
+- **Checks came first.** They were written before the first run.
+
+Keep in mind:
+
+- Three runs per site are few. Single VitNode runs of the gift shop wrote between 9,661 and 16,971 tokens.
+- One model built all sites, in January 2027. Another one can give other numbers.
+- Up to three agents worked at the same time on one 4-core computer, and the runs of the two groups were made hours apart. The times are rough.
+- The guide that VitNode prints for agents asks them to answer briefly. Part of the saving comes from that.
+- The footer of a new VitNode site says "Powered by VitNode", so the testing agent could have guessed how a site was made.
+
+Every run with its checks is in [`results/2027-01.json`](https://github.com/aXenDeveloper/vitnode/blob/canary/benchmarks/app-generation/results/2027-01.json). To repeat the benchmark, follow the [README](https://github.com/aXenDeveloper/vitnode/blob/canary/benchmarks/app-generation/README.md) next to it.
+
+## Related
+
+- [Build a site with an AI agent](/docs/dev/build-with-ai)
+- [App features](/docs/dev/features)
+- [Benchmark single AI requests](/docs/dev/ai-benchmark-projects)

@@ -25,7 +25,10 @@ import type {
 import { visibleHeaderNavCount } from "./header-nav";
 import { NavigationFeature, NavIcon } from "./nav-feature";
 import { NavPreviewContext } from "./nav-preview-context";
-import { useIsNavHrefActive } from "./use-is-nav-href-active";
+import {
+  NavSiblingsContext,
+  useIsNavHrefActive,
+} from "./use-is-nav-href-active";
 
 type NavLinkRenderProps = React.HTMLAttributes<HTMLElement> & {
   ref?: React.Ref<HTMLElement>;
@@ -499,16 +502,18 @@ export const HeaderNavMenu = ({
       ref={containerRef}
     >
       <NavigationMenu>
-        <NavigationMenuList
-          className={cn(!isMeasured && "flex-wrap justify-start")}
-        >
-          {visibleItems.map(item => (
-            <HeaderNavEntry item={item} key={item.id} />
-          ))}
-          {overflowItems.length > 0 ? (
-            <HeaderNavMoreEntry items={overflowItems} label={moreLabel} />
-          ) : null}
-        </NavigationMenuList>
+        <NavSiblingsContext value={navigation}>
+          <NavigationMenuList
+            className={cn(!isMeasured && "flex-wrap justify-start")}
+          >
+            {visibleItems.map(item => (
+              <HeaderNavEntry item={item} key={item.id} />
+            ))}
+            {overflowItems.length > 0 ? (
+              <HeaderNavMoreEntry items={overflowItems} label={moreLabel} />
+            ) : null}
+          </NavigationMenuList>
+        </NavSiblingsContext>
       </NavigationMenu>
 
       <div

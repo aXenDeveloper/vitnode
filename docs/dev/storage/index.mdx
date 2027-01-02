@@ -8,7 +8,7 @@ icon: HardDrive
 
 ## Before you begin
 
-- `storage.adapter` set in `vitnode.api.config.ts`: [Local disk](/docs/dev/storage/local) for development, [S3 / R2](/docs/dev/storage/s3-r2) or [Supabase](/docs/dev/storage/supabase) in production. Without one, uploads fail with `500`.
+- `storage.adapter` set in `vitnode.api.config.ts`. New self-hosted apps use [Local disk](/docs/dev/storage/local); on serverless hosts use [S3 / R2](/docs/dev/storage/s3-r2) or [Supabase](/docs/dev/storage/supabase). Without one, uploads fail with `500`.
 - The `site-notes` plugin up to [Permissions](/docs/dev/working-with-users/staff-permissions), with its **Create notes** permission, or any plugin with an admin route.
 
 <Steps>

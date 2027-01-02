@@ -2,6 +2,7 @@
 import { count, sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { createJiti } from "jiti";
+import { existsSync, readdirSync } from "node:fs";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import postgres from "postgres";
 
@@ -19,6 +20,7 @@ import { REACTIONS_DEFAULT } from "@/lib/reactions/const.js";
 import type { VitNodeApiI18nConfig } from "../src/lib/i18n/types.js";
 import type { VitNodeApiConfig } from "../src/vitnode.config.js";
 
+import { appendFeatureSeeds } from "./cli/db/feature-seed.js";
 import { restoreMissingIndexes } from "./cli/db/missing-indexes.js";
 import { ConfigError, errorMessage, RuntimeError } from "./cli/errors.js";
 import { resolveBin } from "./cli/project/packages.js";
@@ -44,10 +46,14 @@ export const withConfigFlag = (
   return [command, "--config", relative(root, config), ...rest];
 };
 
+const entriesOf = (folder: string): string[] =>
+  existsSync(folder) ? readdirSync(folder) : [];
+
 /**
  * Runs the project's own `drizzle-kit` with Node, without a shell or an npm
  * script in between - the app needs `drizzle-kit` installed, not a
- * `"drizzle-kit"` entry in its `package.json`.
+ * `"drizzle-kit"` entry in its `package.json`. A migration it generates also
+ * gets the starting rows of the app's features, see {@link appendFeatureSeeds}.
  */
 export const runDrizzleKit = async (
   args: readonly string[],
@@ -55,8 +61,13 @@ export const runDrizzleKit = async (
     capture = false,
     root = process.cwd(),
   }: { capture?: boolean; root?: string } = {},
-) =>
-  runProcess({
+) => {
+  const migrationsFolder =
+    args[0] === "generate" && !args.includes("--explain")
+      ? (await readDrizzleConfig(root)).migrationsFolder
+      : null;
+  const before = new Set(migrationsFolder ? entriesOf(migrationsFolder) : []);
+  const result = await runProcess({
     args: [resolveBin(root, "drizzle-kit"), ...withConfigFlag(args, root)],
     capture,
     command: process.execPath,
@@ -64,6 +75,16 @@ export const runDrizzleKit = async (
     // `--output json` prints the whole plan as one line; cut, it cannot be read.
     maxOutput: Number.POSITIVE_INFINITY,
   });
+  if (migrationsFolder !== null && result.code === 0) {
+    await appendFeatureSeeds({
+      folders: entriesOf(migrationsFolder).filter(entry => !before.has(entry)),
+      migrationsFolder,
+      root,
+    });
+  }
+
+  return result;
+};
 
 /**
  * `drizzle-kit up` then `drizzle-kit generate`, attached to the terminal so

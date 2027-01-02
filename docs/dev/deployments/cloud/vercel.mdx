@@ -16,7 +16,7 @@ Nitro builds a VitNode app for Vercel with no adapter or `vercel.json`: the site
 | Postgres, [Redis](/docs/dev/advanced/redis), email, AI | Works       | All reached over the network. Bring managed ones.                           |
 | [S3 / R2](/docs/dev/storage/s3-r2) or Supabase storage | Works       | Uploads go straight to the bucket.                                          |
 | [WebSockets](/docs/dev/websocket)                      | Works       | Nitro serves `/api/ws`, with [limits](#websockets).                         |
-| [Local file storage](/docs/dev/storage/local)          | Not durable | The adapter writes to `public/uploads` on a filesystem that disappears.     |
+| [Local file storage](/docs/dev/storage/local)          | Not durable | The adapter writes to the server's disk, which disappears between deploys. |
 | [In-process cron](/docs/dev/cron/node-cron)            | Unsupported | The adapter runs a `*/1 * * * *` timer inside the process.                  |
 | Migrating on deploy                                    | Your job    | Nothing on Vercel runs `db:migrate`. See [Migrations](#migrations).         |
 

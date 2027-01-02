@@ -121,6 +121,16 @@
           "title": "{count, plural, offset:1 =1 {{name} mentioned you} =2 {{name} and 1 other person mentioned you} other {{name} and # others mentioned you}}",
           "title_in": "{count, plural, offset:1 =1 {{name} mentioned you in “{title}”} =2 {{name} and 1 other person mentioned you in “{title}”} other {{name} and # others mentioned you in “{title}”}}"
         },
+        "feature_status": {
+          "label": "Answers to what you sent",
+          "description": "When an order, application or request of yours changes.",
+          "title": "“{title}” is now {value}"
+        },
+        "feature_added": {
+          "label": "New orders and requests",
+          "description": "When somebody sends something you can answer.",
+          "title": "{name} added to {place}: “{title}”"
+        },
         "new_follower": {
           "label": "New followers",
           "description": "When someone starts following you.",

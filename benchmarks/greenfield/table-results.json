@@ -1,0 +1,882 @@
+{
+  "snapshots": {
+    "initial": "55fbfae6de4b44ea3081d07eecaa422f0fe9e765",
+    "repeat": "3242fbcb3318574b95aa57ce4a79635baa4e01f2",
+    "short": "ed05d1aa992ebc36d242f7aad6e2e29362d6fce8"
+  },
+  "revisions": {
+    "initial": "9998f49ab2be79ac133423d713f4e8b510d8f40e",
+    "repeat": "9998f49ab2be79ac133423d713f4e8b510d8f40e",
+    "short": "9e1a7450af430a2a1c50e9dd7e0e4d047a1fb2db"
+  },
+  "encoding": "o200k_base",
+  "notes": [
+    "One fresh agent per variant per series with the same model inherited from this chat. No external model inference.",
+    "Elapsed milliseconds from just before reading the brief through committing each batch. Browser replay is separate.",
+    "Brief counts one text file shared across four projects. Total is submitted code only. API is a subset of total. No full model telemetry.",
+    "Short is an additional table-actions-only trial, excluded from the two-series comparison."
+  ],
+  "batches": {
+    "repeat": {
+      "next": {
+        "sha": "ea1f027b0167e35dd4db377178f1bbea899f4b18",
+        "start": 1798751211134,
+        "finish": 1798751282935,
+        "elapsed_ms": 71801,
+        "brief": 930,
+        "api": 1243,
+        "total": 3487,
+        "rows": [
+          {
+            "task": "shop",
+            "stack": "next",
+            "mode": "independent",
+            "passed": true,
+            "verified_rows": 1000000,
+            "sha256": "18944ea9a01e5c370e93f86bd24015a606ad08ecc006cb9c8362851b5c51c1f3",
+            "source_tokens": {
+              "schema.sql": 172,
+              "app/api/bench/route.js": 283,
+              "app/page.jsx": 351
+            },
+            "test_ms": 13148,
+            "http": {
+              "requests": 12,
+              "p50_ms": 5.47,
+              "max_ms": 10.35
+            },
+            "run": 53038594776,
+            "job": 164232206062
+          },
+          {
+            "task": "forum",
+            "stack": "next",
+            "mode": "independent",
+            "passed": true,
+            "verified_rows": 1000000,
+            "sha256": "020c9879f1fe8bdfc9dff94b91b6ebfeaace3e51e5674870d919630f0e849b38",
+            "source_tokens": {
+              "schema.sql": 202,
+              "app/api/bench/route.js": 291,
+              "app/page.jsx": 342
+            },
+            "test_ms": 13152,
+            "http": {
+              "requests": 12,
+              "p50_ms": 5.81,
+              "max_ms": 10.11
+            },
+            "run": 53038594776,
+            "job": 164232206062
+          },
+          {
+            "task": "membership",
+            "stack": "next",
+            "mode": "independent",
+            "passed": true,
+            "verified_rows": 1000000,
+            "sha256": "4be0786a56dc32679591f42dd1a9a0c8df38fa1ad84c10a35338c805eefacac3",
+            "source_tokens": {
+              "schema.sql": 309,
+              "app/api/bench/route.js": 316,
+              "app/page.jsx": 358
+            },
+            "test_ms": 13256,
+            "http": {
+              "requests": 12,
+              "p50_ms": 5.68,
+              "max_ms": 9.96
+            },
+            "run": 53038594776,
+            "job": 164232206062
+          },
+          {
+            "task": "salon",
+            "stack": "next",
+            "mode": "independent",
+            "passed": true,
+            "verified_rows": 1000000,
+            "sha256": "b4fc38357ed49d5a7bb1d87601937b9ee9f05388f34b0dd610a7e3ae85156582",
+            "source_tokens": {
+              "schema.sql": 170,
+              "app/api/bench/route.js": 353,
+              "app/page.jsx": 340
+            },
+            "test_ms": 14879,
+            "http": {
+              "requests": 12,
+              "p50_ms": 6.58,
+              "max_ms": 11.89
+            },
+            "run": 53038594776,
+            "job": 164232206062
+          }
+        ]
+      },
+      "tan": {
+        "sha": "7fd5fae1f81fb8e78e13a8d820759d3e63f75229",
+        "start": 1798751202761,
+        "finish": 1798751263987,
+        "elapsed_ms": 61226,
+        "brief": 914,
+        "api": 1781,
+        "total": 3505,
+        "rows": [
+          {
+            "task": "shop",
+            "stack": "tan",
+            "mode": "independent",
+            "passed": true,
+            "verified_rows": 1000000,
+            "sha256": "9bca42d0c91707a7829baeb5754ec434dbedec28273fa95f342a26b78be8b742",
+            "source_tokens": {
+              "schema.sql": 56,
+              "api.js": 374,
+              "page.jsx": 379
+            },
+            "test_ms": 9386,
+            "http": {
+              "requests": 12,
+              "p50_ms": 4.52,
+              "max_ms": 21.32
+            },
+            "run": 53038594776,
+            "job": 164232206421
+          },
+          {
+            "task": "forum",
+            "stack": "tan",
+            "mode": "independent",
+            "passed": true,
+            "verified_rows": 1000000,
+            "sha256": "ffb81c573283b09037574693ca29cfa0be1808a9680c0ba438eb502aaddbd91b",
+            "source_tokens": {
+              "schema.sql": 60,
+              "api.js": 400,
+              "page.jsx": 366
+            },
+            "test_ms": 9453,
+            "http": {
+              "requests": 12,
+              "p50_ms": 4.32,
+              "max_ms": 10.37
+            },
+            "run": 53038594776,
+            "job": 164232206421
+          },
+          {
+            "task": "membership",
+            "stack": "tan",
+            "mode": "independent",
+            "passed": true,
+            "verified_rows": 1000000,
+            "sha256": "908864856bce9029ff1e43f4183496b6c46bbb40a7d1ef4b70474ce2b08b654c",
+            "source_tokens": {
+              "schema.sql": 70,
+              "api.js": 518,
+              "page.jsx": 396
+            },
+            "test_ms": 9645,
+            "http": {
+              "requests": 12,
+              "p50_ms": 4.23,
+              "max_ms": 9.89
+            },
+            "run": 53038594776,
+            "job": 164232206421
+          },
+          {
+            "task": "salon",
+            "stack": "tan",
+            "mode": "independent",
+            "passed": true,
+            "verified_rows": 1000000,
+            "sha256": "6ac04e7f2b3d69378b3238367b79509dab7ee71a166dbd49d66f957a817469f2",
+            "source_tokens": {
+              "schema.sql": 32,
+              "api.js": 489,
+              "page.jsx": 365
+            },
+            "test_ms": 10738,
+            "http": {
+              "requests": 12,
+              "p50_ms": 3.98,
+              "max_ms": 8.59
+            },
+            "run": 53038594776,
+            "job": 164232206421
+          }
+        ]
+      },
+      "compact": {
+        "sha": "b69459b0d0e3b9ac944778c48b0ee41e01a260cf",
+        "start": 1798751143238,
+        "finish": 1798751176255,
+        "elapsed_ms": 33017,
+        "brief": 1216,
+        "api": 632,
+        "total": 1167,
+        "rows": [
+          {
+            "task": "shop",
+            "stack": "compact",
+            "mode": "independent",
+            "passed": true,
+            "verified_rows": 1000000,
+            "sha256": "234b525f3d4195264b4b4c10f4b2b78eb221d41ad12b84658a8f81d9fdf4904a",
+            "source_tokens": {
+              "schema.sql": 56,
+              "api.js": 124,
+              "view.jsx": 81
+            },
+            "test_ms": 9239,
+            "http": {
+              "requests": 12,
+              "p50_ms": 4.28,
+              "max_ms": 27.87
+            },
+            "run": 53038594776,
+            "job": 164232206434
+          },
+          {
+            "task": "forum",
+            "stack": "compact",
+            "mode": "independent",
+            "passed": true,
+            "verified_rows": 1000000,
+            "sha256": "d03daaccf42c5cab14e8e4f215ec4a00639371ece4f6436acdd726be87d3acd9",
+            "source_tokens": {
+              "schema.sql": 60,
+              "api.js": 135,
+              "view.jsx": 87
+            },
+            "test_ms": 9237,
+            "http": {
+              "requests": 12,
+              "p50_ms": 4.49,
+              "max_ms": 8.52
+            },
+            "run": 53038594776,
+            "job": 164232206434
+          },
+          {
+            "task": "membership",
+            "stack": "compact",
+            "mode": "independent",
+            "passed": true,
+            "verified_rows": 1000000,
+            "sha256": "20edabdfa46d72314124014f49840288c7d646e4edf7ed2bdfb60b3a3db2e16c",
+            "source_tokens": {
+              "schema.sql": 70,
+              "api.js": 214,
+              "view.jsx": 77
+            },
+            "test_ms": 9399,
+            "http": {
+              "requests": 12,
+              "p50_ms": 4.04,
+              "max_ms": 8.73
+            },
+            "run": 53038594776,
+            "job": 164232206434
+          },
+          {
+            "task": "salon",
+            "stack": "compact",
+            "mode": "independent",
+            "passed": true,
+            "verified_rows": 1000000,
+            "sha256": "58260fce7decd005c29815c9e05e494a277c742f70921859f990ffc04d7a3784",
+            "source_tokens": {
+              "schema.sql": 32,
+              "api.js": 159,
+              "view.jsx": 72
+            },
+            "test_ms": 9392,
+            "http": {
+              "requests": 12,
+              "p50_ms": 4.25,
+              "max_ms": 8.41
+            },
+            "run": 53038594776,
+            "job": 164232206434
+          }
+        ]
+      },
+      "lean": {
+        "sha": "5e11ca23aef790dc3b61011eca293b02d8312c73",
+        "start": 1798751151911,
+        "finish": 1798751186873,
+        "elapsed_ms": 34962,
+        "brief": 1047,
+        "api": 812,
+        "total": 1306,
+        "rows": [
+          {
+            "task": "shop",
+            "stack": "lean",
+            "mode": "independent",
+            "passed": true,
+            "verified_rows": 1000000,
+            "sha256": "6286dfe720c3c96aef5b9e3ce647a9bbb88191d866488faf960a6c0d4eee184a",
+            "source_tokens": {
+              "schema.sql": 48,
+              "api.js": 155,
+              "view.jsx": 77
+            },
+            "test_ms": 8275,
+            "http": {
+              "requests": 12,
+              "p50_ms": 5.27,
+              "max_ms": 9.25
+            },
+            "run": 53038594776,
+            "job": 164232206478
+          },
+          {
+            "task": "forum",
+            "stack": "lean",
+            "mode": "independent",
+            "passed": true,
+            "verified_rows": 1000000,
+            "sha256": "1456321350fce117be810957012e76f9885c12b0de389178edc703bf6fe171c9",
+            "source_tokens": {
+              "schema.sql": 60,
+              "api.js": 183,
+              "view.jsx": 79
+            },
+            "test_ms": 8284,
+            "http": {
+              "requests": 12,
+              "p50_ms": 4.86,
+              "max_ms": 8.94
+            },
+            "run": 53038594776,
+            "job": 164232206478
+          },
+          {
+            "task": "membership",
+            "stack": "lean",
+            "mode": "independent",
+            "passed": true,
+            "verified_rows": 1000000,
+            "sha256": "d43c3a5ff2b244267181af441a63ed326b9c4e8ed14e9c73850628459a961b25",
+            "source_tokens": {
+              "schema.sql": 66,
+              "api.js": 290,
+              "view.jsx": 59
+            },
+            "test_ms": 8451,
+            "http": {
+              "requests": 12,
+              "p50_ms": 5.07,
+              "max_ms": 9.86
+            },
+            "run": 53038594776,
+            "job": 164232206478
+          },
+          {
+            "task": "salon",
+            "stack": "lean",
+            "mode": "independent",
+            "passed": true,
+            "verified_rows": 1000000,
+            "sha256": "1e040b582dc653ff0733db202ca03213000a2c12001b3fe5848c4c31f9fa63d7",
+            "source_tokens": {
+              "schema.sql": 32,
+              "api.js": 184,
+              "view.jsx": 73
+            },
+            "test_ms": 9750,
+            "http": {
+              "requests": 12,
+              "p50_ms": 5.01,
+              "max_ms": 8.76
+            },
+            "run": 53038594776,
+            "job": 164232206478
+          }
+        ]
+      }
+    },
+    "initial": {
+      "next": {
+        "sha": "cd62a2d6f25bc8b3725c6877969c60943ed90e96",
+        "start": 1798751101759,
+        "finish": 1798751179963,
+        "elapsed_ms": 78204,
+        "brief": 903,
+        "api": 1319,
+        "total": 3942,
+        "rows": [
+          {
+            "task": "shop",
+            "stack": "next",
+            "mode": "independent",
+            "passed": true,
+            "verified_rows": 1000000,
+            "sha256": "a558ec509e7f4589a67ccfc0e01360193bb322cddffddaca9e521d529cfc1a11",
+            "source_tokens": {
+              "schema.sql": 192,
+              "app/api/bench/route.js": 288,
+              "app/page.jsx": 394
+            },
+            "test_ms": 20914,
+            "http": {
+              "requests": 12,
+              "p50_ms": 10.8,
+              "max_ms": 16.21
+            },
+            "run": 53038594776,
+            "job": 164232206459
+          },
+          {
+            "task": "forum",
+            "stack": "next",
+            "mode": "independent",
+            "passed": true,
+            "verified_rows": 1000000,
+            "sha256": "6949b596c33b4e3409203042dc858dc4d1396cff2aa0601e11e789a4e9d282b8",
+            "source_tokens": {
+              "schema.sql": 237,
+              "app/api/bench/route.js": 305,
+              "app/page.jsx": 417
+            },
+            "test_ms": 21160,
+            "http": {
+              "requests": 12,
+              "p50_ms": 10.7,
+              "max_ms": 16.25
+            },
+            "run": 53038594776,
+            "job": 164232206459
+          },
+          {
+            "task": "membership",
+            "stack": "next",
+            "mode": "independent",
+            "passed": true,
+            "verified_rows": 1000000,
+            "sha256": "72872e420fd94811eedc1f4cda5e7b3d1f6d904c751b3363e2cd2c9e0db22bc4",
+            "source_tokens": {
+              "schema.sql": 295,
+              "app/api/bench/route.js": 344,
+              "app/page.jsx": 420
+            },
+            "test_ms": 21152,
+            "http": {
+              "requests": 12,
+              "p50_ms": 10.38,
+              "max_ms": 23.08
+            },
+            "run": 53038594776,
+            "job": 164232206459
+          },
+          {
+            "task": "salon",
+            "stack": "next",
+            "mode": "independent",
+            "passed": true,
+            "verified_rows": 1000000,
+            "sha256": "08fcc954b703308f02b0bc540462933a98399319ead3e2ad3777341bd4362bb6",
+            "source_tokens": {
+              "schema.sql": 258,
+              "app/api/bench/route.js": 382,
+              "app/page.jsx": 410
+            },
+            "test_ms": 23559,
+            "http": {
+              "requests": 12,
+              "p50_ms": 9.55,
+              "max_ms": 17.93
+            },
+            "run": 53038594776,
+            "job": 164232206459
+          }
+        ]
+      },
+      "lean": {
+        "sha": "30e147cd3417641578425f2d28ed9a7a2c69d649",
+        "start": 1798751043426,
+        "finish": 1798751084529,
+        "elapsed_ms": 41103,
+        "brief": 1020,
+        "api": 816,
+        "total": 1349,
+        "rows": [
+          {
+            "task": "shop",
+            "stack": "lean",
+            "mode": "independent",
+            "passed": true,
+            "verified_rows": 1000000,
+            "sha256": "29e197f339586a6ef33069654fab2975fe9f55e4ac664285ca147234943926f8",
+            "source_tokens": {
+              "schema.sql": 56,
+              "api.js": 153,
+              "view.jsx": 78
+            },
+            "test_ms": 9351,
+            "http": {
+              "requests": 12,
+              "p50_ms": 4.82,
+              "max_ms": 10.1
+            },
+            "run": 53038594776,
+            "job": 164232206583
+          },
+          {
+            "task": "forum",
+            "stack": "lean",
+            "mode": "independent",
+            "passed": true,
+            "verified_rows": 1000000,
+            "sha256": "10fe76e9293454b7a0dc9bd77ee18482ed129f24319e5be8795b905ee9112145",
+            "source_tokens": {
+              "schema.sql": 60,
+              "api.js": 181,
+              "view.jsx": 88
+            },
+            "test_ms": 8243,
+            "http": {
+              "requests": 12,
+              "p50_ms": 4.65,
+              "max_ms": 8.33
+            },
+            "run": 53038594776,
+            "job": 164232206583
+          },
+          {
+            "task": "membership",
+            "stack": "lean",
+            "mode": "independent",
+            "passed": true,
+            "verified_rows": 1000000,
+            "sha256": "5bf1a99da835a081b879dc3b0d58abe5074f18c1e0c9e91c2337ead2d9a29e9a",
+            "source_tokens": {
+              "schema.sql": 70,
+              "api.js": 296,
+              "view.jsx": 75
+            },
+            "test_ms": 8434,
+            "http": {
+              "requests": 12,
+              "p50_ms": 5.05,
+              "max_ms": 10.14
+            },
+            "run": 53038594776,
+            "job": 164232206583
+          },
+          {
+            "task": "salon",
+            "stack": "lean",
+            "mode": "independent",
+            "passed": true,
+            "verified_rows": 1000000,
+            "sha256": "6ae13b4da4825b257dd66d42b15f3a8441babd42450a0ede1469ce416bfb8f8e",
+            "source_tokens": {
+              "schema.sql": 32,
+              "api.js": 186,
+              "view.jsx": 74
+            },
+            "test_ms": 9499,
+            "http": {
+              "requests": 12,
+              "p50_ms": 4.85,
+              "max_ms": 8.44
+            },
+            "run": 53038594776,
+            "job": 164232206583
+          }
+        ]
+      },
+      "tan": {
+        "sha": "3fcf1c47667acef42ba5d952269334c9f19768dc",
+        "start": 1798751035473,
+        "finish": 1798751110196,
+        "elapsed_ms": 74723,
+        "brief": 887,
+        "api": 2132,
+        "total": 4269,
+        "rows": [
+          {
+            "task": "shop",
+            "stack": "tan",
+            "mode": "independent",
+            "passed": true,
+            "verified_rows": 1000000,
+            "sha256": "262af286699c3898e0543bccfcb0aedf648e0b53fc2a45b7f925b53471cf3ce8",
+            "source_tokens": {
+              "schema.sql": 67,
+              "api.js": 450,
+              "page.jsx": 493
+            },
+            "test_ms": 10203,
+            "http": {
+              "requests": 12,
+              "p50_ms": 6.27,
+              "max_ms": 10.6
+            },
+            "run": 53038594776,
+            "job": 164232206625
+          },
+          {
+            "task": "forum",
+            "stack": "tan",
+            "mode": "independent",
+            "passed": true,
+            "verified_rows": 1000000,
+            "sha256": "5a4eeb038249bd804aeea5ecdfec970d1c4ef2275b28d20c889bcbc650329309",
+            "source_tokens": {
+              "schema.sql": 73,
+              "api.js": 472,
+              "page.jsx": 458
+            },
+            "test_ms": 10231,
+            "http": {
+              "requests": 12,
+              "p50_ms": 6.14,
+              "max_ms": 9.98
+            },
+            "run": 53038594776,
+            "job": 164232206625
+          },
+          {
+            "task": "membership",
+            "stack": "tan",
+            "mode": "independent",
+            "passed": true,
+            "verified_rows": 1000000,
+            "sha256": "eac17953ab030a510b72b94c2db393baa7aef38669fa86c2130e3f7d7ca5613e",
+            "source_tokens": {
+              "schema.sql": 83,
+              "api.js": 605,
+              "page.jsx": 478
+            },
+            "test_ms": 10439,
+            "http": {
+              "requests": 12,
+              "p50_ms": 6.38,
+              "max_ms": 11.25
+            },
+            "run": 53038594776,
+            "job": 164232206625
+          },
+          {
+            "task": "salon",
+            "stack": "tan",
+            "mode": "independent",
+            "passed": true,
+            "verified_rows": 1000000,
+            "sha256": "5824f5c633dcacaaaad369eb0249fbf7cb5d2da602bcbb91276a8ee25f236a29",
+            "source_tokens": {
+              "schema.sql": 38,
+              "api.js": 605,
+              "page.jsx": 447
+            },
+            "test_ms": 12682,
+            "http": {
+              "requests": 12,
+              "p50_ms": 6.48,
+              "max_ms": 11.4
+            },
+            "run": 53038594776,
+            "job": 164232206625
+          }
+        ]
+      },
+      "compact": {
+        "sha": "e24aba3d733523e1508077355f9e11efcea3847a",
+        "start": 1798751053588,
+        "finish": 1798751089636,
+        "elapsed_ms": 36048,
+        "brief": 1189,
+        "api": 665,
+        "total": 1258,
+        "rows": [
+          {
+            "task": "shop",
+            "stack": "compact",
+            "mode": "independent",
+            "passed": true,
+            "verified_rows": 1000000,
+            "sha256": "dbb7d3cd45bbe21715dc1e24cc2ed4e42e2580a39f7d172ab888dc8089fda4cb",
+            "source_tokens": {
+              "schema.sql": 56,
+              "api.js": 131,
+              "view.jsx": 97
+            },
+            "test_ms": 9280,
+            "http": {
+              "requests": 12,
+              "p50_ms": 4.8,
+              "max_ms": 9.35
+            },
+            "run": 53038594776,
+            "job": 164232206738
+          },
+          {
+            "task": "forum",
+            "stack": "compact",
+            "mode": "independent",
+            "passed": true,
+            "verified_rows": 1000000,
+            "sha256": "a724f4b352adbd749b3766e1c79a988ce1c76cb0388839a20576da2348fe0960",
+            "source_tokens": {
+              "schema.sql": 60,
+              "api.js": 141,
+              "view.jsx": 101
+            },
+            "test_ms": 8263,
+            "http": {
+              "requests": 12,
+              "p50_ms": 4.66,
+              "max_ms": 8.8
+            },
+            "run": 53038594776,
+            "job": 164232206738
+          },
+          {
+            "task": "membership",
+            "stack": "compact",
+            "mode": "independent",
+            "passed": true,
+            "verified_rows": 1000000,
+            "sha256": "6e1f208db0942eee24f52719371f6bb6d8da630fa6e9b848d31f09ea5d823110",
+            "source_tokens": {
+              "schema.sql": 70,
+              "api.js": 224,
+              "view.jsx": 91
+            },
+            "test_ms": 8380,
+            "http": {
+              "requests": 12,
+              "p50_ms": 4.94,
+              "max_ms": 9
+            },
+            "run": 53038594776,
+            "job": 164232206738
+          },
+          {
+            "task": "salon",
+            "stack": "compact",
+            "mode": "independent",
+            "passed": true,
+            "verified_rows": 1000000,
+            "sha256": "8ee72cdf28ebc8ebc6cbea40fe658aa27c974c5b95981dd7797525d25534ce3f",
+            "source_tokens": {
+              "schema.sql": 32,
+              "api.js": 169,
+              "view.jsx": 86
+            },
+            "test_ms": 9457,
+            "http": {
+              "requests": 12,
+              "p50_ms": 4.81,
+              "max_ms": 8.41
+            },
+            "run": 53038594776,
+            "job": 164232206738
+          }
+        ]
+      }
+    },
+    "short": {
+      "compact": {
+        "sha": "b04b24d0d92240235b8bfb1e84b6633bd1728985",
+        "start": 1798751355172,
+        "finish": 1798751387308,
+        "elapsed_ms": 32136,
+        "brief": 1100,
+        "api": 639,
+        "total": 1113,
+        "rows": [
+          {
+            "task": "shop",
+            "stack": "compact",
+            "mode": "independent",
+            "passed": true,
+            "verified_rows": 1000000,
+            "sha256": "33e6e23becf3269cd4332a52c5dfbf04f5faae506e540e67c18bd9a74b117db0",
+            "source_tokens": {
+              "schema.sql": 48,
+              "api.js": 127,
+              "view.jsx": 75
+            },
+            "test_ms": 9191,
+            "http": {
+              "requests": 12,
+              "p50_ms": 3.99,
+              "max_ms": 8.57
+            },
+            "run": 53038805721,
+            "job": 164232911164
+          },
+          {
+            "task": "forum",
+            "stack": "compact",
+            "mode": "independent",
+            "passed": true,
+            "verified_rows": 1000000,
+            "sha256": "679e455c933538e7d9f77defc87374a9bc3c6b5911413cd21d2434de8c3223c4",
+            "source_tokens": {
+              "schema.sql": 60,
+              "api.js": 134,
+              "view.jsx": 79
+            },
+            "test_ms": 8198,
+            "http": {
+              "requests": 12,
+              "p50_ms": 3.93,
+              "max_ms": 8.21
+            },
+            "run": 53038805721,
+            "job": 164232911164
+          },
+          {
+            "task": "membership",
+            "stack": "compact",
+            "mode": "independent",
+            "passed": true,
+            "verified_rows": 1000000,
+            "sha256": "757c09b805444c744a3574f38a1a4bacdf47416113857290fc7f7c360f36b9be",
+            "source_tokens": {
+              "schema.sql": 53,
+              "api.js": 216,
+              "view.jsx": 59
+            },
+            "test_ms": 9391,
+            "http": {
+              "requests": 12,
+              "p50_ms": 4.03,
+              "max_ms": 8.36
+            },
+            "run": 53038805721,
+            "job": 164232911164
+          },
+          {
+            "task": "salon",
+            "stack": "compact",
+            "mode": "independent",
+            "passed": true,
+            "verified_rows": 1000000,
+            "sha256": "c1a8f884036055a89493f06ea45789ad6ed7585b5232a7c86631f631ae09fa80",
+            "source_tokens": {
+              "schema.sql": 32,
+              "api.js": 162,
+              "view.jsx": 68
+            },
+            "test_ms": 9530,
+            "http": {
+              "requests": 12,
+              "p50_ms": 5.31,
+              "max_ms": 10.94
+            },
+            "run": 53038805721,
+            "job": 164232911164
+          }
+        ]
+      }
+    }
+  }
+}

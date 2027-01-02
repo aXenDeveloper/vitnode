@@ -110,7 +110,7 @@ export interface RouteHeadOptions {
    * a page without `alternates` (those emit their own canonical link).
    */
   canonical?: string;
-  /** The `<meta name="description">`, when the page has one. */
+  /** The `<meta name="description">`, when the page has one. The site's own on the home page. */
   description?: string;
   /**
    * Marks the site's home page. When the site has a home title
@@ -406,7 +406,7 @@ export const routeHead = (
   {
     alternates,
     canonical,
-    description,
+    description: ownDescription,
     home,
     locale,
     openGraph,
@@ -436,6 +436,9 @@ export const routeHead = (
       : [],
   );
 
+  // The home page is described by what describes the site.
+  const description =
+    ownDescription ?? (home ? metadata.description : undefined);
   const homeTitle = home ? nonEmpty(metadata.homeTitle?.trim()) : undefined;
 
   return {

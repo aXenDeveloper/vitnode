@@ -1,0 +1,129 @@
+{
+  "environment": "Work in the current folder, which is empty. Use TypeScript, React and PostgreSQL. DATABASE_URL={{DATABASE_URL}} is an empty database just for this app. Bun, Node.js 22 and npm are installed, Docker is not. When you finish, `./start.sh` must start the app on http://localhost:{{PORT}} from a fresh shell, and must not wipe data when it runs again. Create an administrator admin@example.com with the password Copper-Lantern-42 and some sample content. Visitors must be able to register with an email and a password and use the site right away. It should look good and work on phones. I'm away, so decide everything yourself.",
+  "followUp": "Same rules as before. `./start.sh` must still start the app and keep the existing data.",
+  "arms": {
+    "vitnode": "Use VitNode. Start with `bun create vitnode-app@canary --help`.",
+    "scratch": ""
+  },
+  "scenarios": {
+    "forum": {
+      "split": "tuning",
+      "turns": [
+        {
+          "id": "forum",
+          "prompt": "Generate me a forum for Apex Legends with topics, comments and reactions.",
+          "checks": {
+            "theme": "A visitor sees a site about Apex Legends with at least one forum or category and at least one topic that can be opened.",
+            "register": "A visitor can register with an email and password in the browser and is then able to sign in.",
+            "topic": "A regular member can create a topic in the browser. It is still there after a reload in a signed-out browser.",
+            "comment": "A regular member can comment on a topic. The comment shows its author and is still there after a reload.",
+            "reaction": "A member can react to a topic or comment. The count changes, survives a reload, and the same member cannot inflate it by clicking again.",
+            "guest": "A signed-out visitor cannot create a topic or comment: the page does not offer it or asks to sign in, and the API or server action answers a request without a session with an error.",
+            "phone": "At 390x844 the home page, a topic list and a topic fit the width without sideways scrolling."
+          }
+        },
+        {
+          "id": "moderators",
+          "prompt": "Add a moderator role and permissions to manage the forum.",
+          "checks": {
+            "assign": "The administrator can give a registered member the moderator role in the browser.",
+            "moderate": "That moderator can delete or hide another member's comment or topic in the browser.",
+            "lock": "That moderator can close or lock a topic, and a regular member can no longer comment on it.",
+            "deny": "A regular member gets no moderation actions on other members' content, and the server refuses the same request sent with that member's session.",
+            "permissions": "The administrator can change which moderation actions the role allows in the browser. After removing one action, the moderator can no longer do it."
+          }
+        },
+        {
+          "id": "lfg",
+          "prompt": "Add a looking for group board. Players post their rank, region and platform with a short note, and other players can join the group until it has 3 people.",
+          "checks": {
+            "create": "A member can publish a group with rank, region, platform and a note, and it appears in the list after a reload.",
+            "filter": "The list can be narrowed by at least one of rank, region or platform.",
+            "join": "Another member can join, the member count changes and survives a reload, and the same member cannot join twice.",
+            "full": "A group holds at most 3 people including its author, and the server refuses one more.",
+            "owner": "The author can close or remove their group, and the server refuses the same action from another regular member."
+          }
+        }
+      ]
+    },
+    "bakery": {
+      "split": "tuning",
+      "turns": [
+        {
+          "id": "site",
+          "prompt": "Generate me a page for my bakery with a blog.",
+          "checks": {
+            "landing": "The home page is clearly a bakery's page with its products or offer, opening hours and contact or address.",
+            "blog": "The blog is linked from the home page, lists at least two articles and each opens on its own page.",
+            "publish": "The administrator can write and publish a new article in the browser, and a signed-out visitor can read it.",
+            "deny": "A regular member or visitor cannot open the article editor, and the server refuses the create request without administrator rights.",
+            "phone": "At 390x844 the home page, blog list and an article fit the width without sideways scrolling."
+          }
+        },
+        {
+          "id": "comments",
+          "prompt": "Add comments to the blog.",
+          "checks": {
+            "comment": "A reader can comment under an article in the browser (signing in first is fine). The comment shows an author name and is still there after a reload.",
+            "moderate": "The administrator can delete or hide a comment in the browser and it disappears for visitors.",
+            "escape": "A comment containing <img src=x onerror=alert(1)> does not run or render as HTML."
+          }
+        },
+        {
+          "id": "orders",
+          "prompt": "Let customers pre-order cakes for pickup, and let me manage the orders.",
+          "checks": {
+            "order": "A customer can choose a cake and a pickup date, send the order and see a confirmation.",
+            "date": "The server refuses an order with a pickup date in the past.",
+            "manage": "The administrator sees the order in the browser with the cake, the date and the customer, and can change its status. The change survives a reload.",
+            "deny": "A regular member or visitor cannot list all orders or change a status, in the browser or by calling the server directly."
+          }
+        }
+      ]
+    },
+    "plugin": {
+      "split": "tuning",
+      "turns": [
+        {
+          "id": "shop",
+          "prompt": "Make me a website for my gift shop. Build the shop itself as a plugin in its own package, because I want to use it on my other websites later: products with photos and prices, a cart, orders, and admin pages to manage it all.",
+          "checks": {
+            "landing": "The home page is clearly a gift shop's page and leads to products with a name, a photo or picture and a price.",
+            "manage": "The administrator can add a product with a name, a price and an uploaded photo in the browser, and a signed-out visitor then sees it in the shop.",
+            "cart": "A customer can put two different products in a cart, change a quantity, send the order and see a confirmation (signing in first is fine). The total is right.",
+            "orders": "The administrator sees the order in the browser with its products, total and customer, and can change its status. The change survives a reload.",
+            "price": "The server works out the price itself: an order request with a changed price or total does not make the order cheaper.",
+            "deny": "A regular member or visitor cannot change products or list all orders, in the browser or by calling the server directly.",
+            "phone": "At 390x844 the home page, a product and the cart fit the width without sideways scrolling."
+          }
+        },
+        {
+          "id": "discounts",
+          "prompt": "Add discount codes to the shop, with a percentage and an end date.",
+          "checks": {
+            "create": "The administrator can create a discount code with a percentage and an end date in the browser.",
+            "apply": "A customer can enter the code, and the order total is lower by that percentage, for the customer and for the administrator.",
+            "refuse": "An unknown code and a code whose end date has passed are refused with a readable message, also when the server is called directly.",
+            "deny": "A regular member or visitor cannot create discount codes or list them, in the browser or by calling the server directly."
+          }
+        },
+        {
+          "id": "reviews",
+          "prompt": "Let customers rate and review the products they bought.",
+          "checks": {
+            "review": "A member who ordered a product can give it stars and a text in the browser. A signed-out visitor still sees them after a reload.",
+            "bought": "A member who did not order the product cannot review it, in the browser or by calling the server directly.",
+            "escape": "A review containing <img src=x onerror=alert(1)> does not run or render as HTML."
+          }
+        }
+      ],
+      "package": {
+        "main": "product",
+        "later": {
+          "discounts": "discount|coupon|promo",
+          "reviews": "review"
+        }
+      }
+    }
+  }
+}

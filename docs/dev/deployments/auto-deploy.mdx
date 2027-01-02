@@ -151,9 +151,9 @@ systemctl list-timers vitnode-deploy.timer
 
 ## Check the result
 
-In your local starter, change `app.home.title` in `apps/web/src/locales/app/en.json` to `Welcome to River Club`. Merge the reviewed change into `main`.
+In your local starter, set the heading in `apps/web/src/home.ts`: `export const home: HomeContent = { heading: "Welcome to River Club" };`. Merge the reviewed change into `main`.
 
-After the next run, check `journalctl -u vitnode-deploy.service -n 40 --no-pager` for `Deployed` and the commit ID. Open the English home page in a private window.
+After the next run, check `journalctl -u vitnode-deploy.service -n 40 --no-pager` for `Deployed` and the commit ID. Open the home page in a private window.
 
 <ImgDocs withoutBackground className="*:max-w-full" src={updated} alt="The deployed starter home page with the new Welcome to River Club heading" />
 

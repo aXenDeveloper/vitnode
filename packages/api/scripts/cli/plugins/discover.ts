@@ -57,11 +57,13 @@ const dependsOnCore = (manifest: PackageJson) =>
 /**
  * Whether a package is a VitNode plugin: it depends on core and has the plugin
  * definition module (`src/config.tsx`, or its build output). Adapters such as
- * `@vitnode/s3` depend on core too, but define no plugin.
+ * `@vitnode/s3` depend on core too, but define no plugin, and neither does a
+ * package that is a feature: nobody adds that to a config.
  */
 export const isPluginPackage = (dir: string): boolean => {
   const manifest = readPackageJson(dir);
   if (manifest === null || manifest.name === CORE_PLUGIN_ID) return false;
+  if (manifest.vitnode?.feature !== undefined) return false;
 
   return (
     dependsOnCore(manifest) &&
@@ -163,6 +165,7 @@ export const discoverPlugins = async (
       throw new ConfigError(
         `Could not load the plugins configured in ${relative(cwd, join(appRoot, "src", "vitnode.config.ts")) || "vitnode.config.ts"}.`,
         {
+          code: "project.config_unreadable",
           cause: error,
           details: [errorMessage(error).split("\n")[0] ?? ""],
           hint: "Plugins are loaded from their build output - build them first (pnpm build:plugins), then run this again.",

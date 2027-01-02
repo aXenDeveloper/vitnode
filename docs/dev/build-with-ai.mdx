@@ -1,0 +1,85 @@
+---
+title: Build a site with an AI agent
+description: Give a coding agent one prompt and get a running VitNode site with accounts, a forum or a blog, sample content and custom features.
+icon: Robot
+---
+
+Ask a coding agent such as Claude Code, Codex or Cursor for a site, and let VitNode bring the parts every site needs. The agent writes the content, the look and what is special about your site.
+
+## Before you begin
+
+- Node.js and a package manager, as in [Setup](/docs/dev/setup#before-you-begin).
+- An empty, disposable PostgreSQL database and its connection string.
+- An empty folder, with the agent started in it.
+
+## Prompt the agent
+
+Describe the site, and name the command that explains VitNode to the agent:
+
+```text
+Generate me a forum for Apex Legends with topics, comments and reactions.
+Use VitNode. Start with `bun create vitnode-app@canary --help`.
+The database is postgresql://root:root@localhost:5432/apex.
+```
+
+Without a terminal attached, `--help` prints a guide instead of only the options: how to create the app in one command, the content file with the [home page](/docs/dev/home-page), custom features and the check at the end. The new app repeats it in `AGENTS.md`, which agents read on their own.
+
+Then keep asking in the same way:
+
+| You ask | What the agent does |
+| --- | --- |
+| Add comments to the blog | Nothing to build. Articles have comments, and it tells you where |
+| Add a moderator role and permissions to manage the forum | Adds three lines to `site.yaml` and runs [`vitnode setup`](/docs/dev/cli/setup) |
+| Add a board to find teammates, three people per group | Writes one file, `src/features/<name>/server.ts`. See [App features](/docs/dev/features) |
+| Let members rate the bikes, and mark the sold ones | Adds a few lines to that file. See [Feature pages](/docs/dev/features-pages) |
+
+## Create the app in one command
+
+This is what the agent runs. You can run it yourself:
+
+```bash
+bun create vitnode-app@canary . --title "Golden Crumb" --description "Bread from our oven" --color "#b45309" --plugins blog,forum --database-url postgresql://root:root@localhost:5432/bakery --port 3000 --setup site.yaml
+```
+
+It asks nothing. It installs the app, creates the tables and fills the site from `site.yaml`, which has the home page, administrator, members, moderators and first content. Features written to `src/features` before the command are part of the new site. Then it checks the finished site. See [Set up a site](/docs/dev/cli/setup) for the keys.
+
+| Flag | What it sets |
+| --- | --- |
+| `--title`, `--description` | The site's name and one sentence about it, also on the home page |
+| `--color` | The brand color of buttons, links and the logo |
+| `--font` | `serif` for headings in a serif font |
+| `--theme` | `light` or `dark` instead of the visitor's setting |
+| `--time-zone` | Where the site is, such as `Europe/London`. Opening hours and dates go by it |
+| `--plugins` | `blog`, `forum` or both |
+| `--database-url` | `POSTGRES_URL` in `.env` |
+| `--port` | The port in `.env` and `start.sh` |
+| `--setup` | The file to fill the site from. It can already be in the folder |
+| `--no-check` | Leaves out the check at the end |
+
+## Check the result
+
+```bash
+./start.sh
+```
+
+It builds the app when sources changed, applies migrations and serves it. Running it again keeps your data.
+
+[`vitnode check`](/docs/dev/cli/check) opens the pages in a real browser and lists what is broken. It rolls back the API tests it runs as temporary members. It does not roll back migrations, which can run even with `--no-try`.
+
+## What it saves
+
+We let the same agent build three sites with and without VitNode, each with two follow-up requests:
+
+| Site | Tokens the agent writes | Cost | Time |
+| --- | ---: | ---: | ---: |
+| Forum | −85% | −74% | −54% |
+| Bakery with a blog | −88% | −79% | −74% |
+| Gift shop as a plugin | −91% | −82% | −70% |
+
+VitNode was improved while watching agents build these three sites, so expect less for other requests. The [AI benchmark](/docs/dev/ai-benchmark) has every request, the checks and the limits.
+
+## Related
+
+- [AI benchmark](/docs/dev/ai-benchmark)
+- [App features](/docs/dev/features)
+- [Home page](/docs/dev/home-page)

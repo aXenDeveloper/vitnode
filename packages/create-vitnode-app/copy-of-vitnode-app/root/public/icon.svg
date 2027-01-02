@@ -1,0 +1,1 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-vitnode="" viewBox="0 0 256 256"><style>rect{fill:{{BRAND}}}text{fill:#fff;fill:oklch(from {{BRAND}} clamp(.2,(.58 - l)*1000,.985) 0 h);font:600 150px system-ui,sans-serif}</style><rect width="256" height="256" rx="56"/><text x="128" y="132" text-anchor="middle" dominant-baseline="central">{{INITIAL}}</text></svg>

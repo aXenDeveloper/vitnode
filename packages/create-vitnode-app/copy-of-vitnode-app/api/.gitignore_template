@@ -22,12 +22,14 @@ yarn-error.log*
 .env*
 !.env.example
 
+# Sample content for `vitnode setup`, with the passwords of its accounts
+/site.yaml
+
 # Others
 .vercel
 
 # Local storage adapter uploads
-/public/uploads
-/storage/private
+/storage
 
 # VitNode
 /docker

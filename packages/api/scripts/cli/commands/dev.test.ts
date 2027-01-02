@@ -6,9 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { DatabaseServices } from "../db/database";
 import type { RunProcessOptions } from "../project/processes";
+import type { DevOptions } from "./dev";
 
 import { formatRequest, shouldLogRequest } from "../dev/request-log";
-import { createDevReporter } from "../dev/vite-dev";
+import { createDevReporter, createPortPlugin } from "../dev/vite-dev";
 import { RuntimeError } from "../errors";
 import { createTestContext } from "../testing";
 import { createUi } from "../ui/ui";
@@ -226,30 +227,33 @@ describe("vitnode dev in an app", () => {
 
   const start = async ({
     database,
+    env,
     interactive = false,
+    options = {},
     server = fakeServer(),
   }: {
     database?: DatabaseServices;
+    env?: Record<string, string>;
     interactive?: boolean;
+    options?: DevOptions;
     server?: ReturnType<typeof fakeServer>;
   } = {}) => {
     await Promise.resolve();
-    const { context, runtime } = createTestContext({ cwd: root, interactive });
+    const { context, runtime } = createTestContext({
+      cwd: root,
+      env,
+      interactive,
+    });
     const createServer = vi.fn(
       async () => await Promise.resolve(server as unknown as ViteDevServer),
     );
-    const running = runDevCommand(
-      context,
-      {},
-      {
-        database: database === undefined ? undefined : () => database,
-        loadIds: async () =>
-          await Promise.resolve(["@acme/blog", "@acme/forum"]),
-        loadVite: async () => await Promise.resolve({ createServer }),
-      },
-    );
+    const running = runDevCommand(context, options, {
+      database: database === undefined ? undefined : () => database,
+      loadIds: async () => await Promise.resolve(["@acme/blog", "@acme/forum"]),
+      loadVite: async () => await Promise.resolve({ createServer }),
+    });
 
-    return { createServer, running, runtime, server };
+    return { context, createServer, running, runtime, server };
   };
 
   it("starts Vite, prints the real URLs, and closes the server on Ctrl+C", async () => {
@@ -270,6 +274,31 @@ describe("vitnode dev in an app", () => {
     runtime.signals.emit("SIGINT");
     expect(await running).toBe(0);
     expect(server.close).toHaveBeenCalledOnce();
+  });
+
+  it("gives --port to the app's server as PORT, over the one in .env", async () => {
+    const { context, createServer, running, runtime } = await start({
+      env: { PORT: "3000" },
+      options: { port: "4310" },
+    });
+    await until(() => runtime.output().includes("AdminCP"));
+    runtime.signals.emit("SIGINT");
+    await running;
+
+    expect(context.env.PORT).toBe("4310");
+    expect(createServer).toHaveBeenCalledWith(
+      expect.objectContaining({ server: { port: 4310 } }),
+    );
+  });
+
+  it("puts the port Vite resolved in PORT, over the one it was given", () => {
+    const env = { PORT: "3000" };
+    const configResolved = createPortPlugin(env).configResolved as (
+      config: unknown,
+    ) => void;
+    configResolved({ server: { port: 4310 } });
+
+    expect(env.PORT).toBe("4310");
   });
 
   it("only binds keyboard shortcuts in an interactive terminal", async () => {

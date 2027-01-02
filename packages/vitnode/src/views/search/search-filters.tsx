@@ -25,7 +25,11 @@ import { isCoarsePointer } from "@/lib/coarse-pointer";
 import type { SearchDateRange, SearchDayRange } from "./search-params";
 import type { SearchResultAuthor } from "./types";
 
-import { getSearchTypeRenderer, searchTypeKeys } from "./registry";
+import {
+  getSearchTypeRenderer,
+  searchTypeKeys,
+  useSearchTypeLabel,
+} from "./registry";
 import { AuthorOptions } from "./search-author-options";
 import {
   filterFieldClassName,
@@ -71,6 +75,7 @@ const TypeGroup = ({
   types: string[];
 }) => {
   const t = useTranslations("core.search");
+  const typeLabel = useSearchTypeLabel();
   const selected = new Set(types);
 
   return (
@@ -78,7 +83,7 @@ const TypeGroup = ({
       label={t("filters.content")}
       onReset={types.length > 0 ? () => onChange([]) : undefined}
     >
-      {searchTypeKeys.map(key => {
+      {searchTypeKeys().map(key => {
         const renderer = getSearchTypeRenderer(key);
         const Icon = renderer.icon;
         const checked = selected.has(key);
@@ -100,7 +105,7 @@ const TypeGroup = ({
               className="text-muted-foreground size-4"
               weight="duotone"
             />
-            <span className="text-foreground">{t(renderer.labelKey)}</span>
+            <span className="text-foreground">{typeLabel(renderer)}</span>
             {counts && (
               <span className="text-muted-foreground ms-auto text-xs tabular-nums">
                 <SlidingNumber value={counts[key] ?? 0} />

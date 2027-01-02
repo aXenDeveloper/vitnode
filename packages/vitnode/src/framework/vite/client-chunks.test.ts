@@ -156,3 +156,46 @@ it("keeps admin, editor and picker modules out of the public group", () => {
     expect(icons.test(installed + file + ".js")).toBe(false);
   }
 });
+
+it("keeps the API's constants out of the chunks that import the shared helpers", async () => {
+  const core = "/node_modules/@vitnode/core/dist/src/";
+  const constant = "/node_modules/@vitnode/api/dist/src/features/plugin-id.js";
+  const sources = new Map([
+    ["/index.js", `import { Menu } from "${core}tanstack/menu.js"; Menu();`],
+    [constant, 'export const ID = "@vitnode/features";'],
+    [
+      core + "lib/features.js",
+      `import { ID } from "${constant}"; export const links = () => [ID];`,
+    ],
+    [
+      core + "tanstack/menu.js",
+      `import { ID } from "${constant}";
+      import { links } from "${core}lib/features.js";
+      const all = links();
+      export const Menu = () => console.log(ID, all);`,
+    ],
+  ]);
+  const output = await build({
+    configFile: false,
+    logLevel: "silent",
+    publicDir: false,
+    plugins: [
+      vitNodeClientChunks(),
+      {
+        name: "fixture",
+        enforce: "pre",
+        resolveId: id => (sources.has(id) ? id : null),
+        load: id => sources.get(id),
+      },
+    ],
+    build: { write: false, rolldownOptions: { input: "/index.js" } },
+  });
+  const result = Array.isArray(output) ? output[0] : output;
+  if (!("output" in result)) throw new Error("Expected a single build");
+  const shared = result.output.find(
+    file => file.type === "chunk" && file.name === "shared-lib",
+  );
+
+  expect(shared?.type === "chunk" && shared.imports).toEqual([]);
+  expect(shared?.type === "chunk" && shared.moduleIds).toContain(constant);
+});

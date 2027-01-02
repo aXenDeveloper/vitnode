@@ -15,7 +15,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { ADMIN_SEARCH_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
-import { getSearchTypeRenderer } from "@/views/search/registry";
+import {
+  getSearchTypeRenderer,
+  useSearchTypeLabel,
+} from "@/views/search/registry";
 
 import type { CollectionStatus, SearchCollection } from "./collection-status";
 import type { SearchIndexActions } from "./search-index-mutations";
@@ -76,6 +79,7 @@ export const CollectionsTableContent = ({
   search?: string;
 }) => {
   const t = useTranslations("core.search");
+  const typeLabel = useSearchTypeLabel();
 
   const rows: CollectionRow[] = collections
     .map((collection, index) => ({
@@ -83,7 +87,7 @@ export const CollectionsTableContent = ({
       id: index,
       label:
         labels?.get(collection.itemType) ??
-        t(getSearchTypeRenderer(collection.itemType).labelKey),
+        typeLabel(getSearchTypeRenderer(collection.itemType)),
     }))
     .sort(
       (a, b) =>

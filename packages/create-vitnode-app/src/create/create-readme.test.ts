@@ -19,15 +19,19 @@ it.each([
   try {
     await createReadme({
       deploy: "cloudflare",
+      description: "Bread and cakes.",
       docker: false,
       mode: "singleApp",
       packageManager,
       root,
+      skills: ["agents"],
       templatePath,
+      title: "Golden Crumb",
     });
     const readme = await readFile(join(root, "README.md"), "utf-8");
 
     for (const command of commands) expect(readme).toContain(command);
+    expect(readme).toMatch(/^# Golden Crumb\n\nBread and cakes\./);
     expect(readme).not.toMatch(/\bnpm (dev|build|vitnode)|\bbun build/);
     expect(readme).not.toContain("{{");
   } finally {

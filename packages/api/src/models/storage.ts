@@ -1,4 +1,4 @@
-import type { Context } from "hono";
+import type { Context, MiddlewareHandler } from "hono";
 
 import { and, asc, eq, gt } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
@@ -124,11 +124,17 @@ const storageFileInUse = (body: Omit<StorageFileInUseBody, "code">) =>
   });
 
 /**
- * Present only on disk-backed adapters (e.g. Local). The app's server entry
- * reads it to mount `serveStatic` for the stored files; core mounts nothing by
- * itself. Cloud adapters omit it.
+ * Present only on disk-backed adapters (e.g. Local). `VitNodeAPI` serves the
+ * stored files when it has a `createHandler`; otherwise the app's server entry
+ * mounts `serveStatic` from it. Cloud adapters omit it.
  */
 export interface StorageStaticConfig {
+  /**
+   * Answers requests under `mountPath` from `root`. Called once, when the API
+   * starts. `VitNodeAPI` adds the headers that stop a stored file from running
+   * script on the site.
+   */
+  createHandler?: () => MiddlewareHandler;
   /** The route pattern to mount, relative to the API app, e.g. `/uploads/*`. */
   mountPath: string;
   /** The folder the files are served from, e.g. `./public/uploads`. */

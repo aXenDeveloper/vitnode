@@ -1,0 +1,109 @@
+---
+title: Groups and teams
+description: Let members join a group or ask to, name a coach for a team, and show or allow things only to the people who belong, in an app feature.
+icon: UsersThree
+---
+
+In an [app feature](/docs/dev/features), a rule can name people instead of everybody: the members of a group, the coach of a team, the person a task is for. VitNode checks it on the server for every request, also in the search and in members' profiles.
+
+## Let members join a group
+
+`membersOf` makes the table of who is in which group, with the **Join** and **Leave** buttons:
+
+```ts title="src/features/groups/server.ts"
+import {
+  defineFeature,
+  flag,
+  membersOf,
+  ref,
+  text,
+} from "@vitnode/api/feature";
+
+export default defineFeature({
+  title: "Groups",
+  icon: "users",
+  tables: {
+    groups: {
+      columns: { name: text({ max: 80 }), private: flag() },
+      read: "everyone",
+      create: "member",
+      update: "owner",
+      remove: "owner",
+      authorJoins: "members",
+      rowPages: true,
+    },
+    members: membersOf("groups", { ask: { private: true } }),
+    posts: {
+      columns: {
+        group: ref("groups"),
+        text: text({ max: 2000, multiline: true }),
+      },
+      read: [
+        "members",
+        { by: "everyone", where: { group: { private: false } } },
+      ],
+      create: "members",
+      remove: ["owner", "parentOwner"],
+    },
+  },
+});
+```
+
+`ask` says for which groups the founder has to let people in, here the private ones. Members see **Ask to join** there, and the founder gets a notification with **Accept** and **Decline**. Whoever waits doesn't belong yet. Use `ask: true` for every group, or leave it out.
+
+`create: "members"` in `posts` now means: who has an approved row in `members` for the group of that post. Somebody in another group is refused.
+
+| Option   | What it does                                                     |
+| -------- | ---------------------------------------------------------------- |
+| `ask`    | `true`, or the values of the groups somebody has to be let into  |
+| `max`    | How many fit in: a number, or an `int` column of the group       |
+| `labels` | Word the buttons: `{ create: "Join", remove: "Leave" }`          |
+| `seed`   | First members, where `on` counts the groups: `{ by: "Leo", on: 1 }` |
+
+## Name somebody for a job
+
+A `member()` column holds somebody with an account, chosen by name in the form. Use its name in the rules of that table, and of tables that refer to it:
+
+```ts title="src/features/club/server.ts"
+tables: {
+  teams: {
+    columns: { name: text({ max: 60 }), coach: member({ optional: true }) },
+    read: "everyone",
+    seed: [{ name: "Under 10", coach: "Maya" }],
+  },
+  matches: {
+    columns: { team: ref("teams"), opponent: text(), kickoff: datetime() },
+    read: "everyone",
+    create: "coach",
+    update: "coach",
+  },
+  players: {
+    columns: { team: ref("teams", { oncePerUser: true }), player: member() },
+    read: ["coach", "player"],
+    create: "coach",
+    remove: "coach",
+  },
+  answers: {
+    columns: {
+      match: ref("matches", { oncePerUser: true, until: "kickoff" }),
+      coming: choice(["coming", "not coming"]),
+    },
+    read: ["coach", "players"],
+    create: "players",
+    update: "owner",
+  },
+},
+```
+
+A coach adds matches and players to their own team only. The name of a table with a `member()` column works too: `create: "players"` is for the players of that match's team. `until: "kickoff"` ends the answers when the match begins.
+
+A list such as `["coach", "players"]` lets in everybody it names. Staff always may.
+
+## Check the result
+
+Run [`vitnode check /groups`](/docs/dev/cli/check). A temporary founder, a member, one who waits and an outsider try every rule, and the result names who was refused.
+
+## Related
+
+- [Feature rules](/docs/dev/features-rules) for votes, approvals and linked changes
+- [Appointments and dates](/docs/dev/features-dates)

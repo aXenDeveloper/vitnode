@@ -90,6 +90,15 @@ export const forumFeedRoute = buildRoute({
           description:
             "Return only the first page of newest readable ids for live feed reconciliation.",
         }),
+        limit: z.coerce
+          .number()
+          .int()
+          .min(1)
+          .max(FORUM_FEED_PAGE_SIZE)
+          .optional()
+          .openapi({
+            description: `Topics per page, ${FORUM_FEED_PAGE_SIZE} by default.`,
+          }),
         page: z.coerce
           .number()
           .int()
@@ -176,6 +185,7 @@ export const forumFeedRoute = buildRoute({
       children,
       forumId,
       latestOnly,
+      limit = FORUM_FEED_PAGE_SIZE,
       page,
       prefix: prefixSlug,
       solution,
@@ -270,8 +280,8 @@ export const forumFeedRoute = buildRoute({
       forumStatsHeaders(c),
       latest,
     ]);
-    const start = (page - 1) * FORUM_FEED_PAGE_SIZE;
-    const slice = visible.slice(start, start + FORUM_FEED_PAGE_SIZE);
+    const start = (page - 1) * limit;
+    const slice = visible.slice(start, start + limit);
     const ids = slice.map(item => item.id);
 
     // The ranking is a minute old at most; the rows are read now, with the
@@ -333,7 +343,7 @@ export const forumFeedRoute = buildRoute({
           ];
         }),
         pageInfo: {
-          hasNextPage: visible.length > start + FORUM_FEED_PAGE_SIZE,
+          hasNextPage: visible.length > start + limit,
           page,
         },
         solutions,

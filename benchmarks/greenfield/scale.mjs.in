@@ -1,0 +1,107 @@
+// Run in a disposable, offline PostgreSQL container. No application templates.
+import assert from "node:assert/strict"
+import fs from "node:fs"
+import postgres from "postgres"
+import {drizzle} from "drizzle-orm/postgres-js"
+import {sql} from "drizzle-orm"
+import {getTableConfig} from "drizzle-orm/pg-core"
+import {recordBindings} from "@vitnode/api/lib/record-bindings"
+import {recordContract} from "@vitnode/api/lib/record-contract"
+import {recordOperations} from "@vitnode/api/lib/record-store"
+import {relationOperations} from "@vitnode/api/lib/relational-query"
+
+const client=postgres(process.env.DATABASE_URL,{max:4})
+const db=drizzle({client})
+const config={
+  tables:{
+    details:{item:"ref:items",label:"text"},
+    items:{owner:"integer",active:"boolean",score:"integer"},
+    tags:{label:"text"}
+  },
+  indexes:{items:[["owner","active","score"]]},
+  many:{item_tags:["items","tags"]},
+  unique:{tags:[["label"]]}
+}
+try {
+  const files=recordBindings(config,"/api/items")
+  fs.writeFileSync("tables.ts",files["schema.ts"])
+  const tables=await import("./tables.ts")
+  assert.equal(getTableConfig(tables.detailsTable).foreignKeys.length,1)
+  assert.equal(getTableConfig(tables.item_tagsTable).foreignKeys.length,2)
+  assert.equal(getTableConfig(tables.item_tagsTable).primaryKeys.length,1)
+  await client.unsafe(files["schema.sql"]).simple()
+  await client.unsafe("insert into items(owner,active,score) select i%17, i%3<>0, i%13 from generate_series(1,1000000) i")
+  await client.unsafe("analyze items")
+  const [size]=await client`select count(*)::int as n from items`
+  assert.equal(size.n,1000000)
+  const [viaSchema]=await db.select({id:tables.itemsTable.id}).from(tables.itemsTable).limit(1)
+  assert.ok(viaSchema.id>0)
+  await assert.rejects(client`insert into details(item,label) values(1000001,'bad')`, {code:"23503"})
+  await client`insert into tags(label) values('A'),('B')`
+  await client`insert into item_tags(left_id,right_id) values(1,1),(1,2),(2,2)`
+  await assert.rejects(client`insert into item_tags(left_id,right_id) values(1,1)`,{code:"23505"})
+  await client`delete from tags where id=2`
+  assert.equal((await client`select * from item_tags`).length,1)
+  let statement
+  const tracked={
+    execute(q){statement=q;return db.execute(q)},
+    transaction:cb=>db.transaction(cb)
+  }
+  const ops=relationOperations({
+    table:"items",columns:["id","owner","score"],order:["score","desc","integer"],limit:25,
+    where:({user,query})=>sql`owner=${user} and active=${query.live==="yes"}`,
+    change:async({db,user},input)=>{
+      await db.execute(sql`insert into details(item,label) values(1,'first')`)
+      await db.execute(sql`insert into details(item,label) values(1,'second')`)
+      return user===1 && input.ok
+    }
+  })
+  const scope={user:1,db:tracked}
+  const a=await ops.read(scope,{live:"yes"})
+  const b=await ops.read(scope,{live:"yes",cursor:a.next})
+  assert.equal(new Set([...a.rows,...b.rows].map(x=>x.id)).size,50)
+  assert.ok([...a.rows,...b.rows].every(x=>x.owner===1 && x.id%3!==0))
+  assert.equal(a.rows.at(-1).score,b.rows[0].score)
+  assert.ok(a.rows.at(-1).id>b.rows[0].id)
+  const changed=await ops.read({...scope,user:2},{live:"yes",cursor:a.next})
+  assert.ok(changed.rows.every(x=>x.owner===2))
+  const hidden=await ops.read(scope,{live:"no"})
+  assert.ok(hidden.rows.every(x=>x.id%3===0))
+  assert.equal(await ops.write(scope,{ok:false}),false)
+  assert.equal(await ops.write({...scope,user:2},{ok:true}),false)
+  assert.equal((await client`select * from details`).length,0)
+  assert.equal(await ops.write(scope,{ok:true}),true)
+  assert.equal((await client`select * from details where item=1`).length,2)
+  // Obtain a real boundary in the middle of this member's result set.
+  const [anchor]=await client`select score,id from items where owner=1 and active order by score desc,id desc offset 19000 limit 1`
+  const cursor=btoa(encodeURIComponent(JSON.stringify(["items","score","desc",anchor.score,anchor.id]))).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"")
+  const read=()=>ops.read(scope,{live:"yes",cursor})
+  const page=await read()
+  const reference=await client`select id from items where owner=1 and active order by score desc,id desc offset 19001 limit 25`
+  assert.deepEqual(page.rows.map(r=>r.id),reference.map(r=>r.id))
+  const plan=await db.execute(sql`explain (analyze,buffers,format json) ${statement}`)
+  const parsed=plan[0]["QUERY PLAN"][0]
+  assert.match(JSON.stringify(parsed),/items_owner_active_score_id_idx/)
+  assert.doesNotMatch(JSON.stringify(parsed),/Seq Scan/)
+  const times=[]
+  for(let i=0;i<50;i++){
+    const before=performance.now()
+    const result=await read()
+    assert.equal(result.rows.length,25)
+    times.push(performance.now()-before)
+  }
+  times.sort((a,b)=>a-b)
+  const legacy=recordBindings("documents","/api/docs")
+  await client.unsafe(legacy["schema.sql"]).simple()
+  await client.unsafe("insert into documents(value) select jsonb_build_object('label','x') from generate_series(1,1000)")
+  const docs=recordOperations(recordContract({label:"text"},{Insert:{label:"text"}}),{
+    table:"documents",view:(_,r)=>r,create:{Insert:[()=>true,(_,f)=>f]}
+  })
+  assert.equal(await docs.write(scope,{op:"insert",label:"new"}),true)
+  const over=await docs.read(scope,{cursor:"1000"})
+  assert.equal(over.rows[0].id,1001)
+  console.log(JSON.stringify({fixture:size.n,page:25,skip_reference:19001,samples:times.length,
+    p50_ms:+times[24].toFixed(3),p95_ms:+times[47].toFixed(3),plan:parsed}))
+} finally {
+  await client.end({timeout:2})
+}

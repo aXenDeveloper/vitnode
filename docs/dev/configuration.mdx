@@ -86,7 +86,7 @@ export type Locale = (typeof vitNodeConfig.i18n.locales)[number]['code']
 
 ### Logo
 
-`logo` is the component in the site header's home link. Without it, the header shows the VitNode logo.
+`logo` is the component in the site header's home link. Without it, the header shows the VitNode logo. New apps show the icon of their [home page](/docs/dev/home-page) next to the site's name. Swap it for an image:
 
 ```tsx title="src/components/logo.tsx"
 export const Logo = () => (

@@ -3,6 +3,8 @@ import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
+import type { NavigationIcon } from "@/lib/navigation";
+
 import { DateFormat } from "@/components/date-format";
 import { DynamicIcon } from "@/components/ui/dynamic-icon";
 import { getSearchTypeRenderer } from "@/views/search/registry";
@@ -14,7 +16,7 @@ import type { SearchSourceItem } from "./sources";
 
 const EXCERPT_LENGTH = 120;
 
-export const IconThumbnail = ({ icon: Icon }: { icon: PhosphorIcon }) => (
+export const IconThumbnail = ({ icon: Icon }: { icon: NavigationIcon }) => (
   <span className="bg-muted text-muted-foreground flex size-10 shrink-0 items-center justify-center rounded-md">
     <Icon aria-hidden className="size-4" weight="duotone" />
   </span>

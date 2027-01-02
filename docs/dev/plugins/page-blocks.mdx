@@ -1,0 +1,99 @@
+---
+title: Page blocks
+description: Show the latest forum topics, the forum list or the latest blog articles on any page of your app with one line each.
+icon: Cards
+---
+
+import { ImgDocs } from "@/components/fumadocs/img";
+import homeBlocks from "./page-blocks-home.webp";
+
+A page block is a ready part of a plugin for any page of your app, such as the home page. It loads its own data and texts, so the page needs no loader or query.
+
+```tsx title="src/routes/_main/index.tsx"
+import { LatestArticles } from "@vitnode/blog/blocks";
+import { ForumList, LatestTopics } from "@vitnode/forum/blocks";
+
+function HomePage() {
+  return (
+    <div className="container mx-auto flex max-w-6xl flex-col gap-10 px-4 py-10">
+      <LatestTopics limit={5} />
+      <ForumList />
+      <LatestArticles limit={3} title="From our blog" />
+    </div>
+  );
+}
+```
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={homeBlocks}
+  alt="Home page with the Latest topics, Forums and Latest articles blocks below the site title"
+/>
+
+The server sends the blocks in the first HTML. Each visitor sees only what their roles may view. New apps with the Forum or Blog plugin start with these blocks on the [home page](/docs/dev/home-page).
+
+## Blocks and props
+
+| Block            | From                    | Shows                                                              |
+| ---------------- | ----------------------- | ------------------------------------------------------------------ |
+| `LatestTopics`   | `@vitnode/forum/blocks` | Topics from every forum, with author, forum and number of comments |
+| `ForumList`      | `@vitnode/forum/blocks` | Top-level forums with their icon, description and counts           |
+| `LatestArticles` | `@vitnode/blog/blocks`  | Published articles as cards                                        |
+
+| Prop        | Blocks                           | Default               | Description                                        |
+| ----------- | -------------------------------- | --------------------- | -------------------------------------------------- |
+| `title`     | All                              | The block's own title | The heading. `null` hides the heading and its link |
+| `className` | All                              |                       | Classes of the block's `<section>`                 |
+| `limit`     | `LatestTopics`, `LatestArticles` | `5`, `3`              | How many to show, up to 25 topics or 24 articles   |
+| `sort`      | `LatestTopics`                   | `"new"`               | `"new"`, `"active"`, `"hot"`, `"top"` or `"views"` |
+
+A block adapts to the width of its column, so it also fits a sidebar.
+
+## Build your own block
+
+Wrap a component that reads with `useSuspenseQuery` in `PageBlock`. It loads the translation namespaces, shows `fallback` while loading, and offers a retry when the request fails.
+
+```tsx title="plugins/events/src/blocks.tsx"
+import {
+  PageBlock,
+  PageBlockHeader,
+  PageBlockSkeleton,
+} from "@vitnode/core/tanstack/page-block";
+import { Skeleton } from "@vitnode/core/components/ui/skeleton";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { useTranslations } from "use-intl";
+
+import { eventsQueryOptions } from "./pages/events-query";
+
+const Events = () => {
+  const t = useTranslations("@acme/events.blocks");
+  const { data } = useSuspenseQuery(eventsQueryOptions());
+
+  return (
+    <>
+      <PageBlockHeader href="/events" linkLabel={t("all")} title={t("title")} />
+      <ul>
+        {data.map(event => (
+          <li key={event.id}>{event.name}</li>
+        ))}
+      </ul>
+    </>
+  );
+};
+
+export const LatestEvents = () => (
+  <PageBlock
+    fallback={
+      <PageBlockSkeleton>
+        <Skeleton className="h-40 w-full" />
+      </PageBlockSkeleton>
+    }
+    namespaces={["@acme/events.blocks"]}
+  >
+    <Events />
+  </PageBlock>
+);
+```
+
+Here `eventsQueryOptions` is the query of your [plugin page](/docs/dev/plugins/page). To let administrators place a part of a page in the visual editor instead, define a [widget](/docs/dev/widgets/defining-a-block).

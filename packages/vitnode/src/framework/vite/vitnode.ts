@@ -7,6 +7,7 @@ import type { VitNodePluginRoutesOptions } from "./plugin-routes";
 import { vitNodeClientChunks } from "./client-chunks";
 import { vitNodeDevError } from "./dev-error";
 import { vitNodeEnv } from "./env";
+import { vitNodeFeaturePackages } from "./feature-packages";
 import { vitNodeNitro } from "./nitro";
 import { vitNodeOptimizeDeps } from "./optimize-deps";
 import { vitNodePluginRoutes } from "./plugin-routes";
@@ -85,6 +86,7 @@ export const vitnode = (options: VitNodeViteOptions): Plugin[] => {
     vitNodeOptimizeDeps(),
     vitNodeClientChunks(),
     vitNodeSsrExternals({ appRoot }),
+    vitNodeFeaturePackages({ appRoot }),
     vitNodeTailwindSources({ appRoot }),
     vitNodePluginRoutes({ appRoot, hostRoutesDir }),
     vitNodeDevError(),

@@ -90,7 +90,8 @@ Already running PostgreSQL? Follow the [manual setup guide](https://vitnode.com/
 ## Give your agent a guitar lesson
 
 Open your project folder in your editor and paste this prompt into your coding agent.
-The generated `AGENTS.md` explains your project’s layout and commands.
+The generated `AGENTS.md` explains your project’s layout and commands. Its
+[project skills](https://vitnode.com/docs/dev/project-skills) walk an agent through upgrades, debugging and migrations.
 
 ```text
 Read AGENTS.md and https://vitnode.com/docs/dev/plugins/create.md

@@ -1,0 +1,12 @@
+export default function Social({rows,staff,Act}:Props){
+  return <main><h1>Community</h1>
+    <Act op="add" fields={["body"]}/>
+    {rows.map(r=><article key={r.id}>
+      <p>{r.body}</p><output data-testid="likes">{r.likes} {r.likes===1?"like":"likes"}</output>
+      {!r.liked && <Act op="like" id={r.id}/>}
+      {r.comments.map((m,i)=><p key={i}>{m}</p>)}
+      <Act op="comment" id={r.id} fields={["body"]}/>
+      {staff && <Act op="hide" id={r.id}/>}
+    </article>)}
+  </main>
+}

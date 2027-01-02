@@ -118,14 +118,21 @@ const CRON_TICK_TIMEOUT_MS = 55_000;
  * to a development-only default that production refuses). Call it from a
  * {@link CronAdapter}'s timer.
  *
+ * The API is `VITNODE_API_URL` when set, otherwise this machine on `PORT`
+ * (default `3000`), which `vitnode dev` and `vitnode start` set to the port
+ * they serve on.
+ *
  * Never throws once the API URL is valid - a failed request or non-2xx
  * response is written to `console.error`.
  */
 export const handleCronJobs = async () => {
-  // Keep the bearer token on loopback for a Single App, even behind a public proxy.
+  // Keep the bearer token on loopback for a Single App, even behind a public
+  // proxy: never `VITNODE_WEB_URL`. An empty `PORT` means unset.
+  const { PORT: port = "" } = process.env;
   const url = new URL(
     "/api/@vitnode/core/cron",
-    process.env.VITNODE_API_URL ?? "http://localhost:3000",
+    process.env.VITNODE_API_URL ??
+      `http://localhost:${port === "" ? "3000" : port}`,
   );
   const headers: HeadersInit = {
     "Content-Type": "application/json",

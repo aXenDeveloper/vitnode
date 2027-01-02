@@ -1,3 +1,5 @@
+import { FEATURES_PLUGIN_ID } from "@vitnode/api/features/plugin-id";
+
 import type { ResolvedPackageMessagesModule } from "./types.js";
 
 import { toSingleQuotedLiteral } from "../plugin-routes/resolve.js";
@@ -54,15 +56,20 @@ const entryFor = ({
  * The source of an app's package translation registry. Core's entry is added
  * here because core is not a configured plugin and an app without plugins still
  * renders core's UI. The key order only keeps the bytes stable:
- * `buildBundledMessagesSources` decides the merge.
+ * `buildBundledMessagesSources` decides the merge. `features` adds the names of
+ * the app's own features, in the language they are written in.
  */
 export const generatePackageMessagesSource = (
   modules: readonly ResolvedPackageMessagesModule[],
+  features?: { locale: string; messages: Record<string, unknown> },
 ): string => {
   const sorted = [...modules].sort((a, b) =>
     a.pluginId === b.pluginId ? 0 : a.pluginId < b.pluginId ? -1 : 1,
   );
 
+  const featuresEntry = features
+    ? `  ${toSingleQuotedLiteral(FEATURES_PLUGIN_ID)}: {\n    ${localeKey(features.locale)}: async () => ({ default: ${JSON.stringify(features.messages)} }),\n  },\n`
+    : "";
   const entries = [
     { localeFiles: CORE_LOCALE_FILES, pluginId: CORE_PLUGIN_ID },
     ...sorted,
@@ -70,5 +77,5 @@ export const generatePackageMessagesSource = (
     .map(entryFor)
     .join("\n");
 
-  return `${HEADER}{\n${entries}\n}\n`;
+  return `${HEADER}{\n${entries}\n${featuresEntry}}\n`;
 };

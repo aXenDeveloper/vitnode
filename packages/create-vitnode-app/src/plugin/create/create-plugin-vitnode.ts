@@ -1,4 +1,4 @@
-import { spinner as createSpinner, log } from "@clack/prompts";
+import { log } from "@clack/prompts";
 import { existsSync } from "fs";
 import { cp, mkdir, rename, writeFile } from "fs/promises";
 import { dirname, join, relative } from "path";
@@ -12,6 +12,7 @@ import type { DevServerTarget } from "./restart-dev-servers.js";
 import { getPackageManagerFromRoot } from "../../helpers/get-package-manager-from-root.js";
 import { installDependencies } from "../../helpers/install-dependencies.js";
 import { isFolderEmpty } from "../../helpers/is-folder-empty.js";
+import { createProgress } from "../../helpers/progress.js";
 import { runPackageScript } from "../../helpers/run-package-script.js";
 import {
   addPluginToConfig,
@@ -145,12 +146,12 @@ export const createPluginVitNode = async ({
   // Started after the checks above: a clack spinner owns its terminal line, so
   // what `isFolderEmpty` prints would land on it, and a spinner still running
   // at `process.exit` reports itself as cancelled.
-  const spinner = createSpinner();
-  spinner.start(
+  const progress = createProgress(process.stdout.isTTY);
+  progress.phase(
     `Creating a new VitNode plugin in ${color.green(pluginPath)}. Using ${color.green(packageManager)}...`,
   );
 
-  spinner.message("Preparing the plugin structure...");
+  progress.step("Preparing the plugin structure...");
   await cp(templatePath, pluginPath, { recursive: true });
 
   const npmIgnoreTemplatePath = join(pluginPath, "npmignore.template");
@@ -158,7 +159,7 @@ export const createPluginVitNode = async ({
     await rename(npmIgnoreTemplatePath, join(pluginPath, ".npmignore"));
   }
 
-  spinner.message("Writing the plugin's first route and API...");
+  progress.step("Writing the plugin's first route and API...");
   await writePluginRouteScaffold({ pluginName, pluginPath });
   await writeFile(
     join(pluginPath, "README.md"),
@@ -166,7 +167,7 @@ export const createPluginVitNode = async ({
     "utf-8",
   );
 
-  spinner.message("Creating package.json...");
+  progress.step("Creating package.json...");
   await createPluginPackageJSON({
     pluginName,
     pluginPath,
@@ -174,14 +175,15 @@ export const createPluginVitNode = async ({
   });
 
   if (oxlint) {
-    spinner.message("Setting up Oxlint...");
+    progress.step("Setting up Oxlint...");
     const templateOxlintPath = join(
       packageRoot,
       "copy-of-vitnode-app",
       "oxlint-react",
     );
     if (!existsSync(templateOxlintPath)) {
-      spinner.error(
+      progress.pause();
+      console.error(
         `${color.red("Error!")} Oxlint template path ${color.cyan(
           templateOxlintPath,
         )} doesn’t exist.`,
@@ -192,7 +194,7 @@ export const createPluginVitNode = async ({
     await cp(templateOxlintPath, pluginPath, { recursive: true });
   }
 
-  spinner.message("Adding plugin to workspace packages...");
+  progress.step("Adding plugin to workspace packages...");
   const failedPackages = await addPluginToWorkspace({
     packageManager,
     pluginName,
@@ -200,7 +202,7 @@ export const createPluginVitNode = async ({
     rootPath,
   });
 
-  spinner.message("Registering the plugin with the apps that can serve it...");
+  progress.step("Registering the plugin with the apps that can serve it...");
   const registrations = await addPluginToConfig({
     pluginName,
     pluginPath,
@@ -213,10 +215,10 @@ export const createPluginVitNode = async ({
     await installDependencies({
       packageManager,
       cwd: pluginPath,
-      spinner,
+      progress,
     });
 
-    spinner.message("Building the plugin...");
+    progress.phase("Building the plugin...");
     const build = await runPackageScript({
       cwd: pluginPath,
       packageManager,
@@ -226,14 +228,12 @@ export const createPluginVitNode = async ({
     built = build.ok;
 
     if (!build.ok) {
-      // Cleared before anything is printed, then started again so the final
-      // `stop` below has a spinner to close with the success line.
-      spinner.clear();
-      log.warn(
-        `${color.yellow("Couldn’t build")} ${color.cyan(pluginName)}. Run ${color.cyan(`${packageManager.split("@")[0]} run ${BUILD_SCRIPT}`)} in ${color.cyan(relative(rootPath, pluginPath))} and restart your dev server.`,
-      );
-      console.log(color.dim(build.output.trimEnd()));
-      spinner.start("Finishing up...");
+      progress.interrupt(() => {
+        log.warn(
+          `${color.yellow("Couldn’t build")} ${color.cyan(pluginName)}. Run ${color.cyan(`${packageManager.split("@")[0]} run ${BUILD_SCRIPT}`)} in ${color.cyan(relative(rootPath, pluginPath))} and restart your dev server.`,
+        );
+        console.log(color.dim(build.output.trimEnd()));
+      });
     }
   }
 
@@ -241,7 +241,7 @@ export const createPluginVitNode = async ({
     ? await restartDevServers({ registrations, rootPath })
     : [];
 
-  spinner.stop(
+  progress.stop(
     `${color.green("Success!")} Created ${color.cyan(pluginName)} at ${color.cyan(pluginPath)}`,
   );
 

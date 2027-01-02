@@ -1,0 +1,99 @@
+---
+title: Home page
+description: Fill the home page of a new VitNode app with an offer, texts, an address and opening hours, or replace any part of it with your own React.
+icon: House
+---
+
+import { ImgDocs } from "@/components/fumadocs/img";
+import homePage from "./home-page.webp";
+
+A new app has a home page that you fill with data: a heading, sections, an address and opening hours. The same data draws the logo and the browser icon.
+
+## Fill it
+
+Edit `src/home.ts`. In a monorepo it is in `apps/web`.
+
+```ts title="src/home.ts"
+import type { HomeContent } from "@vitnode/core/tanstack/home";
+
+export const home: HomeContent = {
+  heading: "Back on two wheels by five",
+  text: "Repairs while you work, and bikes that were loved before.",
+  icon: "bicycle",
+  sections: {
+    "What we fix": [
+      { name: "Flat tire", price: "€15", text: "New tube included", icon: "wrench" },
+      { name: "Full service", price: "€60", text: "Every bolt, cable and bearing", icon: "gear" },
+      { name: "Wheel truing", price: "€25", text: "Straight again in an hour", icon: "circle-dashed" },
+    ],
+    "Our story": "Two friends, two stands and a lot of grease.",
+  },
+  visit: {
+    address: "3 Canal Street",
+    phone: "555 0142",
+    email: "hi@example.com",
+    hours: { "Mon–Fri": "9:00–18:00", Sat: "10:00–14:00", Sun: "closed" },
+  },
+};
+```
+
+<ImgDocs
+  alt="The home page of a bike workshop: a hero with a drawn bicycle and two buttons, three repairs with prices, the story of the shop, the latest articles, and the address next to the opening hours"
+  src={homePage}
+/>
+
+Every key is optional. Without `heading` and `text`, the page shows the site's name and description.
+
+| Key | What it shows |
+| --- | --- |
+| `heading`, `text` | The hero |
+| `icon` | The drawing in the hero and the logo: a [Phosphor icon](https://phosphoricons.com) name or an emoji |
+| `sections` | By heading: a list of items with `name`, `price`, `text` and `icon`, or a text. An empty line starts a new paragraph |
+| `visit` | Address with a link to directions, phone, email and `hours` |
+
+The hero has a button to each of your [app features](/docs/dev/features), to your plugins and to **Visit us**, three at most.
+
+The browser icon is `public/icon.svg`. It is an ordinary file, so replace it with your own.
+
+## Fill it from site.yaml
+
+[`vitnode setup`](/docs/dev/cli/setup) takes the same keys under `home:`. It writes `src/home.ts` and draws `public/icon.svg` from the icon and your brand color:
+
+```yaml title="site.yaml"
+home:
+  heading: Back on two wheels by five
+  icon: bicycle
+  visit: { address: 3 Canal Street, hours: { Mon–Fri: 9:00–18:00 } }
+```
+
+Change `home:` and run it again to update the page. Once you edit `src/home.ts` by hand, or put your own `public/icon.svg` there, setup leaves that file alone.
+
+## Change the layout
+
+The page itself is a route in your app. Remove a part, move it, or put your own components between them:
+
+```tsx title="src/routes/_main/index.tsx"
+import { FeatureHighlights, Hero, HomeLayout, HomeSections, Visit } from "@vitnode/core/tanstack/home";
+
+import { home } from "@/home";
+
+function HomePage() {
+  return (
+    <HomeLayout>
+      <Hero {...home} links={[]} />
+      <FeatureHighlights />
+      <HomeSections sections={home.sections} />
+      <section>Your own section</section>
+      <Visit {...home.visit} />
+    </HomeLayout>
+  );
+}
+```
+
+`FeatureHighlights` shows the first cards of your [app features](/docs/dev/features-pages#give-each-row-a-page) whose rows have pages. `links` are more buttons for the hero: `{ href, icon, label }`, with a Phosphor icon component.
+
+## Related
+
+- [Page blocks](/docs/dev/plugins/page-blocks) for the latest topics or articles
+- [Set up a site](/docs/dev/cli/setup)
+- [Page metadata](/docs/dev/seo/page-metadata)

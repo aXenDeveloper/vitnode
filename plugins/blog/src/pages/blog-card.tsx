@@ -411,10 +411,13 @@ export const BlogPostTile = ({
  */
 export const BlogPostCard = ({
   categories,
+  hasCover = true,
   post,
   viewCount,
 }: {
   categories: Categories;
+  /** `false` leaves the picture out, for a list where no article has one. */
+  hasCover?: boolean;
   post: BlogPostCardData;
   /** Loaded after hydration; the byline shows it once known. */
   viewCount?: number;
@@ -429,18 +432,25 @@ export const BlogPostCard = ({
       )}
       render={<article lang={lang} />}
     >
-      <CardContent className="grid min-w-0 grid-cols-1 overflow-hidden p-0 @xl/story:grid-cols-[minmax(12rem,31%)_minmax(0,1fr)]">
-        <div
-          className="relative isolate overflow-hidden"
-          {...sharedCover(post)}
-        >
-          <div aria-hidden="true" className="aspect-video" />
-          <BlogPostCover
-            className="absolute inset-0"
-            post={post}
-            sizes="(min-width: 96rem) 23rem, (min-width: 48rem) 18rem, (min-width: 40rem) 16rem, 100vw"
-          />
-        </div>
+      <CardContent
+        className={cn(
+          "grid min-w-0 grid-cols-1 overflow-hidden p-0",
+          hasCover && "@xl/story:grid-cols-[minmax(12rem,31%)_minmax(0,1fr)]",
+        )}
+      >
+        {hasCover ? (
+          <div
+            className="relative isolate overflow-hidden"
+            {...sharedCover(post)}
+          >
+            <div aria-hidden="true" className="aspect-video" />
+            <BlogPostCover
+              className="absolute inset-0"
+              post={post}
+              sizes="(min-width: 96rem) 23rem, (min-width: 48rem) 18rem, (min-width: 40rem) 16rem, 100vw"
+            />
+          </div>
+        ) : null}
         <div className="flex min-w-0 flex-col gap-2.5 p-4">
           <BlogCategoryTags categories={categories} max={3} post={post} />
           <h3

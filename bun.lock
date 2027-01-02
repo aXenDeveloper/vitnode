@@ -134,6 +134,7 @@
         "thumbhash": "^0.1.1",
         "use-intl": "^4.16.2",
         "y-protocols": "^1.0.7",
+        "yaml": "^2.9.1",
         "yjs": "^13.6.33",
       },
       "devDependencies": {

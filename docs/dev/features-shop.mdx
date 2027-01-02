@@ -1,0 +1,147 @@
+---
+title: Sell and book
+description: Add a cart, orders, discount codes, reviews from buyers and bookings that can't overlap to an app feature.
+icon: ShoppingCartSimple
+---
+
+import { ImgDocs } from "@/components/fumadocs/img";
+import cartPicture from "./features-shop-cart.webp";
+
+These options of an [app feature](/docs/dev/features) turn a list of products into a shop, and a list of rooms into a booking calendar. The server works out every price, and two people can't get the last one.
+
+There is no payment step. An order is a row that staff confirm, send or cancel.
+
+## Add a cart
+
+Give `orders` a `cart()` of your products:
+
+```ts title="src/features/shop/server.ts"
+import {
+  cart,
+  defineFeature,
+  image,
+  int,
+  number,
+  steps,
+  sum,
+  text,
+} from "@vitnode/api/feature";
+
+export default defineFeature({
+  title: "Gift shop",
+  icon: "gift",
+  tables: {
+    products: {
+      columns: {
+        name: text({ max: 80 }),
+        photo: image(),
+        price: number({ currency: "EUR", min: 0 }),
+        stock: int({ min: 0 }),
+      },
+      read: "everyone",
+    },
+    orders: {
+      columns: {
+        items: cart("products", { price: "price", stock: "stock" }),
+        address: text({ multiline: true }),
+        total: number({ currency: "EUR" }),
+        status: steps(["new", "sent"], { cancel: "cancelled" }),
+      },
+      compute: { total: ({ row }) => sum(row.items) },
+      create: "member",
+      read: "owner",
+    },
+  },
+});
+```
+
+Each product now has a page and an **Add to cart** button. The **Cart** button on top opens the cart with the form of `orders` in it. Guests can fill a cart too, and sign in to order.
+
+<ImgDocs
+  src={cartPicture}
+  alt="The open cart: two products with their quantities, an address, a discount code and the total"
+/>
+
+| Option of `cart` | What it does                                                                     |
+| ---------------- | -------------------------------------------------------------------------------- |
+| `price`          | The `number()` column with the price of one. An order keeps the price it was sent with |
+| `stock`          | The `int()` column with how many are left. An order takes from it, and cancelling puts it back |
+| `max`            | How many of one a member may order. 99 unless set                                |
+| `where`, `until` | Offer only some rows, as in [`ref`](/docs/dev/features#columns)                   |
+
+## Work out a value
+
+`compute` fills a column on the server when a row is added, and again when something it depends on is edited. Nobody can send their own value. The form shows the result while it is filled in.
+
+It gets the same arguments as [`if`](/docs/dev/features#choose-who-may-do-what): `row` with its references loaded, `user`, `staff` and `today`. `sum(row.items)` adds up the lines of a cart.
+
+## Take discount codes
+
+`by` makes a reference something people type, not something they choose from a list:
+
+```ts title="src/features/shop/server.ts"
+codes: {
+  columns: {
+    code: text({ max: 20, unique: true }),
+    percent: int({ min: 1, max: 100 }),
+    ends: date(),
+  },
+  read: "staff",
+},
+orders: {
+  columns: {
+    // …
+    code: ref("codes", { by: "code", until: "ends", optional: true }),
+  },
+  compute: {
+    total: ({ row }) =>
+      sum(row.items) * (1 - (row.code?.percent ?? 0) / 100),
+  },
+},
+```
+
+Capitals don't matter. A wrong code, or one after its `ends`, is refused with a message under the form. Deleting a code leaves the orders that used it.
+
+`by` also works for an invitation code of a group.
+
+## Let only buyers review
+
+`reviewsOn` adds stars with a text. With `needs`, only members who have the product in an order of their own can write one:
+
+```ts
+reviews: reviewsOn("products", { needs: "orders" }),
+```
+
+To wait until it has arrived, use `needs: { in: "orders", where: { status: "sent" } }`. Cancelled orders don't count. `needs` is an option of every `ref`.
+
+## Take bookings
+
+`noOverlap` refuses a time that is taken, here for the same room:
+
+```ts title="src/features/stays/server.ts"
+stays: {
+  columns: {
+    room: ref("rooms"),
+    arrival: date({ from: "today" }),
+    departure: date({ from: "tomorrow" }),
+  },
+  noOverlap: { per: "room", from: "arrival", to: "departure" },
+  create: "member",
+  read: "owner",
+},
+```
+
+One stay may begin on the day another one ends. Without `per` the whole table shares one calendar. Both columns are a `date` or both a `datetime`.
+
+For places instead of times, `count` adds up people, not bookings: `ref("tours", { max: "places", count: "people" })`.
+
+Cancelling frees the time and the places.
+
+## Check the result
+
+Run [`vitnode check /shop`](/docs/dev/cli/check). Temporary members order more than is in stock, try wrong codes, send their own total and book a taken time. The result names what was refused.
+
+## Related
+
+- [App features](/docs/dev/features) for columns and who may do what
+- [Feature rules](/docs/dev/features-rules) for decisions and linked changes

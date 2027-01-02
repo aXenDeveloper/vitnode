@@ -1,0 +1,14 @@
+import {useState} from "react"
+
+export default function Listings({rows,staff,Act}:Props){
+  const [query,set]=useState("")
+  return <main><h1>Listings</h1>
+    <Act op="add" fields={["title","price"]}/>
+    <label>Search<input name="search" value={query} onChange={e=>set(e.target.value)}/></label>
+    {rows.filter(r=>r.title.toLowerCase().includes(query.toLowerCase())).map(r=><article key={r.id}>
+      {r.title} · {r.price} · {r.approved?"Approved":"Pending"}
+      {!r.approved && staff && <Act op="approve" id={r.id}/>}
+      {r.mine && <Act op="remove" id={r.id}/>}
+    </article>)}
+  </main>
+}

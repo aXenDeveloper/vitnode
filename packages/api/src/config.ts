@@ -40,6 +40,7 @@ import {
   exposeRateLimitHeaders,
   rateLimiterMiddleware,
 } from "./middlewares/rate-limiter.middleware";
+import { storageStaticHeadersMiddleware } from "./middlewares/storage-static.middleware";
 import { registerCronJobs } from "./modules/cron/lib/register-cron-jobs";
 
 /** 25 MB: room for an image upload, and nothing like enough to be a weapon. */
@@ -194,6 +195,17 @@ export function VitNodeAPI({
       strictTransportSecurity: false,
     }),
   );
+  // A page can show dozens of stored pictures, so they skip the rate limiter and
+  // the request context too. The headers keep an uploaded document from running
+  // script on this origin.
+  const storedFiles = vitNodeApiConfig.storage?.adapter?.static;
+  if (storedFiles?.createHandler) {
+    app.get(
+      storedFiles.mountPath,
+      storageStaticHeadersMiddleware(),
+      storedFiles.createHandler(),
+    );
+  }
   // Before the rate limiter and the request context: load balancers and
   // orchestrators probe often, without cookies, from one address.
   mountHealthRoutes(

@@ -119,7 +119,7 @@ export const MobileNavTabs = ({
   items: MobileNavBarItem[];
   menuTab?: React.ReactNode;
 }) => {
-  const isActive = useIsNavHrefActive();
+  const isActive = useIsNavHrefActive(bottomBarLinks(items));
 
   return (
     <MobileNavLensProvider>
@@ -187,7 +187,7 @@ export const MobileNavBar = ({
   menuNavigation: HeaderNavItem[];
 }) => {
   const t = useTranslations("core.global.mobile_nav");
-  const isActive = useIsNavHrefActive();
+  const isActive = useIsNavHrefActive([]);
   const [isMenuOpen, setIsMenuOpen] = React.useState<boolean | null>(null);
 
   if (items.length === 0) return null;

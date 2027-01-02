@@ -1,0 +1,128 @@
+---
+title: Appointments and dates
+description: Offer free times to book, list what is upcoming and what is over, and show the next event on the home page of a VitNode site.
+icon: CalendarCheck
+---
+
+import { ImgDocs } from "@/components/fumadocs/img";
+import booking from "./features-dates-slot.webp";
+
+Dates in an [app feature](/docs/dev/features) can do more than sit on a card. A `slot()` column lets members book a free time, and pages can list what is still to come.
+
+## Offer times to book
+
+Say when you are open and how long it takes. Members then pick a day and one of its free times:
+
+```ts title="src/features/salon/server.ts"
+import {
+  datetime,
+  defineFeature,
+  int,
+  number,
+  ref,
+  slot,
+  steps,
+  text,
+} from "@vitnode/api/feature";
+
+export default defineFeature({
+  title: "Salon",
+  icon: "calendar",
+  tables: {
+    services: {
+      columns: {
+        name: text({ max: 60 }),
+        price: number({ currency: "EUR" }),
+        minutes: int({ min: 15, max: 240 }),
+      },
+      read: "everyone",
+      seed: [{ name: "Beard trim", price: 18, minutes: 30 }],
+    },
+    appointments: {
+      columns: {
+        service: ref("services"),
+        at: slot({
+          open: { "Tue-Fri": "09:00-18:00", Sat: "09:00-14:00" },
+          lasts: "service.minutes",
+          closed: "timeOff",
+          cancelBefore: "2 days",
+        }),
+        status: steps(["booked", "done"], { cancel: "cancelled" }),
+      },
+      read: "owner",
+      create: "member",
+      labels: { create: "Book" },
+    },
+    timeOff: {
+      columns: { from: datetime(), to: datetime() },
+      read: "staff",
+    },
+  },
+});
+```
+
+<ImgDocs
+  src={booking}
+  alt="The booking form: a calendar with closed days greyed out, and the free times of the chosen day below"
+/>
+
+Times are in the site's time zone. Two members can't get the same one: the server checks again when the form is sent. Members see which times are free, never who has the others.
+
+| Option         | What it does                                                                                                      |
+| -------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `open`         | Hours by weekday. A list has a break: `["09:00-12:00", "13:00-18:00"]`. Days left out are closed                  |
+| `lasts`        | Minutes: a number, an `int` column of this table, or one of what a `ref` points at                                |
+| `every`        | Minutes between two times to choose from, 30 unless set                                                           |
+| `maxDays`      | How many days ahead can be booked, 60 unless set and at most 180                                                  |
+| `closed`       | A table with times nobody can book: a `date()` for whole days, or two `datetime()` columns                        |
+| `cancelBefore` | Until when members may cancel, such as `"2 days"` or `"12 hours"`. Until it starts unless set. Staff always can   |
+| `per`          | A `ref` column such as `"stylist"`. Each one then has times of their own                                          |
+
+Staff see all appointments, the next one first, and can pick a day. A new entry in `timeOff` doesn't cancel what is booked already.
+
+For nights or other stretches the member chooses, use [`noOverlap`](/docs/dev/features-shop#take-bookings) instead.
+
+## List what is upcoming
+
+In `pages`, a `date` or `datetime` column takes `"upcoming"` or `"past"`. Rows move over by themselves:
+
+```ts title="src/features/club/server.ts"
+pages: {
+  matches: {
+    title: "Matches",
+    table: "matches",
+    where: { kickoff: "upcoming" },
+  },
+  results: {
+    title: "Results",
+    table: "matches",
+    where: { kickoff: "past" },
+  },
+},
+```
+
+The first page starts with the next match, the second with the last one.
+
+## Show the next one on the home page
+
+`home` chooses what the home page shows of a feature. With `limit: 1` the row is drawn big:
+
+```ts
+home: {
+  title: "Next match",
+  table: "matches",
+  where: { kickoff: "upcoming" },
+  limit: 1,
+},
+```
+
+Without `home`, the first three rows of a public table with [`rowPages`](/docs/dev/features-pages#give-each-row-a-page) are shown. `home: false` shows nothing.
+
+## Check the result
+
+Run [`vitnode check /salon`](/docs/dev/cli/check). Temporary members book a time that is taken, one between two times, one in `timeOff`, and cancel too late. The result names what was refused.
+
+## Related
+
+- [Sell and book](/docs/dev/features-shop) for carts and stays
+- [Groups and teams](/docs/dev/features-groups)

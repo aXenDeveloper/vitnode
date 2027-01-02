@@ -59,7 +59,11 @@ Schema changes detected
 
 The change list is drizzle-kit's own plan, so it matches the migration exactly. With no changes, the command prints `No schema changes - nothing to generate.` and exits with `0`.
 
-When drizzle-kit can't tell a renamed column from a replaced one, it lists those changes and hands you the terminal to answer. Without an interactive terminal, it exits with code `2` instead of guessing.
+When drizzle-kit can't tell a renamed column from a replaced one, it lists those changes and hands you the terminal to answer. Without an interactive terminal, it exits with code `2` instead of guessing. Say what got another name with `--renamed`, for tables and columns alike. Everything else counts as new. Use `--replaced` when nothing was renamed, which drops the old tables and columns with what they hold.
+
+```bash
+vitnode db generate --renamed enquiries=applications phone=tel
+```
 
 <Callout type="info" title="Build plugins first">
   Migrations are generated from each plugin's build output. After changing a
@@ -155,6 +159,8 @@ Data loss
 | Command       | Option               | Effect                                        |
 | ------------- | -------------------- | --------------------------------------------- |
 | `db generate` | `--name <name>`      | Name the migration folder                     |
+| `db generate` | `--renamed <old=new...>` | Tables and columns that got another name  |
+| `db generate` | `--replaced`         | Nothing was renamed: the old ones go, with what they hold |
 | `db migrate`  | `-y, --yes`          | Apply without asking                          |
 | `db push`     | `-y, --yes`          | Apply without asking                          |
 | `db push`     | `--accept-data-loss` | Allow changes that delete data                |

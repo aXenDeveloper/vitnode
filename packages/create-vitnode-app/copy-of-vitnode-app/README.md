@@ -1,22 +1,11 @@
-<p align="center">
-  <br>
-  <a href="https://vitnode.com/" target="_blank">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/VitNode/vitnode/canary/assets/logo/vitnode_logo_dark.svg">
-      <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/VitNode/vitnode/canary/assets/logo/vitnode_logo_light.svg">
-      <img alt="VitNode Logo" src="https://raw.githubusercontent.com/VitNode/vitnode/canary/assets/logo/vitnode_logo_light.svg" width="400">
-    </picture>
-  </a>
-  <br>
-  <br>
-</p>
+# {{TITLE}}
 
-# VitNode App
+{{DESCRIPTION}}
 
 This app uses [VitNode](https://vitnode.com/), a plugin-first app framework for AI coding agents built on TanStack Start, Hono.js and PostgreSQL.
 
 Start with [Blog](https://vitnode.com/docs/dev/plugins/blog) or [Forum](https://vitnode.com/docs/dev/plugins/forum), or [build a plugin](https://vitnode.com/docs/dev/plugins/create) in a Turborepo workspace. Your AI coding agent can read `AGENTS.md` for this project's layout and commands.
-
+{{SKILLS}}
 ## Getting Started
 
 To get started, run the following commands:
@@ -27,9 +16,7 @@ pnpm i
 
 ## Development
 
-To start the development server, you need to create a `.env` file from the provided `.env.example` file.
-
-In the `development` environment, you can just copy and paste the content of `.env.example` to `.env`.
+The settings are in `.env`, which git ignores: `POSTGRES_URL` (the database), `PORT`, `VITNODE_WEB_URL` (the site's public address) and `CRON_SECRET`. `.env.example` lists them for other machines.
 
 ### Development server
 

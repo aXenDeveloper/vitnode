@@ -1,0 +1,57 @@
+name: Product application checks
+on:
+  workflow_dispatch:
+    inputs:
+      batch:
+        description: Independent submission set
+        type: choice
+        options: [timed, first]
+        default: timed
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        stack: [lean, fast, vit, tan, next]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.batch == 'first' && 'd9891cbe0562a9be8bd9d1f8271915f01d590202' || '8f14659ba48e47c7aff92ac47f4b71bf67fe4a2d' }}
+          path: experiments
+          sparse-checkout: outputs
+          persist-credentials: false
+      - name: Build runtime
+        run: |
+          bash benchmarks/greenfield/build-records.sh
+          python3 -m pip install tiktoken==0.12.0
+      - name: Run four isolated projects
+        run: python3 benchmarks/greenfield/product_replay.py ${{ matrix.stack }} independent experiments/outputs
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: independent-${{ matrix.stack }}
+          path: greenfield-results/
+          retention-days: 30
+
+  report:
+    needs: replay
+    if: always() && !cancelled()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: independent-*
+          path: summaries
+      - run: python3 benchmarks/greenfield/product_report.py summaries independent

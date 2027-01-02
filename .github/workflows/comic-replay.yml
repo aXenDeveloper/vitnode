@@ -1,0 +1,64 @@
+name: Million-post app checks
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        stack: [next, tan, vit, short]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: 50b4fbca7b29474e08a0044c2dd69031e5392d68
+          path: experiments
+          sparse-checkout: outputs
+          persist-credentials: false
+      - name: Build runtime
+        run: |
+          bash benchmarks/greenfield/build-records.sh
+          python3 -m pip install tiktoken==0.12.0
+      - name: Run independent comic blog with a million records
+        run: python3 benchmarks/greenfield/comic_replay.py ${{ matrix.stack }} experiments/outputs/${{ matrix.stack }} independent
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: independent-${{ matrix.stack }}
+          path: greenfield-results/
+          retention-days: 30
+  scale:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build runtime
+        run: |
+          bash benchmarks/greenfield/build-records.sh
+          python3 -m pip install tiktoken==0.12.0
+      - name: Test SQL plans, permissions, transactions and generated Drizzle tables
+        run: bash benchmarks/greenfield/scale.sh
+
+  report:
+    needs: replay
+    if: always() && !cancelled()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: independent-*
+          path: summaries
+      - run: python3 benchmarks/greenfield/comic_report.py summaries independent

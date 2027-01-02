@@ -102,6 +102,8 @@ Open `/forum`. An empty list is normal on a fresh install. Sign in as an adminis
 
 <ImgDocs withoutBackground className="*:max-w-full" src={editor} alt="Create forum with a name, slug and parent selector" />
 
+To show topics on the home page, render `<LatestTopics />` and `<ForumList />` as in [Page blocks](/docs/dev/plugins/page-blocks).
+
 ## Set up topic templates
 
 Apply the Forum migration for the nullable `forum_topics.topicAnswers` column. Existing topics stay readable.

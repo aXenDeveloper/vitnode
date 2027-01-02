@@ -46,6 +46,19 @@ describe("initGitRepository", () => {
     expect(git(["rev-parse", "--abbrev-ref", "HEAD"], root)).toBe("trunk");
   });
 
+  it("leaves out excluded files, ignored or not", async () => {
+    await writeFile(join(root, ".gitignore"), "/site.yaml\n");
+    await writeFile(join(root, "site.yaml"), "password: secret\n");
+    await writeFile(join(root, ".npmrc"), "token\n");
+
+    await expect(
+      initGitRepository({ exclude: ["site.yaml", ".npmrc"], root }),
+    ).resolves.toBe("created");
+    expect(git(["show", "--name-only", "--format=", "HEAD"], root)).toBe(
+      ".gitignore\npackage.json",
+    );
+  });
+
   it("leaves an existing repository alone", async () => {
     git(["init"], root);
 

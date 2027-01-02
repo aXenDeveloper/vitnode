@@ -1,0 +1,181 @@
+---
+title: Check your site
+description: Open the pages of your VitNode app in a real browser and try its accounts, posts, permissions and features with one command.
+icon: Browsers
+---
+
+import { ImgDocs } from "@/components/fumadocs/img";
+import { Tab, Tabs } from "fumadocs-ui/components/tabs";
+import pages from "./check-pages.webp";
+
+`vitnode check` starts your app, opens it at phone and desktop width, tries what it does, and reports what is broken. Run it in the app folder after a change, before you call the change done.
+
+**Use a disposable development database.** Even with `--no-try`, the check can write and apply migrations before opening a page. Those changes stay in the database even if the check fails. Never use a live database, including through a tunnel.
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Check the site">
+
+```bash tab="bun"
+bun run vitnode check
+```
+
+```bash tab="pnpm"
+pnpm vitnode check
+```
+
+```bash tab="npm"
+npx vitnode check
+```
+
+</Tabs>
+
+It ends with what it covered, or with the number of problems:
+
+```text
+Wrote and applied migrations/20270102060754_fat_nicolaos
+http://localhost:3000 (started with ./start.sh as from a new terminal in 28s)
+/ as guest                      200  ok
+/squads as Leo                  200  ok  buttons: Start a squad, Join
+/squads as Admin                200  ok  buttons: Start a squad, Join, Close
+/forum as guest                 200
+  ! scrolls sideways by 210px: <div.w-[600px]> "Opening hours" (phone only)
+/forum/topics/1-hello as Leo    200  ok
+/admin -> /admin/core as Admin  200  ok
+! dead link /rules (404) "House rules" on /forum
+2 problems, marked with !
+Picture: .vitnode/check/pages.png (without /admin -> /admin/core as Admin)
+The app is stopped again. Start it with ./start.sh
+```
+
+For a page of `src/features` or of a [feature in `plugins`](/docs/dev/features-reuse), the line also names the buttons this visitor sees, so you can check who may do what.
+
+The exit code is `1` when there are problems and `0` when there are none.
+
+## What it opens
+
+Without paths, the command opens these pages. It stops at 12 and names the ones it left out:
+
+- the home page as a guest
+- every page of [`src/features`](/docs/dev/features) as a member, and the one you changed last as the administrator too
+- the [other pages](/docs/dev/features-pages) of a feature that its page links to, and the page of one row
+- the front page of every plugin as a guest, and one topic, article or similar page behind it as a member
+- the AdminCP as the administrator: the page of the feature you changed last, or the dashboard
+
+With paths, it opens only those. A page of `src/features` opens as a guest, as a member and as the administrator, together with the home page that links to it and its page in the AdminCP, a path under `/admin` as the administrator, and any other path as a guest and as a member:
+
+```bash
+bun run vitnode check /squads
+```
+
+The accounts come from [`site.yaml`](/docs/dev/cli/setup). Without that file, every page opens as a guest. When it has an administrator and nobody else, the check adds a member for as long as it runs and then deletes the account.
+
+The picture shows up to 8 screens, or one for each path you typed if that is more. Pages with problems are picked first, and the line under it names the ones that didn't fit. For a page of `src/features`, there is also each form that adds rows.
+
+<ImgDocs
+  alt="The image vitnode check writes: the forum feed and the AdminCP dashboard, each at desktop and phone width"
+  src={pages}
+/>
+
+## What counts as a problem
+
+- The page answers with an error status.
+- A script throws, or something calls `console.error`.
+- A request to the app or its API fails or answers 400 or above.
+- A picture does not load.
+- The page scrolls sideways. The line names the element that causes it.
+- A link to another page of the app answers 404 or a server error. Up to 16 links are followed per run, two of each kind: of a list of topics, the first two are opened.
+- Something the app does differs from [what it declares](#try-what-the-app-does).
+
+A guest's 401 and 403 answers are expected and left out. A page that refuses guests tells you to add `--as`.
+
+## Migrations
+
+In a Single App, set `POSTGRES_URL` (or `DATABASE_URL` if `POSTGRES_URL` is unset) in the app's `.env`. The CLI can pick up a different URL from your shell, but the generated `start.sh` starts with the app's settings and applies pending migrations. If the two URLs differ, the check stops before preparing the schema. Remove conflicting shell variables and run the check again.
+
+When the tables in your code have no migration yet, the command writes and applies it, as [`vitnode db:prepare`](/docs/dev/cli/database) does. It can't decide whether a changed column is new or renamed. Then it stops, and you answer with `vitnode db generate --renamed old=new`.
+
+## Choose the account
+
+`--as` takes the email or name of an account in `site.yaml` and opens the paths after it with that account. Paths before the first `--as` are opened as a guest, so one run and one picture cover everybody:
+
+```bash
+bun run vitnode check / --as leo /forum --as nora /admin
+```
+
+With a single `--as` at the end, such as `vitnode check /forum /settings --as leo`, the account opens every path.
+
+For paths under `/admin`, the command also signs in to the AdminCP, which needs an administrator without a second factor. The sessions are kept in `.vitnode/check`, readable only by you, until you run `--stop`.
+
+## Try what the app does
+
+By default, the check also signs up temporary members and lets them use the app. `--no-try` skips these API tests, not [migrations](#migrations) or server startup.
+
+```text
+Tried through the API as temporary members, then rolled back:
+  accounts   sign up, signed in at once, sign out, wrong password refused, sign in again
+  forum      member: topic with an uploaded photo, comment with an uploaded photo, reaction counted once. Guest refused. The site's search finds the new topic and comment. Member cannot edit, hide or delete others' topic or comment, close others' topic
+  Moderator  edit, hide, delete and close: ok. Closed topic refuses members' comments
+  /squads    squads: add, found by the search, its author is in members, author: close and remove. members: add, once per member, 4th refused (max 3), author: remove. Guests and everybody else refused
+On the site, as before: 5 members, 8 topics, 11 comments, /squads (4 squads, 9 members)
+```
+
+The last line counts what the site holds after the temporary members are gone.
+
+When you check only pages of `src/features`, the other parts are tried too, but only named. What it tries comes from your app:
+
+- **Accounts:** sign up, sign out and sign in, with the email confirmation if the site asks for one.
+- **Posts:** every content type members write or react to, such as topics and comments, with an uploaded photo. A guest then opens the post and finds it through the search.
+- **Moderator roles:** what each role may do works, and what it may not do is refused.
+- **Features:** every table in `src/features`, with its rules, limits, pictures, sort orders and actions, and [what an action changes in other rows](/docs/dev/features-rules). If a condition depends on a date, the next seven days are tried, and the line says which ones it refuses. If it depends on another row, such as the cake of an order, that row is tried in its other states and with a day that is over. Hidden rows must not show up in the search, and somebody a rule names, such as the coach of a team, is tried on another team too.
+
+An answer that differs from what the app declares is a problem, with the request and both statuses:
+
+```text
+! DELETE /api/features/squads/squads/12 as another member: expected 403 or 404, got 204
+```
+
+`not tried` is no problem. It says why a part was left out, for example because a condition of your own refused the made-up values. Test those yourself.
+
+### What the API tests roll back
+
+The temporary members use your real API in a separate process. Their database transaction rolls back even after an error or Ctrl+C. It does not include schema preparation or server startup. The test sends no email or push notification, keeps no uploaded file and makes no other connection. Your rate limits, password rules and permissions apply as usual; only a captcha is left out.
+
+Two things to know:
+
+- IDs the members used are skipped, so the next topic can be number 48 instead of 31.
+- It works through the API. Forms and buttons are only checked by the pages you open.
+
+The API tests skip remote databases by default. Use `--allow-remote-database` only for a disposable development copy. This flag controls the tests, not migrations.
+
+## The server it starts
+
+The command runs `./start.sh` when the app has one. Otherwise it runs `vitnode build` if sources changed, then `vitnode start`.
+
+- **Settings come from `.env`.** Variables that are only exported in your shell aren't passed on, so the app starts as it would in a new terminal.
+- **It stops again** at the end. `--keep` leaves it running, and `--stop` stops it later.
+- **A running server stays.** If sources changed, the check rebuilds and restarts a server that an earlier check left running. One you started yourself keeps running, and the command warns when it serves an older build.
+- **A failed start** prints the end of its log.
+
+The log, the screenshots and the process ID are in `.vitnode/check`, which Git ignores.
+
+## Options
+
+| Option                    | What it does                                                       |
+| ------------------------- | ------------------------------------------------------------------ |
+| `[paths...]`              | Up to 12 pages to open. Default: [the whole site](#what-it-opens)  |
+| `--as <account>`          | Open the paths after it as an account of `site.yaml`               |
+| `--no-try`                | Skip temporary-member API tests, not migrations or startup         |
+| `--try`                   | Try, which is the default, and count it as a problem when it can't |
+| `--keep`                  | Leave the app running that the check started                       |
+| `--allow-remote-database` | Allow API tests on a remote development database                   |
+| `-p, --port <port>`       | The app's port. Default: `PORT`, or 3000                           |
+| `--stop`                  | Sign out and stop this app's server, also one from `./start.sh`    |
+
+## In a new app
+
+`create-vitnode-app` runs this check as its last step when you pass `--setup` and nobody is at the terminal, as with a coding agent or in CI. It needs a database, and it's only for a single app that doesn't run on Cloudflare. `--no-check` turns it off.
+
+## Browser
+
+The command uses an installed Chrome, Chromium or Edge, or one that Playwright downloaded. Set `CHROME_PATH` to choose another. Without a browser it still checks statuses and links, and says that the rest was skipped.
+
+Checks within the same minute can use up the [API's rate limit](/docs/dev/advanced/rate-limiter). The command then waits until the limit starts over and opens the pages again. It refuses to run with `NODE_ENV=production` in your shell.

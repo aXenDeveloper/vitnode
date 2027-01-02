@@ -100,6 +100,8 @@ Open `/blog`. An empty list is normal on a fresh install. Sign in as an administ
 
 <ImgDocs withoutBackground className="*:max-w-full" src={editor} alt="Create article in AdminCP after registering Blog" />
 
+To show articles on the home page, render `<LatestArticles />` as in [Page blocks](/docs/dev/plugins/page-blocks).
+
 ## Upgrade an existing blog
 
 Before migrating, copy any **Excerpt** text you want to keep: the migration drops that column, and search results and meta descriptions use the start of the article instead.

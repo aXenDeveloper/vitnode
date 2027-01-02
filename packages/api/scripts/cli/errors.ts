@@ -15,14 +15,31 @@ export type CliErrorKind = "config" | "runtime" | "usage" | "validation";
 
 export interface CliErrorOptions {
   cause?: unknown;
+  /**
+   * Stable code of the error in `--json` output, e.g. `db.unreachable`.
+   * Defaults to one per kind.
+   */
+  code?: string;
   /** Extra lines printed under the message, indented. */
   details?: readonly string[];
   exitCode?: number;
   /** One actionable sentence, printed after the details. */
   hint?: string;
+  /**
+   * The details name something `--json` must not print, such as where the
+   * database runs. They are left out there.
+   */
+  sensitive?: boolean;
   /** Output a failed child process printed, shown when it explains the error. */
   output?: string;
 }
+
+const DEFAULT_CODES: Record<CliErrorKind, string> = {
+  config: "config.invalid",
+  runtime: "runtime.failed",
+  usage: "usage.invalid",
+  validation: "validation.failed",
+};
 
 /**
  * An error the CLI knows how to explain.
@@ -40,6 +57,8 @@ export class CliError extends Error {
     super(message, { cause: options.cause });
     this.name = "CliError";
     this.kind = kind;
+    this.code = options.code ?? DEFAULT_CODES[kind];
+    this.sensitive = options.sensitive ?? false;
     this.details = options.details ?? [];
     this.hint = options.hint;
     this.output = options.output;
@@ -47,12 +66,14 @@ export class CliError extends Error {
       options.exitCode ??
       (kind === "usage" ? EXIT_CODE.usage : EXIT_CODE.failure);
   }
+  readonly code: string;
   readonly details: readonly string[];
   readonly exitCode: number;
   readonly hint?: string;
   readonly kind: CliErrorKind;
 
   readonly output?: string;
+  readonly sensitive: boolean;
 }
 
 /** The command line is wrong: an unknown flag, a missing confirmation. */

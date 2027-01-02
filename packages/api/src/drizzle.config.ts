@@ -11,8 +11,8 @@ import { findMonorepoRoot } from "./lib/find-monorepo-root";
 
 /**
  * A Drizzle Kit config for a VitNode API: the app's own `schema` plus the
- * built-in tables from `@vitnode/api` and every configured plugin's compiled
- * `dist/src/database` schema. Server-only.
+ * built-in tables from `@vitnode/api`, every configured plugin's compiled
+ * `dist/src/database` schema and the app's own features. Server-only.
  */
 export const defineVitNodeDrizzleConfig = ({
   vitNodeApiConfig,
@@ -74,9 +74,16 @@ export const defineVitNodeDrizzleConfig = ({
   );
 
   const baseSchemas = args.schema ? [args.schema].flat() : [];
+  // The tables of the app's own `src/features`, written by the CLI before it
+  // starts Drizzle Kit.
+  const features = join(cwd, "src", "generated", "features-schema.gen.ts");
 
   return defineConfig({
     ...args,
-    schema: [...baseSchemas, ...pluginPaths],
+    schema: [
+      ...baseSchemas,
+      ...pluginPaths,
+      ...(existsSync(features) ? [features.replace(/\\/g, "/")] : []),
+    ],
   });
 };

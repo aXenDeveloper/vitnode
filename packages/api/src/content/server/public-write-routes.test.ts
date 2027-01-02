@@ -199,6 +199,7 @@ afterEach(() => {
 describe("authentication", () => {
   it.each([
     ["POST", "/", { values: { nope: true } }],
+    ["GET", "/owner/items?page=1", undefined],
     ["GET", `/${TOPIC.LIVE}/edit`, undefined],
     ["PATCH", `/${TOPIC.LIVE}`, { values: {} }],
   ])(
@@ -804,6 +805,7 @@ describe("generated surface", () => {
   it("documents the write routes beside the reads", () => {
     expect(operations(harness().app)).toEqual({
       "/": ["get", "post"],
+      "/owner/items": ["get"],
       "/permissions": ["get"],
       "/{id}": ["patch"],
       "/{id}/delete": ["post"],
@@ -817,6 +819,7 @@ describe("generated surface", () => {
   it("generates no edit routes when only create is enabled", () => {
     expect(operations(harness(drafts as never, []).app)).toEqual({
       "/": ["get", "post"],
+      "/owner/items": ["get"],
       "/permissions": ["get"],
       "/{id}/delete": ["post"],
       "/{slug}": ["get"],

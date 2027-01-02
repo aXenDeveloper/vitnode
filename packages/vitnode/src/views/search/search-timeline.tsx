@@ -22,7 +22,7 @@ import type {
   SearchTimelineReactionEntry,
 } from "./types";
 
-import { getSearchTypeRenderer } from "./registry";
+import { getSearchTypeRenderer, useSearchTypeLabel } from "./registry";
 import {
   ActivityLink,
   ResultLink,
@@ -219,12 +219,12 @@ const ReactionGroup = ({
 };
 
 const RailNode = ({ item }: { item: SearchResultItem }) => {
-  const t = useTranslations("core.search");
+  const typeLabel = useSearchTypeLabel();
   const renderer = getSearchTypeRenderer(item.itemType, item.metadata);
   const Icon = renderer.icon;
 
   return (
-    <TooltipWithContent text={t(renderer.labelKey)}>
+    <TooltipWithContent text={typeLabel(renderer)}>
       <span className="bg-card text-muted-foreground ring-border flex size-8 shrink-0 items-center justify-center rounded-full shadow-xs ring-1 @2xl:size-9">
         <Icon aria-hidden className="size-4" weight="duotone" />
       </span>

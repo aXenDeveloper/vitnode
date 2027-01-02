@@ -60,7 +60,7 @@ export interface CronAdapter {
 
 `handleCronJobs()` comes from the same module and takes no arguments:
 
-- It posts to `/api/@vitnode/core/cron` on the origin in `VITNODE_API_URL` (fallback `http://localhost:3000`), with `Content-Type: application/json` and `Authorization: Bearer $CRON_SECRET`.
+- It posts to `/api/@vitnode/core/cron` on the origin in `VITNODE_API_URL` (fallback `http://localhost` on `PORT`, default `3000`), with `Content-Type: application/json` and `Authorization: Bearer $CRON_SECRET`.
 - It never rejects once the URL is valid. A non-`2xx` response or network error is printed as `[VitNode] Cron tick failed: <reason>`, so your adapter needs no `catch`.
 - After 55 seconds it stops waiting for the response. The API keeps running the jobs.
 

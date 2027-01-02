@@ -23,13 +23,14 @@ import {
 
 import type { Locale } from "@/vitnode.config";
 
+import { Logo } from "@/components/logo";
 import { vitNodeConfig } from "@/vitnode.config";
 
 import geistLatin from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
 
 import appCss from "../styles.css?url";
 
-const { editor, i18n, logo, theme } = vitNodeConfig;
+const { editor, i18n, theme } = vitNodeConfig;
 
 export interface RootRouterContext {
   queryClient: QueryClient;
@@ -78,7 +79,7 @@ export const Route = createRootRouteWithContext<RootRouterContext>()({
 function RootComponent() {
   return (
     <VitNodeRootProviders
-      config={{ editor, locales: i18n.locales, logo, theme }}
+      config={{ editor, locales: i18n.locales, logo: Logo, theme }}
     >
       <Outlet />
     </VitNodeRootProviders>

@@ -1,11 +1,7 @@
-import {
-  VITNODE_DOCS_URL,
-  VITNODE_SPONSOR_URL,
-  VITNODE_WEBSITE_URL,
-} from "@vitnode/core/lib/docs-links";
+import { VITNODE_WEBSITE_URL } from "@vitnode/core/lib/docs-links";
 import { GLOBAL_NAMESPACE, RouteMessages } from "@vitnode/core/tanstack/i18n";
 import { LegalLinks } from "@vitnode/core/tanstack/legal";
-import { HeartIcon as Heart } from "@phosphor-icons/react/ssr";
+import { useSiteMetadata } from "@vitnode/core/tanstack/site-settings";
 import { useTranslations } from "use-intl";
 
 export const FOOTER_NAMESPACES = [GLOBAL_NAMESPACE, "app.footer"] as const;
@@ -16,17 +12,24 @@ export const MainFooter = () => (
   </RouteMessages>
 );
 
+const linkClassName =
+  "hover:text-foreground underline-offset-4 transition-colors hover:underline";
+
 const MainFooterContent = () => {
   const t = useTranslations("app.footer");
+  const { title } = useSiteMetadata();
 
   return (
     <footer className="mt-20 border-t">
-      <div className="text-muted-foreground container mx-auto flex flex-col items-center justify-between gap-3 px-4 py-6 text-sm sm:flex-row">
+      <div className="text-muted-foreground container mx-auto flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-6 text-sm">
+        <p className="text-foreground me-auto font-medium">{title}</p>
+        {/* Terms of Service and Privacy Policy, once published in the AdminCP. */}
+        <LegalLinks className={linkClassName} />
         <p>
           {t.rich("powered_by", {
             link: chunks => (
               <a
-                className="text-foreground font-medium underline-offset-4 hover:underline"
+                className={linkClassName}
                 href={VITNODE_WEBSITE_URL}
                 rel="noopener noreferrer"
                 target="_blank"
@@ -36,28 +39,6 @@ const MainFooterContent = () => {
             ),
           })}
         </p>
-
-        <nav aria-label="VitNode" className="flex flex-wrap items-center gap-5">
-          {/* Terms of Service and Privacy Policy, once published in the AdminCP. */}
-          <LegalLinks className="hover:text-foreground transition-colors" />
-          <a
-            className="hover:text-foreground transition-colors"
-            href={VITNODE_DOCS_URL}
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            {t("docs")}
-          </a>
-          <a
-            className="hover:text-foreground flex items-center gap-1.5 transition-colors"
-            href={VITNODE_SPONSOR_URL}
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            <Heart aria-hidden weight="duotone" className="size-3.5" />
-            {t("sponsor")}
-          </a>
-        </nav>
       </div>
     </footer>
   );

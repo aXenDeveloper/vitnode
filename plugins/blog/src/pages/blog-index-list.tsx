@@ -152,6 +152,9 @@ export const BlogIndexList = ({
     return <BlogNoArticles inCategory={selected !== undefined} />;
   }
 
+  // No row of empty pictures on a page where no article has a cover.
+  const hasCovers = articles.some(({ coverImage }) => coverImage);
+
   return (
     <>
       {articles.length > 0 ? (
@@ -160,6 +163,7 @@ export const BlogIndexList = ({
             <li key={post.id}>
               <BlogPostCard
                 categories={categories}
+                hasCover={hasCovers}
                 post={post}
                 viewCount={viewCounts?.get(String(post.id))}
               />

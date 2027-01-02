@@ -13,6 +13,31 @@ import { toDisplayPath } from "../ui/format";
 
 export type CheckStatus = "error" | "ok" | "skipped" | "warning";
 
+/**
+ * Every check by the name the terminal shows, with the code `--json` reports.
+ * The names may be reworded; the codes are stable.
+ */
+export const CHECK_CODES = {
+  "API definition": "api_definition",
+  "API metadata": "api_metadata",
+  "API registration": "api_registration",
+  "AdminCP navigation": "admin_navigation",
+  "App registration": "app_registration",
+  "Background registrations": "background_registrations",
+  "Build output": "build_output",
+  "Database schema": "database_schema",
+  Endpoints: "endpoints",
+  "Fetcher registry": "fetcher_registry",
+  Package: "package",
+  "Plugin definition": "plugin_definition",
+  Routes: "routes",
+  "Staff permission guards": "staff_permissions",
+  Translations: "translations",
+} as const;
+
+export type CheckName = keyof typeof CHECK_CODES;
+export type CheckCode = (typeof CHECK_CODES)[CheckName];
+
 export interface PluginCheck {
   /**
    * Skipped checks only: the failed check that kept this one from running. A
@@ -21,7 +46,7 @@ export interface PluginCheck {
   blockedBy?: string;
   /** Extra lines: what is wrong, where. */
   details: string[];
-  name: string;
+  name: CheckName;
   status: CheckStatus;
   /** One line shown next to the check name. */
   summary?: string;
@@ -218,10 +243,10 @@ export const validatePlugin = async (
   const dist = (file: string) => join(root, "dist", "src", file);
   const show = (file: string) => toDisplayPath(relative(root, file));
 
-  const fail = (name: string, details: string[], summary?: string) => {
+  const fail = (name: CheckName, details: string[], summary?: string) => {
     checks.push({ details, name, status: "error", summary });
   };
-  const pass = (name: string, summary?: string) => {
+  const pass = (name: CheckName, summary?: string) => {
     checks.push({ details: [], name, status: "ok", summary });
   };
   const apiFile = dist("config.api.js");
@@ -268,7 +293,7 @@ export const validatePlugin = async (
   }
   pass("Package", manifest?.version);
   const frontend = await loadFrontend(root);
-  const skipFrontend = (name: string) => {
+  const skipFrontend = (name: CheckName) => {
     checks.push({
       details: [
         `${FRONTEND_PACKAGE} is not installed in ${id}, so its frontend half cannot be checked.`,

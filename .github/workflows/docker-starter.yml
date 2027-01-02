@@ -36,7 +36,7 @@ jobs:
           await createVitNode({
             root: process.env.RUNNER_TEMP + '/sample', appName: 'sample',
             mode: process.env.MODE, packageManager: process.env.MANAGER, deploy: process.env.RUNTIME,
-            git: false, install: true, docker: true, oxlint: false, plugins: []
+            git: false, install: true, docker: true, oxlint: false, plugins: [], skills: []
           })
           JS
       - name: Build, migrate and check the running services

@@ -1,5 +1,6 @@
 import type { Plugin } from "vite";
 
+import { findFeaturePackages } from "@vitnode/api/lib/feature-packages";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -26,6 +27,8 @@ export interface VitNodeTailwindSourcesOptions {
   appRoot: string;
 
   readBuildOutput?: (appRoot: string, packageName: string) => null | string;
+
+  readFeatureDirs?: (appRoot: string) => string[];
 
   readPluginIds?: (appRoot: string) => Promise<string[]>;
 
@@ -88,17 +91,23 @@ const buildsTailwind = (
   });
 };
 
-const sourceDirective = (directory: string): string =>
-  `@source "${directory.replaceAll("\\", "/")}/${SCANNED_FILES}";`;
+const sourceDirective = (path: string): string =>
+  `@source "${path.replaceAll("\\", "/")}";`;
+
+/** The folders of the features that are packages: they ship their sources. */
+const featureDirsOf = (appRoot: string): string[] =>
+  findFeaturePackages(appRoot).map(({ dir }) => dir);
 
 /**
  * Adds an `@source` for the built output of `@vitnode/core`, `@vitnode/api` and every
- * configured plugin to each stylesheet that imports Tailwind, so the classes
- * those packages use are generated without listing them by hand.
+ * configured plugin, and for the sources of every feature that is a package, to
+ * each stylesheet that imports Tailwind, so the classes those packages use are
+ * generated without listing them by hand.
  */
 export const vitNodeTailwindSources = ({
   appRoot,
   readBuildOutput = buildOutputOf,
+  readFeatureDirs = featureDirsOf,
   readPluginIds = configuredPluginIds,
   readStylesheet = stylesheetOf,
 }: VitNodeTailwindSourcesOptions): Plugin => {
@@ -115,7 +124,12 @@ export const vitNodeTailwindSources = ({
         .map(packageName => readBuildOutput(appRoot, packageName))
         .filter(directory => directory !== null);
 
-      directives = [...new Set(directories)].map(sourceDirective).join("\n");
+      directives = [
+        ...[...new Set(directories)].map(dir => `${dir}/${SCANNED_FILES}`),
+        ...readFeatureDirs(appRoot),
+      ]
+        .map(sourceDirective)
+        .join("\n");
     },
     enforce: "pre",
     name: "vitnode:tailwind-sources",

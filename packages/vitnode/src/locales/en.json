@@ -268,6 +268,10 @@
       "empty_search_hint": "Try another word or fewer filters."
     },
     "global": {
+      "page_block_error": {
+        "title": "This part didn’t load",
+        "desc": "Try again in a moment."
+      },
       "empty_list": {
         "refresh": "Check again",
         "checked": "Nothing new yet",
@@ -425,7 +429,6 @@
         },
         "image": {
           "label": "Image",
-          "hint": "Upload or drop an image",
           "title": "Insert image",
           "desc": "Drop an image here, pick one from your device, or paste it straight into the editor.",
           "dropzone": "Drop images here, or browse your device",
@@ -5421,6 +5424,106 @@
         "unknown_field": "This field no longer exists. Refresh the page.",
         "duplicate_field": "This field was sent twice. Refresh the page and save again.",
         "filtered": "The word filter blocked part of this answer. Change it and save again."
+      }
+    },
+    "home": {
+      "directions": "Get directions",
+      "hours": "Opening hours",
+      "sign_up": "Create an account",
+      "visit": "Visit us"
+    },
+    "features": {
+      "add": "Add",
+      "add_one": "Add {name}",
+      "added": "Added",
+      "all": "All",
+      "any": "{label}: any",
+      "ask_to": "Ask to {name}",
+      "cancel_confirm": "Yes, cancel",
+      "delete": "Delete",
+      "delete_desc": "What belongs to it is deleted too. You can’t undo this.",
+      "delete_named": "Delete “{title}”?",
+      "deleted": "“{title}” deleted",
+      "done_already": "You’ve already done this",
+      "edit": "Edit",
+      "edit_named": "Edit “{title}”",
+      "edit_yours": "Edit yours",
+      "empty": "Nothing here yet",
+      "error": {
+        "title": "That didn’t work",
+        "desc": "Check your connection and try again."
+      },
+      "full": "Full",
+      "no": "No",
+      "no_matches": "Nothing matches these filters",
+      "none_of_yours": "You have no {name} yet.",
+      "nothing_to_choose": "Nothing to choose from yet",
+      "open_page": "Open the page",
+      "options": "Options for “{title}”",
+      "picture": {
+        "sign_in": "Sign in first to add a picture.",
+        "storage_full": "You don’t have enough storage left for this picture. Delete files you don’t need in My files, then try again.",
+        "too_large": "This picture is too large. Choose one up to {max}."
+      },
+      "places": "{count} of {max}",
+      "rate": "Rate",
+      "remove": "Remove",
+      "save": "Save changes",
+      "saved": "Changes saved",
+      "search": "Search",
+      "send": "Send",
+      "send_another": "Send another",
+      "sent": "Thank you, it’s been sent",
+      "sent_desc": "It went to the people who run this site.",
+      "show_all": "See all",
+      "sign_in": "Sign in to see “{name}”",
+      "show_more": "Show more",
+      "slot": {
+        "cancel_days": "You can cancel until {amount, plural, one {# day} other {# days}} before.",
+        "cancel_hours": "You can cancel until {amount, plural, one {# hour} other {# hours}} before.",
+        "choose_first": "Choose the {name} first, then you’ll see the free times.",
+        "none": "There are no free times right now. Try again later."
+      },
+      "time": {
+        "day": "Any day",
+        "past": "Past",
+        "upcoming": "Upcoming"
+      },
+      "sort": {
+        "label": "Sort by",
+        "created_desc": "Newest",
+        "created_asc": "Oldest",
+        "rated_desc": "Best rated",
+        "rated_asc": "Lowest rated",
+        "count_desc": "Most {name}",
+        "count_asc": "Fewest {name}",
+        "number_asc": "{label}: low to high",
+        "number_desc": "{label}: high to low",
+        "text_asc": "{label}: A–Z",
+        "text_desc": "{label}: Z–A",
+        "date_asc": "{label}: soonest first",
+        "date_desc": "{label}: latest first",
+        "value_asc": "{label}",
+        "value_desc": "{label}, reversed"
+      },
+      "stars": "{value} out of {max} stars",
+      "stars_average": "{value} out of {max} stars, {count, plural, one {# rating} other {# ratings}}",
+      "take_back": "Cancel request",
+      "winner": "Winner",
+      "yes": "Yes",
+      "yours": "Your {name}",
+      "cart": {
+        "add": "Add to cart",
+        "checkout": "Place order",
+        "empty": "Your cart is empty",
+        "quantity": "How many of “{title}”",
+        "remove": "Take out “{title}”",
+        "sent": "Order sent",
+        "sign_in": "Sign in to order",
+        "sold_out": "Sold out",
+        "title": "Cart",
+        "total": "Total",
+        "sent_desc": "You’ll get a notification when its status changes."
       }
     }
   },

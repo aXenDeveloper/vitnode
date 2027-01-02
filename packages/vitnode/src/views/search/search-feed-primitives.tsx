@@ -8,7 +8,7 @@ import { sharedItemPart } from "@/tanstack/view-transitions/shared";
 import type { SearchActivityKey } from "./registry";
 import type { SearchResultAuthor, SearchResultItem } from "./types";
 
-import { getSearchTypeRenderer } from "./registry";
+import { getSearchTypeRenderer, useSearchTypeLabel } from "./registry";
 import { useSearchHighlight } from "./search-highlight";
 import { SearchHighlightText } from "./search-highlight-text";
 
@@ -110,6 +110,7 @@ export const ItemHiddenIcon = ({
   item: SearchResultItem;
 }) => {
   const t = useTranslations("core.search");
+  const typeLabel = useSearchTypeLabel();
   if (!item.isHidden) return null;
 
   return (
@@ -117,7 +118,7 @@ export const ItemHiddenIcon = ({
       className={className}
       focusable={focusable}
       label={t("hidden", {
-        type: t(getSearchTypeRenderer(item.itemType, item.metadata).labelKey),
+        type: typeLabel(getSearchTypeRenderer(item.itemType, item.metadata)),
       })}
     />
   );

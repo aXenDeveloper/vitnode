@@ -10,12 +10,14 @@ import { contentModules, frontendPlugins } from "./generated/api-config.gen";
 import { vitNodeConfig } from "./vitnode.config";
 
 export const POSTGRES_URL =
-  process.env.POSTGRES_URL ?? "postgresql://root:root@localhost:5432/vitnode";
+  process.env.POSTGRES_URL ??
+  process.env.DATABASE_URL ??
+  "postgresql://root:root@localhost:5432/vitnode";
 
 export const vitNodeApiConfig = buildApiConfig({
   metadata: {
-    title: "VitNode",
-    shortTitle: "VitNode",
+    title: "{{TITLE}}",
+    shortTitle: "{{TITLE}}",
   },
   plugins: [],
   contentModules,

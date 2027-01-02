@@ -10,7 +10,10 @@ import { useTranslations } from "use-intl";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLocale } from "@/tanstack/i18n/locale";
-import { getSearchTypeRenderer } from "@/views/search/registry";
+import {
+  getSearchTypeRenderer,
+  useSearchTypeLabel,
+} from "@/views/search/registry";
 import { SearchFeedContent } from "@/views/search/search-feed-content";
 import { searchFeedQueryOptions } from "@/views/search/search-feed-query";
 
@@ -106,7 +109,7 @@ export const ProfileBrowse = ({
 }) => {
   const t = useTranslations("core.profile.browse");
   const tProfile = useTranslations("core.profile");
-  const tSearch = useTranslations("core.search");
+  const typeLabel = useSearchTypeLabel();
   const locale = useLocale();
   const [active, setActive] = React.useState(ALL);
   const { count: total, facets } = useProfileContentCount(userId);
@@ -127,7 +130,7 @@ export const ProfileBrowse = ({
         count,
         icon: renderer.icon,
         id: type,
-        label: tSearch(renderer.labelKey),
+        label: typeLabel(renderer),
       };
     }),
   ];

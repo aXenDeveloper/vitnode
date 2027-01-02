@@ -1,6 +1,5 @@
 import { buildConfig } from "@vitnode/core/vitnode.config";
-import { CompassIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
-
+import { CompassIcon } from "@phosphor-icons/react/ssr";
 
 export const vitNodeConfig = buildConfig({
   i18n: {
@@ -9,18 +8,23 @@ export const vitNodeConfig = buildConfig({
     timeZone: "UTC",
   },
   metadata: {
-    shortTitle: "VitNode",
-    title: "VitNode",
+    description: "{{DESCRIPTION}}",
+    homeTitle: "{{TITLE}}",
+    shortTitle: "{{TITLE}}",
+    title: "{{TITLE}}",
   },
   navigation: {
     header: [
       { href: "/discover", icon: CompassIcon, title: "app.menu.discover" },
-      { href: "/search", icon: MagnifyingGlassIcon, title: "app.menu.search" },
     ],
   },
   plugins: [],
   theme: {
     defaultTheme: "system",
+  },
+  webApp: {
+    favicons: [{ href: "/icon.svg", rel: "icon", sizes: "any", type: "image/svg+xml" }],
+    icons: [{ sizes: "any", src: "/icon.svg", type: "image/svg+xml" }],
   },
 });
 

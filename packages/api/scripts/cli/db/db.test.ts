@@ -6,6 +6,7 @@ import { computeMigrationState, readJournal } from "./migration-state";
 import {
   formatHintEntity,
   parseDrizzleJson,
+  isOnlyFeatureTables,
   summarizeStatement,
 } from "./statements";
 
@@ -188,4 +189,21 @@ describe("drizzle-kit JSON output", () => {
     );
     expect(formatHintEntity(["auth", "users"])).toBe("auth.users");
   });
+});
+
+it("knows a migration that is only about tables of app features", () => {
+  const feature = [
+    { table: { name: "app_recipes_recipes" }, type: "create_table" },
+    {
+      index: { name: "app_recipes_recipes_idx", table: "app_recipes_recipes" },
+      type: "create_index",
+    },
+  ];
+  expect(isOnlyFeatureTables(feature)).toBe(true);
+  expect(
+    isOnlyFeatureTables([
+      ...feature,
+      { table: { name: "blog_posts" }, type: "create_table" },
+    ]),
+  ).toBe(false);
 });

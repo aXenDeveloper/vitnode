@@ -1,8 +1,7 @@
-import type { SpinnerResult } from "@clack/prompts";
-
 import consoleColor from "picocolors";
 
 import type { CreateCliReturn } from "../questions.js";
+import type { Progress } from "./progress.js";
 
 import { getOnline } from "./is-online.js";
 import { spawnCommand } from "./spawn-command.js";
@@ -40,38 +39,36 @@ function printInstallErrorSuggestions(stderr: string) {
 
 const INSTALL_MESSAGE = "Installing dependencies...";
 
-/**
- * Installs the dependencies of the project in `cwd`.
- *
- * It takes the caller's running spinner because a clack spinner owns its
- * terminal line: anything printed while it spins lands on that line. So the
- * spinner is cleared before this prints - and started again when the install
- * goes on, left stopped when the install failed and the CLI is about to exit.
- */
+/** npm's audit and funding requests slow the install down and change nothing. */
+const installArgs = (packageManager: string, isOnline: boolean): string[] => [
+  "install",
+  ...(packageManager === "npm" ? ["--no-audit", "--no-fund"] : []),
+  ...(isOnline ? [] : ["--offline"]),
+];
+
+/** Installs the dependencies of the project in `cwd`. */
 export const installDependencies = async ({
   packageManager: pm,
   cwd,
-  spinner,
+  progress,
 }: Pick<CreateCliReturn, "packageManager"> & {
   cwd?: string;
-  spinner: SpinnerResult;
+  progress: Progress;
 }) => {
-  spinner.message(INSTALL_MESSAGE);
+  progress.phase(INSTALL_MESSAGE);
 
   const packageManager = pm.split("@")[0];
   const isOnline = await getOnline();
-  const args: string[] = ["install"];
-
   if (!isOnline) {
-    spinner.clear();
-    console.log(
-      consoleColor.yellow(
-        "You’re offline, so packages come from the local cache.",
-      ),
-    );
-    spinner.start(INSTALL_MESSAGE);
-    args.push("--offline");
+    progress.interrupt(() => {
+      console.log(
+        consoleColor.yellow(
+          "You’re offline, so packages come from the local cache.",
+        ),
+      );
+    });
   }
+  const args = installArgs(packageManager, isOnline);
 
   return new Promise<void>((resolve, reject) => {
     let stdout = "";
@@ -100,7 +97,7 @@ export const installDependencies = async ({
 
     child.on("close", code => {
       if (code !== 0) {
-        spinner.clear();
+        progress.pause();
         console.error(
           consoleColor.red(
             `\n❌ Couldn’t install the dependencies (exit code ${code})`,
@@ -132,7 +129,7 @@ export const installDependencies = async ({
     });
 
     child.on("error", error => {
-      spinner.clear();
+      progress.pause();
       console.error(
         consoleColor.red(`❌ Couldn’t start ${packageManager}:`),
         error.message,

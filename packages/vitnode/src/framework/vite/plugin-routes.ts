@@ -2,11 +2,13 @@ import type { FrontendPluginInventoryEntry } from "@vitnode/api/lib/plugin-manif
 import type { ResolvedPageCacheConfig } from "@vitnode/api/page-cache/config";
 import type { Plugin } from "vite";
 
+import { FEATURES_PLUGIN_ID } from "@vitnode/api/features/plugin-id";
+import { findFeaturePackages } from "@vitnode/api/lib/feature-packages";
 import { pageCacheConfigFromLoadedConfig } from "@vitnode/api/page-cache/config";
 import { createJiti } from "jiti";
 import { randomBytes } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import {
   dirname,
@@ -22,6 +24,7 @@ import type { ResolvedAdminNavModule } from "../admin-nav";
 import type { ResolvedApiPluginModule } from "../api-registry";
 import type { ResolvedBlocksModule } from "../blocks-registry";
 import type { ResolvedContentRegistryModule } from "../content-registry";
+import type { AppFeature } from "../features";
 import type { PackageMessagesSource } from "../package-messages";
 import type {
   CompiledPluginRoutes,
@@ -36,11 +39,23 @@ import {
   pageCacheRouteTable,
   resolvePageCacheRoutes,
 } from "../../page-cache/resolve";
+import { featureRouteTree } from "../../routing/feature-routes";
 import { generateAdminNavSource } from "../admin-nav";
 import { generateApiConfigSource } from "../api-config";
 import { generateApiRegistrySource } from "../api-registry";
 import { generateBlocksRegistrySource } from "../blocks-registry";
 import { generateContentRegistrySource } from "../content-registry";
+import {
+  discoverFeatures,
+  featureMessagesOf,
+  featurePlacesOf,
+  FEATURES_DIR,
+  generateFeaturesSchemaSource,
+  generateFeaturesSeedSource,
+  generateFeaturesSource,
+  generateFeaturesViewSource,
+  registerFeaturesSection,
+} from "../features";
 import {
   generatePackageMessagesSource,
   resolvePackageMessagesModules,
@@ -160,11 +175,27 @@ export const resolverFor = (appRoot: string) => {
 };
 
 interface AppConfig {
+  /** The language the app's own features are written in. */
+  defaultLocale: string;
   i18n: LocaleRoutePathsConfig | undefined;
   inventory: FrontendPluginInventoryEntry[];
   pageCache: ResolvedPageCacheConfig;
   plugins: PackageMessagesSource[];
+  timeZone: string;
 }
+
+/** One setting of the config's `i18n`, which validates it when it is built. */
+const i18nSettingOf = (
+  loaded: unknown,
+  key: "defaultLocale" | "timeZone",
+  fallback: string,
+): string => {
+  const { i18n } = ((loaded as { vitNodeConfig?: unknown }).vitNodeConfig ??
+    {}) as { i18n?: Record<string, unknown> };
+  const value = i18n?.[key];
+
+  return typeof value === "string" ? value : fallback;
+};
 
 const readAppConfig = async (
   appRoot: string,
@@ -178,6 +209,7 @@ const readAppConfig = async (
   const source = relative(appRoot, configPath);
 
   return {
+    defaultLocale: i18nSettingOf(loaded, "defaultLocale", "en"),
     i18n: i18nFromLoadedConfig(loaded),
     inventory: pluginInventoryFromLoadedConfig(
       configuredPluginsFrom(loaded, source),
@@ -185,6 +217,7 @@ const readAppConfig = async (
     ),
     pageCache: pageCacheConfigFromLoadedConfig(loaded),
     plugins: pluginsFromLoadedConfig(loaded, source),
+    timeZone: i18nSettingOf(loaded, "timeZone", "UTC"),
   };
 };
 
@@ -418,6 +451,19 @@ export const readOptionalPluginModules = <
 };
 
 /**
+ * Whether a plugin's `<plugin>/blocks` module is the older spelling of its
+ * widgets, a `blocks` export, rather than page blocks such as `LatestTopics`.
+ * Read from the text, because importing it would load React code. Exported for
+ * `./plugin-routes.test.ts`.
+ */
+export const exportsWidgets = (source: string): boolean =>
+  /\bexport\s+(?:const|let|var)\s+blocks\b/.test(source) ||
+  /\bexport\s*\*(?!\s*as\b)/.test(source) ||
+  [...source.matchAll(/\bexport\s*\{([^}]*)\}/g)].some(([, names = ""]) =>
+    names.split(",").some(name => /(?:^|\s)blocks$/.test(name.trim())),
+  );
+
+/**
  * Fails the build for a page or layout module the plugin names and does not
  * have. Only the plugin's own `lazy()` callback names a page, so a mistyped
  * path would otherwise be a broken chunk request in the browser.
@@ -461,10 +507,8 @@ const discover = async (
 ) => {
   const paths = pathsFor(appRoot);
   const resolvePackageFile = resolverFor(appRoot);
-  const { i18n, inventory, pageCache, plugins } = await readAppConfig(
-    appRoot,
-    paths.config,
-  );
+  const { defaultLocale, i18n, inventory, pageCache, plugins, timeZone } =
+    await readAppConfig(appRoot, paths.config);
   const pluginIds = plugins.map(plugin => plugin.pluginId);
   const packageMessages = resolvePackageMessagesModules(
     plugins,
@@ -518,7 +562,13 @@ const discover = async (
   const legacyPluginBlocks = readOptionalPluginModules<ResolvedBlocksModule>(
     remainingPluginIds,
     BLOCKS_SUBPATH,
-    resolvePackageFile,
+    specifier => {
+      const file = resolvePackageFile(specifier);
+
+      return file !== null && exportsWidgets(readFileSync(file, "utf8"))
+        ? file
+        : null;
+    },
   );
   const pluginBlocks = {
     modules: [...pluginWidgets.modules, ...legacyPluginBlocks.modules],
@@ -538,6 +588,7 @@ const discover = async (
 
   onLoaded?.(watch);
 
+  const features = await discoverFeatures(appRoot);
   const contentUrls = await loadPluginContentUrls(contentModules);
 
   const hostRoutes = readHostRoutes(
@@ -548,7 +599,24 @@ const discover = async (
     contentUrls,
     hostRoutes,
     i18n,
-    sources: loaded.map(({ source }) => source),
+    sources: [
+      ...loaded.map(({ source }) => source),
+      ...(features.length > 0
+        ? [
+            {
+              pluginId: FEATURES_PLUGIN_ID,
+              routes: featureRouteTree(
+                features.map(feature => ({
+                  ...featurePlacesOf(feature),
+                  load: async () => await Promise.resolve({}),
+                  name: feature.name,
+                })),
+              ),
+              routesSpecifier: `./${GENERATED_FILES.features.replace(/\.ts$/, "")}`,
+            },
+          ]
+        : []),
+    ],
   });
 
   assertComponentsImportable(
@@ -585,6 +653,8 @@ const discover = async (
       specifier,
     })),
     contentRegistry: contentRegistry.modules,
+    defaultLocale,
+    features,
     hostRoutes,
     i18n,
     inventory,
@@ -592,6 +662,7 @@ const discover = async (
     pageCache,
     pageCacheRoutes,
     sitemapSources,
+    timeZone,
     watch,
   };
 };
@@ -600,6 +671,30 @@ const writeIfChanged = async (path: string, source: string): Promise<void> => {
   const current = existsSync(path) ? await readFile(path, "utf8") : null;
 
   if (current !== source) await writeFile(path, source, "utf8");
+};
+
+/** Writes what the app's features need, or removes it once there are none. */
+const writeFeatures = async (
+  generatedDir: string,
+  features: readonly AppFeature[],
+  timeZone: string,
+): Promise<void> => {
+  const sources = {
+    [GENERATED_FILES.features]: generateFeaturesSource,
+    [GENERATED_FILES.featuresSchema]: generateFeaturesSchemaSource,
+    [GENERATED_FILES.featuresSeed]: generateFeaturesSeedSource,
+    [GENERATED_FILES.featuresView]: generateFeaturesViewSource,
+  };
+
+  await Promise.all(
+    Object.entries(sources).map(async ([file, generate]) => {
+      const path = join(generatedDir, file);
+
+      await (features.length > 0
+        ? writeIfChanged(path, generate(features, timeZone))
+        : rm(path, { force: true }));
+    }),
+  );
 };
 
 type DiscoveredRoutes = Omit<
@@ -624,6 +719,8 @@ const writeGenerated = async (
     compiled,
     contentModules,
     contentRegistry,
+    defaultLocale,
+    features,
     hostRoutes,
     i18n,
     inventory,
@@ -631,6 +728,7 @@ const writeGenerated = async (
     pageCache,
     pageCacheRoutes,
     sitemapSources,
+    timeZone,
   } = await discover(appRoot, options, onLoaded);
 
   await mkdir(paths.generatedDir, { recursive: true });
@@ -644,7 +742,11 @@ const writeGenerated = async (
     ),
     writeIfChanged(
       paths.apiConfig,
-      generateApiConfigSource({ contentModules, frontendPlugins: inventory }),
+      generateApiConfigSource({
+        contentModules,
+        features: registerFeaturesSection(features, timeZone),
+        frontendPlugins: inventory,
+      }),
     ),
     writeIfChanged(
       paths.contentRegistry,
@@ -652,7 +754,12 @@ const writeGenerated = async (
     ),
     writeIfChanged(
       paths.packageMessages,
-      generatePackageMessagesSource(packageMessages),
+      generatePackageMessagesSource(
+        packageMessages,
+        features.length > 0
+          ? { locale: defaultLocale, messages: featureMessagesOf(features) }
+          : undefined,
+      ),
     ),
     writeIfChanged(
       paths.server,
@@ -661,6 +768,7 @@ const writeGenerated = async (
         sitemapSources,
       }),
     ),
+    writeFeatures(paths.generatedDir, features, timeZone),
     removeLegacyGeneratedFiles(appRoot),
   ]);
 
@@ -817,8 +925,23 @@ export const vitNodePluginRoutes = (
         },
       );
 
+      const featurePackages = findFeaturePackages(appRoot).map(
+        ({ dir }) => dir,
+      );
+      const featureDirs = [join(appRoot, FEATURES_DIR), ...featurePackages].map(
+        dir => `${dir}${sep}`,
+      );
       const isRelevant = (file: string, existenceOnly: boolean): boolean => {
-        if (watched.has(file)) return true;
+        if (
+          watched.has(file) ||
+          featureDirs.some(
+            dir =>
+              file.startsWith(dir) &&
+              !file.slice(dir.length).startsWith(`node_modules${sep}`),
+          )
+        ) {
+          return true;
+        }
         if (!existenceOnly || routesDir === null) return false;
 
         return (
@@ -830,7 +953,8 @@ export const vitNodePluginRoutes = (
         if (isRelevant(file, true)) queue.request();
       };
 
-      server.watcher.add(configPath);
+      // In a workspace they are beside the app, where Vite does not look.
+      server.watcher.add([configPath, ...featurePackages]);
       queue.request();
       server.watcher.on("add", onExistenceChange);
       server.watcher.on("unlink", onExistenceChange);

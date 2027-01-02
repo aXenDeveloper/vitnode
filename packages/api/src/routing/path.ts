@@ -312,3 +312,7 @@ export const relativeRouteSegments = (
 
   return child.slice(parent.length);
 };
+
+/** A table in the address of a page: `timeOff` → `time-off`. */
+export const tablePath = (table: string): string =>
+  table.replaceAll(/[A-Z]/g, letter => `-${letter.toLowerCase()}`);

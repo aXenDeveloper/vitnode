@@ -12,6 +12,7 @@ import { ColorAction } from "./actions/color-action";
 import { EmojiAction } from "./actions/emoji-action";
 import { GiphyAction } from "./actions/giphy-action";
 import { HeadingsAction } from "./actions/headings-action";
+import { ImageAction } from "./actions/image-action";
 import { InsertAction } from "./actions/insert-action";
 import { ItalicAction } from "./actions/italic-action";
 import { LinkAction } from "./actions/link-action";
@@ -39,6 +40,8 @@ export const TipTapToolbar = ({ editor }: { editor: Editor }) => {
         >
           <HeadingsAction />
           <Separator orientation="vertical" />
+          {/* Early, so that a phone shows it without scrolling. */}
+          <ImageAction />
           <BoldAction />
           <ItalicAction />
           <TextFormatMore />

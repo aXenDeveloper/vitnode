@@ -1,0 +1,1586 @@
+{
+  "tested_commits": {
+    "first": "23aa8fe568138ddde0d19b862c172e5a5728474d",
+    "helpers": "f85c2f3cdd47635802ffee26f5ce4c2c00a05c7b",
+    "timed": "4230914394dce5dbc864e0d13ea9b5dba733c3ab",
+    "initial_prompt": "c1f2cbaf7b424d00eed33941e8fc71f3abf4e20a",
+    "extended_prompt": "1e80d1f633fa4e774635b1796dbd9699fba0e978"
+  },
+  "source_snapshots": {
+    "first": "d9891cbe0562a9be8bd9d1f8271915f01d590202",
+    "timed": "8f14659ba48e47c7aff92ac47f4b71bf67fe4a2d"
+  },
+  "source_encoding": "o200k_base",
+  "notes": [
+    "Two independent batches and one local inference call per task and variant. Fresh database per app, 1 million root rows when setup succeeds.",
+    "The second independent batch measures each agent from just before fetching the brief to saving the four submissions as a detached Git commit. All elapsed times are milliseconds, measured separately. Timing excludes Playwright.",
+    "Independent source counts exclude model input, tools, thinking and framework wiring. Only local Ollama calls have full usage counters. Do not rank incomplete journeys."
+  ],
+  "clocks": {
+    "lean": {
+      "sha": "0b78f99cfe8e41ba8623b619fcb9655b734ce8c6",
+      "start": 1798749449326,
+      "finish": 1798749488653,
+      "elapsed_ms": 39327
+    },
+    "tan": {
+      "sha": "5019678f0372a4df11619b65affe7bc6ade78126",
+      "start": 1798749440415,
+      "finish": 1798749508909,
+      "elapsed_ms": 68494
+    },
+    "next": {
+      "sha": "68e2f9cb45cd8bc12cb42a03a16d9ec7b1a25a9b",
+      "start": 1798749432175,
+      "finish": 1798749528890,
+      "elapsed_ms": 96715
+    },
+    "vit": {
+      "sha": "830c54f58956f84dbf2a3221a90bc7dc52202c3f",
+      "start": 1798749503636,
+      "finish": 1798749559668,
+      "elapsed_ms": 56032
+    },
+    "fast": {
+      "sha": "7c90fd205ec7fd1c4866f4a940e6d335c57cb2b6",
+      "start": 1798749524040,
+      "finish": 1798749566933,
+      "elapsed_ms": 42893
+    }
+  },
+  "totals": {
+    "next": {
+      "input": 1807,
+      "output": 10022,
+      "total": 11829,
+      "model_ms": 2175974
+    },
+    "tan": {
+      "input": 1743,
+      "output": 9359,
+      "total": 11102,
+      "model_ms": 1761098
+    },
+    "vit": {
+      "input": 2007,
+      "output": 7596,
+      "total": 9603,
+      "model_ms": 1711286
+    },
+    "fast": {
+      "input": 2183,
+      "output": 3561,
+      "total": 5744,
+      "model_ms": 913616
+    },
+    "lean": {
+      "input": 2279,
+      "output": 4629,
+      "total": 6908,
+      "model_ms": 1330972
+    }
+  },
+  "first": [
+    {
+      "task": "shop",
+      "stack": "next",
+      "mode": "independent",
+      "passed": true,
+      "verified_rows": 1000000,
+      "sha256": "771d26daf2ecbc246bb3c31c025c5754988e1396c9c9799fb8cd9d9dfa977027",
+      "source_tokens": {
+        "schema.sql": 179,
+        "app/api/bench/route.js": 265,
+        "app/page.jsx": 423
+      },
+      "test_ms": 21068,
+      "http": {
+        "requests": 12,
+        "p50_ms": 9.95,
+        "max_ms": 20.36
+      },
+      "run": 53033561534,
+      "job": 164215676235
+    },
+    {
+      "task": "forum",
+      "stack": "next",
+      "mode": "independent",
+      "passed": true,
+      "verified_rows": 1000000,
+      "sha256": "680405c79e404feb81fde2f107e3c09f4931f99ed1727caec7ed8e774728fdcd",
+      "source_tokens": {
+        "schema.sql": 184,
+        "app/api/bench/route.js": 293,
+        "app/page.jsx": 399
+      },
+      "test_ms": 20909,
+      "http": {
+        "requests": 12,
+        "p50_ms": 9.83,
+        "max_ms": 21.37
+      },
+      "run": 53033561534,
+      "job": 164215676235
+    },
+    {
+      "task": "membership",
+      "stack": "next",
+      "mode": "independent",
+      "passed": true,
+      "verified_rows": 1000000,
+      "sha256": "f79788808679d51cd8dcfdec4ceed8e2f63f624a6e33a4484aa8af5502be57a9",
+      "source_tokens": {
+        "schema.sql": 258,
+        "app/api/bench/route.js": 344,
+        "app/page.jsx": 440
+      },
+      "test_ms": 21024,
+      "http": {
+        "requests": 12,
+        "p50_ms": 10.04,
+        "max_ms": 15.24
+      },
+      "run": 53033561534,
+      "job": 164215676235
+    },
+    {
+      "task": "salon",
+      "stack": "next",
+      "mode": "independent",
+      "passed": true,
+      "verified_rows": 1000000,
+      "sha256": "ee8c69ce017d60ed0aae7ed7d94496a80cac76bc78108f78e859f7999d6d0b27",
+      "source_tokens": {
+        "schema.sql": 188,
+        "app/api/bench/route.js": 360,
+        "app/page.jsx": 436
+      },
+      "test_ms": 23527,
+      "http": {
+        "requests": 12,
+        "p50_ms": 10.46,
+        "max_ms": 18.64
+      },
+      "run": 53033561534,
+      "job": 164215676235
+    },
+    {
+      "task": "shop",
+      "stack": "tan",
+      "mode": "independent",
+      "passed": true,
+      "verified_rows": 1000000,
+      "sha256": "b260df109659329f38f447c5c4295f78d08292fec700a444fae2a7c944f478a3",
+      "source_tokens": {
+        "schema.sql": 48,
+        "api.js": 342,
+        "page.jsx": 340
+      },
+      "test_ms": 10306,
+      "http": {
+        "requests": 12,
+        "p50_ms": 6.77,
+        "max_ms": 11.06
+      },
+      "run": 53033561534,
+      "job": 164215676474
+    },
+    {
+      "task": "forum",
+      "stack": "tan",
+      "mode": "independent",
+      "passed": true,
+      "verified_rows": 1000000,
+      "sha256": "a84395f9b0e201624336b6de8b770616c545199b96eaa48406c81bcb0b5dfc51",
+      "source_tokens": {
+        "schema.sql": 60,
+        "api.js": 354,
+        "page.jsx": 342
+      },
+      "test_ms": 10374,
+      "http": {
+        "requests": 12,
+        "p50_ms": 6.87,
+        "max_ms": 11.17
+      },
+      "run": 53033561534,
+      "job": 164215676474
+    },
+    {
+      "task": "membership",
+      "stack": "tan",
+      "mode": "independent",
+      "passed": true,
+      "verified_rows": 1000000,
+      "sha256": "20f47b4a3048279c54cec937e8813be71b408958a6592a7b3f0aacd7033b68a4",
+      "source_tokens": {
+        "schema.sql": 53,
+        "api.js": 455,
+        "page.jsx": 365
+      },
+      "test_ms": 10411,
+      "http": {
+        "requests": 12,
+        "p50_ms": 5.83,
+        "max_ms": 11.53
+      },
+      "run": 53033561534,
+      "job": 164215676474
+    },
+    {
+      "task": "salon",
+      "stack": "tan",
+      "mode": "independent",
+      "passed": true,
+      "verified_rows": 1000000,
+      "sha256": "32c071b543cfd24aea32a4dc339cb09208e15be4316f3488cdaf27e477fc2710",
+      "source_tokens": {
+        "schema.sql": 32,
+        "api.js": 418,
+        "page.jsx": 349
+      },
+      "test_ms": 12756,
+      "http": {
+        "requests": 12,
+        "p50_ms": 6.47,
+        "max_ms": 11.34
+      },
+      "run": 53033561534,
+      "job": 164215676474
+    },
+    {
+      "task": "shop",
+      "stack": "vit",
+      "mode": "independent",
+      "passed": true,
+      "verified_rows": 1000000,
+      "sha256": "3f5e9df29821e25aa8d830d71450c15e1341617c575f7cdb5ee5fa16b9691c8d",
+      "source_tokens": {
+        "schema.sql": 53,
+        "api.js": 271,
+        "page.jsx": 290
+      },
+      "test_ms": 9908,
+      "http": {
+        "requests": 12,
+        "p50_ms": 4.76,
+        "max_ms": 9.23
+      },
+      "run": 53033561534,
+      "job": 164215676270
+    },
+    {
+      "task": "forum",
+      "stack": "vit",
+      "mode": "independent",
+      "passed": true,
+      "verified_rows": 1000000,
+      "sha256": "8b672f1fbd83bb7b971b4e6b9f39d3ccaf88a19addcd0e0e8503d59709bc424b",
+      "source_tokens": {
+        "schema.sql": 65,
+        "api.js": 289,
+        "page.jsx": 288
+      },
+      "test_ms": 9785,
+      "http": {
+        "requests": 12,
+        "p50_ms": 5.03,
+        "max_ms": 9.63
+      },
+      "run": 53033561534,
+      "job": 164215676270
+    },
+    {
+      "task": "membership",
+      "stack": "vit",
+      "mode": "independent",
+      "passed": true,
+      "verified_rows": 1000000,
+      "sha256": "14ded47a93b500dbc53bea958685a40f03c773749483f85489a98b8cca646e99",
+      "source_tokens": {
+        "schema.sql": 58,
+        "api.js": 412,
+        "page.jsx": 330
+      },
+      "test_ms": 10167,
+      "http": {
+        "requests": 12,
+        "p50_ms": 4.9,
+        "max_ms": 11.53
+      },
+      "run": 53033561534,
+      "job": 164215676270
+    },
+    {
+      "task": "salon",
+      "stack": "vit",
+      "mode": "independent",
+      "passed": true,
+      "verified_rows": 1000000,
+      "sha256": "ebdda6d40cd81d149ad7b9189a4a4777997cbaa5b59212df26347d5783ce5809",
+      "source_tokens": {
+        "schema.sql": 33,
+        "api.js": 344,
+        "page.jsx": 298
+      },
+      "test_ms": 11031,
+      "http": {
+        "requests": 12,
+        "p50_ms": 4.68,
+        "max_ms": 9.3
+      },
+      "run": 53033561534,
+      "job": 164215676270
+    },
+    {
+      "task": "shop",
+      "stack": "fast",
+      "mode": "independent",
+      "passed": true,
+      "verified_rows": 1000000,
+      "sha256": "402f6d01dcbc4714a5098889ea13103913122ebfaeb2eaef05f2ebb779d51f3e",
+      "source_tokens": {
+        "schema.sql": 47,
+        "api.js": 189,
+        "view.jsx": 102
+      },
+      "test_ms": 11858,
+      "http": {
+        "requests": 12,
+        "p50_ms": 6.33,
+        "max_ms": 11.57
+      },
+      "run": 53033561534,
+      "job": 164215676265
+    },
+    {
+      "task": "forum",
+      "stack": "fast",
+      "mode": "independent",
+      "passed": true,
+      "verified_rows": 1000000,
+      "sha256": "ca5f1e5446692cbfec6f2dfefe753bee7dc691a5684f10770a1f6d7fe76fc308",
+      "source_tokens": {
+        "schema.sql": 59,
+        "api.js": 209,
+        "view.jsx": 103
+      },
+      "test_ms": 11934,
+      "http": {
+        "requests": 12,
+        "p50_ms": 6.37,
+        "max_ms": 12.39
+      },
+      "run": 53033561534,
+      "job": 164215676265
+    },
+    {
+      "task": "membership",
+      "stack": "fast",
+      "mode": "independent",
+      "passed": true,
+      "verified_rows": 1000000,
+      "sha256": "57765621b3e6fe7a184a39d4c95b7363882f7220c1e41489f325ee7dd01d94a4",
+      "source_tokens": {
+        "schema.sql": 52,
+        "api.js": 336,
+        "view.jsx": 89
+      },
+      "test_ms": 12007,
+      "http": {
+        "requests": 12,
+        "p50_ms": 6.6,
+        "max_ms": 11.95
+      },
+      "run": 53033561534,
+      "job": 164215676265
+    },
+    {
+      "task": "salon",
+      "stack": "fast",
+      "mode": "independent",
+      "passed": true,
+      "verified_rows": 1000000,
+      "sha256": "a2b226c0e818275507a875483b74a620192c4f95364af51949f231c0bbd0f6f2",
+      "source_tokens": {
+        "schema.sql": 32,
+        "api.js": 229,
+        "view.jsx": 97
+      },
+      "test_ms": 14295,
+      "http": {
+        "requests": 12,
+        "p50_ms": 6.23,
+        "max_ms": 11.52
+      },
+      "run": 53033561534,
+      "job": 164215676265
+    },
+    {
+      "task": "shop",
+      "stack": "lean",
+      "mode": "independent",
+      "passed": true,
+      "verified_rows": 1000000,
+      "sha256": "b2271c7b09a1fbdec11c2f8963b1f8a0ea461ece2c6c78a871e6b783150e8dc4",
+      "source_tokens": {
+        "schema.sql": 48,
+        "api.js": 155,
+        "view.jsx": 99
+      },
+      "test_ms": 9846,
+      "http": {
+        "requests": 12,
+        "p50_ms": 5.5,
+        "max_ms": 10.73
+      },
+      "run": 53034487403,
+      "job": 164218667335
+    },
+    {
+      "task": "forum",
+      "stack": "lean",
+      "mode": "independent",
+      "passed": true,
+      "verified_rows": 1000000,
+      "sha256": "bbb8461bdbfe6bec8fb852a8527571e068b114ecc2e5968c954684a862c4686c",
+      "source_tokens": {
+        "schema.sql": 60,
+        "api.js": 175,
+        "view.jsx": 100
+      },
+      "test_ms": 9877,
+      "http": {
+        "requests": 12,
+        "p50_ms": 5.16,
+        "max_ms": 10.27
+      },
+      "run": 53034487403,
+      "job": 164218667335
+    },
+    {
+      "task": "membership",
+      "stack": "lean",
+      "mode": "independent",
+      "passed": true,
+      "verified_rows": 1000000,
+      "sha256": "250d5ce1ffa5ca3550d946f75b021bc9e5fab00ed1602e4d267c85fff6416a1c",
+      "source_tokens": {
+        "schema.sql": 53,
+        "api.js": 294,
+        "view.jsx": 80
+      },
+      "test_ms": 10023,
+      "http": {
+        "requests": 12,
+        "p50_ms": 5.97,
+        "max_ms": 13.86
+      },
+      "run": 53034487403,
+      "job": 164218667335
+    },
+    {
+      "task": "salon",
+      "stack": "lean",
+      "mode": "independent",
+      "passed": true,
+      "verified_rows": 1000000,
+      "sha256": "a01885108ff8a536a3a590ae9882df8f3efdd29dd68e679f93ffe2c37c4d362b",
+      "source_tokens": {
+        "schema.sql": 32,
+        "api.js": 195,
+        "view.jsx": 103
+      },
+      "test_ms": 11342,
+      "http": {
+        "requests": 12,
+        "p50_ms": 6.81,
+        "max_ms": 11.87
+      },
+      "run": 53034487403,
+      "job": 164218667335
+    }
+  ],
+  "timed": [
+    {
+      "task": "shop",
+      "stack": "next",
+      "mode": "independent",
+      "passed": true,
+      "verified_rows": 1000000,
+      "sha256": "b62621483333d3b532bd3ac55575a5f72db2fa8dce21d539d7b18b8d219877d4",
+      "source_tokens": {
+        "schema.sql": 176,
+        "app/api/bench/route.js": 287,
+        "app/page.jsx": 412
+      },
+      "test_ms": 14694,
+      "http": {
+        "requests": 12,
+        "p50_ms": 6.79,
+        "max_ms": 17.48
+      },
+      "run": 53034897303,
+      "job": 164220046135
+    },
+    {
+      "task": "forum",
+      "stack": "next",
+      "mode": "independent",
+      "passed": true,
+      "verified_rows": 1000000,
+      "sha256": "324ca5ad157f2605fd28b17770570bf921ca513c301b48ae0d417ecc6f31bc5b",
+      "source_tokens": {
+        "schema.sql": 214,
+        "app/api/bench/route.js": 301,
+        "app/page.jsx": 403
+      },
+      "test_ms": 14901,
+      "http": {
+        "requests": 12,
+        "p50_ms": 6.83,
+        "max_ms": 22.72
+      },
+      "run": 53034897303,
+      "job": 164220046135
+    },
+    {
+      "task": "membership",
+      "stack": "next",
+      "mode": "independent",
+      "passed": true,
+      "verified_rows": 1000000,
+      "sha256": "dd47255a97f4e8d73124fb0c8392a8d2db77c8fc25b5c4da6530380f1e7cb038",
+      "source_tokens": {
+        "schema.sql": 331,
+        "app/api/bench/route.js": 326,
+        "app/page.jsx": 433
+      },
+      "test_ms": 14960,
+      "http": {
+        "requests": 12,
+        "p50_ms": 7.11,
+        "max_ms": 21.36
+      },
+      "run": 53034897303,
+      "job": 164220046135
+    },
+    {
+      "task": "salon",
+      "stack": "next",
+      "mode": "independent",
+      "passed": true,
+      "verified_rows": 1000000,
+      "sha256": "e54f80f098193e0a2104588480d418c9ed903265c16689a303bad9f7f143c0ed",
+      "source_tokens": {
+        "schema.sql": 227,
+        "app/api/bench/route.js": 355,
+        "app/page.jsx": 452
+      },
+      "test_ms": 16513,
+      "http": {
+        "requests": 12,
+        "p50_ms": 6.58,
+        "max_ms": 17.94
+      },
+      "run": 53034897303,
+      "job": 164220046135
+    },
+    {
+      "task": "shop",
+      "stack": "tan",
+      "mode": "independent",
+      "passed": true,
+      "verified_rows": 1000000,
+      "sha256": "5fed11ae87ef3b028abfe28db1039b936c8f47511ed9c44f0ac713d9140f49d1",
+      "source_tokens": {
+        "schema.sql": 49,
+        "api.js": 362,
+        "page.jsx": 435
+      },
+      "test_ms": 9905,
+      "http": {
+        "requests": 12,
+        "p50_ms": 4.73,
+        "max_ms": 10.24
+      },
+      "run": 53034897303,
+      "job": 164220046587
+    },
+    {
+      "task": "forum",
+      "stack": "tan",
+      "mode": "independent",
+      "passed": true,
+      "verified_rows": 1000000,
+      "sha256": "665e0b418298762992578014fa6d792d11edb073d1fa1436ecd95a0d050f6174",
+      "source_tokens": {
+        "schema.sql": 61,
+        "api.js": 373,
+        "page.jsx": 391
+      },
+      "test_ms": 9773,
+      "http": {
+        "requests": 12,
+        "p50_ms": 4.57,
+        "max_ms": 9.09
+      },
+      "run": 53034897303,
+      "job": 164220046587
+    },
+    {
+      "task": "membership",
+      "stack": "tan",
+      "mode": "independent",
+      "passed": true,
+      "verified_rows": 1000000,
+      "sha256": "2c5f0bcf7479f20cad28f334841be8d065973f747f425bc3ab0b622a655e8343",
+      "source_tokens": {
+        "schema.sql": 67,
+        "api.js": 477,
+        "page.jsx": 417
+      },
+      "test_ms": 9964,
+      "http": {
+        "requests": 12,
+        "p50_ms": 4.64,
+        "max_ms": 10.58
+      },
+      "run": 53034897303,
+      "job": 164220046587
+    },
+    {
+      "task": "salon",
+      "stack": "tan",
+      "mode": "independent",
+      "passed": true,
+      "verified_rows": 1000000,
+      "sha256": "9eceed001bf0fb11b7f564d712122c6bc4230c2af0291e5720feb70b860a0a23",
+      "source_tokens": {
+        "schema.sql": 31,
+        "api.js": 441,
+        "page.jsx": 401
+      },
+      "test_ms": 11081,
+      "http": {
+        "requests": 12,
+        "p50_ms": 4.68,
+        "max_ms": 9.23
+      },
+      "run": 53034897303,
+      "job": 164220046587
+    },
+    {
+      "task": "shop",
+      "stack": "vit",
+      "mode": "independent",
+      "passed": true,
+      "verified_rows": 1000000,
+      "sha256": "63835e986eca00ad3bdc4696613ecf849ec52ea15ce7e491048c05d3849e03af",
+      "source_tokens": {
+        "schema.sql": 48,
+        "api.js": 307,
+        "page.jsx": 296
+      },
+      "test_ms": 8188,
+      "http": {
+        "requests": 12,
+        "p50_ms": 5.04,
+        "max_ms": 9.04
+      },
+      "run": 53034897303,
+      "job": 164220046508
+    },
+    {
+      "task": "forum",
+      "stack": "vit",
+      "mode": "independent",
+      "passed": true,
+      "verified_rows": 1000000,
+      "sha256": "39a6e13dafc91b3f4d4d5c9a8ad145e654dd49e75219d383853f083dac5fd119",
+      "source_tokens": {
+        "schema.sql": 60,
+        "api.js": 314,
+        "page.jsx": 307
+      },
+      "test_ms": 8243,
+      "http": {
+        "requests": 12,
+        "p50_ms": 4.89,
+        "max_ms": 9.01
+      },
+      "run": 53034897303,
+      "job": 164220046508
+    },
+    {
+      "task": "membership",
+      "stack": "vit",
+      "mode": "independent",
+      "passed": true,
+      "verified_rows": 1000000,
+      "sha256": "c622507db2a0afed5c9d99c9219d54515cc37861d2d5bfd174a6457078cf0bf8",
+      "source_tokens": {
+        "schema.sql": 53,
+        "api.js": 445,
+        "page.jsx": 291
+      },
+      "test_ms": 8368,
+      "http": {
+        "requests": 12,
+        "p50_ms": 5.02,
+        "max_ms": 9.02
+      },
+      "run": 53034897303,
+      "job": 164220046508
+    },
+    {
+      "task": "salon",
+      "stack": "vit",
+      "mode": "independent",
+      "passed": true,
+      "verified_rows": 1000000,
+      "sha256": "7f88af574d24e973e24ccc4041de4aebb301e62ae98559574cdb11c2341b4a94",
+      "source_tokens": {
+        "schema.sql": 32,
+        "api.js": 362,
+        "page.jsx": 282
+      },
+      "test_ms": 9487,
+      "http": {
+        "requests": 12,
+        "p50_ms": 5.19,
+        "max_ms": 9.32
+      },
+      "run": 53034897303,
+      "job": 164220046508
+    },
+    {
+      "task": "shop",
+      "stack": "fast",
+      "mode": "independent",
+      "passed": true,
+      "verified_rows": 1000000,
+      "sha256": "d71f9a9ee1c418f003da3aff7f2c358ede490ea6d05cc1735c68149c6e3bd72a",
+      "source_tokens": {
+        "schema.sql": 48,
+        "api.js": 175,
+        "view.jsx": 109
+      },
+      "test_ms": 13066,
+      "http": {
+        "requests": 12,
+        "p50_ms": 7.31,
+        "max_ms": 12.25
+      },
+      "run": 53034897303,
+      "job": 164220046413
+    },
+    {
+      "task": "forum",
+      "stack": "fast",
+      "mode": "independent",
+      "passed": true,
+      "verified_rows": 1000000,
+      "sha256": "4811fe8a9ae817251bd505cdcf4df40dea3e36a232e7f8324205d7a300b6a899",
+      "source_tokens": {
+        "schema.sql": 59,
+        "api.js": 197,
+        "view.jsx": 98
+      },
+      "test_ms": 12518,
+      "http": {
+        "requests": 12,
+        "p50_ms": 6.5,
+        "max_ms": 11.26
+      },
+      "run": 53034897303,
+      "job": 164220046413
+    },
+    {
+      "task": "membership",
+      "stack": "fast",
+      "mode": "independent",
+      "passed": true,
+      "verified_rows": 1000000,
+      "sha256": "77933ac5ad46cb99d3edc3f31b64b719eaf986e248fad71c80fb64073143b18a",
+      "source_tokens": {
+        "schema.sql": 66,
+        "api.js": 308,
+        "view.jsx": 81
+      },
+      "test_ms": 12677,
+      "http": {
+        "requests": 12,
+        "p50_ms": 6.84,
+        "max_ms": 15.43
+      },
+      "run": 53034897303,
+      "job": 164220046413
+    },
+    {
+      "task": "salon",
+      "stack": "fast",
+      "mode": "independent",
+      "passed": true,
+      "verified_rows": 1000000,
+      "sha256": "49cec28c43ea32a47d567cd27f1b44b352d5f4eca022dc7bd24a27a3070fc66b",
+      "source_tokens": {
+        "schema.sql": 32,
+        "api.js": 219,
+        "view.jsx": 90
+      },
+      "test_ms": 14853,
+      "http": {
+        "requests": 12,
+        "p50_ms": 7.4,
+        "max_ms": 12.24
+      },
+      "run": 53034897303,
+      "job": 164220046413
+    },
+    {
+      "task": "shop",
+      "stack": "lean",
+      "mode": "independent",
+      "passed": true,
+      "verified_rows": 1000000,
+      "sha256": "c0fac889efe11ce9be2fd38fedcfe1920d01d2269d21ab76a17276ff6282c0ac",
+      "source_tokens": {
+        "schema.sql": 48,
+        "api.js": 157,
+        "view.jsx": 87
+      },
+      "test_ms": 9422,
+      "http": {
+        "requests": 12,
+        "p50_ms": 5.03,
+        "max_ms": 8.69
+      },
+      "run": 53034897303,
+      "job": 164220046522
+    },
+    {
+      "task": "forum",
+      "stack": "lean",
+      "mode": "independent",
+      "passed": true,
+      "verified_rows": 1000000,
+      "sha256": "15134c5aae6543c74c6200d254c6ff6701aece52b6476ad692c5a11a230e6043",
+      "source_tokens": {
+        "schema.sql": 59,
+        "api.js": 190,
+        "view.jsx": 88
+      },
+      "test_ms": 8322,
+      "http": {
+        "requests": 12,
+        "p50_ms": 4.92,
+        "max_ms": 8.74
+      },
+      "run": 53034897303,
+      "job": 164220046522
+    },
+    {
+      "task": "membership",
+      "stack": "lean",
+      "mode": "independent",
+      "passed": true,
+      "verified_rows": 1000000,
+      "sha256": "9de9390baaaac7b46b845f5de2a051d24c6eeab6e444b11ed614513ebf6122d6",
+      "source_tokens": {
+        "schema.sql": 53,
+        "api.js": 305,
+        "view.jsx": 67
+      },
+      "test_ms": 8526,
+      "http": {
+        "requests": 12,
+        "p50_ms": 5.47,
+        "max_ms": 10.1
+      },
+      "run": 53034897303,
+      "job": 164220046522
+    },
+    {
+      "task": "salon",
+      "stack": "lean",
+      "mode": "independent",
+      "passed": true,
+      "verified_rows": 1000000,
+      "sha256": "fe4340d29fa9f6d4c18a910958844110ec4f32cf5598492b187c628a070407e0",
+      "source_tokens": {
+        "schema.sql": 32,
+        "api.js": 195,
+        "view.jsx": 77
+      },
+      "test_ms": 9661,
+      "http": {
+        "requests": 12,
+        "p50_ms": 5.27,
+        "max_ms": 9.09
+      },
+      "run": 53034897303,
+      "job": 164220046522
+    }
+  ],
+  "model": [
+    {
+      "task": "shop",
+      "stack": "next",
+      "mode": "metered",
+      "passed": false,
+      "verified_rows": 0,
+      "sha256": "21280d7a0c00eeebeac9f6e6329aeb827d38d12abb3a22e11e5b73a61b615fc1",
+      "usage": {
+        "task": "shop",
+        "stack": "next",
+        "model": "qwen3.5:9b",
+        "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+        "model_ms": 367171,
+        "input": 447,
+        "output": 2718,
+        "cached": 0,
+        "reason": "stop",
+        "sha256": "21280d7a0c00eeebeac9f6e6329aeb827d38d12abb3a22e11e5b73a61b615fc1",
+        "total": 3165
+      },
+      "source_tokens": {
+        "schema.sql": 439,
+        "app/api/bench/route.js": 764,
+        "app/page.jsx": 1166
+      },
+      "test_ms": 104748,
+      "checkpoint": "startup",
+      "run": 53033561534,
+      "job": 164215676443,
+      "generation_job": 164213636646,
+      "generation_run": 53032957177,
+      "message": "Module not found: Can't resolve '@/components/ui/button'"
+    },
+    {
+      "task": "forum",
+      "stack": "next",
+      "mode": "metered",
+      "passed": false,
+      "verified_rows": 0,
+      "sha256": "3c3684264c66f768b7368399f3ec434cc666e20165473beacce10c1eb8697d96",
+      "usage": {
+        "task": "forum",
+        "stack": "next",
+        "model": "qwen3.5:9b",
+        "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+        "model_ms": 416192,
+        "input": 426,
+        "output": 2207,
+        "cached": 0,
+        "reason": "stop",
+        "sha256": "3c3684264c66f768b7368399f3ec434cc666e20165473beacce10c1eb8697d96",
+        "total": 2633
+      },
+      "source_tokens": {
+        "schema.sql": 247,
+        "app/api/bench/route.js": 821,
+        "app/page.jsx": 824
+      },
+      "test_ms": 104976,
+      "checkpoint": "startup",
+      "run": 53033561534,
+      "job": 164215676443,
+      "generation_job": 164213636734,
+      "generation_run": 53032957177,
+      "message": "Module not found: Can't resolve '@/components/ui/button'"
+    },
+    {
+      "task": "membership",
+      "stack": "next",
+      "mode": "metered",
+      "passed": false,
+      "verified_rows": 0,
+      "sha256": "f44c685c9a725f760cbeb7be700e441f8207c9032bfdf26470fc0c785b52fc4f",
+      "usage": {
+        "task": "membership",
+        "stack": "next",
+        "model": "qwen3.5:9b",
+        "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+        "model_ms": 716782,
+        "input": 495,
+        "output": 2808,
+        "cached": 0,
+        "reason": "stop",
+        "sha256": "f44c685c9a725f760cbeb7be700e441f8207c9032bfdf26470fc0c785b52fc4f",
+        "total": 3303
+      },
+      "source_tokens": {
+        "schema.sql": 144,
+        "app/api/bench/route.js": 1017,
+        "app/page.jsx": 1213
+      },
+      "test_ms": 105043,
+      "checkpoint": "startup",
+      "run": 53033561534,
+      "job": 164215676443,
+      "generation_job": 164213636701,
+      "generation_run": 53032957177,
+      "message": "Module not found: Can't resolve '@/components/ui/button'"
+    },
+    {
+      "task": "salon",
+      "stack": "next",
+      "mode": "metered",
+      "passed": false,
+      "verified_rows": 0,
+      "sha256": "2dad855c7935c79aaac920c10ec531348006a5db330c9aa8a0647b27a9eb5881",
+      "usage": {
+        "task": "salon",
+        "stack": "next",
+        "model": "qwen3.5:9b",
+        "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+        "model_ms": 675829,
+        "input": 439,
+        "output": 2289,
+        "cached": 0,
+        "reason": "stop",
+        "sha256": "2dad855c7935c79aaac920c10ec531348006a5db330c9aa8a0647b27a9eb5881",
+        "total": 2728
+      },
+      "source_tokens": {
+        "schema.sql": 555,
+        "app/api/bench/route.js": 695,
+        "app/page.jsx": 766
+      },
+      "test_ms": 104981,
+      "checkpoint": "startup",
+      "run": 53033561534,
+      "job": 164215676443,
+      "generation_job": 164213636634,
+      "generation_run": 53032957177,
+      "message": "Module not found: Can't resolve '@/components/ui/button'"
+    },
+    {
+      "task": "shop",
+      "stack": "tan",
+      "mode": "metered",
+      "passed": false,
+      "verified_rows": 0,
+      "sha256": "ff5f9450e17d9b0511746266f3e18781cfe778e3a93019e384dfacc75cf66609",
+      "usage": {
+        "task": "shop",
+        "stack": "tan",
+        "model": "qwen3.5:9b",
+        "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+        "model_ms": 553951,
+        "input": 431,
+        "output": 2027,
+        "cached": 0,
+        "reason": "stop",
+        "sha256": "ff5f9450e17d9b0511746266f3e18781cfe778e3a93019e384dfacc75cf66609",
+        "total": 2458
+      },
+      "source_tokens": {
+        "schema.sql": 220,
+        "api.js": 814,
+        "page.jsx": 717
+      },
+      "checkpoint": "startup",
+      "run": 53033561534,
+      "job": 164215676330,
+      "generation_job": 164213636879,
+      "generation_run": 53032957177,
+      "message": "Unexpected seed count or range"
+    },
+    {
+      "task": "forum",
+      "stack": "tan",
+      "mode": "metered",
+      "passed": false,
+      "verified_rows": 1000000,
+      "sha256": "4bc761621011afe35d30ca7efe84e354ec49842740a2f6139e0d3b1075576e27",
+      "usage": {
+        "task": "forum",
+        "stack": "tan",
+        "model": "qwen3.5:9b",
+        "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+        "model_ms": 379198,
+        "input": 410,
+        "output": 2037,
+        "cached": 0,
+        "reason": "stop",
+        "sha256": "4bc761621011afe35d30ca7efe84e354ec49842740a2f6139e0d3b1075576e27",
+        "total": 2447
+      },
+      "source_tokens": {
+        "schema.sql": 156,
+        "api.js": 771,
+        "page.jsx": 811
+      },
+      "test_ms": 20349,
+      "checkpoint": "load",
+      "run": 53033561534,
+      "job": 164215676330,
+      "generation_job": 164213636696,
+      "generation_run": 53032957177,
+      "message": "Playwright did not find the expected 20 articles on the first page within 15 seconds."
+    },
+    {
+      "task": "membership",
+      "stack": "tan",
+      "mode": "metered",
+      "passed": false,
+      "verified_rows": 1000000,
+      "sha256": "7b79fac3259621623f80ee48deb950cf76f14ed03c22848c40f0e8e9514f0976",
+      "usage": {
+        "task": "membership",
+        "stack": "tan",
+        "model": "qwen3.5:9b",
+        "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+        "model_ms": 299753,
+        "input": 479,
+        "output": 2162,
+        "cached": 0,
+        "reason": "stop",
+        "sha256": "7b79fac3259621623f80ee48deb950cf76f14ed03c22848c40f0e8e9514f0976",
+        "total": 2641
+      },
+      "source_tokens": {
+        "schema.sql": 148,
+        "api.js": 1106,
+        "page.jsx": 642
+      },
+      "test_ms": 21378,
+      "checkpoint": "load",
+      "run": 53033561534,
+      "job": 164215676330,
+      "generation_job": 164213636591,
+      "generation_run": 53032957177,
+      "message": "Playwright did not find the expected 20 articles on the first page within 15 seconds."
+    },
+    {
+      "task": "salon",
+      "stack": "tan",
+      "mode": "metered",
+      "passed": false,
+      "verified_rows": 0,
+      "sha256": "7863186829201f46ed20243f1817cf1b4e7ca075dba6d8a46fb32d9d5df7f97d",
+      "usage": {
+        "task": "salon",
+        "stack": "tan",
+        "model": "qwen3.5:9b",
+        "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+        "model_ms": 528196,
+        "input": 423,
+        "output": 3133,
+        "cached": 0,
+        "reason": "stop",
+        "sha256": "7863186829201f46ed20243f1817cf1b4e7ca075dba6d8a46fb32d9d5df7f97d",
+        "total": 3556
+      },
+      "source_tokens": {
+        "schema.sql": 570,
+        "api.js": 1123,
+        "page.jsx": 1080
+      },
+      "test_ms": 2053,
+      "checkpoint": "startup",
+      "run": 53033561534,
+      "job": 164215676330,
+      "generation_job": 164213636687,
+      "generation_run": 53032957177,
+      "message": "psql:benchmark-seed.sql:1: ERROR:  relation \"slots\" does not exist"
+    },
+    {
+      "task": "shop",
+      "stack": "vit",
+      "mode": "metered",
+      "passed": false,
+      "verified_rows": 0,
+      "sha256": "584c36821fd786c11ababf2e4750262569b3427ed81db8fb06d712cf2bbdb9d7",
+      "usage": {
+        "task": "shop",
+        "stack": "vit",
+        "model": "qwen3.5:9b",
+        "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+        "model_ms": 248221,
+        "input": 497,
+        "output": 1285,
+        "cached": 0,
+        "reason": "stop",
+        "sha256": "584c36821fd786c11ababf2e4750262569b3427ed81db8fb06d712cf2bbdb9d7",
+        "total": 1782
+      },
+      "source_tokens": {
+        "schema.sql": 204,
+        "api.js": 450,
+        "page.jsx": 438
+      },
+      "test_ms": 5552,
+      "checkpoint": "startup",
+      "run": 53033561534,
+      "job": 164215675961,
+      "generation_job": 164213636644,
+      "generation_run": 53032957177,
+      "message": "psql:benchmark-seed.sql:1: ERROR:  duplicate key value violates unique constraint \"products_pkey\""
+    },
+    {
+      "task": "forum",
+      "stack": "vit",
+      "mode": "metered",
+      "passed": false,
+      "verified_rows": 1000000,
+      "sha256": "17274c27ef066d45ccae9422b0eec4bd36c1ac8ad1244af7b7d89c2ae98398f2",
+      "usage": {
+        "task": "forum",
+        "stack": "vit",
+        "model": "qwen3.5:9b",
+        "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+        "model_ms": 374360,
+        "input": 476,
+        "output": 1968,
+        "cached": 0,
+        "reason": "stop",
+        "sha256": "17274c27ef066d45ccae9422b0eec4bd36c1ac8ad1244af7b7d89c2ae98398f2",
+        "total": 2444
+      },
+      "source_tokens": {
+        "schema.sql": 163,
+        "api.js": 680,
+        "page.jsx": 849
+      },
+      "test_ms": 24921,
+      "checkpoint": "load",
+      "run": 53033561534,
+      "job": 164215675961,
+      "generation_job": 164213636289,
+      "generation_run": 53032957177,
+      "message": "Playwright did not find the expected 20 articles on the first page within 15 seconds."
+    },
+    {
+      "task": "membership",
+      "stack": "vit",
+      "mode": "metered",
+      "passed": false,
+      "verified_rows": 1000000,
+      "sha256": "f2cc9715884312fe2ac0f269275598926c08269b9ef2d9879aa5357eed3e5bc9",
+      "usage": {
+        "task": "membership",
+        "stack": "vit",
+        "model": "qwen3.5:9b",
+        "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+        "model_ms": 469802,
+        "input": 545,
+        "output": 2193,
+        "cached": 0,
+        "reason": "stop",
+        "sha256": "f2cc9715884312fe2ac0f269275598926c08269b9ef2d9879aa5357eed3e5bc9",
+        "total": 2738
+      },
+      "source_tokens": {
+        "schema.sql": 280,
+        "api.js": 677,
+        "page.jsx": 922
+      },
+      "test_ms": 23711,
+      "checkpoint": "load",
+      "run": 53033561534,
+      "job": 164215675961,
+      "generation_job": 164213636653,
+      "generation_run": 53032957177,
+      "message": "Playwright did not find the expected 20 articles on the first page within 15 seconds."
+    },
+    {
+      "task": "salon",
+      "stack": "vit",
+      "mode": "metered",
+      "passed": false,
+      "verified_rows": 1000000,
+      "sha256": "6ac49c5c095e565807e8d3d71720c784a5d8bd558ff4b3a7583911432dbd327f",
+      "usage": {
+        "task": "salon",
+        "stack": "vit",
+        "model": "qwen3.5:9b",
+        "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+        "model_ms": 618903,
+        "input": 489,
+        "output": 2150,
+        "cached": 0,
+        "reason": "stop",
+        "sha256": "6ac49c5c095e565807e8d3d71720c784a5d8bd558ff4b3a7583911432dbd327f",
+        "total": 2639
+      },
+      "source_tokens": {
+        "schema.sql": 296,
+        "api.js": 746,
+        "page.jsx": 815
+      },
+      "test_ms": 27091,
+      "checkpoint": "load",
+      "run": 53033561534,
+      "job": 164215675961,
+      "generation_job": 164213636544,
+      "generation_run": 53032957177,
+      "message": "Playwright did not find the expected 20 articles on the first page within 15 seconds."
+    },
+    {
+      "task": "shop",
+      "stack": "fast",
+      "mode": "metered",
+      "passed": false,
+      "verified_rows": 0,
+      "sha256": "73e1bfd3bea306c78fcd48e77cd1bfe9cbd038553524c1c7bbd5785e4c2ceb12",
+      "usage": {
+        "task": "shop",
+        "stack": "fast",
+        "model": "qwen3.5:9b",
+        "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+        "model_ms": 172764,
+        "input": 541,
+        "output": 850,
+        "cached": 0,
+        "reason": "stop",
+        "sha256": "73e1bfd3bea306c78fcd48e77cd1bfe9cbd038553524c1c7bbd5785e4c2ceb12",
+        "total": 1391
+      },
+      "source_tokens": {
+        "schema.sql": 211,
+        "api.js": 251,
+        "view.jsx": 255
+      },
+      "checkpoint": "startup",
+      "run": 53033561534,
+      "job": 164215676364,
+      "generation_job": 164213636661,
+      "generation_run": 53032957177,
+      "message": "Unexpected seed count or range"
+    },
+    {
+      "task": "forum",
+      "stack": "fast",
+      "mode": "metered",
+      "passed": false,
+      "verified_rows": 1000000,
+      "sha256": "fd156dbf3f00ba3f93317b60ec34add7778e4abea8a1aa82a220da8c26f08fff",
+      "usage": {
+        "task": "forum",
+        "stack": "fast",
+        "model": "qwen3.5:9b",
+        "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+        "model_ms": 359107,
+        "input": 520,
+        "output": 1242,
+        "cached": 0,
+        "reason": "stop",
+        "sha256": "fd156dbf3f00ba3f93317b60ec34add7778e4abea8a1aa82a220da8c26f08fff",
+        "total": 1762
+      },
+      "source_tokens": {
+        "schema.sql": 109,
+        "api.js": 724,
+        "view.jsx": 227
+      },
+      "test_ms": 23634,
+      "checkpoint": "load",
+      "run": 53033561534,
+      "job": 164215676364,
+      "generation_job": 164213636681,
+      "generation_run": 53032957177,
+      "message": "Playwright did not find the expected 20 articles on the first page within 15 seconds."
+    },
+    {
+      "task": "membership",
+      "stack": "fast",
+      "mode": "metered",
+      "passed": false,
+      "verified_rows": 0,
+      "sha256": "8dfb7d80e89880fcfdaa043fb3930796fa446e1ed6c290d1ac6bf5b8af8f0e89",
+      "usage": {
+        "task": "membership",
+        "stack": "fast",
+        "model": "qwen3.5:9b",
+        "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+        "model_ms": 232444,
+        "input": 589,
+        "output": 753,
+        "cached": 0,
+        "reason": "stop",
+        "sha256": "8dfb7d80e89880fcfdaa043fb3930796fa446e1ed6c290d1ac6bf5b8af8f0e89",
+        "total": 1342
+      },
+      "source_tokens": {
+        "schema.sql": 191,
+        "api.js": 282,
+        "view.jsx": 163
+      },
+      "checkpoint": "startup",
+      "run": 53033561534,
+      "job": 164215676364,
+      "generation_job": 164213636654,
+      "generation_run": 53032957177,
+      "message": "Unexpected seed count or range"
+    },
+    {
+      "task": "salon",
+      "stack": "fast",
+      "mode": "metered",
+      "passed": false,
+      "verified_rows": 1000000,
+      "sha256": "dc1b62e6f9778741a52a33d9eefaf17846fdbb2917795a5871e3f01e0f8cc691",
+      "usage": {
+        "task": "salon",
+        "stack": "fast",
+        "model": "qwen3.5:9b",
+        "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+        "model_ms": 149301,
+        "input": 533,
+        "output": 716,
+        "cached": 0,
+        "reason": "stop",
+        "sha256": "dc1b62e6f9778741a52a33d9eefaf17846fdbb2917795a5871e3f01e0f8cc691",
+        "total": 1249
+      },
+      "source_tokens": {
+        "schema.sql": 114,
+        "api.js": 231,
+        "view.jsx": 275
+      },
+      "test_ms": 27131,
+      "checkpoint": "load",
+      "run": 53033561534,
+      "job": 164215676364,
+      "generation_job": 164213636747,
+      "generation_run": 53032957177,
+      "message": "Playwright did not find the expected 20 articles on the first page within 15 seconds."
+    },
+    {
+      "task": "shop",
+      "stack": "lean",
+      "mode": "metered",
+      "passed": false,
+      "verified_rows": 1000000,
+      "sha256": "2414cbf6d955b8c20abe68d5be3b58ab43187b6822603ec9afa677601f89e794",
+      "usage": {
+        "task": "shop",
+        "stack": "lean",
+        "model": "qwen3.5:9b",
+        "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+        "model_ms": 434013,
+        "input": 565,
+        "output": 1316,
+        "cached": 0,
+        "reason": "stop",
+        "sha256": "2414cbf6d955b8c20abe68d5be3b58ab43187b6822603ec9afa677601f89e794",
+        "total": 1881
+      },
+      "source_tokens": {
+        "schema.sql": 208,
+        "api.js": 321,
+        "view.jsx": 606
+      },
+      "test_ms": 23665,
+      "checkpoint": "load",
+      "run": 53034487403,
+      "job": 164218666940,
+      "generation_job": 164217681263,
+      "generation_run": 53034186875,
+      "message": "Playwright did not find the expected 20 articles on the first page within 15 seconds."
+    },
+    {
+      "task": "forum",
+      "stack": "lean",
+      "mode": "metered",
+      "passed": false,
+      "verified_rows": 0,
+      "sha256": "18fb2a24c35775cde038386565d37b2aaffcc8edbce1c11c8ed2298b634bbff9",
+      "usage": {
+        "task": "forum",
+        "stack": "lean",
+        "model": "qwen3.5:9b",
+        "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+        "model_ms": 264303,
+        "input": 544,
+        "output": 922,
+        "cached": 0,
+        "reason": "stop",
+        "sha256": "18fb2a24c35775cde038386565d37b2aaffcc8edbce1c11c8ed2298b634bbff9",
+        "total": 1466
+      },
+      "source_tokens": {
+        "schema.sql": 204,
+        "api.js": 329,
+        "view.jsx": 257
+      },
+      "test_ms": 3201,
+      "checkpoint": "startup",
+      "run": 53034487403,
+      "job": 164218666940,
+      "generation_job": 164217681334,
+      "generation_run": 53034186875,
+      "message": "psql:benchmark-seed.sql:1: ERROR:  duplicate key value violates unique constraint \"topics_pkey\""
+    },
+    {
+      "task": "membership",
+      "stack": "lean",
+      "mode": "metered",
+      "passed": false,
+      "verified_rows": 1000000,
+      "sha256": "c46be0aa151c11370570279e52b5a5ecfc9e32fc3520e57c5845f863de6cfec3",
+      "usage": {
+        "task": "membership",
+        "stack": "lean",
+        "model": "qwen3.5:9b",
+        "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+        "model_ms": 407943,
+        "input": 613,
+        "output": 1574,
+        "cached": 0,
+        "reason": "stop",
+        "sha256": "c46be0aa151c11370570279e52b5a5ecfc9e32fc3520e57c5845f863de6cfec3",
+        "total": 2187
+      },
+      "source_tokens": {
+        "schema.sql": 142,
+        "api.js": 540,
+        "view.jsx": 667
+      },
+      "test_ms": 24832,
+      "checkpoint": "load",
+      "run": 53034487403,
+      "job": 164218666940,
+      "generation_job": 164217681380,
+      "generation_run": 53034186875,
+      "message": "Playwright did not find the expected 20 articles on the first page within 15 seconds."
+    },
+    {
+      "task": "salon",
+      "stack": "lean",
+      "mode": "metered",
+      "passed": false,
+      "verified_rows": 0,
+      "sha256": "350d3ab7ab42424e88ce5336b6235ebab7f0c89ecbdd7ce36f209bd33bd53452",
+      "usage": {
+        "task": "salon",
+        "stack": "lean",
+        "model": "qwen3.5:9b",
+        "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+        "model_ms": 224713,
+        "input": 557,
+        "output": 817,
+        "cached": 0,
+        "reason": "stop",
+        "sha256": "350d3ab7ab42424e88ce5336b6235ebab7f0c89ecbdd7ce36f209bd33bd53452",
+        "total": 1374
+      },
+      "source_tokens": {
+        "schema.sql": 125,
+        "api.js": 286,
+        "view.jsx": 275
+      },
+      "test_ms": 3208,
+      "checkpoint": "startup",
+      "run": 53034487403,
+      "job": 164218666940,
+      "generation_job": 164217680802,
+      "generation_run": 53034186875,
+      "message": "psql:benchmark-seed.sql:1: ERROR:  relation \"slots\" does not exist"
+    }
+  ]
+}

@@ -116,6 +116,14 @@ export const summarizeStatement = (
   };
 };
 
+/** Whether the statements are only about tables of app features, `app_…`. */
+export const isOnlyFeatureTables = (
+  statements: readonly DrizzleStatement[],
+): boolean =>
+  statements.every(statement =>
+    summarizeStatement(statement).name.startsWith("app_"),
+  );
+
 /** `["public", "users", "email"]` → `users.email`. */
 export const formatHintEntity = (entity: unknown): string =>
   Array.isArray(entity)

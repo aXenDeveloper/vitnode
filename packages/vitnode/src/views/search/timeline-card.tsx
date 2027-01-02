@@ -14,7 +14,7 @@ import type {
   SearchTimelineOwner,
 } from "./types";
 
-import { getSearchTypeRenderer } from "./registry";
+import { getSearchTypeRenderer, useSearchTypeLabel } from "./registry";
 import {
   ActivityLink,
   activityOf,
@@ -261,10 +261,10 @@ export const TimelineCard = ({
   const pattern = useSearchHighlight();
   const t = useTranslations("core.search");
   const authors = authorsOf(item);
-  const { labelKey, activityKey } = getSearchTypeRenderer(
-    item.itemType,
-    item.metadata,
-  );
+  const renderer = getSearchTypeRenderer(item.itemType, item.metadata);
+  const { activityKey } = renderer;
+  const typeLabel = useSearchTypeLabel();
+  const label = typeLabel(renderer);
   const activity = activityOf(item);
   const reply = activity?.key === "activity.commented";
   const topic = activityKey === "activity.posted_in";
@@ -293,11 +293,11 @@ export const TimelineCard = ({
                 )}{" "}
               </>
             ) : (
-              <>{t(labelKey)} · </>
+              <>{label} · </>
             )}
             <TimelineTitle
               item={item}
-              label={t(labelKey)}
+              label={label}
               parentUrl={reply ? activity.context.url : null}
               title={reply ? activity.context.title : item.title}
             />

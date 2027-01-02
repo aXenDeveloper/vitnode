@@ -385,6 +385,7 @@ export type {
   ContentPublicModuleOf,
   ContentPublicRoutes,
 } from "./public-module";
+export { contentOwnerSummary } from "./public-owner";
 export { buildContentPublicRoutes } from "./public-routes";
 export { resolveContentPublicRowPeople } from "./public-row-hydration";
 export {

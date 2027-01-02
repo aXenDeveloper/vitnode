@@ -1,4 +1,6 @@
-import { createReadStream } from "node:fs";
+import type { MiddlewareHandler } from "hono";
+
+import { createReadStream, mkdirSync } from "node:fs";
 import {
   mkdir,
   readdir,
@@ -7,7 +9,7 @@ import {
   stat,
   writeFile,
 } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname, isAbsolute, join, relative } from "node:path";
 import { Readable } from "node:stream";
 
 import type {
@@ -18,43 +20,80 @@ import type {
 
 import { CONFIG } from "@/lib/config";
 
+/** Whether `path` is `folder` or somewhere below it. */
+const isInside = (folder: string, path: string): boolean => {
+  const way = relative(folder, path);
+
+  return !isAbsolute(way) && way.split(/[\\/]/)[0] !== "..";
+};
+
 const isMissing = (error: unknown): boolean =>
   error instanceof Error && "code" in error && error.code === "ENOENT";
 
 /**
- * Stores uploads on the API server's disk, under `public/uploads` in the
- * process's working directory. For development and single-server installs; use
- * a cloud adapter when the API runs on more than one machine or on an
- * ephemeral filesystem.
+ * Stores uploads on the API server's disk. For development and single-server
+ * installs; use a cloud adapter when the API runs on more than one machine or
+ * on an ephemeral filesystem.
  *
- * Files are served only once the app mounts `serveStatic` from the adapter's
- * `static` descriptor in its server entry. Private files (protected
- * attachments) go to `storage/private`, which no static mount reaches - keep
- * it that way. Server-only.
+ * Give it a `serveStatic` and VitNode serves the public files too. Without one
+ * the app mounts the adapter's `static` descriptor in its server entry. Private
+ * files (protected attachments) go to `storage/private`, which no static mount
+ * reaches - keep it that way. Server-only.
  *
  * @example
  * ```ts
+ * import { serveStatic } from "@hono/node-server/serve-static";
  * import { LocalStorageAdapter } from "@vitnode/api/adapters/storage/local";
  *
- * buildApiConfig({ storage: { adapter: LocalStorageAdapter() } });
+ * buildApiConfig({
+ *   storage: {
+ *     adapter: LocalStorageAdapter({
+ *       directory: "storage/uploads",
+ *       serveStatic,
+ *     }),
+ *   },
+ * });
  * ```
  */
 export const LocalStorageAdapter = ({
   baseUrl,
+  directory = "public/uploads",
   publicPath = "/api/uploads",
+  serveStatic,
 }: {
   /** The origin public URLs start with. Defaults to the origin of `VITNODE_API_URL` (the web origin in a Single App). */
   baseUrl?: string;
+  /**
+   * The folder public files go to, relative to the process's working directory.
+   * Defaults to `public/uploads`. Keep it outside `public/` in a Single App:
+   * Vite copies that folder into every build.
+   */
+  directory?: string;
   /** The URL path files are served under. Defaults to `/api/uploads`. */
   publicPath?: string;
+  /**
+   * `serveStatic` from `@hono/node-server/serve-static` (Node and Bun) or
+   * `@hono/bun`. VitNode then serves the files at `publicPath`.
+   */
+  serveStatic?: (options: {
+    rewriteRequestPath: (path: string) => string;
+    root: string;
+  }) => MiddlewareHandler;
 } = {}): StorageApiPlugin => {
-  // Outside `public/` on purpose: nothing serves this folder statically.
+  const root = `./${directory.replace(/^\.?\/+|\/+$/g, "")}`;
+  const publicFolder = join(process.cwd(), root);
+  const privateFolder = join(process.cwd(), "storage", "private");
+  if (
+    isInside(publicFolder, privateFolder) ||
+    isInside(privateFolder, publicFolder)
+  ) {
+    throw new Error(
+      `LocalStorageAdapter: "${directory}" would publish the private files in storage/private. Set \`directory\` to another folder, such as "storage/uploads".`,
+    );
+  }
   const resolvePrivatePath = (key: string): string =>
     join(process.cwd(), "storage", "private", key);
-  // Static path segments (not a variable) so a build's file tracer can scope the
-  // trace to `public/uploads` instead of the whole project.
-  const resolvePath = (key: string): string =>
-    join(process.cwd(), "public", "uploads", key);
+  const resolvePath = (key: string): string => join(process.cwd(), root, key);
   const getUrl = (key: string): string => {
     const base = (baseUrl ?? CONFIG.api.origin).replace(/\/$/, "");
     const path = publicPath.replace(/^\/|\/$/g, "");
@@ -141,8 +180,24 @@ export const LocalStorageAdapter = ({
       },
     },
     static: {
+      ...(serveStatic
+        ? {
+            createHandler: () => {
+              // `serveStatic` warns about a root that is not there yet.
+              mkdirSync(root, { recursive: true });
+
+              return serveStatic({
+                rewriteRequestPath: path =>
+                  path.startsWith(publicPath)
+                    ? path.slice(publicPath.length)
+                    : path,
+                root,
+              });
+            },
+          }
+        : {}),
       mountPath,
-      root: "./public/uploads",
+      root,
       stripPrefix: publicPath,
     },
     upload: async ({

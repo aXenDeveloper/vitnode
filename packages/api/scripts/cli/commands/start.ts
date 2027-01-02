@@ -1,5 +1,6 @@
 import type { CommandContext, OutputOptions } from "../context";
 
+import { noteStart } from "../check/server";
 import { EXIT_CODE, RuntimeError, UserError } from "../errors";
 import { ProcessGroup, waitForShutdownSignal } from "../project/processes";
 import { detectProject } from "../project/project";
@@ -45,7 +46,7 @@ export const displayHost = (host: string | undefined): string =>
  * close before it is killed.
  */
 export const runStartCommand = async (
-  { cwd, env, signals, ui }: CommandContext,
+  { cwd, env, platform, signals, ui }: CommandContext,
   options: StartOptions,
 ): Promise<number> => {
   const project = detectProject(cwd);
@@ -145,10 +146,12 @@ export const runStartCommand = async (
   );
   ui.line();
 
+  const forget = noteStart(project.root, port, platform);
   const outcome = await Promise.race([
     group.firstExit().then(code => ({ code, kind: "exit" as const })),
     shutdown,
   ]);
+  forget();
 
   return outcome.kind === "signal" ? stopServer() : outcome.code;
 };

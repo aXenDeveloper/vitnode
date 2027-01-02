@@ -1,0 +1,18 @@
+import {z} from "zod"
+import {eq,and,or,sql,desc} from "drizzle-orm"
+import {db,id,title,type Actor} from "../adapter"
+import {ads as t} from "./schema"
+const input=z.union([
+  z.strictObject({op:z.literal("add"),title,price:id}),
+  z.strictObject({op:z.enum(["approve","remove"]),id})
+])
+export const read=(u:Actor)=>db.select({
+  id:t.id,title:t.title,price:t.price,approved:t.approved,mine:sql<boolean>`${t.owner}=${u.id}`
+}).from(t).where(u.staff?undefined:or(eq(t.approved,true),eq(t.owner,u.id))).orderBy(desc(t.id))
+export async function change(u:Actor,raw:unknown){
+  const a=input.safeParse(raw).data
+  if(!a) return
+  if(a.op==="add") return db.insert(t).values({title:a.title,price:a.price,owner:u.id}).returning()
+  if(a.op==="remove") return db.delete(t).where(and(eq(t.id,a.id),eq(t.owner,u.id))).returning()
+  if(u.staff) return db.update(t).set({approved:true}).where(eq(t.id,a.id)).returning()
+}

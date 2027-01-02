@@ -1,5 +1,5 @@
-import { spinner as createSpinner, log } from "@clack/prompts";
-import { existsSync } from "node:fs";
+import { log } from "@clack/prompts";
+import { existsSync, readdirSync } from "node:fs";
 import {
   copyFile,
   cp,
@@ -8,26 +8,57 @@ import {
   rename,
   writeFile,
 } from "node:fs/promises";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import color from "picocolors";
 
 import type { InitGitResult } from "../helpers/init-git.js";
 import type { CreateCliReturn } from "../questions.js";
 
-import { generateInitialMigration } from "../helpers/generate-initial-migration.js";
+import {
+  hasFeatures,
+  isFeatureFile,
+  prepareFeatures,
+  withoutFeatures,
+} from "../helpers/app-features.js";
+import { fillSite } from "../helpers/fill-site.js";
+import {
+  generateInitialMigration,
+  generateRegistries,
+} from "../helpers/generate-initial-migration.js";
+import { generateRouteTree } from "../helpers/generate-route-tree.js";
 import { getAvailablePackageManagers } from "../helpers/get-available-package-managers.js";
 import { initGitRepository } from "../helpers/init-git.js";
 import { installDependencies } from "../helpers/install-dependencies.js";
 import { isFolderEmpty } from "../helpers/is-folder-empty.js";
-import { createAgentsFiles } from "./agents-md.js";
+import { createProgress } from "../helpers/progress.js";
+import { canCheck, checkSite } from "../helpers/run-check.js";
+import { expectedIn } from "../validation.js";
+import {
+  appUrl,
+  createAgentsFiles,
+  envFileOf,
+  startCommand,
+} from "./agents-md.js";
 import { createDockerFiles } from "./create-docker.js";
+import { createEnvFiles, databaseUrlOf } from "./create-env.js";
 import { createPackageJSON } from "./create-package-json.js";
 import { createReadme } from "./create-readme.js";
+import { nextSteps } from "./next-steps.js";
 import { addOfficialPlugins } from "./official-plugins.js";
+import { commandsFor } from "./package-manager-commands.js";
+import {
+  defaultDescription,
+  personalizeSite,
+  titleOf,
+} from "./personalize-site.js";
+import { createStartScript } from "./start-script.js";
 import { gateDevOnDatabase } from "./turbo-config.js";
+import { createSkills } from "./write-skills.js";
 
 const GIT_WARNINGS: Record<Exclude<InitGitResult, "created">, string> = {
+  uncommitted:
+    "Created a git repository without a first commit. Set git’s user.name and user.email, then commit.",
   "already-in-repository":
     "Skipped git setup - the project already lives inside a git repository.",
   failed:
@@ -65,11 +96,33 @@ const CLOUDFLARE_GITIGNORE = `
 !.dev.vars.example
 `;
 
+/** Paths of the files already in `root`, without git's own. */
+const listExistingFiles = (root: string): string[] =>
+  readdirSync(root, { withFileTypes: true })
+    .filter(({ name }) => !name.startsWith(".git"))
+    .flatMap(entry =>
+      entry.isDirectory()
+        ? readdirSync(join(root, entry.name), {
+            recursive: true,
+            withFileTypes: true,
+          })
+            .filter(child => !child.isDirectory())
+            .map(child => relative(root, join(child.parentPath, child.name)))
+        : [entry.name],
+    );
+
 export const createVitNode = async ({
   root,
   appName,
+  check,
+  color: brandColor,
+  databaseUrl,
   deploy,
+  title = titleOf(appName),
+  description = defaultDescription(title),
+  font,
   packageManager,
+  port,
   oxlint,
   git,
   install,
@@ -77,6 +130,10 @@ export const createVitNode = async ({
   mode,
   monorepo: wantsMonorepo,
   plugins,
+  setup,
+  skills,
+  theme,
+  timeZone,
 }: CreateCliReturn & {
   appName: string;
   root: string;
@@ -92,15 +149,21 @@ export const createVitNode = async ({
   }
 
   await mkdir(root, { recursive: true });
-  if (!isFolderEmpty(root, appName)) {
+  if (!isFolderEmpty(root, appName, expectedIn(root, setup))) {
     process.exit(1);
   }
 
+  // Files that were there before: never part of the first commit.
+  const existingFiles = listExistingFiles(root).filter(
+    file => !isFeatureFile(file),
+  );
+  const isFeatured = hasFeatures(root);
+
   // Started after the checks above: a clack spinner owns its terminal line, so
-  // what `isFolderEmpty` prints would land on it, and a spinner still running
-  // at `process.exit` reports itself as cancelled.
-  const spinner = createSpinner();
-  spinner.start(
+  // what `isFolderEmpty` prints would land on it.
+  const plain = !process.stdout.isTTY;
+  const progress = createProgress(!plain);
+  progress.phase(
     `Creating a new VitNode app in ${color.green(root)}. Using ${color.green(packageManager)}...`,
   );
 
@@ -110,7 +173,7 @@ export const createVitNode = async ({
   const apiDir = monorepo ? join(root, "apps", "api") : root;
   const webDir = monorepo ? join(root, "apps", "web") : root;
 
-  spinner.message("Copying files...");
+  progress.step("Copying files...");
   await cp(join(templatePath, ".vscode"), join(root, ".vscode"), {
     recursive: true,
   });
@@ -197,7 +260,7 @@ export const createVitNode = async ({
   }
 
   if (oxlint) {
-    spinner.message("Copying Oxlint & Oxfmt files...");
+    progress.step("Copying Oxlint & Oxfmt files...");
     if (hasApi) {
       await cp(join(templatePath, "oxlint"), apiDir, { recursive: true });
     }
@@ -208,18 +271,31 @@ export const createVitNode = async ({
     }
   }
 
-  spinner.message("Renaming special files...");
+  progress.step("Renaming special files...");
   for (const dir of new Set([apiDir, root, webDir])) {
     const template = join(dir, ".gitignore_template");
     if (existsSync(template)) await rename(template, join(dir, ".gitignore"));
   }
 
   if (plugins.length > 0) {
-    spinner.message("Registering plugins...");
+    progress.step("Registering plugins...");
     await addOfficialPlugins({ mode, monorepo, plugins, root });
   }
 
-  spinner.message("Writing AGENTS.md for AI coding agents...");
+  await personalizeSite({
+    appDirs: [webDir, apiDir],
+    color: brandColor,
+    description,
+    font,
+    plugins,
+    theme,
+    timeZone,
+    title,
+  });
+  await createEnvFiles({ databaseUrl, docker, mode, monorepo, port, root });
+  await createStartScript({ deploy, mode, monorepo, packageManager, root });
+
+  progress.step("Writing AGENTS.md for AI coding agents...");
   await createAgentsFiles({
     root,
     templatePath,
@@ -229,9 +305,12 @@ export const createVitNode = async ({
     monorepo,
     oxlint,
     packageManager,
+    plugins,
+    port,
+    skills,
   });
 
-  spinner.message("Creating package.json...");
+  progress.step("Creating package.json...");
   await createPackageJSON({
     root,
     appName,
@@ -244,14 +323,26 @@ export const createVitNode = async ({
     plugins,
   });
 
+  progress.step("Writing project skills...");
+  await createSkills({
+    root,
+    templatePath,
+    deploy,
+    mode,
+    monorepo,
+    packageManager,
+    plugins,
+    skills,
+  });
+
   if (monorepo && packageManager === "pnpm") {
-    spinner.message("Creating pnpm-workspace.yaml...");
+    progress.step("Creating pnpm-workspace.yaml...");
     const pnpmWorkspaceContent = `packages:\n  - 'apps/*'\n  - 'plugins/*'\n`;
     await writeFile(join(root, "pnpm-workspace.yaml"), pnpmWorkspaceContent);
   }
 
   if (docker) {
-    spinner.message("Copying docker files...");
+    progress.step("Copying docker files...");
     // No `container_name` in there: Compose names the containers after the `-p`
     // project of `docker:dev`, so two apps on one machine never clash.
     await copyFile(
@@ -274,48 +365,93 @@ export const createVitNode = async ({
     }
   }
 
-  if (mode === "apiMonorepo") {
-    spinner.message("Setting up environment variables...");
-    const envExamplePath = join(webDir, ".env.example");
-    if (existsSync(envExamplePath)) {
-      await rename(envExamplePath, join(webDir, ".env"));
-    }
-  }
-
-  let migrationFailure: null | string = null;
-  if (install) {
+  /** Resolves with why the first migration could not be written, if so. */
+  const installApp = async () => {
     await installDependencies({
       packageManager,
       cwd: root,
-      spinner,
+      progress,
     });
 
     // Before git, so the schema's first migration is in the initial commit.
-    spinner.message("Generating the first database migration...");
+    progress.phase("Generating the first database migration...");
     const migration = await generateInitialMigration({
       cwd: hasApi ? apiDir : webDir,
       root,
     });
-    if (!migration.ok) migrationFailure = migration.output;
-  }
 
-  spinner.message("Preparing README...");
+    // Both are generated again by `dev` and `build`. Here they let the editor
+    // and `tsc` read the project right away.
+    if (hasWeb) {
+      progress.step("Generating the route types...");
+      // The migration already wrote the registries of an app with its own API.
+      if (hasApi) await generateRegistries(webDir);
+      await generateRouteTree(webDir);
+    }
+
+    return migration.ok ? null : migration.output;
+  };
+  const installAndFill = async () => {
+    const migrationFailure = install ? await installApp() : null;
+    if (setup === undefined) return { migrationFailure };
+    progress.phase("Filling the site...");
+
+    return {
+      filled: await fillSite({
+        cwd: hasApi ? apiDir : webDir,
+        file: setup,
+        root,
+      }),
+      migrationFailure,
+    };
+  };
+  // Without a file to fill it from there are no members to wait for.
+  const { filled, migrationFailure } = await (isFeatured && setup !== undefined
+    ? withoutFeatures(root, installAndFill)
+    : installAndFill());
+
+  progress.step("Preparing README...");
   await createReadme({
     root,
     templatePath,
     deploy,
+    description,
     docker,
     mode,
     packageManager,
+    skills,
+    title,
   });
 
   let gitResult: InitGitResult | undefined;
   if (git) {
-    spinner.message("Initializing git repository...");
-    gitResult = await initGitRepository({ root });
+    progress.step("Initializing git repository...");
+    gitResult = await initGitRepository({
+      exclude: existingFiles,
+      root,
+    });
   }
 
-  spinner.stop(
+  const canRunCheck = canCheck({
+    check,
+    databaseUrl: databaseUrlOf({ databaseUrl }),
+    deploy,
+    install,
+    isFilled: filled?.ok === true,
+    isInteractive: !plain,
+    mode,
+  });
+  // The check does it too, and says so.
+  const prepared =
+    isFeatured && filled?.ok === true && !canRunCheck
+      ? await prepareFeatures(root)
+      : undefined;
+  if (canRunCheck) progress.phase("Checking the site...");
+  const checked = canRunCheck
+    ? await checkSite({ cwd: webDir, port, root })
+    : undefined;
+
+  progress.stop(
     `${color.green("Success!")} Created ${color.cyan(appName)} at ${color.cyan(root)}`,
   );
 
@@ -332,4 +468,45 @@ export const createVitNode = async ({
   if (gitResult && gitResult !== "created") {
     console.log(color.yellow(GIT_WARNINGS[gitResult]));
   }
+  if (filled) {
+    console.log(
+      filled.ok
+        ? filled.output.trim()
+        : `${color.yellow("The app is ready, but the site could not be filled:")}\n${filled.output.trim()}\nFix it and run: ${commandsFor(packageManager).vitnode} setup`,
+    );
+  }
+  if (prepared?.ok === false) {
+    console.log(
+      `${color.yellow("The tables of the features could not be created:")}\n${prepared.output.trim()}`,
+    );
+  }
+  if (checked) console.log(`\n${checked.output.trim()}`);
+  if (!plain) return;
+
+  const options = {
+    deploy,
+    docker,
+    mode,
+    monorepo,
+    oxlint,
+    packageManager,
+    plugins,
+    port,
+    skills,
+  };
+  console.log(
+    nextSteps({
+      checked: checked && { ok: checked.ok, picture: checked.picture },
+      databaseUrl: databaseUrlOf({ databaseUrl }),
+      docker,
+      envFile: envFileOf(options),
+      dockerCommand: `${commandsFor(packageManager).run} docker:dev`,
+      folder: relative(process.cwd(), root),
+      install: install ? undefined : `${packageManager} install`,
+      plugins: mode === "onlyApi" ? null : plugins,
+      start: startCommand(options),
+      url: appUrl(options),
+      vitnode: commandsFor(packageManager).vitnode,
+    }),
+  );
 };

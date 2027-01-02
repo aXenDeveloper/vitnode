@@ -1,0 +1,24 @@
+import {z} from "zod"
+import {eq,and,sql,desc} from "drizzle-orm"
+import {db,id,body,type Actor} from "../adapter"
+import {posts as t} from "./schema"
+const input=z.union([
+  z.strictObject({op:z.literal("add"),body}),
+  z.strictObject({op:z.literal("comment"),id,body}),
+  z.strictObject({op:z.enum(["hide","like"]),id})
+])
+export const read=(u:Actor)=>db.select({
+  id:t.id,body:t.body,comments:t.comments,
+  likes:sql`cardinality(${t.fans})`,liked:sql`${u.id}=any(${t.fans})`
+}).from(t).where(eq(t.hidden,false)).orderBy(desc(t.id))
+export async function change(u:Actor,raw:unknown){
+  const a=input.safeParse(raw).data
+  if(!a) return
+  if(a.op==="add") return db.insert(t).values({body:a.body}).returning()
+  if(a.op==="hide" && !u.staff) return
+  const values=a.op==="hide" ? {hidden:true} : a.op==="comment" ?
+    {comments:sql`${t.comments} || jsonb_build_array(${a.body}::text)`} :
+    {fans:sql`case when ${u.id}=any(${t.fans}) then ${t.fans}
+      else array_append(${t.fans},${u.id}::text) end`}
+  return db.update(t).set(values).where(and(eq(t.id,a.id),eq(t.hidden,false))).returning()
+}

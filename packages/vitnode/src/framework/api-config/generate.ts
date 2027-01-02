@@ -31,9 +31,12 @@ const HEADER = `/* oxlint-disable */
  */
 export const generateApiConfigSource = ({
   contentModules,
+  features = "",
   frontendPlugins,
 }: {
   contentModules: readonly ResolvedContentModule[];
+  /** The lines that serve the app's features, if it has any. */
+  features?: string;
   frontendPlugins: readonly FrontendPluginInventoryEntry[];
 }): string => {
   const content = contentModulesSection(contentModules);
@@ -42,5 +45,5 @@ export const generateApiConfigSource = ({
 import type { FrontendPluginInventory } from '@vitnode/api/lib/plugin-manifest'
 
 ${content.imports}${content.imports === "" ? "" : "\n"}${content.declaration}
-${frontendPluginsDeclaration(frontendPlugins)}`;
+${frontendPluginsDeclaration(frontendPlugins)}${features}`;
 };

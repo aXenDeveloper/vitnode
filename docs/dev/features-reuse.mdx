@@ -1,0 +1,114 @@
+---
+title: Reuse a feature on other sites
+description: Keep an app feature in a package of its own, and use the same tables, rules and page on several VitNode sites.
+---
+
+import { Tab, Tabs } from "fumadocs-ui/components/tabs";
+
+Put a [feature](/docs/dev/features) in `plugins` instead of `src/features`, and it becomes a package. You can then copy it to another site or publish it on npm. The code is the same, and so are its page, API and staff permission.
+
+Each site has to be a single app, which has both `src/vitnode.config.ts` and `src/vitnode.api.config.ts`.
+
+## Create the feature
+
+`vitnode g feature shop --plugin` writes an example. Or write the file yourself:
+
+```ts title="plugins/shop/server.ts"
+import { defineFeature, number, text } from "@vitnode/api/feature";
+
+export default defineFeature({
+  title: "Shop",
+  icon: "gift",
+  tables: {
+    products: {
+      columns: {
+        name: text({ max: 80 }),
+        price: number({ currency: "EUR" }),
+      },
+      read: "everyone",
+    },
+  },
+});
+```
+
+In a monorepo, `plugins` is the folder next to `apps`. A `page.tsx` and other files go beside `server.ts`.
+
+## Add it to this site
+
+Run `db:prepare` in the app:
+
+<Tabs items={["bun", "pnpm", "npm"]}>
+  <Tab value="bun">
+
+```bash
+bun run db:prepare
+```
+
+  </Tab>
+  <Tab value="pnpm">
+
+```bash
+pnpm run db:prepare
+```
+
+  </Tab>
+  <Tab value="npm">
+
+```bash
+npm run db:prepare
+```
+
+  </Tab>
+</Tabs>
+
+It writes `plugins/shop/package.json` and a README, adds `vitnode-plugin-shop` to the app's dependencies, installs it and creates the tables. `vitnode dev`, `build`, `check` and `setup` add a new plugin too. Commit the changed `package.json` and lockfile.
+
+Start the app and open `/shop`.
+
+## Use it on another site
+
+Copy the folder `plugins/shop` into `plugins` of the other site, or publish it:
+
+1. Set the `version` in `plugins/shop/package.json`, and run `npm publish` in that folder. The name has to be free on npm. If you change it, change it in the app's `package.json` too.
+2. Add the package to the other site:
+
+<Tabs items={["bun", "pnpm", "npm"]}>
+  <Tab value="bun">
+
+```bash
+bun add vitnode-plugin-shop
+```
+
+  </Tab>
+  <Tab value="pnpm">
+
+```bash
+pnpm add vitnode-plugin-shop
+```
+
+  </Tab>
+  <Tab value="npm">
+
+```bash
+npm install vitnode-plugin-shop
+```
+
+  </Tab>
+</Tabs>
+
+Either way, run `db:prepare` there to create the tables. Every site has its own rows, and its own migrations.
+
+## Keep it independent
+
+A plugin can't import from the app around it, such as `@/lib/prices`, because other sites don't have that file. The build stops and names the import. Move the code into the plugin, or import it from a package the app depends on.
+
+The feature is called what `vitnode.feature` in its `package.json` says. That is also its URL and part of its table names, so a site can't have two with the same name.
+
+## Check the result
+
+Run [`vitnode check /shop`](/docs/dev/cli/check) on each site. It opens the page and tries every rule.
+
+## Related
+
+- [App features](/docs/dev/features) for columns, rules and the page
+- [Create a plugin](/docs/dev/plugins/create) for notifications, translations or a separate API app

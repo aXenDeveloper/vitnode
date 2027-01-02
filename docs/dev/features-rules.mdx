@@ -1,0 +1,190 @@
+---
+title: Feature rules
+description: Change related rows with one button, allow one vote per contest, mark a winner and take messages from guests in an app feature.
+icon: Scales
+---
+
+These options of an [app feature](/docs/dev/features) cover rules that involve more than one row. VitNode checks them on the server, and [`vitnode check`](/docs/dev/cli/check) tries each of them.
+
+## Add comments, ratings and votes
+
+Three ready-made tables cover what people do most with a row. Add them beside yours:
+
+```ts title="src/features/contests/server.ts"
+tables: {
+  recipes: {
+    // …
+    order: ["-createdAt", "-ratings"],
+  },
+  comments: commentsOn("recipes"),
+  ratings: ratingsOn("recipes"),
+  entries: {
+    // …
+    order: "-votes",
+  },
+  votes: votesOn("entries", { per: "contest" }),
+},
+```
+
+| Table                       | Members can                                                                        |
+| --------------------------- | ---------------------------------------------------------------------------------- |
+| `commentsOn("recipes")`     | Comment, and edit or delete their own comments. With `photos: true` also add a photo |
+| `ratingsOn("recipes")`      | Give one to five stars, once for each recipe, and change them                      |
+| `votesOn("entries")`        | Vote once for each entry, and take the vote back. With `per`, once for each contest |
+
+Nobody can rate or vote for their own row. Import the functions from `@vitnode/api/feature`.
+
+Each of them takes `labels` for its buttons and `seed` for its first rows, where `on` counts the rows of the other table from 1:
+
+```ts
+comments: commentsOn("recipes", {
+  labels: { create: "Tell the cook" },
+  seed: [{ by: "Leo", on: 1, text: "Lovely!" }],
+}),
+```
+
+For other fields or rules, write the table yourself. The next sections show how.
+
+## Approve what members send
+
+Use `decision()` for applications, offers and requests. Somebody can buy a bike only once, so approving one offer settles the others:
+
+```ts title="src/features/bikes/server.ts"
+offers: {
+  columns: {
+    bike: ref("bikes", { where: { status: "for sale" } }),
+    price: number({ currency: "EUR" }),
+    status: decision({ also: { bike: { status: "sold" } } }),
+  },
+  read: "owner",
+  create: "member",
+  update: "owner",
+},
+```
+
+A new row is `waiting`, and the site gets three buttons:
+
+| Button            | Changes                                                                                  |
+| ----------------- | ---------------------------------------------------------------------------------------- |
+| **Approve**       | The row is `approved`, the bike gets the values of `also`, and the other waiting offers for it are `rejected` |
+| **Reject**        | The row is `rejected`. You can still approve it while the bike is for sale                |
+| **Undo approval** | The row waits again, and the bike goes back to the `where` of its `ref`                  |
+
+Without `also`, you can approve any number of rows, such as requests to join a group. The author can edit and delete a row only while it waits.
+
+| Option   | Default                               | Description                                                        |
+| -------- | ------------------------------------- | ------------------------------------------------------------------ |
+| `also`   | Nothing                               | New values for the rows a `ref` of this table points at            |
+| `by`     | `"staff"`                             | `"parentOwner"` lets the author of the bike decide, never the bidder |
+| `values` | `["waiting", "approved", "rejected"]` | Your own words, in this order                                      |
+| `labels` | See the buttons                       | `{ approve, reject, reopen }`                                      |
+
+## Change related rows
+
+For anything else, an action can change other rows together with its own. This is the first button from above, written by hand:
+
+```ts title="src/features/bikes/server.ts"
+offers: {
+  columns: {
+    bike: ref("bikes", { where: { status: "for sale" } }),
+    price: number({ currency: "EUR" }),
+    status: choice(["open", "accepted", "declined"], { default: "open" }),
+  },
+  read: "owner",
+  create: "member",
+  actions: {
+    accept: {
+      by: "staff",
+      if: ({ row }) => row.status === "open" || "This offer is closed.",
+      set: { status: "accepted" },
+      also: {
+        bike: { status: "sold" },
+        offers: { where: { status: "open" }, set: { status: "declined" } },
+      },
+    },
+  },
+},
+```
+
+Each key of `also` names what changes:
+
+| Key                                       | Changes                                      |
+| ----------------------------------------- | -------------------------------------------- |
+| A `ref` column, `bike`                    | The row it points at                         |
+| This table, `offers`                      | The other rows with the same `ref`           |
+| A table that refers to this one           | The rows that refer to this row              |
+
+Everything happens in one transaction. When two people accept two offers at the same moment, the second one reads the sentence of `if`.
+
+## Limit what a reference can point at
+
+| Option of `ref`             | Rule                                                      |
+| --------------------------- | --------------------------------------------------------- |
+| `where: { open: true }`     | Only rows with this value                                 |
+| `own: true`                 | Only rows the member added. Staff can choose any          |
+| `own: false`                | Only rows somebody else added, for ratings and votes      |
+| `max: 8`                    | At most eight rows for each                               |
+| `oncePerUser: true`         | One row per member for each                               |
+| `oncePerUser: "contest"`    | One row per member for everything with the same `contest` |
+
+The last one is for votes. An entry belongs to a contest, and a member has one vote in it:
+
+```ts title="src/features/contests/server.ts"
+entries: {
+  columns: {
+    contest: ref("contests", { oncePerUser: true, where: { open: true } }),
+    title: text(),
+  },
+  read: "everyone",
+  create: "member",
+  order: "-votes",
+},
+votes: {
+  columns: { entry: ref("entries", { oncePerUser: "contest", own: false }) },
+  read: "everyone",
+  create: "member",
+  remove: "owner",
+  labels: { create: "Vote", remove: "Take back vote" },
+},
+```
+
+To vote for another entry, the member takes the first vote back.
+
+## Mark a winner
+
+`winner` on the contest puts a badge on the first entry as soon as the contest has the values of `when`:
+
+```ts
+contests: {
+  columns: { title: text(), open: flag({ default: true }) },
+  read: "everyone",
+  actions: { close: { by: "staff", set: { open: false }, label: "Close and show the winner" } },
+  winner: { of: "entries", when: { open: false } },
+},
+```
+
+The first entry is the one the `order` of `entries` puts on top, so give it one, such as `"-votes"`. With a tie, all of them win. Without a single vote, nobody does. Once it is decided, nobody can add, change or take back a vote.
+
+## Let guests send a form
+
+`create: "everyone"` also takes rows from visitors who are not signed in, such as a contact form. Only staff can read such a table, so set `read: "staff"`:
+
+```ts title="src/features/contact/server.ts"
+messages: {
+  columns: {
+    email: text({ max: 120 }),
+    message: text({ max: 2000, multiline: true }),
+    status: steps(["new", "answered"]),
+  },
+  read: "staff",
+  create: "everyone",
+  labels: { create: "Send message" },
+},
+```
+
+Requests are limited per IP address. If the site uses a [captcha](/docs/dev/captcha), guests have to solve it. Pictures need an account.
+
+## Related
+
+- [App features](/docs/dev/features)
+- [Feature pages](/docs/dev/features-pages)

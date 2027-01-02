@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { FEATURES_PLUGIN_ID } from "../features/plugin-id";
 import { API_PACKAGE, CORE_PLUGIN_ID } from "../framework/plugin-routes/core";
 import { CONFIG } from "./config";
 import { findMonorepoRoot } from "./find-monorepo-root";
@@ -20,7 +21,8 @@ export interface PackageJSON {
 }
 
 export const checkPluginId = (pluginName: string): null | PackageJSON => {
-  if (!CONFIG.node_development) return null;
+  if (!CONFIG.node_development || pluginName === FEATURES_PLUGIN_ID)
+    return null;
 
   // The built-in plugin is shipped by `@vitnode/api`, the package every API host installs.
   const packageName = pluginName === CORE_PLUGIN_ID ? API_PACKAGE : pluginName;

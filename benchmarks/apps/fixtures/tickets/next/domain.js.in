@@ -1,0 +1,15 @@
+import {sql,input,id,title,body} from "../adapter"
+const parse=input({add:{title},reply:{id,body},close:{id}})
+export const read = u => sql`
+  select id,title,closed,replies from tickets where owner=${u.id} or ${u.staff}
+  order by id desc`
+export function change(u,raw){
+  const a=parse(raw)
+  if(!a) return
+  if(a.op==="add") return sql`
+    insert into tickets(owner,title) values(${u.id},${a.title}) returning id`
+  if(a.op==="close") return u.staff &&
+    sql`update tickets set closed=true where id=${a.id} returning id`
+  return sql`update tickets set replies=replies || jsonb_build_array(${a.body}::text)
+    where id=${a.id} and not closed and (owner=${u.id} or ${u.staff}) returning id`
+}

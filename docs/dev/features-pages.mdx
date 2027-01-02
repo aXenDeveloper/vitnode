@@ -1,0 +1,117 @@
+---
+title: Feature pages
+description: Add pictures, star ratings, a sort menu, a page for each row and extra pages to an app feature, all in its server.ts.
+icon: Images
+---
+
+import { ImgDocs } from "@/components/fumadocs/img";
+import list from "./features-pages-list.webp";
+import row from "./features-pages-row.webp";
+
+An [app feature](/docs/dev/features) starts as one page with a list. A few options in `server.ts` turn it into a small catalog, without any React:
+
+```ts title="src/features/bikes/server.ts"
+import { choice, defineFeature, image, number, rating, ref, text } from "@vitnode/api/feature";
+
+export default defineFeature({
+  title: "Bikes",
+  icon: "store",
+  pages: {
+    sold: { title: "Sold bikes", table: "bikes", where: { status: "sold" } },
+  },
+  tables: {
+    bikes: {
+      columns: {
+        name: text({ max: 80 }),
+        photo: image({ optional: true }),
+        price: number({ currency: "EUR" }),
+        status: choice(["for sale", "sold"], { default: "for sale" }),
+      },
+      read: "everyone",
+      create: "member",
+      update: "owner",
+      remove: "owner",
+      order: ["-createdAt", "-reviews", "price"],
+      rowPages: true,
+      seed: [{ name: "City bike", photo: "bicycle", price: 180 }],
+    },
+    reviews: {
+      columns: {
+        bike: ref("bikes", { oncePerUser: true }),
+        stars: rating(),
+        text: text({ max: 500, multiline: true, optional: true }),
+      },
+      read: "everyone",
+      create: "member",
+      update: "owner",
+      remove: "owner",
+      labels: { create: "Write a review" },
+    },
+  },
+});
+```
+
+<ImgDocs
+  src={list}
+  alt="The Bikes page: tabs for Bikes and Sold bikes, a search, a sort menu, and cards with a picture, the price and the average rating"
+/>
+
+## Show pictures
+
+An `image()` column adds an upload to the form and puts the picture at the top of the card. Large photos are made smaller in the browser before they are sent.
+
+Members may upload what their role allows, see **AdminCP → Members → Roles**. Uploaded pictures are public files: anybody with the address can open one, also when the row itself is private.
+
+In `seed`, use an icon name such as `"bicycle"`, an emoji, or a file of your `public` folder such as `"/bikes/red.webp"`. A row without a picture shows the feature's icon.
+
+## Rate and sort
+
+Put a `rating()` in a table that refers to another one. Each row of that one then shows its average and the number of ratings. With `oncePerUser: true` a member rates once, and `update: "owner"` lets them change it.
+
+`order` takes one value or a list. With a list, people get a sort menu, and the first value is the default:
+
+| Value          | Sorts by                                                     |
+| -------------- | ------------------------------------------------------------ |
+| `"-createdAt"` | Newest first                                                 |
+| `"price"`      | A column, lowest first. `"-price"` is highest first          |
+| `"-reviews"`   | Best rated, when `reviews` has a `rating()`. Otherwise most rows |
+
+The choice is part of the address, like the filters, so a sorted list can be shared.
+
+## Give each row a page
+
+`rowPages: true` gives each row a page at `/bikes/12` with everything it holds and the rows that refer to it. The card in the list then shows only the picture, the heading, short values and the first long text. The page shows every long text under its label. Search engines and link previews get the row's own title and picture.
+
+<ImgDocs
+  src={row}
+  alt="The page of one bike: a large picture, its price and status, and the reviews below"
+/>
+
+Only people who may see the row can open its page. Everybody else gets a 404.
+
+If everybody may read the table, its first three cards are on the home page too. They come from `FeatureHighlights` in `src/routes/_main/index.tsx`.
+
+## Add another page
+
+Each entry of `pages` is a page at `/<folder>/<name>`, here `/bikes/sold`. It lists the rows with the values of `where`, and the main page no longer shows those. Without `where` it lists the whole table, for a second kind of thing that deserves its own page, like contests beside recipes.
+
+| Option        | What it does                                     |
+| ------------- | ------------------------------------------------ |
+| `title`       | The heading, the tab and the browser title       |
+| `table`       | The table it lists                               |
+| `where`       | The values its rows have. Optional               |
+| `description` | A sentence under the title. Optional             |
+| `nav`         | `true` adds the page to the header menu. Optional |
+
+## Find rows in the search
+
+Rows everybody may read are in the site's search and on the Discover page, with the feature's icon and a link to them. New, changed and deleted rows follow by themselves.
+
+The search leaves out comments, ratings and votes. It also leaves out a table when an action on another row can hide its rows, so that it never shows something that is hidden.
+
+For rows from before an upgrade to this version, or after a change to `read` makes a table public, select **Rebuild index** once under **AdminCP → Debug Panel → Search**. See [Search](/docs/dev/search).
+
+## Related
+
+- [App features](/docs/dev/features) for columns, rules and your own layout
+- [Feature rules](/docs/dev/features-rules)

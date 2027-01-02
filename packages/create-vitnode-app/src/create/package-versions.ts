@@ -28,6 +28,7 @@ export const versionsPackageJson = {
 
   hono: "^5.0",
   honoBun: "^1.0",
+  honoNodeServer: "^2.2.0",
   honoZodOpenapi: "^1.6",
   reactEmail: "^6.11",
   zod: "^4.6",

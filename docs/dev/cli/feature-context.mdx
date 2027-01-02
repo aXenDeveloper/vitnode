@@ -1,0 +1,72 @@
+---
+title: Feature context
+description: Find VitNode APIs, UI helpers and existing plugins to reuse before building a feature.
+icon: BracketsCurly
+---
+
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
+
+Run `vitnode context --feature` in your app or plugin folder before planning a feature. It reads local package metadata and checks for plugin files without loading your config, calling a model or writing files.
+
+## Look up a feature
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Look up classified ads">
+
+```bash tab="bun"
+bun run vitnode context --feature "classified ads"
+```
+
+```bash tab="pnpm"
+pnpm vitnode context --feature "classified ads"
+```
+
+```bash tab="npm"
+npx vitnode context --feature "classified ads"
+```
+
+</Tabs>
+
+For a smaller model input run `vitnode context --feature "classified ads" --compact --json`. In this mode, `data.capabilities` contains IDs. The result includes up to five package names in `data.plugins`, the total in `data.totalMatches`, a preview command and the remaining work for your plugin. Without `--json`, compact mode prints the plan alone. Remove `--compact` for the full guidance and links.
+
+The CLI matches English keywords against a local set of examples. Use a short description of one feature. Try `"bookings"`, `"course"`, `"support tickets"`, `"listings"` or `"social feed"`. A support forum uses the public discussion example. Private tickets use permission checks and plugin routes.
+
+For classified ads, start with a listing type. Add [member writing](/docs/content-engine/public-write) if sellers create their own listings. For moderation, set a container's publishing policy to `approve`. A draft with `approval: null` has no pending submission.
+
+## Get JSON for an agent
+
+Add `--json` to print one object. Check `ok` before using `data`. This excerpt shows a workspace with one matching plugin.
+
+```json title="Feature context (excerpt)"
+{
+  "schemaVersion": 1,
+  "command": "context",
+  "ok": true,
+  "data": {
+    "feature": "listings",
+    "plugins": {
+      "candidates": ["@site/marketplace"],
+      "checked": 3
+    },
+    "example": "vitnode g resource listings --kind content --fields title:text,price:number,body:richText --ownership --approval --search title --pages crud --tests --dry-run"
+  }
+}
+```
+
+- `plugins.checked` counts distinct plugin IDs found in the workspace, the current package and installed direct dependencies of the current package and workspace apps. `candidates` lists name matches. Check registration and behavior before relying on one.
+- `capabilities` lists suggestions with an `id`, a usage note (`use`), a guide (`docs`) and applicable `api` and `ui` helpers. Choose only the ones you need.
+- `pluginOwns` describes decisions your plugin must make. Review `example` before running it in a plugin folder. The listing preview uses moderated public submissions.
+
+## Check the result
+
+For `"classified ads"`, look for `feature: "listings"` and the `publicWrite` capability even when there are no plugin matches. Unrecognized descriptions return `custom` with general guidance. A missing or blank description exits with code `2`.
+
+## Related
+
+- [Check plugins](/docs/dev/cli/plugins)
+- [Generate a content type](/docs/content-engine/generate)
+
+## Verify the suggested starting point
+
+The listing and social examples use the public generator only when the installed CLI exposes all the required flags. Review the fields and audience before removing `--dry-run`. A package name match does not prove that the plugin is registered.
+
+Feature names suggest building blocks. The plugin implements the domain rules. For example, start a private module with `vitnode g module tickets --dry-run` and check who may read and reply on every server route.

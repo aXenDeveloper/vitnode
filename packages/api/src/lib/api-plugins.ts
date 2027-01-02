@@ -2,6 +2,7 @@ import type { BlockRegistry } from "@/blocks/types";
 import type { VitNodeApiConfig } from "@/vitnode.config";
 
 import { createBlockRegistry } from "@/blocks/registry";
+import { registeredFeaturesPlugins } from "@/features/registry";
 import { newBuildPluginApiCore } from "@/plugin";
 
 import {
@@ -11,7 +12,7 @@ import {
 } from "./content-modules";
 
 /**
- * Core and the config's plugins, checked against their content modules, with
+ * Core, the config's plugins and the app's own features, checked against their content modules, with
  * the widget registry they add up to. Shared by `VitNodeAPI` and
  * `withServerContext`; installs nothing.
  *
@@ -21,7 +22,11 @@ import {
 export const prepareApiPlugins = (
   config: Pick<VitNodeApiConfig, "contentModules" | "plugins">,
 ): { blockRegistry: BlockRegistry; plugins: VitNodeApiConfig["plugins"] } => {
-  const plugins = [newBuildPluginApiCore, ...config.plugins];
+  const plugins = [
+    newBuildPluginApiCore,
+    ...config.plugins,
+    ...registeredFeaturesPlugins(),
+  ];
 
   assertPluginContentModules({
     loader: config.contentModules

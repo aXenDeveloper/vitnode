@@ -36,7 +36,7 @@ export const SignUpFormContent = ({
   onTermsChanged,
   privacyHref,
   termsDocument,
-  termsHref = "/terms",
+  termsHref,
 }: {
   captcha: z.infer<typeof routeMiddlewareSchema>["captcha"];
 
@@ -48,15 +48,19 @@ export const SignUpFormContent = ({
   privacyHref?: string;
   /**
    * The effective Terms of Service: their label is the checkbox's, and their
-   * exact version and language are submitted with the account.
+   * exact version and language are submitted with the account. Without them, or
+   * a `termsHref` of your own, the form has no checkbox.
    */
   termsDocument?: null | SignUpTermsDocument;
+  /** Your own Terms page, for a site that publishes none in the AdminCP. */
   termsHref?: string;
 }) => {
   const t = useTranslations("core.auth.sign_up");
+  const requiresTerms = !!termsDocument || termsHref !== undefined;
   const { formSchema, onSubmit } = useSignUpForm({
     onSignUp,
     onTermsChanged,
+    requiresTerms,
     termsDocument,
   });
 
@@ -129,30 +133,34 @@ export const SignUpFormContent = ({
             <PasswordInput label={t("password.label")} {...props} />
           ),
         },
-        {
-          id: "terms",
-          component: props => (
-            <AutoFormCheckbox
-              {...props}
-              description={
-                termsDocument
-                  ? t.rich(
-                      privacyHref
-                        ? "terms.desc_versioned_privacy"
-                        : "terms.desc_versioned",
-                      {
-                        privacy: linkTo(privacyHref ?? "/privacy"),
-                        terms: linkTo(termsHref),
-                      },
-                    )
-                  : t.rich("terms.desc", {
-                      link: linkTo(termsHref),
-                    })
-              }
-              label={termsLabel}
-            />
-          ),
-        },
+        ...(requiresTerms
+          ? [
+              {
+                id: "terms" as const,
+                component: (props: ItemAutoFormComponentProps) => (
+                  <AutoFormCheckbox
+                    {...props}
+                    description={
+                      termsDocument
+                        ? t.rich(
+                            privacyHref
+                              ? "terms.desc_versioned_privacy"
+                              : "terms.desc_versioned",
+                            {
+                              privacy: linkTo(privacyHref ?? "/privacy"),
+                              terms: linkTo(termsHref ?? "/terms"),
+                            },
+                          )
+                        : t.rich("terms.desc", {
+                            link: linkTo(termsHref ?? "/terms"),
+                          })
+                    }
+                    label={termsLabel}
+                  />
+                ),
+              },
+            ]
+          : []),
         ...(isEmail
           ? [
               {

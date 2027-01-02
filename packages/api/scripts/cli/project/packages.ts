@@ -12,6 +12,7 @@ export interface PackageJson {
   devDependencies?: Record<string, string>;
   exports?: unknown;
   name?: string;
+  optionalDependencies?: Record<string, string>;
   packageManager?: string;
   peerDependencies?: Record<string, string>;
   private?: boolean;
@@ -20,6 +21,8 @@ export interface PackageJson {
   version?: string;
   /** VitNode's own settings for this project. */
   vitnode?: {
+    /** The feature this package is, for the app that depends on it. */
+    feature?: unknown;
     /** What runs the app or API: `node` or `bun`. See `detectRuntime`. */
     runtime?: unknown;
   };
