@@ -307,6 +307,10 @@ A `locale` that isn't an installed language throws `ContentLanguageError`.
 
 ## Remaining work
 
+Pass several maintenance items together when possible. The worker also groups small search jobs for the same content type that arrive together, up to 100 records. Each job keeps its own result. VitNode checks for a queued rebuild before and after each group, even after a previous group succeeded.
+
+Apply the database migration for `core_queue_name_status_idx` before a large import. The index lets PostgreSQL find active rebuilds by task name and status without reading unrelated pending jobs.
+
 `maintenance.work` lists what a new record, container or rule still needs:
 
 | Work | What it does |
