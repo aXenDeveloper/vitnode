@@ -2,6 +2,7 @@ import type { Context } from "hono";
 
 import type { AuditChanges } from "../../lib/audit/const";
 import type { AuditPendingEntry } from "../../lib/audit/context";
+import type { AuditWriteInput } from "../../lib/audit/write";
 import type { ContentEventAction } from "../events";
 import type { ContentId } from "../ids";
 import type { ContentActor } from "../revisions";
@@ -11,7 +12,7 @@ import type { ContentDatabase } from "./service";
 import { AUDIT_CORE_PLUGIN_ID } from "../../lib/audit/const";
 import { withAuditContext } from "../../lib/audit/context";
 import { auditDiff } from "../../lib/audit/diff";
-import { writeAuditLog } from "../../lib/audit/write";
+import { writeAuditBatch, writeAuditLog } from "../../lib/audit/write";
 import { partitionContentFields } from "../localization";
 
 /**
@@ -187,6 +188,53 @@ export const contentAuditChanges = (
   });
 };
 
+const contentAuditInput = ({
+  action,
+  actor,
+  changedFields = [],
+  changes = null,
+  definition,
+  itemId,
+  label = null,
+  locale,
+  metadata,
+  pluginId,
+  revisionId = null,
+}: ContentAuditWrite): AuditWriteInput | undefined => {
+  const audit = definition.audit;
+  if (!audit.enabled) return;
+
+  const fields = audit.trackChanges
+    ? changedFields.filter(path => !isExcludedPath(path, audit.excludeFields))
+    : [];
+  const itemKey = String(itemId);
+
+  return {
+    action: contentAuditAction(action),
+    actor,
+    ...(actor.type === "system" ? { area: "system" as const } : {}),
+    changes: audit.trackChanges ? changes : null,
+    contentTypeId: definition.id,
+    metadata: {
+      ...(fields.length > 0 ? { changedFields: fields } : {}),
+      ...(locale === undefined ? {} : { locale }),
+      ...metadata,
+    },
+    pluginId,
+    revisionId,
+    target: { id: itemKey, label, type: definition.id },
+  };
+};
+
+export const recordCreatedContentBatch = async (
+  c: Context,
+  tx: ContentDatabase,
+  writes: ContentAuditWrite[],
+): Promise<void> => {
+  const inputs = writes.flatMap(write => contentAuditInput(write) ?? []);
+  await writeAuditBatch(c, tx, inputs);
+};
+
 /**
  * Writes the audit entry of one Content Engine operation **inside** its
  * transaction, so the entry exists exactly when the write committed. Called by
@@ -197,47 +245,10 @@ export const contentAuditChanges = (
 export const recordContentAudit = async (
   c: Context,
   tx: ContentDatabase,
-  {
-    action,
-    actor,
-    changedFields = [],
-    changes = null,
-    definition,
-    itemId,
-    label = null,
-    locale,
-    metadata,
-    pluginId,
-    revisionId = null,
-  }: ContentAuditWrite,
+  write: ContentAuditWrite,
 ): Promise<void> => {
-  const audit = definition.audit;
-  if (!audit.enabled) return;
-
-  const fields = audit.trackChanges
-    ? changedFields.filter(path => !isExcludedPath(path, audit.excludeFields))
-    : [];
-  const itemKey = String(itemId);
-
-  await writeAuditLog(
-    c,
-    {
-      action: contentAuditAction(action),
-      actor,
-      ...(actor.type === "system" ? { area: "system" as const } : {}),
-      changes: audit.trackChanges ? changes : null,
-      contentTypeId: definition.id,
-      metadata: {
-        ...(fields.length > 0 ? { changedFields: fields } : {}),
-        ...(locale === undefined ? {} : { locale }),
-        ...metadata,
-      },
-      pluginId,
-      revisionId,
-      target: { id: itemKey, label, type: definition.id },
-    },
-    tx,
-  );
+  const input = contentAuditInput(write);
+  if (input) await writeAuditLog(c, input, tx);
 };
 
 const isOwnEntry = (

@@ -74,6 +74,7 @@ type Transaction = Parameters<typeof insertImportedContentFollow>[1];
 const importTopic = async (
   { topics }: ImportWorld,
   state: object = { createdAt: OLD, publishedAt: OLD },
+  title = "Old topic",
 ) =>
   (
     await topics.createHistorical(
@@ -81,7 +82,7 @@ const importTopic = async (
         author: AUTHOR,
         board: IMPORT_BOARD,
         body: mentioning([]),
-        title: "Old topic",
+        title,
       },
       { actor, state: { createdAt: OLD, ...state } },
     )
@@ -785,10 +786,11 @@ describe("insertImportedContentFollows", () => {
     await withImportWorld(async world => {
       const itemId = await importTopic(world);
       const first = followsTopic(itemId);
-      const hidden = await importTopic(world, {
-        hidden: { at: OLD, by: null },
-        publishedAt: OLD,
-      });
+      const hidden = await importTopic(
+        world,
+        { hidden: { at: OLD, by: null }, publishedAt: OLD },
+        "Hidden topic",
+      );
       await world.db.transaction(async tx => {
         const run = async (last: ImportedContentFollow) =>
           await insertImportedContentFollows(world.c, tx, [first, last]);

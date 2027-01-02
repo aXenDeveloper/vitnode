@@ -30,7 +30,10 @@ import {
 import type { AccountImportError, ImportedAccount } from "./import-account";
 
 import { PasswordModel } from "../password";
-import { insertImportedAccount, insertImportedAccounts } from "./import-account";
+import {
+  insertImportedAccount,
+  insertImportedAccounts,
+} from "./import-account";
 import { signUp } from "./sign-up";
 
 const JOINED = new Date("2011-03-05T18:20:31.457Z");

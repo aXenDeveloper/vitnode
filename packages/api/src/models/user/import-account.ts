@@ -531,7 +531,8 @@ export const insertImportedAccounts = async (
   if (key) {
     for (const [index, { totp }] of accounts.entries()) {
       if (!totp) continue;
-      await insertImportedTotp(tx, { key, totp, userId: created[index].userId });
+      const { userId } = created[index];
+      await insertImportedTotp(tx, { key, totp, userId });
     }
   }
 

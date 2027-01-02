@@ -95,14 +95,13 @@ export const insertAccounts = async (
   if (existing.length) {
     return { taken: { kind: "email", userIds: existing.map(row => row.id) } };
   }
+  const names = values.map(value => value.name);
+  const codes = values.map(value => value.nameCode);
   const named = await tx
     .select({ id: core_users.id })
     .from(core_users)
     .where(
-      or(
-        inArray(core_users.name, values.map(value => value.name)),
-        inArray(core_users.nameCode, values.map(value => value.nameCode)),
-      ),
+      or(inArray(core_users.name, names), inArray(core_users.nameCode, codes)),
     );
   if (named.length) {
     return { taken: { kind: "name", userIds: named.map(row => row.id) } };

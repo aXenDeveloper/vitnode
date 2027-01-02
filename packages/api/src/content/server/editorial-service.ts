@@ -34,6 +34,7 @@ import type {
   ContentValuesOf,
 } from "../types";
 import type { ContentVisibilityAction } from "../visibility";
+import type { ContentAuditWrite } from "./audit";
 import type { ContentDeliveryOutcome } from "./delivery-writes";
 import type {
   ContentDuplicateDependencies,
@@ -93,6 +94,7 @@ import {
   CONTENT_REVISION_AUDIT_ACTIONS,
   contentAuditLocales,
   recordContentAudit,
+  recordCreatedContentBatch,
   resolveContentAuditLabel,
   withContentDuplicateAudit,
   writeContentAuditEntries,
@@ -142,7 +144,10 @@ import {
   contentRevisionSnapshot,
   projectRevisionSnapshot,
 } from "./revision-snapshot";
-import { createContentRevisionsModel } from "./revisions-model";
+import {
+  captureInitialRevisions,
+  createContentRevisionsModel,
+} from "./revisions-model";
 import { createContentSchedulesModel } from "./schedules-model";
 import {
   assertContentThreadPlacement,
@@ -271,6 +276,24 @@ export interface ContentEditorialServiceBase<TDefinition> {
     values: ContentCreateInput<TDefinition> & ContentTagValues<TDefinition>,
     options: ContentHistoricalCreateOptions,
   ) => Promise<ContentHistoricalOutcome<TDefinition>>;
+  /**
+   * Create up to 500 records of this type in one transaction. Each input has
+   * the values and state of {@link createHistorical}. Results follow input
+   * order. Store every mapping and maintenance record before committing.
+   * Roll back the entire batch on any error. Server-only.
+   *
+   * @example
+   * ```ts
+   * const imported = await replies.createHistoricalBatch(rows, { actor, tx });
+   * ```
+   */
+  createHistoricalBatch: (
+    entries: readonly {
+      state: ContentHistoricalCreateOptions["state"];
+      values: ContentCreateInput<TDefinition> & ContentTagValues<TDefinition>;
+    }[],
+    options: Pick<ContentHistoricalCreateOptions, "actor" | "tx">,
+  ) => Promise<ContentHistoricalOutcome<TDefinition>[]>;
 
   delete: (
     id: ContentIdOf<TDefinition>,
@@ -1257,6 +1280,17 @@ export const createContentEditorialService = <
   const { relations: mutableRelations, repeatable: mutableRepeatables } =
     buildContentCollections(definition, store?.fields ?? [], collectionApi);
 
+  const recordOptions = {
+    columns,
+    definition,
+    fields,
+    idPrefixedSlug,
+    ownSelection,
+    store,
+    table,
+    withCreateSlugs,
+  };
+
   // `historical` is an argument of its own, so nothing in `create`'s options
   // can ask for it.
   const createRecord = async (
@@ -1273,17 +1307,7 @@ export const createContentEditorialService = <
       const { itemId, row } = await insertContentRecord(
         c,
         tx,
-        {
-          columns,
-          definition,
-          fields,
-          idPrefixedSlug,
-          ownSelection,
-          store,
-          systemValues: historical?.columns,
-          table,
-          withCreateSlugs,
-        },
+        { ...recordOptions, systemValues: historical?.columns },
         parsed,
         options[CONTENT_HELD_FILES],
       );
@@ -1423,6 +1447,104 @@ export const createContentEditorialService = <
           revisionId,
           row,
         };
+      });
+    },
+
+    createHistoricalBatch: async (entries, { actor, tx }) => {
+      if (!Array.isArray(entries) || entries.length > 500) {
+        throw new RangeError("Pass up to 500 historical records.");
+      }
+      if (!entries.length) return [];
+
+      const prepared = Array.from(entries, ({ state, values }) => ({
+        historical: resolveContentHistoricalState(c, definition, state),
+        parsed: schemas.create.parse(values) as Record<string, unknown>,
+      }));
+
+      return await transact({ actor, tx }, async database => {
+        await lockContentHistoricalUsers(
+          database,
+          definition,
+          prepared.map(entry => entry.historical),
+        );
+
+        // Preserve the order of slug reservations and reply placement checks.
+        // Generated ids must come from each insert, never from RETURNING order.
+        const inserted: {
+          historical: ResolvedContentHistoricalState;
+          itemId: ContentId;
+          row: Record<string, unknown>;
+          version: number;
+        }[] = [];
+        for (const { historical, parsed } of prepared) {
+          const { itemId, row } = await insertContentRecord(
+            c,
+            database,
+            { ...recordOptions, systemValues: historical.columns },
+            parsed,
+          );
+          await applyDelivery(database, { after: row, before: null, itemId });
+          inserted.push({ historical, itemId, row, version: versionOf(row) });
+        }
+
+        const collections = await store?.loadMany(
+          inserted.map(entry => entry.itemId),
+          database,
+        );
+        const ids = await captureInitialRevisions(
+          database,
+          contentTypeId,
+          pluginId,
+          inserted.map(({ itemId, row, version }) => {
+            const snapshot: ContentRevisionSnapshot = {
+              ...contentRevisionSnapshot(definition, {
+                ...row,
+                ...collections?.get(itemId),
+                version,
+              }),
+              historical: true,
+            };
+
+            return {
+              actor,
+              changedFields: allPaths,
+              fileIds: contentSnapshotFileIds(definition, snapshot),
+              itemId,
+              operation: "create",
+              snapshot,
+              version,
+            };
+          }),
+        );
+
+        const audits: ContentAuditWrite[] = [];
+        const results: ContentHistoricalOutcome<TDefinition>[] = [];
+        for (const [index, entry] of inserted.entries()) {
+          const { historical, itemId, row, version } = entry;
+          const revisionId = ids[index];
+          audits.push({
+            action: CONTENT_REVISION_AUDIT_ACTIONS.create,
+            actor,
+            changedFields: allPaths,
+            definition,
+            itemId,
+            label: await auditLabel(database, itemId, row),
+            metadata: { version, ...historical.auditMetadata },
+            pluginId,
+            revisionId,
+          });
+
+          const projected = toRow(row);
+          const maintenance = await recordContentHistoricalEffects(
+            c,
+            database,
+            { definition, historical, row: projected },
+          );
+          results.push({ maintenance, revisionId, row: projected });
+        }
+        await recordCreatedContentBatch(c, database, audits);
+
+        return results;
       });
     },
 
