@@ -8,6 +8,7 @@ import { generateContentRegistrySource } from "../content-registry";
 import { ContentUrlError } from "../plugin-routes";
 import {
   loadPluginContentUrls,
+  exportsWidgets,
   readOptionalPluginModules,
   resolvePluginContentModules,
 } from "./plugin-routes";
@@ -111,6 +112,24 @@ describe("what discovery returns", () => {
     });
 
     expect(seen).toEqual(ALL.map(id => `${id}/admin/content`));
+  });
+});
+
+describe("a plugin's `blocks` module", () => {
+  it.each([
+    "export const blocks = defineWidgets([])",
+    "const a = 1;export{a as blocks};",
+    "export { hero, blocks } from './widgets.js'",
+    "export * from './widgets.js'",
+  ])("holds widgets in %s", source => {
+    expect(exportsWidgets(source)).toBe(true);
+  });
+
+  it.each([
+    'export { LatestTopics } from "./blocks/latest-topics.js";',
+    "export { blocks as internal, blocksOf }; export const blocksCount = 1",
+  ])("holds page blocks in %s", source => {
+    expect(exportsWidgets(source)).toBe(false);
   });
 });
 

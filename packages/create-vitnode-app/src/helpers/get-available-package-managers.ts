@@ -19,18 +19,25 @@ export const execShellCommand = async (
   });
 };
 
+let available: Promise<Record<PackageManager, string | undefined>> | undefined;
+
+/** The installed package managers and their versions, looked up once per run. */
 export const getAvailablePackageManagers = async (): Promise<
   Record<PackageManager, string | undefined>
 > => {
-  const [npm, pnpm, bun] = await Promise.all([
+  available ??= Promise.all([
     execShellCommand("npm --version"),
     execShellCommand("pnpm --version"),
     execShellCommand("bun --version"),
-  ]);
+  ]).then(([npm, pnpm, bun]) => ({ bun, npm, pnpm }));
 
-  return {
-    pnpm,
-    npm,
-    bun,
-  };
+  return await available;
 };
+
+/** The manager that ran `create`, from the user agent it puts in the environment. */
+export const invokingPackageManager = (
+  userAgent = process.env.npm_config_user_agent,
+): PackageManager | undefined =>
+  (["bun", "npm", "pnpm"] as const).find(name =>
+    userAgent?.startsWith(`${name}/`),
+  );

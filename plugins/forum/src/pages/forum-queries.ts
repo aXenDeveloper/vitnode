@@ -99,7 +99,10 @@ let liveTopics: ReturnType<typeof createLiveTopics> | undefined;
 
 /** One page of a feed, read now. */
 export const fetchFeedPage = async (
-  request: FeedRequest,
+  request: FeedRequest & {
+    /** Topics per page, at most 25, which is the default. */
+    limit?: number;
+  },
   page: number,
   latestOnly = false,
 ) => {
@@ -114,6 +117,7 @@ export const fetchFeedPage = async (
           ? {}
           : { forumId: request.forumId, children: "1" as const }),
         ...(latestOnly ? { latestOnly: "1" as const } : {}),
+        ...(request.limit === undefined ? {} : { limit: request.limit }),
         page,
         prefix: request.prefix,
         solution: request.solution ?? FORUM_FEED_DEFAULT_SOLUTION_FILTER,

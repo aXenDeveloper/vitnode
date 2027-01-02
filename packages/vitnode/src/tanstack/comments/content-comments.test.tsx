@@ -45,16 +45,20 @@ const mount = async (
   count: number,
   {
     canCommentClosed,
+    guest = false,
   }: {
     /** The record is closed; `null` while this visitor's rights load. */
     canCommentClosed?: boolean | null;
+    guest?: boolean;
   } = {},
 ) => {
   let total = count;
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  queryClient.setQueryData(sessionQueryOptions().queryKey, { user });
+  queryClient.setQueryData(sessionQueryOptions().queryKey, {
+    user: guest ? null : user,
+  });
 
   let allow: (canComment: boolean) => void = () => undefined;
   const Thread = () => {
@@ -106,7 +110,11 @@ const mount = async (
     await waitFor(() => {
       expect(document.querySelector("#comment-1")).not.toBeNull();
     });
-  } else await screen.findByText("core.comments.compose.open");
+  } else {
+    await screen.findByText(
+      `core.comments.compose.${guest ? "sign_in" : "open"}`,
+    );
+  }
 
   return {
     /** The answer about this visitor's rights arrives. */
@@ -164,6 +172,18 @@ afterEach(async () => {
 });
 
 describe("ContentComments drafts", () => {
+  it("asks a guest to sign in and brings them back", async () => {
+    await mount(2, { guest: true });
+
+    const link = screen.getByRole("link", {
+      name: "core.comments.compose.sign_in",
+    });
+    expect(
+      new URL(link.getAttribute("href") ?? "", "https://a.test").search,
+    ).toBe("?returnTo=%2Ftopics%2F1");
+    expect(screen.queryByText("core.comments.compose.open")).toBeNull();
+  });
+
   it("keeps an open reply mounted when its comment scrolls far away", async () => {
     await mount(60);
     fireEvent.click(screen.getAllByText("core.comments.write_reply")[0]);

@@ -10,6 +10,7 @@ import type {
   MobileNavBarItem,
 } from "@/views/layouts/theme/header/header-nav";
 
+import { withAppFeatureLinks } from "@/lib/app-features";
 import { isHeaderNavAction } from "@/views/layouts/theme/header/header-nav";
 import { MobileNavBar } from "@/views/layouts/theme/header/mobile-nav/mobile-nav-bar";
 import { navigationOutsideBottomBar } from "@/views/layouts/theme/header/mobile-nav/mobile-nav-model";
@@ -54,7 +55,8 @@ const barActionsOf = (bottomBar: readonly MobileNavBarItem[]) =>
 
 const useMainShellModel = (): MainShellModel => {
   const locale = useLocale();
-  const { i18n, navigation: config, plugins } = getVitNodeConfig();
+  const { i18n, navigation, plugins } = getVitNodeConfig();
+  const config = withAppFeatureLinks(navigation);
   const snapshot = useSiteNavigationSnapshot();
   const { data } = useQuery({
     ...navigationIntlQueryOptions(locale),
@@ -86,17 +88,17 @@ const useMainShellModel = (): MainShellModel => {
       translate,
     ],
   );
-  const { bottomBar, header: navigation } = useDeferredSiteNavigation(resolved);
+  const { bottomBar, header } = useDeferredSiteNavigation(resolved);
 
   return React.useMemo(
     () => ({
       bottomBar,
       inBar: barActionsOf(bottomBar),
-      menuNavigation: navigationOutsideBottomBar(navigation, bottomBar),
-      navigation,
+      menuNavigation: navigationOutsideBottomBar(header, bottomBar),
+      navigation: header,
       translate,
     }),
-    [bottomBar, navigation, translate],
+    [bottomBar, header, translate],
   );
 };
 

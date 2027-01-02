@@ -5,6 +5,7 @@ import {
   generateDatabaseMigrations,
 } from "../../prepare-database";
 import { EXIT_CODE } from "../errors";
+import { prepareFeaturePackages } from "../feature/packages";
 import { generateAppRegistries } from "../plugins/registries";
 
 /**
@@ -13,10 +14,12 @@ import { generateAppRegistries } from "../plugins/registries";
  * CLI's error boundary.
  */
 export const runDbPrepareCommand = async (
-  { cwd, ui }: CommandContext,
+  context: CommandContext,
   _options: OutputOptions,
 ): Promise<number> => {
+  const { cwd, ui } = context;
   ui.header("Database");
+  await prepareFeaturePackages(context);
   await generateAppRegistries(cwd);
   await databaseBootstrap({
     log: message => {
@@ -34,10 +37,12 @@ export const runDbPrepareCommand = async (
  * the migration.
  */
 export const runMigrateCommand = async (
-  { cwd, ui }: CommandContext,
+  context: CommandContext,
   { generate }: OutputOptions & { generate?: boolean },
 ): Promise<number> => {
+  const { cwd, ui } = context;
   ui.header("Database");
+  await prepareFeaturePackages(context);
   await generateAppRegistries(cwd);
 
   if (generate === true) {

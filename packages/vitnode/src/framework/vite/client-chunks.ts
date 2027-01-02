@@ -14,6 +14,9 @@ const core = (subpath: string) =>
 const ICON_MODULE =
   /[\\/]node_modules[\\/]@phosphor-icons[\\/]react[\\/]dist[\\/](?:(?:ssr|defs)[\\/]([A-Z]\w*)|lib[\\/]SSRBase)\.es\.js$/;
 
+const SHARED_LIB =
+  /[\\/](?:(?:@vitnode[\\/]core|packages[\\/]vitnode)[\\/]dist[\\/]src[\\/]lib|(?:@vitnode|packages)[\\/]api[\\/]dist[\\/]src)[\\/]/;
+
 const CLIENT_CHUNK_GROUPS = [
   { name: "react", test: packages("react|react-dom|scheduler") },
   // The router needs the search parsers and message namespaces to match
@@ -58,10 +61,13 @@ const CLIENT_CHUNK_GROUPS = [
   },
   // The same tiny helpers back both the shell and deferred UI. Keep their
   // initial subset together so lazy surfaces don't create extra requests.
+  // They read constants from `@vitnode/api`, which has to come along: left to
+  // itself, one can land in a chunk that imports this one, and the page then
+  // calls a helper before it exists.
   {
     name: "shared-lib",
     tags: ["$initial" as const],
-    test: core(String.raw`lib[\\/]`),
+    test: SHARED_LIB,
   },
   { name: "reader-icons", minShareCount: 12, test: ICON_MODULE },
   {

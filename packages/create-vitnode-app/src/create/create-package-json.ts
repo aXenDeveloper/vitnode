@@ -226,12 +226,12 @@ const rootDevDeps = (oxlint: boolean) => ({
 /**
  * What the API imports at runtime - a production install (a Docker image,
  * `npm ci --omit=dev`) has nothing else. `@hono/node-server` serves the Node
- * API; on Bun, Bun serves it through `@hono/bun`.
+ * API; on Bun, Bun serves it through `@hono/bun`, and `@hono/node-server` only
+ * the uploaded files.
  */
 const apiDeps = (runtime: Runtime) => ({
-  ...(runtime === "bun"
-    ? { "@hono/bun": versionsPackageJson.honoBun }
-    : { "@hono/node-server": "^2.2.0" }),
+  ...withIf(runtime === "bun", { "@hono/bun": versionsPackageJson.honoBun }),
+  "@hono/node-server": versionsPackageJson.honoNodeServer,
   "@hono/zod-openapi": versionsPackageJson.honoZodOpenapi,
   "@vitnode/api": "", // filled dynamically
   dotenv: versionsPackageJson.dotenv,
@@ -309,7 +309,6 @@ const singleAppDevDeps = (oxlint: boolean, deploy: DeployTarget) => ({
   ...tanstackWebDevDeps,
   "react-email": versionsPackageJson.reactEmail,
   ...withIf(oxlint, oxcDevDeps),
-  turbo: versionsPackageJson.turbo,
   ...withIf(deploy === "cloudflare", {
     wrangler: versionsPackageJson.wrangler,
   }),
@@ -403,6 +402,7 @@ export const createPackageJSON = async ({
     dependencies: {
       ...apiDeps(runtime),
       "@vitnode/api": vitnodeVersionRange,
+      "@vitnode/node-cron": vitnodeVersionRange,
       ...pluginDeps,
     },
     devDependencies: {
@@ -424,6 +424,11 @@ export const createPackageJSON = async ({
         ...singleAppDeps,
         "@vitnode/api": vitnodeVersionRange,
         "@vitnode/core": vitnodeVersionRange,
+        // A Worker has no disk for uploads and no process to keep a timer in.
+        ...withIf(deploy !== "cloudflare", {
+          "@hono/node-server": versionsPackageJson.honoNodeServer,
+          "@vitnode/node-cron": vitnodeVersionRange,
+        }),
         ...pluginDeps,
       },
       devDependencies: {
@@ -449,6 +454,8 @@ export const createPackageJSON = async ({
       scripts: webScripts(oxlint, runtime),
       dependencies: {
         ...tanstackWebDeps,
+        // The web app imports no API code of its own, but it runs the
+        // `vitnode` CLI, and a binary is only linked for a direct dependency.
         "@vitnode/api": vitnodeVersionRange,
         "@vitnode/core": vitnodeVersionRange,
         ...pluginDeps,
@@ -464,6 +471,10 @@ export const createPackageJSON = async ({
   }
 
   if (isOnlyApi) {
-    await writeJson(join(monorepo ? p.api : p.root, "package.json"), apiPkg);
+    await writeJson(
+      join(monorepo ? p.api : p.root, "package.json"),
+      // On its own, the API is the project root, which names the manager.
+      monorepo ? apiPkg : { ...apiPkg, packageManager: pmSpec },
+    );
   }
 };

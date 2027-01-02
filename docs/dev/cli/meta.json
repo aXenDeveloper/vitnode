@@ -7,11 +7,18 @@
     "dev",
     "build",
     "bundle-size",
+    "app-spec",
+    "setup",
+    "check",
     "plugins",
+    "feature-context",
     "generate",
+    "context",
+    "skills",
     "doctor",
     "database",
     "ci",
+    "diagnostics",
     "output"
   ]
 }

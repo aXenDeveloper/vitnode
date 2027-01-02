@@ -1,3 +1,5 @@
+import { FEATURES_PLUGIN_ID } from "@vitnode/api/features/plugin-id";
+
 import { type BreadcrumbCrumb, humanize } from "@/views/breadcrumb/crumb";
 
 import type { NavAdminParent } from "../sidebar/nav/nav-model";
@@ -43,7 +45,9 @@ export const resolveBreadcrumb = (
       href,
       isCurrent,
       isKnown: known !== undefined,
-      isLink: known !== undefined && !isCurrent,
+      // The features of the site share a group in the menu, and no page.
+      isLink:
+        known !== undefined && !isCurrent && segment !== FEATURES_PLUGIN_ID,
       label: known ?? humanize(segment),
     };
   });

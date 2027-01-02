@@ -1,3 +1,4 @@
+import type { ResultIssue } from "./json/result";
 import type { Ui } from "./ui/ui";
 
 import { errorMessage, EXIT_CODE, isCliError } from "./errors";
@@ -7,6 +8,66 @@ const OUTPUT_TAIL_LINES = 60;
 
 const stackOf = (error: unknown): string | undefined =>
   error instanceof Error ? error.stack : undefined;
+
+export const exitCodeOf = (error: unknown): number =>
+  isCliError(error) ? error.exitCode : EXIT_CODE.failure;
+
+/** The code Node or a driver put on an error, e.g. `ECONNREFUSED`. */
+export const systemErrorCode = (error: unknown): string | undefined => {
+  for (let current = error, depth = 0; depth < 10; depth += 1) {
+    if (typeof current !== "object" || current === null) return undefined;
+    const { cause, code } = current as { cause?: unknown; code?: unknown };
+    if (typeof code === "string" && /^[A-Z0-9_]{2,40}$/.test(code)) return code;
+    current = cause;
+  }
+
+  return undefined;
+};
+
+/**
+ * The same boundary for `--json`: the issue for the result, and the text that
+ * only `--verbose` prints, on stderr. Captured output, causes and stacks are
+ * diagnostics - they are never part of the result.
+ */
+export const issueOfError = (
+  error: unknown,
+): { diagnostic?: string; issue: ResultIssue } => {
+  if (!isCliError(error)) {
+    return {
+      diagnostic: stackOf(error),
+      issue: {
+        code: "internal.unexpected",
+        message: `Unexpected error: ${errorMessage(error).split("\n")[0] ?? ""}`,
+        nextStep: "Run the command again with --verbose for the stack trace.",
+      },
+    };
+  }
+
+  const reason = systemErrorCode(error.cause);
+  const details = error.sensitive
+    ? reason === undefined
+      ? []
+      : [reason]
+    : error.details;
+  const diagnostic = [
+    error.output,
+    error.cause === undefined
+      ? undefined
+      : (stackOf(error.cause) ?? errorMessage(error.cause)),
+  ]
+    .filter(text => text !== undefined && text.trim() !== "")
+    .join("\n");
+
+  return {
+    diagnostic: diagnostic === "" ? undefined : diagnostic,
+    issue: {
+      code: error.code,
+      message: error.message,
+      ...(details.length > 0 ? { details } : {}),
+      ...(error.hint === undefined ? {} : { nextStep: error.hint }),
+    },
+  };
+};
 
 const printOutput = (ui: Ui, output: string) => {
   const lines = output.trimEnd().split(/\r?\n/);

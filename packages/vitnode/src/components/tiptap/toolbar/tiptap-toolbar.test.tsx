@@ -10,6 +10,7 @@ import { Editor } from "@tiptap/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { createTipTapExtensions } from "../extension";
+import { EditorUploadRuntimeContext } from "../uploads/runtime";
 import { TipTapToolbar } from "./tiptap-toolbar";
 
 let editor: Editor | undefined;
@@ -39,6 +40,28 @@ afterEach(() => {
 });
 
 describe("TipTapToolbar", () => {
+  it("has a photo button for members who may upload images", () => {
+    const current = renderToolbar("<p>Our street</p>");
+    const name = "core.global.editor.image.label";
+    expect(screen.queryByRole("button", { name })).toBeNull();
+
+    cleanup();
+    render(
+      <EditorUploadRuntimeContext
+        value={{
+          kinds: new Set(["image"]),
+          onReject: () => undefined,
+          remote: true,
+          upload: async () => Promise.reject(new Error("Not in this test.")),
+        }}
+      >
+        <TipTapToolbar editor={current} />
+      </EditorUploadRuntimeContext>,
+    );
+
+    expect(screen.getByRole("button", { name })).toBeDefined();
+  });
+
   it("wraps the current block in an info panel from the insert menu", async () => {
     const current = renderToolbar("<p>Rollback is ready</p>");
 

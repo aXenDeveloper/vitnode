@@ -12,6 +12,15 @@ interface OfficialPlugin {
   /** Exported by `<packageName>/config`. */
   factory: string;
   hint: string;
+  /** Its part of the home page. */
+  home: {
+    /** The main button. `icon` is a Phosphor icon export. */
+    action: { href: string; icon: string; text: string };
+    /** Exported by `<packageName>/blocks`. */
+    blocks: readonly string[];
+    /** The blocks as the page renders them. */
+    jsx: string;
+  };
   label: string;
   /** The `id` of the plugin's `defineNavItem`, linked from the site header. */
   navItemId: string;
@@ -26,7 +35,12 @@ export const OFFICIAL_PLUGINS = {
   blog: {
     apiFactory: "blogApiPlugin",
     factory: "blogPlugin",
-    hint: "Articles and categories, with drafts and an AdminCP editor.",
+    hint: "Articles, categories, comments and reactions, with an AdminCP editor.",
+    home: {
+      action: { href: "/blog", icon: "NewspaperIcon", text: "Read the blog" },
+      blocks: ["LatestArticles"],
+      jsx: "      <LatestArticles limit={3} />",
+    },
     label: "Blog",
     navItemId: "articles",
     packageName: "@vitnode/blog",
@@ -34,7 +48,15 @@ export const OFFICIAL_PLUGINS = {
   forum: {
     apiFactory: "forumApiPlugin",
     factory: "forumPlugin",
-    hint: "Structured forums with topics and nested replies.",
+    hint: "Forums, topics, nested comments, reactions and moderators.",
+    home: {
+      action: { href: "/forum", icon: "ChatsIcon", text: "Open the forum" },
+      blocks: ["ForumList", "LatestTopics"],
+      jsx: `      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-8">
+        <LatestTopics limit={6} />
+        <ForumList />
+      </div>`,
+    },
     label: "Forum",
     navItemId: "forums",
     packageName: "@vitnode/forum",

@@ -195,10 +195,11 @@ export interface StoragePrivateStore {
 
 ## Static descriptor
 
-Only disk-backed adapters set `static`. The storage layer ignores it; the app that boots the API reads it to mount `serveStatic`, as the [Local adapter](/docs/dev/storage/local#serve-the-stored-files) does. Without it, no mount happens.
+Only disk-backed adapters set `static`. With `createHandler`, `VitNodeAPI` serves the files itself and adds the headers that stop them from running script. Without it, the app [mounts them](/docs/dev/storage/local#serve-the-files-yourself).
 
 ```ts
 export interface StorageStaticConfig {
+  createHandler?: () => MiddlewareHandler // from hono
   mountPath: string
   root: string
   stripPrefix: string
@@ -207,8 +208,9 @@ export interface StorageStaticConfig {
 
 | Field         | The Local adapter's value                              |
 | :------------ | :----------------------------------------------------- |
+| `createHandler` | Set when the adapter gets a `serveStatic`            |
 | `mountPath`   | `publicPath` with a leading `/api` stripped, plus `/*` |
-| `root`        | `./public/uploads`                                     |
+| `root`        | `./public/uploads`, or the `directory` option          |
 | `stripPrefix` | `publicPath`, such as `/api/uploads`                   |
 
 ## Gotchas

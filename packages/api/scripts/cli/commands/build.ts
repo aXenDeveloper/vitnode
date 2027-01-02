@@ -35,6 +35,7 @@ import {
 } from "../builder/snapshot";
 import { collectWarnings } from "../builder/warnings";
 import { errorMessage, EXIT_CODE } from "../errors";
+import { prepareFeaturePackages } from "../feature/packages";
 import { isPluginPackage } from "../plugins/discover";
 import { detectPackageManager } from "../project/package-manager";
 import { readPackageJson } from "../project/packages";
@@ -172,10 +173,11 @@ const workerPreviewCommand = (
 };
 
 export const runBuildCommand = async (
-  { cwd, env, ui }: CommandContext,
+  context: CommandContext,
   options: BuildOptions,
   deps: BuildDeps = {},
 ): Promise<number> => {
+  const { cwd, env, ui } = context;
   const now = deps.now ?? Date.now;
   const startedAt = now();
   const project = detectProject(cwd);
@@ -211,6 +213,7 @@ export const runBuildCommand = async (
     renderOutput(ui, listOutput(project, "dist"), { brotli: false });
   } else {
     ui.header("Production build");
+    await prepareFeaturePackages(context);
     const result = await runAppBuild({
       analyze,
       project,

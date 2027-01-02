@@ -40,6 +40,7 @@ describe("handleCronJobs", () => {
   it("keeps Single App ticks on loopback when web links use a public host", async () => {
     vi.stubEnv("VITNODE_API_URL", undefined);
     vi.stubEnv("VITNODE_WEB_URL", "https://community.example");
+    vi.stubEnv("PORT", undefined);
     const tick = vi.fn().mockResolvedValue(new Response("ok"));
     vi.stubGlobal("fetch", tick);
     await handleCronJobs();
@@ -48,6 +49,32 @@ describe("handleCronJobs", () => {
       expect.anything(),
     );
   });
+
+  it.each([
+    { apiUrl: undefined, expected: "http://localhost:4310", port: "4310" },
+    { apiUrl: undefined, expected: "http://localhost:3000", port: "" },
+    {
+      apiUrl: "http://localhost:8000",
+      expected: "http://localhost:8000",
+      port: "4310",
+    },
+  ])(
+    'ticks $expected for PORT="$port" and VITNODE_API_URL=$apiUrl',
+    async ({ apiUrl, expected, port }) => {
+      vi.stubEnv("VITNODE_API_URL", apiUrl);
+      vi.stubEnv("VITNODE_WEB_URL", "https://community.example");
+      vi.stubEnv("PORT", port);
+      const tick = vi.fn().mockResolvedValue(new Response("ok"));
+      vi.stubGlobal("fetch", tick);
+
+      await handleCronJobs();
+
+      expect(tick).toHaveBeenCalledWith(
+        `${expected}/api/@vitnode/core/cron`,
+        expect.anything(),
+      );
+    },
+  );
 
   it("reports a tick the API rejects instead of dropping it", async () => {
     vi.stubGlobal(

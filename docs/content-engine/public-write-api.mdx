@@ -145,6 +145,12 @@ Every success answers with this record:
 }
 ```
 
+### List your own submissions
+
+With `publicWrite.create`, request `GET /owner/items?page=1` under the content module. The server takes the owner ID from the signed-in session. A guest receives `401`. Moderators see only their own rows on this route. Never share this response between user sessions.
+
+The result contains `{ items, hasMore }`. Each page scans up to 20 of the member's records, newest first. Hidden, deleted and inaccessible items are excluded. Check `hasMore` even for a short page. Each summary contains a string `id`, a nullable `title` from the first public text field accepted on creation, `published`, `pending`, `canEdit` and `canDelete`. Published content can also have an edit awaiting review. Editing and deletion recheck permissions on the server.
+
 ## Status codes
 
 | Status | Body                                 | When                                                                                                                 |

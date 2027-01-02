@@ -1,0 +1,205 @@
+---
+title: Private JSON endpoints
+description: Use Hono and Zod to validate a private GET and POST pair while keeping authorization and storage inside your plugin.
+icon: Braces
+---
+
+Use `jsonResource` for a small private Hono endpoint. The helper registers GET and POST on `/`. Your code supplies a session resolver, an input schema and two callbacks. It does not create tables, pages, staff grants or OpenAPI definitions.
+
+## Mount an endpoint
+
+Pass the authenticated member from your session middleware. Return `null` when the session is missing. This example assumes that your project already supplies `resolveSession`, `readItems` and `renameItem`.
+
+```ts
+import { jsonResource } from "@vitnode/api/lib/json-resource";
+import { Hono } from "hono";
+import { z } from "zod";
+
+const api = new Hono();
+api.route("/items", jsonResource({
+  actor: c => resolveSession(c.req.raw),
+  input: z.strictObject({ id: z.int().positive(), title: z.string().trim().min(1) }),
+  read: user => readItems(user.id),
+  write: (user, input) => renameItem(user.id, input.id, input.title),
+}));
+```
+
+Check access in both callbacks. Scope every update to the authorized record inside the database operation. A write resolves to `true` for success and `false` for a rejected change. Keep host middleware for origin checks, rate limits and auditing. Use [typed plugin routes](/docs/dev/plugins/api/routes) when you need generated API types and OpenAPI documentation.
+
+## Check the result
+
+- A missing session returns 401 before either callback runs.
+- POST requires JSON. Other content types return 415. Malformed JSON or an invalid input returns 400.
+- Accepted writes return 204. Rejected changes return 409.
+- GET returns only what your read callback exposes. Responses use private, non-cacheable headers.
+
+## Refresh a client after a write
+
+Import `useJsonResource` from `@vitnode/core/hooks/use-json-resource`. Pass a trusted, same-origin endpoint that accepts session cookies. Supply your own rendering and validation.
+
+```ts
+const { data, failed, write } = useJsonResource<Item[], RenameInput>("/api/items");
+```
+
+The hook performs a GET when mounted. A successful JSON POST triggers another GET. The promise returned by `write(input)` resolves to a boolean. A failed POST keeps the previous data and sets `failed`. A failed read clears the displayed data. Remount the consumer when switching accounts. A failed refresh can follow a committed write, so check the server state before retrying.
+
+For a native form, use the hook's `submit` callback. For example, `onSubmit={submit(fields => ({ id, title: String(fields.get("title")) }))}` maps fields to the input you defined. The form resets only after the write and refresh both succeed. Validate input and permissions on the server.
+
+## Share a contract with a plugin route
+
+Use `memberQueries` for two private routes in a public member module. The plugin needs VitNode's session middleware, a PostgreSQL table and a registered module. The example assumes an existing `items` table with integer `id` and `owner_id` columns and a text `title`. Use the actual table and plugin ID from your project.
+
+### Define the wire format
+
+Keep schemas in a browser-safe file. Import the same object from your API and page. Use JSON values without transforms that change their type. Keep the contract outside the React component.
+
+```ts title="contract.ts"
+import { z } from "zod";
+
+export const contract = {
+  input: z.strictObject({
+    id: z.int().positive(),
+    title: z.string().trim().min(1).max(120),
+  }),
+  output: z.object({
+    rows: z.array(z.object({ id: z.number(), title: z.string() })),
+  }),
+};
+```
+
+### Declare the queries
+
+```ts title="routes.ts"
+import { memberQueries } from "@vitnode/api/lib/member-queries";
+import { sql } from "drizzle-orm";
+import { contract } from "./contract";
+
+export const routes = memberQueries({
+  pluginId: "@acme/items",
+  path: "/mine",
+  contract,
+  select: ({ user }) => sql`
+    select id, title from items where owner_id = ${user.id} order by id
+  `,
+  change: ({ user }, input) => sql`
+    update items set title = ${input.title}
+    where id = ${input.id} and owner_id = ${user.id}
+    returning id
+  `,
+});
+```
+
+Pass `routes` to your plugin's [module](/docs/dev/plugins/api/modules). The GET and POST handlers use the usual route guards. POST also applies the content write rate limit. Both resolve `user`, `db` and `can` for the current request. A guest receives no member data. For an optional moderator override, check `await can(ref, resource)` with a declared moderator permission and its scope. Keep row ownership checks inside the query. AdminCP routes still need their own session and permission checks.
+
+- `select` returns a Drizzle SQL expression. The output schema checks the returned rows and optional `meta` before serialization. Expose only fields the member can see.
+- `change` returns `false` to reject a write, or a single parameterized PostgreSQL mutation with `RETURNING` and no trailing semicolon. VitNode wraps it in a common table expression. An empty result gives 409. At least one row gives 204. Database failures propagate to the host.
+- `bindQueries` from `@vitnode/api/lib/query-resource` exposes the same declarations for a standalone Hono host. Supply a trusted resolver returning the request services or `null`. That host is responsible for its own route guards.
+
+### Check the client
+
+Call `useJsonResource(url, contract)` with the mounted endpoint URL. TypeScript infers `data` from `contract.output` and the payload of `write` from `contract.input`. The client checks input before sending it. The server validates the original payload independently. Check the URL with two member accounts. Each account should see only its rows. A write to another member's row should return 409 and leave that row unchanged.
+
+## Small collections with private state
+
+For native columns, [generate related Drizzle tables](/docs/dev/plugins/api/relational-schema) and [page in SQL](/docs/dev/plugins/api/relational-query). Existing JSONB plugins keep their original table layout.
+
+Use `recordContract` and `memberRecords` when each command creates, updates or deletes one small JSON document. The plugin decides which fields are public, who may act and what a command changes. No screens, workflow names or business decisions come with these helpers.
+
+### Write the three source modules
+
+Keep the public declaration in `fields.js`. The first object describes the public part of a row. The second maps command labels to form inputs.
+
+```js
+export default [{ label: "text" }, { Rename: { label: "text" } }]
+```
+
+Fields support nonempty `text`, positive `int`, nonnegative `count`, boolean `flag` and UTC `instant`. A public field may also be a `strings` array. Use a trailing `?` for an optional public field. Omit a missing value instead of returning null. The transport owns `id`, `op` and `allowed`.
+
+Keep the projection and commands in `rules.js` on the server. In this example the table already contains records with a private owner and a public label.
+
+```js
+const owns = (user, row) => user.id === row.owner
+
+export default {
+  view: (user, row) => owns(user, row) && { label: row.label },
+  change: {
+    Rename: [owns, (_, row, fields) => ({ label: fields.label })],
+  },
+}
+```
+
+- `view(user, state)` returns a public object or `false` to hide the row. The output schema strips fields outside the public declaration. Explicitly omit any conditional fields the caller cannot see.
+- Each command has exactly one handler. In `create` supply a guard receiving the user and a function receiving the user and validated fields. Return a new private state object or reject with `false`.
+- In `change` the guard receives the user and the latest stored state. The second function also receives the validated fields. Return a shallow patch, `null` to delete, or `false` to reject. The optional `key(state)` returns an immutable unique string. Use synchronous, side-effect-free callbacks. A concurrent write can still reject the patch.
+- The API rechecks visibility and authorization independently of the controls. Conflicts return 409. Reload and review the current row before retrying.
+
+Supply all markup in `view.jsx`. The framework waits for validated data before mounting your component. The component decides where to place controls and how to display the data.
+
+```jsx
+export default function Items({ rows, error, action }) {
+  return (
+    <section>
+      {error}
+      {rows.map(row => (
+        <div key={row.id}>
+          <span>{row.label}</span>
+          {action("Rename", row)}
+        </div>
+      ))}
+    </section>
+  )
+}
+```
+
+`controls()` returns all permitted create forms. `controls(row)` returns the permitted row forms. Use `action(name, row)` for a single control. For custom labels, translated errors or a different design, use `useRecords(url, contract)` directly and submit with `write`.
+
+### Connect the host
+
+Run the following in a build script in a new module directory containing the three files. It writes four files and refuses to overwrite an existing one. Review the SQL before including it in your migrations.
+
+```js
+import { recordBindings } from "@vitnode/api/lib/record-bindings"
+import { writeFileSync } from "node:fs"
+
+const files = recordBindings("example_items", "/api/items")
+for (const [path, content] of Object.entries(files)) {
+  writeFileSync(path, content, { flag: "wx" })
+}
+```
+
+- `schema.sql` creates a PostgreSQL table with a serial id, JSONB value, unique optional key and version number.
+- `contract.js` derives strict command inputs and a public result schema with Zod.
+- `api.js` imports the private rules, contract and the host's `records` function.
+- `page.jsx` connects the public contract and the supplied React component. It does not import server rules or database code.
+
+In a VitNode plugin, export the following function from the server-only `host.js`. Register the default export of `api.js` as routes in your module and mount the page in your router. Adjust the plugin id, mount path and client URL for your host.
+
+```js
+import { memberRecords } from "@vitnode/api/lib/member-records"
+
+export const records = (contract, rules) => memberRecords({
+  ...rules,
+  contract,
+  pluginId: "@example/items",
+  path: "/items",
+  actor: ({ user }) => ({ id: user.id }),
+})
+```
+
+For scoped moderator grants, resolve permissions in `actor` using the request's `can` function. A standalone Hono host can instead export `bindRecords(resolve)` from `@vitnode/api/lib/record-store`. Resolve a trusted `{ user, db }` or `null` for every request. That host owns authentication, CSRF defenses and rate limits.
+
+### Page through existing documents
+
+There is no collection size limit. Existing tables need no migration. Each request scans an ID range of 50 candidates by default. Set `limit` to a number from 1 through 100. PostgreSQL uses the primary key and fetches one extra row to discover another page. The response includes `next` when more candidates exist.
+
+Use `where` with a bound SQL expression for visibility checks that can be pushed into PostgreSQL. For example, with `sql` from `drizzle-orm` and an integer member ID, use the following option.
+
+```ts
+where: user => sql`value->>'owner' = ${String(user.id)}`,
+```
+
+This predicate applies before pagination and when reading, updating or deleting an existing row. Create commands still require their own guard. Keep the final projection in `view`. It can hide further rows, so a page may be empty even when `next` is present. For highly selective filters, prefer an indexed column on a native table.
+
+Both `useRecords` and the component passed to `recordView` expose `next`, `advance()` and `reset()`. Place navigation in your own JSX. When calling the endpoint directly, send the last `next` value as `?cursor=...`. Older clients must add navigation to see more than the first page.
+
+Inserts rely on the unique index instead of counting and locking the table. Updates and deletes still compare the stored version. Keep individual documents small and move growing child lists into their own tables.

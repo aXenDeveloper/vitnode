@@ -30,7 +30,7 @@ import type {
   SearchTimelineOwner,
 } from "./types";
 
-import { getSearchTypeRenderer } from "./registry";
+import { getSearchTypeRenderer, useSearchTypeLabel } from "./registry";
 import {
   ActivityLink,
   activityOf,
@@ -200,7 +200,7 @@ const DraftBadge = () => {
 };
 
 const SearchResultCard = ({ item }: { item: SearchResultItem }) => {
-  const t = useTranslations("core.search");
+  const typeLabel = useSearchTypeLabel();
   const renderer = getSearchTypeRenderer(item.itemType, item.metadata);
   const Icon = renderer.icon;
   const snippet = useSnippet(item.content);
@@ -227,7 +227,7 @@ const SearchResultCard = ({ item }: { item: SearchResultItem }) => {
             <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-sm">
               <span className="bg-muted inline-flex items-center gap-1 rounded px-1.5 py-0.5">
                 <Icon aria-hidden className="size-3.5" weight="duotone" />
-                {t(renderer.labelKey)}
+                {typeLabel(renderer)}
               </span>
               {activity ? (
                 <ActivitySentence

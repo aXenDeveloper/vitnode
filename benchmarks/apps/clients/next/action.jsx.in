@@ -1,0 +1,32 @@
+"use client"
+import {useState} from "react"
+export const Button="button"
+export const Input="input"
+export const Textarea="textarea"
+
+export function Act({send,id,op,fields=[]}){
+  const [busy,block] = useState(false)
+  const [error,warn] = useState(false)
+  async function submit(e){
+    e.preventDefault()
+    const form=e.currentTarget
+    const values=Object.fromEntries(new FormData(form))
+    if(values.price) values.price=Number(values.price)
+    if(values.slot) values.slot=new Date(values.slot).toISOString()
+    block(true)
+    try{
+      const ok = await send({op,...(id ? {id} : {}),...values})
+      if(ok) form.reset()
+      warn(!ok)
+    }catch{ warn(true) }finally{ block(false) }
+  }
+  return <form className="space-y-2" onSubmit={submit}>
+    {fields.map(name=><label key={name}>{name}
+      {name==="body" ? <Textarea name={name} required/> :
+        <Input type={({slot:"datetime-local",price:"number"})[name] || "text"}
+          min={name==="price"?1:undefined} name={name} required/>}
+    </label>)}
+    <Button type="submit" disabled={busy}>{op[0].toUpperCase()+op.slice(1)}</Button>
+    {error && <span role="alert">Could not save. Check the form or refresh.</span>}
+  </form>
+}

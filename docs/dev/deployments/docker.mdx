@@ -125,8 +125,8 @@ docker build --target migrate -t my-app-migrate .
 - Give every container the variables from step 1, with `POSTGRES_URL` and `REDIS_URL` pointing at your managed database and Redis.
 
 <Callout type="warn" title="Uploads need a volume or a bucket">
-  Local file storage writes to `public/uploads` inside the container. Compose
-  mounts the `uploads` volume there. On another host, mount a persistent disk
+  Local file storage writes to the `storage` folder inside the container.
+  Compose mounts the `storage` volume there. On another host, mount a persistent disk
   at that path or switch to [S3 or R2](/docs/dev/storage/s3-r2), or uploads
   disappear on the next deploy.
 </Callout>
@@ -152,7 +152,7 @@ For a blue-green rollout, keep room for the incoming release and the database du
 `create-vitnode-app` writes these files once, so a project created earlier keeps its old ones. Compare yours with this list:
 
 - Compare your `Dockerfile` with one from a new project using the same layout, runtime and package manager. Bring over the `tools`, `server-files` and `migrate` stages and update any stage references in `api`. Preserve custom build steps and plugin files. Test migrations on a disposable database before deploying.
-- `.dockerignore`: replace `.env`, `.env.*` and `!.env.example` with `**/.env`, `**/.env.*` and `!**/.env.example`, and add `**/storage/private` and `**/public/uploads`. The old patterns skip `apps/api/.env`. If you pushed a **Monorepo App** image built with that file present, rotate every secret in it.
+- `.dockerignore`: replace `.env`, `.env.*` and `!.env.example` with `**/.env`, `**/.env.*` and `!**/.env.example`, and add `**/storage` and `**/public/uploads`. The old patterns skip `apps/api/.env`. If you pushed a **Monorepo App** image built with that file present, rotate every secret in it.
 - `docker-compose.prod.yml`: put `${APP_BIND:-127.0.0.1}:` (and `${API_BIND:-127.0.0.1}:`) in front of the published ports.
 - In a **Monorepo App**, add `CRON_SECRET` and `VITNODE_TRUSTED_PROXY_HOPS` to the `environment` of `app`.
 

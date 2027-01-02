@@ -1,6 +1,11 @@
-import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
-
 import { ChatIcon, ChatsIcon, FileTextIcon } from "@phosphor-icons/react/ssr";
+import { featureItemType } from "@vitnode/api/features/plugin-id";
+import { useTranslations } from "use-intl";
+
+import type { NavigationIcon } from "@/lib/navigation";
+
+import { appFeatures } from "@/lib/app-features";
+import { navigationIconOf } from "@/lib/navigation-icons";
 
 export type SearchTypeLabelKey =
   | "types.blog_comment"
@@ -14,7 +19,9 @@ export type SearchActivityKey = "activity.commented" | "activity.posted_in";
 
 export interface SearchTypeRenderer {
   activityKey?: SearchActivityKey;
-  icon: PhosphorIcon;
+  icon: NavigationIcon;
+  /** What the type is called when that is not one of core's messages. */
+  label?: string;
   labelKey: SearchTypeLabelKey;
 }
 
@@ -51,10 +58,36 @@ const threadReply: SearchTypeRenderer = {
   labelKey: "types.comment",
 };
 
+const featureRenderers = (): [string, SearchTypeRenderer][] =>
+  appFeatures().flatMap(({ icon, name, searchTitles }) =>
+    Object.entries(searchTitles).map(([table, label]) => [
+      featureItemType(name, table),
+      {
+        ...fallback,
+        icon: navigationIconOf(icon) ?? fallback.icon,
+        label,
+      },
+    ]),
+  );
+
 export const getSearchTypeRenderer = (
   itemType: string,
   metadata?: Record<string, unknown>,
 ): SearchTypeRenderer =>
-  renderers[itemType] ?? (metadata?.thread === true ? threadReply : fallback);
+  renderers[itemType] ??
+  featureRenderers().find(([type]) => type === itemType)?.[1] ??
+  (metadata?.thread === true ? threadReply : fallback);
 
-export const searchTypeKeys = Object.keys(renderers);
+/** Names a type the way people read it. Needs the `core.search` messages. */
+export const useSearchTypeLabel = () => {
+  const t = useTranslations("core.search");
+
+  return ({ label, labelKey }: SearchTypeRenderer): string =>
+    label ?? t(labelKey);
+};
+
+/** Every type the search can be narrowed to. */
+export const searchTypeKeys = (): string[] => [
+  ...Object.keys(renderers),
+  ...featureRenderers().map(([type]) => type),
+];

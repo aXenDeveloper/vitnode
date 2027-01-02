@@ -10,10 +10,13 @@ import type { BlogListSearch } from "./blog-list";
 import { blogPostList } from "./blog-list";
 import { blogQueryKeys } from "./post-query";
 
-const fetchBlogPosts = async ({
+export const fetchBlogPosts = async ({
+  limit,
   locale,
   search,
 }: {
+  /** Articles to read; a page of `/blog` by default. */
+  limit?: number;
   locale: string;
   search: BlogListSearch;
 }) => {
@@ -25,6 +28,7 @@ const fetchBlogPosts = async ({
     args: {
       query: {
         ...blogPostList.apiQuery(search),
+        ...(limit === undefined ? {} : { first: String(limit) }),
         ...(search.category === undefined
           ? {}
           : { categoryId: search.category }),
@@ -92,7 +96,7 @@ export const blogViewerPostsQueryOptions = ({
     search,
   });
 
-const fetchBlogCategories = async (locale: string) => {
+export const fetchBlogCategories = async (locale: string) => {
   const res = await fetcher({
     plugin: manifest.id,
     method: "get",

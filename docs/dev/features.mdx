@@ -1,0 +1,259 @@
+---
+title: App features
+description: Add a feature with its own tables, rules and page to one app, in one or two files, without a plugin.
+---
+
+import { ImgDocs } from "@/components/fumadocs/img";
+import { Tab, Tabs } from "fumadocs-ui/components/tabs";
+import adminOrders from "./features-admin-orders.webp";
+import ideas from "./features-ideas.webp";
+
+A feature is a folder in `src/features`. Declare its tables and who may change them in `server.ts`, and VitNode serves the API, the page at `/<folder>`, the header link and the staff permission. To use it on several sites, put the folder in [`plugins`](/docs/dev/features-reuse) instead.
+
+It works in a single app, which has `src/vitnode.api.config.ts`.
+
+## Create a feature
+
+```ts title="src/features/ideas/server.ts"
+import { choice, defineFeature, ref, text } from "@vitnode/api/feature";
+
+export default defineFeature({
+  title: "Ideas",
+  description: "Suggest an idea and vote for the ones you like.",
+  icon: "lightbulb",
+  tables: {
+    ideas: {
+      columns: {
+        title: text({ max: 120 }),
+        details: text({ max: 400, multiline: true, optional: true }),
+        status: choice(["open", "planned", "done"], { default: "open" }),
+      },
+      read: "everyone",
+      create: "member",
+      update: { by: "staff", fields: ["status"] },
+      remove: "owner",
+      order: "-votes",
+      labels: { create: "Suggest an idea", empty: "No ideas yet" },
+    },
+    votes: {
+      columns: { idea: ref("ideas", { oncePerUser: true }) },
+      read: "everyone",
+      create: "member",
+      remove: "owner",
+      labels: { create: "Vote", remove: "Take back vote" },
+    },
+  },
+});
+```
+
+Create the tables. Run the same command after each change to `columns`; `vitnode dev` also does it when it starts.
+
+<Tabs items={["bun", "pnpm", "npm"]}>
+  <Tab value="bun">
+
+```bash
+bun run db:prepare
+```
+
+  </Tab>
+  <Tab value="pnpm">
+
+```bash
+pnpm run db:prepare
+```
+
+  </Tab>
+  <Tab value="npm">
+
+```bash
+npm run db:prepare
+```
+
+  </Tab>
+</Tabs>
+
+Start the app and open `/ideas`.
+
+<ImgDocs
+  withoutBackground
+  src={ideas}
+  alt="The Ideas page listing three ideas with their status, votes and a Suggest an idea button"
+/>
+
+`vitnode g feature ideas` writes this example with the other options in comments.
+
+## Choose who may do what
+
+VitNode checks every rule on the server.
+
+| Value         | Who                                                                                                        |
+| ------------- | ---------------------------------------------------------------------------------------------------------- |
+| `everyone`    | Guests too. For `read`, and for the `create` of [a form for guests](/docs/dev/features-rules#let-guests-send-a-form) |
+| `member`      | Everyone signed in                                                                                         |
+| `parentOwner` | Who added the row, or the row it refers to                                                                 |
+| `owner`       | Who added the row                                                                                          |
+| `staff`       | Administrators with full access, and moderators given **Manage Ideas** in **AdminCP → Staff → Moderators** |
+
+Staff may do everything the other values allow. `create`, `update` and `remove` are for staff when left out.
+
+To add a row with several references, `parentOwner` has to own every row it refers to. Changing a reference moves the row, so the `create` rule and the `if` of `remove` apply as well.
+
+Add a condition with `if`. It returns `true`, or the sentence the member reads. It gets `row` with its references loaded, `user`, `staff` and `today`, and applies to staff too.
+
+```ts
+remove: {
+  by: "owner",
+  if: ({ row }) => row.status === "open" || "This idea is already planned.",
+},
+```
+
+`if` sees the row as it is now. To hold the saved row to a rule, when it is added and when it is edited, use `check` on the table. It takes the same arguments. Actions are not checked.
+
+```ts
+check: ({ row }) =>
+  row.end > row.start || "The end has to be after the start.",
+```
+
+To show others only some rows, set `read: { by: "everyone", where: { status: "open" } }`.
+
+## Manage rows in the AdminCP
+
+Every table has a page in the AdminCP, under **Site features**, with search, filters, forms and the buttons of each row. You write no code for it.
+
+<ImgDocs
+  alt="The orders of a gift shop in the AdminCP: what each one contains, its total, its status as a select, and the address."
+  src={adminOrders}
+/>
+
+A table that only says who did what, such as a vote or a rating, has no page of its own. Administrators need the feature's permission under **Staff → Administrators**. Moderators work on the site instead.
+
+## Columns
+
+Every table also has `id`, `createdAt` and the member who added the row. All columns take `optional`, `label` and `hint`.
+
+| Column                                                | Holds                                                                                                                                                                           |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `text({ max, min, multiline, unique, default })`      | Text, 200 characters unless set                                                                                                                                                 |
+| `choice(["a", "b"], { default })`                     | One of a few values. The page can filter by it                                                                                                                                  |
+| `steps(["new", "done"], { cancel })`                  | What a row goes through, in this order. See [Move a row through steps](#move-a-row-through-steps)                                                                               |
+| `decision({ also, by })`                               | Whether something is approved, with the buttons for it. See [Approve what members send](/docs/dev/features-rules#approve-what-members-send)                                    |
+| `flag({ default })`                                   | Yes or no                                                                                                                                                                       |
+| `int({ min, max, default })`                          | A whole number                                                                                                                                                                  |
+| `number({ min, max, decimals, currency, default })`   | A number with two decimals unless set, shown as money with `currency: "EUR"`                                                                                                    |
+| `date({ from: "today", maxDays, closed })`            | A calendar day, counted in the site's time zone. `from` also takes `"tomorrow"` or a number of days ahead, and `closed: ["Mon"]` leaves out weekdays                            |
+| `datetime({ from: "now", maxDays })`                  | A moment                                                                                                                                                                        |
+| `slot({ open, lasts, closed })`                       | A free time members book. See [Appointments and dates](/docs/dev/features-dates)                                                                                                |
+| `member()`                                            | Somebody with an account, whose name then works in the rules. See [Groups and teams](/docs/dev/features-groups)                                                                 |
+| `image()`                                             | A picture members upload in the form. See [Feature pages](/docs/dev/features-pages#show-pictures)                                                                               |
+| `rating()`                                            | One to five stars. See [Feature pages](/docs/dev/features-pages#rate-and-sort)                                                                                                  |
+| `ref("table", { max, oncePerUser, own, onDelete, where })` | A row of another table. `max` limits the rows per parent: a number, or the name of an `int` column of the parent. `where: { available: true }` offers only rows with that value, `own: true` only rows the member added, `own: false` only those of others. An `optional` one is emptied when its row is deleted |
+| `cart("table", { price, stock })`                     | Several rows with a quantity each, such as an order. See [Sell and book](/docs/dev/features-shop)                                                                               |
+
+A `choice`, `flag`, `date` or `datetime` with a `default` is the state a row starts in, so the form does not ask members for it. Add `ask: true` to ask anyway. Where only staff add rows, the form asks for it, filled in; `ask: false` leaves it out.
+
+Give a column you add later a `default` or `optional: true`, so rows that exist already stay valid. With `text({ default: "" })` members still have to fill it in.
+
+## Move a row through steps
+
+Use `steps` for something staff work on, such as an order or a request:
+
+```ts title="src/features/orders/server.ts"
+status: steps(["new", "confirmed", "ready", "collected"], {
+  cancel: "cancelled",
+}),
+```
+
+A new row is at the first step. Staff get one button for the next step, here **Mark as confirmed**, and no step can be skipped. `cancel` adds a **Cancel** button: for the row's author in the first step, for staff until the last one.
+
+Once a row has left the first step, only staff can edit or delete it. Give `update` or `remove` its own `if` to decide that yourself.
+
+To change a button, declare an action with its name: `actions: { ready: { … } }`. The name is the step in camelCase, so `"Ready for pickup"` is `readyForPickup`.
+
+## Notifications
+
+Members hear about an answer without extra code:
+
+| What happens                                            | Who gets a notification                                   |
+| ------------------------------------------------------- | --------------------------------------------------------- |
+| Somebody adds a row with `steps` or a `decision`        | Staff, or the parent's author with `by: "parentOwner"`    |
+| Somebody sends a message only staff can read            | Staff                                                     |
+| Somebody comments on a row or reviews it                | The author of the row                                     |
+| The status of a row changes, also by approving another  | Its author. When the author did it, whoever answers       |
+
+They arrive under the bell. By default a changed status is emailed at once, and new rows once a day. Members choose this under **Settings → Notifications**, and administrators set the defaults in the [AdminCP](/docs/dev/notifications/admincp). Up to 100 staff members hear about a new row.
+
+A guest has no inbox, so a guest's message notifies staff only. For any other event, [publish your own notification](/docs/dev/notifications/publishing) from a plugin.
+
+## Table options
+
+| Option        | Use it to                                                                                                                                                                                              |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `actions`     | Add a button for one change: `close: { by: "owner", set: { status: "done" }, confirm: "Close this idea?" }`. It can [change related rows](/docs/dev/features-rules#change-related-rows) too |
+| `authorJoins` | Give whoever adds a row their first row in another table, such as their own vote: `"votes"`. They keep it until they delete the row                                                                    |
+| `order`       | Sort by a column, or by a table to count its rows. Start with `-` for descending. Newest first unless set. A list lets people [choose](/docs/dev/features-pages#rate-and-sort) |
+| `rowPages`    | Give each row [a page of its own](/docs/dev/features-pages#give-each-row-a-page) |
+| `winner`      | [Mark the winner](/docs/dev/features-rules#mark-a-winner) among the rows of another table |
+| `compute`     | [Work out a value](/docs/dev/features-shop#work-out-a-value) on the server, such as a total |
+| `noOverlap`   | Refuse [a time that is taken](/docs/dev/features-shop#take-bookings) |
+| `notify`      | Tell `"parentOwner"` or `"staff"` about every new row, where nobody hears of it otherwise |
+| `check`       | Hold every saved row to a rule, see [Choose who may do what](#choose-who-may-do-what)                                                                                                                  |
+| `unique`      | Refuse two rows with the same values: `["day", "room"]`. `"user"` stands for the author                                                                                                                |
+| `seed`        | Add rows in the migration that creates the table. References are `1`, `2` and so on, `by: "Leo"` is the member who added it, and `vitnode setup` creates an account for a name the site lacks. Days can count from then: `2` for a `date`, `"+2 18:00"` for a `datetime` |
+| `labels`      | Word the buttons and the empty list: `create`, `remove`, `cancel`, `empty`                                                                                                                             |
+
+## Change the page
+
+Without a `page.tsx`, the page lists every table with its filters, forms and buttons. Add one to choose the layout:
+
+```tsx title="src/features/ideas/page.tsx"
+import { FeaturePage, RowCard, Rows, useFeature } from "@vitnode/core/feature";
+
+export default function Page() {
+  const { ideas } = useFeature("ideas");
+
+  return (
+    <FeaturePage>
+      <Rows filters={["status"]} of={ideas} search>
+        {idea => (
+          <RowCard of={ideas} row={idea}>
+            {idea.details}
+          </RowCard>
+        )}
+      </Rows>
+    </FeaturePage>
+  );
+}
+```
+
+Rows are typed from `server.ts`. `idea.votes` holds `count`, `items`, `full` and `mine`, and `idea.can` says what the viewer may do.
+
+| Component                                       | Shows                                                                                   |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `Rows of filters search where title className`  | A list with filters, the create button, an empty state and **Show more**                |
+| `RowCard of row title footer`                   | One row. Children replace its values, `footer` its buttons                              |
+| `Create in label`                               | The button and form that add a row, to a table or to `idea.votes`. Guests go to sign-in |
+| `Toggle in join leave`                          | One button that adds the viewer's row or removes it, such as a vote                     |
+| `Action in row do`                              | The button of an action                                                                 |
+| `Editable in row field`                         | A choice, as a select for who may change it                                             |
+| `People in`, `Replies in`, `Values of row hide` | The members of a relation, its rows as comments, the values of a row                    |
+
+Use `useRows(ideas, { status: "open" })` and `useViewer()` to draw rows yourself.
+
+## When to build a plugin
+
+[Create a plugin](/docs/dev/plugins/create) instead when you need one of these:
+
+- A separate API app.
+- Notifications, attachments other than pictures, or translations.
+- Calls to other services, or rules that one `if` can't express.
+
+For the same feature on several sites, [move its folder to `plugins`](/docs/dev/features-reuse).
+
+## Related
+
+- [Feature pages](/docs/dev/features-pages): pictures, ratings, sorting and more pages
+- [Feature rules](/docs/dev/features-rules): votes, winners, linked changes and forms for guests
+- [Sell and book](/docs/dev/features-shop): carts, discount codes and bookings
+- [Appointments and dates](/docs/dev/features-dates): free times, upcoming and past, the next event on the home page
+- [Groups and teams](/docs/dev/features-groups): joining, coaches and what only members see
+- [Reuse a feature on other sites](/docs/dev/features-reuse): the same feature as a package

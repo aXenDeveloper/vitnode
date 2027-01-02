@@ -1,0 +1,152 @@
+---
+title: Relational tables
+description: Generate a PostgreSQL migration and a typed Drizzle schema for related plugin records.
+icon: Database
+---
+
+Use `relationalSchema` when a plugin needs indexed lists, foreign keys or many-to-many links. Run it at development time with a trusted schema definition. The helper returns two strings and leaves file writes and migration execution to your project.
+
+## Define the tables
+
+Create a script in a package that has `@vitnode/api`. Run it once from that package with your TypeScript runner. The example uses Node's exclusive write flag to protect an existing schema file.
+
+```ts title="create-schema.ts"
+import { relationalSchema } from "@vitnode/api/lib/relational-schema";
+import { writeFileSync } from "node:fs";
+
+const { source, sql } = relationalSchema({
+  tables: {
+    items: { title: "text", owner: "text", published: "boolean", rank: "integer" },
+    notes: { item: "ref:items", body: "text" },
+    tags: { label: "text" },
+  },
+  indexes: { items: [["owner", "rank"]] },
+  unique: { items: [["owner", "title"]] },
+  many: { item_tags: ["items", "tags"] },
+});
+
+writeFileSync("schema.ts", source, { flag: "wx" });
+writeFileSync("schema.sql", sql, { flag: "wx" });
+```
+
+Every table in `tables` gets a serial `id` primary key. All declared fields are required. Use `text`, `integer`, `boolean` or `ref:` followed by a table name. A reference stores an integer and prevents deletion of a parent with dependent rows. In this example, delete or reassign an item's notes before deleting the item.
+
+| Option | Effect in this example |
+| --- | --- |
+| `indexes` | The index on `(owner, rank, id)` supports filtering by owner and ordering by rank, then ID. Each reference also gets an index, here `(item, id)` on notes. |
+| `unique` | One owner can use a title only once. The ID is excluded from unique keys. |
+| `many` | The `item_tags` table links `left_id` to items and `right_id` to tags. The pair is the primary key. A reverse index supports lookup from either side. Deleting either endpoint removes its links. |
+
+Use names starting with an ASCII letter followed by letters, digits or underscores. Keep names short enough for generated indexes and constraints to fit PostgreSQL's 63-byte limit. Missing tables, unknown fields, reserved column names and name collisions throw a `TypeError`.
+
+## Use the output
+
+The generated `schema.ts` exports `itemsTable`, `notesTable`, `tagsTable` and `item_tagsTable`. It imports only `drizzle-orm/pg-core`. Include the file in your Drizzle schema and use the project's normal migration generator. Alternatively, review `schema.sql` and apply it once to an empty schema. Choose one migration path to avoid creating tables twice. Later changes need incremental migrations.
+
+Keep authorization in your plugin. The `owner` column stores text and grants no permissions.
+
+## Check the result
+
+Import `itemsTable` from `./schema` in a module with your configured Drizzle `db` and the authenticated member's `owner` identifier. This query uses the same ordering as the declared index.
+
+```ts
+import { asc, eq } from "drizzle-orm";
+import { itemsTable } from "./schema";
+
+const rows = await db.select().from(itemsTable)
+  .where(eq(itemsTable.owner, owner))
+  .orderBy(asc(itemsTable.rank), asc(itemsTable.id))
+  .limit(25);
+```
+
+With two items of equal rank for one owner, the smaller ID comes first. Inserting a duplicate owner and title should fail, even if the ranks differ.
+
+## Related
+
+- [Build private endpoints](/docs/dev/plugins/api/json-resource)
+- [Write plugin routes](/docs/dev/plugins/api/routes)
+
+## Connect a plugin
+
+Pass the same schema declaration to `recordBindings(schema, "/api/items")` from `@vitnode/api/lib/record-bindings` to get `schema.ts`, `schema.sql`, `api.js` and `page.jsx`. The string overload `recordBindings("items", "/api/items")` preserves the earlier JSONB layout. To move existing data, create and review a migration with explicit mappings, foreign keys and a backfill before switching routes.
+
+The relational API module imports your server-only `rules.js` and a named `relations` function from `host.js`. For a VitNode member module, export a wrapper like this one. Supply your projection, read predicate and command in `rules.js` using [relational queries](/docs/dev/plugins/api/relational-query).
+
+```js
+import { memberRelations } from "@vitnode/api/lib/member-relations"
+
+export const relations = rules => memberRelations({
+  ...rules,
+  pluginId: "@example/items",
+  path: "/items",
+  actor: ({ user }) => ({ id: user.id }),
+})
+```
+
+The generated page imports your `view.jsx` and passes it the result of `useRelationPage(url)` from `@vitnode/core/hooks/use-relation-page`. Handle `rows` being undefined during loading. Display `failed` and place your navigation with `next`, `advance()` and `reset()`. A successful `write(payload)` refreshes the current page. Call `reset()` if a new entry belongs at the beginning. No markup or domain actions come from the binding generator.
+
+## Render individual controls
+
+For insert and upsert commands, call `tableBindings(schema, "/api/items")` from the same package. It connects your [rules](/docs/dev/plugins/api/relational-query) to `tableRelations` on the server and your component to `tableView` on the client. Keep rules and server imports out of the client bundle. The plugin supplies all layout and markup around the controls.
+
+```jsx title="view.jsx"
+export default function Items({ rows, controls, error, more }) {
+  return (
+    <section>
+      {error}
+      {controls()}
+      {rows.map(row => (
+        <article key={row.id}>
+          <h2>{row.title}</h2>
+          {controls(row)}
+        </article>
+      ))}
+      {more}
+    </section>
+  );
+}
+```
+
+The view receives an array once loading finishes. `controls()` works on an empty page. `controls(row)` renders permitted related commands and `more` advances the cursor. To translate the controls, call `useTablePage(url, { label, next, error })` from `@vitnode/core/hooks/use-table-page` in your own component. Here `label` maps each command, choice or field name to a string. For a custom UI, use `useRelationPage` and submit with `write`.
+
+## Define fields once
+
+When each table has a single insert command and a text column identifying the actor, pass a `TableDefinition` to `tableBindings`. Save the declaration as `schema.json` next to the generated server entry. Run `tableBindings(definition, "/api/items")` in a development script with the parsed declaration and write the returned files alongside it. Each field supplies a form input, a server validator and a required text column. The plugin explicitly lists public columns and any child projections.
+
+```json title="schema.json"
+{
+  "table": "items",
+  "columns": ["id", "title"],
+  "actor": "owner",
+  "parent": "item_id",
+  "commands": {
+    "Insert": { "fields": { "title": "text" } },
+    "Append": {
+      "table": "notes",
+      "fields": { "body": "text" },
+      "list": { "excerpts": "body" }
+    }
+  }
+}
+```
+
+Here the root command has no `table`. Each child command creates one table with the declared `parent` foreign key and an index. All rows store the actor in `owner`. Keep the policy in a separate server module. In this example, the trusted host maps the account ID and a permission to `user.id` and `user.canCreate`.
+
+```js title="rules.js"
+import { sql } from "drizzle-orm"
+
+export default {
+  actor: user => String(user.id),
+  where: ({ user, table }) => {
+    if (table === "items" || table === "notes") {
+      return sql`owner = ${String(user.id)}`
+    }
+    return sql`false`
+  },
+  allow: { Insert: user => user.canCreate, Append: () => true },
+}
+```
+
+Use the same host and view as above. The server calls `where` separately for the root and each child projection. The parent must also be visible when inserting a child. Every command needs an explicit `allow` rule. For one value per actor and parent, put `"conflict": ["item_id", "owner"]` on a child. This creates a unique index and an upsert. For counts, map each result name to a column and value, for example `"count": { "openCount": ["state", "open"] }` on a child with a `state` field.
+
+Use an explicit schema for numeric fields, several commands on the same table, custom foreign keys or additional indexes. Review migrations before deployment. An updated definition alone never changes a live database.

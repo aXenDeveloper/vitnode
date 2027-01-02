@@ -1,0 +1,185 @@
+---
+title: Set up a site
+description: Create the home page, administrator, members, moderators and first content of a VitNode site from one YAML file with vitnode setup.
+icon: ListChecks
+---
+
+import { ImgDocs } from "@/components/fumadocs/img";
+import { Tab, Tabs } from "fumadocs-ui/components/tabs";
+import forum from "./setup-forum.webp";
+
+`vitnode setup` fills a site from one YAML file: home page, accounts, moderators, forums, topics, articles, comments and reactions. Use it to start a new site, and again whenever you add something to the file.
+
+Create the file in your app folder:
+
+```yaml title="site.yaml"
+admin: { name: Nora, email: nora@example.com, password: "${ADMIN_PASSWORD}" }
+password: "${MEMBER_PASSWORD}"
+moderators:
+  Moderator: [Maya]
+forum:
+  - name: Announcements
+    icon: megaphone
+    post: staff
+  - name: Espresso
+    description: Beans, grinders and recipes
+    icon: coffee
+    topics:
+      - title: Which grinder for a first setup?
+        by: Leo
+        pinned: true
+        body: |
+          I have **300 euros** to spend. What would you buy?
+        comments:
+          - Maya: A good hand grinder. It beats any cheap electric one.
+            replies:
+              - Leo: Thanks, ordering one today.
+        reactions: [Maya, Nora: love]
+blog:
+  - title: The roastery opens in May
+    body: Come by for a free tasting on the first weekend.
+    comments:
+      - Leo: See you there!
+```
+
+Set the two passwords in `.env` or your shell, then run the command in the same folder:
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Set up the site">
+
+```bash tab="bun"
+bun run vitnode setup
+```
+
+```bash tab="pnpm"
+pnpm vitnode setup
+```
+
+```bash tab="npm"
+npx vitnode setup
+```
+
+</Tabs>
+
+It applies pending migrations first, and the app doesn't have to be running. The output lists what was created, the accounts and the pages to open.
+
+<ImgDocs
+  alt="The forum feed after vitnode setup, with the pinned Espresso topic, its reactions and comment, and the two forums in the sidebar"
+  src={forum}
+/>
+
+## Keys
+
+| Key          | Value                                                                                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `admin`      | `{ name, email, password }`. Created on a new site. On a site with members, an administrator's current sign-in                        |
+| `password`   | The password of every member without their own                                                                                        |
+| `members`    | Names, or `{ name, email, password }`. Optional: anybody who writes, reacts or moderates in the file gets an account                  |
+| `home`       | Heading, text, icon, sections, address and opening hours. See [Home page](/docs/dev/home-page)                                        |
+| `moderators` | Role name and its members. See [Moderators](#moderators)                                                                              |
+| `forum`      | Forums with `name`, `description`, `icon`, `color`, `topics`, nested `forums`, and `view`, `post` and `reply`. Needs the forum plugin |
+| `blog`       | Articles with `title`, `body`, `category`, `cover`, `by`, `comments` and `reactions`. Needs the blog plugin                           |
+
+Topics take `title`, `body`, `by`, `pinned`, `locked`, `comments` and `reactions`. Without `by`, the administrator is the author.
+
+- **Text** is Markdown. It may have commas inside `{ }` without quotes. Text with a colon and a space needs quotes.
+- **Comments** are `Name: text`, or plain text by the administrator. Each can have `replies` and `reactions`.
+- **Reactions** are names, or `Name: love` to pick one.
+- **`view`, `post` and `reply`** take `everyone`, `members`, `staff` or a list of role names. Left out, the site's defaults apply.
+- **`cover`** is an image path relative to the file. It needs a [storage adapter](/docs/dev/storage).
+
+`${NAME}` reads an environment variable and works for passwords only. Don't commit a real password.
+
+## Moderators
+
+The built-in `Moderator` role has every moderator permission. Give any other role a `can` list to narrow it:
+
+```yaml title="site.yaml"
+moderators:
+  Moderator: [Maya]
+  Helper:
+    {
+      members: [Leo],
+      can: [close, hide, topic.move, view_reports],
+      color: teal,
+    }
+```
+
+A short name such as `hide` covers topics, comments and articles. Narrow it with a module, such as `topic.hide`, or a plugin, such as `blog.comment.hide`. The name of a plugin or an [app feature](/docs/dev/features) alone, such as `forum`, covers all of it. Without `can`, a new role gets every permission.
+
+`vitnode setup --help` lists the names your plugins offer and what each allows. Pinning a topic needs `topic.edit`.
+
+To make somebody a moderator who registered on their own, name their address, because anybody can pick a name:
+
+```yaml title="site.yaml"
+members:
+  - { name: Ada, email: ada@example.com }
+moderators:
+  Moderator: [Ada]
+```
+
+Change these roles later in **AdminCP → Staff → Moderators**. The built-in `Moderator` role always keeps every permission there.
+
+## Run it again
+
+Add to the file and run the command again. Each item is written once, and everything already on the site stays as it is:
+
+- Renamed, edited, moved or deleted content isn't restored.
+- A permission or role that staff took away isn't given back.
+- Renaming an item in the file creates a new one.
+- `home:` updates the home page until you edit `src/home.ts` by hand.
+- `names: { blog: News }` calls a plugin by another name in the menu, on its pages and on the home page. Its address stays. The words go to `src/locales/app/en.json`.
+
+With `NODE_ENV=production`, the command only applies the migrations in your `migrations` folder and never writes a new one.
+
+## Options
+
+| Option         | What it does                                    |
+| -------------- | ----------------------------------------------- |
+| `[file]`       | The file to read. Default: `site.yaml`          |
+| `--check`      | Validate the file without writing anything      |
+| `--example`    | Print a valid file for the installed plugins    |
+| `-h`, `--help` | List the keys and permission names of this site |
+
+The whole file is checked before anything is written. Every problem is reported at once with its line, so an unknown key or a missing name never leaves a half-filled site.
+
+## Add a key for your plugin
+
+Export a section from `src/setup.ts` in your plugin. Its key then works in every app that installs the plugin:
+
+```ts title="src/setup.ts"
+import { defineSetup } from "@vitnode/api/setup";
+
+export default defineSetup({
+  key: "questions",
+  description: "list of { question, answer }",
+  example: `
+questions:
+  - question: Do you ship abroad?
+    answer: Yes, across Europe.
+`,
+  schema: kit =>
+    kit.list(
+      kit.object({ answer: kit.text(), question: kit.text({ max: 200 }) }),
+      "question",
+    ),
+  run: async (site, questions) => {
+    for (const { answer, question } of questions) {
+      await site.once({
+        key: ["question", question],
+        noun: "question",
+        write: async () => {
+          const { id } = await site.admin.send<{ id: number }>(
+            "/admin/questions",
+            { body: { answer, question }, what: `question "${question}"` },
+          );
+
+          return id;
+        },
+      });
+    }
+    site.link("Questions", "/questions");
+  },
+});
+```
+
+`site.admin.send` calls your plugin's own API as the administrator, and `await site.as("Leo")` for a member, with the same checks as a browser. `site.once` remembers what it wrote, so a later run skips it.

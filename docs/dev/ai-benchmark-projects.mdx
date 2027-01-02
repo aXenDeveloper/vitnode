@@ -1,0 +1,302 @@
+---
+title: Benchmark single AI requests
+description: Compare the code that single model requests write for VitNode, Next.js and TanStack, with browser tests, retries and token totals.
+icon: Gauge
+---
+
+These earlier experiments measure one request and the code it writes, with the instructions handed to the model. For whole sites built by a coding agent from an empty folder, see [AI benchmark](/docs/dev/ai-benchmark).
+
+## Build four products
+
+The product benchmark starts with four Polish user requests. Each prompt appends shared acceptance criteria, a three-file contract and a short API reference for the stack. No application code or UI is supplied. Inspect `benchmarks/greenfield/product-prompts.json` before comparing results. These are small, complete workflows for signed-in users.
+
+| Request | Playwright checks |
+| --- | --- |
+| Stwórz mi sklep z produktami i możliwością złożenia zamówienia. | Staff publishes stock and prices. Two buyers compete for the last unit. One succeeds and only the buyer sees the order count. |
+| Stwórz mi forum z odpowiedziami i zamykaniem tematów przez moderatora. | Members open a thread and reply. The latest ten replies stay in order. A staff lock stops further replies. |
+| Stwórz mi klub z płatnym członkostwem i treściami dla subskrybentów. | Staff manually confirms a payment. Content stays private until activation and becomes inaccessible on cancellation. No money changes hands. |
+| Stwórz mi system rezerwacji terminów u fryzjerów. | Two customers compete for a slot. Only the holder can cancel. Another stylist can work at the same time. |
+
+### Same-model agent test of table actions
+
+Eight fresh agents inherited the same chat model and wrote 32 independent projects. Each agent fetched one brief and committed four applications. Two agents per variant worked without seeing previous submissions. All 32 passed their first Playwright replay with one million root rows each. The first series used the existing stack guides. The repeat added the same formatting and indexing instruction to all four briefs. No local model or paid API was used for this experiment.
+
+| Series | Variant | Four apps (s) | Brief | API file | All authored code | Brief + code | E2E |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Initial | Next.js | 78.20 | 903 | 1,319 | 3,942 | 4,845 | 4/4 |
+| Initial | TanStack | 74.72 | 887 | 2,132 | 4,269 | 5,156 | 4/4 |
+| Initial | VitNode write helpers | 41.10 | 1,020 | 816 | 1,349 | 2,369 | 4/4 |
+| Initial | VitNode table actions | 36.05 | 1,189 | 665 | 1,258 | 2,447 | 4/4 |
+| Repeat | Next.js | 71.80 | 930 | 1,243 | 3,487 | 4,417 | 4/4 |
+| Repeat | TanStack | 61.23 | 914 | 1,781 | 3,505 | 4,419 | 4/4 |
+| Repeat | VitNode write helpers | 34.96 | 1,047 | 812 | 1,306 | 2,353 | 4/4 |
+| Repeat | VitNode table actions | 33.02 | 1,216 | 632 | 1,167 | 2,383 | 4/4 |
+
+Across both series, the new API reduced mean VitNode writing time from 38.03 to 34.53 seconds (9.2%). API files shrank by 20.3%. Total source shrank by 8.7% within VitNode, 67.4% against Next.js and 68.8% against TanStack. The longer reference added 169 tokens, so the combined brief and source increased by 54 tokens per batch on average. Next.js also uses SQL functions in the schema file. Compare all files when comparing stacks.
+
+The clock runs from fetching the brief until the commit completes. It includes tool latency and excludes scheduling, database setup and Playwright. The numbers are two observations per variant. Both input briefs and submitted code were counted with `o200k_base`. Agent instructions, reasoning, tool messages and retries inside the agent session are unavailable. These counts cannot establish a 70% reduction in total model usage.
+
+A ninth independent agent used a [shorter reference](https://github.com/aXenDeveloper/vitnode/tree/ed05d1aa992ebc36d242f7aad6e2e29362d6fce8/outputs/compact) with the repeat instructions. Its four projects took 32.14 seconds, used 1,100 brief tokens and 1,113 code tokens, including 639 for the API, and passed all four journeys. That is 2,213 combined tokens versus 2,383 with the longer guide. The additional trial is excluded from the averages above.
+
+Replay the [initial](https://github.com/aXenDeveloper/vitnode/tree/55fbfae6de4b44ea3081d07eecaa422f0fe9e765/outputs), [repeat](https://github.com/aXenDeveloper/vitnode/tree/3242fbcb3318574b95aa57ce4a79635baa4e01f2/outputs) and short submissions with the manual `Table action benchmark` workflow. It runs the pinned code in isolation without invoking a model. Each folder includes its exact brief. The archive at `benchmarks/greenfield/table-results.json` includes the clocks, job IDs, hashes, per-file counts and database checks. See [table actions](/docs/dev/plugins/api/relational-query) for the plugin API.
+
+### Reproduce a run
+
+1. Run [Product application checks](https://github.com/aXenDeveloper/vitnode/actions/workflows/product-checks.yml) with the `first` or `timed` collection. Each project was independently written from scratch. The checkout of those submissions is separate from the SDK and the prompts. The replay counts raw authored code with `o200k_base` and runs fresh E2E tests. It cannot reproduce the original agent's writing time.
+2. Run [Product generation](https://github.com/aXenDeveloper/vitnode/actions/workflows/product-trial.yml) for fresh local Qwen 3.5 9B inference. This runs 20 cold requests with seed 41, temperature zero, 12,288 context tokens, a 4,096-token output budget, thinking disabled and no retries. Model time includes loading the local model and generating the response. Different CPU runners can vary substantially. The evaluator checks the request, digest, response hash and arithmetic before testing the exact submission.
+3. Inspect the summary and each `score.json`. Every database starts with the submitted PostgreSQL 16 migration. The harness checks the row count and ID range of a million root records before Playwright starts. Invalid migrations and unexpected seed data count as failures. A green metering job can still record a failed app. A ranking requires passing the same journey on both controls and the compared variant.
+
+The Next.js variant uses a local Supabase PostgREST client and a locally written button. TanStack uses Hono and Drizzle. VitNode uses the PR's modules on the same TanStack host. All variants use test sessions. The experiment excludes hosted services, full site installation, production sign-in, checkout, automatic renewals and visual design. See [query actions](/docs/dev/plugins/api/relational-query) for the plugin API.
+
+### Timed writing and independent E2E results
+
+In the [timed run](https://github.com/aXenDeveloper/vitnode/actions/runs/53034897303), one fresh agent per variant wrote a batch of four projects. Each agent recorded the clock just before fetching the brief and just after saving its four submissions as a detached Git commit. All 20 passed on the first replay. The clock includes reading and saving, and excludes assignment, database setup and browser tests. This is a single batch per variant, with overlapping work on separate agents. It cannot establish a typical generation time.
+
+| Variant | Four apps (s) | Authored tokens | Tests (s) | E2E |
+| --- | ---: | ---: | ---: | ---: |
+| Next.js | 96.72 | 3,917 | 61.1 | 4/4 |
+| TanStack | 68.49 | 3,505 | 40.7 | 4/4 |
+| VitNode with JSON handlers | 56.03 | 2,797 | 34.3 | 4/4 |
+| VitNode with action queries | 42.89 | 1,482 | 53.1 | 4/4 |
+| VitNode with action queries and write helpers | 39.33 | 1,358 | 35.9 | 4/4 |
+
+The last variant took 29.8% less writing time than the earlier VitNode API and 42.6% less than TanStack. The test column sums four separate database, dev-server and browser runs. It is not included in the writing clock. The model's input, internal work and tool costs are unavailable for these agents.
+
+| Authored source tokens | Next.js | TanStack | VitNode JSON | Actions | Actions with helpers |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Shop | 875 | 846 | 651 | 332 | 292 |
+| Forum | 918 | 825 | 681 | 354 | 337 |
+| Membership | 1,090 | 961 | 789 | 455 | 425 |
+| Salon | 1,034 | 873 | 676 | 341 | 304 |
+
+The last variant reduced authored code by 61.26% against the smaller control. A [separate first batch](https://github.com/aXenDeveloper/vitnode/actions/runs/53033561534) with the [helper extension](https://github.com/aXenDeveloper/vitnode/actions/runs/53034487403/job/164218667335) also passed all 20 journeys. It used 3,769, 3,158, 2,731, 1,544 and 1,394 tokens respectively, a 55.86% reduction against the smaller control. The two batches are distinct submissions. The 70% goal remains open.
+
+### Metered local generation
+
+[First 16 local calls](https://github.com/aXenDeveloper/vitnode/actions/runs/53032957177) and [four write-helper calls](https://github.com/aXenDeveloper/vitnode/actions/runs/53034186875) consumed 10,019 input and 35,167 output tokens in Ollama. Each request used Qwen 3.5 9B on CPU with thinking and cache disabled. Times sum four separate calls per variant, including loading. These calls are separate from the successful agent submissions above.
+
+| Variant | Input | Output | Total | Model time (s) | E2E |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Next.js | 1,807 | 10,022 | 11,829 | 2,176.0 | 0/4 |
+| TanStack | 1,743 | 9,359 | 11,102 | 1,761.1 | 0/4 |
+| VitNode with JSON handlers | 2,007 | 7,596 | 9,603 | 1,711.3 | 0/4 |
+| VitNode with action queries | 2,183 | 3,561 | 5,744 | 913.6 | 0/4 |
+| VitNode with action queries and write helpers | 2,279 | 4,629 | 6,908 | 1,331.0 | 0/4 |
+
+All 20 calls stopped normally. Eleven apps failed during startup or data preparation. Four of these referenced a missing Next.js button import. The other nine apps reached a verified million rows but failed the first browser assertion. No submitted code was repaired. The write helpers cost more tokens than explicit actions in this sample. There is no full-token ranking for working apps.
+
+The archive at `benchmarks/greenfield/product-results.json` contains submission hashes, job IDs, per-file counts, elapsed times, failure checkpoints and the original model counters. Replays use isolated test databases. Each million-row measurement covers products, topics, plans or slots only.
+
+## A comic blog with one million posts
+
+> Stwórz mi bloga dla komiksów z komentarzami i reakcjami.
+
+The user asks for a comic blog with comments and reactions. That sentence opens each prompt. The harness appends shared acceptance criteria, including field names, the HTTP contract, accessibility labels and the three required files. The last line describes the selected framework API. All those instructions count toward model usage. A one-sentence chat with no acceptance contract could give different results.
+
+- [Million-post app generation](https://github.com/aXenDeveloper/vitnode/actions/workflows/comics.yml) runs a pinned Qwen 3.5 9B through local Ollama. Each stack gets one fresh call with seed 41, temperature zero, a 12,288-token context, thinking disabled and no repair calls. The request, raw response, model digest, response hash, model time and input and output counters are saved. The evaluator checks the request and response hash before running any code in a disconnected container. Select `derived` or `explicit` to change the last variant's API guide.
+- [Million-post app checks](https://github.com/aXenDeveloper/vitnode/actions/workflows/comic-replay.yml) replays independently authored solutions from a pinned Git snapshot. It counts only the three supplied files with `o200k_base`. No total inference counters are available for these agents. The independent replays and local model generations use different submissions.
+- Each stack starts with PostgreSQL 16, a connection, synthetic test sessions and route wiring. Next.js uses a local Supabase PostgREST client and a locally written button. TanStack Start uses Hono and Drizzle. VitNode uses the PR's modules on the same TanStack host. The benchmark excludes a hosted Supabase installation, a full VitNode site, production sign-in and visual polish. Plugin code owns the layout, selected fields, read access and commands.
+- The harness creates a new database for each accepted schema. It verifies the count and ID range of one million posts. The initial data contains no comments or reactions. Playwright checks guest access, member restrictions, invalid input, publication with an HTTPS image, a new insert between cursor requests, two commenters, the latest ten comments, duplicate simultaneous reactions, changing a reaction and persistence after reload. A local response serves the test image.
+
+A 70% reduction requires the VitNode value to be at most 30% of the smaller control. Compare a variant only if both controls and that variant pass the same checks. A successful measurement job can record a failed app.
+
+### Full local model usage
+
+The final comparison uses one fresh Qwen 3.5 9B request per variant. Both input and output count. No external paid API, cached tokens, hidden reasoning or correction calls were used in these trials. The matched local model comparison ran [four generators](https://github.com/aXenDeveloper/vitnode/actions/runs/53019732734). The final row uses [a separate fresh generation](https://github.com/aXenDeveloper/vitnode/actions/runs/53020717600) with field inference and the same budget. Results include unsuccessful attempts.
+
+| Stack | Input | Output | Total | Model time (s) | Result |
+| --- | ---: | ---: | ---: | ---: | --- |
+| [Next.js + PostgREST](https://github.com/aXenDeveloper/vitnode/actions/runs/53019732734/job/164176067651) | 544 | 2071 | 2615 | 535.7 | Browser failure |
+| [TanStack Start + Hono + Drizzle](https://github.com/aXenDeveloper/vitnode/actions/runs/53019732734/job/164176067663) | 525 | 2502 | 3027 | 758.0 | Browser failure |
+| [VitNode, custom commands](https://github.com/aXenDeveloper/vitnode/actions/runs/53019732734/job/164176067675) | 692 | 1655 | 2347 | 300.9 | Schema rejected |
+| [VitNode, table bindings](https://github.com/aXenDeveloper/vitnode/actions/runs/53020717600/job/164176625900) | 730 | 1442 | 2172 | 397.6 | Schema rejected |
+
+**None of the four raw submissions passed. The 70% goal for total inference tokens remains unverified.** Next.js declared `NextResponse` twice. TanStack rendered zero articles. Both reached a verified million-row database. The custom and inferred VitNode submissions failed schema validation before seeding. The separate explicit-table submission used an unsupported database type (`https`). The difference between the unsuccessful attempts (2,172 and 2,615) is 16.94% of the smaller control's token count. A reduction of 70% at that reference would require at most 784 total tokens. The final VitNode request used 730 input tokens, leaving 54 for all three files. The response alone consumed 1,442. This is a useful constraint for future API and prompt design.
+
+The 4,608-token output limit and shared brevity instruction applied to the five matched calls. The explicit-table variant used 740 input and 1,440 output tokens (2,180 total). The [earlier](https://github.com/aXenDeveloper/vitnode/actions/runs/53017056671) [3,072-token experiments](https://github.com/aXenDeveloper/vitnode/actions/runs/53018420477) consumed 11,740 tokens. Both controls stopped at the length limit and both VitNode schemas failed validation. Across all nine distinct local calls the model consumed 5,547 input and 18,534 output tokens, 24,081 total. Three shared calls appear in two comparison tables and are counted once. Coding agent and CI orchestration costs are outside these counters.
+
+See the archived measurements in `benchmarks/greenfield/comics-report.json` for response hashes, checks, test times and the query plan.
+
+### Independent replay
+
+All four [final projects](https://github.com/aXenDeveloper/vitnode/actions/runs/53020717619) passed on one million posts each. The shared instruction asked agents to minimize tokens and aim for under 1,800 code tokens. Agents received framework-specific references. Application output is [pinned separately](https://github.com/aXenDeveloper/vitnode/tree/50b4fbca7b29474e08a0044c2dd69031e5392d68/outputs).
+
+| Stack | Authored tokens | Test time (s) | GET p50 (ms) | GET p95 (ms) | E2E |
+| --- | ---: | ---: | ---: | ---: | --- |
+| [Next.js + PostgREST](https://github.com/aXenDeveloper/vitnode/actions/runs/53020717619/job/164172993730) | 1019 | 21.42 | 8.68 | 15.05 | Pass |
+| [TanStack Start + Hono + Drizzle](https://github.com/aXenDeveloper/vitnode/actions/runs/53020717619/job/164172993723) | 1051 | 9.99 | 4.58 | 9.13 | Pass |
+| [VitNode, custom commands](https://github.com/aXenDeveloper/vitnode/actions/runs/53020717619/job/164172993777) | 842 | 10.88 | 4.18 | 10.5 | Pass |
+| [VitNode, table bindings](https://github.com/aXenDeveloper/vitnode/actions/runs/53020717619/job/164172993357) | 289 | 12.05 | 6.99 | 11.86 | Pass |
+
+The 289 tokens comprise 103 for the field declaration, 49 for the server rules and 137 for JSX. That is 71.64% less authored code than Next.js and 72.50% less than TanStack. Generated wiring, framework code, context, reasoning, tool calls and repairs are outside this metric. The reduction cannot be applied to a model bill.
+
+The [first submissions with equal guidance](https://github.com/aXenDeveloper/vitnode/actions/runs/53020254986) used 1,009, 1,051, 842 and 402 tokens respectively. Next.js returned 400 to a guest. After one correction it returned 401, adding ten tokens. The final VitNode entry was a fresh submission using inferred storage and input validators. The two other submissions retained their original hashes. The earlier [exploratory replay](https://github.com/aXenDeveloper/vitnode/actions/runs/53019307749) had a special length target only for the last variant. Its 76.34% reduction is sensitive to that difference.
+
+Test time includes a fresh database, application startup and Playwright. Each timing sample covers one local HTTP request and the check of its 20-row JSON response. There are 20 requests per app alternating between the first two pages. Treat these as individual development runs. Machine speed, network and caching vary across runners.
+
+### Database scale check
+
+The separate [PostgreSQL check](https://github.com/aXenDeveloper/vitnode/actions/runs/53020717619/job/164172993818) type-checked the generated Drizzle schema, inserted one million rows and tested foreign keys, link cleanup, duplicate links, per-user predicates, tied sort values and rollback after two writes. It also inserted a 1,001st legacy JSON record. The test compares a cursor after 19,001 matching rows to an offset reference. Fifty warm 25-row reads through Drizzle took 0.330 ms at p50 and 0.587 ms at p95. PostgreSQL used `items_owner_active_score_id_idx` for 26 rows including the lookahead. These numbers exclude HTTP and rendering.
+
+## Earlier experiments
+
+Use the [AI app benchmark](https://github.com/aXenDeveloper/vitnode/actions/workflows/ai-benchmark.yml) to test SQL operations generated for prepared React screens. Each run compares appointment booking, classified ads, course enrollment, private support and social posts.
+
+## Generate the whole project
+
+Open [Full app generation](https://github.com/aXenDeveloper/vitnode/actions/workflows/full-apps.yml) in Actions. This is separate from the SQL configuration test. One job handles one task and stack. Inspect the 15 artifacts before drawing a conclusion.
+
+1. The runner prepares dependencies, an empty database, framework entry points and test sessions. The model sees a product description, the UI and HTTP contract, available tools and required paths. It receives no prior screen, database schema, action implementation or test source.
+2. In the original modes the model supplies the complete page, API, shared Zod contract and SQL migration. The `records` mode uses the three VitNode modules described below. All stacks receive a synthetic session resolver and a database connection. The harness writes those files to a new directory. Each attempt starts a disposable development server and PostgreSQL instance. The browser test runs outside the application container.
+3. On failure, a single correction request can replace broken files. Its input includes the previous code and a bounded error excerpt. For SQL setup failures, all stacks send only the schema and the PostgreSQL error. Every response and the provider’s input and output counters are saved, including unsuccessful attempts.
+4. The report sums all calls per stack. It compares tokens only when every app passes. A 70% reduction requires the VitNode total to be at most 30% of the smaller competing total. A completed workflow alone does not mean that the generated projects passed.
+
+The Next.js variant uses local PostgREST with the Supabase client library and asks the model to write its own button. The TanStack Start variants mount Hono with Drizzle. VitNode exposes the [JSON resource helper](/docs/dev/plugins/api/json-resource) from this checkout. The original experiment uses `bindQueries` with the same three test identities as the other stacks, plus the `useJsonResource` client hook. It does not initialize VitNode's production permission cache or invoke the CLI. Neither defines screens, schema or business rules. The development servers use synthetic cookies for three test actors. A production login flow, hosted services, deployment and full VitNode host installation are outside this trial.
+
+The workflow pins the Ollama image and Qwen 3.5 9B model digest. Choose `json` for structured output with thinking disabled, or `reasoning` for fenced source blocks with thinking enabled. The second mode also changes the sampling temperature, response budget and formatting instructions. Compare the stacks within each run. Each call starts with an empty model context. The harness stores both Ollama counters and the final response, without saving a reasoning trace. The totals cover all generation and repair requests. They exclude dependency downloads, test logs that never enter a prompt, and the engineer's own work. Do not compare the totals directly with older three-file runs.
+
+Review the generated files as untrusted code. Never use the fixture cookies as authentication in a real app. Do not execute downloads in a directory with credentials.
+
+## Check SQL plans separately
+
+Open **Actions → AI app benchmark → Run workflow** on a trusted branch. The monthly schedule runs at 04:37 UTC on the first day of the month on the default branch. On pull requests, only the SQL benchmark development branch in the source repository runs the model for this test.
+
+Each of five Ubuntu jobs builds a disposable browser and database image, downloads a local [Qwen2.5-Coder model](https://ollama.com/library/qwen2.5-coder:7b) and tests the three stacks in rotated order. No hosted model credentials are required. The job limit is 30 minutes per task. The workflow retains its inputs and outputs for 14 days. Keep prompts and data public and synthetic.
+
+## What the model receives
+
+The task description and test are shared. The platform line identifies the client. All clients have the same database operations and response schema. The model generates the persistence and access operations for a working React screen. Starter code, test assertions and reference solutions stay outside the prompt.
+
+Choose a round in the manual dispatch dialog. Each job makes three initial requests. A structured plan that fails may receive up to two correction requests per stack and task. The total limit is nine requests per job. Compare results only within a round.
+
+- **Generated** (optional, 1.5B) asks for one parameterized SQL statement per operation.
+- **Structured** (default, 7B) asks the model to assign access rules and mutations to each operation. A shared test compiler supplies SQL syntax, columns, projections and parameter binding. The same browser test checks each plan.
+
+The correction prompt includes the original request, most recent response and the browser checkpoint that failed. It supplies no reference answer. Each attempt starts with a fresh database. Compare both first-pass and final results. Usage and duration include every attempt.
+
+The schema constrains JSON decoding in Ollama. The prompt includes the available choices. It does not contain a selected plan. Artifacts include the compiled operations for inspection.
+
+| Stack | Executed in the trial |
+| --- | --- |
+| Next.js | React screens, NextResponse route handlers and postgres.js against a local Supabase-compatible PostgreSQL schema |
+| TanStack | React Router file route components, Hono handlers and Drizzle |
+| VitNode | React test client using the same Hono handlers and Drizzle control as the TanStack client |
+
+All stacks use a fixed local session fixture for two members and a staff user. The harness mounts the route handlers and screens directly, substitutes plain controls for design-system inputs, and runs an isolated PostgreSQL server. It omits production authentication, deployment, full SSR startup and hosted Supabase services. The VitNode client is a test fixture. It does not import the framework or invoke the plugin generator. These results measure the model’s SQL choices on prepared screens. They cannot establish a token advantage for any framework.
+
+## Check the result
+
+1. Open the **report** job summary and confirm that all 15 starter controls passed. Controls use reference implementations from the earlier code-generation experiment. A failing control invalidates the run.
+2. Check the measured browser results. The same Playwright scenarios exercise real forms, persistence, simultaneous booking attempts, and denied writes by another member or an unauthorized account. A generated failure counts towards usage. A short answer that fails the scenario cannot win.
+3. Download each `ai-benchmark-<task>` artifact. The task file contains model revision, test outcome, elapsed times and raw counters. Per-stack files contain the request and response. No prompt from a failed application is silently discarded.
+4. Sum Ollama's `prompt_eval_count` and `eval_count` once per call. Cached prompt tokens are already part of the input count. A missing breakdown is reported as null. Each call requests immediate unloading to avoid reusing another stack's prompt. [Ollama counter reference](https://docs.ollama.com/api/generate).
+
+Never infer a provider invoice or an external coding agent's total usage from these local calls. Record the commit and model digest when comparing runs. Timing includes loading the local model. Browser timing includes creating the isolated database and launching Chromium.
+
+## Related
+
+- [App spec](/docs/dev/cli/app-spec)
+- [VitNode CLI in CI](/docs/dev/cli/ci)
+- [Measure the client bundle](/docs/dev/performance)
+
+## Measure project context
+
+Run `python3 benchmarks/cli/context.py` from the repository root after building the CLI and installing the tokenizer below. It runs both JSON modes in `apps/api` and verifies that the compact result keeps the same project paths, mode, runtime, ambiguous fields and plugin registrations. This measures CLI output alone and does not change the app benchmark totals.
+
+## Measure CLI previews independently
+
+The [CLI preview workflow](https://github.com/aXenDeveloper/vitnode/actions/workflows/cli-preview.yml) runs the generator twice on each of five disposable plugins. All use the same article fields. The cases cover AdminCP, a list, a list with details, CRUD, and CRUD with approval. The checks verify that both previews leave the project untouched. The tokenizer counts three strings per preview using `o200k_base` — the same resource YAML, the command and its terminal output. The combined short previews must save at least half the tokens.
+
+To reproduce this after installing workspace dependencies and building scripts, install `tiktoken==0.12.0` in a Python environment and run:
+
+```bash
+export VITNODE_PREVIEW_BENCH_DIR=$(mktemp -d)
+(cd packages/api && bun run vitest run --project unit --project isolated --project integration scripts/cli/commands/generate.test.ts -t "preview size")
+python3 benchmarks/cli/preview.py
+```
+
+The temporary directory contains the full transcripts. This isolates what an agent reads when choosing files to inspect. Review the full patch before applying changes. A full review, application generation and model output are outside this metric. Keep these numbers separate from the model usage above.
+
+## Inspect a completed run
+
+[Archived counters](https://github.com/aXenDeveloper/vitnode/tree/canary/benchmarks/greenfield/results) include the commit, model digest, run URL, job IDs, response fingerprints, durations and all calls. Run `python3 -m unittest discover -s benchmarks/greenfield` to recalculate totals from individual records.
+
+Read `checkpoint` as the last reported step. `files` means the model did not return usable source blocks. `schema` or `startup` means the database or app could not start. Browser checkpoints such as `read` and `add` identify the last test step before failure. The first attempt may reach the browser even when its repair cannot be applied. Use the individual job logs for the full error. The Actions artifacts expire after 14 days.
+
+## Recheck generated output without inference
+
+[Replay](https://github.com/aXenDeveloper/vitnode/actions/workflows/greenfield-replay.yml) consumes a separate, pinned [output snapshot](https://github.com/aXenDeveloper/vitnode/tree/f89d2469eefd2e70dd58716492504abfc3848504/results). The generation workflow never reads these outputs. Three coding agents each wrote the five projects from the same product briefs, technology-specific constraints and browser acceptance criteria. The fourth set replaces the repeated VitNode fetch logic with the shared hook. The fifth set also maps native form fields through `submit`. Both variants retain the same SQL, server and page markup. Compare them to the original VitNode projects to isolate each change.
+
+Each task starts with a fresh database. Inspect the Playwright logs and the three token counts in the task's `result.json` for SQL, server and page. The counts measure raw source using `o200k_base` and exclude framework wiring and dependency code. They cannot measure agent prompts, reasoning, tool calls or retries. Never combine this metric with the inference counters.
+
+### Reproduce a single run locally
+
+Use a disposable Linux environment with Docker, Python 3 and Git. From the repository root, build the runtime in a temporary directory. Both supplied modules are compiled from the checkout. The command below replays five outputs from one variant. It does not invoke a model.
+
+```bash
+work=$(mktemp -d)
+cp benchmarks/greenfield/{Dockerfile,start.sh} "$work/"
+cp packages/api/src/lib/json-resource.ts "$work/"
+cp packages/vitnode/src/hooks/use-json-resource.ts "$work/"
+docker build -t blank "$work"
+python3 -m venv "$work/venv"
+"$work/venv/bin/pip" install tiktoken==0.12.0
+git fetch https://github.com/aXenDeveloper/vitnode.git f89d2469eefd2e70dd58716492504abfc3848504
+git archive f89d2469eefd2e70dd58716492504abfc3848504 results | tar -xf - -C "$work"
+"$work/venv/bin/python" benchmarks/greenfield/replay.py "$work/results" forms
+```
+
+Choose `next`, `tan`, `vit`, `optimized` or `forms`. Run one variant at a time in a fresh working directory without an existing `greenfield-results` folder. Each run writes the sources, server log, browser log and counts by task under `greenfield-results/`. For a new generation with the pinned model, use the separate Full app generation workflow.
+
+## Record modules and original views
+
+In [Full app generation](https://github.com/aXenDeveloper/vitnode/actions/workflows/full-apps.yml), choose `records` to run a fresh 15-job comparison with the structured JSON budget. Choose `brief` for an alternative VitNode prompt with an explicit array shape, a shorter repair message and the first browser exception. The Next.js and TanStack tasks keep their four source files. For VitNode, the model authors `fields.js`, `rules.js` and `view.jsx` against the [small collection API](/docs/dev/plugins/api/json-resource#small-collections-with-private-state). The server binds a synthetic session to Drizzle. VitNode supplies validation, request handling, individual form controls and persistence. The model still owns the public data projection, private state, permissions, transitions and JSX. No saved outputs are inputs to this workflow.
+
+The interfaces have different instructions. The product briefs, three test users, empty PostgreSQL databases, retry limit, browser assertions, model digest and sampling budget stay fixed. The compact API returns authorized command names instead of exposing identity metadata to the browser. The shared table schema trades flexibility for brevity. It is suitable for small collections with single-document updates.
+
+### Compare code sizes
+
+[Record application benchmark](https://github.com/aXenDeveloper/vitnode/actions/workflows/record-apps.yml) replays the [frozen source maps](https://github.com/aXenDeveloper/vitnode/tree/4b95a94675b11130f2714b3855c2665763900dbe/outputs). It runs no inference. Each variant contains five independent databases and full browser journeys. Each task records the token count of every authored file, elapsed test time, result and a separate count of generated wiring. Framework code, generated bindings and host configuration are outside the authored-source metric.
+
+| Variant | Authored files |
+| --- | --- |
+| `next` and `tan` | SQL, server, React page and shared contract |
+| `vit` | SQL, server, React page and public command contract |
+| `compact` | Fields, private rules and React view from an independent agent |
+| `refined` | A manual editing pass over the VitNode solutions |
+| `brief` | A new agent with a shorter coding guide and no prior solutions |
+
+The additional guidance for `brief` was to use the automatic JSX runtime, avoid unused fields and imports, reuse field maps, include a heading, let the projection gate writes and avoid restating server permissions in JSX. Only return the original row if the declared public fields are safe for that user.
+
+Treat the last two variants as follow-up optimizations. Neither baseline received a matching editing pass. Differences in whitespace, naming and implementation choices affect raw source counts. This experiment measures the amount of application code an agent must supply. It cannot establish total generation time or total token savings.
+
+### Results from the pinned replay
+
+[The six browser jobs](https://github.com/aXenDeveloper/vitnode/actions/runs/53012704427) passed 30 of 30 scenarios. The first three variants used independent authors. The bindings variant used another agent. The short-guide agent received no previous solutions. All variants used the same five product briefs and Playwright journeys. The last three variants moved SQL, imports and transport wiring to the framework.
+
+| Project | Next.js | TanStack | VitNode explicit | Bindings | Edited | Short guide |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Appointments | 1,018 | 884 | 381 | 275 | 206 | 210 |
+| Classifieds | 1,044 | 927 | 444 | 333 | 271 | 254 |
+| Courses | 1,021 | 908 | 453 | 343 | 270 | 277 |
+| Support | 1,064 | 909 | 423 | 306 | 251 | 236 |
+| Social | 1,146 | 986 | 464 | 324 | 287 | 265 |
+| Total | 5,293 | 4,614 | 2,165 | 1,581 | 1,285 | 1,242 |
+| E2E | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 |
+| E2E seconds | 87.2 | 59.1 | 34.9 | 34.4 | 52.1 | 44.7 |
+
+The short guide reduced authored source by 73.08% compared with TanStack and 76.54% compared with Next.js. The first independent bindings pass saved 65.73% against TanStack. Including the 148 mechanically generated tokens per project gives 1,982 tokens in the short-guide variant, 57.04% below TanStack. These measurements do not count model usage. The times include database startup, the dev server and the browser. The applications use test identities and a local Supabase PostgREST client. Next.js uses a locally written shadcn-style button. No production authentication, hosted Supabase or full VitNode installation is included.
+
+### Local inference counters
+
+A separate [VitNode-only generation run](https://github.com/aXenDeveloper/vitnode/actions/runs/53011567284) used the same pinned Qwen 3.5 9B JSON settings. Its ten calls consumed 9,490 input and 7,791 output tokens. The five first attempts used 5,782 tokens. Corrections used another 11,499 tokens. All five applications failed at the initial browser read. Two corrections returned the identical response bytes. The per-call counters, fingerprints and checkpoints are stored in `benchmarks/greenfield/results/records.json`. The controls were not regenerated for this run. No comparison of total usage for working projects can be drawn from it.
+
+The [shorter prompt run](https://github.com/aXenDeveloper/vitnode/actions/runs/53013794413) showed the exact format of a two-map declaration, kept the task separate from the API description and sent concise browser errors to the repair attempt. It ran the five VitNode projects with the same model digest, seed, limits and Playwright assertions. All ten calls are archived in `benchmarks/greenfield/results/brief.json`.
+
+| VitNode run | Input | Output | Total | First attempts | Repairs | Model seconds | E2E |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Original JSON | 16,371 | 16,744 | 33,115 | 11,803 | 21,312 | 4,263.5 | 0/5 |
+| Record modules | 9,490 | 7,791 | 17,281 | 5,782 | 11,499 | 1,954.9 | 0/5 |
+| Shorter prompt | 4,980 | 2,302 | 7,282 | 2,997 | 4,285 | 870.1 | 0/5 |
+
+The shorter prompt used 57.86% fewer tokens than the previous record run. Every project still failed at the initial browser read. These totals describe unsuccessful work. They do not measure the cost of a working application. The local model runs and the coding agents' source replays are separate experiments. The latter have no complete inference counters.

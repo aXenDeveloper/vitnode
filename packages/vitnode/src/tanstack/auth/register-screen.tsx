@@ -18,7 +18,9 @@ import { postAuthDestination } from "./redirects";
 export const RegisterRouteContent = () => {
   const locale = useLocale();
   const queryClient = useQueryClient();
-  // Not suspending: a failed legal read leaves the host's own links in place.
+  // Not suspending: without published Terms, or after a failed read, the
+  // form asks for none. The API still refuses an account without the Terms in
+  // effect, and the form then loads them and asks again.
   const { data: terms } = useQuery(legalCurrentQueryOptions("terms", locale));
   const { data: privacy } = useQuery(
     legalCurrentQueryOptions("privacy", locale),

@@ -1,0 +1,243 @@
+---
+title: Relational queries
+description: Page through private PostgreSQL rows with a SQL access rule and commit related changes in one transaction.
+icon: Database
+---
+
+Use `memberRelations` when a member list needs indexed filters, cursor pagination or changes across several rows. Your plugin owns the tables, permissions and command logic.
+
+## Define the routes
+
+This example assumes a registered [member module](/docs/dev/plugins/api/modules) and an `items` table with an integer primary key `id`, integer `owner_id` and non-null `title varchar(120)`. Index `(owner_id, title, id)` for the list. Replace the plugin ID with yours and pass `routes` to the module.
+
+```ts title="routes.ts"
+import { memberRelations } from "@vitnode/api/lib/member-relations";
+import { sql } from "drizzle-orm";
+import { z } from "zod";
+
+export const routes = memberRelations({
+  pluginId: "@acme/items",
+  path: "/mine",
+  actor: ({ user }) => ({ id: user.id }),
+  table: "items",
+  columns: ["id", "title"],
+  order: ["title", "asc"],
+  limit: 20,
+  where: ({ user, query }) => sql`
+    owner_id = ${user.id} and title like ${(query.prefix ?? "") + "%"}
+  `,
+  input: z.strictObject({
+    id: z.int32().positive(),
+    title: z.string().trim().min(1).max(120),
+  }),
+  change: async ({ db, user }, input) => {
+    const result = await db.execute(sql`
+      update items set title = ${input.title}
+      where id = ${input.id} and owner_id = ${user.id}
+      returning id
+    `);
+
+    return z.union([
+      z.array(z.unknown()).length(1),
+      z.object({ rows: z.array(z.unknown()).length(1) }),
+    ]).safeParse(result).success;
+  },
+});
+```
+
+## Read another page
+
+GET returns `{ rows, next }`. Supply `meta({ user, query, db })` for public per-request data that must also reach an empty page. Keep the same filters and pass `next` as the `cursor` query parameter until it is `null`. Start over when a filter changes. The example uses PostgreSQL `LIKE`, so `%` and `_` in `prefix` are wildcards.
+
+- `where` must return a Drizzle SQL predicate. Include every visibility rule here. PostgreSQL applies it before the page limit on each request. Use bound parameters for query values.
+- `columns` lists public fields, including `id` and the sort key. Use lowercase SQL identifiers. Cursors encode the sort value and ID and can be read by clients.
+- `order` defaults to `["id", "desc"]`. Use a non-null sort column. For a numeric column specify `["rank", "asc", "integer"]` to validate the cursor as a signed 32-bit integer. Fields other than `id` default to text, up to 512 UTF-16 code units. The ID breaks ties in the same direction.
+- `limit` defaults to 20 and accepts 1 through 100. PostgreSQL reads one extra row to detect the next page. Optional `enrich({ db, user, query }, rows)` receives just the visible page. Load permitted related records in a batch and return rows in the same order.
+
+## Authorize the command
+
+POST accepts a JSON object by default. Supply a strict Zod `input` schema to validate the command before opening a transaction. The read predicate does not apply to writes. Check permissions and any expected version in the write itself.
+
+Use the `db` passed to `change` for every statement. Return `true` to commit and send 204. Return `false` to roll back all changes and send 409. An exception also rolls back the transaction and propagates to the host.
+
+For a standalone Hono host, use `bindRelations(resolve)` from `@vitnode/api/lib/relational-query`. Resolve a trusted `{ db, user }` or `null` on every request. Pass the same options without `pluginId`, `path` or `actor` to the returned function. Mount its GET and POST handlers at your endpoint and apply your own session, origin and rate-limit checks.
+
+## Declare inserts and related fields
+
+Use `tableRelations` when you only need inserts, upserts and public fields from related rows. The example uses the [tables from the schema guide](/docs/dev/plugins/api/relational-schema) and a trusted actor with a string ID and a `canCreate` flag. The plugin chooses the row predicate, accepted fields, owner and initial values.
+
+```ts title="rules.ts"
+import type { TableOptions } from "@vitnode/api/lib/table-relations";
+import { sql } from "drizzle-orm";
+
+type Actor = { id: string; canCreate: boolean };
+
+export default {
+  table: "items",
+  columns: ["id", "title"],
+  where: ({ user }) => sql`owner = ${user.id}`,
+  related: {
+    excerpts: {
+      table: "notes",
+      parent: "item",
+      where: ({ user }) => sql`exists (
+        select 1 from items i where i.id = notes.item and i.owner = ${user.id}
+      )`,
+      list: "body",
+      limit: 3,
+    },
+  },
+  commands: {
+    Insert: {
+      allow: user => user.canCreate,
+      fields: { title: "text" },
+      values: user => ({ owner: user.id, published: false, rank: 0 }),
+    },
+    Append: {
+      table: "notes",
+      parent: "item",
+      allow: () => true,
+      fields: { body: "text" },
+    },
+  },
+} satisfies TableOptions<Actor>;
+```
+
+Pass `tableRelations<Actor>(rules)` from `@vitnode/api/lib/table-relations` to your host's `relations` function, or use [tableBindings](/docs/dev/plugins/api/relational-schema). The command name becomes lowercase in the JSON body. An append request sends `{ "op": "append", "id": 4, "body": "Example" }`. The server validates the body, checks `allow` again and inserts only if the parent is visible at write time. It rejects unexpected fields. Supply ownership and default values through `values`.
+
+- Use `"text"` for nonblank trimmed input, `"https"` for an HTTPS URL or a string array for choices. Labels keep their original spelling while submitted values use lowercase.
+- For a related upsert, specify a `conflict` array matching a unique constraint. Include the parent key and only server-owned columns after it. Include the actor's ID when each member owns a separate row. Only submitted fields change on conflict.
+- Each related field needs its own visibility predicate. A `list` returns the newest values by child ID, with a default of 10 and a maximum of 100. Use `count: ["state", "open"]` instead to count matching visible rows. The helper loads all fields in one extra SQL query for the visible parents. Index child foreign keys and frequently filtered columns.
+- Use `memberRelations` directly for updates that require additional row permissions, custom validation or multiple statements. A generated control only describes an input. Every permission decision belongs on the server.
+
+## Generate less code for a short list
+
+Use `memberActions` for one bounded list with named commands. You supply one public SQL query, a guard per command, the writes and the React markup. VitNode uses each command's input declaration for server validation and individual form controls.
+
+This example uses the `items` table from the first example. Register these routes in a member module. Replace the sample plugin ID and route, and use your actual mounted URL in the client.
+
+```ts title="routes.ts"
+import { memberActions } from "@vitnode/api/lib/member-actions";
+import { insert, update } from "@vitnode/api/lib/query-actions";
+import { sql } from "drizzle-orm";
+
+type Actor = { id: number };
+
+export const routes = memberActions({
+  pluginId: "@acme/items",
+  path: "/mine",
+  actor: ({ user }): Actor => ({ id: user.id }),
+  list: user => sql`
+    select id, title from items where owner_id = ${user.id}
+    order by id desc limit 20
+  `,
+  create: {
+    Add: insert<Actor>(
+      "items", { title: "text" }, () => true,
+      (user, fields) => String(fields.title).length <= 120
+        ? { owner_id: user.id }
+        : false,
+    ),
+  },
+  change: {
+    Rename: update<Actor>(
+      "items", { title: "text" }, () => true,
+      (_, fields) => String(fields.title).length <= 120 ? {} : false,
+    ),
+  },
+});
+```
+
+Here the list contains only the actor's own items. Every authenticated member may create items. Rename is available only for rows returned by the actor's list. Use `update` only when the target table owns the list's IDs. For other cases supply a parameterized SQL mutation with explicit constraints.
+
+```jsx title="page.jsx"
+import { actionView } from "@vitnode/core/hooks/use-records";
+
+function Items({ rows, controls, error }) {
+  return (
+    <section>
+      {error}
+      {controls()}
+      {rows.map(row => (
+        <article key={row.id}>
+          <h2>{row.title}</h2>
+          {controls(row)}
+        </article>
+      ))}
+    </section>
+  );
+}
+
+export default actionView("/api/items/mine", Items);
+```
+
+Use `useQueryActions(url)` from the same module to supply your own translated controls. It exposes `rows`, `failed`, `write`, `action` and `controls`. Wait for `rows` before rendering. For example, `write({ op: "rename", id: 8, title: "Revised" })` submits a command and refreshes the list on success.
+
+### Write custom commands
+
+- `create` and `change` accept named tuples of input fields, a synchronous guard and a statement builder. A create guard receives the actor. A change guard also receives the current row. The builder receives the actor and validated input, including the row ID for a change.
+- Input kinds are `text`, `int` (positive), `count` (nonnegative), `flag` and `instant` (ISO). Keep required field names distinct from `id`, `op` and `allowed`. The two write helpers save all declared inputs. Their optional final callback returns additional server-controlled columns or `false` to reject. It cannot replace a declared field.
+- Select only public values. Every column in the list can reach the client. Expose a positive 32-bit integer `id` and use a deterministic order. The server limits results to 100 and only current list rows can be changed. Use `memberRelations` for cursor paging and access to older rows.
+- A change re-reads the visible row in a serializable PostgreSQL transaction and rechecks the guard. Use a single statement with `RETURNING` and require exactly one result. A denied command, an empty or multi-row result, a unique constraint conflict or a serialization failure rolls back the transaction and returns 409. Refresh before retrying. Other database errors propagate.
+- For a standalone Hono route, `bindActions(resolve)` from `@vitnode/api/lib/query-actions` accepts a trusted resolver returning `{ db, user }` or `null`. The host supplies session checks, CSRF defenses and rate limits.
+
+Check the result with two accounts. Create an item in the first, then try submitting its ID from the second. The server should reject the request and preserve the original title.
+
+### Use a single parent table
+
+Use `tableActions` for one ordered list with related rows. The plugin chooses the public columns, application rules and layout. The following example counts related rows visible to the current member and records a note on a private item.
+
+```ts
+import { memberActions } from "@vitnode/api/lib/member-actions";
+import { tableActions } from "@vitnode/api/lib/query-actions";
+import { sql } from "drizzle-orm";
+
+type Viewer = { id: number };
+
+export const routes = memberActions({
+  pluginId: "@acme/items",
+  path: "/mine",
+  actor: ({ user }): Viewer => ({ id: user.id }),
+  ...tableActions<Viewer>("items", ({ link, patch }) => {
+    const notes = link("notes", "item_id");
+
+    return {
+      where: u => sql`p.owner_id = ${u.id}`,
+      select: u => sql`p.title, p.closed,
+        ${notes.count(sql`author_id = ${u.id}`)} as mine`,
+      create: {
+        Add: [{ title: "text" }, () => true, u => ({ owner_id: u.id })],
+      },
+      change: {
+        Note: notes.append(
+          { body: "text" },
+          (_, row) => row.closed === false,
+          u => ({ author_id: u.id }),
+        ),
+        Close: patch(
+          (_, row) => row.closed === false,
+          () => sql`closed = true`,
+          () => sql`not closed`,
+        ),
+      },
+    };
+  }),
+});
+```
+
+With a standalone Hono host, call `bindTableActions(resolve)` once. The result accepts the same table name and definition callback. Use the same `actionView` or `useQueryActions` as above.
+
+- The query selects `p.id` and your explicit projection. Never repeat or alias another column to `id`. An optional `join` should return at most one row per parent. Use `where` to enforce visibility. The default limit is 20 and the maximum is 100, ordered by descending parent ID.
+- `link(table, foreignKey)` scopes queries to the parent. Call `count(filter)`, `exists(filter)` or `latest(column, limit, filter)`. Filters are optional SQL fragments over the child alias `c`. Index the foreign key and order columns. Use a numeric child ID for `latest`.
+- `patch(guard, set, when)` updates the visible parent. A child `append(fields, guard, extra)` locks the parent and supplies its foreign key. Pass a fourth argument `[set, when]` to update the parent conditionally and insert the child from the returned ID in one statement. If the condition fails, neither write persists.
+- `remove(guard, when)` must match exactly one child. `updateFirst(guard, orderColumn, set, when)` locks one qualifying child in ascending order. Choose a unique order per parent. Both operations require an explicit predicate over the child. Use PostgreSQL tables for these operations.
+- Keep SQL fragments in trusted server code. Use Drizzle placeholders for values. Perform actor and row checks in the guard, and supply time-sensitive predicates again in the SQL statement. The server rechecks changes inside the transaction. Test concurrent updates with two sessions.
+
+## Check the result
+
+Set `limit` to 1 and create two items with the same title for one member and a third for another member. The first member should see two different IDs on successive pages. The second member should see only their own item. Try renaming an item from the other account and confirm that the response is 409 and the title stays unchanged.
+
+## Related
+
+- [Private JSON endpoints](/docs/dev/plugins/api/json-resource)
+- [API routes](/docs/dev/plugins/api/routes)

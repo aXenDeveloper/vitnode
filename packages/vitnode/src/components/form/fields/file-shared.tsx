@@ -61,6 +61,9 @@ export const fileRejectionReasonOf = (
     : undefined;
 };
 
+/** An upload that failed for a reason worth showing: its message, translated. */
+export class FileUploadMessageError extends Error {}
+
 export const isImageFile = (file: AutoFormFileValue): boolean =>
   file.url !== "" && (file.mimeType ?? "").startsWith("image/");
 
@@ -113,6 +116,7 @@ export const useUploadFailureMessage = (): ((args: {
   return React.useCallback(
     ({ attempted, error, formats, maxBytes }) => {
       if (!(error instanceof Error)) return null;
+      if (error instanceof FileUploadMessageError) return error.message;
 
       const reason = fileRejectionReasonOf(error);
 

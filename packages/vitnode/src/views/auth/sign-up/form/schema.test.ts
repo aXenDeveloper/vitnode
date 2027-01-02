@@ -50,6 +50,17 @@ describe("the sign-up schema", () => {
     expect(parsed.error?.issues[0]?.message).toBe(message);
   });
 
+  it("does not ask for terms a site has not published", () => {
+    const withoutTerms = createSignUpFormSchema({
+      ...messages,
+      termsRequired: undefined,
+    });
+
+    expect(withoutTerms.safeParse({ ...valid, terms: false }).success).toBe(
+      true,
+    );
+  });
+
   it("carries the messages it was built with, not a fixed language", () => {
     const polish = createSignUpFormSchema({
       ...messages,

@@ -1,7 +1,7 @@
 {
   "name": "create-vitnode-app",
   "version": "2.0.0-canary.21",
-  "description": "Create a VitNode app with instructions for AI coding agents or add a plugin to an existing workspace.",
+  "description": "Create a website with accounts, a forum or a blog, or add a plugin to a VitNode workspace. AI coding agents: run it with --help first, that prints the whole guide.",
   "author": "VitNode Team",
   "license": "MIT",
   "homepage": "https://vitnode.com",

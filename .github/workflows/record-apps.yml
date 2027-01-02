@@ -1,0 +1,66 @@
+name: Record application benchmark
+on:
+  pull_request:
+    paths:
+      - 'benchmarks/greenfield/**'
+      - '.github/workflows/record-apps.yml'
+      - '.github/workflows/full-apps.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  protocol:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s benchmarks/greenfield
+
+  replay:
+    needs: protocol
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [next, tan, vit, compact, refined, brief]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: 4b95a94675b11130f2714b3855c2665763900dbe
+          path: experiments
+          sparse-checkout: outputs
+          persist-credentials: false
+      - name: Build runtime
+        run: |
+          bash benchmarks/greenfield/build-records.sh
+          python3 -m pip install tiktoken==0.12.0
+      - name: Count authored sources and test five fresh databases
+        run: |
+          python3 benchmarks/greenfield/replay.py experiments/outputs ${{ matrix.variant }} records
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: records-${{ matrix.variant }}
+          path: greenfield-results/
+          retention-days: 14
+
+  compare:
+    needs: replay
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: records-*
+          path: replay-artifacts
+      - run: python3 benchmarks/greenfield/compare.py replay-artifacts

@@ -113,7 +113,7 @@ export const MobileNavItemList = ({
   onNavigate?: () => void;
   rowClassName: string;
 }) => {
-  const isActive = useIsNavHrefActive();
+  const isActive = useIsNavHrefActive(navigation);
   const currentFor = (href: string) => (isActive(href) ? "page" : undefined);
 
   return (

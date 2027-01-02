@@ -10,6 +10,26 @@
 @custom-variant dark (&:where(.dark, .dark *));
 @custom-variant reduced-transparency (@media (prefers-reduced-transparency: reduce));
 
+/* The brand color, set here only: buttons, links and focus rings follow it. */
+:root {
+  --brand: oklch(0.54 0.17 262);
+  /* For a serif: ui-serif, Georgia, "Times New Roman", serif. */
+  --heading-font: inherit;
+}
+
+:root:not(.dark),
+:root.dark {
+  --primary: var(--brand);
+  /* White text on a dark brand color, black text on a light one. */
+  --primary-foreground: oklch(from var(--primary) clamp(0.2, (0.58 - l) * 1000, 0.985) 0 h);
+  --ring: var(--primary);
+}
+
+/* Dark enough to read on a white page is too dark for a black one. */
+:root.dark {
+  --primary: oklch(from var(--brand) max(l, 0.54) c h);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -22,6 +42,11 @@
 
   body {
     @apply bg-background text-foreground antialiased wrap-break-word;
+  }
+
+  /* The public site's only: the AdminCP keeps its own. */
+  .site :is(h1, h2) {
+    font-family: var(--heading-font);
   }
 
   /* No gray flash on tap: controls show their own pressed state. */

@@ -1,0 +1,22 @@
+import {z} from "zod"
+import {eq,and,sql,desc} from "drizzle-orm"
+import {db,id,title,body,type Actor} from "../adapter"
+import {tickets as t} from "./schema"
+const input=z.union([
+  z.strictObject({op:z.literal("add"),title}),
+  z.strictObject({op:z.literal("reply"),id,body}),
+  z.strictObject({op:z.literal("close"),id})
+])
+const access=(u:Actor)=>u.staff?undefined:eq(t.owner,u.id)
+export const read=(u:Actor)=>db.select({
+  id:t.id,title:t.title,closed:t.closed,replies:t.replies
+}).from(t).where(access(u)).orderBy(desc(t.id))
+export async function change(u:Actor,raw:unknown){
+  const a=input.safeParse(raw).data
+  if(!a) return
+  if(a.op==="add") return db.insert(t).values({title:a.title,owner:u.id}).returning()
+  if(a.op==="reply") return db.update(t).set({
+    replies:sql`${t.replies} || jsonb_build_array(${a.body}::text)`
+  }).where(and(eq(t.id,a.id),access(u),eq(t.closed,false))).returning()
+  if(u.staff) return db.update(t).set({closed:true}).where(eq(t.id,a.id)).returning()
+}

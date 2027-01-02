@@ -32,25 +32,34 @@ describe("vitnode", () => {
         vitnode <command> [options]
 
       Commands
-        dev                Start the development environment
-        build              Build for production
-        start              Start the production server
-        generate <kind>    Generate plugin API modules, routes, services and resources
-        plugin list        List plugins
-        plugin validate    Validate plugins
-        doctor             Check plugins for configuration problems
-        inspect <what>     Show what plugins register: routes, jobs or events
-        db generate        Generate a migration
-        db migrate         Run pending migrations
-        db push            Push schema changes (development)
-        db status          Show migration status
-        i18n <command>     Manage languages and translations
+        dev                 Start the development environment
+        build               Build for production
+        start               Start the production server
+        check [paths...]    Start the app, open it in a browser, try what it does, report what is broken
+        setup [file]        Fill the site from a file: administrator, members, roles, content
+        generate <kind>     Generate an app feature, or a plugin's modules, routes and resources
+        plugin list         List plugins
+        plugin validate     Validate plugins
+        doctor              Check plugins for configuration problems
+        context             Show what this project is made of
+        inspect <what>      Show what plugins register: routes, jobs or events
+        skills <command>    List, install, check or update skills for coding agents
+        db generate         Generate a migration
+        db migrate          Run pending migrations
+        db push             Push schema changes (development)
+        db status           Show migration status
+        i18n <command>      Manage languages and translations
+        diagnostics         Summarize TypeScript or Vitest errors
 
       Examples
         vitnode dev
+        vitnode context --feature "classified ads"
         vitnode build --analyze
+        vitnode setup --example > site.yaml
+        vitnode check
         vitnode g route notes/list --dry-run
         vitnode doctor
+        vitnode context --json
         vitnode db migrate --yes
 
       Run vitnode <command> --help for a command's options.
@@ -115,6 +124,7 @@ describe("usage errors", () => {
 
 describe("command help", () => {
   it.each([
+    ["check", ["--as", "--no-try", "--keep", "--port", "--stop", "Examples:"]],
     ["build", ["--analyze", "--plain", "--verbose"]],
     ["dev", ["--port", "--host"]],
     ["start", ["--port", "--host"]],

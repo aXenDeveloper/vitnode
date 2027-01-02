@@ -7,6 +7,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SanctionType } from "@/lib/moderation/warnings";
 import type { PermissionsStaffArgs } from "@/lib/permission-staff";
 
+import { core_content_submissions } from "@/database/content-submissions";
+import { core_roles } from "@/database/roles";
 import { core_users } from "@/database/users";
 import { core_moderation_sanctions } from "@/database/warnings";
 import { adminUser } from "@/tests/admin-user";
@@ -655,15 +657,51 @@ describe("the public write permission matrix", () => {
   /** The stranger's own nickname, signed under the archived record. */
   const GUEST_NAME = "Stranger";
 
-  const appFor = async (target: Target) => {
+  const appFor = async (target: Target, submissions = false) => {
     const { attributions } = target.provenanceTables;
     const rows = [row(LIVE, null), row(HIDDEN, new Date())];
     const memory = createMemoryDb([
       [
         target.table,
-        attributions ? rows.map(item => ({ ...item, author: null })) : rows,
+        attributions
+          ? rows.map(item => ({ ...item, author: null }))
+          : [
+              ...rows,
+              ...(submissions
+                ? [
+                    { ...row(12, null), status: "draft", publishedAt: null },
+                    { ...row(13, null), author: STRANGER },
+                  ]
+                : []),
+            ],
       ],
       [core_users, [{ id: STRANGER, name: GUEST_NAME }]],
+      [
+        core_roles,
+        submissions
+          ? [
+              {
+                id: 2,
+                allowEditOwnContent: true,
+                editOwnContentMinutes: null,
+                allowDeleteOwnContent: true,
+              },
+            ]
+          : [],
+      ],
+      [
+        core_content_submissions,
+        submissions
+          ? [
+              {
+                authorId: OWNER,
+                contentTypeId: target.definition.id,
+                itemId: "12",
+                status: "pending",
+              },
+            ]
+          : [],
+      ],
       ...(attributions
         ? [
             [
@@ -735,6 +773,58 @@ describe("the public write permission matrix", () => {
 
     return instance;
   };
+
+  it("limits the owner inbox to its member, even with moderator grants", async () => {
+    const instance = await appFor(topics, true);
+    const mine = async (user: number) => {
+      const result = await instance.request("/owner/items?page=1", {
+        headers: { "x-user": String(user) },
+      });
+      expect(result.status).toBe(200);
+      expect(result.headers.get("cache-control")).toBe("private, no-store");
+
+      return await result.json();
+    };
+    const remove = async (user: number) =>
+      (
+        await instance.request("/12/delete", {
+          headers: { "x-user": String(user) },
+          method: "POST",
+        })
+      ).status;
+
+    await expect(mine(OWNER)).resolves.toEqual({
+      hasMore: false,
+      items: [
+        {
+          id: "12",
+          canDelete: true,
+          canEdit: true,
+          pending: true,
+          published: false,
+          title: "Topic 12",
+        },
+        {
+          id: "10",
+          canDelete: true,
+          canEdit: true,
+          pending: false,
+          published: true,
+          title: "Topic 10",
+        },
+      ],
+    });
+    await expect(mine(STRANGER)).resolves.toMatchObject({
+      items: [{ id: "13" }],
+    });
+    await expect(mine(ROOT_MODERATOR)).resolves.toEqual({
+      items: [],
+      hasMore: false,
+    });
+    await expect(remove(STRANGER)).resolves.toBe(404);
+    await expect(remove(OWNER)).resolves.toBe(200);
+    await expect(mine(OWNER)).resolves.toMatchObject({ items: [{ id: "10" }] });
+  });
 
   const statuses = async (target: Target, user: null | number, id: number) => {
     const instance = await appFor(target);

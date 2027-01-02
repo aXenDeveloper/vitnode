@@ -1,7 +1,6 @@
 import {
   CaretDownIcon,
   FilmStripIcon,
-  ImageIcon,
   PaperclipIcon,
   PlayCircleIcon,
   PlusIcon,
@@ -32,7 +31,6 @@ import { insertEditorFiles } from "../../uploads/flow";
 import { useEditorUploadRuntime } from "../../uploads/runtime";
 import { useToolbarEditor } from "../use-toolbar-editor";
 import { AudioDialog } from "./audio-action";
-import { ImageDialog } from "./image-action";
 import { YoutubeDialog } from "./youtube-action";
 
 const INSERT_COMMANDS = BLOCK_COMMANDS.filter(
@@ -43,12 +41,10 @@ export const InsertAction = () => {
   const t = useTranslations("core.global.editor");
   const { editor } = useToolbarEditor();
   const [isAudioOpen, setIsAudioOpen] = React.useState(false);
-  const [isImageOpen, setIsImageOpen] = React.useState(false);
   const [isYoutubeOpen, setIsYoutubeOpen] = React.useState(false);
   const uploadRuntime = useEditorUploadRuntime();
   const attachmentInputRef = React.useRef<HTMLInputElement>(null);
   const videoInputRef = React.useRef<HTMLInputElement>(null);
-  const canUploadImages = uploadRuntime?.kinds.has("image");
   const canUploadVideos = uploadRuntime?.kinds.has("video");
   const canUploadFiles = uploadRuntime?.kinds.has("attachment");
 
@@ -88,17 +84,6 @@ export const InsertAction = () => {
                 </span>
               </DropdownMenuItem>
             ))}
-            {canUploadImages && (
-              <DropdownMenuItem onClick={() => setIsImageOpen(true)}>
-                <ImageIcon aria-hidden weight="duotone" />
-                <span className="flex min-w-0 flex-col">
-                  <span>{t("image.label")}</span>
-                  <span className="text-muted-foreground text-xs">
-                    {t("image.hint")}
-                  </span>
-                </span>
-              </DropdownMenuItem>
-            )}
             {canUploadVideos && (
               <DropdownMenuItem onClick={() => videoInputRef.current?.click()}>
                 <FilmStripIcon aria-hidden weight="duotone" />
@@ -153,9 +138,6 @@ export const InsertAction = () => {
 
       <AudioDialog onOpenChange={setIsAudioOpen} open={isAudioOpen} />
       <YoutubeDialog onOpenChange={setIsYoutubeOpen} open={isYoutubeOpen} />
-      {canUploadImages && (
-        <ImageDialog onOpenChange={setIsImageOpen} open={isImageOpen} />
-      )}
       {uploadRuntime && canUploadVideos && (
         <input
           accept={EDITOR_VIDEO_ACCEPT}

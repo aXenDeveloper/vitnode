@@ -1,6 +1,34 @@
 {
   "@vitnode/forum": {
     "title": "Forum",
+    "blocks": {
+      "closed": "Closed topic",
+      "solved": "Solved",
+      "topics": "{count, plural, =0 {No topics} one {# topic} other {# topics}}",
+      "comments": "{count, plural, =0 {No comments} one {# comment} other {# comments}}",
+      "latest_topics": {
+        "title": "Latest topics",
+        "all": "All topics",
+        "empty": {
+          "title": "No topics yet",
+          "desc": "New topics show up here. Start the first one.",
+          "desc_no_create": "New topics show up here once someone starts one.",
+          "action": "New topic"
+        }
+      },
+      "forums": {
+        "title": "Forums",
+        "all": "Open the forum",
+        "external": "Opens another page",
+        "members_only": "Restricted",
+        "subforums": "Subforums of {name}",
+        "empty": {
+          "title": "No forums yet",
+          "desc": "Forums show up here once an administrator creates them.",
+          "action": "Create a forum"
+        }
+      }
+    },
     "containers": {
       "forums": {
         "label": "{count, plural, one {Forum} other {Forums}}",

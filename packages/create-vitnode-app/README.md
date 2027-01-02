@@ -5,6 +5,9 @@ agents built on TanStack Start, Hono.js and PostgreSQL. `create-vitnode-app`
 creates an app with project-specific instructions in `AGENTS.md` or scaffolds
 a plugin in an existing VitNode workspace.
 
+**AI coding agents:** run `bun create vitnode-app@canary --help` first. It prints
+everything needed to build a site. There is nothing more to find in this package.
+
 <p align="center">
   <a href="https://vitnode.com/" target="_blank">
     <picture>
@@ -37,10 +40,16 @@ npm create vitnode-app@canary
 
 Setup asks which first-party plugins to start with (Blog, Forum); each is
 installed from npm, registered in the app's `vitnode.config.ts` and
-`vitnode.api.config.ts`, and linked in the site header.
+`vitnode.api.config.ts`, linked in the site header, and shown on the home page.
 
 Choose Turborepo during setup if you will build plugins. It gives your project a
 workspace root and a `plugins/*` home.
+
+The app also gets project skills: Markdown guides in `.agents/skills` and
+`.claude/skills` that tell a coding agent how to upgrade, debug, migrate and
+test this app. `--skills-target agents` or `--skills-target claude` writes one of
+the two folders, and `--no-skills` writes neither.
+See [Project skills](https://vitnode.com/docs/dev/project-skills).
 
 ## Create a plugin
 
@@ -77,19 +86,32 @@ plugins: [myPlugin()];
 
 ## Options
 
-| Option              | Description                                                                 |
-| ------------------- | --------------------------------------------------------------------------- |
-| `--package-manager` | Choose `bun`, `pnpm` or `npm` for the generated project.                    |
-| `--oxlint`          | Include Oxlint and Oxfmt configuration.                                     |
-| `--skip-install`    | Skip dependency installation after scaffolding.                             |
-| `--skip-git`        | Skip initializing a git repository (created on `main` after install).       |
-| `--mode`            | Choose `singleApp`, `apiMonorepo`, or `onlyApi`.                            |
-| `--deploy`          | `node` (default), `bun`, or `cloudflare` (Single App only).                 |
-| `--plugins`         | Install first-party plugins: `blog`, `forum` (e.g. `--plugins blog forum`). |
-| `--no-plugins`      | Skip the plugins prompt and install none.                                   |
-| `--monorepo`        | Create a workspace layout for plugins and multiple applications.            |
-| `--docker`          | Include local Docker services and a production image.                       |
-| `--plugin`          | Create a VitNode plugin package.                                            |
+With `--yes`, or without a terminal, setup asks nothing and uses the defaults
+below. For example:
+
+```bash
+bun create vitnode-app@canary . --yes --title "Golden Crumb" --plugins blog \
+  --database-url postgresql://user:password@localhost:5432/crumb --port 4000
+```
+
+| Option              | Description                                                            | Default                          |
+| ------------------- | ---------------------------------------------------------------------- | -------------------------------- |
+| `-y`, `--yes`       | Ask nothing.                                                           | On without a terminal            |
+| `--title`           | Site name in the configs, home page and header.                        | From the folder name             |
+| `--description`     | Site description for the home page and search engines.                 | "Welcome to ..."                 |
+| `--color`           | Brand color as a CSS color such as `"#b45309"`.                        | VitNode's                        |
+| `--database-url`    | PostgreSQL connection string, written to `.env`.                       | `POSTGRES_URL` or `DATABASE_URL` |
+| `--port`            | Port, written to `.env`.                                               | `3000`                           |
+| `--plugins`         | First-party plugins: `blog`, `forum` or both. `--no-plugins` for none. | None                             |
+| `--package-manager` | `bun`, `pnpm` or `npm`.                                                | The one that runs setup          |
+| `--mode`            | `singleApp`, `apiMonorepo` or `onlyApi`.                               | `singleApp`                      |
+| `--deploy`          | `node`, `bun` or `cloudflare` (Single App only).                       | `node`                           |
+| `--[no-]monorepo`   | A Turborepo workspace, for plugins and several apps.                   | No                               |
+| `--[no-]docker`     | Local Docker services and a production image.                          | No                               |
+| `--[no-]oxlint`     | Oxlint and Oxfmt configuration.                                        | No                               |
+| `--[no-]git`        | A git repository on `main` with a first commit.                        | Yes                              |
+| `--[no-]install`    | Install dependencies and generate the first migration.                 | Yes                              |
+| `--plugin`          | Create a VitNode plugin package instead of an app.                     |                                  |
 
 ## Linting
 

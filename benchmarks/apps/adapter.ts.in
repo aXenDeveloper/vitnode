@@ -1,0 +1,13 @@
+import {z} from "zod"
+import postgres from "postgres"
+import {drizzle} from "drizzle-orm/postgres-js"
+export const sql=postgres("postgres://member@127.0.0.1:5432/bench",{max:5,prepare:false})
+export const db=drizzle({client:sql})
+const text = z.string().trim().min(1).max(4000).refine(s=>!s.includes("\0"))
+export const title = text, body = text
+export const id = z.int().positive().max(2147483647)
+export const input = map => x => {
+  const shape = x?.op
+  if(typeof shape==="string" && Object.hasOwn(map,shape))
+    return z.strictObject({op:z.literal(shape),...map[shape]}).safeParse(x).data
+}

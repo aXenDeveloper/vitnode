@@ -16,8 +16,11 @@ export interface SignUpFormMessages extends PasswordFieldMessages {
   nameMaxLength: string;
   /** Shown when the username is shorter than 3 characters. */
   nameMinLength: string;
-  /** Shown when the terms checkbox is left unticked. */
-  termsRequired: string;
+  /**
+   * Shown when the terms checkbox is left unticked. Left out while the form has
+   * no checkbox, because there are no Terms to accept.
+   */
+  termsRequired?: string;
 }
 
 export const createPasswordZodSchema = ({
@@ -51,7 +54,7 @@ export const createSignUpFormSchema = ({
     // in effect (then it is a local precondition for the host's own link).
     terms: z
       .boolean()
-      .refine(value => value, termsRequired)
+      .refine(value => value || termsRequired === undefined, termsRequired)
       .default(false),
   });
 

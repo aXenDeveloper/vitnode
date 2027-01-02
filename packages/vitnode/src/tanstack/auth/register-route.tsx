@@ -12,7 +12,7 @@ export const loadRegisterRoute = async (
 ): Promise<void> => {
   await Promise.all([
     loadAuthCard(context),
-    // Warmed, never fatal: without them the form keeps the host's own links.
+    // Warmed, never fatal: without them the form asks for no Terms.
     context.queryClient
       .query(legalCurrentQueryOptions("terms", context.locale))
       .catch(() => undefined),

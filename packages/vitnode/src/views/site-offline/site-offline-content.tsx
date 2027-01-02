@@ -45,7 +45,7 @@ export const SiteOfflineContent = ({
       className={cn("flex w-full max-w-md min-w-0 flex-col gap-7", className)}
     >
       {logo ? (
-        <div className="mx-auto flex h-11 max-w-full items-center justify-center [&_svg]:h-full [&_svg]:w-auto">
+        <div className="mx-auto flex h-11 max-w-full items-center justify-center [&>svg]:h-full [&>svg]:w-auto">
           {logo}
         </div>
       ) : null}

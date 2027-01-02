@@ -1,0 +1,76 @@
+name: AI app benchmark
+
+on:
+  workflow_dispatch:
+    inputs:
+      round:
+        type: choice
+        description: Structured configuration (7B) or original SQL experiment (1.5B)
+        default: structured
+        options: [structured, generated]
+  schedule:
+    - cron: "37 4 1 * *"
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - ".github/workflows/ai-benchmark.yml"
+      - "benchmarks/apps/**"
+
+env:
+  BENCH_MODE: ${{ inputs.round || 'structured' }}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: benchmark-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/reproducible-ai-benchmark')
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [booking, listings, courses, tickets, social]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s benchmarks/apps
+      - name: Build a disposable app and browser image
+        run: docker build --tag vitnode-app-trial benchmarks/apps
+      - name: Pull the local model once
+        run: |
+          docker run -d -p 127.0.0.1:11434:11434 --name inference --memory 9g ollama/ollama:0.11.10
+          for n in {1..30}; do
+            if docker exec inference ollama list >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          docker exec inference ollama list
+          docker exec inference ollama pull "$(python3 benchmarks/apps/run.py model)" 2>pull.log || { tail -c 500 pull.log; exit 1; }
+      - name: Run three controls and three trials with bounded feedback
+        run: python3 benchmarks/apps/run.py ${{ matrix.task }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ai-benchmark-${{ matrix.task }}
+          path: benchmark-results/
+          retention-days: 14
+  report:
+    needs: compare
+    if: always() && needs.compare.result != 'skipped' && !cancelled()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: ai-benchmark-*
+          path: benchmark-results/
+          merge-multiple: true
+      - run: python3 benchmarks/apps/run.py report

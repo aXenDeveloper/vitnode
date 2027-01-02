@@ -141,7 +141,11 @@ describe("vitnode start", () => {
     );
     write(".output/server/index.mjs", serverScript);
     const port = await freePort();
-    const { context, runtime } = createTestContext({ cwd: root });
+    // `--port` wins over `PORT`, and the server gets the one that won.
+    const { context, runtime } = createTestContext({
+      cwd: root,
+      env: { PORT: "1" },
+    });
 
     const running = runStartCommand(context, { port: String(port) });
     for (let i = 0; i < 300 && !runtime.output().includes("Running"); i += 1) {

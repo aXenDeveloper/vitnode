@@ -1,0 +1,126 @@
+import {test, expect} from '@playwright/test'
+import {performance} from 'node:perf_hooks'
+
+const base = 'http://127.0.0.1:3100'
+const api = base + '/api/bench'
+const btn = (root,name) => root.getByRole('button',{name,exact:true})
+const fill = (root,name,text) => root.locator('[name="'+name+'"]').fill(text)
+const posts = page => page.locator('main article')
+const first = page => posts(page).first()
+const post = (page,data) => page.request.post(api,{data})
+const bad = async (page,data) => {
+  const response = await post(page,data)
+  expect(response.status()).toBeGreaterThanOrEqual(400)
+  expect(response.status()).toBeLessThan(500)
+}
+const count = async (page,likes,hearts) => {
+  await expect(first(page).getByTestId('likes')).toHaveText(String(likes))
+  await expect(first(page).getByTestId('hearts')).toHaveText(String(hearts))
+}
+const get = async (page,cursor) => {
+  const r = await page.request.get(api + (cursor ? '?cursor='+encodeURIComponent(cursor) : ''))
+  expect(r.status()).toBe(200)
+  const data = await r.json()
+  expect(data.rows).toHaveLength(20)
+  return data
+}
+
+test('comic blog on one million posts',async ({browser,request})=>{
+  test.setTimeout(110000)
+  let step = 'read'
+  const contexts=[]
+  const visit = async (id,width=1200) => {
+    const context=await browser.newContext({viewport:{width,height:900}})
+    contexts.push(context)
+    await context.addCookies([{name:'session',value:id,url:base,httpOnly:true}])
+    const page=await context.newPage()
+    await page.route('https://images.test/**',route=>route.fulfill({
+      contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="60" height="20"><path d="M1 1h58v18H1z" fill="#146"/></svg>'
+    }))
+    page.once('pageerror',e=>console.error('CLIENT_ERROR='+e.message.slice(0,200)))
+    await page.goto(base)
+    await expect(posts(page)).toHaveCount(20,{timeout:15000})
+    return page
+  }
+  try {
+    const alice=await visit('alice',390)
+    const a=await get(alice)
+    expect(a.rows.map(r=>r.id)).toEqual(Array.from({length:20},(_,i)=>1000000-i))
+    expect(a.next).toBeTruthy()
+    const b=await get(alice,a.next)
+    expect(b.rows.map(r=>r.id)).toEqual(Array.from({length:20},(_,i)=>999980-i))
+    step='pagination'
+    await btn(alice,'Next').click()
+    await expect(first(alice)).toContainText('Issue 999980')
+    const samples=[]
+    for(let i=0;i<20;i++){
+      const before=performance.now()
+      await get(alice,i%2 ? a.next : null)
+      samples.push(performance.now()-before)
+    }
+    samples.sort((x,y)=>x-y)
+    console.log('READ_TIMING='+JSON.stringify({requests:20,p50_ms:+samples[9].toFixed(2),p95_ms:+samples[18].toFixed(2)}))
+    step='access'
+    const staff=await visit('staff'), bob=await visit('bob')
+    const title='Panel '+Date.now(), image='https://images.test/story.svg'
+    await expect(btn(alice,'Add')).toHaveCount(0)
+    await bad(alice,{op:'add',title,image,staff:true})
+    await bad(staff,{op:'add',title,image:'http://images.test/no.svg'})
+    await bad(staff,{op:'add',title:' ',image})
+    await bad(bob,{op:'comment',id:1000000,body:'  '})
+    await bad(alice,{op:'react',kind:'like',id:2000001})
+    await bad(bob,{op:'react',id:1000000,kind:'other'})
+    expect([401,403]).toContain((await request.get(api)).status())
+    expect([401,403]).toContain((await request.post(api,{data:{op:'comment',id:1,body:'x'}})).status())
+    step='publication'
+    await fill(staff,'title',title)
+    await fill(staff,'image',image)
+    await btn(staff,'Add').click()
+    await expect(first(staff)).toContainText(title)
+    await expect(first(staff).getByAltText(title)).toHaveAttribute('src',image)
+    const created=(await get(alice)).rows[0]
+    expect(created).toMatchObject({title,image,owner:'staff'})
+    expect(created.id).toBeGreaterThan(1000000)
+    expect((await get(alice,a.next)).rows.map(x=>x.id)).toEqual(b.rows.map(x=>x.id))
+    step='comments'
+    for(const [page,text] of [[alice,'Page turn'],[bob,'Great art']]){
+      await page.reload()
+      await expect(first(page)).toContainText(title)
+      await fill(first(page),'body',text)
+      await btn(first(page),'Comment').click()
+      await expect(first(page)).toContainText(text)
+    }
+    step='reactions'
+    await btn(first(alice),'Like').click()
+    await count(alice,1,0)
+    const reaction={op:'react',id:created.id,kind:'like'}
+    const responses=await Promise.all([post(alice,reaction),post(alice,reaction)])
+    for(const res of responses)expect(res.ok()).toBe(true)
+    await bob.reload()
+    await count(bob,1,0)
+    await btn(first(bob),'Heart').click()
+    await count(bob,1,1)
+    await btn(first(alice),'Heart').click()
+    await count(alice,0,2)
+    step='persistence'
+    await staff.reload()
+    await count(staff,0,2)
+    await expect(first(staff)).toContainText('Page turn')
+    await expect(first(staff)).toContainText('Great art')
+    const data=(await get(staff)).rows
+    expect(data[0].comments).toEqual(expect.arrayContaining(['Page turn','Great art']))
+    expect(data[1].comments).toEqual([])
+    for(let i=0;i<11;i++){
+      const response=await post(alice,{op:'comment',id:created.id,body:'C'+i})
+      expect(response.ok()).toBe(true)
+    }
+    const last=(await get(staff)).rows[0].comments
+    expect(last).toHaveLength(10)
+    expect(last).toEqual(expect.arrayContaining(Array.from({length:10},(_,i)=>'C'+(i+1))))
+  } catch(e) {
+    console.error('BENCH_FAILED_STEP='+step)
+    throw e
+  } finally {
+    await Promise.all(contexts.map(c=>c.close()))
+  }
+})

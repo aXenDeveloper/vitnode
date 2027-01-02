@@ -43,6 +43,10 @@ import {
 } from "@vitnode/api/content/admin/labels";
 import { CONTENT_PERMISSIONS } from "@vitnode/api/content/const";
 import { contentAdminHref } from "@vitnode/api/content/registry";
+import {
+  FEATURE_PERMISSION,
+  FEATURES_PLUGIN_ID,
+} from "@vitnode/api/features/plugin-id";
 import { coreStaffPermissions } from "@vitnode/api/lib/core-staff-permissions";
 import { hasStaffPermission } from "@vitnode/api/lib/staff-permission";
 import { staffPermissionArgs } from "@vitnode/api/lib/staff-permissions";
@@ -50,7 +54,10 @@ import { staffPermissionArgs } from "@vitnode/api/lib/staff-permissions";
 import type { AdminDashboardWidget } from "@/lib/plugin";
 import type { VitNodeConfig } from "@/vitnode.config";
 
+import { appFeatures } from "@/lib/app-features";
+import { navigationIconOf } from "@/lib/navigation-icons";
 import { fitNamespaceList, MAX_NAMESPACES } from "@/routing";
+import { featureAdminPath } from "@/routing/feature-routes";
 
 /** A resolved sub-item, as the sidebar and the search index read it. */
 export interface AdminNavSubItem {
@@ -475,6 +482,53 @@ export interface AdminNavBundle {
   namespaces: string[];
 }
 
+/** The app's own features, each with the tables administrators manage. */
+const featureNavGroup = (): AdminNavGroupDeclaration[] => {
+  const items = appFeatures().flatMap(
+    ({ admin = [], icon, name }): AdminNavItemDeclaration[] => {
+      const Icon = navigationIconOf(icon) ?? PuzzlePieceIcon;
+      const permission = {
+        module: name,
+        permission: FEATURE_PERMISSION,
+        plugin: FEATURES_PLUGIN_ID,
+      };
+      const nav = `${FEATURES_PLUGIN_ID}.nav`;
+      const tables = `${FEATURES_PLUGIN_ID}.tables`;
+      if (admin.length === 0) return [];
+
+      return [
+        {
+          href: featureAdminPath(name),
+          icon: <Icon aria-hidden weight="duotone" />,
+          items:
+            admin.length === 1
+              ? []
+              : admin.map((table, index) => ({
+                  href: featureAdminPath(name, index === 0 ? undefined : table),
+                  permission,
+                  title: key(`${tables}.${name}.${table}`, tables),
+                })),
+          permission,
+          title: key(`${nav}.${name}`, nav),
+        },
+      ];
+    },
+  );
+
+  return items.length === 0
+    ? []
+    : [
+        {
+          id: FEATURES_PLUGIN_ID,
+          items,
+          title: key(
+            `${FEATURES_PLUGIN_ID}.title`,
+            `${FEATURES_PLUGIN_ID}.title`,
+          ),
+        },
+      ];
+};
+
 /** One plugin's dashboard widgets, keyed by the plugin that declared them. */
 export interface AdminNavDashboardWidgets {
   pluginId: string;
@@ -482,14 +536,15 @@ export interface AdminNavDashboardWidgets {
 }
 
 /**
- * An {@link AdminNavBundle} from configured plugins: pure and config-only, so it
- * also runs on a browser-safe projection - see `AdminNavPluginSource` in
- * `lib/plugin`.
+ * An {@link AdminNavBundle} from the configured plugins and the app's features:
+ * config-only, so it also runs on a browser-safe projection - see
+ * `AdminNavPluginSource` in `lib/plugin`.
  */
 export const adminNavBundle = (
   vitNodeConfig: AdminNavConfig,
 ): AdminNavBundle => {
-  const declarations = adminNavDeclarations(vitNodeConfig);
+  const [core, ...plugins] = adminNavDeclarations(vitNodeConfig);
+  const declarations = [core, ...featureNavGroup(), ...plugins];
 
   return {
     dashboardWidgets: vitNodeConfig.plugins.flatMap(plugin => {

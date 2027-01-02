@@ -21,6 +21,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Popover, PopoverContent } from "@/components/ui/popover";
+import { withAppFeatureLinks } from "@/lib/app-features";
 import {
   headerNavTranslator,
   navigationIntlQueryOptions,
@@ -98,7 +99,7 @@ const useDraftModel = (
     const document = documentOfDraft(draft);
     if (document === null) {
       return configNavigationModel(
-        config.navigation,
+        withAppFeatureLinks(config.navigation),
         headerNavTranslator(language, messages),
         resolver,
       );

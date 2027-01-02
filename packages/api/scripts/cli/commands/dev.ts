@@ -1,3 +1,5 @@
+import { join } from "node:path";
+
 import type { CommandContext, OutputOptions } from "../context";
 import type { DatabaseServices } from "../db/database";
 import type { ViteDevApi } from "../dev/vite-dev";
@@ -23,6 +25,8 @@ import {
   toProcess,
 } from "../dev/watchers";
 import { ConfigError, errorMessage } from "../errors";
+import { pluginParents } from "../feature/folders";
+import { prepareFeaturePackages } from "../feature/packages";
 import { loadConfiguredPluginIds } from "../plugins/discover";
 import { resolveFromProject } from "../project/packages";
 import { detectProject } from "../project/project";
@@ -150,6 +154,7 @@ export const runDevCommand = async (
   }
 
   ui.header("Development");
+  await prepareFeaturePackages(context);
 
   const database = (deps.database ?? createDatabaseServices)(project.root);
   // The same loader the app's Vite plugin uses, so a broken plugin list fails
@@ -215,6 +220,11 @@ export const runDevCommand = async (
   }
 
   return runViteDev({
+    env,
+    features: {
+      folders: pluginParents(project.root).map(dir => join(dir, "plugins")),
+      prepare: async () => prepareFeaturePackages(context),
+    },
     host: options.host,
     loadVite: deps.loadVite,
     openUrl:

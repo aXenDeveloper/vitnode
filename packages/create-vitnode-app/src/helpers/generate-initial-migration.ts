@@ -1,47 +1,42 @@
-import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
-import { dirname, join, relative } from "node:path";
+import { join } from "node:path";
+
+import type { RunResult } from "./run-node.js";
+
+import { findPackage } from "./installed-package.js";
+import { runNode } from "./run-node.js";
 
 /**
- * The installed `vitnode` CLI script: `@vitnode/api`'s `bin`, looked up from
- * `cwd` to `root`, because npm workspaces hoist it to the workspace root.
+ * Writes `src/generated/`, which the app's API config imports, with the
+ * installed `@vitnode/core`'s own generator.
  */
-const findVitNodeBin = async (
-  cwd: string,
-  root: string,
-): Promise<null | string> => {
-  for (let dir = cwd; ; dir = dirname(dir)) {
-    const manifest = join(
-      dir,
-      "node_modules",
-      "@vitnode",
-      "api",
-      "package.json",
-    );
-    if (existsSync(manifest)) {
-      const { bin } = JSON.parse(await readFile(manifest, "utf-8")) as {
-        bin?: Record<string, string>;
-      };
+const GENERATE_REGISTRIES = `
+import { createRequire } from "node:module";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+const root = process.cwd();
+const entry = createRequire(join(root, "package.json")).resolve("@vitnode/core/framework/cli");
+const { frontendCliIntegration } = await import(pathToFileURL(entry).href);
+await frontendCliIntegration.generateRegistries(root);
+process.exit(0);
+`;
 
-      return bin?.vitnode === undefined
-        ? null
-        : join(dirname(manifest), bin.vitnode);
-    }
-    if (relative(root, dir) === "" || dirname(dir) === dir) {
-      return null;
-    }
-  }
-};
+/** Writes `src/generated/` of an app with a front end. */
+export const generateRegistries = async (webDir: string): Promise<RunResult> =>
+  await runNode(["--input-type=module", "--eval", GENERATE_REGISTRIES], webDir);
 
 /**
- * Generates the app's first migration (`migrations/<timestamp>_init`) with the
- * installed `vitnode db generate`, so a new project starts with its schema in
- * version control. drizzle-kit only diffs the schema here - no database has to
- * be running.
+ * Generates the app's first migration (`migrations/<timestamp>_init`), so a new
+ * project starts with its schema in version control. drizzle-kit only diffs the
+ * schema here - no database has to be running.
  *
- * Runs `cwd`'s package (the one with `drizzle.config.ts`) after the install.
- * Resolves with the CLI's output on failure instead of throwing: `vitnode dev`
+ * It runs drizzle-kit once. `vitnode db generate` runs it three times, first to
+ * upgrade older migrations and to ask about renames, and a new project has
+ * neither.
+ *
+ * Runs in `cwd`'s package (the one with `drizzle.config.ts`) after the install.
+ * Resolves with the output on failure instead of throwing: `vitnode dev`
  * generates the same migration on its first run.
  */
 export const generateInitialMigration = async ({
@@ -50,38 +45,33 @@ export const generateInitialMigration = async ({
 }: {
   /** The package that owns the database schema. */
   cwd: string;
-  /** The project root; the CLI is not looked up above it. */
+  /** The project root; packages are not looked up above it. */
   root: string;
-}): Promise<{ ok: false; output: string } | { ok: true }> => {
-  const bin = await findVitNodeBin(cwd, root);
-  if (bin === null) {
-    return { ok: false, output: "@vitnode/api is not installed." };
+}): Promise<RunResult> => {
+  const drizzleKit = findPackage("drizzle-kit", cwd, root);
+  if (drizzleKit === null) {
+    return { ok: false, output: "drizzle-kit is not installed." };
   }
 
-  return new Promise(resolve => {
-    const child = spawn(
-      process.execPath,
-      [bin, "db", "generate", "--name", "init"],
-      {
-        cwd,
-        env: { ...process.env, NODE_ENV: "development" },
-        shell: false,
-        stdio: ["ignore", "pipe", "pipe"],
-        windowsHide: true,
-      },
-    );
-    let output = "";
-    const collect = (data: Buffer) => {
-      output += data.toString();
-    };
+  if (existsSync(join(cwd, "src", "vitnode.config.ts"))) {
+    const registries = await generateRegistries(cwd);
+    if (!registries.ok) return registries;
+  }
 
-    child.stdout.on("data", collect);
-    child.stderr.on("data", collect);
-    child.on("close", code => {
-      resolve(code === 0 ? { ok: true } : { ok: false, output });
-    });
-    child.on("error", error => {
-      resolve({ ok: false, output: error.message });
-    });
-  });
+  const { bin } = JSON.parse(
+    await readFile(join(drizzleKit, "package.json"), "utf-8"),
+  ) as { bin: Record<string, string> | string };
+
+  return await runNode(
+    [
+      join(
+        drizzleKit,
+        typeof bin === "string" ? bin : (bin["drizzle-kit"] ?? "bin.js"),
+      ),
+      "generate",
+      "--name",
+      "init",
+    ],
+    cwd,
+  );
 };

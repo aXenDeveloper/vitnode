@@ -1,0 +1,40 @@
+name: Action model benchmark
+on:
+  pull_request:
+    types: [synchronize]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        batch: [a, b]
+        stack: [model, compact, tan, next]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ matrix.batch == 'a' && '82726650630356d83c75b51a19f8811c15cbde77' || '66f0bb5ee9a35521fdedb46134285363e64521bd' }}
+          path: experiments
+          sparse-checkout: outputs
+          persist-credentials: false
+      - name: Build runtime
+        run: |
+          bash benchmarks/greenfield/build-records.sh
+          python3 -m pip install tiktoken==0.12.0
+      - name: Run four isolated projects
+        run: python3 benchmarks/greenfield/product_replay.py ${{ matrix.stack }} independent experiments/outputs
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ matrix.batch }}-${{ matrix.stack }}
+          path: greenfield-results/
+          retention-days: 30

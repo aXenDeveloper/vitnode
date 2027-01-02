@@ -1,0 +1,17 @@
+"use client"
+import {useState} from "react"
+import {Input} from "../clients/next/action"
+import {Act} from "../clients/next/action"
+export default function View({rows,staff,send}){
+  const [query,set]=useState("")
+  return <main className="space-y-4 p-6"><h1>Listings</h1>
+    <Act send={send} op="add" fields={["title","price"]}/>
+    <Input aria-label="Search" name="search" value={query} onChange={e=>set(e.target.value)}/>
+    {rows.filter(r=>r.title.toLowerCase().includes(query.toLowerCase())).map(r=>
+      <article key={r.id}>
+        <h2>{r.title}</h2>{r.price} · {r.approved ? "Approved" : "Pending"}
+        {staff && !r.approved && <Act send={send} id={r.id} op="approve"/>}
+        {r.mine && <Act send={send} id={r.id} op="remove"/>}
+      </article>)}
+  </main>
+}

@@ -25,6 +25,7 @@ import * as roles from "./roles";
 import * as search from "./search";
 import * as secrets from "./secrets";
 import * as sessions from "./sessions";
+import * as setup from "./setup";
 import * as site from "./site";
 import * as users from "./users";
 
@@ -54,6 +55,7 @@ export const coreSchema = {
   ...search,
   ...secrets,
   ...sessions,
+  ...setup,
   ...site,
   ...users,
 };

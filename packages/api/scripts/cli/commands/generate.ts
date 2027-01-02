@@ -1,7 +1,7 @@
 import type { CommandContext, OutputOptions } from "../context";
+import type { ContentFeatures } from "../generate/content-features";
 import type { GenerateContext } from "../generate/generators";
 import type { PermissionRef } from "../generate/names";
-import type { FileChange } from "../generate/plan";
 import type { GeneratorProject } from "../generate/project";
 import type { HttpMethod, ParamType } from "../generate/templates";
 import type { Ui } from "../ui/ui";
@@ -14,7 +14,6 @@ import {
   parseContentFields,
   planContentResource,
 } from "../generate/content-resource";
-import { unifiedDiff } from "../generate/diff";
 import { formatPlan } from "../generate/format";
 import {
   endpointPath,
@@ -39,10 +38,12 @@ import { applyPlan, GenerationPlan } from "../generate/plan";
 import { resolveGeneratorProject } from "../generate/project";
 import { planApiResource } from "../generate/resource";
 import { parseFields } from "../generate/resource-templates";
+import { printChanges, printDiff } from "../ui/diff";
 import { plural } from "../ui/format";
 
 export interface GenerateCommonOptions extends OutputOptions {
   dryRun?: boolean;
+  summary?: boolean;
   project?: string;
 }
 
@@ -63,7 +64,8 @@ export interface GenerateRouteOptions extends GenerateCommonOptions {
   target?: string;
 }
 
-export interface GenerateResourceOptions extends GenerateCommonOptions {
+export interface GenerateResourceOptions
+  extends GenerateCommonOptions, ContentFeatures {
   admin?: boolean;
   contentId?: string;
   declarePermission?: boolean;
@@ -242,44 +244,10 @@ const resolveParents = async (
   );
 };
 
-const renderDiff = (ui: Ui, change: FileChange) => {
-  for (const line of unifiedDiff(change.path, change.before, change.after)) {
-    if (ui.mode === "plain") ui.line(line);
-    else if (line.startsWith("+++") || line.startsWith("---"))
-      ui.line(ui.colors.bold(line));
-    else if (line.startsWith("@@")) ui.line(ui.colors.command(line));
-    else if (line.startsWith("+")) ui.line(ui.colors.success(line));
-    else if (line.startsWith("-")) ui.line(ui.colors.error(line));
-    else ui.line(line);
-  }
-};
-
-const renderChanges = (
-  ui: Ui,
-  changes: readonly FileChange[],
-  dryRun: boolean,
-) => {
-  for (const change of changes) {
-    const verb =
-      change.kind === "create"
-        ? dryRun
-          ? "would create"
-          : "created"
-        : dryRun
-          ? "would update"
-          : "updated";
-    const text = `${verb.padEnd(12)} ${change.path}`;
-    const detail = change.reasons.join("; ");
-
-    if (dryRun) ui.info(`${text}  ${ui.colors.muted(detail)}`);
-    else ui.success(text, detail);
-  }
-};
-
 const finish = async (
   context: CommandContext,
   ctx: GenerateContext,
-  { dryRun }: GenerateCommonOptions,
+  { dryRun, summary }: GenerateCommonOptions,
   next: (ui: Ui) => void,
 ): Promise<number> => {
   const { ui } = context;
@@ -306,6 +274,17 @@ const finish = async (
     ctx.notes.push(`Generated code was not formatted: ${formatting.skipped}.`);
   }
 
+  if (summary) {
+    for (const change of changes) {
+      ui.line(`${change.kind} ${change.path}`);
+    }
+    for (const warning of ctx.warnings) ui.warning(warning);
+    for (const note of ctx.notes) ui.note(note);
+    ui.note("Preview only. Nothing was written.");
+
+    return EXIT_CODE.ok;
+  }
+
   ui.keyValue([
     ["Plugin", `${ctx.project.id}  ${ui.colors.muted(ctx.project.display)}`],
   ]);
@@ -313,13 +292,13 @@ const finish = async (
 
   if (dryRun) {
     for (const change of changes) {
-      renderDiff(ui, change);
+      printDiff(ui, change);
       ui.line();
     }
-    renderChanges(ui, changes, true);
+    printChanges(ui, changes, true);
   } else {
     applyPlan(ctx.plan.root, changes);
-    renderChanges(ui, changes, false);
+    printChanges(ui, changes, false);
   }
 
   ui.line();
@@ -351,7 +330,9 @@ const start = async (
   title: string,
   options: GenerateCommonOptions,
 ): Promise<GenerateContext> => {
-  context.ui.header(options.dryRun ? `${title} (dry run)` : title);
+  if (!options.summary) {
+    context.ui.header(options.dryRun ? `${title} (dry run)` : title);
+  }
 
   const project: GeneratorProject = await resolveGeneratorProject({
     cwd: context.cwd,
@@ -369,6 +350,8 @@ const start = async (
 
   return ctx;
 };
+
+export { finish, start };
 
 const withManualSteps = async <T>(
   action: () => Promise<T> | T,
@@ -725,6 +708,22 @@ export const runGenerateResourceCommand = async (
     );
   }
 
+  if (
+    options.approval ||
+    options.comments ||
+    options.ownership ||
+    options.pages !== undefined ||
+    options.publicApi ||
+    options.publication ||
+    options.publicWrite ||
+    options.reactions ||
+    options.search !== undefined ||
+    options.sort !== undefined ||
+    options.tests
+  ) {
+    throw new UserError("Content features require --kind content.");
+  }
+
   const path = withAdmin(
     parseLogicalPath(options.name, "resource name"),
     options.admin,
@@ -826,6 +825,8 @@ const runContentResource = async (
   if (
     segments.length !== 1 ||
     options.admin ||
+    options.declarePermission ||
+    options.parents ||
     options.permissionModule !== undefined
   ) {
     throw new UserError(
@@ -833,7 +834,7 @@ const runContentResource = async (
       {
         details: [
           "The Content Engine mounts its staff routes under admin/content/ and adds can_view, can_create, can_edit and can_delete itself,",
-          "so --admin, --permission-module and nested names do not apply.",
+          "so --admin, --parents, --declare-permission, --permission-module and nested names do not apply.",
         ],
       },
     );
@@ -855,7 +856,7 @@ const runContentResource = async (
   let fieldsInput = options.fields;
   if (fieldsInput === undefined && context.ui.interactive) {
     fieldsInput = await context.prompter.text(
-      "Fields as name:type, comma-separated (text, richText, boolean, int, number; name?: for optional)",
+      "Fields as name:type, comma-separated (text, textarea, richText, slug, boolean, file[], int, number; name?: for optional)",
       {
         validate: acceptedBy(parseContentFields),
       },
@@ -873,6 +874,7 @@ const runContentResource = async (
   const result = await withManualSteps(
     () =>
       planContentResource(ctx, name, {
+        ...options,
         fields,
         id: options.contentId,
         idStrategy,
@@ -887,7 +889,7 @@ const runContentResource = async (
 
   return finish(context, ctx, options, ui => {
     ui.note(
-      `${result.contentTypeId} is administrative only: staff manage it at /admin/${result.adminPath}. It has no public API, member writes or publication workflow.`,
+      `Staff manage ${result.contentTypeId} at /admin/${result.adminPath}.`,
     );
     ui.note(
       `The Content Engine serves its staff routes at ${mountPath(ctx.project, "/admin/content/...")} and guards them with ${result.permissionModule}.can_view, can_create, can_edit and can_delete.`,
@@ -902,6 +904,9 @@ const runContentResource = async (
     );
     ui.line(
       `  3. ${ui.colors.command("vitnode db migrate")} there to apply it.`,
+    );
+    ui.line(
+      `  4. Run ${ui.colors.command("vitnode plugin validate")} in the plugin and ${ui.colors.command("vitnode inspect routes")} in the app.`,
     );
   });
 };

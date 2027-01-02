@@ -1,6 +1,7 @@
 import type { SiteNavigationItemRef } from "@vitnode/api/lib/site-navigation";
 
 import { CompassIcon, HouseIcon } from "@phosphor-icons/react/ssr";
+import { FEATURES_PLUGIN_ID } from "@vitnode/api/features/plugin-id";
 import { siteNavigationItemKey } from "@vitnode/api/lib/site-navigation-display";
 import { manifest } from "@vitnode/api/manifest";
 
@@ -11,6 +12,7 @@ import type {
 } from "@/lib/nav-items";
 import type { BuildPluginReturn } from "@/lib/plugin";
 
+import { appFeatureLinks } from "@/lib/app-features";
 import { defineNavItem, isNavActionItem } from "@/lib/nav-items";
 
 import { notificationsNavItem } from "../notifications/nav-item";
@@ -44,7 +46,7 @@ export interface RegisteredNavItem {
   /** `pluginId:itemId`, unique across the site. */
   key: string;
   pluginId: string;
-  /** The plugin's display name; `null` for core. */
+  /** The plugin's display name; `null` for core and the app's own features. */
   pluginTitle: null | string;
 }
 
@@ -54,6 +56,8 @@ export interface RegisteredHeaderAction extends RegisteredNavItem {
 }
 
 interface Registry {
+  /** The app's features it was built with, which the dev server replaces. */
+  features: ReturnType<typeof appFeatureLinks>;
   byKey: Map<string, RegisteredNavItem>;
   headerActions: RegisteredHeaderAction[];
   items: RegisteredNavItem[];
@@ -62,8 +66,9 @@ interface Registry {
 const registries = new WeakMap<readonly BuildPluginReturn[], Registry>();
 
 const registryOf = (plugins: readonly BuildPluginReturn[]): Registry => {
+  const features = appFeatureLinks();
   const cached = registries.get(plugins);
-  if (cached) return cached;
+  if (cached?.features === features) return cached;
 
   const sources: {
     navigation: PluginNavigation | undefined;
@@ -80,8 +85,18 @@ const registryOf = (plugins: readonly BuildPluginReturn[]): Registry => {
       pluginId: plugin.pluginId,
       pluginTitle: plugin.manifest?.title ?? plugin.pluginId,
     })),
+    {
+      navigation: { items: features.map(({ item }) => item) },
+      pluginId: FEATURES_PLUGIN_ID,
+      pluginTitle: null,
+    },
   ];
-  const registry: Registry = { byKey: new Map(), headerActions: [], items: [] };
+  const registry: Registry = {
+    byKey: new Map(),
+    features,
+    headerActions: [],
+    items: [],
+  };
   for (const { navigation, pluginId, pluginTitle } of sources) {
     for (const item of navigation?.items ?? []) {
       const key = siteNavigationItemKey({ itemId: item.id, pluginId });
@@ -102,7 +117,8 @@ const registryOf = (plugins: readonly BuildPluginReturn[]): Registry => {
 
 /**
  * Every navigation item administrators can pick: core's first, then each
- * plugin's in the order of `buildConfig({ plugins })`.
+ * plugin's in the order of `buildConfig({ plugins })`, then the app's own
+ * features.
  */
 export const registeredNavItems = (
   plugins: readonly BuildPluginReturn[],

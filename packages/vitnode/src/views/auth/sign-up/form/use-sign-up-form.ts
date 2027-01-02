@@ -25,11 +25,14 @@ export type SignUpSubmit = (
 export const useSignUpForm = ({
   onSignUp,
   onTermsChanged,
+  requiresTerms,
   termsDocument,
 }: {
   onSignUp: SignUpSubmit;
   /** The Terms changed after the form loaded: refetch them and ask again. */
   onTermsChanged?: () => Promise<void> | void;
+  /** Whether the form shows the checkbox, which then has to be ticked. */
+  requiresTerms: boolean;
   /** The effective Terms, whose exact version and language are submitted. */
   termsDocument?: null | SignUpTermsDocument;
 }) => {
@@ -43,7 +46,7 @@ export const useSignUpForm = ({
     invalidPassword: t("password.invalid"),
     nameMaxLength: t("username.max_length"),
     nameMinLength: t("username.min_length"),
-    termsRequired: t("terms.required"),
+    termsRequired: requiresTerms ? t("terms.required") : undefined,
   });
 
   const onSubmit: AutoFormOnSubmit<SignUpFormSchema> = async (

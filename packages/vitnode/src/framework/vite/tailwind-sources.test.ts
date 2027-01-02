@@ -60,6 +60,22 @@ describe("the Tailwind sources a VitNode app scans", () => {
     ]);
   });
 
+  it("scans the sources of a feature that is a package", async () => {
+    const plugin = vitNodeTailwindSources({
+      appRoot: "/app",
+      readBuildOutput: () => null,
+      readFeatureDirs: () => ["/app/plugins/shop"],
+      readPluginIds: async () => Promise.resolve([]),
+    });
+    await (plugin.configResolved as () => Promise<void>)();
+    const { code } = (plugin.transform as TransformHook)(
+      APP_CSS,
+      "/app/src/styles.css",
+    ) ?? { code: "" };
+
+    expect(sourcesIn(code)).toEqual(["/app/plugins/shop"]);
+  });
+
   it("scans a package's whole build output rather than named directories", async () => {
     const { transform } = await prepared();
 

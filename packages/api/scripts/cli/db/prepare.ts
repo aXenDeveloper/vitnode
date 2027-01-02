@@ -1,5 +1,7 @@
+import type { DrizzleProjectConfig } from "../../prepare-database";
 import type { Ui } from "../ui/ui";
 import type { DatabaseServices } from "./database";
+import type { ExplainResult } from "./statements";
 
 import { rootCauseMessage, RuntimeError } from "../errors";
 import { withQuietOutput } from "../ui/capture-output";
@@ -29,17 +31,21 @@ export interface PreparedDatabase {
 export const prepareDevelopmentDatabase = async (
   ui: Ui,
   services: DatabaseServices,
+  /** What `generate --explain` said just now, to ask it only once. */
+  known?: ExplainResult,
 ): Promise<PreparedDatabase> => {
   const config = await services.drizzleConfig();
   const before = new Set(
     services.listMigrationFolders(config.migrationsFolder),
   );
 
-  const planned = await ui.runTask("Checking database schema", async () => {
-    await explain(services, ["up", "--output", "json"]);
+  const planned =
+    known ??
+    (await ui.runTask("Checking database schema", async () => {
+      await explain(services, ["up", "--output", "json"]);
 
-    return explain(services, ["generate", "--explain", "--output", "json"]);
-  });
+      return explain(services, ["generate", "--explain", "--output", "json"]);
+    }));
 
   if (planned.status === "missing_hints") {
     if (ui.interactive) {
@@ -69,6 +75,21 @@ export const prepareDevelopmentDatabase = async (
     .listMigrationFolders(config.migrationsFolder)
     .filter(folder => !before.has(folder));
 
+  return {
+    applied: await applyPendingMigrations(ui, services, config),
+    generated,
+  };
+};
+
+/**
+ * Applies the migrations the database lacks and ensures its initial data,
+ * under the migration lock. Returns how many were pending.
+ */
+export const applyPendingMigrations = async (
+  ui: Ui,
+  services: Pick<DatabaseServices, "open" | "readLocalMigrations">,
+  config: DrizzleProjectConfig,
+): Promise<number> => {
   const task = ui.task("Connecting to the database");
   const handle = await services.open(config).catch((error: unknown) => {
     task.fail();
@@ -108,7 +129,7 @@ export const prepareDevelopmentDatabase = async (
         : `${plural(pending.length, "migration")} applied`,
     );
 
-    return { applied: pending.length, generated };
+    return pending.length;
   } catch (error) {
     task.fail();
     throw error;

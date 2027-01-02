@@ -73,12 +73,15 @@ const storeCache = (pm: string): string => {
   return "/root/.local/share/pnpm/store";
 };
 
-/** Where local file storage keeps uploads, relative to the server's folder. */
-const UPLOADS = "public/uploads";
+/**
+ * Where local file storage keeps public uploads and private attachments,
+ * relative to the server's folder.
+ */
+const STORAGE = "storage";
 
-/** The folder uploads land in inside the image that serves the API. */
-const uploadsPath = (layout: DockerLayout): string =>
-  layout.api ? `${workdir(layout.api.dir)}/${UPLOADS}` : `/app/${UPLOADS}`;
+/** The storage folder inside the image that serves the API. */
+const storagePath = (layout: DockerLayout): string =>
+  layout.api ? `${workdir(layout.api.dir)}/${STORAGE}` : `/app/${STORAGE}`;
 
 const workdir = (dir: string): string => (dir === "." ? "/app" : `/app/${dir}`);
 
@@ -219,7 +222,7 @@ export const dockerfile = ({
       ...(layout.app.embedsApi
         ? [
             "# Local file storage writes here; compose mounts a volume on it.",
-            `RUN mkdir -p ${UPLOADS} && chown -R ${user}:${user} public`,
+            `RUN mkdir -p ${STORAGE} && chown ${user}:${user} ${STORAGE}`,
           ]
         : []),
       `USER ${user}`,
@@ -237,7 +240,7 @@ export const dockerfile = ({
       `FROM ${runtimeImage} AS api`,
       `COPY --from=server-files --chown=${user}:${user} /app /app`,
       `WORKDIR ${workdir(layout.api.dir)}`,
-      `RUN mkdir -p ${UPLOADS} && chown ${user}:${user} public ${UPLOADS}`,
+      `RUN mkdir -p ${STORAGE} && chown ${user}:${user} ${STORAGE}`,
       "ENV NODE_ENV=production PORT=8000",
       `USER ${user}`,
       "EXPOSE 8000",
@@ -256,8 +259,7 @@ export const DOCKERIGNORE = `# Never send secrets or local data to the build
 **/.env.*
 !**/.env.example
 docker/dev
-**/public/uploads
-**/storage/private
+**/storage
 
 # Rebuilt inside the image
 **/node_modules
@@ -344,7 +346,7 @@ ${build("api")}
     ports:
       - '\${API_BIND:-127.0.0.1}:\${API_PORT:-8000}:8000'
     volumes:
-      - uploads:${uploadsPath(layout)}
+      - storage:${storagePath(layout)}
 ${ready}`);
   }
 
@@ -371,7 +373,7 @@ ${build("app")}
           ? ""
           : `
     volumes:
-      - uploads:${uploadsPath(layout)}`
+      - storage:${storagePath(layout)}`
       }
 ${
   split
@@ -415,7 +417,7 @@ ${services.join("\n\n")}
 volumes:
   database:
   # Local file storage. Not needed once uploads go to S3, R2 or Supabase.
-  uploads:
+  storage:
 `;
 };
 

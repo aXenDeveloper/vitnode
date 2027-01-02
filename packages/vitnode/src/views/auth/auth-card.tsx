@@ -13,7 +13,7 @@ const StandaloneLogo = () => {
   const logo = useLogo();
 
   return (
-    <div className="mx-auto flex h-11 max-w-full items-center justify-center [&_svg]:h-full [&_svg]:w-auto">
+    <div className="mx-auto flex h-11 max-w-full items-center justify-center [&>svg]:h-full [&>svg]:w-auto">
       {logo}
     </div>
   );

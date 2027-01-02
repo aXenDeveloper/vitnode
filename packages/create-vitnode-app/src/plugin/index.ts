@@ -2,6 +2,7 @@ import type { Command } from "commander";
 
 import { basename, resolve } from "node:path";
 
+import { isInteractive } from "../helpers/interactive.js";
 import { askText } from "../helpers/prompts.js";
 import { validateNpmName } from "../helpers/validate-pkg.js";
 import { createPluginVitNode } from "./create/create-plugin-vitnode.js";
@@ -21,6 +22,12 @@ export const createPlugin = async ({
   projectPath: string;
 }) => {
   let name = projectPath;
+  if (!name && !isInteractive(program.opts())) {
+    console.error(
+      "Name the plugin: create-vitnode-app <name> --plugin, for example create-vitnode-app my-plugin --plugin",
+    );
+    process.exit(1);
+  }
   if (!name) {
     name = await askText({
       message: "What is your plugin named?",

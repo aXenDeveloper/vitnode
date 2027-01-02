@@ -52,7 +52,7 @@ describe("applyPlan", () => {
     }).toThrow(
       expect.objectContaining({
         message:
-          "src/config.api.ts changed while the generator was running. Nothing was written.",
+          "src/config.api.ts changed while the command was running. Nothing was written.",
         name: "RuntimeError",
       }),
     );
@@ -72,7 +72,7 @@ describe("applyPlan", () => {
     expect(() => {
       applyPlan(plan.root, [...changes, create]);
     }).toThrow(
-      "Writing the generated files failed. The changes already written were rolled back.",
+      "Writing the files failed. The changes already written were rolled back.",
     );
     expect(read("src/config.api.ts")).toBe("export const a = 1;\n");
     expect(existsSync(join(root, "src/api"))).toBe(false);

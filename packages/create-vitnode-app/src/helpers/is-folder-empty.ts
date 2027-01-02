@@ -2,19 +2,18 @@ import { lstatSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import colors from "picocolors";
 
-export function isFolderEmpty(root: string, name: string): boolean {
+/**
+ * Whether a project can be created in `root`. Dotfiles are fine - `.git`,
+ * `.claude` or an `.npmrc` are often there before the project is - and the
+ * setup never replaces an `.env` it finds.
+ */
+export function isFolderEmpty(
+  root: string,
+  name: string,
+  /** Files of the caller that may be there, relative to `root`. */
+  expected: readonly string[] = [],
+): boolean {
   const validFiles = new Set([
-    ".DS_Store",
-    ".git",
-    ".gitattributes",
-    ".gitignore",
-    ".gitlab-ci.yml",
-    ".hg",
-    ".hgcheck",
-    ".hgignore",
-    ".idea",
-    ".npmignore",
-    ".travis.yml",
     "LICENSE",
     "Thumbs.db",
     "docs",
@@ -23,11 +22,12 @@ export function isFolderEmpty(root: string, name: string): boolean {
     "yarn-debug.log",
     "yarn-error.log",
     "yarnrc.yml",
-    ".yarn",
+    ...expected,
   ]);
 
   const conflicts = readdirSync(root).filter(
-    file => !(validFiles.has(file) || file.endsWith(".iml")),
+    file =>
+      !(file.startsWith(".") || validFiles.has(file) || file.endsWith(".iml")),
   );
 
   if (conflicts.length > 0) {

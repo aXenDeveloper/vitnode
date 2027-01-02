@@ -1,5 +1,6 @@
 /** Postgres error codes VitNode tells apart. */
 export const PG_ERROR_CODES = {
+  deadlock: "40P01",
   foreignKeyViolation: "23503",
   notNullViolation: "23502",
 

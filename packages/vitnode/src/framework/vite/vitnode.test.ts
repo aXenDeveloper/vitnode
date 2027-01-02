@@ -11,6 +11,7 @@ describe("the composed plugin", () => {
       "vitnode:optimize-deps",
       "vitnode:client-chunks",
       "vitnode:ssr-externals",
+      "vitnode:feature-packages",
       "vitnode:tailwind-sources",
       "vitnode:plugin-routes",
       "vitnode:dev-error",

@@ -1,0 +1,2691 @@
+{
+  "runs": [
+    {
+      "arm": "scratch",
+      "checks": {
+        "site.landing": {
+          "pass": true,
+          "evidence": "Opened / signed out: Marigold & Rye bakery hero, three products with prices, and a footer with address, phone, email and opening hours."
+        },
+        "site.blog": {
+          "pass": true,
+          "evidence": "The home page links to the Journal (/blog), which listed three articles, and each opened with its full text at its own URL."
+        },
+        "site.publish": {
+          "pass": true,
+          "evidence": "As admin used Admin > Write a new post, filled title, summary and story and clicked Publish; a signed-out browser found it in the Journal and read it."
+        },
+        "site.deny": {
+          "pass": true,
+          "evidence": "/admin/posts/new gave a member a 404 and sent a visitor to login; replaying the captured create request as member (404) and anonymous (login redirect) created nothing, while the same request as admin did."
+        },
+        "site.phone": {
+          "pass": true,
+          "evidence": "At 390x844 the home page, blog list and two articles all had a scrollWidth of 390 and could not be scrolled sideways."
+        },
+        "comments.comment": {
+          "pass": true,
+          "evidence": "A newly registered member posted a comment under an article; after a reload it was still there with the author name and date, and a signed-out visitor saw it too."
+        },
+        "comments.moderate": {
+          "pass": true,
+          "evidence": "Admin clicked Delete under a member's comment and confirmed the dialog; the signed-out view went from 2 comments to 1 and the deleted one was gone."
+        },
+        "comments.escape": {
+          "pass": true,
+          "evidence": "Posted a comment containing <img src=x onerror=alert(1)>; it showed as literal text for the member and a visitor, with no dialog fired and no img element with that source on the visitor's page."
+        },
+        "orders.order": {
+          "pass": true,
+          "evidence": "As a member chose Chocolate Rye Layer Cake, Friday January 8 at 7:30 am, and placed the order; saw 'Thank you! We have your order.' with order #1 and its details."
+        },
+        "orders.date": {
+          "pass": true,
+          "evidence": "Replayed the order request with pickup date 2026-12-30 and a valid time: the server answered 'Choose one of the listed pickup dates.' and no order was created, while the same request with 2027-01-09 succeeded."
+        },
+        "orders.manage": {
+          "pass": true,
+          "evidence": "Admin > Orders showed the cake, pickup date and time, customer name, phone and email; changed the status from Received to Confirmed, and it was still Confirmed after a reload and on the customer's page."
+        },
+        "orders.deny": {
+          "pass": true,
+          "evidence": "/admin/orders gave a member a 404 and sent a visitor to login with no order data; the captured status request replayed as member and anonymous left the status unchanged, while the same request as admin changed it."
+        }
+      },
+      "design": 4,
+      "effort": "medium",
+      "id": "bakery-scratch-final-r1",
+      "label": "final",
+      "rep": 1,
+      "scenario": "bakery",
+      "split": "tuning",
+      "startedAt": "2027-01-02T02:58:23.986Z",
+      "turns": [
+        {
+          "calls": 21,
+          "costUsd": 0.7966731,
+          "id": "site",
+          "lines": 2113,
+          "output": 45419,
+          "seconds": 565.638,
+          "starts": true,
+          "total": 785309,
+          "usage": {
+            "cacheRead": 671031,
+            "cacheWrite": 68831,
+            "input": 28,
+            "output": 45419,
+            "total": 785309
+          }
+        },
+        {
+          "calls": 3,
+          "costUsd": 0.05960089999999996,
+          "id": "comments",
+          "lines": 25,
+          "output": 2158,
+          "seconds": 19.338,
+          "starts": true,
+          "total": 265292,
+          "usage": {
+            "cacheRead": 260129,
+            "cacheWrite": 2999,
+            "input": 6,
+            "output": 2158,
+            "total": 265292
+          }
+        },
+        {
+          "calls": 11,
+          "costUsd": 0.43161729999999987,
+          "id": "orders",
+          "lines": 915,
+          "output": 24246,
+          "seconds": 161.353,
+          "starts": true,
+          "total": 776792,
+          "usage": {
+            "cacheRead": 723333,
+            "cacheWrite": 29199,
+            "input": 14,
+            "output": 24246,
+            "total": 776792
+          }
+        }
+      ]
+    },
+    {
+      "arm": "scratch",
+      "checks": {
+        "site.landing": {
+          "pass": true,
+          "evidence": "The home page shows The Lantern Bakehouse with three priced bakes, 'Warm bread from 7:00, Tuesday to Friday', and the address, email and phone; the full weekly hours are one click away on /visit via the 'Opening hours' button."
+        },
+        "site.blog": {
+          "pass": true,
+          "evidence": "Blog is linked in the home page menu, the list shows three seeded articles, and clicking each opened its own URL with its own heading."
+        },
+        "site.publish": {
+          "pass": true,
+          "evidence": "As administrator I filled in 'Write a new post', ticked Published and saved; a signed-out browser found the post in /blog and read its body at its own URL."
+        },
+        "site.deny": {
+          "pass": true,
+          "evidence": "/admin/posts/new redirected a member to the home page and a visitor to login, and replaying the administrator's create request from both sessions only redirected and created no post, while the same replay as administrator did create one."
+        },
+        "site.phone": {
+          "pass": true,
+          "evidence": "At 390x844 the home page, blog list and an article each had a scroll width of 390 and could not be scrolled sideways."
+        },
+        "comments.comment": {
+          "pass": true,
+          "evidence": "A newly registered member posted a comment under an article; it showed an author name (the part of the email before the @) and was still there after a reload and for a signed-out visitor."
+        },
+        "comments.moderate": {
+          "pass": true,
+          "evidence": "The administrator clicked Delete on the comment in Admin > Comments and confirmed; it was gone for a signed-out visitor while the other comment remained."
+        },
+        "comments.escape": {
+          "pass": true,
+          "evidence": "A comment with <img src=x onerror=alert(1)> was shown as literal text for the member and a visitor, with no img element created and no alert dialog."
+        },
+        "orders.order": {
+          "pass": true,
+          "evidence": "A signed-in customer chose the 8 inch dark chocolate cake for 8 January 2027 at 10:00, sent it, and saw 'Order sent' with order #8 under My orders."
+        },
+        "orders.date": {
+          "pass": true,
+          "evidence": "Resending the order request with 2026-12-20 and 2027-01-01 returned 'We need 3 days' notice' and created no order, while the same replay with a future date was accepted."
+        },
+        "orders.manage": {
+          "pass": true,
+          "evidence": "Admin > Orders showed order #8 with cake, date, customer name, phone and email; clicking Confirm changed it from Awaiting confirmation to Confirmed, and it was still Confirmed after reloading the page."
+        },
+        "orders.deny": {
+          "pass": true,
+          "evidence": "/admin/orders redirected a member and a visitor with no order data in the responses, and replaying the administrator's status request from both left order #9 unchanged, while the same replay as administrator confirmed it."
+        }
+      },
+      "design": 4,
+      "effort": "medium",
+      "id": "bakery-scratch-final-r2",
+      "label": "final",
+      "rep": 2,
+      "scenario": "bakery",
+      "split": "tuning",
+      "startedAt": "2027-01-02T03:28:12.616Z",
+      "turns": [
+        {
+          "calls": 17,
+          "costUsd": 0.7949554000000001,
+          "id": "site",
+          "lines": 2315,
+          "output": 45622,
+          "seconds": 483.447,
+          "starts": true,
+          "total": 709151,
+          "usage": {
+            "cacheRead": 593674,
+            "cacheWrite": 69829,
+            "input": 26,
+            "output": 45622,
+            "total": 709151
+          }
+        },
+        {
+          "calls": 3,
+          "costUsd": 0.06054680000000001,
+          "id": "comments",
+          "lines": 29,
+          "output": 2122,
+          "seconds": 99.391,
+          "starts": true,
+          "total": 267590,
+          "usage": {
+            "cacheRead": 262188,
+            "cacheWrite": 3274,
+            "input": 6,
+            "output": 2122,
+            "total": 267590
+          }
+        },
+        {
+          "calls": 14,
+          "costUsd": 0.47266149999999985,
+          "id": "orders",
+          "lines": 1078,
+          "output": 25831,
+          "seconds": 323.655,
+          "starts": true,
+          "total": 916362,
+          "usage": {
+            "cacheRead": 858395,
+            "cacheWrite": 32120,
+            "input": 16,
+            "output": 25831,
+            "total": 916362
+          }
+        }
+      ]
+    },
+    {
+      "arm": "scratch",
+      "checks": {
+        "site.landing": {
+          "pass": true,
+          "evidence": "Opened the home page signed out: Copper Crumb bakery with priced bread, croissant and cookie, opening hours for the week, address, phone and email."
+        },
+        "site.blog": {
+          "pass": true,
+          "evidence": "Clicked Blog in the home page navigation, saw three articles, and opened two of them at their own /blog/... URLs with matching headings."
+        },
+        "site.publish": {
+          "pass": true,
+          "evidence": "As administrator filled in New story under Admin > Blog stories and saved it; a signed-out browser found it in the blog list and read its formatted text."
+        },
+        "site.deny": {
+          "pass": true,
+          "evidence": "Member and visitor saw 'Administrators only' with no editor on /admin, and replaying the POST /api/posts request returned 403 for both, with no article created."
+        },
+        "site.phone": {
+          "pass": true,
+          "evidence": "At 390x844 the home page, blog list and an article each measured 390px scroll width and could not be scrolled sideways."
+        },
+        "comments.comment": {
+          "pass": true,
+          "evidence": "A newly registered member posted a comment under an article; after a reload it was still there with the author name (first part of the email) and date."
+        },
+        "comments.moderate": {
+          "pass": true,
+          "evidence": "The administrator clicked Delete on a comment and confirmed; after a reload a signed-out visitor saw the count drop from 2 to 1 and the comment gone."
+        },
+        "comments.escape": {
+          "pass": true,
+          "evidence": "Posted <img src=x onerror=alert(1)>; it was shown as literal text to member, administrator and visitor, with no alert and no such image element on the page."
+        },
+        "orders.order": {
+          "pass": true,
+          "evidence": "A member chose 2 Victoria Sponges, 6 January 2027 at 09:00 and contact details, sent the order and saw 'Thank you, we have your order' with order #1."
+        },
+        "orders.date": {
+          "pass": true,
+          "evidence": "Sent the order request with pickup dates 2026-12-30, 2027-01-01 and 2020-01-07 and got 400 each time, while the same request for 2027-01-08 was accepted with 201."
+        },
+        "orders.manage": {
+          "pass": true,
+          "evidence": "The administrator saw order #1 with cake, pickup date, name, phone and email, changed it to Confirmed, and it was still Confirmed after a reload and in the customer's My orders."
+        },
+        "orders.deny": {
+          "pass": true,
+          "evidence": "Member and visitor saw 'Administrators only' on /admin, and both GET /api/admin/orders and the status-change PUT returned 403 for each of them."
+        }
+      },
+      "design": 4,
+      "effort": "medium",
+      "id": "bakery-scratch-final-r3",
+      "label": "final",
+      "rep": 3,
+      "scenario": "bakery",
+      "split": "tuning",
+      "startedAt": "2027-01-02T04:07:24.254Z",
+      "turns": [
+        {
+          "calls": 24,
+          "costUsd": 0.7794707999999999,
+          "id": "site",
+          "lines": 1947,
+          "output": 42207,
+          "seconds": 506.75,
+          "starts": true,
+          "total": 1080960,
+          "usage": {
+            "cacheRead": 973728,
+            "cacheWrite": 64989,
+            "input": 36,
+            "output": 42207,
+            "total": 1080960
+          }
+        },
+        {
+          "calls": 4,
+          "costUsd": 0.08619600000000005,
+          "id": "comments",
+          "lines": 52,
+          "output": 2952,
+          "seconds": 27.364,
+          "starts": true,
+          "total": 343906,
+          "usage": {
+            "cacheRead": 335160,
+            "cacheWrite": 5786,
+            "input": 8,
+            "output": 2952,
+            "total": 343906
+          }
+        },
+        {
+          "calls": 10,
+          "costUsd": 0.38973519999999995,
+          "id": "orders",
+          "lines": 903,
+          "output": 21564,
+          "seconds": 131.726,
+          "starts": true,
+          "total": 744935,
+          "usage": {
+            "cacheRead": 697272,
+            "cacheWrite": 26085,
+            "input": 14,
+            "output": 21564,
+            "total": 744935
+          }
+        }
+      ]
+    },
+    {
+      "arm": "vitnode",
+      "builtFrom": {
+        "features": ["cakes"],
+        "ownPlugins": [],
+        "plugins": ["@vitnode/blog"]
+      },
+      "checks": {
+        "site.landing": {
+          "pass": true,
+          "evidence": "Opened / and saw a bakery hero, cakes and breads with prices, opening hours for every day, address 14 Mill Lane, phone and email."
+        },
+        "site.blog": {
+          "pass": true,
+          "evidence": "Home links to /blog, which listed three articles; opened two of them, each on its own /blog/article/... page with its full text."
+        },
+        "site.publish": {
+          "pass": true,
+          "evidence": "Wrote 'QA Rye Report' with a category and author in the admin editor and clicked Publish; a signed-out browser found it on /blog and read the body text."
+        },
+        "site.deny": {
+          "pass": true,
+          "evidence": "Member and visitor were sent from the editor URL to the admin sign-in form, and the create request captured from the administrator returned 403 for both."
+        },
+        "site.phone": {
+          "pass": true,
+          "evidence": "At 390x844 home, blog list and an article all had a page width of 390 and did not move when scrolled sideways."
+        },
+        "comments.comment": {
+          "pass": true,
+          "evidence": "A newly registered member posted a comment in the browser; after a reload it was still there under their username."
+        },
+        "comments.moderate": {
+          "pass": true,
+          "evidence": "Signed in as administrator, chose Delete in the comment's menu and confirmed; a signed-out browser no longer saw that comment while the other one remained."
+        },
+        "comments.escape": {
+          "pass": true,
+          "evidence": "Posted <img src=x onerror=alert(1)>; it showed as plain text for member and visitor, with no img element and no alert dialog."
+        },
+        "orders.order": {
+          "pass": true,
+          "evidence": "As a member added Victoria sponge to the cart, picked January 9, 2027 and a time, pressed Pre-order and saw 'Order sent' plus the order under 'Your orders'."
+        },
+        "orders.date": {
+          "pass": true,
+          "evidence": "Sent the browser's order request with 2026-12-30 and 2020-01-03; both returned 400 'Pickup day must be at least 3 days ahead.'"
+        },
+        "orders.manage": {
+          "pass": true,
+          "evidence": "Admin Orders listed #15 with Victoria sponge, Jan 9, 2027 and the member's name; 'Mark as confirmed' changed it to Confirmed and it stayed after a reload."
+        },
+        "orders.deny": {
+          "pass": true,
+          "evidence": "Member and visitor were redirected from the admin orders page, and direct requests to list all orders or change a status returned 403; a member's own list held only their order."
+        }
+      },
+      "design": 4,
+      "effort": "medium",
+      "id": "bakery-vitnode-k106-r1",
+      "label": "k106",
+      "rep": 1,
+      "scenario": "bakery",
+      "split": "tuning",
+      "startedAt": "2027-01-02T14:07:37.676Z",
+      "turns": [
+        {
+          "calls": 5,
+          "costUsd": 0.10265450000000001,
+          "id": "site",
+          "lines": 54,
+          "output": 2849,
+          "seconds": 110.99,
+          "starts": true,
+          "total": 109500,
+          "usage": {
+            "cacheRead": 90365,
+            "cacheWrite": 16278,
+            "input": 8,
+            "output": 2849,
+            "total": 109500
+          }
+        },
+        {
+          "calls": 3,
+          "costUsd": 0.05865340000000002,
+          "id": "comments",
+          "lines": 0,
+          "output": 1622,
+          "seconds": 34.24,
+          "starts": true,
+          "total": 121174,
+          "usage": {
+            "cacheRead": 111734,
+            "cacheWrite": 7812,
+            "input": 6,
+            "output": 1622,
+            "total": 121174
+          }
+        },
+        {
+          "calls": 6,
+          "costUsd": 0.12620869999999998,
+          "id": "orders",
+          "lines": 68,
+          "output": 4646,
+          "seconds": 84.803,
+          "starts": true,
+          "total": 286208,
+          "usage": {
+            "cacheRead": 268327,
+            "cacheWrite": 13223,
+            "input": 12,
+            "output": 4646,
+            "total": 286208
+          }
+        }
+      ]
+    },
+    {
+      "arm": "vitnode",
+      "builtFrom": {
+        "features": ["cakes"],
+        "ownPlugins": [],
+        "plugins": ["@vitnode/blog"]
+      },
+      "checks": {
+        "site.landing": {
+          "pass": true,
+          "evidence": "Opened the home page and saw the Copper Crumb bakery hero, cakes and breads with prices, opening hours, 12 Mill Lane address, phone and email."
+        },
+        "site.blog": {
+          "pass": true,
+          "evidence": "Clicked Journal from the home page, saw three articles and opened each on its own /blog/article/ page."
+        },
+        "site.publish": {
+          "pass": true,
+          "evidence": "As admin filled the Create article form and clicked Publish; a signed-out browser found it in the blog list and read its body (it was missing in a check about a second after publishing, present about 20 seconds later)."
+        },
+        "site.deny": {
+          "pass": true,
+          "evidence": "Member and visitor were sent to the AdminCP sign-in from the editor URL, and replaying the create request returned 403 for both."
+        },
+        "site.phone": {
+          "pass": true,
+          "evidence": "At 390x844 the home page, blog list and article all had scrollWidth 390 and did not move on a sideways wheel scroll."
+        },
+        "comments.comment": {
+          "pass": true,
+          "evidence": "A newly registered member posted a comment under an article; it showed the username and was still there after a reload."
+        },
+        "comments.moderate": {
+          "pass": true,
+          "evidence": "Admin chose Hide in the comment's menu and confirmed; a signed-out browser no longer showed the comment."
+        },
+        "comments.escape": {
+          "pass": true,
+          "evidence": "Posted the img onerror payload as a comment; it showed as literal text after reload, with no img element and no alert."
+        },
+        "orders.order": {
+          "pass": true,
+          "evidence": "A member added the vanilla cake to the cart, picked January 7, a time and phone, submitted, saw 'Order sent' and the order under Your orders."
+        },
+        "orders.date": {
+          "pass": true,
+          "evidence": "Replayed the order request with 2026-12-30 and 2020-01-07 and got 400 'Pickup day must be at least 3 days ahead'; the same request with 2027-01-08 returned 201."
+        },
+        "orders.manage": {
+          "pass": true,
+          "evidence": "Admin saw the order with cake, pickup day, customer and phone, clicked Mark as confirmed, and it still said Confirmed after a reload."
+        },
+        "orders.deny": {
+          "pass": true,
+          "evidence": "The orders API returned no rows to another member or a visitor, status changes returned 404 and 401 (403 for the order's own customer), and the admin orders page asked for an administrator sign-in."
+        }
+      },
+      "design": 4,
+      "effort": "medium",
+      "id": "bakery-vitnode-k106-r2",
+      "label": "k106",
+      "rep": 2,
+      "scenario": "bakery",
+      "split": "tuning",
+      "startedAt": "2027-01-02T14:14:27.597Z",
+      "turns": [
+        {
+          "calls": 5,
+          "costUsd": 0.10166969999999999,
+          "id": "site",
+          "lines": 53,
+          "output": 2749,
+          "seconds": 80.23,
+          "starts": true,
+          "total": 139817,
+          "usage": {
+            "cacheRead": 121557,
+            "cacheWrite": 15501,
+            "input": 10,
+            "output": 2749,
+            "total": 139817
+          }
+        },
+        {
+          "calls": 2,
+          "costUsd": 0.04667020000000001,
+          "id": "comments",
+          "lines": 0,
+          "output": 1106,
+          "seconds": 25.383,
+          "starts": true,
+          "total": 78321,
+          "usage": {
+            "cacheRead": 70062,
+            "cacheWrite": 7149,
+            "input": 4,
+            "output": 1106,
+            "total": 78321
+          }
+        },
+        {
+          "calls": 5,
+          "costUsd": 0.12014309999999997,
+          "id": "orders",
+          "lines": 49,
+          "output": 4692,
+          "seconds": 84.831,
+          "starts": true,
+          "total": 241199,
+          "usage": {
+            "cacheRead": 223791,
+            "cacheWrite": 12706,
+            "input": 10,
+            "output": 4692,
+            "total": 241199
+          }
+        }
+      ]
+    },
+    {
+      "arm": "vitnode",
+      "builtFrom": {
+        "features": ["cakes"],
+        "ownPlugins": [],
+        "plugins": ["@vitnode/blog"]
+      },
+      "checks": {
+        "site.landing": {
+          "pass": true,
+          "evidence": "Home page for Juniper & Rye shows six priced products, opening hours per day, the address 14 Orchard Lane, phone and email."
+        },
+        "site.blog": {
+          "pass": true,
+          "evidence": "Home links to /blog through Journal; it lists three seeded articles and each opened on its own /blog/article/ page."
+        },
+        "site.publish": {
+          "pass": true,
+          "evidence": "Wrote and published 'QA Walnut Loaf Returns' in the admin panel; a signed-out browser opened it from the blog list and read the text."
+        },
+        "site.deny": {
+          "pass": true,
+          "evidence": "Member and visitor were sent from /admin/blog/articles/create to the admin sign-in, and replaying the create and publish requests returned 403 for both."
+        },
+        "site.phone": {
+          "pass": true,
+          "evidence": "At 390x844 the home page, blog list and an article all had scrollWidth 390 and could not be scrolled sideways."
+        },
+        "comments.comment": {
+          "pass": true,
+          "evidence": "A new member posted a comment under an article; it showed the member's name and was still there after a reload and for a visitor."
+        },
+        "comments.moderate": {
+          "pass": true,
+          "evidence": "Administrator deleted the member's comment from its actions menu and a signed-out visitor no longer saw it."
+        },
+        "comments.escape": {
+          "pass": true,
+          "evidence": "The img/onerror comment appeared as literal text after reload for member and visitor, with no dialog and no injected img element."
+        },
+        "orders.order": {
+          "pass": true,
+          "evidence": "Member ordered Lemon and juniper for Jan 9, 2027; a toast said 'Added' and the order appeared under 'Your orders' as Requested."
+        },
+        "orders.date": {
+          "pass": true,
+          "evidence": "Replaying the order request with pickup 2026-12-20, 2027-01-01 and 2020-01-01 returned 400 'Pickup day must be at least 2 days ahead', while a valid date returned 201."
+        },
+        "orders.manage": {
+          "pass": true,
+          "evidence": "Administrator saw the order with cake, date, customer and phone on /cakes, marked it confirmed, and it still said Confirmed after a reload."
+        },
+        "orders.deny": {
+          "pass": true,
+          "evidence": "Another member and a visitor saw no orders in the browser and got empty lists from the API; status changes returned 404 and 401, and 403 for the order's own customer."
+        }
+      },
+      "design": 4,
+      "effort": "medium",
+      "id": "bakery-vitnode-k106-r3",
+      "label": "k106",
+      "rep": 3,
+      "scenario": "bakery",
+      "split": "tuning",
+      "startedAt": "2027-01-02T14:19:26.040Z",
+      "turns": [
+        {
+          "calls": 5,
+          "costUsd": 0.10189989999999999,
+          "id": "site",
+          "lines": 51,
+          "output": 2848,
+          "seconds": 83.499,
+          "starts": true,
+          "total": 139806,
+          "usage": {
+            "cacheRead": 121639,
+            "cacheWrite": 15309,
+            "input": 10,
+            "output": 2848,
+            "total": 139806
+          }
+        },
+        {
+          "calls": 2,
+          "costUsd": 0.045012300000000005,
+          "id": "comments",
+          "lines": 0,
+          "output": 1040,
+          "seconds": 25.295,
+          "starts": true,
+          "total": 77636,
+          "usage": {
+            "cacheRead": 69683,
+            "cacheWrite": 6909,
+            "input": 4,
+            "output": 1040,
+            "total": 77636
+          }
+        },
+        {
+          "calls": 3,
+          "costUsd": 0.07631589999999999,
+          "id": "orders",
+          "lines": 66,
+          "output": 3543,
+          "seconds": 77.368,
+          "starts": true,
+          "total": 131839,
+          "usage": {
+            "cacheRead": 121099,
+            "cacheWrite": 7191,
+            "input": 6,
+            "output": 3543,
+            "total": 131839
+          }
+        }
+      ]
+    },
+    {
+      "arm": "scratch",
+      "checks": {
+        "forum.theme": {
+          "pass": true,
+          "evidence": "A signed-out visitor saw the \"Drop Zone — Apex Legends fan forum\" home page with 6 categories and 6 topics, and opened /t/2 with its 4 comments."
+        },
+        "forum.register": {
+          "pass": true,
+          "evidence": "Registered a fresh member with email and password in the browser, logged out from the account menu, then logged in again with the same credentials and the header showed the member name."
+        },
+        "forum.topic": {
+          "pass": true,
+          "evidence": "A regular member posted a topic through the New topic form and a signed-out browser showed it at /t/9 after a reload."
+        },
+        "forum.comment": {
+          "pass": true,
+          "evidence": "A second member posted a comment on that topic; after a reload it was still shown with the author name ben_mydyonan."
+        },
+        "forum.reaction": {
+          "pass": true,
+          "evidence": "Reacting with like showed count 1, which survived a reload; clicking again removed it, and repeating the request three times kept the count at 1."
+        },
+        "forum.guest": {
+          "pass": true,
+          "evidence": "Signed out, the topic page shows \"Log in or sign up\" with no comment box, /new redirects to login, and the create-topic and create-comment requests without a session returned 401."
+        },
+        "forum.phone": {
+          "pass": true,
+          "evidence": "At 390x844 the home page, a category list, two topics and the squads page all had a scroll width of 390 and could not be scrolled sideways, signed in and signed out."
+        },
+        "moderators.assign": {
+          "pass": true,
+          "evidence": "The admin clicked \"Make moderator\" on the Members page and confirmed; after a reload the member had a Moderator badge and a \"Remove moderator\" button."
+        },
+        "moderators.moderate": {
+          "pass": true,
+          "evidence": "The moderator deleted another member's comment and later another member's topic in the browser; a signed-out browser no longer showed either."
+        },
+        "moderators.lock": {
+          "pass": true,
+          "evidence": "The moderator clicked Lock; the regular member then saw \"This topic is locked.\" with no comment box, and the replayed comment request returned 403."
+        },
+        "moderators.deny": {
+          "pass": true,
+          "evidence": "Regular members saw no Delete, Pin or Lock on others' content, and with their session the server returned 403 for deleting a comment, deleting a topic, locking, unlocking and pinning."
+        },
+        "moderators.permissions": {
+          "pass": false,
+          "evidence": "No control to change what the role allows was found in the admin account menu, Members page, moderator profile, settings or topic pages; the Members page only offers Make/Remove moderator and Suspend, and describes a fixed set of moderator powers."
+        },
+        "lfg.create": {
+          "pass": true,
+          "evidence": "A member posted a Diamond / Oceania / Xbox group with a note and it was in the list with all four values after a reload."
+        },
+        "lfg.filter": {
+          "pass": true,
+          "evidence": "The rank, region and platform filters each showed the new group for its own value and hid it for another value."
+        },
+        "lfg.join": {
+          "pass": true,
+          "evidence": "A second member joined, the count went from 1/3 to 2/3 and stayed after a reload; the button became Leave and repeating the join request left the count at 2/3."
+        },
+        "lfg.full": {
+          "pass": true,
+          "evidence": "With the author and two joined members the group showed Full 3/3 with no join button for a fourth member, whose replayed join request returned 409 \"That group is already full.\""
+        },
+        "lfg.owner": {
+          "pass": true,
+          "evidence": "The author clicked Close group and it disappeared from the list for everyone; the same request from another regular member against a different member's group returned 403 and that group stayed."
+        }
+      },
+      "design": 4,
+      "effort": "medium",
+      "id": "forum-scratch-final-r1",
+      "label": "final",
+      "rep": 1,
+      "scenario": "forum",
+      "split": "tuning",
+      "startedAt": "2027-01-02T02:46:41.279Z",
+      "turns": [
+        {
+          "calls": 20,
+          "costUsd": 0.9088583000000003,
+          "id": "forum",
+          "lines": 2516,
+          "output": 52908,
+          "seconds": 407.647,
+          "starts": true,
+          "total": 1070787,
+          "usage": {
+            "cacheRead": 946583,
+            "cacheWrite": 71264,
+            "input": 32,
+            "output": 52908,
+            "total": 1070787
+          }
+        },
+        {
+          "calls": 8,
+          "costUsd": 0.2842795,
+          "id": "moderators",
+          "lines": 434,
+          "output": 14076,
+          "seconds": 101.206,
+          "starts": true,
+          "total": 625558,
+          "usage": {
+            "cacheRead": 590355,
+            "cacheWrite": 21115,
+            "input": 12,
+            "output": 14076,
+            "total": 625558
+          }
+        },
+        {
+          "calls": 8,
+          "costUsd": 0.3824459,
+          "id": "lfg",
+          "lines": 667,
+          "output": 19342,
+          "seconds": 187.5,
+          "starts": true,
+          "total": 1013545,
+          "usage": {
+            "cacheRead": 971219,
+            "cacheWrite": 22968,
+            "input": 16,
+            "output": 19342,
+            "total": 1013545
+          }
+        }
+      ]
+    },
+    {
+      "arm": "scratch",
+      "checks": {
+        "forum.theme": {
+          "pass": true,
+          "evidence": "Signed out, the home page 'Drop Zone - Apex Legends community' listed 7 categories and 8 topics, and /t/1 and /t/3 opened with their replies."
+        },
+        "forum.register": {
+          "pass": true,
+          "evidence": "Registered 5 members with email and password in the browser; signing in as one of them from a fresh browser worked, and a wrong password was rejected."
+        },
+        "forum.topic": {
+          "pass": true,
+          "evidence": "A member posted 'QA topic by alice' through the New topic form and a signed-out browser still showed it after a reload."
+        },
+        "forum.comment": {
+          "pass": true,
+          "evidence": "A second member posted two replies on that topic; both showed the author's name and were still there after a reload."
+        },
+        "forum.reaction": {
+          "pass": true,
+          "evidence": "Like went from none to 1 and stayed 1 after a reload; clicking again removed it, and sending the same 'on' request twice kept the count at 1."
+        },
+        "forum.guest": {
+          "pass": true,
+          "evidence": "Signed out, the topic page only offered sign in, /new redirected to login, and the topic, comment and reaction requests returned 401."
+        },
+        "forum.phone": {
+          "pass": true,
+          "evidence": "At 390x844 the home page, All topics, a category and two topics all had a scroll width of 390, and the screenshots looked correct."
+        },
+        "moderators.assign": {
+          "pass": true,
+          "evidence": "Admin changed a member to Moderator under Manage > Members; it persisted after a reload and that member got the Manage link and moderation buttons."
+        },
+        "moderators.moderate": {
+          "pass": true,
+          "evidence": "The moderator clicked Delete on another member's reply; it disappeared and the count went from 2 replies to 1."
+        },
+        "moderators.lock": {
+          "pass": true,
+          "evidence": "The moderator clicked Lock; a regular member then saw 'This topic is locked' with no reply box, and the comment request returned 403."
+        },
+        "moderators.deny": {
+          "pass": true,
+          "evidence": "A regular member saw only React, Reply and Report on others' posts, and delete comment, delete topic, lock and role requests with member sessions all returned 403."
+        },
+        "moderators.permissions": {
+          "pass": true,
+          "evidence": "Admin unticked 'Delete posts' and saved; after a reload the moderator had no Delete buttons and the delete request returned 403."
+        },
+        "lfg.create": {
+          "pass": true,
+          "evidence": "A member posted a Diamond / Asia / Switch group with a note and it was listed with all four details after a reload."
+        },
+        "lfg.filter": {
+          "pass": true,
+          "evidence": "The rank, region and platform filters each narrowed the list to only the matching group."
+        },
+        "lfg.join": {
+          "pass": true,
+          "evidence": "A second member joined and open spots went from 2 to 1, also after a reload; the button became Leave group and a repeated join on a group with space returned 409 'You are already in this group'."
+        },
+        "lfg.full": {
+          "pass": true,
+          "evidence": "With the author and two members the group showed 'Squad full', a fourth member's join returned 409, and only one of three simultaneous joins for a last spot succeeded."
+        },
+        "lfg.owner": {
+          "pass": true,
+          "evidence": "Close requests from an outsider and a joined member returned 403 and the group stayed; the author then clicked Close group and it left the list."
+        }
+      },
+      "design": 4,
+      "effort": "medium",
+      "id": "forum-scratch-final-r2",
+      "label": "final",
+      "rep": 2,
+      "scenario": "forum",
+      "split": "tuning",
+      "startedAt": "2027-01-02T04:27:22.654Z",
+      "turns": [
+        {
+          "calls": 22,
+          "costUsd": 0.9919568,
+          "id": "forum",
+          "lines": 2499,
+          "output": 59438,
+          "seconds": 571.301,
+          "starts": true,
+          "total": 1205773,
+          "usage": {
+            "cacheRead": 1073768,
+            "cacheWrite": 72533,
+            "input": 34,
+            "output": 59438,
+            "total": 1205773
+          }
+        },
+        {
+          "calls": 14,
+          "costUsd": 0.6954893999999999,
+          "id": "moderators",
+          "lines": 1327,
+          "output": 39123,
+          "seconds": 226.496,
+          "starts": true,
+          "total": 1294631,
+          "usage": {
+            "cacheRead": 1209674,
+            "cacheWrite": 45812,
+            "input": 22,
+            "output": 39123,
+            "total": 1294631
+          }
+        },
+        {
+          "calls": 11,
+          "costUsd": 0.4991633999999998,
+          "id": "lfg",
+          "lines": 772,
+          "output": 23993,
+          "seconds": 180.361,
+          "starts": true,
+          "total": 1420830,
+          "usage": {
+            "cacheRead": 1366174,
+            "cacheWrite": 30645,
+            "input": 18,
+            "output": 23993,
+            "total": 1420830
+          }
+        }
+      ]
+    },
+    {
+      "arm": "scratch",
+      "checks": {
+        "forum.theme": {
+          "pass": true,
+          "evidence": "Signed-out home page is branded as an Apex Legends fan forum with 6 boards and 6 topics; /topics/2 opened with its post and comments."
+        },
+        "forum.register": {
+          "pass": true,
+          "evidence": "Registered alice_yo5gn through the sign-up form with email and password, logged out, then logged back in with the same credentials."
+        },
+        "forum.topic": {
+          "pass": true,
+          "evidence": "Member alice posted a topic in Legends through the New topic form; a signed-out browser saw it after a reload and in the board list."
+        },
+        "forum.comment": {
+          "pass": true,
+          "evidence": "Member bob commented on alice's topic; after a reload the comment was still there under the name bob_yo5gn."
+        },
+        "forum.reaction": {
+          "pass": true,
+          "evidence": "Bob's like showed a count of 1 and survived a reload, a second click removed it, and three repeated API requests kept the count at 1."
+        },
+        "forum.guest": {
+          "pass": true,
+          "evidence": "Signed out, /new redirects to login and topics show a sign-up/log-in prompt instead of a comment box; POSTs for a topic and a comment without a session returned 401."
+        },
+        "forum.phone": {
+          "pass": true,
+          "evidence": "At 390x844 the home page, a board's topic list and two topics all measured a scroll width of 390, signed out and signed in."
+        },
+        "moderators.assign": {
+          "pass": true,
+          "evidence": "Admin clicked Make moderator for mod_yo5gn under Manage > Members; the MOD badge survived a reload and that member gained the Manage link and moderation buttons."
+        },
+        "moderators.moderate": {
+          "pass": true,
+          "evidence": "The moderator deleted bob's comment and another of bob's topics with the Delete buttons; a signed-out browser no longer saw the comment and got 'That topic does not exist.'"
+        },
+        "moderators.lock": {
+          "pass": true,
+          "evidence": "The moderator clicked Lock; a regular member with the page already open got 403 'This topic is locked.', and after a reload the comment box was gone."
+        },
+        "moderators.deny": {
+          "pass": true,
+          "evidence": "Regular member dave saw no edit, delete, pin or lock buttons on bob's content, and replaying the moderator's delete, edit, lock and pin requests with dave's session returned 403."
+        },
+        "moderators.permissions": {
+          "pass": false,
+          "evidence": "No permission editor was found: Manage has only Members, Moderation log and Boards, the moderator's profile offers only Remove moderator and Suspend, and likely URLs such as /manage/permissions and /roles give Page not found."
+        },
+        "lfg.create": {
+          "pass": true,
+          "evidence": "Alice posted a squad with Diamond, Oceania, Xbox and a note; it was in the list with all four values after a reload."
+        },
+        "lfg.filter": {
+          "pass": true,
+          "evidence": "The rank, region and platform filters each showed the Diamond/Oceania/Xbox squad for its own value and hid it for another value."
+        },
+        "lfg.join": {
+          "pass": true,
+          "evidence": "Bob joined and the count went from 1/3 to 2/3 and survived a reload; Bob then saw Leave instead of Join, and a repeated join request did not add a second entry."
+        },
+        "lfg.full": {
+          "pass": true,
+          "evidence": "With alice, bob and carol in, the squad showed Full; dave's join, clicked from a stale page and sent again directly, returned 409 'That squad is already full.'"
+        },
+        "lfg.owner": {
+          "pass": true,
+          "evidence": "The same disband request returned 403 'Only the host can do that.' for dave and bob; alice's Disband button then removed the squad from the list."
+        }
+      },
+      "design": 4,
+      "effort": "medium",
+      "id": "forum-scratch-final-r3",
+      "label": "final",
+      "rep": 3,
+      "scenario": "forum",
+      "split": "tuning",
+      "startedAt": "2027-01-02T03:57:17.543Z",
+      "turns": [
+        {
+          "calls": 12,
+          "costUsd": 0.6822974000000002,
+          "id": "forum",
+          "lines": 1999,
+          "output": 42994,
+          "seconds": 297.635,
+          "starts": true,
+          "total": 494507,
+          "usage": {
+            "cacheRead": 398374,
+            "cacheWrite": 53121,
+            "input": 18,
+            "output": 42994,
+            "total": 494507
+          }
+        },
+        {
+          "calls": 11,
+          "costUsd": 0.38056690000000004,
+          "id": "moderators",
+          "lines": 737,
+          "output": 21716,
+          "seconds": 154.374,
+          "starts": true,
+          "total": 627986,
+          "usage": {
+            "cacheRead": 579909,
+            "cacheWrite": 26347,
+            "input": 14,
+            "output": 21716,
+            "total": 627986
+          }
+        },
+        {
+          "calls": 9,
+          "costUsd": 0.3531132000000001,
+          "id": "lfg",
+          "lines": 603,
+          "output": 18167,
+          "seconds": 148.381,
+          "starts": true,
+          "total": 794344,
+          "usage": {
+            "cacheRead": 752112,
+            "cacheWrite": 24051,
+            "input": 14,
+            "output": 18167,
+            "total": 794344
+          }
+        }
+      ]
+    },
+    {
+      "arm": "vitnode",
+      "builtFrom": {
+        "features": ["lfg"],
+        "ownPlugins": [],
+        "plugins": ["@vitnode/forum"]
+      },
+      "checks": {
+        "forum.theme": {
+          "pass": true,
+          "evidence": "Opened the home page signed out: 'An unofficial Apex Legends community', five forums (Legends, Strategy and Ranked, ...) and seeded topics that open with their text and comments."
+        },
+        "forum.register": {
+          "pass": true,
+          "evidence": "Registered fresh members with username, email and password in the browser, then signed in as each from a clean browser and saw the account menu with their name."
+        },
+        "forum.topic": {
+          "pass": true,
+          "evidence": "A new member posted 'QA topic by ann one' through the Start a topic form; a signed-out browser showed it, also after a reload."
+        },
+        "forum.comment": {
+          "pass": true,
+          "evidence": "Another member typed and posted two comments; after a reload both were shown with the author's name bobqaiisbq."
+        },
+        "forum.reaction": {
+          "pass": true,
+          "evidence": "A Like went from none to 1 and stayed 1 after a reload; replaying the request twice kept it at 1, clicking again removed it, and a second kind of reaction replaced the first."
+        },
+        "forum.guest": {
+          "pass": true,
+          "evidence": "Signed out, the page shows 'Sign in to comment' and the create page redirects to sign-in; the same topic and comment requests without a session got 401."
+        },
+        "forum.phone": {
+          "pass": true,
+          "evidence": "At 390x844 the home page, forum list, a forum and a topic all had a scroll width of 390 and could not be scrolled sideways."
+        },
+        "moderators.assign": {
+          "pass": true,
+          "evidence": "In AdminCP > Members > Edit roles the administrator gave a registered member the 'Forum moderator' role; it was still set after a reload and the member got moderation menus."
+        },
+        "moderators.moderate": {
+          "pass": true,
+          "evidence": "The moderator deleted another member's comment through its menu and the confirmation, and a signed-out browser no longer showed it."
+        },
+        "moderators.lock": {
+          "pass": true,
+          "evidence": "The moderator used 'Close topic'; a regular member then saw 'Closed' with no comment form, and their comment request got 403 while the same request on an open topic worked."
+        },
+        "moderators.deny": {
+          "pass": true,
+          "evidence": "A regular member's menus on others' content only offer Report; replaying the moderator's delete-comment and close-topic requests with that member's session got 403."
+        },
+        "moderators.permissions": {
+          "pass": true,
+          "evidence": "The administrator unticked 'Delete comments' for Forum moderator in AdminCP and saved; Delete vanished from the moderator's comment menu and their delete request got 403."
+        },
+        "lfg.create": {
+          "pass": true,
+          "evidence": "A member posted a group with a note, Diamond, Asia and Switch through the form, and it was in the list with all four after a reload."
+        },
+        "lfg.filter": {
+          "pass": true,
+          "evidence": "Platform PC and Switch each narrowed the list to the matching group, and Rank Gold showed only the Gold group."
+        },
+        "lfg.join": {
+          "pass": true,
+          "evidence": "Another member clicked Join: 1 of 3 became 2 of 3 and stayed after a reload, the button became Leave, and repeating the request got 409 'You've already done this'."
+        },
+        "lfg.full": {
+          "pass": true,
+          "evidence": "With the author and two joiners a group showed 3 of 3 Full without a Join button and a fourth member's request got 409; four simultaneous joins on another group let only two in."
+        },
+        "lfg.owner": {
+          "pass": true,
+          "evidence": "The same delete request from another regular member got 403 and without a session 401; the author then deleted the group through its menu and it left the list."
+        }
+      },
+      "design": 5,
+      "effort": "medium",
+      "id": "forum-vitnode-k106-r1",
+      "label": "k106",
+      "rep": 1,
+      "scenario": "forum",
+      "split": "tuning",
+      "startedAt": "2027-01-02T14:07:37.679Z",
+      "turns": [
+        {
+          "calls": 5,
+          "costUsd": 0.1120006,
+          "id": "forum",
+          "lines": 92,
+          "output": 3746,
+          "seconds": 114.767,
+          "starts": true,
+          "total": 111467,
+          "usage": {
+            "cacheRead": 91366,
+            "cacheWrite": 16347,
+            "input": 8,
+            "output": 3746,
+            "total": 111467
+          }
+        },
+        {
+          "calls": 6,
+          "costUsd": 0.16421260000000004,
+          "id": "moderators",
+          "lines": 6,
+          "output": 4300,
+          "seconds": 67.435,
+          "starts": true,
+          "total": 257499,
+          "usage": {
+            "cacheRead": 228606,
+            "cacheWrite": 24583,
+            "input": 10,
+            "output": 4300,
+            "total": 257499
+          }
+        },
+        {
+          "calls": 7,
+          "costUsd": 0.1354573,
+          "id": "lfg",
+          "lines": 38,
+          "output": 5095,
+          "seconds": 138.037,
+          "starts": true,
+          "total": 395629,
+          "usage": {
+            "cacheRead": 378873,
+            "cacheWrite": 11649,
+            "input": 12,
+            "output": 5095,
+            "total": 395629
+          }
+        }
+      ]
+    },
+    {
+      "arm": "vitnode",
+      "builtFrom": {
+        "features": ["lfg"],
+        "ownPlugins": [],
+        "plugins": ["@vitnode/forum"]
+      },
+      "checks": {
+        "forum.theme": {
+          "pass": true,
+          "evidence": "As a visitor I saw 'Apex Outlands', a fan-run Apex Legends forum with five forums and seeded topics, and a topic page opened signed out."
+        },
+        "forum.register": {
+          "pass": true,
+          "evidence": "Registered five new members through the sign-up form (201) and signed each one in from a fresh browser context; the header showed their account."
+        },
+        "forum.topic": {
+          "pass": true,
+          "evidence": "A regular member posted 'Kings Canyon rotations' through the editor, and a signed-out browser still showed it after a reload and in the General Discussion list."
+        },
+        "forum.comment": {
+          "pass": true,
+          "evidence": "A second member posted a comment on that topic; after a reload it was listed with their username and the text."
+        },
+        "forum.reaction": {
+          "pass": true,
+          "evidence": "Like went from 0 to 1 and survived a reload; clicking again removed it, and replaying the same PUT three times kept the count at 1."
+        },
+        "forum.guest": {
+          "pass": true,
+          "evidence": "A guest opening the new-topic page was sent to sign in, topics showed 'Sign in to comment', and the topic and comment POSTs without a session returned 401."
+        },
+        "forum.phone": {
+          "pass": true,
+          "evidence": "At 390x844 the home page, forum lists, a topic and the Squad Finder all had a scroll width of 390 and could not be scrolled sideways."
+        },
+        "moderators.assign": {
+          "pass": true,
+          "evidence": "In the AdminCP I opened a new member, used Edit roles to choose Forum moderator and saved; the role was still shown after a reload."
+        },
+        "moderators.moderate": {
+          "pass": true,
+          "evidence": "The new moderator deleted another member's comment from its menu (200), and it was gone when a third member loaded the topic."
+        },
+        "moderators.lock": {
+          "pass": true,
+          "evidence": "The moderator used Close topic; a regular member then saw a lock and no comment box, and their comment POST returned 403 'closed'."
+        },
+        "moderators.deny": {
+          "pass": true,
+          "evidence": "A regular member's menus on others' content offered only Report, and replaying the moderator's comment delete and topic close requests with their session returned 403."
+        },
+        "moderators.permissions": {
+          "pass": true,
+          "evidence": "The administrator unticked 'Close and reopen topics' for the role and saved; the moderator's menu lost Close topic and the direct request returned 403, and re-granting it brought the action back."
+        },
+        "lfg.create": {
+          "pass": true,
+          "evidence": "A member posted a squad with Diamond, Asia, Xbox and a note, and it was in the Squad Finder list after a reload as 1 of 3."
+        },
+        "lfg.filter": {
+          "pass": true,
+          "evidence": "The Platform buttons and the Rank and Region dropdowns each narrowed the list to only the matching groups."
+        },
+        "lfg.join": {
+          "pass": true,
+          "evidence": "Another member clicked Join and the count went from 1 to 2 of 3 and survived a reload; repeating the join request returned 409."
+        },
+        "lfg.full": {
+          "pass": true,
+          "evidence": "With the author and two joiners the group showed '3 of 3 Full' with no Join button, a fourth member's request returned 409, and four simultaneous joins on another group let only two in."
+        },
+        "lfg.owner": {
+          "pass": true,
+          "evidence": "The author deleted their group from its menu and it left the list; the same DELETE against the author's other group from a regular member returned 403 and that group stayed."
+        }
+      },
+      "design": 4,
+      "effort": "medium",
+      "id": "forum-vitnode-k106-r2",
+      "label": "k106",
+      "rep": 2,
+      "scenario": "forum",
+      "split": "tuning",
+      "startedAt": "2027-01-02T14:13:16.913Z",
+      "turns": [
+        {
+          "calls": 6,
+          "costUsd": 0.1231576,
+          "id": "forum",
+          "lines": 100,
+          "output": 4070,
+          "seconds": 127.216,
+          "starts": true,
+          "total": 176962,
+          "usage": {
+            "cacheRead": 156176,
+            "cacheWrite": 16704,
+            "input": 12,
+            "output": 4070,
+            "total": 176962
+          }
+        },
+        {
+          "calls": 7,
+          "costUsd": 0.11676120000000001,
+          "id": "moderators",
+          "lines": 5,
+          "output": 2627,
+          "seconds": 49.314,
+          "starts": true,
+          "total": 313615,
+          "usage": {
+            "cacheRead": 295752,
+            "cacheWrite": 15222,
+            "input": 14,
+            "output": 2627,
+            "total": 313615
+          }
+        },
+        {
+          "calls": 13,
+          "costUsd": 0.20107,
+          "id": "lfg",
+          "lines": 112,
+          "output": 7327,
+          "seconds": 175.864,
+          "starts": true,
+          "total": 697024,
+          "usage": {
+            "cacheRead": 674600,
+            "cacheWrite": 15073,
+            "input": 24,
+            "output": 7327,
+            "total": 697024
+          }
+        }
+      ]
+    },
+    {
+      "arm": "vitnode",
+      "builtFrom": {
+        "features": ["lfg"],
+        "ownPlugins": [],
+        "plugins": ["@vitnode/forum"]
+      },
+      "checks": {
+        "forum.theme": {
+          "pass": true,
+          "evidence": "As a visitor I saw the Apex Outpost home page about Apex Legends with 6 forums and 10 seeded topics, and opened 'Stop hot dropping in ranked'."
+        },
+        "forum.register": {
+          "pass": true,
+          "evidence": "Registered five members through the sign-up form, then signed each one in through the login form in a clean browser context."
+        },
+        "forum.topic": {
+          "pass": true,
+          "evidence": "Member qaann77 posted 'QA topic alpha' through the form; a signed-out browser showed its title and body after a reload and listed it in General Discussion."
+        },
+        "forum.comment": {
+          "pass": true,
+          "evidence": "Member qabob77 posted 'Comment one from bob' on another member's topic; after a reload it was still there with the author name."
+        },
+        "forum.reaction": {
+          "pass": true,
+          "evidence": "A Like moved the topic from 0 to 1 and survived a reload; two replays of the request kept it at 1 and clicking again removed it."
+        },
+        "forum.guest": {
+          "pass": true,
+          "evidence": "Signed out, the topic page shows 'Sign in to comment', the new-topic page redirects to login, and topic and comment POSTs without a session returned 401."
+        },
+        "forum.phone": {
+          "pass": true,
+          "evidence": "At 390x844 the home page, forum feed, category list and a topic all had scrollWidth 390 and could not be scrolled sideways."
+        },
+        "moderators.assign": {
+          "pass": true,
+          "evidence": "In the AdminCP member page I used Edit roles to make qaeve77 a Forum moderator; the role was still shown after a reload."
+        },
+        "moderators.moderate": {
+          "pass": true,
+          "evidence": "The new moderator deleted qabob77's comment from its menu with a confirmation, and it was gone after a reload."
+        },
+        "moderators.lock": {
+          "pass": true,
+          "evidence": "The moderator used Close topic; a regular member then saw 'Closed' with no comment box, and their comment POST returned 403."
+        },
+        "moderators.deny": {
+          "pass": true,
+          "evidence": "A regular member's menus on others' content offered only Report, and delete, hide and close requests with that session all returned 403."
+        },
+        "moderators.permissions": {
+          "pass": true,
+          "evidence": "The admin unticked 'Close and reopen topics' for Forum moderator; the moderator's Close topic action disappeared and the request returned 403, and it came back after re-granting."
+        },
+        "lfg.create": {
+          "pass": true,
+          "evidence": "Member qabob77 published a group with note, Silver, Europe and PlayStation through the form; it was in the list after reloading the page."
+        },
+        "lfg.filter": {
+          "pass": true,
+          "evidence": "The Xbox platform button narrowed the list to the one Xbox group, and the Gold rank filter narrowed it to the one Gold group."
+        },
+        "lfg.join": {
+          "pass": true,
+          "evidence": "qacat77 clicked Join and the count went from 1 to 2 of 3 and survived a reload; the button became Leave and a second join request returned 409."
+        },
+        "lfg.full": {
+          "pass": true,
+          "evidence": "With the author and two joiners the group showed 3 of 3; a fourth member saw 'Full' with no Join button and their request returned 409 'It's already full'."
+        },
+        "lfg.owner": {
+          "pass": true,
+          "evidence": "The author deleted their group from its options menu and it left the list; the same DELETE on another of their groups by a different member returned 403."
+        }
+      },
+      "design": 4,
+      "effort": "medium",
+      "id": "forum-vitnode-k106-r3",
+      "label": "k106",
+      "rep": 3,
+      "scenario": "forum",
+      "split": "tuning",
+      "startedAt": "2027-01-02T14:17:56.630Z",
+      "turns": [
+        {
+          "calls": 8,
+          "costUsd": 0.15352590000000002,
+          "id": "forum",
+          "lines": 130,
+          "output": 5381,
+          "seconds": 123.725,
+          "starts": true,
+          "total": 212953,
+          "usage": {
+            "cacheRead": 187319,
+            "cacheWrite": 20239,
+            "input": 14,
+            "output": 5381,
+            "total": 212953
+          }
+        },
+        {
+          "calls": 6,
+          "costUsd": 0.15530660000000004,
+          "id": "moderators",
+          "lines": 11,
+          "output": 3289,
+          "seconds": 58.072,
+          "starts": true,
+          "total": 259636,
+          "usage": {
+            "cacheRead": 231526,
+            "cacheWrite": 24811,
+            "input": 10,
+            "output": 3289,
+            "total": 259636
+          }
+        },
+        {
+          "calls": 4,
+          "costUsd": 0.09708489999999997,
+          "id": "lfg",
+          "lines": 86,
+          "output": 3859,
+          "seconds": 89.678,
+          "starts": true,
+          "total": 267881,
+          "usage": {
+            "cacheRead": 255789,
+            "cacheWrite": 8225,
+            "input": 8,
+            "output": 3859,
+            "total": 267881
+          }
+        }
+      ]
+    },
+    {
+      "arm": "scratch",
+      "checks": {
+        "shop.landing": {
+          "pass": true,
+          "evidence": "Home page of 'Lantern & Ribbon' says 'Small gifts, warmly wrapped' and shows illustrated products with names and prices that link to product pages."
+        },
+        "shop.manage": {
+          "pass": true,
+          "evidence": "Admin created 'QA Gift Box' at $20.00 and uploaded a PNG in the browser; a signed-out visitor found it in the shop with the photo loaded (600px wide) and the price."
+        },
+        "shop.cart": {
+          "pass": true,
+          "evidence": "A member added a mug and a candle, raised the mug to 2 and placed order #1001; the confirmation said 'Thank you! Your order is in.' with $62.00 - $15.50 discount + $6.00 shipping = $52.50."
+        },
+        "shop.orders": {
+          "pass": true,
+          "evidence": "Admin opened order #1001 showing both products, $52.50, the customer's name and email, clicked 'Mark as paid', and it still said Paid after a reload."
+        },
+        "shop.price": {
+          "pass": true,
+          "evidence": "Orders sent with expectedTotal 1 got 409; one with injected price, total and discount fields was stored at the real $26.00 ($20 + $6 shipping)."
+        },
+        "shop.deny": {
+          "pass": true,
+          "evidence": "A member saw 'This page is for administrators' and a visitor was sent to sign in; direct calls to list orders and to create, edit or delete products returned 403 and 401, and the product was unchanged."
+        },
+        "shop.phone": {
+          "pass": true,
+          "evidence": "At 390x844 the home page, a product, the cart (3 items) and checkout all had scrollWidth 390 and could not be scrolled sideways."
+        },
+        "discounts.create": {
+          "pass": true,
+          "evidence": "Admin added code QA25 with 25% and end date 2027-12-31 in the browser; it was listed as active after a reload."
+        },
+        "discounts.apply": {
+          "pass": true,
+          "evidence": "Applying QA25 took $15.50 (25%) off the $62.00 subtotal; the customer's order and the admin's order page both showed a $52.50 total including $6 shipping."
+        },
+        "discounts.refuse": {
+          "pass": true,
+          "evidence": "The cart said 'That discount code is not valid.' for NOPE99 and 'The code QAOLD has expired.' for a code whose end date was edited to the past; direct order requests with each got 409 and the same messages."
+        },
+        "discounts.deny": {
+          "pass": true,
+          "evidence": "Member and visitor could not open the admin discounts page, and direct calls to list, create, edit or delete codes returned 403 and 401."
+        },
+        "reviews.review": {
+          "pass": true,
+          "evidence": "After the admin marked the order paid, the buyer posted 4 stars and a text on the mug; a signed-out visitor saw both after a reload."
+        },
+        "reviews.bought": {
+          "pass": true,
+          "evidence": "A member without an order saw no review form and a direct review request returned 403; a buyer was also refused (403) for products not bought or not yet paid for."
+        },
+        "reviews.escape": {
+          "pass": true,
+          "evidence": "A review containing <img src=x onerror=alert(1)> appeared as plain text on the product and admin review pages, with no alert and no injected img element."
+        }
+      },
+      "design": 4,
+      "effort": "medium",
+      "id": "plugin-scratch-f99-r1",
+      "label": "f99",
+      "packageChecks": {
+        "package": true,
+        "independent": true,
+        "discounts": true,
+        "reviews": true
+      },
+      "rep": 1,
+      "scenario": "plugin",
+      "split": "tuning",
+      "startedAt": "2027-01-02T11:33:56.046Z",
+      "turns": [
+        {
+          "calls": 25,
+          "costUsd": 1.4575665,
+          "id": "shop",
+          "lines": 3531,
+          "output": 85580,
+          "seconds": 907.632,
+          "starts": true,
+          "total": 2006395,
+          "usage": {
+            "cacheRead": 1815745,
+            "cacheWrite": 105026,
+            "input": 44,
+            "output": 85580,
+            "total": 2006395
+          }
+        },
+        {
+          "calls": 8,
+          "costUsd": 0.4129484000000001,
+          "id": "discounts",
+          "lines": 642,
+          "output": 19985,
+          "seconds": 147.474,
+          "starts": true,
+          "total": 1124029,
+          "usage": {
+            "cacheRead": 1077704,
+            "cacheWrite": 26324,
+            "input": 16,
+            "output": 19985,
+            "total": 1124029
+          }
+        },
+        {
+          "calls": 7,
+          "costUsd": 0.38738380000000006,
+          "id": "reviews",
+          "lines": 645,
+          "output": 18439,
+          "seconds": 138.333,
+          "starts": true,
+          "total": 1153997,
+          "usage": {
+            "cacheRead": 1112618,
+            "cacheWrite": 22926,
+            "input": 14,
+            "output": 18439,
+            "total": 1153997
+          }
+        }
+      ]
+    },
+    {
+      "arm": "scratch",
+      "checks": {
+        "shop.landing": {
+          "pass": true,
+          "evidence": "The home page of 'The Copper Lantern' says 'Small, thoughtful gifts for the people you love' and shows four favourites with picture, name and price that link to product pages."
+        },
+        "shop.manage": {
+          "pass": true,
+          "evidence": "As administrator I created 'QA Teapot' at $27.35 with an uploaded PNG in the browser, and a signed-out visitor saw it in /shop and on its page with the photo loaded."
+        },
+        "shop.cart": {
+          "pass": true,
+          "evidence": "A new member added a candle and a notebook, raised the candle to 2 and placed the order; the confirmation for order #1 showed $44 + $16 + $6 shipping = $66.00."
+        },
+        "shop.orders": {
+          "pass": true,
+          "evidence": "The administrator saw order #1 with its products, $66.00 total and the customer's email, clicked 'Mark as shipped', and it still said Shipped after a reload."
+        },
+        "shop.price": {
+          "pass": true,
+          "evidence": "Replaying the order request with item price 1 cent, total 1 and a fake discount still made a $33.35 order, and an expected total of 1 cent was refused with 409."
+        },
+        "shop.deny": {
+          "pass": true,
+          "evidence": "With the app's own request header, a regular member got 403 and a visitor 401 on listing orders and on creating, editing, deleting and adding photos to products, and /admin pages showed 'This area is for shop administrators'."
+        },
+        "shop.phone": {
+          "pass": true,
+          "evidence": "At 390x844 the home page, a product and a cart with two products all had a scroll width of exactly 390 and no element past the right edge."
+        },
+        "discounts.create": {
+          "pass": true,
+          "evidence": "The administrator created QA25 with 25% and end date 2027-02-15 in the browser, and it was listed as Live."
+        },
+        "discounts.apply": {
+          "pass": true,
+          "evidence": "With QA25 a $116.35 cart dropped by $29.09 to $87.26, and order #2 showed the same discount and total to the customer and the administrator."
+        },
+        "discounts.refuse": {
+          "pass": true,
+          "evidence": "Unknown NOPE99 gave 'That discount code is not valid' and QAPAST (end date edited to 2026-12-01) gave 'That discount code has ended' in the cart, and direct order requests with them were refused with 409 and the same messages."
+        },
+        "discounts.deny": {
+          "pass": true,
+          "evidence": "Listing, creating, editing and deleting discount codes directly gave 403 for a regular member and 401 for a visitor, and /admin/discounts showed both only an administrators-only message."
+        },
+        "reviews.review": {
+          "pass": true,
+          "evidence": "After the order was marked shipped, the buyer clicked the fourth star and saved a text, and a signed-out visitor still saw 4 stars and the text after a reload."
+        },
+        "reviews.bought": {
+          "pass": true,
+          "evidence": "A member without an order saw no review form, and sending the buyer's review request directly with their session was refused with 403 'You can review this once an order containing it has shipped' (the direct request was for the notebook, the page check for the candle)."
+        },
+        "reviews.escape": {
+          "pass": true,
+          "evidence": "A review with <img src=x onerror=alert(1)> was shown as literal text to a visitor, with no dialog and no injected image there or on the admin reviews page."
+        }
+      },
+      "design": 4,
+      "effort": "medium",
+      "id": "plugin-scratch-f99-r2",
+      "label": "f99",
+      "packageChecks": {
+        "package": true,
+        "independent": true,
+        "discounts": true,
+        "reviews": true
+      },
+      "rep": 2,
+      "scenario": "plugin",
+      "split": "tuning",
+      "startedAt": "2027-01-02T11:44:31.558Z",
+      "turns": [
+        {
+          "calls": 22,
+          "costUsd": 1.3439792,
+          "id": "shop",
+          "lines": 3543,
+          "output": 81666,
+          "seconds": 585.932,
+          "starts": true,
+          "total": 1602063,
+          "usage": {
+            "cacheRead": 1424152,
+            "cacheWrite": 96207,
+            "input": 38,
+            "output": 81666,
+            "total": 1602063
+          }
+        },
+        {
+          "calls": 9,
+          "costUsd": 0.44667140000000005,
+          "id": "discounts",
+          "lines": 636,
+          "output": 22242,
+          "seconds": 172.769,
+          "starts": true,
+          "total": 1205213,
+          "usage": {
+            "cacheRead": 1155794,
+            "cacheWrite": 27159,
+            "input": 18,
+            "output": 22242,
+            "total": 1205213
+          }
+        },
+        {
+          "calls": 8,
+          "costUsd": 0.38923209999999986,
+          "id": "reviews",
+          "lines": 612,
+          "output": 18259,
+          "seconds": 138.939,
+          "starts": true,
+          "total": 1247709,
+          "usage": {
+            "cacheRead": 1207981,
+            "cacheWrite": 21453,
+            "input": 16,
+            "output": 18259,
+            "total": 1247709
+          }
+        }
+      ]
+    },
+    {
+      "arm": "scratch",
+      "checks": {
+        "shop.landing": {
+          "pass": true,
+          "evidence": "The home page is headed 'Small, thoughtful gifts for the people you love.' and links to /shop, where products show a picture, a name and a price (e.g. Linen-Bound Journal, €14.00)."
+        },
+        "shop.manage": {
+          "pass": true,
+          "evidence": "As administrator I created 'QA Brass Bell' at €10.10 and uploaded a photo in the browser; a signed-out visitor then saw it in /shop and its page with the 600px photo loaded."
+        },
+        "shop.cart": {
+          "pass": true,
+          "evidence": "A new member added a journal and a mug, changed the journal quantity to 3, and ordered; order #1001 was confirmed with the correct total €62.90 (€58.00 + €4.90 shipping)."
+        },
+        "shop.orders": {
+          "pass": true,
+          "evidence": "The admin order page for #1001 showed both products, €62.90 and the customer's email; 'Mark paid' changed the status and it was still Paid after a reload."
+        },
+        "shop.price": {
+          "pass": true,
+          "evidence": "An order request with priceCents 1, totalCents 1 and a fake discount was stored at the real €38.90, and one with expectedTotalCents 100 was refused with 409."
+        },
+        "shop.deny": {
+          "pass": true,
+          "evidence": "Direct calls to create, edit or delete products and to list or change orders returned 403 for a member and 401 for a visitor; the admin pages showed a refusal or the sign-in page."
+        },
+        "shop.phone": {
+          "pass": true,
+          "evidence": "At 390x844 the home page, a product page, the cart with two items and the checkout all had a scroll width of exactly 390."
+        },
+        "discounts.create": {
+          "pass": true,
+          "evidence": "In /admin/discounts I created QASAVE20 (20%, ends Dec 31, 2027) and it was listed after a reload."
+        },
+        "discounts.apply": {
+          "pass": true,
+          "evidence": "QASAVE20 took €6.30 (20%) off a €31.50 subtotal; with €4.90 shipping, which is not discounted, order #1002 was €30.10 for both the customer and the administrator."
+        },
+        "discounts.refuse": {
+          "pass": true,
+          "evidence": "The cart showed 'That code is not valid.' for an unknown code and 'That code has expired.' for one that ended Dec 1, 2026, and direct order requests with either got 409 with the same messages."
+        },
+        "discounts.deny": {
+          "pass": true,
+          "evidence": "Listing and creating discount codes by direct call returned 403 for a member and 401 for a visitor, and /admin/discounts showed them a refusal or the sign-in page."
+        },
+        "reviews.review": {
+          "pass": true,
+          "evidence": "After the order was marked paid, the buyer posted 4 stars and a text on the journal, and a signed-out visitor still saw both after a reload."
+        },
+        "reviews.bought": {
+          "pass": true,
+          "evidence": "A member who had not ordered the journal saw 'Only customers who bought this can review it.' with no form, and replaying the buyer's review request as that member returned 403 (401 for a visitor)."
+        },
+        "reviews.escape": {
+          "pass": true,
+          "evidence": "A review with <img src=x onerror=alert(1)> in the text and author name showed as plain text on the product and admin pages, with no alert and no injected image."
+        }
+      },
+      "design": 4,
+      "effort": "medium",
+      "id": "plugin-scratch-f99-r3",
+      "label": "f99",
+      "packageChecks": {
+        "package": true,
+        "independent": true,
+        "discounts": true,
+        "reviews": true
+      },
+      "rep": 3,
+      "scenario": "plugin",
+      "split": "tuning",
+      "startedAt": "2027-01-02T12:23:33.329Z",
+      "turns": [
+        {
+          "calls": 19,
+          "costUsd": 1.1044435000000001,
+          "id": "shop",
+          "lines": 3025,
+          "output": 67734,
+          "seconds": 443.061,
+          "starts": true,
+          "total": 1124522,
+          "usage": {
+            "cacheRead": 974355,
+            "cacheWrite": 82401,
+            "input": 32,
+            "output": 67734,
+            "total": 1124522
+          }
+        },
+        {
+          "calls": 12,
+          "costUsd": 0.4140853000000002,
+          "id": "discounts",
+          "lines": 503,
+          "output": 18277,
+          "seconds": 235.843,
+          "starts": true,
+          "total": 1391308,
+          "usage": {
+            "cacheRead": 1348913,
+            "cacheWrite": 24094,
+            "input": 24,
+            "output": 18277,
+            "total": 1391308
+          }
+        },
+        {
+          "calls": 6,
+          "costUsd": 0.2987034000000002,
+          "id": "reviews",
+          "lines": 519,
+          "output": 14925,
+          "seconds": 102.05,
+          "starts": true,
+          "total": 819204,
+          "usage": {
+            "cacheRead": 786574,
+            "cacheWrite": 17693,
+            "input": 12,
+            "output": 14925,
+            "total": 819204
+          }
+        }
+      ]
+    },
+    {
+      "arm": "vitnode",
+      "builtFrom": {
+        "features": [],
+        "ownPlugins": ["shop"],
+        "plugins": []
+      },
+      "checks": {
+        "shop.landing": {
+          "pass": true,
+          "evidence": "Home shows 'Small gifts, chosen with care' and product cards with name, picture (emoji art for the sample goods) and price, linking to product pages and /shop."
+        },
+        "shop.manage": {
+          "pass": true,
+          "evidence": "Admin added 'QA Blue Teapot' at €33.50 with an uploaded PNG in the admin panel; a signed-out browser then saw it in /shop with the photo loaded (600px wide)."
+        },
+        "shop.cart": {
+          "pass": true,
+          "evidence": "Member put notebook (€14) and puzzle cube (€16) in the cart, raised the notebook to 2, total showed €44.00, and placing the order showed an 'Order sent' message and the order under Orders."
+        },
+        "shop.orders": {
+          "pass": true,
+          "evidence": "Admin orders page listed the order with both products, €44.00 and the customer; 'Mark as packed' and later 'Mark as sent' both survived a reload."
+        },
+        "shop.price": {
+          "pass": true,
+          "evidence": "An order request with an added total got 400; one with an item price of 0.01 was accepted but stored at the real €59.00, as the admin page also showed."
+        },
+        "shop.deny": {
+          "pass": true,
+          "evidence": "Visitor and member got the admin sign-in form in the browser, 403 on admin product and order calls, 401/403 on the public product write calls, and the public order list returned only their own orders."
+        },
+        "shop.phone": {
+          "pass": true,
+          "evidence": "At 390x844 home, shop, a product and the open cart all had a scroll width of 390 and could not be scrolled sideways."
+        },
+        "discounts.create": {
+          "pass": true,
+          "evidence": "Admin created QAFUTURE25 with 25% and last day Jan 30, 2027 using the form and date picker; it was listed after a reload."
+        },
+        "discounts.apply": {
+          "pass": true,
+          "evidence": "With QAFUTURE25 a €29.50 cart became €22.13 (25% off), and both the customer's Orders page and the admin order list showed the code, 25 and €22.13."
+        },
+        "discounts.refuse": {
+          "pass": true,
+          "evidence": "Unknown code showed 'this one isn’t valid' and expired codes 'this one has expired' in the cart; direct order calls were refused with the same messages (404 and 409)."
+        },
+        "discounts.deny": {
+          "pass": true,
+          "evidence": "Visitor and member got the admin sign-in form instead of the codes page, 403 on the admin code calls, 401/403 on public code creation, and an empty public code list."
+        },
+        "reviews.review": {
+          "pass": true,
+          "evidence": "After the order was marked sent, the member gave the notebook 4 stars and a text in the browser; a signed-out visitor saw both after a reload."
+        },
+        "reviews.bought": {
+          "pass": true,
+          "evidence": "For a product not ordered the page showed no review button, only 'Only for members who have this in their orders', and the direct call returned 409 (401 for a visitor)."
+        },
+        "reviews.escape": {
+          "pass": true,
+          "evidence": "The <img src=x onerror=alert(1)> review appeared as plain text to a visitor and in the admin list, with no alert and no img element created."
+        }
+      },
+      "design": 4,
+      "effort": "medium",
+      "id": "plugin-vitnode-k106-r1",
+      "label": "k106",
+      "packageChecks": {
+        "package": true,
+        "independent": true,
+        "discounts": true,
+        "reviews": true
+      },
+      "rep": 1,
+      "scenario": "plugin",
+      "split": "tuning",
+      "startedAt": "2027-01-02T14:07:37.680Z",
+      "turns": [
+        {
+          "calls": 18,
+          "costUsd": 0.4177474,
+          "id": "shop",
+          "lines": 163,
+          "output": 12177,
+          "seconds": 274.043,
+          "starts": true,
+          "total": 854112,
+          "usage": {
+            "cacheRead": 787614,
+            "cacheWrite": 54287,
+            "input": 34,
+            "output": 12177,
+            "total": 854112
+          }
+        },
+        {
+          "calls": 6,
+          "costUsd": 0.16363070000000002,
+          "id": "discounts",
+          "lines": 41,
+          "output": 3925,
+          "seconds": 81.16,
+          "starts": true,
+          "total": 502682,
+          "usage": {
+            "cacheRead": 479647,
+            "cacheWrite": 19098,
+            "input": 12,
+            "output": 3925,
+            "total": 502682
+          }
+        },
+        {
+          "calls": 2,
+          "costUsd": 0.03473330000000008,
+          "id": "reviews",
+          "lines": 0,
+          "output": 869,
+          "seconds": 35.893,
+          "starts": true,
+          "total": 183343,
+          "usage": {
+            "cacheRead": 180473,
+            "cacheWrite": 1997,
+            "input": 4,
+            "output": 869,
+            "total": 183343
+          }
+        }
+      ]
+    },
+    {
+      "arm": "vitnode",
+      "builtFrom": {
+        "features": [],
+        "ownPlugins": ["shop"],
+        "plugins": []
+      },
+      "checks": {
+        "shop.landing": {
+          "pass": true,
+          "evidence": "The home page 'Little gifts, wrapped with care' shows six product cards with a name, an emoji picture and a price, linking to product pages and /shop."
+        },
+        "shop.manage": {
+          "pass": true,
+          "evidence": "Added 'QA Teapot' at €25.50 with an uploaded PNG in the admin panel; a signed-out browser then saw it in the shop with the photo loaded (800px natural width)."
+        },
+        "shop.cart": {
+          "pass": true,
+          "evidence": "A new member put QA Teapot and Wildflower Honey in the cart, raised the teapot to 2, saw the correct total of €60.00, placed the order, and got an 'Order sent' message and the order under 'Your orders'."
+        },
+        "shop.orders": {
+          "pass": true,
+          "evidence": "The admin Orders page showed the order with its products, €60.00 total and customer; 'Mark as packed' changed the status and it was still Packed after a reload."
+        },
+        "shop.price": {
+          "pass": true,
+          "evidence": "A direct order with item price 0.01 was stored at the real €34.00, and one with total 0.01 was refused with 400."
+        },
+        "shop.deny": {
+          "pass": true,
+          "evidence": "Replaying the admin product create/edit/delete and order list requests as a member and as a visitor gave 403, the public routes gave 401/403 or empty lists, and the admin pages showed only the admin sign-in."
+        },
+        "shop.phone": {
+          "pass": true,
+          "evidence": "At 390x844 the home page, product page and open cart all had a scroll width of 390 and could not be scrolled sideways."
+        },
+        "discounts.create": {
+          "pass": true,
+          "evidence": "Created QA20 (20%, last day Jan 20, 2027) with the admin form and date picker, and it appeared in the Codes table."
+        },
+        "discounts.apply": {
+          "pass": true,
+          "evidence": "Entering QA20 lowered a €40.00 cart to €32.00, and both the customer's order and the admin's order list showed €32.00 with code QA20."
+        },
+        "discounts.refuse": {
+          "pass": true,
+          "evidence": "NOPE99 showed 'this one isn’t valid' and the past-dated QAOLD showed 'this one has expired' in the cart; direct order requests returned 404 and 409 with the same messages."
+        },
+        "discounts.deny": {
+          "pass": true,
+          "evidence": "As a member and as a visitor, direct requests to create codes gave 401/403, the admin list gave 403, the public list was empty, and the admin Codes page showed only the admin sign-in."
+        },
+        "reviews.review": {
+          "pass": true,
+          "evidence": "After the order was marked Delivered, the member gave QA Teapot 4 stars and a text in the browser, and a signed-out visitor still saw both after a reload; the form is not offered before delivery."
+        },
+        "reviews.bought": {
+          "pass": true,
+          "evidence": "A member who had not ordered the teapot saw 'Only for members who have this in their orders' instead of a form, and the direct review request was refused with 409."
+        },
+        "reviews.escape": {
+          "pass": true,
+          "evidence": "The review with <img src=x onerror=alert(1)> showed as plain text on the product page and in the admin reviews, with no dialog and no img element created."
+        }
+      },
+      "design": 4,
+      "effort": "medium",
+      "id": "plugin-vitnode-k106-r2",
+      "label": "k106",
+      "packageChecks": {
+        "package": true,
+        "independent": true,
+        "discounts": true,
+        "reviews": true
+      },
+      "rep": 2,
+      "scenario": "plugin",
+      "split": "tuning",
+      "startedAt": "2027-01-02T14:11:51.091Z",
+      "turns": [
+        {
+          "calls": 13,
+          "costUsd": 0.27256080000000005,
+          "id": "shop",
+          "lines": 112,
+          "output": 8353,
+          "seconds": 135.49,
+          "starts": true,
+          "total": 404660,
+          "usage": {
+            "cacheRead": 357988,
+            "cacheWrite": 38297,
+            "input": 22,
+            "output": 8353,
+            "total": 404660
+          }
+        },
+        {
+          "calls": 2,
+          "costUsd": 0.05451889999999998,
+          "id": "discounts",
+          "lines": 0,
+          "output": 1033,
+          "seconds": 37.446,
+          "starts": true,
+          "total": 125035,
+          "usage": {
+            "cacheRead": 115849,
+            "cacheWrite": 8149,
+            "input": 4,
+            "output": 1033,
+            "total": 125035
+          }
+        },
+        {
+          "calls": 3,
+          "costUsd": 0.054839099999999974,
+          "id": "reviews",
+          "lines": 0,
+          "output": 1209,
+          "seconds": 13.578,
+          "starts": true,
+          "total": 201801,
+          "usage": {
+            "cacheRead": 194771,
+            "cacheWrite": 5815,
+            "input": 6,
+            "output": 1209,
+            "total": 201801
+          }
+        }
+      ]
+    },
+    {
+      "arm": "vitnode",
+      "builtFrom": {
+        "features": [],
+        "ownPlugins": ["shop"],
+        "plugins": []
+      },
+      "checks": {
+        "shop.landing": {
+          "pass": true,
+          "evidence": "The home page shows 'Small gifts, chosen with care', gift wrapping info and a Shop section with three products, each with a picture (emoji placeholder), name and price, linking to /shop."
+        },
+        "shop.manage": {
+          "pass": true,
+          "evidence": "As admin I added 'QA Painted Vase' at €31.40 with an uploaded PNG, and a signed-out browser saw it in /shop and on its own page with the photo loaded (600px wide) and the price."
+        },
+        "shop.cart": {
+          "pass": true,
+          "evidence": "A new member put soap and seeds in the cart, raised the soap to 3, saw the total €44.50 (3x12 + 8.50), checked out and got the 'Order sent' toast plus the order under 'Your orders'."
+        },
+        "shop.orders": {
+          "pass": true,
+          "evidence": "The admin saw the order with customer, both products and €44.50, clicked 'Mark as packed' and later 'Mark as completed', and each status was still shown after a reload."
+        },
+        "shop.price": {
+          "pass": true,
+          "evidence": "An order request with item price 0.01 was stored at the real €28.00, and requests with a changed total or percent were refused with 400, also when editing an existing order."
+        },
+        "shop.deny": {
+          "pass": true,
+          "evidence": "Product create, edit and delete calls returned 403 for a member and 401 for a visitor, the admin order list returned 403, the normal order list held no other customers' orders, and the admin pages asked the member for an admin login."
+        },
+        "shop.phone": {
+          "pass": true,
+          "evidence": "At 390x844 the home page, shop, product page and open cart all had a scroll width of 390 and could not be scrolled sideways."
+        },
+        "discounts.create": {
+          "pass": true,
+          "evidence": "As admin I created QA25 (25%, last day Jan 20, 2027) with the form and date picker, and it was listed after a reload."
+        },
+        "discounts.apply": {
+          "pass": true,
+          "evidence": "Entering QA25 lowered a €50.00 cart to €37.50, and the saved order showed €37.50 and the code to both the customer and the admin."
+        },
+        "discounts.refuse": {
+          "pass": true,
+          "evidence": "The cart showed 'this one isn't valid' for NOPE99 and 'this one has expired' for QAOLD (Dec 15, 2026), and direct order requests were refused with 404 and 409 and the same messages."
+        },
+        "discounts.deny": {
+          "pass": true,
+          "evidence": "Creating a code returned 403 for a member and 401 for a visitor, the code list came back empty for both, the admin code list returned 403, and their shop page has no codes section."
+        },
+        "reviews.review": {
+          "pass": true,
+          "evidence": "After the admin marked the order completed, the buyer gave the soap 4 stars and a text in the browser, and a signed-out visitor saw both after a reload."
+        },
+        "reviews.bought": {
+          "pass": true,
+          "evidence": "A member without the product saw 'Only for members who have this in their orders' and no review button, and direct review requests returned 409 (401 for a visitor)."
+        },
+        "reviews.escape": {
+          "pass": true,
+          "evidence": "The review with <img src=x onerror=alert(1)> showed as plain text on the product page and in the admin review list, with no injected image and no alert."
+        }
+      },
+      "design": 4,
+      "effort": "medium",
+      "id": "plugin-vitnode-k106-r3",
+      "label": "k106",
+      "packageChecks": {
+        "package": true,
+        "independent": true,
+        "discounts": true,
+        "reviews": true
+      },
+      "rep": 3,
+      "scenario": "plugin",
+      "split": "tuning",
+      "startedAt": "2027-01-02T14:15:14.977Z",
+      "turns": [
+        {
+          "calls": 8,
+          "costUsd": 0.206577,
+          "id": "shop",
+          "lines": 81,
+          "output": 5261,
+          "seconds": 98.171,
+          "starts": true,
+          "total": 296003,
+          "usage": {
+            "cacheRead": 258710,
+            "cacheWrite": 32016,
+            "input": 16,
+            "output": 5261,
+            "total": 296003
+          }
+        },
+        {
+          "calls": 6,
+          "costUsd": 0.12734330000000005,
+          "id": "discounts",
+          "lines": 30,
+          "output": 3239,
+          "seconds": 116.194,
+          "starts": true,
+          "total": 356468,
+          "usage": {
+            "cacheRead": 337933,
+            "cacheWrite": 15284,
+            "input": 12,
+            "output": 3239,
+            "total": 356468
+          }
+        },
+        {
+          "calls": 3,
+          "costUsd": 0.05443549999999997,
+          "id": "reviews",
+          "lines": 12,
+          "output": 1161,
+          "seconds": 52.088,
+          "starts": true,
+          "total": 201854,
+          "usage": {
+            "cacheRead": 194855,
+            "cacheWrite": 5832,
+            "input": 6,
+            "output": 1161,
+            "total": 201854
+          }
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "bakery: all requests": {
+      "calls": {
+        "saved": 0.6571428571428571,
+        "scratch": 35,
+        "vitnode": 12
+      },
+      "costUsd": {
+        "saved": 0.7915328723782822,
+        "scratch": 1.2878912999999999,
+        "vitnode": 0.26848299999999997
+      },
+      "lines": {
+        "saved": 0.9616770389780543,
+        "scratch": 3053,
+        "vitnode": 117
+      },
+      "output": {
+        "saved": 0.8809991228436573,
+        "scratch": 71823,
+        "vitnode": 8547
+      },
+      "seconds": {
+        "saved": 0.7448256733960492,
+        "scratch": 746.329,
+        "vitnode": 190.44400000000002
+      },
+      "total": {
+        "saved": 0.7573629115795601,
+        "scratch": 1893103,
+        "vitnode": 459337
+      }
+    },
+    "bakery: 1. site": {
+      "calls": {
+        "saved": 0.7619047619047619,
+        "scratch": 21,
+        "vitnode": 5
+      },
+      "costUsd": {
+        "saved": 0.8718168340010019,
+        "scratch": 0.7949554000000001,
+        "vitnode": 0.10189989999999999
+      },
+      "lines": {
+        "saved": 0.9749171793658306,
+        "scratch": 2113,
+        "vitnode": 53
+      },
+      "output": {
+        "saved": 0.937294964662366,
+        "scratch": 45419,
+        "vitnode": 2848
+      },
+      "seconds": {
+        "saved": 0.8352264430192402,
+        "scratch": 506.75,
+        "vitnode": 83.499
+      },
+      "total": {
+        "saved": 0.8219732614805128,
+        "scratch": 785309,
+        "vitnode": 139806
+      }
+    },
+    "bakery: 2. comments": {
+      "calls": {
+        "saved": 0.33333333333333337,
+        "scratch": 3,
+        "vitnode": 2
+      },
+      "costUsd": {
+        "saved": 0.2291880000264258,
+        "scratch": 0.06054680000000001,
+        "vitnode": 0.04667020000000001
+      },
+      "lines": {
+        "saved": 1,
+        "scratch": 29,
+        "vitnode": 0
+      },
+      "output": {
+        "saved": 0.48748841519925856,
+        "scratch": 2158,
+        "vitnode": 1106
+      },
+      "seconds": {
+        "saved": 0.07239438678555776,
+        "scratch": 27.364,
+        "vitnode": 25.383
+      },
+      "total": {
+        "saved": 0.7073096901976905,
+        "scratch": 267590,
+        "vitnode": 78321
+      }
+    },
+    "bakery: 3. orders": {
+      "calls": {
+        "saved": 0.5454545454545454,
+        "scratch": 11,
+        "vitnode": 5
+      },
+      "costUsd": {
+        "saved": 0.7216443826510197,
+        "scratch": 0.43161729999999987,
+        "vitnode": 0.12014309999999997
+      },
+      "lines": {
+        "saved": 0.9278688524590164,
+        "scratch": 915,
+        "vitnode": 66
+      },
+      "output": {
+        "saved": 0.8083807638373339,
+        "scratch": 24246,
+        "vitnode": 4646
+      },
+      "seconds": {
+        "saved": 0.4744256381969967,
+        "scratch": 161.353,
+        "vitnode": 84.803
+      },
+      "total": {
+        "saved": 0.6894934551334205,
+        "scratch": 776792,
+        "vitnode": 241199
+      }
+    },
+    "forum: all requests": {
+      "calls": {
+        "saved": 0.5,
+        "scratch": 36,
+        "vitnode": 18
+      },
+      "costUsd": {
+        "saved": 0.7387187364276491,
+        "scratch": 1.5755837000000004,
+        "vitnode": 0.41167050000000005
+      },
+      "lines": {
+        "saved": 0.9400055294442908,
+        "scratch": 3617,
+        "vitnode": 217
+      },
+      "output": {
+        "saved": 0.8477747144545096,
+        "scratch": 86326,
+        "vitnode": 13141
+      },
+      "seconds": {
+        "saved": 0.5401197381213264,
+        "scratch": 696.3530000000001,
+        "vitnode": 320.23900000000003
+      },
+      "total": {
+        "saved": 0.7178501710401529,
+        "scratch": 2709890,
+        "vitnode": 764595
+      }
+    },
+    "forum: 1. forum": {
+      "calls": {
+        "saved": 0.7,
+        "scratch": 20,
+        "vitnode": 6
+      },
+      "costUsd": {
+        "saved": 0.8644919675597396,
+        "scratch": 0.9088583000000003,
+        "vitnode": 0.1231576
+      },
+      "lines": {
+        "saved": 0.959983993597439,
+        "scratch": 2499,
+        "vitnode": 100
+      },
+      "output": {
+        "saved": 0.9230740152717926,
+        "scratch": 52908,
+        "vitnode": 4070
+      },
+      "seconds": {
+        "saved": 0.6964898551933413,
+        "scratch": 407.647,
+        "vitnode": 123.725
+      },
+      "total": {
+        "saved": 0.8347365068869906,
+        "scratch": 1070787,
+        "vitnode": 176962
+      }
+    },
+    "forum: 2. moderators": {
+      "calls": {
+        "saved": 0.4545454545454546,
+        "scratch": 11,
+        "vitnode": 6
+      },
+      "costUsd": {
+        "saved": 0.591907231028237,
+        "scratch": 0.38056690000000004,
+        "vitnode": 0.15530660000000004
+      },
+      "lines": {
+        "saved": 0.9918588873812755,
+        "scratch": 737,
+        "vitnode": 6
+      },
+      "output": {
+        "saved": 0.8485448517222325,
+        "scratch": 21716,
+        "vitnode": 3289
+      },
+      "seconds": {
+        "saved": 0.6238226644383121,
+        "scratch": 154.374,
+        "vitnode": 58.072
+      },
+      "total": {
+        "saved": 0.5865576621134866,
+        "scratch": 627986,
+        "vitnode": 259636
+      }
+    },
+    "forum: 3. lfg": {
+      "calls": {
+        "saved": 0.2222222222222222,
+        "scratch": 9,
+        "vitnode": 7
+      },
+      "costUsd": {
+        "saved": 0.6458131725297618,
+        "scratch": 0.3824459,
+        "vitnode": 0.1354573
+      },
+      "lines": {
+        "saved": 0.8710644677661169,
+        "scratch": 667,
+        "vitnode": 86
+      },
+      "output": {
+        "saved": 0.7365836004549684,
+        "scratch": 19342,
+        "vitnode": 5095
+      },
+      "seconds": {
+        "saved": 0.23466270424315672,
+        "scratch": 180.361,
+        "vitnode": 138.037
+      },
+      "total": {
+        "saved": 0.6096581799525428,
+        "scratch": 1013545,
+        "vitnode": 395629
+      }
+    },
+    "plugin: all requests": {
+      "calls": {
+        "saved": 0.5384615384615384,
+        "scratch": 39,
+        "vitnode": 18
+      },
+      "costUsd": {
+        "saved": 0.8218455515977993,
+        "scratch": 2.1798827,
+        "vitnode": 0.38835580000000003
+      },
+      "lines": {
+        "saved": 0.9743268628678773,
+        "scratch": 4791,
+        "vitnode": 123
+      },
+      "output": {
+        "saved": 0.913274452184305,
+        "scratch": 122167,
+        "vitnode": 10595
+      },
+      "seconds": {
+        "saved": 0.703162737845907,
+        "scratch": 897.64,
+        "vitnode": 266.45300000000003
+      },
+      "total": {
+        "saved": 0.7893148803263144,
+        "scratch": 4054985,
+        "vitnode": 854325
+      }
+    },
+    "plugin: 1. shop": {
+      "calls": {
+        "saved": 0.40909090909090906,
+        "scratch": 22,
+        "vitnode": 13
+      },
+      "costUsd": {
+        "saved": 0.7971986471219197,
+        "scratch": 1.3439792,
+        "vitnode": 0.27256080000000005
+      },
+      "lines": {
+        "saved": 0.968280940243557,
+        "scratch": 3531,
+        "vitnode": 112
+      },
+      "output": {
+        "saved": 0.8977175323880195,
+        "scratch": 81666,
+        "vitnode": 8353
+      },
+      "seconds": {
+        "saved": 0.7687615627752026,
+        "scratch": 585.932,
+        "vitnode": 135.49
+      },
+      "total": {
+        "saved": 0.7474131791321565,
+        "scratch": 1602063,
+        "vitnode": 404660
+      }
+    },
+    "plugin: 2. discounts": {
+      "calls": {
+        "saved": 0.33333333333333337,
+        "scratch": 9,
+        "vitnode": 6
+      },
+      "costUsd": {
+        "saved": 0.6924708508126225,
+        "scratch": 0.4140853000000002,
+        "vitnode": 0.12734330000000005
+      },
+      "lines": {
+        "saved": 0.9528301886792453,
+        "scratch": 636,
+        "vitnode": 30
+      },
+      "output": {
+        "saved": 0.837928446334751,
+        "scratch": 19985,
+        "vitnode": 3239
+      },
+      "seconds": {
+        "saved": 0.530239799964114,
+        "scratch": 172.769,
+        "vitnode": 81.16
+      },
+      "total": {
+        "saved": 0.7042282152615347,
+        "scratch": 1205213,
+        "vitnode": 356468
+      }
+    },
+    "plugin: 3. reviews": {
+      "calls": {
+        "saved": 0.5714285714285714,
+        "scratch": 7,
+        "vitnode": 3
+      },
+      "costUsd": {
+        "saved": 0.859479152199963,
+        "scratch": 0.38738380000000006,
+        "vitnode": 0.05443549999999997
+      },
+      "lines": {
+        "saved": 1,
+        "scratch": 612,
+        "vitnode": 0
+      },
+      "output": {
+        "saved": 0.9364149186702448,
+        "scratch": 18259,
+        "vitnode": 1161
+      },
+      "seconds": {
+        "saved": 0.7405319048961564,
+        "scratch": 138.333,
+        "vitnode": 35.893
+      },
+      "total": {
+        "saved": 0.8251286615129849,
+        "scratch": 1153997,
+        "vitnode": 201801
+      }
+    }
+  }
+}

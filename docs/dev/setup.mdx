@@ -56,6 +56,8 @@ It asks for a project name (default `my-vitnode`), then these questions. The rec
 
 With Turborepo, the app lives in `apps/web` (plus `apps/api` for a Monorepo App) and your plugins will go in `plugins/`. Without it, the app sits at the project root and you cannot create plugins later.
 
+The project also gets [skills](/docs/dev/project-skills): guides that tell a coding agent how to upgrade, debug, migrate and test this app. Pass `--no-skills` to leave them out, or `--skills-target agents` or `--skills-target claude` to write them for one kind of agent.
+
 </Step>
 
 <Step>
@@ -74,30 +76,14 @@ Run every command in this lesson and the next ones from this folder. If you answ
 
 ### Configure the environment
 
-The app reads its settings from `.env`. The generator ships `.env.example` files, so copy the one for your app type:
-
-```bash title="Single App with Turborepo"
-cp apps/web/.env.example apps/web/.env
-```
-
-A Monorepo App already has `apps/web/.env`. It and an Only API app copy the API's file:
-
-```bash title="Monorepo App or Only API"
-cp apps/api/.env.example apps/api/.env
-```
-
-Without Turborepo, the file is at the project root:
-
-```bash title="Without Turborepo"
-cp .env.example .env
-```
-
-The defaults match the Docker services:
+The generator writes the settings to `.env`: at the project root, or in `apps/web` with Turborepo. A Monorepo App also has `apps/api/.env`, and an Only API app with Turborepo has only that one. Git ignores these files.
 
 | Variable | Default | Change it when |
 | --- | --- | --- |
-| `POSTGRES_URL` | `postgresql://root:root@localhost:5432/vitnode` | You use your own PostgreSQL. Set its connection string. |
-| `REDIS_URL` | `redis://localhost:6379`, password `root` | You don't want Redis. Delete it, and VitNode uses an in-process cache. |
+| `POSTGRES_URL` | `postgresql://root:root@localhost:5432/vitnode`, the Docker service | You use your own PostgreSQL. Set its connection string. |
+| `PORT` and `VITNODE_WEB_URL` | `3000` and `http://localhost:3000` | You serve the app on another port. Change both. |
+| `CRON_SECRET` | A random value | Keep it. Another server needs its own. |
+| `REDIS_URL` | The Docker service, only if you chose Docker | You don't want Redis. Delete it, and VitNode uses an in-process cache. |
 
 </Step>
 
@@ -176,3 +162,38 @@ Open `http://localhost:3000/register` and create your account. Then open `http:/
 - **Staff → Administrators** in the AdminCP lists the **Administrator** role as unrestricted.
 
 If `dev` stops with a database error, PostgreSQL is not reachable at `POSTGRES_URL`. Check that the containers are up (`docker ps`) or that your own server accepts the connection.
+
+## Create an app without questions
+
+With `--yes`, or without a terminal (a script, CI or a coding agent), the generator asks nothing. Options you leave out get a default: a Single App for Node.js without Turborepo, Docker, plugins or Oxlint, with a git repository, installed dependencies and the first migration.
+
+```bash
+bun create vitnode-app@canary . --yes \
+  --title "Golden Crumb" \
+  --description "Bread and cakes, baked every morning." \
+  --color "#b45309" \
+  --plugins blog \
+  --database-url postgresql://user:password@localhost:5432/crumb \
+  --port 4000
+```
+
+With npm, put `--` before the first option. `.` is the current folder, which may hold only dotfiles such as `.git`.
+
+| Option | Sets |
+| --- | --- |
+| `--title`, `--description` | The site's name and description in both configs, the home page and the header logo. The default name comes from the folder. |
+| `--color` | `--brand` in `src/styles.css`: the color of buttons, links and focus rings. |
+| `--font`, `--theme` | `serif` headings, and `light` or `dark` instead of the visitor's setting. |
+| `--time-zone` | The site's time zone in both configs, such as `Europe/London`. Opening hours and dates go by it. `UTC` unless set. |
+| `--database-url` | `POSTGRES_URL` in `.env`. Without it, the shell's `POSTGRES_URL` or `DATABASE_URL`. |
+| `--port` | `PORT` and `VITNODE_WEB_URL` in `.env`. |
+| `--plugins` | First-party plugins: `blog`, `forum` or both. |
+| `--monorepo`, `--docker`, `--oxlint`, `--git`, `--install` | Each has a `--no-` form. |
+
+Then start the production server. `start.sh` builds the app when its sources changed, applies pending migrations and serves it:
+
+```bash
+./start.sh
+```
+
+Only a Single App for Node.js or Bun has this script. `bun create vitnode-app@canary --help` lists every option.

@@ -1,0 +1,16 @@
+import {sql,input,id,title,body} from "../adapter"
+const parse=input({add:{title,body},enroll:{id},complete:{id}})
+export const read = u => sql`
+  select id,title,case when ${u.staff} or member is not null then body end body,
+    member is not null enrolled, coalesce(done,false) completed
+  from courses left join progress on course=id and member=${u.id} order by id desc`
+export function change(u,raw){
+  const a=parse(raw)
+  if(!a) return
+  if(a.op==="add") return u.staff &&
+    sql`insert into courses(title,body) values(${a.title},${a.body}) returning id`
+  if(a.op==="enroll") return sql`
+    insert into progress(course,member) select id,${u.id} from courses where id=${a.id}
+    on conflict do nothing returning course`
+  return sql`update progress set done=true where course=${a.id} and member=${u.id} returning course`
+}

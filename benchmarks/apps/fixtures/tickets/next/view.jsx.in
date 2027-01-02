@@ -1,0 +1,15 @@
+"use client"
+import {Act} from "../clients/next/action"
+export default function View({rows,staff,send}){
+  return <main className="space-y-4 p-6"><h1>Support</h1>
+    <Act send={send} op="add" fields={["title"]}/>
+    {rows.map(r=><article key={r.id}>
+      <h2>{r.title}</h2>
+      {r.replies.map((v,i)=><p key={i}>{v}</p>)}
+      {r.closed ? "Closed" : <>
+        <Act send={send} id={r.id} op="reply" fields={["body"]}/>
+        {staff && <Act send={send} id={r.id} op="close"/>}
+      </>}
+    </article>)}
+  </main>
+}

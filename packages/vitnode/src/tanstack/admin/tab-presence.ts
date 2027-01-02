@@ -1,4 +1,6 @@
-export const ADMIN_TAB_HEARTBEAT_KEY = "vitnode:admin-tab-heartbeat";
+import { ADMIN_TAB_HEARTBEAT_KEY } from "@vitnode/api/lib/admin-tab-heartbeat";
+
+export { ADMIN_TAB_HEARTBEAT_KEY };
 
 export const ADMIN_TAB_CHANNEL = "vitnode:admin-tabs";
 

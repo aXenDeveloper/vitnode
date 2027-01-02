@@ -200,6 +200,17 @@
         }
       }
     },
+    "blocks": {
+      "latest_articles": {
+        "title": "Latest articles",
+        "all": "All articles",
+        "empty": {
+          "title": "No articles yet",
+          "desc": "Articles show up here once they’re published.",
+          "action": "Write an article"
+        }
+      }
+    },
     "list": {
       "title": "Blog",
       "title_page": "Blog - page {page}",

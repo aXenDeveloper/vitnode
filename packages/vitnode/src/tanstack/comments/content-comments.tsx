@@ -10,11 +10,13 @@ import {
   EyeSlashIcon,
   LockIcon,
   PencilIcon,
+  SignInIcon,
   SortAscendingIcon,
   SortDescendingIcon,
   TrendUpIcon,
 } from "@phosphor-icons/react/ssr";
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { zodRichTextDocument } from "@vitnode/api/content/rich-text";
 import { cn } from "cn";
 import React from "react";
@@ -25,7 +27,7 @@ import { AuthorAttribution } from "@/components/author-attribution";
 import { DateFormat } from "@/components/date-format";
 import { IgnoredContent } from "@/components/ignored-content";
 import { RichTextContent } from "@/components/rich-text/rich-text-content";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Empty,
   EmptyContent,
@@ -40,6 +42,7 @@ import { UserFormat } from "@/components/user-format";
 import { useRevealHashTarget } from "@/hooks/use-reveal-hash-target";
 import { useWindowVirtualList } from "@/hooks/use-window-virtual-list";
 import { lineIcon } from "@/lib/line-icon";
+import { LOGIN_PATH, returnToFor } from "@/tanstack/auth/redirects";
 import {
   reactionsCatalogQueryOptions,
   ReactionsRequestError,
@@ -643,6 +646,29 @@ const CommentsClosedNotice = ({ className }: { className?: string }) => {
   );
 };
 
+/** What a signed-out reader sees in the composer's place. */
+const GuestPrompt = ({ className }: { className?: string }) => {
+  const t = useTranslations("core.comments");
+  const returnTo = useRouterState({
+    select: state => returnToFor(state.location),
+  });
+
+  return (
+    <div
+      className={cn(
+        "bg-card text-card-foreground flex min-w-0 flex-col items-start gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center sm:justify-between",
+        className,
+      )}
+    >
+      <p className="text-muted-foreground text-pretty">{t("compose.guest")}</p>
+      <Link className={buttonVariants()} search={{ returnTo }} to={LOGIN_PATH}>
+        <SignInIcon aria-hidden="true" />
+        {t("compose.sign_in")}
+      </Link>
+    </div>
+  );
+};
+
 type ComposerState = "closed" | "open" | "opening";
 
 /** The field that opens the form, and the form in its place. */
@@ -704,8 +730,8 @@ const ComposerReveal = ({
  * The new-comment card: the composer for a visitor who may comment (with a
  * "closed" line when they comment under a closed record as a moderator), a
  * "closed" note when the record is closed to them (nothing with
- * `hideClosedNotice`), the access notice when commenting is locked, or nothing
- * for a guest or when the thread has no `create`.
+ * `hideClosedNotice`), the access notice when commenting is locked, a link to
+ * sign in for a guest, or nothing when the thread has no `create`.
  */
 export const ContentCommentsComposer = ({
   className,
@@ -757,7 +783,9 @@ export const ContentCommentsComposer = ({
   // comments) is known, a skeleton holds the composer's place.
   const isPending = comments.isSessionPending || comments.closedPending;
   if (!isPending && !comments.commentLocked && !comments.canComment) {
-    return null;
+    return comments.userId === null ? (
+      <GuestPrompt className={className} />
+    ) : null;
   }
 
   return (

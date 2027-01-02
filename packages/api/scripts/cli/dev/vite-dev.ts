@@ -1,7 +1,8 @@
 import type { InlineConfig, Plugin, ViteDevServer } from "vite";
 
-import { relative } from "node:path";
+import { relative, sep } from "node:path";
 
+import type { Env } from "../context";
 import type { SignalSource } from "../project/processes";
 import type { Project } from "../project/project";
 import type { Ui } from "../ui/ui";
@@ -78,7 +79,71 @@ export const createDevReporter = (
   },
 });
 
+/**
+ * Puts the port the server listens on in `PORT`, where the app's own API reads
+ * it: the cron adapter posts its ticks there. Set as soon as Vite has resolved
+ * its config, because Nitro's worker copies the environment when it starts.
+ */
+export const createPortPlugin = (env: Env): Plugin => ({
+  apply: "serve",
+  configResolved: config => {
+    env.PORT = String(config.server.port);
+  },
+  name: "vitnode:dev-port",
+});
+
+/** The features in `plugins`, each in a package of its own. */
+export interface DevFeatures {
+  /** The `plugins` folders, whether they exist or not. */
+  folders: readonly string[];
+  /** Makes what is new there a package; resolves with whether it did anything. */
+  prepare: () => Promise<boolean>;
+}
+
+const SETTLE_MS = 200;
+
+/**
+ * Makes a feature that is added to `plugins` while the server runs a package of
+ * the app, and starts the server again: Vite reads which packages to build from
+ * source only then. Changes to its files are for VitNode's Vite plugin.
+ */
+export const createFeaturesPlugin = (
+  ui: Ui,
+  { folders, prepare }: DevFeatures,
+): Plugin => ({
+  apply: "serve",
+  configureServer: server => {
+    let timer: NodeJS.Timeout | undefined;
+    const update = async () => {
+      try {
+        if (await prepare()) await server.restart();
+      } catch (error) {
+        ui.error(errorMessage(error));
+      }
+    };
+    const onFile = (file: string) => {
+      const isSource =
+        /\.tsx?$/.test(file) &&
+        !file.includes(`${sep}node_modules${sep}`) &&
+        folders.some(folder => file.startsWith(`${folder}${sep}`));
+      if (!isSource) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        void update();
+      }, SETTLE_MS);
+    };
+    server.watcher.add([...folders]);
+    for (const event of ["add", "change"] as const) {
+      server.watcher.on(event, onFile);
+    }
+  },
+  name: "vitnode:dev-features",
+});
+
 export interface ViteDevOptions {
+  /** The environment the server runs in: `process.env`. */
+  env: Env;
+  features?: DevFeatures;
   host?: boolean | string;
   loadVite?: () => Promise<ViteDevApi>;
   openUrl: (url: string) => void;
@@ -96,6 +161,8 @@ export interface ViteDevOptions {
  * watcher it started) before the process exits.
  */
 export const runViteDev = async ({
+  env,
+  features,
   host,
   loadVite,
   openUrl,
@@ -108,6 +175,10 @@ export const runViteDev = async ({
     loadVite ??
     (async () => importFromProject<ViteDevApi>(project.root, "vite"))
   )();
+
+  // Nitro's Vite plugin puts `PORT` above the port it is configured with, so
+  // one from `.env` would win over `--port`.
+  if (port !== undefined) env.PORT = String(port);
 
   let server: ViteDevServer;
   try {
@@ -122,6 +193,10 @@ export const runViteDev = async ({
             defaultPort: port === undefined ? DEFAULT_DEV_PORT : null,
             root: project.root,
           }),
+          createPortPlugin(env),
+          ...(features === undefined
+            ? []
+            : [createFeaturesPlugin(ui, features)]),
         ],
         root: project.root,
         server: {

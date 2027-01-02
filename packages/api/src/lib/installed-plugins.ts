@@ -4,6 +4,7 @@ import type {
   PluginManifest,
 } from "@/lib/plugin-manifest";
 
+import { FEATURES_PLUGIN_ID } from "@/features/plugin-id";
 import { assertPluginManifest } from "@/lib/plugin-manifest";
 import { manifest as coreManifest } from "@/manifest";
 
@@ -46,7 +47,8 @@ const byId = (
   const map = new Map<string, Registration>();
 
   for (const { id, manifest } of entries) {
-    if (id === coreManifest.id) continue;
+    // Neither is installed: core ships with VitNode, and features are the app's own code.
+    if (id === coreManifest.id || id === FEATURES_PLUGIN_ID) continue;
 
     if (map.has(id)) {
       throw new Error(

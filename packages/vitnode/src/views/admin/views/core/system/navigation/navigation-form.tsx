@@ -26,6 +26,7 @@ import { Button } from "@/components/ui/button";
 import { useFormApi } from "@/components/ui/form";
 import { PageTitle } from "@/components/ui/page-title";
 import { useBeforeUnload } from "@/hooks/use-before-unload";
+import { withAppFeatureLinks } from "@/lib/app-features";
 import {
   headerNavTranslator,
   navigationIntlQueryOptions,
@@ -254,7 +255,7 @@ const useConfigDraft = () => {
       ]),
     );
     const copy = draftOfConfig(
-      getVitNodeConfig().navigation,
+      withAppFeatureLinks(getVitNodeConfig().navigation),
       lookups,
       defaultLocale,
     );

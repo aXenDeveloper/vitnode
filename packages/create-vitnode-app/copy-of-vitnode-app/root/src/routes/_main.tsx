@@ -18,7 +18,7 @@ export const Route = createFileRoute("/_main")({
 function MainLayout() {
   return (
     <MainShell>
-      <div className="flex min-h-svh flex-col [&>main]:flex-1">
+      <div className="site flex min-h-svh flex-col [&>main]:flex-1">
         <ThemeLayoutContent
           breadcrumb={<MainBreadcrumb />}
           header={<SiteHeader />}

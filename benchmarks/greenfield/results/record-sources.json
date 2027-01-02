@@ -1,0 +1,426 @@
+{
+  "commit": "02900384f024cfed7cc91fd555e44ee1e199ff3f",
+  "run": "https://github.com/aXenDeveloper/vitnode/actions/runs/53012704427",
+  "outputs": "4b95a94675b11130f2714b3855c2665763900dbe",
+  "encoding": "o200k_base",
+  "metric": "authored source only",
+  "variants": {
+    "next": {
+      "job": 164146242765,
+      "sources": 5293,
+      "passed": 5,
+      "rows": [
+        {
+          "task": "booking",
+          "variant": "next",
+          "tokens": [
+            175,
+            256,
+            465,
+            122
+          ],
+          "generated": 0,
+          "passed": true,
+          "test_ms": 16497
+        },
+        {
+          "task": "listings",
+          "variant": "next",
+          "tokens": [
+            43,
+            322,
+            543,
+            136
+          ],
+          "generated": 0,
+          "passed": true,
+          "test_ms": 17879
+        },
+        {
+          "task": "courses",
+          "variant": "next",
+          "tokens": [
+            104,
+            307,
+            475,
+            135
+          ],
+          "generated": 0,
+          "passed": true,
+          "test_ms": 16902
+        },
+        {
+          "task": "tickets",
+          "variant": "next",
+          "tokens": [
+            169,
+            255,
+            497,
+            143
+          ],
+          "generated": 0,
+          "passed": true,
+          "test_ms": 17017
+        },
+        {
+          "task": "social",
+          "variant": "next",
+          "tokens": [
+            198,
+            266,
+            534,
+            148
+          ],
+          "generated": 0,
+          "passed": true,
+          "test_ms": 18945
+        }
+      ]
+    },
+    "tan": {
+      "job": 164146242804,
+      "sources": 4614,
+      "passed": 5,
+      "rows": [
+        {
+          "task": "booking",
+          "variant": "tan",
+          "tokens": [
+            25,
+            395,
+            342,
+            122
+          ],
+          "generated": 0,
+          "passed": true,
+          "test_ms": 12776
+        },
+        {
+          "task": "listings",
+          "variant": "tan",
+          "tokens": [
+            43,
+            299,
+            451,
+            134
+          ],
+          "generated": 0,
+          "passed": true,
+          "test_ms": 11685
+        },
+        {
+          "task": "courses",
+          "variant": "tan",
+          "tokens": [
+            55,
+            326,
+            394,
+            133
+          ],
+          "generated": 0,
+          "passed": true,
+          "test_ms": 11271
+        },
+        {
+          "task": "tickets",
+          "variant": "tan",
+          "tokens": [
+            40,
+            310,
+            419,
+            140
+          ],
+          "generated": 0,
+          "passed": true,
+          "test_ms": 11566
+        },
+        {
+          "task": "social",
+          "variant": "tan",
+          "tokens": [
+            43,
+            343,
+            458,
+            142
+          ],
+          "generated": 0,
+          "passed": true,
+          "test_ms": 11755
+        }
+      ]
+    },
+    "vit": {
+      "job": 164146242759,
+      "sources": 2165,
+      "passed": 5,
+      "rows": [
+        {
+          "task": "booking",
+          "variant": "vit",
+          "tokens": [
+            32,
+            154,
+            153,
+            42
+          ],
+          "generated": 0,
+          "passed": true,
+          "test_ms": 6929
+        },
+        {
+          "task": "listings",
+          "variant": "vit",
+          "tokens": [
+            32,
+            147,
+            217,
+            48
+          ],
+          "generated": 0,
+          "passed": true,
+          "test_ms": 7046
+        },
+        {
+          "task": "courses",
+          "variant": "vit",
+          "tokens": [
+            32,
+            192,
+            169,
+            60
+          ],
+          "generated": 0,
+          "passed": true,
+          "test_ms": 6710
+        },
+        {
+          "task": "tickets",
+          "variant": "vit",
+          "tokens": [
+            32,
+            153,
+            179,
+            59
+          ],
+          "generated": 0,
+          "passed": true,
+          "test_ms": 7054
+        },
+        {
+          "task": "social",
+          "variant": "vit",
+          "tokens": [
+            32,
+            174,
+            200,
+            58
+          ],
+          "generated": 0,
+          "passed": true,
+          "test_ms": 7179
+        }
+      ]
+    },
+    "compact": {
+      "job": 164146242735,
+      "sources": 1581,
+      "passed": 5,
+      "rows": [
+        {
+          "task": "booking",
+          "variant": "compact",
+          "tokens": [
+            35,
+            143,
+            97
+          ],
+          "generated": 148,
+          "passed": true,
+          "test_ms": 6743
+        },
+        {
+          "task": "listings",
+          "variant": "compact",
+          "tokens": [
+            44,
+            117,
+            172
+          ],
+          "generated": 148,
+          "passed": true,
+          "test_ms": 6944
+        },
+        {
+          "task": "courses",
+          "variant": "compact",
+          "tokens": [
+            46,
+            192,
+            105
+          ],
+          "generated": 148,
+          "passed": true,
+          "test_ms": 6734
+        },
+        {
+          "task": "tickets",
+          "variant": "compact",
+          "tokens": [
+            46,
+            145,
+            115
+          ],
+          "generated": 148,
+          "passed": true,
+          "test_ms": 6910
+        },
+        {
+          "task": "social",
+          "variant": "compact",
+          "tokens": [
+            47,
+            148,
+            129
+          ],
+          "generated": 148,
+          "passed": true,
+          "test_ms": 7080
+        }
+      ]
+    },
+    "refined": {
+      "job": 164146242876,
+      "sources": 1285,
+      "passed": 5,
+      "rows": [
+        {
+          "task": "booking",
+          "variant": "refined",
+          "tokens": [
+            25,
+            115,
+            66
+          ],
+          "generated": 148,
+          "passed": true,
+          "test_ms": 10348
+        },
+        {
+          "task": "listings",
+          "variant": "refined",
+          "tokens": [
+            30,
+            106,
+            135
+          ],
+          "generated": 148,
+          "passed": true,
+          "test_ms": 10536
+        },
+        {
+          "task": "courses",
+          "variant": "refined",
+          "tokens": [
+            37,
+            145,
+            88
+          ],
+          "generated": 148,
+          "passed": true,
+          "test_ms": 10113
+        },
+        {
+          "task": "tickets",
+          "variant": "refined",
+          "tokens": [
+            37,
+            115,
+            99
+          ],
+          "generated": 148,
+          "passed": true,
+          "test_ms": 10464
+        },
+        {
+          "task": "social",
+          "variant": "refined",
+          "tokens": [
+            38,
+            132,
+            117
+          ],
+          "generated": 148,
+          "passed": true,
+          "test_ms": 10632
+        }
+      ]
+    },
+    "brief": {
+      "job": 164146242773,
+      "sources": 1242,
+      "passed": 5,
+      "rows": [
+        {
+          "task": "booking",
+          "variant": "brief",
+          "tokens": [
+            25,
+            109,
+            76
+          ],
+          "generated": 148,
+          "passed": true,
+          "test_ms": 8828
+        },
+        {
+          "task": "listings",
+          "variant": "brief",
+          "tokens": [
+            30,
+            91,
+            133
+          ],
+          "generated": 148,
+          "passed": true,
+          "test_ms": 8925
+        },
+        {
+          "task": "courses",
+          "variant": "brief",
+          "tokens": [
+            41,
+            147,
+            89
+          ],
+          "generated": 148,
+          "passed": true,
+          "test_ms": 8802
+        },
+        {
+          "task": "tickets",
+          "variant": "brief",
+          "tokens": [
+            38,
+            101,
+            97
+          ],
+          "generated": 148,
+          "passed": true,
+          "test_ms": 9143
+        },
+        {
+          "task": "social",
+          "variant": "brief",
+          "tokens": [
+            39,
+            117,
+            109
+          ],
+          "generated": 148,
+          "passed": true,
+          "test_ms": 9035
+        }
+      ]
+    }
+  }
+}

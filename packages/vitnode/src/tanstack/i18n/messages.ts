@@ -8,6 +8,7 @@ import "@tanstack/react-start/server-only";
 
 import type { AbstractIntlMessages } from "use-intl";
 
+import { FEATURES_PLUGIN_ID } from "@vitnode/api/features/plugin-id";
 import { loadMessages } from "@vitnode/api/lib/i18n/load-messages";
 import { buildAppMessagesSources } from "@vitnode/api/lib/i18n/sources";
 import { manifest } from "@vitnode/api/manifest";
@@ -43,6 +44,14 @@ export const buildBundledMessagesSources = ({
       id: pluginId,
       messages: packageMessages[pluginId],
     })),
+    ...(packageMessages[FEATURES_PLUGIN_ID]
+      ? [
+          {
+            id: FEATURES_PLUGIN_ID,
+            messages: packageMessages[FEATURES_PLUGIN_ID],
+          },
+        ]
+      : []),
     ...buildAppMessagesSources(appMessages, WEB_SCOPE),
   ].map(source => ({ ...source, scope: WEB_SCOPE }));
 
