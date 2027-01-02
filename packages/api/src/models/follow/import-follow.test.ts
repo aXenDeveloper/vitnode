@@ -531,6 +531,11 @@ describe("a follow that is refused", () => {
             ...wrong,
           }),
         ).rejects.toMatchObject({ code, field });
+        await expect(
+          insertImportedContentFollows(world.c, tx, [
+            { ...followsTopic(itemId), ...wrong },
+          ]),
+        ).rejects.toMatchObject({ code, field });
         expect(world.rows(core_content_follows)).toEqual(before);
         await expect(
           insertImportedContentFollow(world.c, tx, followsTopic(itemId)),

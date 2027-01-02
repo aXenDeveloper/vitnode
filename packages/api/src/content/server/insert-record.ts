@@ -131,7 +131,7 @@ export const insertHistoricalRecords = async (
         return parent !== undefined && parent !== null;
       }))
   ) {
-    const records = [];
+    const records: Awaited<ReturnType<typeof insertContentRecord>>[] = [];
     for (const { parsed, systemValues } of inputs) {
       const record = await insertContentRecord(
         c,

@@ -5,7 +5,11 @@ import {
 import { core_content_follows } from "@vitnode/api/database/content-follows";
 import { core_roles } from "@vitnode/api/database/roles";
 import { core_users_secondary_roles } from "@vitnode/api/database/users";
-import { insertImportedContentFollow } from "@vitnode/api/models/follow/import-follow";
+import {
+  type ImportedContentFollow,
+  insertImportedContentFollow,
+  insertImportedContentFollows,
+} from "@vitnode/api/models/follow/import-follow";
 import { expect, it } from "vitest";
 
 import { forumContainers } from "@/content/forums";
@@ -43,30 +47,34 @@ it.each(["view", "read"] as const)(
     });
 
     await site.inTransaction(async (c, tx) => {
-      const follow = async (
+      const follow = (
         contentTypeId: string,
         itemId: number,
         userId: number,
-      ) =>
-        await insertImportedContentFollow(c, tx, {
-          anonymous: false,
-          contentTypeId,
-          delivery: { email: "none", inApp: true },
-          followedAt: REPLIED,
-          itemId,
-          mapping: "new",
-          userId,
-        });
+      ): ImportedContentFollow => ({
+        anonymous: false,
+        contentTypeId,
+        delivery: { email: "none", inApp: true },
+        followedAt: REPLIED,
+        itemId,
+        mapping: "new",
+        userId,
+      });
 
       for (const [contentTypeId, itemId] of [
         ["forum.topic", topicId],
         [forumContainers.id, FORUM.HELP],
       ] as const) {
+        const allowed = follow(contentTypeId, itemId, USER.VOTER);
+        const denied = follow(contentTypeId, itemId, USER.STARTER);
         await expect(
-          follow(contentTypeId, itemId, USER.STARTER),
+          insertImportedContentFollows(c, tx, [allowed, denied]),
         ).rejects.toMatchObject({ code: "target_unreadable" });
         await expect(
-          follow(contentTypeId, itemId, USER.VOTER),
+          insertImportedContentFollow(c, tx, denied),
+        ).rejects.toMatchObject({ code: "target_unreadable" });
+        await expect(
+          insertImportedContentFollow(c, tx, allowed),
         ).resolves.toMatchObject({ status: "imported" });
       }
     });
