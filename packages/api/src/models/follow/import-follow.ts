@@ -1,9 +1,10 @@
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { Context } from "hono";
 
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, or } from "drizzle-orm";
 import { z } from "zod";
 
+import type { ContentAccessScopeRef } from "@/content/access/server/source";
 import type { ContentId } from "@/content/ids";
 import type { FollowDelivery } from "@/lib/notifications/follow";
 import type { EnvVitNode } from "@/middlewares/global.middleware";
@@ -12,7 +13,9 @@ import { loadContentAccessActors } from "@/content/access/server/actor";
 import {
   canAccessContentRecord,
   contentAccessFlagsForScopes,
+  readableAccessGroups,
 } from "@/content/access/server/decide";
+import { contentRecordAccessScopes } from "@/content/access/server/source";
 import { contentIdKey, parseContentId } from "@/content/ids";
 import {
   type AnyContentModel,
@@ -21,12 +24,16 @@ import {
 } from "@/content/server/model";
 import { contentFollowAvailability } from "@/content/server/notifications/follow-delivery";
 import { isContentBaseRowPublic } from "@/content/server/visibility";
+import { core_users_deletions } from "@/database/account-deletions";
 import { core_content_containers } from "@/database/content-containers";
 import { core_content_follows } from "@/database/content-follows";
 import { core_user_blocks } from "@/database/user-blocks";
 import { core_user_follows } from "@/database/user-follows";
 import { core_users } from "@/database/users";
-import { findOpenAccountDeletion } from "@/lib/account-deletion/requests";
+import {
+  findOpenAccountDeletion,
+  OPEN_ACCOUNT_DELETION_STATUSES,
+} from "@/lib/account-deletion/requests";
 import { withoutRow } from "@/lib/api/error-without-row";
 import { importInputIssue, zodImportedPastDate } from "@/lib/import-input";
 import { shiftMemberFollowCounters } from "@/lib/member-follows/follows";
@@ -259,10 +266,14 @@ const followValues = ({ anonymous, delivery, followedAt }: ImportedFollow) => {
 const unavailableChannels = async (
   c: Context,
   contextType: string,
-  { email, inApp }: FollowDelivery,
-): Promise<("email" | "inApp")[]> => {
-  const available = await contentFollowAvailability(c, contextType);
+  delivery: FollowDelivery,
+): Promise<("email" | "inApp")[]> =>
+  unavailableFor(await contentFollowAvailability(c, contextType), delivery);
 
+const unavailableFor = (
+  available: Awaited<ReturnType<typeof contentFollowAvailability>>,
+  { email, inApp }: FollowDelivery,
+): ("email" | "inApp")[] => {
   return [
     ...(available.emailModes.includes(email) ? [] : (["email"] as const)),
     ...(inApp && !available.inApp ? (["inApp"] as const) : []),
@@ -288,10 +299,26 @@ const requireFollower = async (
     .from(core_users)
     .where(eq(core_users.id, userId))
     .limit(1);
+  checkFollower(
+    member,
+    !!member && !!(await findOpenAccountDeletion(c, userId)),
+    delivery,
+    field,
+  );
+
+  return member;
+};
+
+function checkFollower<T extends { emailVerified: boolean }>(
+  member: T | undefined,
+  deleting: boolean,
+  delivery: FollowDelivery,
+  field: string,
+): asserts member is T {
   if (!member) {
     throw new FollowImportError("member_unknown", "No such member.", { field });
   }
-  if (await findOpenAccountDeletion(c, userId)) {
+  if (deleting) {
     throw new FollowImportError(
       "member_unavailable",
       "The account waits to be deleted.",
@@ -307,9 +334,7 @@ const requireFollower = async (
       { field: "delivery.email" },
     );
   }
-
-  return member;
-};
+}
 
 type ContentFollowTarget =
   | { access: boolean; definitionId: string; id: number; kind: "container" }
@@ -521,6 +546,245 @@ export const insertImportedContentFollow = async (
     return raced
       ? existingResult(raced, follow)
       : { reason: "missing", status: "conflict" };
+  });
+};
+
+interface BatchEntry {
+  follow: ImportedContentFollow;
+  key: string;
+  target: ContentFollowTarget;
+}
+
+const followKey = ({
+  contentTypeId,
+  itemId,
+  userId,
+}: Pick<ImportedContentFollow, "contentTypeId" | "itemId" | "userId">) =>
+  JSON.stringify([contentTypeId, String(itemId), userId]);
+
+const existingFollows = async (
+  tx: FollowDatabase,
+  entries: readonly BatchEntry[],
+): Promise<Map<string, StoredFollow>> => {
+  const t = core_content_follows;
+  const rows = await tx
+    .select()
+    .from(t)
+    .where(
+      or(
+        ...entries.map(({ follow, target }) =>
+          and(
+            eq(t.userId, follow.userId),
+            eq(t.contentTypeId, follow.contentTypeId),
+            eq(t.itemId, contentIdKey(target.id)),
+          ),
+        ),
+      ),
+    );
+
+  return new Map(rows.map(row => [followKey(row), row]));
+};
+
+const unreadable = () =>
+  new FollowImportError("target_unreadable", "The member can't read this.", {
+    field: "itemId",
+  });
+
+/** Lock every distinct target of one type before resolving its scopes. */
+const lockFollowTargets = async (
+  c: Context,
+  entries: readonly BatchEntry[],
+): Promise<Map<string, ContentAccessScopeRef[]>> => {
+  const { target } = entries[0];
+  const ids = [...new Set(entries.map(entry => entry.target.id))];
+  const db = c.get("db");
+  const unknown = () =>
+    new FollowImportError("target_unknown", "No such record or container.", {
+      field: "itemId",
+    });
+
+  if (target.kind === "container") {
+    const t = core_content_containers;
+    const rows = await db
+      .select({ id: t.id })
+      .from(t)
+      .where(
+        and(
+          eq(t.definitionId, target.definitionId),
+          inArray(t.id, ids.map(Number)),
+        ),
+      )
+      .for("key share");
+    if (rows.length !== ids.length) throw unknown();
+
+    return new Map(
+      rows.map(({ id }) => [
+        String(id),
+        target.access
+          ? [{ family: target.definitionId, scopeId: String(id) }]
+          : [],
+      ]),
+    );
+  }
+
+  const { model } = target;
+  const table: PgTable = model.table;
+  const columns = model.columns as Record<string, PgColumn>;
+  const rows = (await db
+    .select()
+    .from(table)
+    .where(inArray(columns.id, ids))
+    .for("key share")) as Record<string, unknown>[];
+  if (rows.length !== ids.length) throw unknown();
+  if (!rows.every(isContentBaseRowPublic)) throw unreadable();
+
+  return await contentRecordAccessScopes(c, model, ids);
+};
+
+const validateFollows = async (c: Context, entries: readonly BatchEntry[]) => {
+  const ids = [...new Set(entries.map(({ follow }) => follow.userId))];
+  const db = c.get("db");
+  const members = await db
+    .select({ emailVerified: core_users.emailVerified, id: core_users.id })
+    .from(core_users)
+    .where(inArray(core_users.id, ids));
+  const byId = new Map(members.map(member => [member.id, member]));
+  const t = core_users_deletions;
+  const deletions = await db
+    .select({ userId: t.userId })
+    .from(t)
+    .where(
+      and(
+        inArray(t.userId, ids),
+        inArray(t.status, OPEN_ACCOUNT_DELETION_STATUSES),
+      ),
+    );
+  const deleting = new Set(deletions.map(row => row.userId));
+  const byType = new Map<string, BatchEntry[]>();
+  for (const entry of entries) {
+    const { contentTypeId, delivery, userId } = entry.follow;
+    checkFollower(byId.get(userId), deleting.has(userId), delivery, "userId");
+    const group = byType.get(contentTypeId) ?? [];
+    group.push(entry);
+    byType.set(contentTypeId, group);
+  }
+
+  const actors = await loadContentAccessActors(c, ids);
+  const unavailable = new Map<string, ("email" | "inApp")[]>();
+  // Each type uses a different table, on the same connection.
+  for (const [type, group] of byType) {
+    const scopes = await lockFollowTargets(c, group);
+    const groups = new Map<BatchEntry, ContentAccessScopeRef[]>();
+    for (const entry of group) {
+      const refs = scopes.get(contentIdKey(entry.target.id));
+      if (!refs) throw unreadable();
+      groups.set(entry, refs);
+    }
+    const readable = await readableAccessGroups(
+      c,
+      groups,
+      ({ follow }) => {
+        const actor = actors.get(follow.userId);
+        if (!actor) throw unreadable();
+
+        return actor;
+      },
+      group[0].target.kind === "container",
+    );
+    if (!readable) throw unreadable();
+
+    const available = await contentFollowAvailability(c, type);
+    for (const { follow, key } of group) {
+      unavailable.set(key, unavailableFor(available, follow.delivery));
+    }
+  }
+
+  return unavailable;
+};
+
+/**
+ * Import up to 1,000 distinct record or container follows in one transaction.
+ * Results follow input order. Each member's own access and delivery rules
+ * apply. Keep your mappings in the same transaction. Server-only.
+ *
+ * @throws {FollowImportError} Before writing if a follow is invalid or refused.
+ * Roll back on a database error.
+ *
+ * @example
+ * ```ts
+ * const results = await insertImportedContentFollows(c, tx, follows);
+ * ```
+ */
+export const insertImportedContentFollows = async (
+  c: Context,
+  tx: FollowDatabase,
+  inputs: readonly ImportedContentFollow[],
+): Promise<ImportedFollowResult[]> => {
+  requireTransaction(tx);
+  if (!Array.isArray(inputs) || inputs.length > 1000) {
+    throw new FollowImportError("invalid", "Pass up to 1,000 follows.");
+  }
+  if (!inputs.length) return [];
+
+  const seen = new Set<string>();
+  const entries = Array.from(inputs, input => {
+    const follow = parseFollow(contentFollowSchema, input);
+    const target = contentTargetOf(c, follow);
+    const key = followKey({ ...follow, itemId: target.id });
+    if (seen.has(key)) {
+      throw new FollowImportError("invalid", "A follow is named twice.");
+    }
+    seen.add(key);
+
+    return { follow, key, target };
+  });
+
+  return await withoutFollow(async () => {
+    const before = await existingFollows(tx, entries);
+    const pending = entries.filter(
+      ({ follow, key }) => !before.has(key) && follow.mapping === "new",
+    );
+    const results = new Map<string, ImportedFollowResult>();
+    if (pending.length) {
+      const unavailable = await validateFollows(withDatabase(c, tx), pending);
+      const t = core_content_follows;
+      const inserted = await tx
+        .insert(t)
+        .values(
+          pending.map(({ follow, target }) => ({
+            ...followValues(follow),
+            contentTypeId: follow.contentTypeId,
+            itemId: contentIdKey(target.id),
+            userId: follow.userId,
+          })),
+        )
+        .onConflictDoNothing()
+        .returning({
+          contentTypeId: t.contentTypeId,
+          itemId: t.itemId,
+          userId: t.userId,
+        });
+      for (const row of inserted) {
+        const key = followKey(row);
+        results.set(key, {
+          status: "imported",
+          unavailable: unavailable.get(key) ?? [],
+        });
+      }
+      const raced = pending.filter(({ key }) => !results.has(key));
+      if (raced.length) {
+        for (const [key, row] of await existingFollows(tx, raced)) {
+          before.set(key, row);
+        }
+      }
+    }
+
+    return entries.map(({ follow, key }): ImportedFollowResult => {
+      const row = before.get(key);
+      if (row) return existingResult(row, follow);
+
+      return results.get(key) ?? { reason: "missing", status: "conflict" };
+    });
   });
 };
 
